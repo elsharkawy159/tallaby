@@ -57,9 +57,9 @@ describe("Tallaby Classic's theme files", () => {
   it("are written once: a page holds only the values of its sections", () => {
     const { theme, pages } = classicThemeConfig();
     expect(JSON.stringify(pages)).not.toContain('"source":"{');
-    expect(Object.keys(theme!.sections).length).toBe(24);
+    expect(Object.keys(theme!.sections).length).toBe(26);
     const used = new Set(JSON.stringify(pages).match(/(?<="file":")[^"]+/g));
-    expect(Object.keys(theme!.sections).filter((name) => !used.has(name))).toEqual([]);
+    expect(Object.keys(theme!.sections).filter((name) => !used.has(name)).sort()).toEqual(["footer", "header"]);
   });
 
   it("keep Classic's own pages, header, footer and look", () => {

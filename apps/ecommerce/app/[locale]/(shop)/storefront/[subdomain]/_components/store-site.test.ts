@@ -10,10 +10,10 @@ import type { Storefront } from "@/lib/storefront.server";
  * A header or footer that is all the seller's code, on the pages that draw no
  * code (checkout, orders, account) and while `code_sections` is off (F-119).
  */
-const state = vi.hoisted(() => ({ codeOn: true, hideCredit: false, queried: [] as string[], preview: null as string | null, photos: 0 }));
+const state = vi.hoisted(() => ({ codeOn: true, themeOn: true, hideCredit: false, queried: [] as string[], preview: null as string | null, photos: 0 }));
 const nothing = vi.hoisted(() => (names: string[]) => Object.fromEntries(names.map((name) => [name, () => null])));
 
-vi.mock("@/lib/platform-switches.server", () => ({ readRenderSwitch: async () => state.codeOn }));
+vi.mock("@/lib/platform-switches.server", () => ({ readRenderSwitch: async (key: string) => (key === "theme_files" ? state.themeOn : state.codeOn) }));
 vi.mock("@/lib/store-site/remove-branding.server", () => ({ storeHidesTallabyCredit: async () => state.hideCredit }));
 vi.mock("@/lib/store-site/preview.server", () => ({ getStorefrontSite: async () => ({ site: null, preview: state.preview }) }));
 vi.mock("@/lib/store-site/catalog.server", () => ({
@@ -82,13 +82,14 @@ async function resolve(value: ReactNode): Promise<ReactNode> {
   }
   return value;
 }
-async function draw(part: "header" | "footer", instance: SectionInstance | null, passThrough: boolean): Promise<string> {
-  const site = { schemaVersion: 1, header: null, footer: null, pages: [], designSystem: { colors: {}, typography: {}, spacing: {} }, settings: { defaultLocale: "ar" }, [part]: instance } as unknown as SiteConfig;
+async function draw(part: "header" | "footer", instance: SectionInstance | null, passThrough: boolean, theme?: SiteConfig["theme"]): Promise<string> {
+  const site = { schemaVersion: 1, header: null, footer: null, pages: [], designSystem: { colors: {}, typography: {}, spacing: {} }, settings: { defaultLocale: "ar" }, theme, [part]: instance } as unknown as SiteConfig;
   return renderToStaticMarkup(await resolve(await StoreSiteChrome({ store, site, locale: "en", part, passThrough })));
 }
 
 beforeEach(() => {
   state.codeOn = true;
+  state.themeOn = true;
   state.hideCredit = false;
   state.queried = [];
   state.preview = null;
@@ -120,6 +121,50 @@ describe("the seller's own code header or footer", () => {
     const html = await draw("header", chrome([above, code], OWN), true);
     expect(html).toMatch(/^<div data-sticky="true">[\s\S]*Free delivery[\s\S]*\[plain header\]<\/div>$/);
     expect(html).not.toMatch(/My code|\[burger\]|\[language\]/);
+  });
+});
+
+describe("the theme's header and footer files (F-148)", () => {
+  const file = (source: string) => ({ source, schema: { name: "x", settings: [], blocks: [] } });
+  const theme = (header: string) => ({ version: 1, sections: { header: file(header), footer: file("<p>File footer</p>") }, snippets: {}, settings: { schema: [], values: {} }, words: { ar: {}, en: {} }, css: "" }) as SiteConfig["theme"];
+  const cart = '<b>File header</b><a href="{{ routes.cart_url }}">Cart</a>';
+  const stored = chrome([node("name", "text", { text: "Brand" })]);
+
+  it("are drawn in place of the stored ones", async () => {
+    const header = await draw("header", stored, false, theme(cart));
+    expect(header).toContain("File header");
+    expect(header).not.toMatch(/Brand|\[burger\]/);
+    const footer = await draw("footer", stored, false, theme(cart));
+    expect(footer).toContain("File footer");
+    expect(footer).toContain("tallaby.com");
+  });
+
+  it("change nothing on checkout and account pages, or while a switch is off", async () => {
+    for (const part of ["header", "footer"] as const) {
+      const before = { shop: await draw(part, stored, false), shared: await draw(part, stored, true) };
+      expect(await draw(part, stored, true, theme(cart))).toBe(before.shared);
+      state.themeOn = false;
+      expect(await draw(part, stored, false, theme(cart))).toBe(before.shop);
+      state.themeOn = true;
+      state.codeOn = false;
+      expect(await draw(part, stored, false, theme(cart))).toBe(await draw(part, stored, false));
+      state.codeOn = true;
+    }
+  });
+
+  it("give way to the stored header when the file breaks or has no way to the cart", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const source of ["", "<b>No cart</b>", "{% render 'missing' %}"]) expect(await draw("header", stored, false, theme(source))).toBe(await draw("header", stored, false));
+    warn.mockRestore();
+  });
+
+  it("give way to a header the seller wrote", async () => {
+    expect(await draw("header", chrome([code], OWN), false, theme(cart))).toContain("My code");
+  });
+
+  it("keep page sections moved above the header", async () => {
+    const above = node("top", "div", { pageSection: { id: "s1" } }, [node("t", "text", { text: "Free delivery" })]);
+    expect(await draw("header", chrome([above, node("name", "text", { text: "Brand" })]), false, theme(cart))).toMatch(/Free delivery[\s\S]*File header/);
   });
 });
 

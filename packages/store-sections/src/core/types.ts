@@ -10,6 +10,7 @@
  * component renders on the storefront (server) and in the editor (client).
  */
 import type { ThemeFiles } from "../config/theme-files";
+import type { ChromeSource } from "../code/chrome-liquid";
 import type { ComponentType, ReactNode } from "react";
 import type { z } from "zod";
 import type { AnimationDefault } from "@workspace/motion/presets";
@@ -489,6 +490,8 @@ export interface RenderContext {
   templatePage?: TemplatePageKind;
   /** What that page is about, in the page's language: Liquid's `page` object. */
   pageInfo?: TemplatePageInfo;
+  /** The header or footer a theme file is drawn for (F-148): Liquid's `header` and `footer`. Absent everywhere else. */
+  chrome?: ChromeSource;
   /** Draws a part of that page that isn't the product's: the catalog, the cart, the posts, a form. */
   renderPagePart?: (type: PageElementType) => ReactNode;
   /** The product a product page shows; seeds the `product` scope of its element trees. */

@@ -48,10 +48,13 @@ import {
   type LiquidScope,
 } from "./liquid-objects";
 import { scopeCss } from "./scope-css";
+import { chromeLiquid, type ChromeLiquidContext } from "./chrome-liquid";
 import { shopLinks } from "./shop-links";
 import { hasValue, type SettingDef } from "./section-schema";
 import { fallbackChain, isStoreLanguage, languageName, type StoreLanguage } from "../config/store-languages";
 import { firstText, languageOf } from "../core/language";
+import { chromeFileNodeId } from "../config/chrome-file";
+import { findFirst } from "../config/chrome-tree";
 import { resolveSectionForLocale } from "../core/locale";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -395,9 +398,9 @@ function storeMenu(pages: CodeScopeContext["pages"], path: (p: string) => string
  * storefront passes its `RenderContext`, the editor preview (`preview-code.server.ts`)
  * a context of the seller's own store.
  */
-export type CodeScopeContext = Pick<RenderContext, "locale" | "language" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate" | "templatePage" | "pageInfo"> & {
+export type CodeScopeContext = Pick<RenderContext, "locale" | "language" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate" | "templatePage" | "pageInfo" | "chrome" | "uiText"> & {
   store: Pick<RenderContext["store"], "name" | "url" | "logoUrl" | "description" | "contact" | "social" | "paymentMethods">;
-  catalog: Pick<RenderContext["catalog"], "products" | "categories">;
+  catalog: Pick<RenderContext["catalog"], "products" | "categories" | "brands">;
 };
 
 /**
@@ -444,6 +447,7 @@ export function buildCodeScope(
     store: shop,
     menu: storeMenu(ctx.pages, path),
     ...(ctx.pageInfo && { page: liquidPage(ctx.pageInfo, ctx, path, prefix) }),
+    ...(ctx.chrome && chromeLiquid(ctx.chrome, ctx as ChromeLiquidContext, path)),
     request: { locale: ctx.locale, page_type: ctx.templatePage ?? cs.pageType, design_mode: options.designMode === true },
     routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products"), blog_url: path("/blog") },
     settings: { ...(cs.theme && themeSettings(cs.theme, ctx, lookup)), ...designSettings(cs.designSystem, ctx.locale) },
@@ -571,6 +575,29 @@ export function readThemePage(sections: readonly SectionInstance[], ctx: RenderC
   });
   return { parts, visible };
 }
+
+/** A header must always lead to the cart: with a link, on every device. */
+const CART_LINK = /<a\b[^>]*\shref="(?:\/[a-z-]{2,7})?\/cart(?:[?#][^"]*)?"/;
+
+/**
+ * Whether the theme's header or footer file (`chromeFromFile`) can stand in
+ * for the part: it draws something, and a header links to the cart. Otherwise
+ * the host draws the store's own part, so a broken file never leaves a store
+ * without a header. The output is cached, so the page's render reuses it.
+ */
+export function chromeFileDraws(instance: SectionInstance, ctx: RenderContext): boolean {
+  // By its id: `drawChrome` adds rows of its own after a footer's code.
+  const code = ctx.chrome && findFirst(instance.componentTree ?? [], ({ id }) => id === chromeFileNodeId(ctx.chrome!.part));
+  if (!code || !ctx.chrome) return false;
+  const output = renderCodeOutput(code, ctx);
+  const html = output.tree ? treeHtml(output.tree) : output.html;
+  if (!output.tree && !showsSomething(output)) return false;
+  return ctx.chrome.part === "footer" || CART_LINK.test(html);
+}
+
+/** The tags and texts of a tree, only to look for a link in it. */
+const treeHtml = (pieces: readonly CodePiece[]): string =>
+  pieces.map((piece) => (typeof piece === "string" || "element" in piece ? "" : `<${piece.tag} href="${String(piece.props.href ?? "")}">${piece.html ?? ""}${treeHtml(piece.kids ?? [])}`)).join("");
 
 /**
  * `renderCodeNode` for a node that must show something (the /products grid):

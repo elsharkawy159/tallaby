@@ -756,13 +756,16 @@ function codeFooterColors(code: Node): { background: string; color: string } | n
  * outside the code, so its CSS can't reach them, but read as its last lines
  * (owner, 2026-12-24): the footer's own colours, and room under the last one.
  */
-function withCodeFooterRows(tree: Node[], code: Node): Node[] {
+function withCodeFooterRows(tree: Node[], code: Node, design?: { background?: string; text?: string }): Node[] {
   const [root, ...others] = tree;
   const inside = root?.type === "section";
   const rows = inside ? root.children : tree;
   const at = rows.findIndex((node) => node.id === code.id);
   if (at < 0 || at === rows.length - 1) return tree;
-  const colors = codeFooterColors(code);
+  // A theme's footer file takes the seller's own colours (F-148).
+  const own = code.props.file === "footer" ? design : undefined;
+  const read = codeFooterColors(code);
+  const colors = own && (own.background || own.text) ? { ...read, ...(own.background && { background: own.background }), ...(own.text && { color: own.text }) } : read;
   const dressed = rows.map((node, i) =>
     i <= at ? node : { ...node, style: { ...node.style, ...colors, justifyContent: "center", marginTop: 0, paddingTop: i === at + 1 ? 8 : 0, paddingBottom: i === rows.length - 1 ? 28 : 12 } },
   );
@@ -862,7 +865,7 @@ export function drawChrome(
   if (part === "footer") {
     nodes = opts.hideTallabyCredit ? withoutNodes(nodes, isTallabyCredit) : withTallabyCredit(nodes, instance.id, locale);
     const code = isCodePart(instance) ? chromeCodeNode(instance) : null;
-    if (code) nodes = withCodeFooterRows(nodes, code);
+    if (code) nodes = withCodeFooterRows(nodes, code, readFooterDesign(instance).colors);
   }
   if (topBars) return { ...instance, componentTree: joinTopBars(topBars.rows, nodes) };
   return nodes === tree ? instance : { ...instance, componentTree: nodes };

@@ -3,6 +3,8 @@
 //
 //   node packages/store-sections/scripts/compare-code.mjs [--category hero,faq] [--ids a,b] [--templates] [--keep]
 //
+// --theme compares Classic's header and footer with its theme files (ROADMAP F-148) instead, with the Header & footer
+// page's settings changed (--ids header-custom,footer-default).
 // --templates compares what a new store gets from the templates instead (add --category sections, headers or footers
 // for one kind). A header or footer is drawn with every
 // option on (logo, languages, theme switch, sign in). A section that looks different in a store with no logo,
@@ -26,6 +28,7 @@ const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`);
   return i < 0 ? "" : (process.argv[i + 1] ?? "");
 };
+const theme = process.argv.includes("--theme");
 const keep = process.argv.includes("--keep");
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "compare-code-"));
 
@@ -34,7 +37,7 @@ const made = spawnSync("npx", ["vitest", "run", "--config", "scripts/compare-cod
   cwd: PKG,
   shell: true,
   encoding: "utf8",
-  env: { ...process.env, COMPARE_OUT: out, COMPARE_CATEGORIES: arg("category"), COMPARE_IDS: arg("ids"), COMPARE_TEMPLATES: process.argv.includes("--templates") ? "1" : "" },
+  env: { ...process.env, COMPARE_OUT: out, COMPARE_CATEGORIES: arg("category"), COMPARE_IDS: arg("ids"), COMPARE_THEME: theme ? "1" : "", COMPARE_TEMPLATES: process.argv.includes("--templates") ? "1" : "" },
 });
 if (made.status !== 0) {
   console.error(made.stdout, made.stderr);
@@ -67,6 +70,22 @@ const openAll = (page) =>
     return true;
   });
 
+/** What shows, whatever its tags: the place, size, font and colour of every line of text, icon and picture. For files written by hand. */
+const visible = () => {
+  const round = (b) => [b.x, b.y, b.width, b.height].map((v) => Math.round(v)).join(",");
+  const out = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (!node.data.trim() || !node.parentElement.checkVisibility({ visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const style = getComputedStyle(node.parentElement);
+    if (range.getClientRects().length) out.push(`text ${round(range.getBoundingClientRect())} ${style.fontSize} ${style.fontWeight} ${style.color} ${node.data.trim().slice(0, 40)}`);
+  }
+  for (const e of document.querySelectorAll("svg,img")) if (e.checkVisibility({ visibilityProperty: true }) && e.getClientRects().length) out.push(`${e.tagName} ${round(e.getBoundingClientRect())}${e.tagName === "IMG" ? "" : ` ${getComputedStyle(e).color}`}`);
+  return out.sort();
+};
+
 async function shot(page, name, kind, open) {
   await page.goto(pathToFileURL(path.join(out, `${name}.${kind}.html`)).href, { waitUntil: "load" });
   await page.addStyleTag({ content: "*{transition:none!important;animation:none!important}iframe,video{opacity:0!important}" });
@@ -75,7 +94,7 @@ async function shot(page, name, kind, open) {
     await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
   });
   if (open && !(await openAll(page))) return null;
-  const boxes = await page.evaluate(() =>
+  const boxes = theme ? await page.evaluate(visible) : await page.evaluate(() =>
     [...document.querySelectorAll("h1,h2,h3,h4,p:not(dialog a p,[id$=phone-menu] a p),a[href],button:not(:empty),input,summary,svg,img,video,iframe,[role=slider],[data-sf-hotspot-pop],blockquote,li")]
       .filter((e) => e.getClientRects().length)
       .map((e) => {
@@ -128,6 +147,10 @@ await Promise.all(
       if (!before || !after) {
         bad.push(`${job.name} @${job.width}: only ${before ? "the section" : "the code"} has something to open`);
         continue;
+      }
+      if (theme) {
+        const only = (a, b) => a.filter((box) => !b.includes(box));
+        [before.boxes, after.boxes] = [only(before.boxes, after.boxes), only(after.boxes, before.boxes)];
       }
       const at = before.boxes.findIndex((box, i) => box !== after.boxes[i]);
       const diff = before.png === after.png ? 0 : await pixels(page, before.png, after.png);

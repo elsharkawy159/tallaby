@@ -9,6 +9,8 @@
  * `numeric(10,2)` columns); the `money` filters format them.
  */
 
+import type { LiquidFooter, LiquidHeader } from "./chrome-liquid";
+
 export const LIQUID_API_VERSION = 1 as const;
 export type LiquidApiVersion = typeof LIQUID_API_VERSION;
 
@@ -160,6 +162,10 @@ export type LiquidScope = {
   menu?: LiquidMenu;
   /** Only on a theme's shop pages (F-148): what the page is about. */
   page?: { title: string; description: string | null; image: LiquidImage | null; published_at: string | null; date: string | null; author: string | null; tags: string[]; url: string | null; category: { title: string; url: string } | null; reading_minutes: number | null; /** The page of all categories: the main ones, and every one. Empty on other pages. */ collections: LiquidCollection[]; all_collections: LiquidCollection[] };
+  /** Only in the theme's header file (F-148): what the seller set for it. */
+  header?: LiquidHeader;
+  /** Only in the theme's footer file. */
+  footer?: LiquidFooter;
   request: LiquidRequest;
   routes: LiquidRoutes;
   /** The store design system (colours, fonts, radius). */

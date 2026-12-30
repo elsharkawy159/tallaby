@@ -1,9 +1,9 @@
-import { drawsThemeFiles, isTemplatePage, templatePageOf, type TemplatePageKind, type ThemeFiles } from "@workspace/store-sections/config";
+import { chromeFromFile, drawsThemeFiles, isTemplatePage, templatePageOf, withoutTopBars, type TemplatePageKind, type ThemeFiles } from "@workspace/store-sections/config";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
 import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
-import { codePageCss, codeSectionsAllowed, readThemePage, renderCodeNode, renderVisibleCodeNode } from "@workspace/store-sections/code-render";
+import { chromeFileDraws, codePageCss, codeSectionsAllowed, readThemePage, renderCodeNode, renderVisibleCodeNode } from "@workspace/store-sections/code-render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { PriceText } from "@/components/storefront/price-text";
@@ -309,7 +309,9 @@ export async function StoreSiteChrome({
     // No published post yet: no Blog link in the menus.
     hideBlog: await storeBlogIsEmpty(store.id, store.storeId),
   };
-  const instance = part === "header" ? drawChrome(flushHeaderOnMobile(site.header), "header", opts) : drawChrome(site.footer, "footer", opts);
+  const drawn = part === "header" ? drawChrome(flushHeaderOnMobile(site.header), "header", opts) : drawChrome(site.footer, "footer", opts);
+  const themed = passThrough ? null : await themeChrome(store, site, locale, part, opts);
+  const instance = themed?.instance ?? drawn;
   // drawChrome credits the platform in every footer tree; a footer without one (or no footer) gets the line here.
   const credit = part === "footer" && !instance?.componentTree?.length && (store.app.showDownloadButton || !hideTallabyCredit) && (
     <footer className="flex flex-col items-center gap-3 py-5 text-center text-xs">
@@ -319,9 +321,16 @@ export async function StoreSiteChrome({
   );
   if (!instance) return credit || null;
   // The header and footer show on every storefront page: they draw code like a builder page, except on pass-through routes.
-  const ctx = await buildContext(store, site, locale, [instance], undefined, undefined, { pageType: "page", passThrough });
+  const ctx = themed?.ctx ?? (await buildContext(store, site, locale, [instance], undefined, undefined, { pageType: "page", passThrough }));
+  const above = themed?.above;
   const chrome = (
     <>
+      {above && (
+        <>
+          <PageStyles sections={[above]} extraCss={codePageCss([above], ctx.codeSections)} />
+          <SectionRenderer instance={above} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} />
+        </>
+      )}
       <PageStyles sections={[instance]} extraCss={codePageCss([instance], ctx.codeSections)} />
       <SectionRenderer instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} />
       {credit}
@@ -329,6 +338,34 @@ export async function StoreSiteChrome({
   );
   // Sticky; hides on scroll down and shows on scroll up (docs/section-rules.md §5.6), unless the seller chose otherwise.
   return part === "header" ? <StickyStoreHeader mode={readHeaderDesign(site.header).sticky}>{chrome}</StickyStoreHeader> : chrome;
+}
+
+/**
+ * The theme's own header or footer file (`sections/header.liquid`,
+ * `sections/footer.liquid`, F-148), with what the seller set on the Header &
+ * footer page in Liquid's `header` and `footer`. Null draws the stored part as
+ * ever: no such file, the switch off, or a file that fails, draws nothing or
+ * has no link to the cart. `above`: page sections the seller moved above the
+ * header, which stay above it.
+ */
+async function themeChrome(
+  store: Storefront,
+  site: SiteConfig,
+  locale: string,
+  part: "header" | "footer",
+  opts: Parameters<typeof drawChrome>[2],
+): Promise<{ instance: SectionInstance; ctx: RenderContext; above: SectionInstance | null } | null> {
+  const stored = part === "header" ? site.header && withoutTopBars(flushHeaderOnMobile(site.header)!) : site.footer;
+  const file = chromeFromFile(part, stored, site.theme);
+  if (!stored || !file || !(await isSwitchOn("theme_files"))) return null;
+  const drawn = drawChrome(stored, part, opts);
+  const instance = drawChrome(file, part, opts);
+  if (!drawn || !instance) return null;
+  const above = part === "header" ? headerTopBars(flushHeaderOnMobile(site.header)!) : null;
+  // The stored part is asked for too: its menu may list categories and brands.
+  const base = await buildContext(store, site, locale, [drawn, instance, ...(above ? [above] : [])], undefined, undefined, { pageType: "page", passThrough: false });
+  const ctx: RenderContext = { ...base, chrome: { part, stored, drawn, defaultLocale: store.defaultLocale } };
+  return codeSectionsAllowed(ctx.codeSections) && chromeFileDraws(instance, ctx) ? { instance, ctx, above } : null;
 }
 
 /**

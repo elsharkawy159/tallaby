@@ -6,8 +6,8 @@
  *
  * It is built from `classicConfig()` (or that with a niche's content,
  * `niche-content.ts`), so Classic's copy, photos and links have one source. The
- * header and footer stay element trees: the seller's Header & footer page
- * edits those (F-143i). Used only while the `theme_files` switch is on.
+ * header and footer stay stored as element trees too: the seller's Header &
+ * footer page edits those, and `./chrome.ts` draws what it sets. Used only while the `theme_files` switch is on.
  */
 import type { CodeNodeProps } from "../../../code/code-node";
 import { templatePageSlug, type TemplatePageKind } from "../../../config/product-page.lib";
@@ -16,6 +16,7 @@ import type { ThemeFiles, ThemeSection } from "../../../config/theme-files";
 import type { Localized } from "../../../core/types";
 import { L } from "../../../designs/_kit";
 import { classicConfig } from "../index";
+import { CLASSIC_CHROME, CLASSIC_CHROME_SNIPPETS, CLASSIC_CHROME_WORDS } from "./chrome";
 import { CLASSIC_SECTIONS } from "./sections";
 import { CLASSIC_SETTINGS_SCHEMA } from "./settings";
 import { CLASSIC_SNIPPETS } from "./snippets";
@@ -95,7 +96,7 @@ const shopPage = ({ kind, name, files }: (typeof SHOP_PAGES)[number], locale: st
 
 /** Classic's theme files with its pages, as a store holds them. `base`: Classic's site, with a niche's content or without. */
 export function classicThemeConfig(base: SiteConfig = classicConfig()): SiteConfig {
-  const sections: Record<string, ThemeSection> = { ...CLASSIC_SECTIONS };
+  const sections: Record<string, ThemeSection> = { ...CLASSIC_CHROME, ...CLASSIC_SECTIONS };
   const convert = (section: SectionInstance): SectionInstance => {
     const own = TREE_FILES[section.id];
     if (own) return place(section.id, own);
@@ -114,9 +115,9 @@ export function classicThemeConfig(base: SiteConfig = classicConfig()): SiteConf
   const theme: ThemeFiles = {
     version: 1,
     sections,
-    snippets: { ...CLASSIC_SNIPPETS },
+    snippets: { ...CLASSIC_SNIPPETS, ...CLASSIC_CHROME_SNIPPETS },
     settings: { schema: structuredClone(CLASSIC_SETTINGS_SCHEMA), values: {} },
-    words: { ar: { ...CLASSIC_WORDS.ar }, en: { ...CLASSIC_WORDS.en } },
+    words: { ar: { ...CLASSIC_WORDS.ar, ...CLASSIC_CHROME_WORDS.ar }, en: { ...CLASSIC_WORDS.en, ...CLASSIC_CHROME_WORDS.en } },
     css: CLASSIC_THEME_CSS,
   };
   return { ...base, pages: [...pages, ...SHOP_PAGES.map((page) => shopPage(page, base.settings.defaultLocale))], theme };

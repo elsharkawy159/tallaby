@@ -15,7 +15,8 @@ import type { BrandSummary, CategorySummary, RenderContext } from "../core/types
 import { SmartLink, cn } from "../sections/_primitives";
 import { storeContact } from "./store-contact";
 
-type Entry = { id: string; label: string; href: string; image?: string | null; children: Entry[] };
+export type NavEntry = { id: string; label: string; href: string; image?: string | null; children: NavEntry[] };
+type Entry = NavEntry;
 type Draw = (node: ComponentNode) => ReactNode;
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
@@ -183,7 +184,7 @@ export function NavItemElement({ node, attrs, ctx, draw }: { node: ComponentNode
 }
 
 /** The links of a footer column: the seller's own, the store's categories or brands, or its contact details. */
-function columnBody(node: ComponentNode, ctx: RenderContext): ComponentNode[] {
+export function columnBody(node: ComponentNode, ctx: RenderContext): ComponentNode[] {
   const [, ...body] = node.children;
   const { source } = node.props;
   if (source === "links" || source === "text") return body;

@@ -171,7 +171,8 @@ export function withAnnouncementBar(tree: Node[], id: string, bar: HeaderDesign[
 
 const FONT_WEIGHT = { normal: "normal", semibold: "semibold", bold: "bold" } as const;
 /** "Make it stand out": the red of a sale. */
-const HIGHLIGHT = { color: "#dc2626", fontWeight: "bold" };
+export const HIGHLIGHT_COLOR = "#dc2626";
+const HIGHLIGHT = { color: HIGHLIGHT_COLOR, fontWeight: "bold" };
 
 /** The words of a menu: their size and weight. */
 function menuText(menu: Node, { size, weight }: HeaderDesign["menu"]): Node {
@@ -362,7 +363,7 @@ const isContactColumn: Match = (node) =>
   node.children[0]!.props.role !== "storeName" &&
   node.children.slice(1).some((child) => iconsIn(child).some((icon) => icon === "phone" || icon === "mail")) &&
   !contains(node.children, (child) => child.type === "storeForm");
-const isColumn: Match = (node) => isLinkColumn(node) || isContactColumn(node);
+export const isColumn: Match = (node) => isLinkColumn(node) || isContactColumn(node);
 
 /** On phones, columns that open in place take one row each, whatever room the theme gave its cells. */
 function oneRowEach(nodes: readonly Node[]): Node[] {
