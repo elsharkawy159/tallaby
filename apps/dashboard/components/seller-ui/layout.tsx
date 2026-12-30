@@ -22,20 +22,15 @@ const TONE_CLASSES: Record<Tone, string> = {
 /**
  * The page's frame: padding, one width and the gap between sections. Every page starts with
  * it and never sets a width of its own, so the title and "How to use" sit in the same place
- * everywhere (owner, 2026-12-29, F-191). `narrow` keeps a form readable: what is under the
- * page header stays 960px wide, at the start of the page.
+ * everywhere (owner, 2026-12-29, F-191). What is under the header fills the frame too: a
+ * narrower column at the start of the page looked pushed to one side (owner, 2026-12-30).
  */
-export function PageContainer({
-  narrow = false,
-  className,
-  ...props
-}: React.ComponentProps<"div"> & { narrow?: boolean }) {
+export function PageContainer({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
         "mx-auto flex w-full flex-col gap-(--s-gap-page) p-(--s-pad-page) max-[1020px]:px-4 max-[1020px]:py-5 max-[600px]:gap-3.5 max-[600px]:px-3 max-[600px]:py-4",
         "max-w-[1360px]",
-        narrow && "[&>:not(header)]:w-full [&>:not(header)]:max-w-[960px]",
         className,
       )}
       {...props}

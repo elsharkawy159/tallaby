@@ -16,7 +16,7 @@ type StoreParams = Promise<{ storeId: string }>;
 export default function StoreSettingsLayout({ children, params }: { children: React.ReactNode; params: StoreParams }) {
   return (
     // The page's header stays first, above the note, so its title sits where every page's does.
-    <PageContainer narrow className="[&>header]:order-first">
+    <PageContainer className="[&>header]:order-first">
       <Suspense fallback={null}>
         <StoreStatusNote params={params} />
       </Suspense>

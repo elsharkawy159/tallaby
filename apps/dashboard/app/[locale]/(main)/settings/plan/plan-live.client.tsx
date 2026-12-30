@@ -121,7 +121,7 @@ export function PlanLive(props: PlanLiveProps) {
     : null;
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} />
 
       {planState.planGraceUntil && paid && currentName && (

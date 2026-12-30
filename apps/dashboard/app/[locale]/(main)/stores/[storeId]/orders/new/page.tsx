@@ -20,7 +20,7 @@ type Props = { params: Promise<{ storeId: string }> };
  */
 export default function StoreNewManualOrderPage({ params }: Props) {
   return (
-    <Suspense fallback={<PageSkeleton narrow rows={4} />}>
+    <Suspense fallback={<PageSkeleton rows={4} />}>
       <NewManualOrderContent params={params} />
     </Suspense>
   );
@@ -41,7 +41,7 @@ async function NewManualOrderContent({ params }: Props) {
   const storeMoney = await loadStoreMoney(seller.sellerId);
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader
         title={t("title")}
         description={t("subtitle", { store: store.name })}

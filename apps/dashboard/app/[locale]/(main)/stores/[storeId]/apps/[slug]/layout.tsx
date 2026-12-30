@@ -26,8 +26,7 @@ type AppParams = Promise<{ storeId: string; slug: string }>;
  */
 export default function AppLayout({ params, children }: { params: AppParams; children: React.ReactNode }) {
   return (
-    // The same frame as every page; an app's own content stays readable at 1024px.
-    <PageContainer className="[&>*]:w-full [&>*]:max-w-[1024px]">
+    <PageContainer>
       <Suspense fallback={<AppHeaderSkeleton />}>
         <AppHeader params={params} />
       </Suspense>

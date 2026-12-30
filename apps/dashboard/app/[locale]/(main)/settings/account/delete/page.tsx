@@ -28,7 +28,7 @@ export default function DeleteAccountPage() {
   const days = ACCOUNT_DELETION_DAYS;
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
 
       <SectionCard icon={UserX} tone="danger" title={t("title")}>

@@ -6,5 +6,5 @@ import { PageContainer } from "@/components/seller-ui";
  * (loadWebsiteStorePage: a foreign store or a seller outside the rollout is a 404).
  */
 export default function StoreBlogLayout({ children }: { children: React.ReactNode }) {
-  return <PageContainer narrow>{children}</PageContainer>;
+  return <PageContainer>{children}</PageContainer>;
 }

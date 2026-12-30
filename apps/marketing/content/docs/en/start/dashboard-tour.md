@@ -62,6 +62,8 @@ Press your store's name at the top of the side menu. There you switch stores, op
 
 On the Starter plan, **Upgrade to Basic** at the bottom of the side menu lets you compare the plans.
 
+Before your first top-up, the same place shows the days left in your trial and a **Top up your wallet now** button. The plans button takes its place 24 hours after you top up.
+
 On a phone, the bar at the bottom has Home, Orders, Products, Search and **More**. **More** opens every other section and your account.
 
 **Store settings** shows its pages in the side menu itself. Press the arrow at the top to go back to the main menu. On a phone, press **All settings** on a settings page to open them.

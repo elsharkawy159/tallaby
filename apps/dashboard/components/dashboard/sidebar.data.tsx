@@ -1,7 +1,7 @@
-import { loadOrderLock, loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
-import { effectivePlanId } from "@workspace/lib/billing";
+import { loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
 import { cookies } from "next/headers";
-import { UPGRADE_CARD_COOKIE } from "./upgrade-card.lib";
+import { UPGRADE_CARD_COOKIE } from "./sidebar-offer.lib";
+import { loadSidebarOffer } from "./sidebar-offer.server";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { isSupportAccount } from "@/lib/auth/support-accounts.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
@@ -27,7 +27,7 @@ export async function SidebarData() {
   // The lock and the Tallaby Pay read start as soon as their inputs resolve, alongside the rest.
   const sellerRead = requireSeller();
   const storesRead = getSellerStores();
-  const [[seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, talent, account, sellerRow, cookieStore], shared, selectedShared] = await Promise.all([Promise.all([
+  const [[seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, talent, account, offer], shared, selectedShared] = await Promise.all([Promise.all([
     sellerRead,
     getSidebarCounts(),
     storesRead,
@@ -46,16 +46,13 @@ export async function SidebarData() {
     readRenderSwitch("talent_open").catch(() => false),
     // The account block's Wallet: balance and the trial's days left (per-request memo; the More sheet reads it too).
     sellerRead.then((s) => loadAccountNav(s.sellerId)),
-    // "Upgrade to Plus" shows only on Free: the plan dates come from the seller row requireSeller already read (per-request memo).
-    sellerRead.then((s) => loadSeller(s.userId)),
-    // The seller hid the card with its X: gone for 2 weeks (upgrade-card.lib.ts).
-    cookies(),
+    // The card at the bottom: a first top-up or the paid plans. The cookie: the seller hid the plans card for 2 weeks.
+    Promise.all([sellerRead, cookies()]).then(([s, jar]) => loadSidebarOffer(s, jar.get(UPGRADE_CARD_COOKIE)?.value === "1")),
   ]),
     // Stores shared with the user (F-09c); per-request memos, never cached across requests.
     getSharedStores(),
     getSelectedSharedStore(),
   ]);
-  const upgradeHidden = cookieStore.get(UPGRADE_CARD_COOKIE)?.value === "1";
   const ordersLocked = lock.ordersLocked;
   // "EGP 300", like the orders-lock banner.
   const minTopUp = ordersLocked
@@ -90,7 +87,7 @@ export async function SidebarData() {
       supportTools={isSupportAccount(user?.email)}
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
       phoneAlerts={getVapidPublicKey() !== null}
-      showUpgrade={!upgradeHidden && (sellerRow ? effectivePlanId(sellerRow) === "free" : false)}
+      offer={offer}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery, talent }}
     />
   );

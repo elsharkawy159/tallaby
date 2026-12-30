@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Affiliate program ("برنامج التسويق بالعمولة", route /earn): the seller's referral link, commissions and withdrawals (ROADMAP.md F-37). */
 export default function EarnPage() {
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <Suspense
         fallback={
           <>

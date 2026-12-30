@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function BillingPage({ searchParams }: { searchParams: SearchParams }) {
   const t = useTranslations("billing");
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} actions={<AllSettingsButton />} />
       <Suspense
         fallback={

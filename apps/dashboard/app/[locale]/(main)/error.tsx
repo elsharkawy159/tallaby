@@ -16,7 +16,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
   }, [error]);
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <SellerCard>
         <Image
           src="/illustrations/status/error.png"

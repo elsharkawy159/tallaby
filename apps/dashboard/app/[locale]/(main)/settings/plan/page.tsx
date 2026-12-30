@@ -32,7 +32,7 @@ type SearchParams = { welcome?: string | string[]; signup?: string | string[] };
  */
 export default function PlanPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
-    <Suspense fallback={<PageSkeleton narrow rows={4} />}>
+    <Suspense fallback={<PageSkeleton rows={4} />}>
       <PlanContent searchParams={searchParams} />
     </Suspense>
   );
@@ -64,7 +64,7 @@ async function PlanContent({ searchParams }: { searchParams: Promise<SearchParam
   const used = stores.length;
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
 
       <SectionCard

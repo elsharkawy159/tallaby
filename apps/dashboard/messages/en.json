@@ -589,6 +589,10 @@
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}",
+    "topUpTitle": "Get your store ready for your first {orders, plural, one {# order} other {# orders}}",
+    "topUpTrial": "{days, plural, one {# day} other {# days}} left in your trial",
+    "topUpTrialOver": "Your trial has ended",
+    "topUpCta": "Top up your wallet now",
     "deleteAccount": "Delete account",
     "marketingTools": "Marketing tools",
     "tracking": "Tracking & pixels"

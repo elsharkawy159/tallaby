@@ -59,7 +59,7 @@ export default async function AiBuilderPage({ searchParams }: { searchParams: Pr
     return (
       <div className="seller-shell min-h-dvh bg-background! py-6">
         {pixel}
-        <PageContainer narrow>
+        <PageContainer>
           <BuilderChat initialView={view} initialReview={review} aiReady={aiConfigured()} templatesBaseUrl={`${previewOrigin}/template-preview`} />
         </PageContainer>
       </div>

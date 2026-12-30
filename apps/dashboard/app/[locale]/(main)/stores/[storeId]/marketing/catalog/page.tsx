@@ -26,9 +26,9 @@ type Props = { params: Promise<{ storeId: string }> };
 export default function StoreCatalogSharePage({ params }: Props) {
   const t = useTranslations("catalogShare");
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} description={t("pageDescription")} />
-      <SectionCard icon={Share2} title={t("title")} className="w-full max-w-[640px]">
+      <SectionCard icon={Share2} title={t("title")}>
         <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
           <CatalogShareContent params={params} />
         </Suspense>

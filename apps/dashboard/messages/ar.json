@@ -589,6 +589,10 @@
     "upgradeCta": "قارن الباقات",
     "upgradeHide": "إخفاء لمدة أسبوعين",
     "trialDaysLeft": "{days, plural, one {متبقٍ يوم واحد} two {متبقٍ يومان} few {متبقٍ # أيام} many {متبقٍ # يومًا} other {متبقٍ # يوم}}",
+    "topUpTitle": "جهّز متجرك لأول {orders, plural, other {# طلب}}",
+    "topUpTrial": "{days, plural, one {متبقٍ يوم واحد من الفترة التجريبية} two {متبقٍ يومان من الفترة التجريبية} few {متبقٍ # أيام من الفترة التجريبية} many {متبقٍ # يومًا من الفترة التجريبية} other {متبقٍ # يوم من الفترة التجريبية}}",
+    "topUpTrialOver": "انتهت الفترة التجريبية",
+    "topUpCta": "اشحن محفظتك الآن",
     "deleteAccount": "حذف الحساب",
     "marketingTools": "أدوات التسويق",
     "tracking": "التتبع والبيكسل"

@@ -17,7 +17,7 @@ type Params = Promise<{ storeId: string; slug: string }>;
  */
 export function BuiltInPage({ params, area }: { params: Params; area: Area }) {
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <Suspense
         fallback={
           <>

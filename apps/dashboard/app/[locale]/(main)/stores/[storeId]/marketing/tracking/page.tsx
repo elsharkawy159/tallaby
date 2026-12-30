@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function TrackingPage({ params }: { params: Params }) {
   const t = useTranslations("trackingTools.page");
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
       <Suspense
         fallback={

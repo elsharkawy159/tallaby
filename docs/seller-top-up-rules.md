@@ -63,6 +63,9 @@ shorten it.
   pop-up (`AiPointsDialog`) sells a topped-up seller a pack of 100 credits for EGP 50 from the wallet, or asks for a
   top-up when the wallet can't pay for it (owner, 2026-12-03; EGP 50, 2026-12-22).
 - The dashboard shows how many days are left before the store goes offline.
+- The card at the bottom of the sidebar (`components/dashboard/sidebar-offer.lib.ts`; owner, 2026-12-30) is amber and asks
+  for the first top-up, with the trial's days left. It hides while a manual top-up is in review and for 24 hours after the
+  first top-up; then the teal card for the paid plans takes its place, for a seller on Free.
 
 ### The emails (owner, 2026-12-03)
 

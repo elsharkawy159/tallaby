@@ -7,7 +7,7 @@ import { EmptyState, PageContainer, SellerButton, SellerCard } from "@/component
 export default async function DashboardNotFound() {
   const t = await getTranslations("errorPages");
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <SellerCard>
         <Image
           src="/illustrations/status/not-found.png"

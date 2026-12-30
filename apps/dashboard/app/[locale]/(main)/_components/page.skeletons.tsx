@@ -46,9 +46,9 @@ export function CardGridSkeleton({ cards = 6 }: { cards?: number }) {
 }
 
 /** Any page: a title bar and one card of rows. The default for `(main)` routes without their own. */
-export function PageSkeleton({ narrow = false, rows = 5 }: { narrow?: boolean; rows?: number }) {
+export function PageSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <PageContainer narrow={narrow}>
+    <PageContainer>
       <PageHeaderSkeleton />
       <ListCardSkeleton rows={rows} />
     </PageContainer>

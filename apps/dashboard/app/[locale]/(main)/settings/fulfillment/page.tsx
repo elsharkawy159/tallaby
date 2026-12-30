@@ -53,7 +53,7 @@ export default function FulfillmentSetupPage() {
   // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31). Before the boundary: a real 404.
   if (!TALLABY_SERVICES_ENABLED) notFound();
   return (
-    <Suspense fallback={<PageSkeleton narrow rows={4} />}>
+    <Suspense fallback={<PageSkeleton rows={4} />}>
       <FulfillmentSetupContent />
     </Suspense>
   );
@@ -108,7 +108,7 @@ async function FulfillmentSetupContent() {
   );
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
 
       {services.length === 0 ? (

@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default function UseThemePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
-    <Suspense fallback={<PageSkeleton narrow />}>
+    <Suspense fallback={<PageSkeleton />}>
       <UseThemeContent searchParams={searchParams} />
     </Suspense>
   );
@@ -108,7 +108,7 @@ async function UseThemeContent({ searchParams }: { searchParams: Promise<Record<
   const description = (locale === "en" ? theme.description.en : theme.description.ar) || theme.description.ar || theme.description.en || "";
 
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <UseTheme
         // Another theme's link starts over.
         key={link}
@@ -138,7 +138,7 @@ async function UseThemeContent({ searchParams }: { searchParams: Promise<Record<
 
 function Message({ icon, title, body, action }: { icon: React.ComponentProps<typeof EmptyState>["icon"]; title: string; body: string; action: React.ReactElement }) {
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <SellerCard>
         <EmptyState icon={icon} title={title} description={body} action={<SellerButton asChild>{action}</SellerButton>} />
       </SellerCard>
