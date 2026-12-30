@@ -36,7 +36,7 @@ partners.tallaby.com becomes the one place where Tallaby gains merchants, throug
 | --- | --- | --- |
 | 1 | Paying = first top-up of at least EGP 300, or first subscription of EGP 500 | Plus costs EGP 499. Both cases are one rule here: the merchant's **first successful top-up of at least the threshold (300, a setting)**. It is labelled "subscription" when it bought a plan, else "wallet top-up". A plan paid with a gift or an admin credit isn't a payment |
 | 2 | Handle refunds | The owner says sellers are never refunded, so there is no refund state. A payment stops counting only when an admin rejects it with a reason (fake account, own account) |
-| 3 | 14 days' validation | Kept, as a setting. A payment is "pending", then "approved" by a daily job unless rejected |
+| 3 | 14 days' validation | Kept, as one setting for everybody, not per person. A payment is "pending", then "approved" by a daily job unless rejected |
 | 4 | Affiliate default: EGP 60 for a EGP 300 top-up | That is today's 20 %. The rule stays 20 % of every payment for 12 months |
 | 5 | Administrator sees compensation | All admins are equal today, so salary access is given by name (section 4). At first only the owner has it |
 | 6 | Managers compare employees; nobody sees others' pay | Managers see counts, targets and percentages, never money of others |
@@ -96,7 +96,6 @@ type PayRules = {
   maxBonus: number;                       // piastres
   kpis: { key: KpiKey; target: number; weight: number; unlock?: { key: KpiKey; min: number } }[]; // weights add up to 100
   extra: { key: KpiKey; groupSize: number; amount: number; cap: number | null } | null;
-  validationDays: number;                 // 14
   prorate: boolean;                       // true
 };
 type KpiKey = "registered" | "paying";

@@ -22,7 +22,7 @@
 - Partners' commissions, links, codes and pages keep their exact behaviour. `tallaby_ref` keeps its rules: first valid link wins, 60 days.
 - Nothing here may stop or slow a sign-up or a top-up: every read and write sits in its own savepoint, failures go to `logServerError` without values.
 - Sellers are never refunded: no refund state, word or badge.
-- Migrations: hand-written, idempotent, one transaction, `SET LOCAL lock_timeout`, additive, new tables with RLS on and no policies, mirrored in `schema.ts` and `relations.ts`. Check the next free number when the task starts (`0244` is Careers') and record it in CLAUDE.md rule 6 and `docs/ops/migrations-log.md`.
+- Migrations: hand-written, idempotent, one transaction, `SET LOCAL lock_timeout`, additive, new tables with RLS on and no policies, mirrored in `schema.ts` and `relations.ts`. Check the next free number when the task starts (Careers is taking numbers from `0244` up at the same time) and record it in CLAUDE.md rule 6 and `docs/ops/migrations-log.md`.
 - Ids from the browser are checked, never trusted. An admin can't act on their own employee record's pay, credits or months.
 - Every string in Arabic and English, formal and short. WhatsApp is shown with its own logo.
 - Commit by path on `main`; never push, deploy or touch the live database.
@@ -49,7 +49,7 @@ const SALES_ROLES: Record<SalesRole, { capabilities: readonly SalesCapability[] 
 function can(role: SalesRole, capability: SalesCapability): boolean;
 
 type KpiKey = "registered" | "paying";
-type PayRules = { maxBonus: number; kpis: { key: KpiKey; target: number; weight: number; unlock?: { key: KpiKey; min: number } }[]; extra: { key: KpiKey; groupSize: number; amount: number; cap: number | null } | null; validationDays: number; prorate: boolean };
+type PayRules = { maxBonus: number; kpis: { key: KpiKey; target: number; weight: number; unlock?: { key: KpiKey; min: number } }[]; extra: { key: KpiKey; groupSize: number; amount: number; cap: number | null } | null; prorate: boolean };
 const payRulesSchema: z.ZodType<PayRules>;
 type Counts = Record<KpiKey, number>;
 type MonthResult = { kpis: { key: KpiKey; done: number; target: number; max: number; earned: number; locked: boolean; unlockLeft: number }[]; extra: { groups: number; earned: number; toNext: number | null }; incentive: number };
@@ -173,7 +173,7 @@ function sourceOf(touch: FirstTouch | null): "paid_ads" | "organic_search" | "so
 function parseSignupOrigin(raw: unknown): SignupOrigin;               // never throws, drops what it doesn't know
 recordAcquisition(tx, merchantId): Promise<void>                      // reads the sellers row only
 repairAcquisitions(limit?: number): Promise<number>
-moveMerchant(actorId, { merchantAccountId, memberId, credit: { registered: boolean; paying: boolean }, reason }): Promise<Result>
+moveMerchant(actorId, { merchantAccountId, memberId, credit: { registered: boolean; paying: boolean }, reason }): Promise<Result>  // `paying` answers `no_payment` until Task 5 can find one
 ```
 Cookies: `tallaby_src` and `tallaby_emp`, 60 days, the options of `tallaby_ref`, first valid value wins. Text fields are cut to 100 characters; only the click's network is kept, never its id.
 
