@@ -28,16 +28,21 @@ async function copyText(text: string, field: HTMLInputElement): Promise<boolean>
 export function PartnerLink({ url, rate, months }: { url: string; rate: string; months: number }) {
   const t = useTranslations("overview.link");
   const field = useRef<HTMLInputElement>(null);
-  const [answer, setAnswer] = useState<"copied" | "copyFailed" | null>(null);
+  const [answer, setAnswer] = useState<"copied" | "copyFailed" | "copyFailedTouch" | null>(null);
   // Most computers have no share window; the server can't know.
   const canShare = useSyncExternalStore(never, () => typeof navigator.share === "function", () => false);
   const message = t("message", { url });
+
+  async function copy() {
+    if (await copyText(url, field.current!)) return setAnswer("copied");
+    setAnswer(matchMedia("(pointer: coarse)").matches ? "copyFailedTouch" : "copyFailed");
+  }
 
   return (
     <SectionCard icon={Link2} title={t("title")} description={t("body", { rate, months })}>
       <div className="flex flex-wrap items-center gap-2">
         <input ref={field} readOnly dir="ltr" value={url} aria-label={t("title")} onFocus={(event) => event.currentTarget.select()} className={`${fieldClass} min-w-0 flex-1 basis-64 max-[600px]:basis-full`} />
-        <Button onClick={async () => setAnswer((await copyText(url, field.current!)) ? "copied" : "copyFailed")} className="max-[600px]:flex-1">
+        <Button onClick={copy} className="max-[600px]:flex-1">
           {answer === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
           {t(answer === "copied" ? "copied" : "copy")}
         </Button>
@@ -55,7 +60,7 @@ export function PartnerLink({ url, rate, months }: { url: string; rate: string; 
           </Button>
         )}
       </div>
-      <p role="status" className={answer === "copyFailed" ? "-mt-1 text-[12.5px] font-semibold text-destructive" : "sr-only"}>
+      <p role="status" className={answer && answer !== "copied" ? "-mt-1 text-[12.5px] font-semibold text-destructive" : "sr-only"}>
         {answer && t(answer)}
       </p>
     </SectionCard>

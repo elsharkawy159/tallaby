@@ -25,7 +25,7 @@ export type PartnerMailType = Exclude<PartnerBell, "commission_earned">;
 const MERCHANT_EMAILS: PartnerMailType[] = ["merchant_signed_up", "first_payment"];
 const PAYOUT_EMAILS: PartnerMailType[] = ["identity_verified", "identity_rejected", "payout_paid", "payout_rejected"];
 
-const BELLS_SHOWN = 50;
+export const PARTNER_BELLS_SHOWN = 50;
 /** Also in the index `partner_notifications_mail_idx` (0243). */
 const MAIL_ATTEMPTS = 3;
 const MAIL_MAX_AGE_HOURS = 24;
@@ -89,7 +89,7 @@ export async function listPartnerBells(partnerId: string): Promise<PartnerBellRo
     .from(partnerNotifications)
     .where(eq(partnerNotifications.partnerId, partnerId))
     .orderBy(desc(partnerNotifications.createdAt))
-    .limit(BELLS_SHOWN);
+    .limit(PARTNER_BELLS_SHOWN);
   return rows.map((row) => ({ id: row.id, type: row.type as PartnerBell, data: row.data, read: row.readAt !== null, createdAt: row.createdAt }));
 }
 

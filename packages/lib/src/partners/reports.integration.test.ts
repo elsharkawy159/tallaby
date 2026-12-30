@@ -104,10 +104,13 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     await pay(b, theirs, "900.00", "180.00");
 
     const seen = await everything(a);
-    expect(JSON.stringify(seen)).not.toMatch(/Theirs|180/);
     expect(JSON.stringify(seen)).not.toContain(theirs);
-    expect(seen.merchants.rows.map(({ id }) => id)).toEqual([mine]);
-    expect(seen.commissions.rows.map(({ merchantName }) => merchantName)).toEqual(["Mine"]);
+    expect(seen.merchants.rows.map(({ id, name, totalPaid, commission }) => [id, name, totalPaid, commission])).toEqual([[mine, "Mine", "500.00", "100.00"]]);
+    expect(seen.merchants).toMatchObject({ total: 1, found: 1, counts: { all: 1, active: 1 } });
+    expect(seen.commissions.rows.map(({ merchantName, paid, amount }) => [merchantName, paid, amount])).toEqual([["Mine", "500.00", "100.00"]]);
+    expect(seen.choices.merchants).toEqual([{ id: mine, name: "Mine" }]);
+    expect(seen.overview).toMatchObject({ signUps: 1, converted: 1, activeMerchants: 1, earnedAllTime: "100.00", earnedThisMonth: "100.00", available: "100.00", followUp: [] });
+    expect(seen.overview.days.at(-1)).toMatchObject({ signUps: 1, firstPayments: 1 });
     // Asking for the other partner's merchant by id, by an unknown id and by no id at all.
     for (const merchantId of [theirs, randomUUID(), "' OR 1=1"]) {
       expect(await r.listPartnerCommissions(a, { merchantId, page: 1 })).toEqual({ rows: [], total: 0 });
@@ -216,7 +219,40 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
 
     const overview = await r.getPartnerOverview(a, 30);
     expect(overview).toMatchObject({ signUps: 2, converted: 0, activeMerchants: 1, isNew: false });
-    expect(overview.followUp.map(({ id }) => id)).toEqual([trial, ended]);
+    expect(overview.followUp.map(({ name }) => name)).toEqual(["Trial", "Ended"]);
+  });
+
+  it("follows up the 5 newest by sign-up, whatever their stage, and without their ids", async () => {
+    const a = await makePartner();
+    const quiet = await makeMerchant(a, { name: "Quiet", createdAt: ago(200), signedUpAt: ago(1) });
+    await pay(a, quiet, "499.00", "99.80", { at: ago(100) });
+    for (const days of [9, 7, 8, 11, 10]) await makeMerchant(a, { name: `Ended ${days}`, signedUpAt: ago(days) });
+    const { followUp } = await r.getPartnerOverview(a, 7);
+    expect(followUp.map(({ name }) => name)).toEqual(["Quiet", "Ended 7", "Ended 8", "Ended 9", "Ended 10"]);
+    expect(Object.keys(followUp[0]!)).not.toContain("id");
+  });
+
+  it("says when a search matches outside the chosen stage", async () => {
+    const a = await makePartner();
+    await makeMerchant(a, { name: "Rose trial" });
+    await makeMerchant(a, { name: "Fake one", excluded: true });
+    const list = async (search: string, stage?: "active") => {
+      const { total, found } = await r.listPartnerMerchants(a, { search, stage, page: 1 });
+      return { total, found };
+    };
+    expect(await list("rose", "active")).toEqual({ total: 0, found: 1 });
+    // An account that isn't counted is in no stage, and still found.
+    expect(await list("fake", "active")).toEqual({ total: 0, found: 1 });
+    expect(await list("fake")).toEqual({ total: 1, found: 1 });
+    expect(await list("nobody", "active")).toEqual({ total: 0, found: 0 });
+  });
+
+  it("says what a reopened account gave up", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Before closing" });
+    await pay(a, id, "3500.00", "700.00");
+    await d.db.update(d.partners).set({ forfeited: "300.00" }).where(eq(d.partners.id, a));
+    expect(await r.getPartnerOverview(a, 7)).toMatchObject({ earnedAllTime: "700.00", available: "400.00", forfeited: "300.00" });
   });
 
   it("conversion is of those who signed up in the range", async () => {

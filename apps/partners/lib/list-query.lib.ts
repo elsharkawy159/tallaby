@@ -32,6 +32,10 @@ export const commissionsQuery = (params: AddressParams) => commissionsSchema.par
 
 export const overviewDays = ({ days }: AddressParams): 7 | 30 => (days === "7" ? 7 : 30);
 
+/** Why the merchants list shows nobody. `found` is what the search matches in every stage. */
+export const emptyMerchants = ({ stage, search, found }: { stage?: MerchantStage; search?: string; found: number }): "noMatch" | "notInStage" | "noneInStage" =>
+  !search ? "noneInStage" : stage && found ? "notInStage" : "noMatch";
+
 /** A list's address with only the filters that are set; the first page has no number. */
 export function listHref(path: string, filters: Record<string, string | number | undefined>): string {
   const query = new URLSearchParams();

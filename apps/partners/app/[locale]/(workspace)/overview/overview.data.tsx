@@ -1,12 +1,12 @@
 import { BadgePercent, Calculator as CalculatorIcon, ChartColumn, Coins, HandCoins, Store, UserPlus, Users, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getPartnerOverview, type PartnerMerchant, type PartnerOverview } from "@workspace/lib/partners/server";
+import { getPartnerOverview, type PartnerOverview } from "@workspace/lib/partners/server";
 import { REFERRAL_EARN_MONTHS, toPiastres } from "@workspace/lib/referrals";
 import { Calculator } from "@/components/calculator.client";
 import { BarChart } from "@/components/chart/bar-chart.client";
 import { axisSteps } from "@/components/chart/chart.lib";
 import { MerchantName, StageBadge } from "@/components/merchant-parts";
-import { Button, KpiCard, KpiGrid, Note, SectionCard } from "@/components/ui";
+import { Button, Figure, KpiCard, KpiGrid, Note, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { calculatorPlans } from "@/lib/calculator.lib";
 import { formatDate, formatDay, formatEgp, formatMonth, formatNumber, formatPercent } from "@/lib/i18n/format.lib";
@@ -22,7 +22,7 @@ export async function OverviewData({ partnerId, days }: { partnerId: string; day
       ) : (
         <>
           <Numbers overview={overview} days={days} />
-          {toPiastres(overview.available) < 0 && <BelowZero />}
+          <BalanceNotes overview={overview} />
           <div className="grid grid-cols-2 items-start gap-(--s-gap-page) max-[1020px]:grid-cols-1">
             <EarningsChart months={overview.months} />
             <PeopleChart overview={overview} />
@@ -77,8 +77,15 @@ async function Numbers({ overview, days }: { overview: PartnerOverview; days: nu
   );
 }
 
-async function BelowZero() {
-  return <Note tone="amber">{(await getTranslations("overview.money"))("negative")}</Note>;
+/** Why the balance isn't what was earned minus what was withdrawn, or is below zero. */
+async function BalanceNotes({ overview: { available, forfeited } }: { overview: PartnerOverview }) {
+  const [t, locale] = await Promise.all([getTranslations("overview.money"), getLocale()]);
+  return (
+    <>
+      {toPiastres(available) < 0 && <Note tone="amber">{t("negative")}</Note>}
+      {toPiastres(forfeited) > 0 && <Note>{t("forfeited", { amount: formatEgp(toPiastres(forfeited), locale) })}</Note>}
+    </>
+  );
 }
 
 async function EarningsChart({ months }: Pick<PartnerOverview, "months">) {
@@ -125,9 +132,9 @@ async function PeopleChart({ overview: { days } }: { overview: PartnerOverview }
   );
 }
 
-async function FollowUp({ merchants }: { merchants: PartnerMerchant[] }) {
+async function FollowUp({ merchants }: { merchants: PartnerOverview["followUp"] }) {
   const [t, locale] = await Promise.all([getTranslations("overview.followUp"), getLocale()]);
-  const why = ({ stage, trialEndsAt, earningDaysLeft }: PartnerMerchant) =>
+  const why = ({ stage, trialEndsAt, earningDaysLeft }: (typeof merchants)[number]) =>
     stage === "quiet" ? t("quiet", { days: earningDaysLeft }) : t(stage === "on_trial" ? "ending" : "ended", { date: formatDate(trialEndsAt, locale) });
   return (
     <SectionCard icon={Users} title={t("title")} description={t("body")}>
@@ -135,8 +142,8 @@ async function FollowUp({ merchants }: { merchants: PartnerMerchant[] }) {
         <p className="rounded-(--s-r-field) bg-(--s-tint) px-3.5 py-3 text-[13px] text-(--s-subtle)">{t("empty")}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
-          {merchants.map((merchant) => (
-            <li key={merchant.id} className="flex items-center justify-between gap-3 border-b border-(--s-line-soft) py-2.5 text-[13px] first:pt-0 last:border-b-0">
+          {merchants.map((merchant, index) => (
+            <li key={index} className="flex items-center justify-between gap-3 border-b border-(--s-line-soft) py-2.5 text-[13px] first:pt-0 last:border-b-0">
               <span className="min-w-0">
                 <MerchantName name={merchant.name} />
                 <span className="block text-xs text-(--s-subtle)">{why(merchant)}</span>
@@ -155,18 +162,17 @@ async function FollowUp({ merchants }: { merchants: PartnerMerchant[] }) {
 
 async function Money({ overview: { earnedThisMonth, available } }: { overview: PartnerOverview }) {
   const [t, locale] = await Promise.all([getTranslations("overview.money"), getLocale()]);
-  const balance = toPiastres(available);
   const { minimum } = programNumbers(locale);
   return (
     <SectionCard icon={HandCoins} tone="accent" title={t("title")} description={t("body", { minimum })}>
       <dl className="m-0 grid grid-cols-2 gap-3 text-[13px] text-(--s-muted)">
-        <div>
+        <div className="@container min-w-0">
           <dt>{t("thisMonth")}</dt>
-          <dd className="m-0 text-(length:--s-fs-kpi) font-bold text-(--s-ink) max-[400px]:text-xl">{formatEgp(toPiastres(earnedThisMonth), locale)}</dd>
+          <Figure>{formatEgp(toPiastres(earnedThisMonth), locale)}</Figure>
         </div>
-        <div>
+        <div className="@container min-w-0">
           <dt>{t("available")}</dt>
-          <dd className="m-0 text-(length:--s-fs-kpi) font-bold text-(--s-ink) max-[400px]:text-xl">{formatEgp(balance, locale)}</dd>
+          <Figure>{formatEgp(toPiastres(available), locale)}</Figure>
         </div>
       </dl>
       <Button asChild variant="outline" className="self-start">

@@ -45,10 +45,10 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
   const { rate } = programNumbers(locale);
   const columns: Column<PartnerCommission>[] = [
     { key: "store", header: t("columns.store"), phone: "title", cell: (row) => (row.merchantName ? <MerchantName name={row.merchantName} /> : <span className="font-semibold text-(--s-muted)">{t("nameless")}</span>) },
-    { key: "date", header: t("columns.date"), className: "whitespace-nowrap", cell: (row) => formatDate(row.createdAt, locale) },
-    { key: "paid", header: t("columns.paid"), className: "whitespace-nowrap", cell: (row) => egp(row.paid) },
-    { key: "share", header: t("columns.share"), cell: (row) => (row.kind === "percent" ? rate : t("signupBonus")) },
-    { key: "amount", header: t("columns.amount"), className: "font-semibold whitespace-nowrap text-(--s-ink)", cell: (row) => (row.status === "reversed" ? <s className="font-normal text-(--s-subtle)">{egp(row.amount)}</s> : egp(row.amount)) },
+    { key: "date", header: t("columns.date"), phone: "half", className: "whitespace-nowrap", cell: (row) => formatDate(row.createdAt, locale) },
+    { key: "paid", header: t("columns.paid"), phone: "half", className: "whitespace-nowrap", cell: (row) => egp(row.paid) },
+    { key: "share", header: t("columns.share"), phone: "half", cell: (row) => (row.kind === "percent" ? rate : t("signupBonus")) },
+    { key: "amount", header: t("columns.amount"), phone: "half", className: "font-semibold whitespace-nowrap text-(--s-ink)", cell: (row) => (row.status === "reversed" ? <s className="font-normal text-(--s-subtle)">{egp(row.amount)}</s> : egp(row.amount)) },
     {
       key: "state",
       header: t("columns.state"),
@@ -58,14 +58,15 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
     {
       key: "reason",
       header: t("columns.reason"),
+      phone: "wide",
       className: "[overflow-wrap:anywhere] min-[721px]:min-w-40",
-      cell: (row) => (row.status === "reversed" && row.reason ? <bdi>{row.reason}</bdi> : "—"),
+      cell: (row) => (row.status === "reversed" && row.reason ? <bdi>{row.reason}</bdi> : null),
     },
   ];
 
   return (
     <Card>
-      <FilterForm key={`${month}|${merchantId}|${status}`} path={PATH} aria-label={t("filters")} className="grid grid-cols-3 gap-3 p-(--s-pad-card) max-[720px]:grid-cols-1 max-[600px]:p-3.5">
+      <FilterForm path={PATH} values={{ month, merchantId, status }} aria-label={t("filters")} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-3 p-(--s-pad-card) max-[720px]:grid-cols-1 max-[600px]:p-3.5">
         <Field label={t("month")} htmlFor="filter-month">
           <SelectInput id="filter-month" name="month" defaultValue={month ?? ""}>
             <option value="">{t("allMonths")}</option>
@@ -98,6 +99,9 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
             ))}
           </SelectInput>
         </Field>
+        <Button type="submit" variant="outline" className="h-(--s-h-field)">
+          {t("apply")}
+        </Button>
       </FilterForm>
       {total === 0 ? (
         <EmptyState
@@ -111,7 +115,7 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
           }
         />
       ) : (
-        <DataTable label={t("title")} columns={columns} rows={rows} rowKey={({ id }) => id} />
+        <DataTable label={t("title")} columns={columns} rows={rows} />
       )}
       <Pager path={PATH} filters={{ month, merchantId, status }} {...pageOf(query.page, total, PARTNER_PAGE_SIZE)} />
     </Card>

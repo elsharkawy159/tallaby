@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Field, FieldRow, SelectInput, TextInput } from "@/components/ui";
+import { Field, FieldRow, Figure, SelectInput, TextInput } from "@/components/ui";
 import { CALCULATOR_MAX, parseMerchantCount, projectedEarnings, type CalculatorPlan } from "@/lib/calculator.lib";
 import { formatEgp } from "@/lib/i18n/format.lib";
 
@@ -30,13 +30,13 @@ export function Calculator({ plans, months }: { plans: CalculatorPlan[]; months:
         </Field>
       </FieldRow>
       <dl aria-live="polite" className="m-0 grid grid-cols-2 gap-3 rounded-(--s-r-field) bg-(--s-tint) p-3.5 text-[13px] text-(--s-muted)">
-        <div>
+        <div className="@container min-w-0">
           <dt>{t("monthly")}</dt>
-          <dd className="m-0 text-(length:--s-fs-kpi) font-bold text-(--s-ink) max-[400px]:text-xl">{formatEgp(monthly, locale)}</dd>
+          <Figure>{formatEgp(monthly, locale)}</Figure>
         </div>
-        <div>
+        <div className="@container min-w-0">
           <dt>{t("total", { months })}</dt>
-          <dd className="m-0 text-(length:--s-fs-kpi) font-bold text-(--s-ink) max-[400px]:text-xl">{formatEgp(total, locale)}</dd>
+          <Figure>{formatEgp(total, locale)}</Figure>
         </div>
       </dl>
       <p id="calculator-note" className="text-xs text-pretty text-(--s-subtle)">

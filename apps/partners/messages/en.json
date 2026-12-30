@@ -42,8 +42,8 @@
     "payout_paid_plain": "We sent you your withdrawal.",
     "payout_rejected": "We didn't send {amount}. The money is back in your balance.",
     "payout_rejected_plain": "Your withdrawal didn't go through. The money is back in your balance.",
-    "all": "All notifications",
-    "pageBody": "The latest from your account.",
+    "all": "Latest notifications",
+    "pageBody": "The latest from your account, up to {count, plural, one {# notification} other {# notifications}}.",
     "pageFailed": "Notifications couldn't refresh. Reload the page."
   },
   "suspended": {
@@ -220,7 +220,8 @@
       "body": "Share it with anyone who wants a store. You earn {rate} of every amount they pay for {months, plural, one {# month} other {# months}} after they sign up.",
       "copy": "Copy link",
       "copied": "Copied",
-      "copyFailed": "The browser didn't allow copying. Press and hold the link to copy it.",
+      "copyFailed": "The browser didn't allow copying. The link is selected, so press Ctrl+C, or ⌘C on a Mac.",
+      "copyFailedTouch": "The browser didn't allow copying. Press and hold the link to copy it.",
       "whatsapp": "WhatsApp",
       "share": "Share",
       "message": "Open your online store on Tallaby: {url}"
@@ -249,7 +250,7 @@
       "inDays": "Last {days, plural, one {# day} other {# days}}",
       "now": "Right now",
       "allTime": "All time",
-      "conversionOf": "{converted} of {signUps} who joined in this period",
+      "conversionOf": "Only of those who joined in this period: {converted} of {signUps} paid",
       "nobody": "Nobody joined in the last {days, plural, one {# day} other {# days}}"
     },
     "earnings": {
@@ -281,7 +282,8 @@
       "body": "You can withdraw once your balance reaches {minimum}.",
       "thisMonth": "Earned this month",
       "available": "Available balance",
-      "negative": "Your balance is below zero because we cancelled a commission after you withdrew it. Your next earnings cover the difference.",
+      "negative": "Your balance is below zero because we cancelled a commission after it left your balance. Your next earnings cover the difference.",
+      "forfeited": "Your available balance leaves out {amount} that you lost when your account was closed.",
       "withdraw": "Go to payouts"
     },
     "calculator": {
@@ -317,7 +319,7 @@
       "signedUp": "Signed up",
       "trialEnd": "Trial end",
       "paid": "Total paid",
-      "commission": "Your commission",
+      "commission": "Commission",
       "daysLeft": "Left to earn"
     },
     "empty": {
@@ -329,6 +331,11 @@
       "title": "No store named \"{search}\"",
       "body": "Check the name, or show all merchants."
     },
+    "notInStage": {
+      "title": "No \"{search}\" in this stage",
+      "body": "Your search matches merchants outside this stage.",
+      "action": "Search all merchants"
+    },
     "noneInStage": {
       "title": "No merchants in this stage",
       "body": "Merchants move between stages with their trial and payments."
@@ -339,6 +346,7 @@
     "body": "You earn {rate} of every amount a merchant pays for {months, plural, one {# month} other {# months}} after they sign up.",
     "loading": "Loading your commissions...",
     "filters": "Filter commissions",
+    "apply": "Apply",
     "month": "Month",
     "merchant": "Merchant",
     "state": "State",

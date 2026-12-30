@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
 import { labelledIndexes } from "./chart.lib";
@@ -26,6 +26,15 @@ export type ChartColumn = {
 export function BarChart({ label, periodLabel, series, columns, steps, empty }: { label: string; periodLabel: string; series: ChartSeries[]; columns: ChartColumn[]; steps: { value: number; text: string }[]; empty: string }) {
   const t = useTranslations("chart");
   const [active, setActive] = useState<number | null>(null);
+  const plot = useRef<HTMLDivElement>(null);
+  const showing = active !== null;
+  // A finger lifts and the value stays: it closes with a tap elsewhere.
+  useEffect(() => {
+    if (!showing) return;
+    const close = (event: PointerEvent) => !plot.current?.contains(event.target as Node) && setActive(null);
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [showing]);
   const highest = steps.at(-1)!.value;
   // A phone has room for half of the names.
   const [named, namedOnPhone] = [6, 3].map((most) => new Set(labelledIndexes(columns.length, most))) as [Set<number>, Set<number>];
@@ -66,13 +75,14 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty }: 
         </div>
         <div className="min-w-0 flex-1">
           <div
+            ref={plot}
             role="group"
             tabIndex={0}
             aria-label={`${label}. ${t("keys")}`}
             onKeyDown={onKeyDown}
             onFocus={(event) => event.currentTarget.matches(":focus-visible") && setActive(columns.length - 1)}
             onBlur={() => setActive(null)}
-            onPointerLeave={() => setActive(null)}
+            onPointerLeave={(event) => event.pointerType === "mouse" && setActive(null)}
             className="relative flex h-[190px] rounded-sm"
           >
             {steps.map(({ value }) => (

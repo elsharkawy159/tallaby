@@ -166,7 +166,7 @@ export function ReverseCommissionsAction({
       description={
         <>
           Cancels every commission this merchant earned the partner (now {money(commission)}).
-          {!deleted && " They never earn the partner anything again."} Use it for fake or duplicate accounts.
+          {!deleted && " They never earn the partner anything again."} The partner sees the reason. Use it for fake or duplicate accounts.
         </>
       }
       fields={REVERSE_REASON}
@@ -183,7 +183,7 @@ export function ReverseCommissionAction({ commissionId, amount }: { commissionId
     <FormAction
       label="Reverse"
       title={`Reverse this ${money(amount)} commission?`}
-      description="Only this one is cancelled. The merchant's next payments still earn commission."
+      description="Only this one is cancelled. The merchant's next payments still earn commission. The partner sees the reason."
       fields={REVERSE_REASON}
       confirmLabel="Reverse commission"
       destructive

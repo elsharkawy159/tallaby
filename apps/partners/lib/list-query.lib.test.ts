@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionsQuery, listHref, merchantsQuery, overviewDays, pageOf } from "./list-query.lib";
+import { commissionsQuery, emptyMerchants, listHref, merchantsQuery, overviewDays, pageOf } from "./list-query.lib";
 
 describe("what the address asks for", () => {
   it("reads the merchants page", () => {
@@ -18,6 +18,13 @@ describe("what the address asks for", () => {
     const id = "5f0e6f0a-4c86-4a1e-9b0e-0d8c5a2f4b11";
     expect(commissionsQuery({ merchantId: id, month: "2026-12", status: "reversed", page: "2" })).toEqual({ merchantId: id, month: "2026-12", status: "reversed", page: 2 });
     expect(commissionsQuery({ merchantId: "' OR 1=1" }).merchantId).toBe("unknown");
+  });
+
+  it("says why a list of merchants is empty", () => {
+    expect(emptyMerchants({ stage: "active", search: "rose", found: 2 })).toBe("notInStage");
+    expect(emptyMerchants({ stage: "active", search: "rose", found: 0 })).toBe("noMatch");
+    expect(emptyMerchants({ stage: undefined, search: "rose", found: 0 })).toBe("noMatch");
+    expect(emptyMerchants({ stage: "active", search: undefined, found: 9 })).toBe("noneInStage");
   });
 
   it("offers 7 and 30 days", () => {

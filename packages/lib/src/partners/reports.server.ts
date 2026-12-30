@@ -125,8 +125,7 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
 }
 
 /** Only the fields a partner may see: what is worked out on the way stays here. */
-const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({
-  id: m.id,
+const toFollowUp = (m: LoadedMerchant): Omit<PartnerMerchant, "id"> => ({
   name: m.name,
   stage: m.stage,
   notCounted: m.notCounted,
@@ -138,6 +137,8 @@ const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({
   commission: m.commission,
   earningDaysLeft: m.earningDaysLeft,
 });
+/** With the id, which the list needs to open the merchant's commissions. */
+const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({ id: m.id, ...toFollowUp(m) });
 
 /** The `length` Cairo days up to `today` (YYYY-MM-DD), oldest first. */
 function lastDays(today: string, length: number): string[] {
@@ -151,15 +152,6 @@ function lastMonths(today: string, length: number): string[] {
   return Array.from({ length }, (_, i) => new Date(Date.UTC(y, m - 1 - (length - 1 - i), 1)).toISOString().slice(0, 7));
 }
 
-/** The merchants to get in touch with first: trials about to end, then those just ended, then quiet ones by days left. */
-const FOLLOW_UP_ORDER: Record<MerchantStage, number> = { on_trial: 0, trial_ended: 1, quiet: 2, active: 3 };
-function followUpFirst(a: LoadedMerchant, b: LoadedMerchant): number {
-  if (a.stage !== b.stage) return FOLLOW_UP_ORDER[a.stage] - FOLLOW_UP_ORDER[b.stage];
-  if (a.stage === "quiet") return a.earningDaysLeft - b.earningDaysLeft;
-  const byTrialEnd = a.trialEndsAt.localeCompare(b.trialEndsAt);
-  return a.stage === "on_trial" ? byTrialEnd : -byTrialEnd;
-}
-
 export type PartnerOverview = {
   /** No merchant and no commission yet: the page shows how to start. */
   isNew: boolean;
@@ -169,9 +161,12 @@ export type PartnerOverview = {
   earnedAllTime: string;
   earnedThisMonth: string;
   available: string;
+  /** Given up when the account was closed, before it was reopened: earned, and never in `available`. */
+  forfeited: string;
   months: { month: string; earned: string }[];
   days: { day: string; signUps: number; firstPayments: number }[];
-  followUp: PartnerMerchant[];
+  /** The newest sign-ups to get in touch with. */
+  followUp: Omit<PartnerMerchant, "id">[];
 };
 
 /** `signUps`, `converted` and `days` are of the last `days` Cairo days, today included; the rest is of all time. */
@@ -225,9 +220,10 @@ export async function getPartnerOverview(partnerId: string, days: 7 | 30): Promi
     earnedAllTime: fromPiastres(balance.earned),
     earnedThisMonth: months.at(-1)!.earned,
     available: fromPiastres(balance.available),
+    forfeited: fromPiastres(balance.forfeited),
     months,
     days: [...byDay.values()],
-    followUp: counted.filter((m) => m.followUp).sort(followUpFirst).slice(0, FOLLOW_UP_SHOWN).map(toPartnerMerchant),
+    followUp: counted.filter((m) => m.followUp).slice(0, FOLLOW_UP_SHOWN).map(toFollowUp),
   };
 }
 
@@ -237,11 +233,11 @@ const pageOffset = (page: number, total: number) => {
   return (Math.min(Math.max(1, Math.trunc(page) || 1), last) - 1) * PARTNER_PAGE_SIZE;
 };
 
-/** `counts` follow the search and leave fake accounts out; `total` is what the chosen stage lists, them included under "all". */
+/** `counts` follow the search and leave fake accounts out; `total` is what the chosen stage lists, them included under "all"; `found` is all the search matches, whatever the stage. */
 export async function listPartnerMerchants(
   partnerId: string,
   input: { stage?: MerchantStage; search?: string; page: number },
-): Promise<{ rows: PartnerMerchant[]; counts: Record<MerchantStage | "all", number>; total: number }> {
+): Promise<{ rows: PartnerMerchant[]; counts: Record<MerchantStage | "all", number>; total: number; found: number }> {
   const needle = input.search?.trim().toLowerCase() ?? "";
   // Compared here and not with LIKE, so `%` and `_` are plain characters.
   const found = (await loadMerchants(partnerId, new Date())).filter((m) => m.name.toLowerCase().includes(needle));
@@ -253,7 +249,7 @@ export async function listPartnerMerchants(
   }
   const listed = input.stage ? found.filter((m) => m.stage === input.stage && !m.notCounted) : found;
   const from = pageOffset(input.page, listed.length);
-  return { rows: listed.slice(from, from + PARTNER_PAGE_SIZE).map(toPartnerMerchant), counts, total: listed.length };
+  return { rows: listed.slice(from, from + PARTNER_PAGE_SIZE).map(toPartnerMerchant), counts, total: listed.length, found: found.length };
 }
 
 const monthSchema = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
