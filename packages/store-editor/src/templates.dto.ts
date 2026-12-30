@@ -1,6 +1,6 @@
 /** Template shapes shared by the editor's template panels and the host apps (Website › Templates in the dashboard re-exports them). */
 
-import type { DesignSystem, PageContent, SectionInstance, TemplateDemo } from "@workspace/store-sections";
+import type { DesignSystem, PageContent, SectionInstance, TemplateDemo, PageKind } from "@workspace/store-sections";
 import type { TemplatePreview } from "@workspace/store-sections/templates";
 
 type Localized = { ar?: string; en?: string };
@@ -41,7 +41,7 @@ export type TemplatePreviewView = {
   header: SectionInstance | null;
   footer: SectionInstance | null;
   /** `content` = the whole page content (sections plus page-level styles), for applying one page. */
-  pages: { slug: string; isHome: boolean; /** `product` for the template's product page (previewed with a demo product). */ kind?: "page" | "product"; name: string; sections: SectionInstance[]; content: PageContent }[];
+  pages: { slug: string; isHome: boolean; /** `product` for the template's product page (previewed with a demo product). */ kind?: PageKind; name: string; sections: SectionInstance[]; content: PageContent }[];
   /** A demo store to preview with (code templates), or null to use the store's own products. */
   demo: TemplateDemo | null;
 };

@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { animationDefaultSchema, animationSpeedSchema } from "@workspace/motion/presets";
 import { isHttpOrRelativeUrl } from "./url";
-import { PAGE_KINDS, PRODUCT_PAGE_SLUG } from "./product-page.lib";
+import { isTemplatePageSlug, PAGE_KINDS, pageKindOf, TEMPLATE_PAGE_KINDS, templatePageSlug } from "./product-page.lib";
 import { seoKeywordsSchema } from "./seo-keywords";
 import { isStoreLanguage, STORE_LANGUAGE_CODES } from "./store-languages";
 
@@ -131,7 +131,7 @@ export const slugSchema = z
   .string()
   .max(80)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "invalid_slug")
-  .refine((s) => !(RESERVED_PAGE_SLUGS as readonly string[]).includes(s), "reserved_slug");
+  .refine((s) => !(RESERVED_PAGE_SLUGS as readonly string[]).includes(s) && !isTemplatePageSlug(s), "reserved_slug");
 
 /** Cap of one element's or section's custom CSS (F-101b, design note §3.3). */
 export const MAX_CUSTOM_CSS_BYTES = 8 * 1024;
@@ -430,8 +430,10 @@ export const siteConfigSchema = z
     if (homes !== 1) {
       ctx.addIssue({ code: "custom", message: "exactly_one_home_page", path: ["pages"] });
     }
-    if (config.pages.filter((p) => p.kind === "product").length > 1) {
-      ctx.addIssue({ code: "custom", message: "one_product_page", path: ["pages"] });
+    for (const kind of TEMPLATE_PAGE_KINDS) {
+      if (config.pages.filter((p) => p.kind === kind).length > 1) {
+        ctx.addIssue({ code: "custom", message: kind === "product" ? "one_product_page" : "one_template_page", path: ["pages"] });
+      }
     }
     const seen = new Set<string>();
     config.pages.forEach((page, index) => {
@@ -439,14 +441,15 @@ export const siteConfigSchema = z
         ctx.addIssue({ code: "custom", message: "duplicate_slug", path: ["pages", index, "slug"] });
       }
       seen.add(page.slug);
-      const isProduct = page.kind === "product";
-      if (isProduct && page.slug !== PRODUCT_PAGE_SLUG) {
-        ctx.addIssue({ code: "custom", message: "product_page_slug", path: ["pages", index, "slug"] });
-      } else if (!isProduct && (RESERVED_PAGE_SLUGS as readonly string[]).includes(page.slug)) {
+      const kind = pageKindOf(page.kind);
+      const isProduct = kind === "product";
+      if (kind !== "page" && page.slug !== templatePageSlug(kind)) {
+        ctx.addIssue({ code: "custom", message: isProduct ? "product_page_slug" : "template_page_slug", path: ["pages", index, "slug"] });
+      } else if (kind === "page" && ((RESERVED_PAGE_SLUGS as readonly string[]).includes(page.slug) || isTemplatePageSlug(page.slug))) {
         ctx.addIssue({ code: "custom", message: "reserved_slug", path: ["pages", index, "slug"] });
       }
-      if (isProduct && page.isHome) {
-        ctx.addIssue({ code: "custom", message: "product_page_not_home", path: ["pages", index, "isHome"] });
+      if (kind !== "page" && page.isHome) {
+        ctx.addIssue({ code: "custom", message: isProduct ? "product_page_not_home" : "template_page_not_home", path: ["pages", index, "isHome"] });
       }
     });
   });

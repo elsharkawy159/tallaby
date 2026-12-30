@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { codeBytes, MAX_BLOCK_NAME_LENGTH } from "@workspace/lib/store-sites/blocks";
-import { MAX_PAGE_CODE_BYTES, MAX_SECTIONS_PER_PAGE, type SectionInstance } from "@workspace/store-sections";
+import { MAX_PAGE_CODE_BYTES, MAX_SECTIONS_PER_PAGE, type SectionInstance, isTemplatePage } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { findNode } from "@workspace/store-sections/render";
 import { Button } from "@workspace/ui/components/button";
@@ -182,7 +182,7 @@ export function seedImportedPreviews(
 ): void {
   const s = store.getState();
   const page = s.pages.find((p) => p.id === s.activePageId);
-  if (!preview || !page || page.kind === "product" || s.locale !== locale) return;
+  if (!preview || !page || isTemplatePage(page) || s.locale !== locale) return;
   for (const part of parts) {
     if (isEmptyCode(part.preview)) continue;
     for (const section of page.content.sections) {

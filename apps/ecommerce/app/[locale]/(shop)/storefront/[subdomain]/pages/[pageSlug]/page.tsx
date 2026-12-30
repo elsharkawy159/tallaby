@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { isProductPage } from "@workspace/store-sections/config";
+import { isTemplatePage } from "@workspace/store-sections/config";
 import { storeLocalePrefix } from "@workspace/lib/storefront";
 import { getTranslations } from "next-intl/server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
@@ -35,7 +35,7 @@ async function resolvePage(locale: string, subdomain: string, pageSlug: string) 
   const { site, preview } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
   const page = site?.pages.find((p) => p.slug === pageSlug && !p.isHome);
   // The product page is a template for /products/{slug}, never a page of its own.
-  if (page && isProductPage(page)) notFound();
+  if (page && isTemplatePage(page)) notFound();
   if (!site || !page) {
     const prefix = storeLocalePrefix(locale, store.defaultLocale);
     // The brands page (owner, 2026-12-02): a seller's own "brands" page wins; a store

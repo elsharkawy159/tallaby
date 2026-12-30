@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
-import { isProductPage } from "@workspace/store-sections";
+import { isTemplatePage } from "@workspace/store-sections";
 import { Input } from "@workspace/ui/components/input";
 import type { EditorCategory, EditorProduct } from "../../editor.dto";
 import { BUILT_IN_PAGE_NAMES, missingBuiltInPages } from "../../lib/editor-pages.lib";
@@ -30,7 +30,7 @@ const pageName = (name: { ar?: string; en?: string }, locale: string) => (locale
 
 /** Pages a link can open: the store's own (not Home, not the product page) and the built-in ones it hasn't made yet. */
 function linkablePages(pages: readonly EditorPage[], locale: string): { slug: string; label: string }[] {
-  const own = pages.filter((page) => !page.isHome && !isProductPage(page)).map((page) => ({ slug: page.slug, label: pageName(page.name, locale) || page.slug }));
+  const own = pages.filter((page) => !page.isHome && !isTemplatePage(page)).map((page) => ({ slug: page.slug, label: pageName(page.name, locale) || page.slug }));
   const builtIn = missingBuiltInPages(pages).map((slug) => ({ slug, label: pageName(BUILT_IN_PAGE_NAMES[slug], locale) }));
   return [...own, ...builtIn];
 }

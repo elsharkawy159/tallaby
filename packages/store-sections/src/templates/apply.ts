@@ -5,7 +5,7 @@
  *
  * - The design system becomes the template's (a template is a look).
  * - Each template page replaces the matching draft page's sections (the home
- *   page matches the home page, the product page the store's product page,
+ *   page matches the home page, a template page the store's page of that kind,
  *   others by slug among the normal pages). Where a template section has
  *   the same instance id and section type as one of the store's, the store's
  *   text and image overrides (`overrideKeys`, also per translation) are kept.
@@ -15,7 +15,7 @@
  * No React here.
  */
 import type { DesignSystem, PageContent, SectionInstance, SiteConfig } from "../config/schema";
-import { isProductPage, type PageKind } from "../config/product-page.lib";
+import { isTemplatePage, pageKindOf, type PageKind } from "../config/product-page.lib";
 
 export type DraftPage = { slug: string; isHome: boolean; /** Absent means a normal page. */ kind?: PageKind; content: PageContent };
 
@@ -33,7 +33,7 @@ export type TemplatePageChange = {
   /** The store page this replaces (`null` = a new page). */
   targetSlug: string | null;
   slug: string;
-  /** `product` for the product page. */
+  /** The route a template page draws; `page` for a normal one. */
   kind: PageKind;
   name: string;
   showInNav: boolean;
@@ -78,29 +78,30 @@ function mergeContent(current: PageContent | undefined, incoming: PageContent, o
   return { ...incoming, sections: incoming.sections.map((s) => mergeSectionInstance(byId.get(s.id), s, overrideKeys)) };
 }
 
-export function mergeTemplateIntoDraft(current: DraftSite, template: SiteConfig, overrideKeys: OverrideKeys): TemplateMergeResult {
+export function mergeTemplateIntoDraft(current: DraftSite, incoming: SiteConfig, overrideKeys: OverrideKeys): TemplateMergeResult {
   const home = current.pages.find((p) => p.isHome);
   const pages: TemplatePageChange[] = [];
-  for (const page of template.pages) {
-    const product = isProductPage(page);
-    const target = page.isHome ? home : product ? current.pages.find(isProductPage) : current.pages.find((p) => !p.isHome && !isProductPage(p) && p.slug === page.slug);
+  for (const page of incoming.pages) {
+    const kind = pageKindOf(page.kind);
+    const template = kind !== "page";
+    const target = page.isHome ? home : template ? current.pages.find((p) => p.kind === kind) : current.pages.find((p) => !p.isHome && !isTemplatePage(p) && p.slug === page.slug);
     // A new page cannot take the slug of one of the store's pages (the home page, or another kind).
     if (!target && !page.isHome && current.pages.some((p) => p.slug === page.slug)) continue;
     if (!target && page.isHome && !home) continue;
     pages.push({
       targetSlug: target?.slug ?? null,
       slug: target?.slug ?? page.slug,
-      kind: product ? "product" : "page",
+      kind,
       name: page.name,
-      showInNav: product ? false : (page.showInNav ?? true),
+      showInNav: template ? false : (page.showInNav ?? true),
       seo: page.seo,
       content: mergeContent(target?.content, page.content, overrideKeys),
     });
   }
   return {
-    designSystem: template.designSystem,
-    header: template.header ? mergeSectionInstance(current.header, template.header, overrideKeys) : current.header,
-    footer: template.footer ? mergeSectionInstance(current.footer, template.footer, overrideKeys) : current.footer,
+    designSystem: incoming.designSystem,
+    header: incoming.header ? mergeSectionInstance(current.header, incoming.header, overrideKeys) : current.header,
+    footer: incoming.footer ? mergeSectionInstance(current.footer, incoming.footer, overrideKeys) : current.footer,
     pages,
   };
 }

@@ -4,7 +4,7 @@ import { ShoppingCart } from "lucide-react";
 import { DEFAULT_CURRENCY, formatPricePlain } from "@workspace/lib";
 import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import { shopFiltersLayout } from "@workspace/lib/stores/shop-filters";
-import { isProductPage, type SectionInstance, type SiteConfig } from "@workspace/store-sections";
+import { isProductPage, type SectionInstance, type SiteConfig, isTemplatePage } from "@workspace/store-sections";
 import { catalogSection } from "@workspace/store-sections/catalog-section";
 import {
   AddToCartLookStill,
@@ -250,7 +250,7 @@ function buildContext(
       paymentMethods: [{ key: "cash_on_delivery" }],
     },
     pages: site.pages
-      .filter((p) => !isProductPage(p) && (p.isHome || p.showInNav !== false))
+      .filter((p) => !isTemplatePage(p) && (p.isHome || p.showInNav !== false))
       .map((p) => ({ name: meta.pageNames[p.slug]?.[locale] ?? p.name, href: p.isHome ? "/" : `/${p.slug}`, isHome: p.isHome })),
     catalog: resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product, codeSections: true }), demo, locale),
     ...(product ? { product } : {}),

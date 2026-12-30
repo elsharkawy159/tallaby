@@ -41,12 +41,14 @@ import {
   siteConfigSchema,
   validatePageContent,
   validateSiteConfig,
+  isTemplatePage,
+  pageKindField,
 } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { ensureStoreSiteScaffold } from "../stores/server";
 import { startFeeTrialIfNeeded } from "../sellers/fee-trial.server";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
-import { updateTouchesLockedProductFields } from "./product-page-guard.lib";
+import { updateTouchesLockedFields } from "./product-page-guard.lib";
 import { storeDraftKey } from "./preview-token";
 import { storeTemplateChosen } from "./template-choice.server";
 
@@ -149,7 +151,7 @@ export async function getStoreForEditor(sellerId: string, storeId: string, q: Qu
   return {
     store: rest,
     designSystem: designSystem ? withStoredMotion(designSystem) : { colors: {}, typography: {}, spacing: {}, version: 0 },
-    pages: pages.map(({ kind, ...page }) => ({ ...page, ...(kind === "product" && { kind: "product" as const }) })),
+    pages: pages.map(({ kind, ...page }) => ({ ...page, ...pageKindField(kind) })),
   };
 }
 
@@ -241,7 +243,7 @@ async function buildDraftSiteConfig(
         // Both languages, so the live menus name the page in the visitor's language.
         ...(pageNames(name) && { names: pageNames(name) }),
         showInNav: page.showInNav,
-        ...(page.kind === "product" && { kind: "product" as const }),
+        ...pageKindField(page.kind),
         seo: page.seo ?? {},
         content: page.draftContent,
       };
@@ -733,8 +735,8 @@ export async function updateStorePage(
       .from(storePages)
       .where(and(eq(storePages.id, pageId), eq(storePages.storeId, storeId)));
     if (!page) return { success: false, error: "not_found" };
-    // The product page keeps its slug and stays out of the menu; it can still be renamed.
-    if (page.kind === "product" && updateTouchesLockedProductFields({ slug: input.slug, showInNav: input.showInNav })) {
+    // A template page keeps its slug and stays out of the menu; it can still be renamed.
+    if (isTemplatePage(page) && updateTouchesLockedFields(page.kind, { slug: input.slug, showInNav: input.showInNav })) {
       return { success: false, error: "product_page_locked" };
     }
     if (slug !== undefined && !page.isHome) patch.slug = slug;
@@ -766,7 +768,7 @@ export async function deleteStorePage(
     .where(and(eq(storePages.id, pageId), eq(storePages.storeId, storeId)));
   if (!page) return { success: false, error: "not_found" };
   if (page.isHome) return { success: false, error: "home_page" };
-  if (page.kind === "product") return { success: false, error: "product_page_locked" };
+  if (isTemplatePage(page)) return { success: false, error: "product_page_locked" };
   await q.delete(storePages).where(and(eq(storePages.id, pageId), eq(storePages.storeId, storeId)));
   return { success: true, data: null };
 }

@@ -28,6 +28,7 @@
  * page yet; the home row is claimed first, so two concurrent calls never
  * seed twice. Server-only; runs inside the caller's transaction when given one.
  */
+import { isTemplatePage, pageKindOf } from "@workspace/store-sections";
 import { logServerError } from "@workspace/db/log";
 import { and, eq, isNull, sql, storeDesignSystems, storePages, stores, templateInstalls, type db } from "@workspace/db";
 import type { SiteConfig } from "@workspace/store-sections";
@@ -124,10 +125,10 @@ export async function seedStarterSite(q: Queryable, store: StarterStore, withDes
         storeId: store.id,
         slug: page.slug,
         isHome: false,
-        kind: page.kind === "product" ? "product" : "page",
+        kind: pageKindOf(page.kind),
         name: pageNames[page.slug] ?? { [locale]: page.name },
         seo: page.seo,
-        showInNav: page.kind === "product" ? false : (page.showInNav ?? true),
+        showInNav: isTemplatePage(page) ? false : (page.showInNav ?? true),
         orderIndex: order,
         draftContent: page.content,
       })

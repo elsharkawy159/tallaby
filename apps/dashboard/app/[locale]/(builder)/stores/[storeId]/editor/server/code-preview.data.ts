@@ -1,3 +1,4 @@
+import { pageKindOf } from "@workspace/store-sections";
 import { readStoreAddress } from "@workspace/lib/stores/address";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { and, asc, db, eq, isNull, sql, storeDesignSystems, storePages, stores } from "@workspace/db";
@@ -77,7 +78,7 @@ export async function loadCodePreviewPages(sellerId: string, storeId: string, lo
     const ar = names.ar?.trim() || undefined;
     const en = names.en?.trim() || undefined;
     // As a published site names its pages: both languages, else the store's first one.
-    return { ...page, kind: kind === "product" ? ("product" as const) : ("page" as const), name: (defaultLocale === "en" ? en : ar) ?? ar ?? en ?? page.slug, names: { ar, en } };
+    return { ...page, kind: pageKindOf(kind), name: (defaultLocale === "en" ? en : ar) ?? ar ?? en ?? page.slug, names: { ar, en } };
   });
   return siteNavPages({ pages }, locale);
 }

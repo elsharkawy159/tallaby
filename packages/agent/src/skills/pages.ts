@@ -1,3 +1,4 @@
+import { isTemplatePage } from "@workspace/store-sections";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { and, db, eq, isNull, storePages, stores } from "@workspace/db";
@@ -179,7 +180,7 @@ export function menuHrefAllowed(href: string, pages: readonly Pick<PageRow, "slu
   if ((STORE_ROUTES as readonly string[]).includes(value)) return value;
   if (value.startsWith("/")) {
     const slug = value.slice(1);
-    return pages.some((p) => !p.isHome && p.kind !== "product" && p.slug === slug) ? value : null;
+    return pages.some((p) => !p.isHome && !isTemplatePage(p) && p.slug === slug) ? value : null;
   }
   if (!/^https:\/\//i.test(value) || /[\s<>"'`\\]/.test(value)) return null;
   try {
@@ -233,7 +234,7 @@ export function pagesSkill(): Skill {
             id: p.id,
             name: p.name,
             slug: p.slug,
-            href: p.isHome ? "/" : p.kind === "product" ? null : `/${p.slug}`,
+            href: p.isHome ? "/" : isTemplatePage(p) ? null : `/${p.slug}`,
             isHome: p.isHome,
             kind: p.kind,
             showInNav: p.showInNav,
@@ -287,7 +288,7 @@ export function pagesSkill(): Skill {
     let slug: string | undefined;
     if (input.slug !== undefined && input.slug !== page.slug) {
       if (page.isHome) refuse("home_slug", "The home page's address is always the store's main link; only its name can change.");
-      if (page.kind === "product") pageRefused("product_page_locked");
+      if (isTemplatePage(page)) pageRefused("product_page_locked");
       if ((RESERVED_PAGE_SLUGS as readonly string[]).includes(input.slug)) pageRefused("reserved_slug");
       if (pages.some((p) => p.id !== page.id && p.slug === input.slug)) pageRefused("slug_taken");
       slug = input.slug;

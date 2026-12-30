@@ -8,8 +8,8 @@ export type SiteNavPage = Pick<SitePage, "slug" | "isHome" | "name" | "names" | 
 
 /**
  * The pages a published site's menus link to (`ctx.pages`): the home page and
- * every page shown in the nav, never the product page (a template for
- * /products/{slug}, not a page of its own). Each is named in the visitor's
+ * every page shown in the nav, never a template page (the layout of a shop
+ * route, like /products/{slug}, not a page of its own). Each is named in the visitor's
  * language (`names`), else the default language's `name` (revisions
  * published before `names`).
  */

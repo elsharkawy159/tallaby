@@ -9,7 +9,7 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { getStore } from "@workspace/lib/stores/server";
-import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale } from "@workspace/store-sections";
+import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
 import { findIndustry, templatesForIndustry } from "@workspace/store-editor/lib/industries.lib";
 import { loadCachedTemplateCards, loadCachedTemplateConfig } from "@/lib/store-templates.data";
@@ -83,7 +83,7 @@ export default async function AdminStoreEditorPage({ params }: { params: Promise
       id: page.id,
       slug: page.slug,
       isHome: page.isHome,
-      ...(page.kind === "product" && { kind: "product" as const }),
+      ...pageKindField(page.kind),
       name: (page.name ?? {}) as { ar?: string; en?: string },
       seo: (page.seo ?? {}) as Record<string, unknown>,
       showInNav: page.showInNav,

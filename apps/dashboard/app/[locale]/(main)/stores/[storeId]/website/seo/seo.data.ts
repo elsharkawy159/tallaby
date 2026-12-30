@@ -1,3 +1,4 @@
+import { isTemplatePage } from "@workspace/store-sections";
 import { storeSeoDefaults, suggestStoreKeywords } from "@workspace/lib/stores";
 import { storeHasVisibleProducts, type StoreRow } from "@workspace/lib/stores/server";
 import { storeCategoryGroups } from "@workspace/lib/store-sites/catalog-data";
@@ -63,5 +64,5 @@ export async function loadSeoDefaults(store: StoreRow): Promise<StoreSeoDefaults
 /** The pages whose SEO the seller edits here: every draft page but the product page (its products have their own SEO). */
 export async function loadSeoPages(store: StoreRow): Promise<WebsitePageRow[]> {
   const pages = await loadWebsitePages(store);
-  return pages.filter((page) => page.kind !== "product");
+  return pages.filter((page) => !isTemplatePage(page));
 }

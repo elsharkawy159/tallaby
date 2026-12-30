@@ -1,3 +1,4 @@
+import { isTemplatePage } from "@workspace/store-sections";
 import { randomUUID } from "node:crypto";
 import { generateStructured } from "@workspace/ai";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
@@ -228,7 +229,7 @@ export async function draftPages(storeId: string): Promise<DraftPage[]> {
     .where(eq(storePages.storeId, storeId))
     .orderBy(asc(storePages.orderIndex), asc(storePages.createdAt));
   return rows.flatMap((row) => {
-    if (row.kind === "product") return [];
+    if (isTemplatePage(row)) return [];
     const content = pageContentSchema.safeParse(row.draftContent);
     return content.success ? [{ id: row.id, slug: row.slug, isHome: row.isHome, draftVersion: row.draftVersion, content: content.data }] : [];
   });

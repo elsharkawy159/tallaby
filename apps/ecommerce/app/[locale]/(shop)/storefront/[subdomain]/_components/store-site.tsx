@@ -1,3 +1,4 @@
+import { isTemplatePage } from "@workspace/store-sections/config";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
@@ -358,7 +359,7 @@ export async function StoreSiteBottomNav({ site, locale }: { site: SiteConfig; l
         renderCartBadge: () => <StoreCartBadge />,
       }}
       // The seller's page items (F-74) follow a renamed slug and drop a deleted page.
-      pages={site.pages.filter((page) => !page.isHome && page.kind !== "product").map((page) => ({ id: page.id, slug: page.slug, name: page.name }))}
+      pages={site.pages.filter((page) => !page.isHome && !isTemplatePage(page)).map((page) => ({ id: page.id, slug: page.slug, name: page.name }))}
     />
   );
 }

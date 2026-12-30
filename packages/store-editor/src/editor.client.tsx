@@ -1,5 +1,6 @@
 "use client";
 
+import { isTemplatePage } from "@workspace/store-sections";
 import "./editor-chrome.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -306,7 +307,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
   const navPages = pages.filter((p) => !p.isHome && p.showInNav).length;
   // The bottom bar's page items follow the pages' current slugs (F-74).
   const bottomNavPages = useMemo(
-    () => pages.filter((p) => !p.isHome && p.kind !== "product").map((p) => ({ id: p.id, slug: p.slug, name: nameOf(p.name, locale) })),
+    () => pages.filter((p) => !p.isHome && !isTemplatePage(p)).map((p) => ({ id: p.id, slug: p.slug, name: nameOf(p.name, locale) })),
     [pages, locale],
   );
   const counts = useMemo(

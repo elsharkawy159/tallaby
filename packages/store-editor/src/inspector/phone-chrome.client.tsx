@@ -1,5 +1,6 @@
 "use client";
 
+import { isTemplatePage } from "@workspace/store-sections";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, RotateCcw, X } from "lucide-react";
@@ -35,7 +36,7 @@ import { nameOf } from "../panels/pages-panel.client";
 type Update = (update: (instance: SectionInstance) => SectionInstance, coalesceKey?: string) => void;
 
 /** Store pages a seller can link from the phone chrome: not Home (a fixed place) and not the product page. */
-const linkablePages = (pages: readonly EditorPage[]) => pages.filter((p) => !p.isHome && p.kind !== "product");
+const linkablePages = (pages: readonly EditorPage[]) => pages.filter((p) => !p.isHome && !isTemplatePage(p));
 const pageLabel = (page: EditorPage) => ({ ar: page.name.ar || page.name.en || page.slug, en: page.name.en || page.name.ar || page.slug });
 
 const ICON_BUTTON =

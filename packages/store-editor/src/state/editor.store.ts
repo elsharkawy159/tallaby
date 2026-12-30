@@ -1,7 +1,7 @@
 "use client";
 
 import { createStore } from "zustand/vanilla";
-import type { DesignSystem, PageContent, SectionInstance, SiteLocale } from "@workspace/store-sections";
+import type { DesignSystem, PageContent, SectionInstance, SiteLocale, TemplatePageKind } from "@workspace/store-sections";
 import type { SectionPreset } from "@workspace/store-sections/render";
 import type { EditorLibraryCard } from "../lib/liquid-library.lib";
 import { MAX_HISTORY } from "../lib/editor.lib";
@@ -19,7 +19,7 @@ export type EditorPage = {
   slug: string;
   isHome: boolean;
   /** `"product"`: the store's product page (one per site; fixed slug, never in the menu). Absent: a normal page. */
-  kind?: "product";
+  kind?: TemplatePageKind;
   name: { ar?: string; en?: string };
   seo: Record<string, unknown>;
   showInNav: boolean;

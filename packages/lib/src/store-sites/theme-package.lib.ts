@@ -19,7 +19,7 @@
 import {
   MAX_PAGE_CODE_BYTES,
   MAX_PAGES,
-  PRODUCT_PAGE_SLUG,
+  isTemplatePage, pageKindOf, templatePageSlug, type PageKind, PRODUCT_PAGE_SLUG,
   designSystemSchema,
   rebasePageContentLocale,
   rebaseSectionLocale,
@@ -45,7 +45,7 @@ export const PARTS_FILE = "parts/_parts.json";
 const THEME_FILE = "theme/theme.json";
 
 type PageNames = { ar?: string; en?: string };
-export type PackagePage = SiteDraftPage & { kind?: "product"; name: PageNames; showInNav: boolean };
+export type PackagePage = SiteDraftPage & { kind?: PageKind; name: PageNames; showInNav: boolean };
 export type PackageDraft = Omit<SiteDraft, "pages"> & { pages: PackagePage[] };
 
 /** A code element's part of `_page.json` or `_parts.json`: all its `.liquid` file doesn't hold. */
@@ -133,10 +133,12 @@ export type ImportTarget = {
   defaultLocale: SiteLocale;
   header: SectionInstance | null;
   footer: SectionInstance | null;
-  pages: (SiteDraftPage & { kind?: "product" })[];
+  pages: (SiteDraftPage & { kind?: PageKind })[];
+  /** The store may get template pages beside the product page (F-148); otherwise such a folder is a normal page. */
+  templatePages?: boolean;
 };
 
-export type ImportedPage = { targetId: string | null; slug: string; kind: "page" | "product"; name: PageNames; showInNav: boolean; content: PageContent };
+export type ImportedPage = { targetId: string | null; slug: string; kind: PageKind; name: PageNames; showInNav: boolean; content: PageContent };
 /** What the import writes; a part that is absent stays as it is. */
 export type ThemeImportWrites = {
   designSystem?: DesignSystem;
@@ -296,14 +298,15 @@ export async function planThemeImport(files: ReadonlyMap<string, string>, target
     const meta = json(listPath, MAX_LIST_VALUES) ?? {};
     const isHome = meta.isHome === true || (meta.isHome === undefined && meta.slug === undefined && dir === "pages/home");
     const slug = typeof meta.slug === "string" ? meta.slug : dir.slice("pages/".length);
-    const isProduct = !isHome && (meta.kind === "product" || slug === PRODUCT_PAGE_SLUG);
-    const existing = target.pages.find((p) => (isHome ? p.isHome : isProduct ? p.kind === "product" : p.slug === slug));
-    const badSlug = !isHome && !isProduct && (existing ? existing.isHome || existing.kind === "product" : !slugSchema.safeParse(slug).success);
+    const asked = slug === PRODUCT_PAGE_SLUG ? "product" : pageKindOf(meta.kind);
+    const kind: PageKind = !isHome && (asked === "product" || target.templatePages) ? asked : "page";
+    const existing = target.pages.find((p) => (isHome ? p.isHome : kind !== "page" ? p.kind === kind : p.slug === slug));
+    const badSlug = !isHome && kind === "page" && (existing ? existing.isHome || isTemplatePage(existing) : !slugSchema.safeParse(slug).success);
     if (badSlug) {
       problem(listPath, { code: "zip_bad_slug", message: `A page can't have the address "${slug}".`, params: { detail: slug } });
       continue;
     }
-    const finalSlug = existing?.slug ?? (isProduct ? PRODUCT_PAGE_SLUG : slug);
+    const finalSlug = existing?.slug ?? (kind === "page" ? slug : templatePageSlug(kind));
     if (drafts.some((d) => (existing ? d.targetId === existing.id : d.slug === finalSlug))) {
       problem(listPath, { code: "zip_same_page", message: "Two folders are for the same page.", params: { detail: finalSlug || "home" } });
       continue;
@@ -346,9 +349,9 @@ export async function planThemeImport(files: ReadonlyMap<string, string>, target
     drafts.push({
       targetId: existing?.id ?? null,
       slug: finalSlug,
-      kind: isProduct ? "product" : "page",
+      kind,
       name: name.ar || name.en ? name : { [target.defaultLocale]: finalSlug || "home" },
-      showInNav: !isProduct && meta.showInNav !== false,
+      showInNav: kind === "page" && meta.showInNav !== false,
       content: rebase({ sections } as PageContent, rebasePageContentLocale),
       listPath,
       isHome,

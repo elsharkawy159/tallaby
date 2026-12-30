@@ -1,3 +1,5 @@
+import type { TemplatePageKind } from "@workspace/store-sections";
+
 export type WebsiteSiteStatus = "draft" | "published" | "unpublished";
 
 export type WebsiteRevision = {
@@ -45,7 +47,7 @@ export type WebsitePageRow = {
   slug: string;
   isHome: boolean;
   /** The store's product page (fixed slug, never in the menu). */
-  kind?: "product";
+  kind?: TemplatePageKind;
   name: { ar?: string; en?: string };
   seo: WebsitePageSeo;
   showInNav: boolean;

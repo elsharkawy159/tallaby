@@ -34,7 +34,6 @@ import {
   eq,
   inArray,
   isNull,
-  ne,
   platformSwitches,
   savedBlocks,
   sellers,
@@ -63,6 +62,8 @@ import {
   type PageContent,
   type SectionInstance,
   type SiteConfig,
+  isTemplatePage,
+  pageKindOf,
 } from "@workspace/store-sections";
 import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeShopName, type NicheOption, type TemplateStoreDetails, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
 import { createStoreForm } from "../store-forms/server";
@@ -506,7 +507,7 @@ export async function applyStoreTemplate(
         designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
         header: asInstance(store.sharedHeader),
         footer: asInstance(store.sharedFooter),
-        pages: pages.map((p) => ({ slug: p.slug, isHome: p.isHome, kind: p.kind === "product" ? ("product" as const) : ("page" as const), content: asContent(p.draftContent) })),
+        pages: pages.map((p) => ({ slug: p.slug, isHome: p.isHome, kind: pageKindOf(p.kind), content: asContent(p.draftContent) })),
       };
       const merged = mergeTemplateIntoDraft(current, fitted, options.overrideKeys ?? {});
       // The seller's own colours and fonts stay once they changed them (F-139); an undo puts back `current` either way.
@@ -517,7 +518,7 @@ export async function applyStoreTemplate(
         const homeSlug = current.pages.find((p) => p.isHome)?.slug;
         const { isNotHero } = options.liquid;
         for (const page of merged.pages) {
-          if (page.kind === "product") continue;
+          if (isTemplatePage(page)) continue;
           page.content = pageAsLiquid(page.content, { defaultLocale: locale, isHome: page.targetSlug !== null && page.targetSlug === homeSlug, makeId: makeNodeId, isNotHero });
         }
       }
@@ -697,7 +698,7 @@ export async function undoStoreTemplate(
               eq(storePages.isHome, false),
               // The product page stays: a store always keeps one (spec §8); one that existed
               // before the install had its content restored above with the other pages.
-              ne(storePages.kind, "product"),
+              eq(storePages.kind, "page"),
               inArray(storePages.id, saved.createdPageIds),
             ),
           );

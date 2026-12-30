@@ -1,5 +1,6 @@
 "use client";
 
+import { isTemplatePage } from "@workspace/store-sections";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -254,7 +255,7 @@ export function WebsitePages({
           <ul className="flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
             {pages.map((page, index) => {
               const name = pageName(page.name, locale) || page.slug;
-              const fixed = page.isHome || page.kind === "product";
+              const fixed = page.isHome || isTemplatePage(page);
               return (
                 <li key={page.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 transition-colors duration-150 hover:bg-(--s-tint) [&+&]:border-t [&+&]:border-(--s-line-soft)">
                   <span className="flex shrink-0 flex-col max-[600px]:flex-row">

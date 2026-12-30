@@ -11,7 +11,7 @@ import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.s
 import { aiEditHref, codeEditorHref } from "@/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry.lib";
 import { codeBlocksEnabled, editorAiEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
 import { loadEditorBrands, loadEditorCategories } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
-import { designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
+import { designSystemSchema, sectionInstanceSchema, type SectionInstance, pageKindField } from "@workspace/store-sections";
 import type { ChromeInitial } from "./pages/chrome/chrome-workspace.client";
 import type { WebsiteOverviewData, WebsitePageRow } from "./website.types";
 
@@ -37,7 +37,7 @@ function toPageRows(editor: EditorSnapshot): WebsitePageRow[] {
     id: page.id,
     slug: page.slug,
     isHome: page.isHome,
-    ...(page.kind === "product" && { kind: "product" as const }),
+    ...pageKindField(page.kind),
     name: (page.name ?? {}) as { ar?: string; en?: string },
     seo: (page.seo ?? {}) as WebsitePageRow["seo"],
     showInNav: page.showInNav,

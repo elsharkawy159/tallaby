@@ -1,3 +1,4 @@
+import { isTemplatePage } from "@workspace/store-sections";
 import type { SectionInstance, SiteLocale } from "@workspace/store-sections";
 import {
   MAX_MENU_ITEMS,
@@ -53,7 +54,7 @@ export function categoryPath(category: EditorCategory, all: readonly EditorCateg
 
 /** Everything in the store a link can lead to. A page the seller made wins over the store's own page at that address. */
 export function linkTargets(pages: readonly WebsitePageRow[], categories: readonly EditorCategory[], brands: readonly EditorBrand[]): LinkTargets {
-  const own = pages.filter((page) => !page.isHome && page.kind !== "product").map((page) => ({ href: `/${page.slug}`, name: page.name.ar || page.name.en ? page.name : { en: page.slug } }));
+  const own = pages.filter((page) => !page.isHome && !isTemplatePage(page)).map((page) => ({ href: `/${page.slug}`, name: page.name.ar || page.name.en ? page.name : { en: page.slug } }));
   const taken = new Set(own.map((page) => page.href));
   return {
     places: PLACES.filter((place) => !taken.has(place.href)),

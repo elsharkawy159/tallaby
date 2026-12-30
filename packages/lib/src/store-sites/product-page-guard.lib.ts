@@ -1,11 +1,13 @@
-import { PRODUCT_PAGE_SLUG } from "@workspace/store-sections";
+import { pageKindOf, templatePageSlug } from "@workspace/store-sections";
 
 /**
- * The product page keeps its slug (`product`) and stays out of the menu. A
- * page update may rename it and change its SEO, nothing else.
+ * A template page (product, cart, blog…) keeps its slug and stays out of the
+ * menu. A page update may rename it and change its SEO, nothing else.
  */
-export function updateTouchesLockedProductFields(input: { slug?: unknown; showInNav?: unknown }): boolean {
-  const slugChanged = input.slug !== undefined && input.slug !== PRODUCT_PAGE_SLUG;
+export function updateTouchesLockedFields(storedKind: unknown, input: { slug?: unknown; showInNav?: unknown }): boolean {
+  const kind = pageKindOf(storedKind);
+  if (kind === "page") return false;
+  const slugChanged = input.slug !== undefined && input.slug !== templatePageSlug(kind);
   const navChanged = input.showInNav !== undefined && input.showInNav !== false;
   return slugChanged || navChanged;
 }

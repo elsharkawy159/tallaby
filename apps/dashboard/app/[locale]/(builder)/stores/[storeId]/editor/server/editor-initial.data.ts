@@ -12,7 +12,7 @@ import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
-import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale } from "@workspace/store-sections";
+import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
 import { getLibraryEntry, libraryCards } from "@workspace/store-sections/liquid-library";
 import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
@@ -111,7 +111,7 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
       id: page.id,
       slug: page.slug,
       isHome: page.isHome,
-      ...(page.kind === "product" && { kind: "product" as const }),
+      ...pageKindField(page.kind),
       name: (page.name ?? {}) as { ar?: string; en?: string },
       seo: (page.seo ?? {}) as Record<string, unknown>,
       showInNav: page.showInNav,

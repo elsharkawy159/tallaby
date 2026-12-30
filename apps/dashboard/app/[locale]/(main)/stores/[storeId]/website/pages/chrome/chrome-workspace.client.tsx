@@ -1,5 +1,6 @@
 "use client";
 
+import { isTemplatePage } from "@workspace/store-sections";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
@@ -181,7 +182,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
   const store = useMemo<StoreProfile>(() => ({ ...initial.store, logoUrl: logoUrl || null }), [initial.store, logoUrl]);
   const catalog = useMemo(() => ({ products: [], categories: initial.categories, brands: initial.brands }), [initial.categories, initial.brands]);
   const navPages = useMemo<NavPage[]>(
-    () => pages.filter((page) => page.kind !== "product" && (page.isHome || page.showInNav)).map((page) => ({ name: page.name[locale] || page.name.ar || page.name.en || page.slug, href: page.isHome ? "/" : `/${page.slug}`, isHome: page.isHome })),
+    () => pages.filter((page) => !isTemplatePage(page) && (page.isHome || page.showInNav)).map((page) => ({ name: page.name[locale] || page.name.ar || page.name.en || page.slug, href: page.isHome ? "/" : `/${page.slug}`, isHome: page.isHome })),
     [pages, locale],
   );
 

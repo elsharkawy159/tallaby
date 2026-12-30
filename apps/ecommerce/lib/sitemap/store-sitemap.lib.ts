@@ -4,6 +4,7 @@
  * serves the same locales the same way ("as-needed"), with the store's
  * default language unprefixed (Arabic unless the store's default is English).
  */
+import { isTemplatePage, type PageKind } from "@workspace/store-sections/config";
 import {
   buildAlternates,
   buildProductEntries,
@@ -22,7 +23,7 @@ export interface StoreSitemapPage {
   slug: string;
   isHome: boolean;
   /** "product": the store's product page template, never a URL of its own. */
-  kind?: "page" | "product";
+  kind?: PageKind;
   seo?: { noindex?: boolean };
 }
 
@@ -117,7 +118,7 @@ export function buildStoreSitemapEntries(input: StoreSitemapInput): SitemapEntry
   const homeModified = latestOf([publishedAt, latestProduct]);
 
   const pageEntries = input.pages
-    .filter((p) => !p.isHome && p.kind !== "product" && !p.seo?.noindex && isValidSlug(p.slug) && SAFE_PATH.test(`/${p.slug}`))
+    .filter((p) => !p.isHome && !isTemplatePage(p) && !p.seo?.noindex && isValidSlug(p.slug) && SAFE_PATH.test(`/${p.slug}`))
     .flatMap((p) => page(`/${p.slug}`, { lastModified: publishedAt, changeFrequency: "weekly", priority: 0.6 }));
 
   const extraEntries = (input.extra ?? [])

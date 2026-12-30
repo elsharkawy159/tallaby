@@ -95,12 +95,12 @@ describe("getStoreHeroBannerSlots", () => {
     componentTree: [{ id: "s", type: "section", props: {}, children: [{ id: "c", type: "carousel", props: {}, children: [slide("a", "https://x.com/1.jpg"), slide("b", "https://x.com/2.jpg")] }] }],
   };
 
-  it("never reads the product page (F-142 M12)", async () => {
+  it("never reads the product page (F-142 M12) or another template page", async () => {
     const { PgDialect } = await import("drizzle-orm/pg-core");
     await getStoreHeroBannerSlots(SELLER, STORE);
     const query = new PgDialect().sqlToQuery(mocks.where.mock.calls.at(-1)![0]);
-    expect(query.sql).toContain('"store_pages"."kind" <> $');
-    expect(query.params).toContain("product");
+    expect(query.sql).toContain('"store_pages"."kind" = $');
+    expect(query.params).toContain("page");
   });
 
   it("reads a carousel hero's photos, or the saved list over them", async () => {

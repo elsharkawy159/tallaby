@@ -1,3 +1,4 @@
+import { isTemplatePage } from "@workspace/store-sections";
 import { getLocale } from "next-intl/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
@@ -22,7 +23,7 @@ export async function StoreQrCodesScreen({ store }: { store: StoreRow }) {
     getLocale(),
   ]);
   const pages = (site?.pages ?? []).flatMap((page) =>
-    page.isHome || page.kind === "product" ? [] : [{
+    page.isHome || isTemplatePage(page) ? [] : [{
       id: page.slug,
       label: page.names?.[locale === "en" ? "en" : "ar"] || page.name,
     }],
