@@ -10160,8 +10160,14 @@
         "below_minimum": "Your available balance is below the minimum.",
         "not_found": "Something went wrong. Try again.",
         "rateLimited": "Too many attempts. Wait a few minutes.",
-        "generic": "Something went wrong. Try again."
-      }
+        "generic": "Something went wrong. Try again.",
+        "moved": "Withdrawals are now on Tallaby Partners.",
+        "id_required": "Send your ID details on Tallaby Partners before your first withdrawal.",
+        "id_pending": "We're reviewing your ID details. You can ask for a withdrawal once we confirm them.",
+        "id_rejected": "We couldn't accept your ID details. Correct them on Tallaby Partners and send them again.",
+        "name_mismatch": "The account holder's name must match the name on your ID."
+      },
+      "openPartners": "Open Tallaby Partners"
     },
     "payouts": {
       "title": "Withdrawals",
@@ -10172,6 +10178,21 @@
       },
       "reference": "Reference: {reference}",
       "reason": "Reason: {reason}"
+    },
+    "partners": {
+      "title": "Follow your earnings on Tallaby Partners",
+      "body": "The merchants you invited, your commissions and withdrawals are there. Sign in with the same account.",
+      "open": "Open partner dashboard",
+      "terms": "Your link already works. The first time you open the partner dashboard, read and accept the terms.",
+      "suspended": "Your partner account is suspended, so withdrawals are off. See the details in the partner dashboard.",
+      "closed": {
+        "title": "Your partner account is closed",
+        "body": "You earn no new commissions. Contact support to open it again."
+      },
+      "withdrawal": {
+        "requested": "We're reviewing your withdrawal of {amount}.",
+        "rejected": "We declined your last withdrawal, {amount}."
+      }
     }
   },
   "blockedCustomers": {
@@ -12631,6 +12652,12 @@
       "wrongCode": "Wrong code.",
       "tooManyTries": "Too many wrong tries. Send a new code.",
       "generic": "Something went wrong. Try again."
+    },
+    "partner": {
+      "closes": "When your account is deleted for good, your Tallaby Partners account closes too.",
+      "balance": "You then lose your balance there, now {amount}.",
+      "open": "We'll still review your open withdrawal of {amount}. If we refuse it, you lose this amount too when your account is deleted for good.",
+      "cancel": "If you cancel the deletion within {days} days, you lose nothing."
     }
   },
   "marketingTools": {

@@ -5,9 +5,11 @@ import { ExternalLink, ShieldCheck, Trash2, UserX } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Note, PageContainer, PageHeader, Row, Rows, SectionCard } from "@/components/seller-ui";
 import { requireSeller } from "@/lib/auth/require-seller.server";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { ACCOUNT_DELETION_CONTACT_EMAIL, ACCOUNT_DELETION_DAYS } from "./delete-account.dto";
-import { accountDeletionAvailable } from "./delete-account.data";
+import { accountDeletionAvailable, loadPartnerLoss } from "./delete-account.data";
 import { DeleteAccountForm } from "./delete-account.client";
+import { PartnerLoss } from "./partner-loss";
 
 export const instant = true;
 
@@ -54,15 +56,25 @@ export default function DeleteAccountPage() {
 }
 
 async function DeleteAccountContent() {
-  await requireSeller();
-  const [t, available] = await Promise.all([getTranslations("deleteAccount"), accountDeletionAvailable()]);
+  const { sellerId } = await requireSeller();
+  const [t, available, partnerLoss] = await Promise.all([
+    getTranslations("deleteAccount"),
+    accountDeletionAvailable(),
+    // Sellers know nothing of partner accounts before Tallaby Partners opens.
+    isSwitchOn("partners_open").then((open) => (open ? loadPartnerLoss(sellerId) : null)),
+  ]);
   const email = ACCOUNT_DELETION_CONTACT_EMAIL;
 
-  return available ? (
-    <SectionCard title={t("confirmTitle")} description={t("confirmDescription")}>
-      <DeleteAccountForm />
-    </SectionCard>
-  ) : (
-    <Note tone="amber">{t("unavailable", { email })}</Note>
+  return (
+    <>
+      {partnerLoss && <PartnerLoss {...partnerLoss} />}
+      {available ? (
+        <SectionCard title={t("confirmTitle")} description={t("confirmDescription")}>
+          <DeleteAccountForm />
+        </SectionCard>
+      ) : (
+        <Note tone="amber">{t("unavailable", { email })}</Note>
+      )}
+    </>
   );
 }

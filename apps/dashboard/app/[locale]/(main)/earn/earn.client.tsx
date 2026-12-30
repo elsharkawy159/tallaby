@@ -5,10 +5,11 @@ import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowDownToLine, Copy, Facebook, Link2, LoaderCircle } from "lucide-react";
+import { ArrowDownToLine, Copy, ExternalLink, Facebook, Info, Link2, LoaderCircle } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
-import { Field, Modal, OptionCard, OptionCards, SectionCard, SellerButton, TextInput } from "@/components/seller-ui";
+import { Field, Modal, Note, OptionCard, OptionCards, SectionCard, SellerButton, TextInput } from "@/components/seller-ui";
 import { formatMoney } from "@/lib/i18n/format";
+import { isPartnerSiteError, partnersHref, type PartnerSiteError } from "./earn.lib";
 import { requestWithdrawal } from "./earn.server";
 
 /** Copies text, with the text itself in the toast when the browser refuses. */
@@ -92,7 +93,16 @@ export function WithdrawButton({ disabled, amountLabel }: { disabled: boolean; a
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>("vodafone_cash");
   const [form, setForm] = useState({ holderName: "", bankName: "", accountNumber: "", phone: "" });
+  // Withdrawals moved to Tallaby Partners while this form was open: the way there takes the form's place.
+  const [elsewhere, setElsewhere] = useState<PartnerSiteError | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    // Cleared on the next opening, so the form doesn't flash while the window closes.
+    if (next) setElsewhere(null);
+    else if (elsewhere) router.refresh();
+  };
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -106,6 +116,10 @@ export function WithdrawButton({ disabled, amountLabel }: { disabled: boolean; a
     startTransition(async () => {
       const result = await requestWithdrawal(input);
       if (!result.success) {
+        if (isPartnerSiteError(result.error)) {
+          setElsewhere(result.error);
+          return;
+        }
         toast.error(t(`errors.${result.error}`));
         return;
       }
@@ -117,53 +131,70 @@ export function WithdrawButton({ disabled, amountLabel }: { disabled: boolean; a
 
   return (
     <>
-      <SellerButton size="sm" disabled={disabled} onClick={() => setOpen(true)}>
+      <SellerButton size="sm" disabled={disabled} onClick={() => changeOpen(true)}>
         <ArrowDownToLine aria-hidden />
         {t("button")}
       </SellerButton>
       <Modal
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         title={t("dialogTitle")}
-        description={t("dialogDescription", { amount: amountLabel })}
+        description={elsewhere ? undefined : t("dialogDescription", { amount: amountLabel })}
         footer={
           <>
-            <SellerButton variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            <SellerButton variant="outline" onClick={() => changeOpen(false)} disabled={pending}>
               {t("cancel")}
             </SellerButton>
-            <SellerButton type="submit" form="withdraw-form" disabled={pending}>
-              {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-              {t("submit")}
-            </SellerButton>
+            {elsewhere ? (
+              <SellerButton asChild>
+                <a href={partnersHref("/payouts", locale)} target="_blank" rel="noopener">
+                  {t("openPartners")}
+                  <ExternalLink aria-hidden />
+                </a>
+              </SellerButton>
+            ) : (
+              <SellerButton type="submit" form="withdraw-form" disabled={pending}>
+                {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+                {t("submit")}
+              </SellerButton>
+            )}
           </>
         }
       >
-        <form id="withdraw-form" onSubmit={submit} className="flex flex-col gap-3.5">
-          <Field label={t("method")}>
-            <OptionCards className="grid-cols-2">
-              {(["vodafone_cash", "bank"] as const).map((m) => (
-                <OptionCard key={m} name="withdraw-method" title={t(m)} checked={method === m} onChange={() => setMethod(m)} />
-              ))}
-            </OptionCards>
-          </Field>
-          <Field label={t("holderName")} htmlFor="holderName">
-            <TextInput id="holderName" required minLength={2} maxLength={100} value={form.holderName} onChange={set("holderName")} />
-          </Field>
-          {method === "bank" ? (
-            <>
-              <Field label={t("bankName")} htmlFor="bankName">
-                <TextInput id="bankName" required minLength={2} maxLength={100} value={form.bankName} onChange={set("bankName")} />
-              </Field>
-              <Field label={t("accountNumber")} htmlFor="accountNumber">
-                <TextInput id="accountNumber" required dir="ltr" maxLength={40} className="font-montserrat" value={form.accountNumber} onChange={set("accountNumber")} />
-              </Field>
-            </>
-          ) : (
-            <Field label={t("phone")} htmlFor="phone">
-              <TextInput id="phone" required dir="ltr" inputMode="tel" maxLength={20} className="font-montserrat" value={form.phone} onChange={set("phone")} />
+        {elsewhere ? (
+          <div role="alert">
+            <Note tone="info" icon={Info}>
+              {t(`errors.${elsewhere}`)}
+            </Note>
+          </div>
+        ) : (
+          <form id="withdraw-form" onSubmit={submit} className="flex flex-col gap-3.5">
+            <Field label={t("method")}>
+              <OptionCards className="grid-cols-2">
+                {(["vodafone_cash", "bank"] as const).map((m) => (
+                  <OptionCard key={m} name="withdraw-method" title={t(m)} checked={method === m} onChange={() => setMethod(m)} />
+                ))}
+              </OptionCards>
             </Field>
-          )}
-        </form>
+            <Field label={t("holderName")} htmlFor="holderName">
+              <TextInput id="holderName" required minLength={2} maxLength={100} value={form.holderName} onChange={set("holderName")} />
+            </Field>
+            {method === "bank" ? (
+              <>
+                <Field label={t("bankName")} htmlFor="bankName">
+                  <TextInput id="bankName" required minLength={2} maxLength={100} value={form.bankName} onChange={set("bankName")} />
+                </Field>
+                <Field label={t("accountNumber")} htmlFor="accountNumber">
+                  <TextInput id="accountNumber" required dir="ltr" maxLength={40} className="font-montserrat" value={form.accountNumber} onChange={set("accountNumber")} />
+                </Field>
+              </>
+            ) : (
+              <Field label={t("phone")} htmlFor="phone">
+                <TextInput id="phone" required dir="ltr" inputMode="tel" maxLength={20} className="font-montserrat" value={form.phone} onChange={set("phone")} />
+              </Field>
+            )}
+          </form>
+        )}
       </Modal>
     </>
   );

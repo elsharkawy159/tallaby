@@ -1,0 +1,20 @@
+import { useLocale, useTranslations } from "next-intl";
+import { TriangleAlert } from "lucide-react";
+import { Note } from "@/components/seller-ui";
+import { formatMoney } from "@/lib/i18n/format";
+import type { PartnerLossData } from "./delete-account.data";
+import { ACCOUNT_DELETION_DAYS } from "./delete-account.dto";
+
+/** The affiliate money that goes with the account (F-202a), shown before the seller confirms. */
+export function PartnerLoss({ partnerBalance, openWithdrawal }: PartnerLossData) {
+  const t = useTranslations("deleteAccount.partner");
+  const locale = useLocale();
+  return (
+    <Note tone="amber" icon={TriangleAlert}>
+      <p>{t("closes")}</p>
+      {Number(partnerBalance) > 0 && <p>{t("balance", { amount: formatMoney(partnerBalance, locale) })}</p>}
+      {Number(openWithdrawal) > 0 && <p>{t("open", { amount: formatMoney(openWithdrawal, locale) })}</p>}
+      <p>{t("cancel", { days: ACCOUNT_DELETION_DAYS })}</p>
+    </Note>
+  );
+}

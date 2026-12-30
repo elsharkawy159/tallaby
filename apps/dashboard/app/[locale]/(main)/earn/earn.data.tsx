@@ -5,19 +5,36 @@ import { REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT, fromPiastres, refe
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
 import { EmptyState, Note, PageHeader, ResponsiveTable, Row, Rows, SectionCard, SellerButton, SellerCard, StatusBadge, TwoColumns } from "@/components/seller-ui";
 import { STOREFRONT_URL, getSupportWhatsAppUrl } from "@/lib/constants";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { formatDate, formatMoney } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { CopyLinkButton, ReferralLinkCard, WithdrawButton } from "./earn.client";
+import { loadPartnersView } from "./earn.query";
+import { PartnersCard } from "./partners-card";
 
 const STAT_ICONS = { earned: TrendingUp, available: Wallet, paid: CircleCheck } as const;
 const HOW_STEPS = ["share", "topUp", "earn"] as const;
+
+/** The whole program here, or a short card once it is on partners.tallaby.com (`partners_open`, F-202a). */
+export async function EarnSection({ sellerId }: { sellerId: string }) {
+  if (!(await isSwitchOn("partners_open"))) return <EarnProgram sellerId={sellerId} />;
+
+  const [t, view] = await Promise.all([getTranslations("earn"), loadPartnersView(sellerId)]);
+  if (!view) return null;
+  return (
+    <>
+      <PageHeader title={t("title")} />
+      <PartnersCard view={view} />
+    </>
+  );
+}
 
 /**
  * Affiliate program (F-37, route /earn): earnings totals, the share link, how many referred
  * sellers have paid (20 % of it is the referrer's for a year), referred sellers and withdrawals. Never cached: money data is
  * read fresh on every request (CLAUDE.md rule 8).
  */
-export async function EarnSection({ sellerId }: { sellerId: string }) {
+async function EarnProgram({ sellerId }: { sellerId: string }) {
   const [t, tSetup, locale, overview] = await Promise.all([
     getTranslations("earn"),
     getTranslations("storeSetup"),
