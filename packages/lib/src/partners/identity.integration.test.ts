@@ -61,10 +61,11 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
     return id;
   }
 
-  /** A partner with no store. */
+  /** A partner with no store, who accepted the terms. */
   async function makePartner() {
     const id = await makePerson();
     await createPartners(id);
+    await setPartner(id, { termsAcceptedAt: new Date().toISOString() });
     return id;
   }
 
@@ -228,7 +229,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
       const merchant = await makePerson();
       expect(await signUp(merchant, referralCode)).toMatchObject({ success: true, data: { created: true } });
       expect(await signUp(merchant, referralCode)).toMatchObject({ success: true, data: { created: false } });
-      const about = { merchantId: merchant, merchantName: "Noon" };
+      // Never the merchant's login id: the partner reads this.
+      const about = { merchantName: "Noon" };
       expect(await rows(id)).toMatchObject([{ type: "merchant_signed_up", dedupeKey: `merchant_signed_up:${merchant}`, data: about }]);
       expect((await rows(id))[0]!.data).toEqual(about);
 
@@ -447,6 +449,24 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
       for (const type of all) await ring(id, type, "2");
       expect((await taken()).map((mail) => mail.type).sort()).toEqual(all.slice(0, 2).sort());
       expect(await rows(id)).toHaveLength(12);
+    });
+
+    it("a seller who never joined gets the bell and no email, also not after joining", async () => {
+      const id = await makePartner();
+      const joined = (yes: boolean) => setPartner(id, { termsAcceptedAt: yes ? new Date().toISOString() : null });
+      // Not joined when it rang, joined before a worker came.
+      await joined(false);
+      await ring(id, "merchant_signed_up", "a");
+      await ring(id, "payout_paid", "a");
+      await joined(true);
+      expect(await taken()).toEqual([]);
+      // Joined when it rang, not any more when the worker came.
+      await ring(id, "payout_paid", "b");
+      await joined(false);
+      expect(await taken()).toEqual([]);
+      await joined(true);
+      expect(await taken()).toEqual([]);
+      expect(await bell.listPartnerBells(id)).toHaveLength(3);
     });
 
     it("switching it on again sends nothing late", async () => {

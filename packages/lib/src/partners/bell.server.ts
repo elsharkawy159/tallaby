@@ -31,9 +31,12 @@ const MAIL_MAX_AGE_HOURS = 24;
 /** Longer than sending one batch can take. */
 const MAIL_CLAIM_MINUTES = 15;
 
-/** Whether the partner wants the email of `type`. Needs `partners p` in the query. */
+/**
+ * Whether the partner wants the email of `type`. Needs `partners p` in the query.
+ * Never for a seller who didn't join: they can't reach the settings that switch it off.
+ */
 const wantsEmail = (type: ReturnType<typeof sql>) =>
-  sql`CASE WHEN ${type} IN ${MERCHANT_EMAILS} THEN p.email_merchants ELSE p.email_payouts END`;
+  sql`(p.terms_accepted_at IS NOT NULL AND CASE WHEN ${type} IN ${MERCHANT_EMAILS} THEN p.email_merchants ELSE p.email_payouts END)`;
 
 /**
  * One bell for a partner; nothing for a closed account or an id with no partner.
@@ -122,7 +125,7 @@ export type PartnerMail = {
  * stops between sending and `finishPartnerMail` leaves an email that goes twice,
  * unless the provider gets the row's id as its idempotency key.
  *
- * A row whose email is switched off, or whose login has no address, loses its
+ * A row whose email isn't wanted, or whose login has no address, loses its
  * attempts instead, so switching it on again sends nothing old.
  */
 export async function takePartnerMail(limit = 20): Promise<PartnerMail[]> {

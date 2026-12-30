@@ -101,7 +101,7 @@ export async function notifyMerchantSignedUp(tx: Tx, input: { partnerId: string;
       await ringPartner(sp, {
         partnerId,
         type: "merchant_signed_up",
-        data: { merchantId, merchantName: row!.name },
+        data: { merchantName: row!.name },
         dedupeKey: `merchant_signed_up:${merchantId}`,
       });
     });
@@ -199,7 +199,7 @@ export async function postReferralCommission(
         await ringPartner(sp, {
           partnerId: referrerId,
           type: "first_payment",
-          data: { merchantId: topUp.sellerId, merchantName: commission.merchantName },
+          data: { merchantName: commission.merchantName },
           dedupeKey: `first_payment:${topUp.sellerId}`,
         });
       }
