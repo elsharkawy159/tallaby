@@ -212,27 +212,13 @@ describe.skipIf(!TEST_DATABASE_URL)("manual orders (integration)", { timeout: 12
     expect(await feesOn(result.orderId)).toHaveLength(1);
   });
 
-  it("cancels an old unconfirmed link, puts the stock back and charges nothing", async () => {
-    const { db, orders, eq, sql, expireManualOrderLinks, confirmManualOrderLink } = await load();
-    const before = await stock();
+  it("lets the customer confirm a link however old it is", async () => {
+    const { db, orders, eq, sql, confirmManualOrderLink } = await load();
     const result = await created({ sendLink: true });
-    expect(await stock()).toBe(before - 2);
-    await db.execute(sql`UPDATE orders SET created_at = now() - interval '49 hours' WHERE id = ${result.orderId}`);
-
-    const counts = await expireManualOrderLinks();
-    expect(counts.expired).toBeGreaterThanOrEqual(1);
+    await db.execute(sql`UPDATE orders SET created_at = now() - interval '30 days' WHERE id = ${result.orderId}`);
+    expect(await confirmManualOrderLink(result.orderId)).toEqual({ confirmed: true });
     const [order] = await db.select().from(orders).where(eq(orders.id, result.orderId));
-    expect(order!.status).toBe("cancelled");
-    expect(await stock()).toBe(before);
-    expect(await feesOn(result.orderId)).toHaveLength(0);
-    expect(await confirmManualOrderLink(result.orderId)).toEqual({ confirmed: false });
-  });
-
-  it("leaves a fresh link alone", async () => {
-    const { db, orders, eq, expireManualOrderLinks } = await load();
-    const result = await created({ sendLink: true });
-    await expireManualOrderLinks();
-    const [order] = await db.select().from(orders).where(eq(orders.id, result.orderId));
-    expect(order!.status).toBe("pending");
+    expect(order!.status).toBe("confirmed");
+    expect(await feesOn(result.orderId)).toHaveLength(1);
   });
 });

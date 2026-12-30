@@ -57,7 +57,6 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "stock-alerts", app: "storefront", pattern: "0 9 * * *", ...regular },
   { name: "abandoned-carts", app: "storefront", pattern: "0 17 * * *", ...regular },
 
-  { name: "cod-deposits", app: "storefront", pattern: "25 * * * *", ...money },
   { name: "tallaby-pay-release", app: "storefront", pattern: "35 * * * *", ...money },
   { name: "welcome-gifts", app: "storefront", pattern: "15 5 * * *", ...money },
   { name: "plan-renewals", app: "dashboard", pattern: "20 5 * * *", ...money },

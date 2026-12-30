@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEPOSIT_EXPIRY_HOURS,
   cashDuePiastres,
   codDepositFor,
   computeDepositPiastres,
   depositAppliesTo,
-  depositCutoff,
   depositPayable,
   isDepositPending,
   parseCodDeposit,
@@ -139,14 +137,6 @@ describe("order deposit state", () => {
     });
     expect(readOrderDeposit({ totalAmount: "1200.00", depositAmount: null, depositPercent: null, depositStatus: null })).toBeNull();
     expect(readOrderDeposit({ totalAmount: "1200.00", depositAmount: "240.00", depositPercent: 20, depositStatus: "weird" })).toBeNull();
-  });
-});
-
-describe("depositCutoff (cron selection)", () => {
-  it("is 48 hours before now", () => {
-    expect(DEPOSIT_EXPIRY_HOURS).toBe(48);
-    const now = new Date("2026-11-12T12:00:00Z");
-    expect(depositCutoff(now).toISOString()).toBe("2026-11-10T12:00:00.000Z");
   });
 });
 

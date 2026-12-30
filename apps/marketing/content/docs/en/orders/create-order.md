@@ -3,7 +3,7 @@ title: Create an order yourself
 description: Record an order you took by phone or chat in your Tallaby store, or send a link for the customer to confirm.
 order: 20
 group: Orders and customers
-updated: 2026-12-26
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx
   - packages/lib/src/orders/manual-order.lib.ts
@@ -23,7 +23,7 @@ When a customer orders from you by phone or chat, record it in Tallaby with **Cr
 
 ## Let the customer confirm
 
-Press **Create and send a link** instead, and send the link on WhatsApp. If the customer doesn't confirm within 48 hours, the order is cancelled and the stock returns.
+Press **Create and send a link** instead, and send the link on WhatsApp. The order waits, with its stock held, until the customer confirms. If they don't, cancel it yourself and the stock returns.
 
 ## See where your orders come from
 

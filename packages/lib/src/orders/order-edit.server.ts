@@ -551,8 +551,6 @@ async function saveInTransaction(tx: Tx, actor: OrderEditActor, input: OrderEdit
     else delete next.depositPaidVia;
     if (deposit.deposit && !currentDeposit && order.storeId) {
       Object.assign(next, await depositPaymentMetadata(tx, order.storeId, sellerId));
-      // The customer gets the full 48 hours from now, however old the order is.
-      next.depositRequestedAt = now;
     }
   }
 

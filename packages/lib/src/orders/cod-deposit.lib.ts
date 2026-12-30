@@ -37,9 +37,6 @@ export type DepositPercent = number;
 export const DEPOSIT_STATUSES = ["awaiting", "reported", "paid"] as const;
 export type DepositStatus = (typeof DEPOSIT_STATUSES)[number];
 
-/** An unpaid deposit order is cancelled after this (owner, 2026-11-12). */
-export const DEPOSIT_EXPIRY_HOURS = 48;
-
 /** 5 currency units, in piastres. */
 const ROUND_TO = 500;
 
@@ -233,9 +230,4 @@ export function readOrderDeposit(order: DepositColumns & { depositPercent: numbe
     amountPiastres,
     remainderPiastres: Math.max(0, total - amountPiastres),
   };
-}
-
-/** Orders created before this are past the 48 h window. */
-export function depositCutoff(now: Date = new Date()): Date {
-  return new Date(now.getTime() - DEPOSIT_EXPIRY_HOURS * 60 * 60 * 1000);
 }

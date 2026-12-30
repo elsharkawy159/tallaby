@@ -316,7 +316,7 @@
       "codOptionNote": "{percent}% deposit before shipping",
       "pageTitle": "Pay the deposit to confirm your order",
       "pageIntro": "This store asks for a deposit on cash on delivery orders. Pay it now; the rest is paid in cash when your order arrives.",
-      "deadline": "Your order ships once the store receives the deposit. Orders whose deposit isn't paid are cancelled after 48 hours.",
+      "deadline": "Your order ships once the store receives the deposit.",
       "chooseMethod": "How do you want to pay the deposit?",
       "cardTitle": "Pay the deposit by card",
       "cardHint": "You'll go to the store's secure payment page. Only the deposit is charged.",
@@ -326,7 +326,7 @@
       "amountToSend": "Deposit to send",
       "payDeposit": "Pay the deposit",
       "orderPage": {
-        "awaiting": "Your order is waiting for its deposit. Pay it so the order ships; otherwise it is cancelled after 48 hours.",
+        "awaiting": "Your order is waiting for its deposit. Pay it so the order ships.",
         "reported": "We told the store you sent the deposit. Your order ships once the seller confirms it arrived.",
         "paid": "Deposit received. Pay the rest in cash on delivery."
       }

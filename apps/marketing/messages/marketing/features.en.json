@@ -2159,7 +2159,7 @@
           "points": [
             "The deposit is paid to you by your gateway, wallet or InstaPay",
             "The customer uploads the transfer receipt and you confirm it",
-            "An order whose deposit isn't paid is cancelled after 48 hours"
+            "An order whose deposit isn't paid waits until you cancel it"
           ],
           "mock": {
             "title": "Deposit",
@@ -2272,7 +2272,7 @@
         },
         {
           "q": "How does the deposit work?",
-          "a": "You pick 10%, 20%, 30% or 50%. The customer pays it to you by gateway, wallet or InstaPay, and the rest on delivery. Don't ship before it's paid; the order is cancelled if it isn't paid within 48 hours."
+          "a": "You pick 10%, 20%, 30% or 50%. The customer pays it to you by gateway, wallet or InstaPay, and the rest on delivery. Don't ship before it's paid; if it isn't paid, you can cancel the order."
         },
         {
           "q": "Where do InstaPay and wallet transfers go?",

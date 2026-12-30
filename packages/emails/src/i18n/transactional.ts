@@ -417,7 +417,7 @@ export const transactionalEn: TransactionalCopy = {
     yourItems: "Your items",
     codNote: "Please have {total} ready for the courier.",
     depositNote:
-      "This store asks for a {deposit} deposit first: pay it to the store from your order page, then have {remainder} ready for the courier. Orders whose deposit isn't paid within 48 hours are cancelled.",
+      "This store asks for a {deposit} deposit first: pay it to the store from your order page, then have {remainder} ready for the courier.",
     help: "Need help with this order?",
     helpTrack: "You can track your order any time from",
     footer: "Confirmation for order {orderNumber}, sent to",
@@ -844,7 +844,7 @@ export const transactionalAr: TransactionalCopy = {
     yourItems: "منتجاتك",
     codNote: "يُرجى تجهيز {total} لمندوب التوصيل.",
     depositNote:
-      "هذا المتجر يطلب عربونًا {deposit} أولًا: ادفعه للمتجر من صفحة طلبك، ثم جهّز {remainder} لمندوب التوصيل. الطلبات التي لا يُدفع عربونها خلال 48 ساعة تُلغى.",
+      "هذا المتجر يطلب عربونًا {deposit} أولًا: ادفعه للمتجر من صفحة طلبك، ثم جهّز {remainder} لمندوب التوصيل.",
     help: "تحتاج مساعدة بخصوص هذا الطلب؟",
     helpTrack: "ويمكنك تتبّع طلبك في أي وقت من",
     footer: "رسالة تأكيد للطلب رقم {orderNumber}، أُرسلت إلى",

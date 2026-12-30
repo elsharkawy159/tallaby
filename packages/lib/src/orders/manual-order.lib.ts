@@ -18,9 +18,6 @@ export type ManualCameFrom = (typeof MANUAL_CAME_FROM)[number];
 
 export const isManualCameFrom = (value: unknown): value is ManualCameFrom => (MANUAL_CAME_FROM as readonly unknown[]).includes(value);
 
-/** An order link the customer never confirmed is cancelled after this long. */
-export const MANUAL_LINK_EXPIRY_HOURS = 48;
-
 export const MANUAL_MAX_LINES = 30;
 
 export const manualOrderInputSchema = z

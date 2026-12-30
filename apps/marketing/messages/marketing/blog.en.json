@@ -287,7 +287,7 @@
             "heading": "Ask for a deposit when the risk is high",
             "paragraphs": [
               "A deposit is part of the total paid before shipping, with the rest due at the door. It shows the shopper means to buy and covers part of your loss if the parcel comes back. Consider it for high-value products, or if refusals stay high after the steps above.",
-              "In Tallaby you can ask for a deposit on cash on delivery orders. An order whose deposit isn't paid is cancelled after 48 hours. In Egypt the customer can pay it by card through your Paymob or Kashier account, or by InstaPay or a wallet. Your dashboard also warns you about numbers that refused earlier orders and lets you block numbers."
+              "In Tallaby you can ask for a deposit on cash on delivery orders. An order whose deposit isn't paid waits until you cancel it. In Egypt the customer can pay it by card through your Paymob or Kashier account, or by InstaPay or a wallet. Your dashboard also warns you about numbers that refused earlier orders and lets you block numbers."
             ]
           },
           "measure": {

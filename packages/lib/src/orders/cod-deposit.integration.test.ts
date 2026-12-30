@@ -11,7 +11,7 @@ import type { StorefrontCheckoutPayments } from '../payments/store-methods'
 /**
  * COD deposit (ROADMAP.md F-21) end to end against a real database: the deposit
  * placeOrderFromCart stores, the seller's confirm / reject (store-scoped,
- * idempotent) and the 48 h expiry, which cancels and puts the stock back.
+ * idempotent). An unpaid deposit never cancels the order by itself.
  * Skipped when TEST_DATABASE_URL is unset (needs 0166). Creates and deletes its own rows.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL
@@ -60,9 +60,6 @@ describe.skipIf(!TEST_DATABASE_URL)('COD deposit (integration)', { timeout: 60_0
     const [order] = await db.select().from(s.orders).where(eq(s.orders.id, result.data.order.id))
     return order!
   }
-
-  const stock = async () =>
-    Number((await db.select({ q: s.products.quantity }).from(s.products).where(eq(s.products.id, productId)))[0]!.q)
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL
@@ -135,28 +132,5 @@ describe.skipIf(!TEST_DATABASE_URL)('COD deposit (integration)', { timeout: 60_0
     expect(await lib.rejectOrderDeposit(w.a.sellerId, order.id)).toEqual({ success: true })
     const [row] = await db.select({ depositStatus: s.orders.depositStatus }).from(s.orders).where(eq(s.orders.id, order.id))
     expect(row!.depositStatus).toBe('awaiting')
-  })
-
-  it('cancels an unpaid deposit after 48 h and returns the stock, idempotently', async () => {
-    const before = await stock()
-    const order = await placeCod('200.00')
-    expect(await stock()).toBe(before - 1)
-    await db.update(s.orders).set({ createdAt: sql`now() - interval '49 hours'` }).where(eq(s.orders.id, order.id))
-    const first = await lib.expireUnpaidDeposits()
-    expect(first.expired).toBeGreaterThanOrEqual(1)
-    const [row] = await db.select({ status: s.orders.status }).from(s.orders).where(eq(s.orders.id, order.id))
-    expect(row!.status).toBe('cancelled')
-    expect(await stock()).toBe(before)
-    await lib.expireUnpaidDeposits()
-    expect(await stock()).toBe(before)
-  })
-
-  it('leaves a reported deposit for the seller', async () => {
-    const order = await placeCod('200.00')
-    await lib.markDepositReported(order.id)
-    await db.update(s.orders).set({ createdAt: sql`now() - interval '49 hours'` }).where(eq(s.orders.id, order.id))
-    await lib.expireUnpaidDeposits()
-    const [row] = await db.select({ status: s.orders.status }).from(s.orders).where(eq(s.orders.id, order.id))
-    expect(row!.status).toBe('pending')
   })
 })

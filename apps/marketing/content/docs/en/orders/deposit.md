@@ -3,7 +3,7 @@ title: Deposit
 description: Ask for part of the money upfront with cash on delivery in your Tallaby store, as a share or a fixed amount, and set the places and order total.
 order: 70
 group: Orders and customers
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
   - packages/lib/src/orders/cod-deposit.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
@@ -29,7 +29,7 @@ You need cash on delivery on, and another payment method on so customers can pay
 2. For a transfer, check your account, then press **Deposit received** or **Not received**. Card payments confirm by themselves.
 3. Confirm the order and ship it. The courier collects only the rest.
 
-The order is cancelled by itself if the deposit isn't paid within 48 hours.
+If the deposit isn't paid, the order stays open and its stock stays held. It is never cancelled by itself: cancel it when you decide to.
 
 ## How is it worked out?
 

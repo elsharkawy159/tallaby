@@ -6,9 +6,9 @@
  *   must be the seller's and every line theirs), status-guarded, idempotent.
  * - `markDepositReported`: the customer said they sent it (with or without a
  *   screenshot); the bell tells the seller.
- * - `expireUnpaidDeposits`: the 48 h cron. Cancels orders still `awaiting`
- *   through the same steps as every other cancel (status, lines, shipment,
- *   stock back with reason `cancel`, pending affiliate commission dropped).
+ *
+ * An unpaid deposit never cancels the order by itself: it waits until the
+ * customer pays or the seller cancels it (owner, 2026-12-30).
  *
  * No money moves anywhere here: the deposit is paid to the seller's own
  * account, and the platform fee was taken when the order was created, as for
@@ -19,20 +19,12 @@ import {
   db,
   eq,
   inArray,
-  isNotNull,
   orderItems,
   orders,
   sellerNotifications,
-  shipments,
   sql,
   stores,
 } from "@workspace/db";
-import { cancelPendingAffiliateCommission } from "@workspace/db/affiliates";
-import { orderStockLinesOf, restoreStock, type StockLine } from "@workspace/db/inventory";
-import { enqueueOutbox } from "@workspace/db/outbox";
-import { depositCutoff } from "./cod-deposit.lib";
-import { orderStatusJobs } from "./follow-ups.lib";
-import { notifyOrderWhatsApp, sendOrderEventEmail } from "./notify";
 
 export type DepositActionError = "not_found" | "not_pending" | "already_paid";
 
@@ -96,8 +88,7 @@ export async function confirmOrderDeposit(
 
 /**
  * "Not received": the screenshot doesn't match a transfer. The deposit goes
- * back to `awaiting` (the customer can send it again from the order page) and
- * the 48 h window keeps running from when the order was placed.
+ * back to `awaiting` (the customer can send it again from the order page).
  */
 export async function rejectOrderDeposit(
   sellerId: string,
@@ -164,95 +155,4 @@ export async function markDepositReported(orderId: string, now: Date = new Date(
     .where(and(eq(orders.id, orderId), eq(orders.depositStatus, "awaiting"), inArray(orders.status, ["pending", "confirmed"])))
     .returning({ id: orders.id });
   return updated.length > 0;
-}
-
-/**
- * Daily-or-faster cron: cancels COD orders whose deposit is still `awaiting`
- * 48 h after they were placed (owner, 2026-11-12). A `reported` deposit waits
- * for the seller's answer instead. One transaction per order; the status
- * guard makes a late payment or a seller confirm win or lose cleanly.
- */
-export async function expireUnpaidDeposits(now: Date = new Date()): Promise<{ expired: number; failed: number }> {
-  const cutoff = depositCutoff(now).toISOString();
-  const due = await db
-    .select({ id: orders.id, storeId: orders.storeId, isTest: orders.isTest })
-    .from(orders)
-    .where(
-      and(
-        eq(orders.depositStatus, "awaiting"),
-        isNotNull(orders.depositAmount),
-        inArray(orders.status, ["pending", "confirmed"]),
-        sql`${orders.createdAt} < ${cutoff}`,
-        // A deposit the seller asked for later (F-188c) has its own 48 hours.
-        sql`coalesce((${orders.metadata} ->> 'depositRequestedAt')::timestamptz, ${orders.createdAt}) < ${cutoff}`,
-      ),
-    )
-    .limit(200);
-
-  const counts = { expired: 0, failed: 0 };
-  for (const order of due) {
-    try {
-      const stamp = now.toISOString();
-      let messagesSaved = false;
-      const done = await db.transaction(async (tx) => {
-        const updated = await tx
-          .update(orders)
-          .set({
-            status: "cancelled",
-            cancelledAt: stamp,
-            updatedAt: stamp,
-            metadata: sql`coalesce(${orders.metadata}, '{}'::jsonb) || jsonb_build_object('cancelReason', 'deposit_unpaid')`,
-          })
-          .where(
-            and(
-              eq(orders.id, order.id),
-              eq(orders.depositStatus, "awaiting"),
-              inArray(orders.status, ["pending", "confirmed"]),
-            ),
-          )
-          .returning({ id: orders.id });
-        if (updated.length === 0) return false;
-
-        const lines = await tx
-          .update(orderItems)
-          .set({ status: "cancelled", cancelledAt: stamp, updatedAt: stamp })
-          .where(eq(orderItems.orderId, order.id))
-          .returning({
-            productId: orderItems.productId,
-            variantId: orderItems.variantId,
-            quantity: orderItems.quantity,
-            bundleItems: orderItems.bundleItems,
-          });
-        await tx
-          .update(shipments)
-          .set({ status: "cancelled", updatedAt: stamp })
-          .where(and(eq(shipments.orderId, order.id), inArray(shipments.status, ["pending", "assigned"])));
-        // A test order never took stock (F-76), so nothing goes back.
-        if (!order.isTest) {
-          // A bundle line (0188, F-07f) puts back the items of its snapshot.
-          const stockLines: StockLine[] = orderStockLinesOf(lines);
-          await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, storeId: order.storeId });
-        }
-        await cancelPendingAffiliateCommission(tx, order.id);
-        messagesSaved = await enqueueOutbox(
-          tx,
-          orderStatusJobs(
-            { orderId: order.id, storeId: order.storeId },
-            { email: "cancelled", cancelledBy: "system", whatsApp: "order_cancelled" },
-          ),
-        );
-        return true;
-      });
-      if (done) {
-        counts.expired += 1;
-        if (messagesSaved) continue;
-        await sendOrderEventEmail(order.id, "cancelled", "system").catch(() => undefined);
-        await notifyOrderWhatsApp(order.id, "order_cancelled");
-      }
-    } catch (error) {
-      counts.failed += 1;
-      console.error("[cod-deposit] expiry failed", order.id, error instanceof Error ? error.message : error);
-    }
-  }
-  return counts;
 }

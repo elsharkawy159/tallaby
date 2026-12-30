@@ -234,17 +234,6 @@ describe.skipIf(!TEST_DATABASE_URL)("order edits (integration)", { timeout: 120_
     expect(await walletRows()).toEqual(wallets);
   });
 
-  it("gives a deposit asked for late its own 48 hours", async () => {
-    const { db, orders, eq, expireUnpaidDeposits } = await load();
-    const orderId = await place();
-    await save(orderId, () => ({ deposit: { amount: 50, received: false } }));
-    await db.update(orders).set({ createdAt: new Date(Date.now() - 100 * 3_600_000).toISOString() }).where(eq(orders.id, orderId));
-    await expireUnpaidDeposits();
-    expect((await read(orderId)).order.status).toBe("confirmed");
-    await expireUnpaidDeposits(new Date(Date.now() + 49 * 3_600_000));
-    expect((await read(orderId)).order.status).toBe("cancelled");
-  });
-
   it("takes a variant's stock, needs a variant chosen, and leaves an uncounted one alone", async () => {
     const { db, productVariants, eq } = await load();
     const cap = await addProduct(sellerId, `v-${randomUUID().slice(0, 6)}`);

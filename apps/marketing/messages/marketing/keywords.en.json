@@ -318,7 +318,7 @@
       "questions": [
         {
           "title": "How do I cover the cost of cash on delivery orders?",
-          "body": "You can ask for a deposit on cash on delivery orders: the customer pays part of the total to you first, and the rest at the door. In Egypt they can pay it by card through your Paymob or Kashier account, or by InstaPay or a wallet. An order whose deposit isn't paid is cancelled after 48 hours. You also set a shipping price for each zone, and the customer sees it in the total before ordering."
+          "body": "You can ask for a deposit on cash on delivery orders: the customer pays part of the total to you first, and the rest at the door. In Egypt they can pay it by card through your Paymob or Kashier account, or by InstaPay or a wallet. An order whose deposit isn't paid waits until you cancel it. You also set a shipping price for each zone, and the customer sees it in the total before ordering."
         },
         {
           "title": "Is the order form one step?",

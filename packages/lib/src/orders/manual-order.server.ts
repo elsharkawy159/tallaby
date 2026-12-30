@@ -5,19 +5,15 @@ import {
   carts,
   db,
   eq,
-  inArray,
   isNull,
   orderItems,
   orders,
   products,
   productVariants,
-  shipments,
   sql,
   userAddresses,
   users,
 } from "@workspace/db";
-import { cancelPendingAffiliateCommission } from "@workspace/db/affiliates";
-import { orderStockLinesOf, restoreStock, type StockLine } from "@workspace/db/inventory";
 import { chargeOrderPlacementFee } from "@workspace/db/wallet";
 import { resolveGovernorateSelectValue } from "../address/address.lib";
 import { storeSellsProduct } from "../stores/catalog.server";
@@ -33,7 +29,6 @@ import { getPriceFinal } from "../utils/parse-price-json";
 import {
   capManualDiscountPiastres,
   isAwaitingCustomer,
-  MANUAL_LINK_EXPIRY_HOURS,
   manualOrderErrorKey,
   manualOrderTotals,
   type ManualOrderErrorKey,
@@ -360,7 +355,9 @@ export async function createManualOrder(actor: Actor, input: ManualOrderInput): 
 /**
  * The customer confirmed from the order link. Takes the fee now, like a card
  * order when it's paid: a link nobody confirmed costs the seller nothing.
- * The caller has checked the signed access token.
+ * The caller has checked the signed access token. A link never expires by
+ * itself: the order waits until the customer confirms or the seller cancels it
+ * (owner, 2026-12-30).
  */
 export async function confirmManualOrderLink(orderId: string): Promise<{ confirmed: boolean }> {
   const now = new Date().toISOString();
@@ -390,63 +387,4 @@ export async function confirmManualOrderLink(orderId: string): Promise<{ confirm
     await chargeOrderPlacementFee(tx, orderId);
     return { confirmed: true };
   });
-}
-
-/**
- * Cancels links nobody confirmed and puts their stock back. Each order is its
- * own transaction, and the status check means a late confirm wins or loses cleanly.
- */
-export async function expireManualOrderLinks(now: Date = new Date()): Promise<{ expired: number; failed: number }> {
-  const cutoff = new Date(now.getTime() - MANUAL_LINK_EXPIRY_HOURS * 60 * 60 * 1000).toISOString();
-  const due = await db
-    .select({ id: orders.id, storeId: orders.storeId })
-    .from(orders)
-    .where(
-      and(
-        eq(orders.status, "pending"),
-        sql`${orders.metadata} -> 'manualOrder' ->> 'awaitingCustomer' = 'true'`,
-        sql`${orders.createdAt} < ${cutoff}`,
-      ),
-    )
-    .limit(200);
-
-  const counts = { expired: 0, failed: 0 };
-  for (const order of due) {
-    try {
-      const stamp = now.toISOString();
-      const done = await db.transaction(async (tx) => {
-        const updated = await tx
-          .update(orders)
-          .set({ status: "cancelled", cancelledAt: stamp, updatedAt: stamp })
-          .where(and(eq(orders.id, order.id), eq(orders.status, "pending")))
-          .returning({ id: orders.id });
-        if (updated.length === 0) return false;
-
-        const lines = await tx
-          .update(orderItems)
-          .set({ status: "cancelled", cancelledAt: stamp, updatedAt: stamp })
-          .where(eq(orderItems.orderId, order.id))
-          .returning({
-            productId: orderItems.productId,
-            variantId: orderItems.variantId,
-            quantity: orderItems.quantity,
-            bundleItems: orderItems.bundleItems,
-          });
-        await tx
-          .update(shipments)
-          .set({ status: "cancelled", updatedAt: stamp })
-          .where(and(eq(shipments.orderId, order.id), inArray(shipments.status, ["pending", "assigned"])));
-        // A bundle line (0188, F-07f) puts back the items of its snapshot.
-        const stockLines: StockLine[] = orderStockLinesOf(lines);
-        await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, storeId: order.storeId });
-        await cancelPendingAffiliateCommission(tx, order.id);
-        return true;
-      });
-      if (done) counts.expired += 1;
-    } catch (error) {
-      counts.failed += 1;
-      console.error("[manual-order] link expiry failed", order.id, error instanceof Error ? error.message : error);
-    }
-  }
-  return counts;
 }
