@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   changedFields,
-  fillFrom,
+  chooseTemplate,
   refusalOf,
   resetField,
   type FillMode,
+  type FillState,
   type FormErrors,
   type FormField,
   type PayForm,
@@ -19,10 +20,10 @@ import { focusFirstError, type FormApi } from "./form-context.client";
 /** What the server answered. `stale`: somebody else saved, so nothing can be saved before a reload. */
 export type Problem = { text: string; stale: boolean };
 
-/** One form's values, mistakes and template. `filled` is the form right after the last fill: what differs since is the admin's own work. */
+/** One form's values, mistakes and template. */
 export function useFormState(initial: SalesForm, template: TemplateValues | null, mode: FillMode) {
-  const [form, setForm] = useState(initial);
-  const [filled, setFilled] = useState(initial);
+  const [state, setState] = useState<FillState>({ form: initial, filled: initial, salaryFilled: false });
+  const { form } = state;
   const [errors, setErrors] = useState<FormErrors>({});
   const [problem, setProblem] = useState<Problem | null>(null);
   const changed = useMemo(() => (template ? changedFields(form, template, mode) : []), [form, template, mode]);
@@ -37,30 +38,30 @@ export function useFormState(initial: SalesForm, template: TemplateValues | null
     errors,
     changed,
     set: (patch) => {
-      setForm((now) => ({ ...now, ...patch }));
+      setState((now) => ({ ...now, form: { ...now.form, ...patch } }));
       edited(Object.keys(patch));
     },
     setPay: (patch: Partial<PayForm>) => {
-      setForm((now) => (now.pay ? { ...now, pay: { ...now.pay, ...patch } } : now));
+      setState((now) =>
+        now.form.pay ? { ...now, form: { ...now.form, pay: { ...now.form.pay, ...patch } }, salaryFilled: now.salaryFilled && patch.salary === undefined } : now,
+      );
       edited(Object.keys(patch));
     },
     reset: (field: FormField) => {
       if (!template) return;
-      setForm((now) => resetField(now, template, field, mode));
+      setState((now) => ({ ...now, form: resetField(now.form, template, field, mode), salaryFilled: now.salaryFilled || field === "salary" }));
       edited([field]);
     },
   };
-  /** Puts a template in the plan's fields. Mistakes elsewhere stay. */
-  const fill = (values: TemplateValues) => {
-    const next = fillFrom(form, values, mode, template);
-    setForm(next);
-    setFilled(next);
-    setErrors((now) => clearErrors(openErrors(now, next, { plan: false, reason: false }), mode === "new" ? ["role", "employmentType", "hoursPerDay"] : []));
+  /** Puts a template in the plan's fields. Mistakes elsewhere stay. `own`: the salary from before any template. */
+  const fill = (values: TemplateValues, own: string) => {
+    const next = chooseTemplate(state, values, mode, own);
+    setState(next);
+    setErrors((now) => clearErrors(openErrors(now, next.form, { plan: false, reason: false }), mode === "new" ? ["role", "employmentType", "hoursPerDay"] : []));
     setProblem((now) => (now?.stale ? now : null));
   };
   const replace = (next: SalesForm) => {
-    setForm(next);
-    setFilled(next);
+    setState({ form: next, filled: next, salaryFilled: false });
     setErrors({});
     setProblem(null);
   };
@@ -77,7 +78,7 @@ export function useFormState(initial: SalesForm, template: TemplateValues | null
     setErrors({});
     setProblem({ text: refusal.error, stale: answer.error === "changed" });
   };
-  return { form, filled, api, problem, setProblem, fill, replace, showErrors, refuse };
+  return { form, state, api, problem, setProblem, fill, replace, showErrors, refuse };
 }
 
 /** Asks before the tab closes with work that isn't saved. */

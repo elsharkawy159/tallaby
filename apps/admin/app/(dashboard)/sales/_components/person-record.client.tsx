@@ -22,6 +22,8 @@ export function PersonRecord({ page, today, added }: { page: PersonPage; today: 
   // The form keeps its page while somebody types; everything else always shows the newest.
   const held = useHeldPage(page, `${page.revision}:${page.pay?.revision ?? ""}`, dirty);
   const editable = held.page.person.status !== "ended" && !held.page.isOwn;
+  // The form is gone, so nothing waits to be saved: another admin ended their work, and this one reloaded.
+  if (dirty && !editable) setDirty(false);
   // The form starts again after a save, so the focus goes to what it did.
   useEffect(() => {
     if (saved) message.current?.focus();

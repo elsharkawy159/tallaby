@@ -14,7 +14,7 @@ import { SaveBar } from "@/components/admin-ui";
 import { openErrors } from "../_lib/form-errors.lib";
 import { PERSON_KEYS, firstMonth, newPlanMonth, personForm, personPatch, planAt, planFieldsOf, planShown, planTouched, putAwayTemplate, savedLines } from "../_lib/person-plan.lib";
 import type { NewPersonPage, PersonPage, TemplateChoice } from "../_lib/sales-pages.server";
-import { checkForm, emptyForm, monthName, sameFields, type SalesForm } from "../_lib/sales-form.lib";
+import { checkForm, emptyForm, losesEdits, monthName, sameFields, type SalesForm } from "../_lib/sales-form.lib";
 import { COPY, FIELD_LABELS, LOCALE_LABELS, ROLE_LABELS, ROLE_TEXTS, TYPE_LABELS } from "../_lib/sales.copy";
 import { addPersonAction, savePersonAction } from "../sales.server";
 import { AskDialog } from "./ask-dialog.client";
@@ -70,7 +70,7 @@ function PersonForm({
   const [templateId, setTemplateId] = useState<string | null>(() => (person ? (planShown(person, month)?.templateId ?? null) : null));
   const template = page.templates.find((one) => one.id === templateId) ?? null;
   const putAway = person && putAwayTemplate(person, templateId);
-  const { form, filled, api, problem, setProblem, fill, replace, showErrors, refuse } = useFormState(initial, template, mode);
+  const { form, state, api, problem, setProblem, fill, replace, showErrors, refuse } = useFormState(initial, template, mode);
   const [wantsPlan, setWantsPlan] = useState(!person || person.plans.length > 0);
   const [asking, setAsking] = useState<{ text: string; field: string; then: () => void } | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
@@ -91,21 +91,22 @@ function PersonForm({
   const reasonNeeded = Boolean(form.pay && base && month === page.running && savesPlan);
   const shows = { plan: withPlan, reason: reasonNeeded };
   const errors = openErrors(api.errors, form, shows);
-  const editedSinceFill = !sameFields(form, filled, mode === "new" ? [...planFields, "role", "employmentType", "hoursPerDay"] : planFields);
+  // What a template without a salary goes back to: the saved one of this month.
+  const ownSalary = useMemo(() => (person && personForm(person, month).pay?.salary) || "", [person, month]);
   useUnsavedWarning(dirty && !sent);
 
   // The steps beside the form wait for it: they reload the record under it.
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
 
   /** What the admin typed is never replaced without asking. */
-  const orAsk = (field: string, question: string, then: () => void) => (editedSinceFill ? setAsking({ text: question, field, then }) : then());
+  const orAsk = (field: string, next: TemplateChoice | null, question: string, then: () => void) => (losesEdits(state, next, mode) ? setAsking({ text: question, field, then }) : then());
   const applyChoice = (next: TemplateChoice) => {
     setTemplateId(next.id);
-    fill(next);
+    fill(next, ownSalary);
   };
   const chooseTemplate = (id: string) => {
     const next = page.templates.find((one) => one.id === id);
-    if (next) orAsk("sales-template", text.replaceTemplate, () => applyChoice(next));
+    if (next) orAsk("sales-template", next, text.replaceTemplate, () => applyChoice(next));
   };
   const chooseMonth = (next: string) => {
     if (!person) return;
@@ -116,7 +117,7 @@ function PersonForm({
     };
     // The same plan is shown then: nothing to refill, and typed changes stay.
     if (JSON.stringify(plan) === JSON.stringify(planShown(person, month))) return move();
-    orAsk("sales-month", text.replaceMonth, () => {
+    orAsk("sales-month", null, text.replaceMonth, () => {
       const kept = Object.fromEntries(PERSON_KEYS.map((key) => [key, form[key]]));
       move();
       setTemplateId(plan?.templateId ?? null);
@@ -239,7 +240,7 @@ function PersonForm({
               {template && api.changed.length > 0 && (
                 <FieldDescription className="flex flex-wrap items-center gap-x-3">
                   <span role="status">{text.changedCount(api.changed.length)}</span>
-                  <Button type="button" variant="link" size="sm" className="h-7 px-0" onClick={() => fill(template)}>
+                  <Button type="button" variant="link" size="sm" className="h-7 px-0" onClick={() => fill(template, ownSalary)}>
                     {text.resetAll}
                   </Button>
                 </FieldDescription>

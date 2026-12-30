@@ -325,16 +325,40 @@ export type FillMode = "new" | "edit";
 const WORK_FIELDS = ["role", "employmentType", "hoursPerDay"] as const;
 const MONEY_TEXT: readonly FormField[] = [...MONEY_FIELDS, "salary"];
 
-/** `last`: the template chosen before. A new person doesn't keep the salary it filled in, unless somebody edited it. */
-export function fillFrom(form: SalesForm, template: TemplateValues, mode: FillMode, last?: TemplateValues | null): SalesForm {
-  const leftOver = mode === "new" && form.pay && template.salary == null && last?.salary != null && toPiastres(form.pay.salary) === last.salary;
+export function fillFrom(form: SalesForm, template: TemplateValues, mode: FillMode): SalesForm {
   return {
     ...form,
     ...(mode === "new" && { role: template.role, employmentType: template.employmentType, hoursPerDay: String(template.hoursPerDay) }),
     ...rulesToForm(template.rules),
     ...(form.pay && template.salary != null && { pay: { ...form.pay, salary: egpText(template.salary) } }),
-    ...(form.pay && leftOver && { pay: { ...form.pay, salary: "" } }),
   };
+}
+
+/**
+ * A form while templates are chosen. `filled`: the form without what the admin typed since,
+ * so what differs is their own work. `salaryFilled`: a template wrote the salary, nobody edited it.
+ */
+export type FillState = { form: SalesForm; filled: SalesForm; salaryFilled: boolean };
+
+/**
+ * Puts a template in the form. `own`: the salary from before any template, saved for the
+ * chosen month or empty. A template without a salary puts it back over one that another
+ * template filled in, and leaves a typed one, which still counts as typed.
+ */
+export function chooseTemplate({ form, filled, salaryFilled }: FillState, template: TemplateValues, mode: FillMode, own: string): FillState {
+  const next = fillFrom(form, template, mode);
+  if (!next.pay) return { form: next, filled: next, salaryFilled: false };
+  const fillsSalary = template.salary != null;
+  if (!fillsSalary && salaryFilled) next.pay = { ...next.pay, salary: own };
+  // A template has no notes: typed ones stay the admin's own work.
+  const pay = { ...next.pay, notes: filled.pay?.notes ?? "", salary: fillsSalary ? next.pay.salary : own };
+  return { form: next, filled: { ...next, pay }, salaryFilled: fillsSalary };
+}
+
+/** Whether something typed would be replaced: by the template `next`, or by the plan of another month (null). */
+export function losesEdits({ form, filled }: FillState, next: TemplateValues | null, mode: FillMode): boolean {
+  const pay: FormField[] = !form.pay ? [] : next === null ? ["salary", "notes"] : next.salary != null ? ["salary"] : [];
+  return !sameFields(form, filled, [...PLAN_FIELDS, ...pay, ...(mode === "new" ? WORK_FIELDS : [])]);
 }
 
 const valueOf = (form: SalesForm, field: FormField): unknown =>

@@ -13,6 +13,9 @@ export function clearErrors(errors: FormErrors, edited: readonly string[]): Form
   return without(errors, (field) => gone.has(field));
 }
 
+/** Where the focus goes for a mistake: the first of these that is on the page. */
+export const focusFields = (field: FormField): FormField[] => (field === "weights" ? ["registeredWeight", "payingWeight", "registeredOn"] : [field]);
+
 const PAY_FIELDS: readonly string[] = ["salary", "notes", "reason"];
 
 /** Only of fields the page shows: nobody can correct another one. */

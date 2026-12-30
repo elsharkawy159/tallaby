@@ -4,11 +4,13 @@ import { ERRORS, FIELD_LABELS } from "./sales.copy";
 import {
   calculatorLines,
   changedFields,
-  daysProblem,
+  chooseTemplate,
   checkForm,
+  daysProblem,
   emptyForm,
   fillFrom,
   firstError,
+  losesEdits,
   monthChoices,
   monthName,
   refusalOf,
@@ -18,6 +20,7 @@ import {
   toCount,
   toPiastres,
   weightTotal,
+  type FillState,
   type FormErrors,
   type SalesForm,
 } from "./sales-form.lib";
@@ -181,21 +184,53 @@ describe("templates", () => {
     expect(fillFrom(form(), template, "new")).not.toHaveProperty("pay");
     expect(changedFields(form({ pay }), { ...template, salary: 350_000 }, "new")).toEqual(["salary"]);
   });
-  describe("a template without a salary, after one with 7,000", () => {
-    const [paid, unpaid] = [{ ...template, salary: 700_000 }, { ...template, salary: null }];
-    const pay = { salary: "", notes: "Keep", reason: "" };
-    const chosen = fillFrom(form({ pay }), paid, "new");
-    it("clears the salary nobody typed", () => {
-      expect(chosen.pay!.salary).toBe("7,000");
-      expect(fillFrom(chosen, unpaid, "new", paid).pay).toEqual(pay);
+  describe("choosing templates one after another", () => {
+    const [paid, less, unpaid] = [{ ...template, salary: 700_000 }, { ...template, salary: 550_000 }, { ...template, salary: null }];
+    const start = (salary: string): FillState => {
+      const opened = form({ pay: { salary, notes: "Keep", reason: "" } });
+      return { form: opened, filled: opened, salaryFilled: false };
+    };
+    const type = (state: FillState, salary: string): FillState => ({ ...state, form: { ...state.form, pay: { ...state.form.pay!, salary } }, salaryFilled: false });
+    const choose = (state: FillState, mode: "new" | "edit", own: string, ...templates: (typeof template & { salary: number | null })[]) =>
+      templates.reduce((now, next) => chooseTemplate(now, next, mode, own), state);
+
+    it.each([["new", ""], ["edit", "5,000"]] as const)("%s: one without a salary puts back what was there before any template", (mode, own) => {
+      expect(choose(start(own), mode, own, paid).form.pay!.salary).toBe("7,000");
+      expect(choose(start(own), mode, own, paid, unpaid).form.pay).toEqual({ salary: own, notes: "Keep", reason: "" });
+      expect(choose(start(own), mode, own, paid, less, unpaid).form.pay!.salary).toBe(own);
+      expect(choose(start(own), mode, own, unpaid, unpaid).form.pay!.salary).toBe(own);
     });
-    it("keeps one that was typed, before or after", () => {
-      expect(fillFrom({ ...chosen, pay: { ...pay, salary: "8000" } }, unpaid, "new", paid).pay!.salary).toBe("8000");
-      expect(fillFrom(form({ pay: { ...pay, salary: "5000" } }), unpaid, "new", null).pay!.salary).toBe("5000");
-      expect(fillFrom(form({ pay: { ...pay, salary: "5000" } }), unpaid, "new", unpaid).pay!.salary).toBe("5000");
+    it("puts back the saved salary of the month that is chosen by then", () => {
+      expect(chooseTemplate(choose(start("5,000"), "edit", "5,000", paid), unpaid, "edit", "6,000").form.pay!.salary).toBe("6,000");
     });
-    it("never touches the salary of somebody who is already here", () => {
-      expect(fillFrom(chosen, unpaid, "edit", paid).pay!.salary).toBe("7,000");
+    it.each([["new", ""], ["edit", "5,000"]] as const)("%s: a typed salary stays, even one like the template's", (mode, own) => {
+      for (const typed of ["8000", "7000"]) {
+        expect(choose(type(start(own), typed), mode, own, unpaid).form.pay!.salary).toBe(typed);
+        expect(choose(type(choose(start(own), mode, own, paid), typed), mode, own, unpaid).form.pay!.salary).toBe(typed);
+      }
+    });
+    it.each([["new", ""], ["edit", "5,000"]] as const)("%s: asks before a typed salary is replaced, also after it survived a template", (mode, own) => {
+      const typed = type(start(own), "8000");
+      expect(losesEdits(typed, paid, mode)).toBe(true);
+      expect(losesEdits(choose(typed, mode, own, unpaid), paid, mode)).toBe(true);
+      expect(losesEdits(choose(typed, mode, own, unpaid, unpaid), paid, mode)).toBe(true);
+      // Another month replaces it too. A template without a salary doesn't.
+      expect(losesEdits(choose(typed, mode, own, unpaid), null, mode)).toBe(true);
+      expect(losesEdits(typed, unpaid, mode)).toBe(false);
+      expect(losesEdits(choose(start(own), mode, own, paid), less, mode)).toBe(false);
+    });
+    it("asks about typed notes only before another month, which replaces them", () => {
+      const state = start("");
+      const typed = { ...state, form: { ...state.form, pay: { ...state.form.pay!, notes: "New" } } };
+      expect(losesEdits(typed, paid, "new")).toBe(false);
+      expect(losesEdits(choose(typed, "new", "", paid), null, "new")).toBe(true);
+    });
+    it("has no salary at all without pay access", () => {
+      const plain: FillState = { form: form(), filled: form(), salaryFilled: false };
+      const after = chooseTemplate(chooseTemplate(plain, template, "edit", ""), template, "edit", "");
+      expect(after.salaryFilled).toBe(false);
+      expect(JSON.stringify(after)).not.toMatch(/"(?:pay|salary)"/);
+      expect(losesEdits({ ...after, form: { ...after.form, maxBonus: "9" } }, template, "edit")).toBe(true);
     });
   });
 });

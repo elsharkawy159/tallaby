@@ -10,6 +10,7 @@ import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { Pill } from "@/components/admin-ui";
 import { firstError, type FormErrors, type FormField, type PayForm, type SalesForm } from "../_lib/sales-form.lib";
+import { focusFields } from "../_lib/form-errors.lib";
 import { COPY, FIELD_LABELS } from "../_lib/sales.copy";
 
 /** The form a person and a template share: every field reads its value, mistake and mark from here. */
@@ -37,7 +38,7 @@ export const fieldId = (field: FormField) => `sales-${field}`;
 export function focusFirstError(errors: FormErrors): void {
   const first = firstError(errors);
   if (!first) return;
-  const ids = first === "weights" ? [fieldId("registeredWeight"), fieldId("payingWeight")] : [fieldId(first)];
+  const ids = focusFields(first).map(fieldId);
   const focus = () => ids.map((id) => document.getElementById(id)).find(Boolean)?.focus();
   // After the render that marks the fields and makes a locked form usable again.
   requestAnimationFrame(() => requestAnimationFrame(focus));

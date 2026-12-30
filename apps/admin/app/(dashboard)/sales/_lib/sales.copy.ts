@@ -423,6 +423,8 @@ export const COPY = {
       payOnly: "They can't see salaries or give access any more. They can still open the sales team.",
       nothing: "Nothing changes for now: “Sales team and pay” also opens the sales team.",
       inactive: "It doesn't work now. After this, it won't come back if they become an admin again.",
+      inactiveKeepsPay: "It doesn't work now. They keep “Sales team and pay”, which opens the sales team again if they become an admin.",
+      inactiveKeepsTeam: "It doesn't work now. They keep “Sales team”, which opens the sales team again if they become an admin, without salaries.",
     },
     removed: "Access removed.",
     noAdmins: "There is no other active admin to give access to.",

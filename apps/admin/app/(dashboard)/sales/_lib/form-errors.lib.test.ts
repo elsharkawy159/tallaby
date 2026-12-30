@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atDay, clearErrors, openErrors } from "./form-errors.lib";
+import { atDay, clearErrors, focusFields, openErrors } from "./form-errors.lib";
 import { emptyForm } from "./sales-form.lib";
 import { COPY } from "./sales.copy";
 
@@ -24,6 +24,11 @@ describe("a mistake goes away", () => {
     const errors = { name: "x", payingTarget: "x", weights: "x", extraAmount: "x", reason: "x" };
     expect(openErrors(errors, { ...form, extraOn: true }, all)).toEqual(errors);
   });
+});
+
+it("the weights lead to a target's switch when both targets are off", () => {
+  expect(focusFields("weights")).toEqual(["registeredWeight", "payingWeight", "registeredOn"]);
+  expect(focusFields("email")).toEqual(["email"]);
 });
 
 it("a refused step is never silent: at the day only when the dialog asks for one", () => {
