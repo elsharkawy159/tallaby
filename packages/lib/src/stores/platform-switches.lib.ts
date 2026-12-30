@@ -55,6 +55,10 @@ export const PLATFORM_SWITCHES = [
   // turns one on in Admin › WhatsApp › Cart reminders. Need 0221. A missing row reads as off, so they need no migration.
   "cart_reminders_whatsapp",
   "cart_reminders_email",
+  // Theme files (F-148): a theme's shared section files, snippets and shop pages (cart, catalog, blog…) in Liquid. Needs
+  // `code_sections` too. While it is off every shop page is the fixed one. Off until the owner turns it on. A missing row
+  // reads as off.
+  "theme_files",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

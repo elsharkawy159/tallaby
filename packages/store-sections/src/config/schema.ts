@@ -7,6 +7,7 @@
  *
  * No React here: the dashboard and ecommerce apps both import this.
  */
+import { themeFilesSchema } from "./theme-files";
 import { z } from "zod";
 import { animationDefaultSchema, animationSpeedSchema } from "@workspace/motion/presets";
 import { isHttpOrRelativeUrl } from "./url";
@@ -424,6 +425,8 @@ export const siteConfigSchema = z
     footer: sectionInstanceSchema.nullable().default(null),
     settings: siteSettingsSchema.default({ defaultLocale: "ar", locales: ["ar", "en"] }),
     pages: z.array(sitePageSchema).min(1).max(MAX_PAGES),
+    /** The files all pages share (F-148); absent on every site made before them. */
+    theme: themeFilesSchema.optional(),
   })
   .superRefine((config, ctx) => {
     const homes = config.pages.filter((p) => p.isHome).length;

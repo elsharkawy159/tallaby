@@ -18,6 +18,7 @@ import {
 } from "./schema";
 import { MAX_NODES_PER_SECTION } from "../elements/registry";
 import { countNodes } from "../elements/tree";
+import { MAX_THEME_BYTES, MAX_THEME_CSS_BYTES, withThemeFiles, withoutThemeFiles, type ThemeFiles } from "./theme-files";
 import type { CodeIssue } from "../code/code-issues";
 import { blockedCodeIssues, normalizeCodeNodeProps, utf8Length, type CodeNodeIssue, type CodeNodeProps } from "../code/code-node";
 
@@ -59,7 +60,8 @@ export type SiteConfigIssue = {
  * browser-safe checks run (schema, sizes, blocked constructs in templates).
  */
 export type CodeServerChecks = {
-  checkCodeNode: (props: CodeNodeProps) => CodeIssue[];
+  /** `snippets`: the names of the theme's snippets, for a site with theme files. */
+  checkCodeNode: (props: CodeNodeProps, snippets?: ReadonlySet<string>) => CodeIssue[];
   checkCss: (css: string, maxBytes: number) => { line: number; column: number; message: string }[];
 };
 
@@ -72,6 +74,8 @@ export type ValidateSiteConfigOptions = {
   maxTreeDepth?: number;
   /** Full code-section checks (Liquid parse, CSS). Every server save and publish passes them. */
   serverChecks?: CodeServerChecks;
+  /** `validatePageContent` only: the store's theme files, which the page's sections may name. */
+  theme?: ThemeFiles;
 };
 
 /** Per page: code templates + stylesheets + every custom CSS (header and footer included), in UTF-8 bytes (design note §3.4). */
@@ -139,7 +143,10 @@ export function validateSiteConfig(
     );
   }
 
-  const config = parsed.data;
+  // Checked as it will be drawn: each section file's code in the nodes that name it.
+  const config = withThemeFiles(parsed.data);
+  const { theme } = config;
+  const snippets = theme && new Set(Object.keys(theme.snippets));
   const issues: SiteConfigIssue[] = [];
 
   // Code sections (F-101): every code node at any depth and every custom CSS. Each call returns
@@ -163,7 +170,7 @@ export function validateSiteConfig(
       }
       // A code node is a leaf: sanitizing drops any children, so they are not checked.
       const { props, issues: found } = normalizeCodeNodeProps(node.props);
-      const checked: CodeNodeIssue[] = serverChecks ? serverChecks.checkCodeNode(props) : blockedCodeIssues(props);
+      const checked: CodeNodeIssue[] = serverChecks ? (props.file && !props.source ? [] : serverChecks.checkCodeNode(props, snippets)) : blockedCodeIssues(props);
       for (const issue of [...found, ...checked]) {
         issues.push({
           code: "invalid_code",
@@ -203,6 +210,32 @@ export function validateSiteConfig(
     }
     return codeBytes;
   };
+
+  if (theme) {
+    const bytes = utf8Length(JSON.stringify(theme));
+    if (bytes > MAX_THEME_BYTES) issues.push({ code: "code_too_large", path: ["theme"], message: `The theme's files are too big: ${Math.ceil(bytes / 1024)} KB, the limit is ${MAX_THEME_BYTES / 1024} KB.` });
+    // Every file, used or not: a page can start using one at any time.
+    const checkFile = (file: { source: string; css?: string; schema?: unknown }, path: string[], sourceKey: string[]) => {
+      const { props, issues: found } = normalizeCodeNodeProps(file);
+      const checked: CodeNodeIssue[] = serverChecks ? serverChecks.checkCodeNode(props, snippets) : blockedCodeIssues(props);
+      for (const issue of [...found, ...checked]) {
+        const field = issue.field ?? "source";
+        issues.push({
+          code: "invalid_code",
+          path: [...path, ...(field === "source" ? sourceKey : [field])],
+          message: issue.message,
+          detail: issue.code,
+          ...(issue.line !== undefined && { line: issue.line }),
+          ...(issue.column !== undefined && { column: issue.column }),
+        });
+      }
+    };
+    for (const [name, file] of Object.entries(theme.sections)) checkFile(file, ["theme", "sections", name], ["source"]);
+    for (const [name, source] of Object.entries(theme.snippets)) checkFile({ source, schema: { name: "Snippet" } }, ["theme", "snippets", name], []);
+    for (const found of (theme.css && serverChecks?.checkCss(theme.css, MAX_THEME_CSS_BYTES)) || []) {
+      issues.push({ code: "invalid_css", path: ["theme", "css"], message: found.message, detail: "css_invalid", line: found.line, column: found.column });
+    }
+  }
 
   // The shared header and footer render on every page, so they count toward each page's cap.
   const chromeBytes =
@@ -244,7 +277,7 @@ export function validateSiteConfig(
 
   return {
     success: true,
-    data: sanitizeSiteConfig(config),
+    data: withoutThemeFiles(sanitizeSiteConfig(config)),
     migrated: migration.migrated,
     fromVersion: migration.fromVersion,
   };
@@ -271,6 +304,7 @@ export function validatePageContent(
   const wrapped = {
     schemaVersion: CURRENT_SITE_CONFIG_VERSION,
     pages: [{ slug: "home", isHome: true, name: "page", content: raw }],
+    ...(options.theme && { theme: options.theme }),
   };
   const result = validateSiteConfig(wrapped, options);
   if (result.success) return { success: true, data: result.data.pages[0]!.content };

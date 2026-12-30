@@ -13,6 +13,7 @@ import type { CodeIssue } from "./code-issues";
 import { LIQUID_API_VERSION, type LiquidApiVersion } from "./liquid-objects";
 import { splitSectionFile } from "./section-file";
 import { isStoreLanguage } from "../config/store-languages";
+import { isThemeFileName } from "../config/theme-files";
 import {
   type LocalizedText,
   type SectionSchema,
@@ -31,6 +32,8 @@ export const MAX_CODE_NAME_LENGTH = 80;
 
 export type CodeNodeProps = {
   apiVersion: LiquidApiVersion;
+  /** The theme's section file it draws (F-148): the code is the file's, the values are its own. */
+  file?: string;
   name?: string;
   source: string;
   css?: string;
@@ -148,6 +151,27 @@ export function normalizeCodeNodeProps(
 ): { props: CodeNodeProps; issues: CodeNodeIssue[] } {
   const input = isPlainObject(props) ? props : {};
   const issues: CodeNodeIssue[] = [];
+  const file = own(input, "file");
+  const name = plainName(own(input, "name"));
+
+  // Stored without its file's code (`withoutThemeFiles`), and read where the theme isn't at hand: with no
+  // schema to clean them against, its values are kept as they are. Every render cleans them (`readCodeProps`).
+  if (isThemeFileName(file) && own(input, "source") === undefined) {
+    const settings = own(input, "settings");
+    const blocks = own(input, "blocks");
+    return {
+      props: {
+        apiVersion: LIQUID_API_VERSION,
+        file,
+        ...(name && { name }),
+        source: "",
+        schema: parseSectionSchema(undefined).schema,
+        settings: isPlainObject(settings) ? settings : {},
+        blocks: Array.isArray(blocks) ? (blocks as StoredBlock[]) : [],
+      },
+      issues,
+    };
+  }
 
   const source = normalizeSource(own(input, "source"), issues);
   const css = normalizeCss(own(input, "css"), issues);
@@ -164,10 +188,10 @@ export function normalizeCodeNodeProps(
     for (const block of blocks) cleanRichValues(blockDefs.get(block.type) ?? [], block.settings, clean);
   }
 
-  const name = plainName(own(input, "name"));
   return {
     props: {
       apiVersion: LIQUID_API_VERSION,
+      ...(isThemeFileName(file) && { file }),
       ...(name && { name }),
       source,
       ...(css && { css }),

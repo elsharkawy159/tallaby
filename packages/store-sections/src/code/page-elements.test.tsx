@@ -6,8 +6,8 @@ import type { RenderContext } from "../core/types";
 import { SectionRenderer } from "../render/render";
 import { storeSectionRegistry } from "../sections";
 import { checkLiquidSource } from "./liquid.server";
-import { clearCodeRenderCache, placedPageParts, renderCodeNode } from "./render-code.server";
-import { PAGE_ELEMENT_TYPES, STORE_ELEMENT_TYPES, pageElementKinds } from "./store-elements";
+import { clearCodeRenderCache, readThemePage, renderCodeNode } from "./render-code.server";
+import { PAGE_ELEMENT_TYPES, STORE_ELEMENT_TYPES, neededPageParts, pageElementKinds } from "./store-elements";
 
 const PRODUCT = { ...DEMO_PRODUCT, id: "p1" };
 const context = (over: Partial<RenderContext> = {}, snippets: Record<string, string> | null = {}): RenderContext =>
@@ -93,8 +93,8 @@ describe("parts of a shop page in theme files", () => {
   });
 });
 
-describe("placedPageParts", () => {
-  const placed = (ctx: RenderContext, ...sections: SectionInstance[]) => [...placedPageParts(sections, ctx, "ar")];
+describe("readThemePage", () => {
+  const placed = (ctx: RenderContext, ...sections: SectionInstance[]) => [...readThemePage(sections, ctx, "ar").parts];
 
   it("reads what the finished sections hold", () => {
     expect(placed(productPage(), section(`<div>${BUY}</div>{% store_element 'product_offers' %}`))).toEqual(["product_buy_box", "product_offers"]);
@@ -110,12 +110,34 @@ describe("placedPageParts", () => {
     expect(placed(productPage({}, null), section(BUY))).toEqual([]);
   });
 
+  it("tells a page that shows nothing", () => {
+    const visible = (source: string) => readThemePage([section(source)], context({ templatePage: "not-found" }), "ar").visible;
+    expect(visible("<h1>Gone</h1>")).toBe(true);
+    expect(visible('<img src="https://a.b/c.jpg" alt="">')).toBe(true);
+    expect(visible("<div></div>")).toBe(false);
+    expect(visible("{{ 1 | nope }}")).toBe(false);
+  });
+
+  it("gives the page's own words to Liquid, escaped, and only there", () => {
+    const words = section("<h1>{{ page.title }}</h1><i>{{ page.tags | join: '+' }}</i>{{ request.page_type }}");
+    const pageInfo = { title: "Tips <b>&", tags: ["a", "b"] };
+    expect(draw(context({ templatePage: "article", pageInfo }), words)).toContain("<h1>Tips &lt;b&gt;&amp;</h1><i>a+b</i>article");
+    expect(draw(context(), words)).toContain("<h1></h1><i></i>page");
+  });
+
   it("doesn't use up the page's one buy box", () => {
     const ctx = productPage();
     const page = section(BUY);
     expect(placed(ctx, page)).toEqual(["product_buy_box"]);
     expect(draw(ctx, page)).toContain("BUY</form>");
   });
+});
+
+it("knows what each page can't be without", () => {
+  expect(neededPageParts("product")).toEqual(["product_price", "product_buy_box"]);
+  expect(neededPageParts("product", { hasOptions: true })).toContain("product_options");
+  expect((["collection", "search", "cart", "blog", "article", "login", "account"] as const).map((kind) => neededPageParts(kind).join())).toEqual(["catalog", "catalog", "cart", "blog_posts", "article", "login_form", "account"]);
+  expect(neededPageParts("not-found")).toEqual([]);
 });
 
 describe("snippets on the storefront", () => {

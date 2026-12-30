@@ -13,7 +13,9 @@ import {
   isSubdomainOfflineForRequest,
   STORE_OFFLINE_METADATA,
 } from "@/lib/store-site/offline.server";
+import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { PostCard } from "../_components/store-content";
+import { StoreTemplatePage } from "../_components/store-site";
 import s from "../storefront.module.css";
 
 type BlogPageProps = {
@@ -79,15 +81,11 @@ export default async function StoreBlogPage({ params, searchParams }: BlogPagePr
   const posts = list.items.map((item) => toContentSummary(item));
   const minutesLabel = (n: number) => t("minutesRead", { n });
 
-  return (
-    <div className={`${s.wrap} py-10 md:py-14`}>
-      <header className="mb-8 space-y-2">
-        <h1 className="text-balance text-3xl font-bold md:text-4xl">
-          {tag ? t("tagTitle", { tag }) : category ? t("categoryTitle", { name: category.name }) : t("title")}
-        </h1>
-        <p className="text-pretty text-(--sf-muted)">{t("description", { store: store.displayName })}</p>
-      </header>
+  const title = tag ? t("tagTitle", { tag }) : category ? t("categoryTitle", { name: category.name }) : t("title");
+  const description = t("description", { store: store.displayName });
 
+  const postList = (
+    <>
       {categories.length > 0 && (
         <nav aria-label={t("categories")} className="mb-4 flex flex-wrap gap-2">
           <Link
@@ -165,6 +163,19 @@ export default async function StoreBlogPage({ params, searchParams }: BlogPagePr
           )}
         </nav>
       )}
+    </>
+  );
+  const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
+  const themed = await StoreTemplatePage({ store, site, locale, kind: "blog", path: "/blog", part: postList, info: { title, description } });
+  if (themed) return themed;
+
+  return (
+    <div className={`${s.wrap} py-10 md:py-14`}>
+      <header className="mb-8 space-y-2">
+        <h1 className="text-balance text-3xl font-bold md:text-4xl">{title}</h1>
+        <p className="text-pretty text-(--sf-muted)">{description}</p>
+      </header>
+      {postList}
     </div>
   );
 }

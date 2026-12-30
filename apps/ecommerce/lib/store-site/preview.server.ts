@@ -7,6 +7,7 @@ import {
 } from "@workspace/lib/store-sites/preview";
 import { getStoreDraftSiteForPreview } from "@workspace/lib/store-sites/server";
 import type { SiteConfig } from "@workspace/store-sections";
+import { withThemeFiles } from "@workspace/store-sections/config";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
 import { getStorefrontBySubdomain } from "@/lib/storefront.server";
 import { applyStoreHeroBanners } from "./hero-banners.lib";
@@ -57,8 +58,8 @@ export const getStorefrontSite = cache(
     const [preview, profile] = await Promise.all([readPreview(storeId), getStorefrontBySubdomain(subdomain)]);
     // The profile is read by subdomain: its banners count only when it is this store.
     const banners = profile?.storeId === storeId ? profile.heroBanners : null;
-    if (preview?.site) return { site: applyStoreHeroBanners(preview.site, banners), preview: "active" };
+    if (preview?.site) return { site: applyStoreHeroBanners(withThemeFiles(preview.site), banners), preview: "active" };
     const site = await getCachedPublishedSite(sellerId, storeId, subdomain);
-    return { site: applyStoreHeroBanners(site, banners), preview: preview?.state ?? null };
+    return { site: applyStoreHeroBanners(site && withThemeFiles(site), banners), preview: preview?.state ?? null };
   },
 );

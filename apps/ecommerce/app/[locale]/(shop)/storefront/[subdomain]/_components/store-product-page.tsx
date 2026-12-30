@@ -14,7 +14,8 @@ import { StoreSitePage } from "./store-site";
  * product page spec §5.4): the page's sections, every product part reading
  * this product. The route wraps it in `ProductPageProvider`, which holds the
  * selected variant the interactive parts share. Null when the site has no
- * product page (the route then keeps today's layout).
+ * product page, or its theme's one can't sell this product (the route then
+ * keeps today's layout).
  */
 export async function StoreProductPage({
   store,
@@ -49,5 +50,5 @@ export async function StoreProductPage({
     storeBrandIds: new Set(brands.map((brand) => brand.id)),
     storeDefault: store.defaultLocale,
   });
-  return <StoreSitePage store={store} site={site} page={page} locale={locale} product={detail} sizeChart={sizeChart} trustBadges={trustBadges ? store.trustBadges.items : []} />;
+  return StoreSitePage({ store, site, page, locale, product: detail, sizeChart, trustBadges: trustBadges ? store.trustBadges.items : [] });
 }

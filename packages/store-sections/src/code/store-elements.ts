@@ -151,6 +151,16 @@ const OTHER_PAGES: Partial<Record<PageElementType, readonly TemplatePageKind[]>>
 /** The page kinds each part is drawn on: a `product_…` part on the product page. */
 export const pageElementKinds = (type: PageElementType): readonly TemplatePageKind[] => OTHER_PAGES[type] ?? ["product"];
 
+/**
+ * What a shop page can't be without, so a shopper can always choose, buy,
+ * filter, read or sign in. A page that lacks one is not the theme's to draw:
+ * the storefront shows its fixed page.
+ */
+export function neededPageParts(kind: TemplatePageKind, { hasOptions = false }: { hasOptions?: boolean } = {}): readonly PageElementType[] {
+  if (kind === "product") return ["product_price", "product_buy_box", ...(hasOptions ? (["product_options"] as const) : [])];
+  return (Object.keys(OTHER_PAGES) as PageElementType[]).filter((type) => OTHER_PAGES[type]!.includes(kind));
+}
+
 export type StoreElementType = keyof typeof STORE_ELEMENTS;
 export const STORE_ELEMENT_TYPES = Object.keys(STORE_ELEMENTS) as StoreElementType[];
 /** What a theme's own file may ask for. */

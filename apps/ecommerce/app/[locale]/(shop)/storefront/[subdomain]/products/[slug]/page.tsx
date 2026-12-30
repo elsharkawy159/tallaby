@@ -158,7 +158,9 @@ export default async function StorefrontProductPage({ params }: StorefrontProduc
   // The site's own product page (spec §5.4): the published site, or the
   // verified draft in a builder preview, as every other store page.
   const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
-  if (site && productPageOf(site)) {
+  // A theme's own page that can't sell this product gives null: the fixed layout below draws it.
+  const page = site && productPageOf(site) ? await StoreProductPage({ store, site, locale, product }) : null;
+  if (site && page) {
     // ViewContent carries the price shown on load: the default variant's, else the product's.
     const { price } = productPricing(product, getDefaultProductVariant(product.productVariants));
     return (
@@ -173,7 +175,7 @@ export default async function StorefrontProductPage({ params }: StorefrontProduc
         <ProductPageDeepLink />
         {/* "Hide the header on the product page" (F-128b): the header is the layout's, so the page hides it. */}
         {parseProductPageOptions(product.pageOptions)?.hideHeader && <style>{"[data-sf-header]{display:none}"}</style>}
-        <StoreProductPage store={store} site={site} locale={locale} product={product} />
+        {page}
       </ProductPageProvider>
     );
   }

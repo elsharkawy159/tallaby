@@ -158,6 +158,8 @@ export type LiquidScope = {
   /** Alias of `shop` (design §4.3). */
   store?: LiquidShop;
   menu?: LiquidMenu;
+  /** Only on a theme's shop pages (F-148): what the page is about. */
+  page?: { title: string; description: string | null; image: LiquidImage | null; published_at: string | null; date: string | null; author: string | null; tags: string[] };
   request: LiquidRequest;
   routes: LiquidRoutes;
   /** The store design system (colours, fonts, radius). */

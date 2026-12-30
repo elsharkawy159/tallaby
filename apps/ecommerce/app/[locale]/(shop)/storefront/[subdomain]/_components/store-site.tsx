@@ -1,9 +1,9 @@
-import { isTemplatePage } from "@workspace/store-sections/config";
+import { drawsThemeFiles, isTemplatePage, templatePageOf, type TemplatePageKind, type ThemeFiles } from "@workspace/store-sections/config";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
 import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
-import { codePageCss, codeSectionsAllowed, renderCodeNode, renderVisibleCodeNode } from "@workspace/store-sections/code-render";
+import { codePageCss, codeSectionsAllowed, readThemePage, renderCodeNode, renderVisibleCodeNode } from "@workspace/store-sections/code-render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { PriceText } from "@/components/storefront/price-text";
@@ -30,6 +30,7 @@ import {
   type CodeSectionsContext,
   type ProductDetail,
   type RenderContext,
+  type TemplatePageInfo,
 } from "@workspace/store-sections/render";
 import { CROSS_SELL_ELSEWHERE_PROP, pageHasCrossSell } from "@workspace/store-sections/cross-sell";
 import { STOCK_ALERT_ELSEWHERE_PROP, pageHasStockBadge } from "@workspace/store-sections/low-stock";
@@ -65,6 +66,7 @@ import { StoreWishlistButton } from "./store-wishlist-button.client";
 import { storefrontFont } from "./storefront-font";
 import { PoweredByTallaby } from "./powered-by-tallaby";
 import { storeHidesTallabyCredit } from "@/lib/store-site/remove-branding.server";
+import { neededPageParts } from "@workspace/store-sections/code-elements";
 import { SizeFinder } from "@/components/storefront/size-finder.client";
 import type { ProductSizeChart } from "@workspace/lib/size-charts/server";
 import { OfferCountdown } from "@/components/storefront/store-offer.client";
@@ -137,6 +139,14 @@ const NO_BUY_NOW: Pick<RenderContext, "renderProductBuyBox"> = {
   renderProductBuyBox: (product, props) => PRODUCT_HOOKS.renderProductBuyBox!(product, { ...props, buyNow: false }),
 };
 
+const snippetMaps = new WeakMap<ThemeFiles, ReadonlyMap<string, string>>();
+/** A theme's snippets as the renderer reads them; one map per loaded site, so its cache key is made once. */
+function themeSnippets(theme: ThemeFiles): ReadonlyMap<string, string> {
+  let map = snippetMaps.get(theme);
+  if (!map) snippetMaps.set(theme, (map = new Map(Object.entries(theme.snippets))));
+  return map;
+}
+
 async function buildContext(
   store: Storefront,
   site: SiteConfig,
@@ -149,8 +159,10 @@ async function buildContext(
   code: { pageType: string; passThrough: boolean } = { pageType: product ? "product" : "page", passThrough: false },
 ): Promise<RenderContext> {
   // Code sections (F-101): the platform switch (once per request) and whether this is a verified draft preview (never cached).
-  const [codeOn, { preview }, languages, uiWords] = await Promise.all([
+  const [codeOn, themeOn, { preview }, languages, uiWords] = await Promise.all([
     isSwitchOn("code_sections"),
+    // Theme files (F-148): only a site that has them asks for the switch.
+    site.theme ? isSwitchOn("theme_files") : false,
     getStorefrontSite(store.id, store.storeId, store.subdomain),
     storeSwitcherLanguages(store),
     // A store language other than Arabic and English (F-144a): its shared built-in words.
@@ -168,6 +180,7 @@ async function buildContext(
     designSystem: site.designSystem,
     // Liquid's URLs follow the page language as the storefront's links do (`@/i18n/navigation` Link).
     defaultLocale: store.defaultLocale,
+    ...(themeOn && site.theme && { snippets: themeSnippets(site.theme) }),
   };
   const queries = collectCatalogQueries(sections, storeSectionRegistry, {
     ...(product && { product }),
@@ -418,6 +431,32 @@ export async function StoreSiteProductGrid({
   );
 }
 
+/**
+ * A shop page (the cart, the catalog, a post…) drawn by the theme (F-148), or
+ * null: no such page, theme files off, or a page that lacks its main part.
+ * The route then draws its fixed page. `part` is that main part, ready to
+ * place; it is drawn only if the page asks for it. `info`: what the page is
+ * about, for its Liquid.
+ */
+export async function StoreTemplatePage({
+  store,
+  site,
+  locale,
+  ...template
+}: {
+  store: Storefront;
+  site: SiteConfig | null;
+  locale: string;
+  kind: TemplatePageKind;
+  path: string;
+  part?: ReactNode;
+  info?: TemplatePageInfo;
+}): Promise<ReactNode> {
+  const page = site?.theme ? templatePageOf(site, template.kind) : undefined;
+  if (!site || !page?.content.sections.length) return null;
+  return StoreSitePage({ store, site, page, locale, template });
+}
+
 /** The page of a page's paginated product lists, and the link to another page. */
 type ProductPaging = { page: number; href: (page: number) => string };
 
@@ -431,6 +470,7 @@ export async function StoreSitePage({
   product,
   sizeChart,
   trustBadges = [],
+  template,
 }: {
   store: Storefront;
   site: SiteConfig;
@@ -444,8 +484,10 @@ export async function StoreSitePage({
   sizeChart?: ProductSizeChart | null;
   /** Apps › Trust badges (F-124j): the lines under the buy buttons of the product page. */
   trustBadges?: readonly TrustBadge[];
-}) {
-  const path = product ? product.href : page.isHome ? "/" : `/${page.slug}`;
+  /** One of the theme's shop pages (`StoreTemplatePage`): its address, and the part of it that is ours. */
+  template?: { kind: TemplatePageKind; path: string; part?: ReactNode; info?: TemplatePageInfo };
+}): Promise<ReactNode> {
+  const path = template ? template.path : product ? product.href : page.isHome ? "/" : `/${page.slug}`;
   // The seller's store banner replaces the home hero's photo or video (owner, 2026-11-29).
   const sections =
     page.isHome && !product && store.bannerUrl
@@ -459,9 +501,23 @@ export async function StoreSitePage({
     { page: productPage, href: (n) => (n > 1 ? `${path}?page=${n}` : path) },
     product,
   );
+  // A page made of the theme's files (F-148) is drawn only when it really holds what a shopper needs there; else the
+  // route draws its fixed page. A product page of elements is drawn as ever.
+  const kind = template?.kind ?? (product && drawsThemeFiles(sections) ? "product" : undefined);
+  const themed: Partial<RenderContext> = kind ? { templatePage: kind, renderPagePart: () => template?.part ?? null, ...(template?.info && { pageInfo: template.info }) } : {};
+  if (kind) {
+    const drawn = base.codeSections?.snippets ? readThemePage(sections, { ...base, ...themed }, site.settings.defaultLocale) : null;
+    if (!drawn?.visible || !neededPageParts(kind, { hasOptions: Boolean(product?.variants.length) }).every((part) => drawn.parts.has(part))) {
+      console.warn(`[theme-page] fixed page drawn instead store=${store.storeId} kind=${kind}`);
+      return null;
+    }
+    if (drawn.parts.has("product_stock_badge")) themed.stockBadgeOnPage = true;
+    if (drawn.parts.has("product_offers")) themed.crossSellOnPage = true;
+  }
   // Page sections reveal on scroll (docs/section-rules.md §6); the header and footer don't.
   const ctx: RenderContext = {
     ...base,
+    ...themed,
     reveal: true,
     kitGutter: usesKitGutter(sections),
     ...(product &&

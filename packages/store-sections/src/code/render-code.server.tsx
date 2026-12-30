@@ -22,7 +22,7 @@
 import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import type { ComponentNode, SectionInstance } from "../config/schema";
-import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type ContentItemSummary, type ProductDetail, type ProductSummary, type RenderContext } from "../core/types";
+import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type ContentItemSummary, type ProductDetail, type ProductSummary, type RenderContext, type TemplatePageInfo } from "../core/types";
 import { categoryListRecords, codeArticlesKey, codeCollectionKey, codeProductsKey, type DataRecord } from "../elements/data";
 import { codeCssTargets } from "../elements/style";
 import { cleanCodeOutput, type CodeOutput, type PhotoPriority } from "./code-output";
@@ -343,6 +343,19 @@ function designSettings(ds: CodeSectionsContext["designSystem"], locale: string)
 
 const textOrNull = (value: string | null | undefined): string | null => value?.trim() || null;
 
+/** `page`: a shop page's own title, text and photo; a post's date, author and tags too. */
+function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext) {
+  return {
+    title: info.title,
+    description: textOrNull(info.description),
+    image: image(info.image && ctx.imageUrl(info.image), info.title),
+    published_at: info.publishedAt ?? null,
+    date: info.publishedAt ? (ctx.formatDate?.(info.publishedAt) ?? info.publishedAt.slice(0, 10)) : null,
+    author: textOrNull(info.author),
+    tags: [...(info.tags ?? [])],
+  };
+}
+
 /** `menu`: the context's navigation pages (`ctx.pages`), home first, with the page language's URLs. */
 function storeMenu(pages: CodeScopeContext["pages"], path: (p: string) => string): LiquidMenu {
   const ordered = [...pages.filter((p) => p.isHome), ...pages.filter((p) => !p.isHome)];
@@ -354,7 +367,7 @@ function storeMenu(pages: CodeScopeContext["pages"], path: (p: string) => string
  * storefront passes its `RenderContext`, the editor preview (`preview-code.server.ts`)
  * a context of the seller's own store.
  */
-export type CodeScopeContext = Pick<RenderContext, "locale" | "language" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate"> & {
+export type CodeScopeContext = Pick<RenderContext, "locale" | "language" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate" | "templatePage" | "pageInfo"> & {
   store: Pick<RenderContext["store"], "name" | "url" | "logoUrl" | "description" | "contact" | "social" | "paymentMethods">;
   catalog: Pick<RenderContext["catalog"], "products" | "categories">;
 };
@@ -402,7 +415,8 @@ export function buildCodeScope(
     shop,
     store: shop,
     menu: storeMenu(ctx.pages, path),
-    request: { locale: ctx.locale, page_type: cs.pageType, design_mode: options.designMode === true },
+    ...(ctx.pageInfo && { page: liquidPage(ctx.pageInfo, ctx) }),
+    request: { locale: ctx.locale, page_type: ctx.templatePage ?? cs.pageType, design_mode: options.designMode === true },
     routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products") },
     settings: designSettings(cs.designSystem, ctx.locale),
     localization: {
@@ -487,6 +501,8 @@ export function renderCodeNode(node: ComponentNode, ctx: RenderContext, scope: D
   return drawCodeOutput(renderCodeOutput(node, ctx, scope), node, ctx, scope);
 }
 
+const showsSomething = ({ html }: CodeOutput): boolean => /<img\b/.test(html) || html.replace(/<[^>]*>/g, "").trim() !== "";
+
 const hiddenSomewhere = ({ style, breakpointStyles }: Pick<ComponentNode, "style" | "breakpointStyles">): boolean =>
   [style, ...Object.values(breakpointStyles ?? {})].some((own) => (own as { hidden?: unknown } | undefined)?.hidden === true);
 
@@ -496,10 +512,12 @@ const hiddenSomewhere = ({ style, breakpointStyles }: Pick<ComponentNode, "style
  * leaves the buy box out, counts as not placing it, so the host can draw its
  * own page instead. One hidden on any device doesn't count either: a phone
  * must never get a product page without its buy box. The output is cached, so
- * the page's render reuses it.
+ * the page's render reuses it. `visible`: some section has a word, a picture
+ * or a part.
  */
-export function placedPageParts(sections: readonly SectionInstance[], ctx: RenderContext, defaultLocale: string): Set<PageElementType> {
+export function readThemePage(sections: readonly SectionInstance[], ctx: RenderContext, defaultLocale: string): { parts: Set<PageElementType>; visible: boolean } {
   const parts = new Set<PageElementType>();
+  let visible = false;
   const scope: DataRecord | undefined = ctx.product ? { kind: "product", record: ctx.product } : undefined;
   const read = (pieces: readonly CodePiece[]) => {
     for (const piece of pieces) {
@@ -512,14 +530,18 @@ export function placedPageParts(sections: readonly SectionInstance[], ctx: Rende
   const visit = (nodes: readonly ComponentNode[] | undefined, own: RenderContext) => {
     for (const node of nodes ?? []) {
       if (hiddenSomewhere(node)) continue;
-      if (node.type === "code") read(renderCodeOutput(node, own, scope).tree ?? []);
+      if (node.type === "code") {
+        const output = renderCodeOutput(node, own, scope);
+        visible ||= Boolean(output.tree) || showsSomething(output);
+        read(output.tree ?? []);
+      }
       else visit(node.children, own);
     }
   };
   sections.forEach((section, index) => {
     if (!hiddenSomewhere(section)) visit(resolveSectionForLocale(section, languageOf(ctx), defaultLocale).componentTree, index === 0 ? { ...ctx, aboveFold: true } : ctx);
   });
-  return parts;
+  return { parts, visible };
 }
 
 /**
@@ -529,8 +551,7 @@ export function placedPageParts(sections: readonly SectionInstance[], ctx: Rende
  */
 export function renderVisibleCodeNode(node: ComponentNode, ctx: RenderContext, scope?: DataRecord): ReactNode {
   const output = renderCodeOutput(node, ctx, scope);
-  const visible = /<img\b/.test(output.html) || output.html.replace(/<[^>]*>/g, "").trim() !== "";
-  return visible ? drawCodeOutput(output, node, ctx, scope) : null;
+  return showsSomething(output) ? drawCodeOutput(output, node, ctx, scope) : null;
 }
 
 /**

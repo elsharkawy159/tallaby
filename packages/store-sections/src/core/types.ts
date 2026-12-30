@@ -486,6 +486,8 @@ export interface RenderContext {
    * which parts (`PAGE_ELEMENTS`) its code may place. Absent on every other page.
    */
   templatePage?: TemplatePageKind;
+  /** What that page is about, in the page's language: Liquid's `page` object. */
+  pageInfo?: TemplatePageInfo;
   /** Draws a part of that page that isn't the product's: the catalog, the cart, the posts, a form. */
   renderPagePart?: (type: PageElementType) => ReactNode;
   /** The product a product page shows; seeds the `product` scope of its element trees. */
@@ -639,6 +641,16 @@ export interface RenderContext {
 
 /** The page types a code node renders on (design §4.8; `catalog` since F-119b); anything else draws no code. */
 export const CODE_PAGE_TYPES = ["page", "product", "catalog"] as const;
+
+/** A shop page's own words and photo (theme files, F-148): plain text, escaped by Liquid like any value. */
+export type TemplatePageInfo = {
+  title: string;
+  description?: string | null;
+  image?: string | null;
+  publishedAt?: string | null;
+  author?: string | null;
+  tags?: readonly string[];
+};
 
 export type CodeSectionsContext = {
   /** The `code_sections` platform switch. */

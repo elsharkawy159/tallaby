@@ -23,7 +23,7 @@ import { shareDescription, storeCatalogSeo, storePageMetadata } from "@/lib/stor
 import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { ShopCatalog, type CatalogColumnCount } from "../_components/shop-catalog";
 import { SubCategoryGrid } from "../_components/sub-category-grid";
-import { StoreSiteProductGrid } from "../_components/store-site";
+import { StoreSiteProductGrid, StoreTemplatePage } from "../_components/store-site";
 import { DefaultProductGrid } from "../_components/storefront-catalog";
 import { storeFontVariables, storefrontFont } from "../_components/storefront-font";
 import s from "../storefront.module.css";
@@ -135,27 +135,35 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
   const card = (columns: CatalogColumnCount) => catalogSection(site.pages, { columns, code });
   const list = card(4)?.componentTree?.[0]?.children[0];
 
-  return (
-    <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-12 md:py-14")}>
-      <ShopCatalog
-        sellerId={store.id}
-        storeId={store.storeId}
-        locale={locale}
-        categories={categories}
-        query={query}
-        basePath="/products"
-        brand={brand}
-        storeDefault={store.defaultLocale}
-        layout={shopFiltersLayout(store.shopFilters, store.templateKey)}
-        currencyLabel={store.currencyLabel}
-        fontClassName={cn(storefrontFont.variable, SITE_ROOT_CLASS, storeFontVariables)}
-        resizableCards={list?.breakpointStyles?.mobile?.columns !== 1}
-        renderProducts={(rows, columns) => {
-          const grid = card(columns);
-          const fallback = <DefaultProductGrid rows={rows} columns={columns} />;
-          return grid ? <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} fallback={fallback} /> : fallback;
-        }}
-      />
-    </div>
+  const catalog = (
+    <ShopCatalog
+      sellerId={store.id}
+      storeId={store.storeId}
+      locale={locale}
+      categories={categories}
+      query={query}
+      basePath="/products"
+      brand={brand}
+      storeDefault={store.defaultLocale}
+      layout={shopFiltersLayout(store.shopFilters, store.templateKey)}
+      currencyLabel={store.currencyLabel}
+      fontClassName={cn(storefrontFont.variable, SITE_ROOT_CLASS, storeFontVariables)}
+      resizableCards={list?.breakpointStyles?.mobile?.columns !== 1}
+      renderProducts={(rows, columns) => {
+        const grid = card(columns);
+        const fallback = <DefaultProductGrid rows={rows} columns={columns} />;
+        return grid ? <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} fallback={fallback} /> : fallback;
+      }}
+    />
   );
+  // The theme's own page (F-148): a search has one of its own, or the catalog's.
+  const t = await getTranslations("storefront");
+  const info = {
+    title: (openCategory && taxonomyName(openCategory, locale, store.defaultLocale)) || (brand && storeBrandName(brand, locale, store.defaultLocale)) || t("productsHeading"),
+    description: categoryTexts(openCategory?.pageText, locale).description,
+    image: openCategory?.coverImage,
+  };
+  const themed = (kind: "search" | "collection") => StoreTemplatePage({ store, site, locale, kind, path: "/products", part: <div className="space-y-10 md:space-y-12">{catalog}</div>, info });
+  const page = (query.search && (await themed("search"))) || (await themed("collection"));
+  return page || <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-12 md:py-14")}>{catalog}</div>;
 }

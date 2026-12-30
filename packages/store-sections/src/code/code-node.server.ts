@@ -11,10 +11,10 @@ import { checkLiquidSource } from "./liquid.server";
 import { checkCss } from "./scope-css";
 import { splitSectionFile } from "./section-file";
 
-/** Liquid parse errors, blocked constructs and stylesheet problems, each with its field, line and column. */
-export function checkCodeNode(props: CodeNodeProps): CodeNodeIssue[] {
+/** Liquid parse errors, blocked constructs and stylesheet problems, each with its field, line and column. `snippets`: the theme's, for its own files. */
+export function checkCodeNode(props: CodeNodeProps, snippets?: ReadonlySet<string>): CodeNodeIssue[] {
   const issues: CodeNodeIssue[] = [];
-  issues.push(...checkLiquidSource(props.source).map((issue): CodeNodeIssue => ({ ...issue, field: "source" })));
+  issues.push(...checkLiquidSource(props.source, snippets).map((issue): CodeNodeIssue => ({ ...issue, field: "source" })));
   issues.push(...blockedCodeIssues(props));
   if (props.css) {
     issues.push(

@@ -10,6 +10,8 @@ import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { ArticleBody, ContentImage, JsonLd, PostCard, PostMeta } from "../../_components/store-content";
+import { StoreTemplatePage } from "../../_components/store-site";
+import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import s from "../../storefront.module.css";
 
 type BlogPostProps = {
@@ -92,6 +94,25 @@ export default async function StoreBlogPostPage({ params }: BlogPostProps) {
       ...(cmsImageUrl(store.logoUrl) && { logo: { "@type": "ImageObject", url: cmsImageUrl(store.logoUrl) } }),
     },
   };
+
+  const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
+  const themed = await StoreTemplatePage({
+    store,
+    site,
+    locale,
+    kind: "article",
+    path: `/blog/${item.slug}`,
+    part: <ArticleBody html={item.data.body as string | undefined} />,
+    info: { title: post.title, description: post.excerpt, image: post.image, publishedAt: item.publishedAt, author: post.authorName, tags: post.tags },
+  });
+  if (themed) {
+    return (
+      <article>
+        <JsonLd data={articleLd} />
+        {themed}
+      </article>
+    );
+  }
 
   return (
     <article className={`${s.wrap} py-10 md:py-14`}>
