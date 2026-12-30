@@ -7,6 +7,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
 import { quickOpen, searchFiles } from "./find.lib";
 import { COMMAND_IDS, keysOf, keysText, menuOf, type CommandId } from "./ide-commands.lib";
+import { WhenOpen } from "./ide-dialogs.client";
 import { KindMark } from "./ide-files.client";
 import type { IdeBuffer } from "./ide-sync.lib";
 import { isMac } from "./ide-text.client";
@@ -96,7 +97,7 @@ export function QuickInput({
     const keys = keysOf(id, mac);
     return keys && <End mono>{keysText(keys, mac)}</End>;
   };
-  const modeRows = MODES.filter((other) => other !== mode && (active || (other !== "symbols" && other !== "line"))).map((other) => (
+  const modeRows = () => MODES.filter((other) => other !== mode && (active || (other !== "symbols" && other !== "line"))).map((other) => (
     <CommandItem
       key={other}
       value={`mode:${other}`}
@@ -142,54 +143,60 @@ export function QuickInput({
             placeholder={w("quick.placeholder")}
           />
           <CommandList className="max-h-[56vh] p-1.5">
-            <CommandEmpty>{mode === "text" && !query ? w("quick.typeText") : mode === "line" ? w("quick.typeLine") : mode === "files" ? t("quickOpen.none") : w("quick.none")}</CommandEmpty>
-            {mode === "files" && (
-              <>
-                {!query && <CommandGroup>{modeRows}</CommandGroup>}
-                {found.recent.length > 0 && <CommandGroup heading={w("quick.recent")}>{found.recent.map(fileRow)}</CommandGroup>}
-                {found.files.length > 0 && <CommandGroup heading={query ? undefined : t("files")}>{found.files.map(fileRow)}</CommandGroup>}
-              </>
-            )}
-            {mode === "help" && <CommandGroup>{modeRows}</CommandGroup>}
-            {mode === "commands" &&
-              commands.map((id) => (
-                <CommandItem
-                  key={id}
-                  value={id}
-                  onSelect={() => {
-                    close();
-                    onCommand(id);
-                  }}
-                >
-                  <span className="min-w-0 truncate">
-                    <span className="text-(--s-subtle)">{w(`menus.${menuOf(id)}`)}: </span>
-                    {w(`commands.${id}`)}
-                  </span>
-                  {keysEnd(id)}
-                </CommandItem>
-              ))}
-            {matches.map(({ file, match }) => (
-              <CommandItem key={`${file.id}:${match.line}:${match.column}`} value={`${file.id}:${match.line}:${match.column}`} onSelect={() => pick(file.id, match)}>
-                <span className="ide-name min-w-0 truncate text-[12.5px] whitespace-pre">
-                  {match.before}
-                  <mark className="rounded-sm bg-(--ide-match) text-inherit">{match.match}</mark>
-                  {match.after}
-                </span>
-                <End mono>{`${baseName(file.path)}:${match.line}`}</End>
-              </CommandItem>
-            ))}
-            {active &&
-              symbols.slice(0, MAX_ROWS * 3).map((symbol) => (
-                <CommandItem key={`${symbol.line}:${symbol.column}`} value={`${symbol.line}:${symbol.column}`} onSelect={() => pick(active.id, symbol)}>
-                  <span className="ide-name min-w-0 truncate text-[13px]">{symbol.name}</span>
-                  <End>{`${w(`quick.symbols.${symbol.kind}`)} · ${symbol.line}`}</End>
-                </CommandItem>
-              ))}
-            {active && line && (
-              <CommandItem value="line" onSelect={() => pick(active.id, line)}>
-                {w("quick.goLine", { line: line.line })}
-              </CommandItem>
-            )}
+            <WhenOpen
+              draw={() => (
+                <>
+                  <CommandEmpty>{mode === "text" && !query ? w("quick.typeText") : mode === "line" ? w("quick.typeLine") : mode === "files" ? t("quickOpen.none") : w("quick.none")}</CommandEmpty>
+                  {mode === "files" && (
+                    <>
+                      {!query && <CommandGroup>{modeRows()}</CommandGroup>}
+                      {found.recent.length > 0 && <CommandGroup heading={w("quick.recent")}>{found.recent.map(fileRow)}</CommandGroup>}
+                      {found.files.length > 0 && <CommandGroup heading={query ? undefined : t("files")}>{found.files.map(fileRow)}</CommandGroup>}
+                    </>
+                  )}
+                  {mode === "help" && <CommandGroup>{modeRows()}</CommandGroup>}
+                  {mode === "commands" &&
+                    commands.map((id) => (
+                      <CommandItem
+                        key={id}
+                        value={id}
+                        onSelect={() => {
+                          close();
+                          onCommand(id);
+                        }}
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="text-(--s-subtle)">{w(`menus.${menuOf(id)}`)}: </span>
+                          {w(`commands.${id}`)}
+                        </span>
+                        {keysEnd(id)}
+                      </CommandItem>
+                    ))}
+                  {matches.map(({ file, match }) => (
+                    <CommandItem key={`${file.id}:${match.line}:${match.column}`} value={`${file.id}:${match.line}:${match.column}`} onSelect={() => pick(file.id, match)}>
+                      <span className="ide-name min-w-0 truncate text-[12.5px] whitespace-pre">
+                        {match.before}
+                        <mark className="rounded-sm bg-(--ide-match) text-inherit">{match.match}</mark>
+                        {match.after}
+                      </span>
+                      <End mono>{`${baseName(file.path)}:${match.line}`}</End>
+                    </CommandItem>
+                  ))}
+                  {active &&
+                    symbols.slice(0, MAX_ROWS * 3).map((symbol) => (
+                      <CommandItem key={`${symbol.line}:${symbol.column}`} value={`${symbol.line}:${symbol.column}`} onSelect={() => pick(active.id, symbol)}>
+                        <span className="ide-name min-w-0 truncate text-[13px]">{symbol.name}</span>
+                        <End>{`${w(`quick.symbols.${symbol.kind}`)} · ${symbol.line}`}</End>
+                      </CommandItem>
+                    ))}
+                  {active && line && (
+                    <CommandItem value="line" onSelect={() => pick(active.id, line)}>
+                      {w("quick.goLine", { line: line.line })}
+                    </CommandItem>
+                  )}
+                </>
+              )}
+            />
           </CommandList>
         </Command>
       </DialogContent>

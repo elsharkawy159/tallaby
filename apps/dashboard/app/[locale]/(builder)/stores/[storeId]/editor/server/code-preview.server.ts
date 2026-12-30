@@ -13,8 +13,8 @@ import { loadCodePreviewEnv, loadCodePreviewStore, previewTheme } from "./code-p
 
 type CodePreviewInput = Parameters<NonNullable<EditorAdapter["code"]>["preview"]>[0];
 
-/** The canvas debounces at 400 ms; 60 a minute per seller is ample for typing. Per server instance (`rate-limit.lib`). */
-const codePreviewLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+/** The canvas debounces at 400 ms; 120 a minute per seller is ample for typing and for opening one page after another. Per server instance (`rate-limit.lib`). */
+const codePreviewLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
 
 const fail = (error: EditorErrorKey): EditorResult<CodePreviewView> => ({ success: false, error: EDITOR_ERRORS[error] ?? error });
 

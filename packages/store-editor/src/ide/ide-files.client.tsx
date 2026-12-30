@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, memo, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Box, AppWindow, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, Hash, Languages, LayoutTemplate, Palette, PenLine, Plus, Puzzle, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
 import { parseFileId, type SiteFile } from "@workspace/lib/store-sites/site-files";
@@ -109,7 +109,7 @@ function NewSectionMenu({ pages, disabled, onNew, onNewFile }: { pages: readonly
   );
 }
 
-function FileRow({
+const FileRow = memo(function FileRow({
   row,
   title,
   active,
@@ -177,12 +177,12 @@ function FileRow({
       )}
     </li>
   );
-}
+});
 
 const folderOf = (folders: readonly TreeFolder[], id: string | null) => folders.find((folder) => folder.rows.some((row) => row.id === id))?.path;
 
-/** The store's files in their folders (`siteTree`) under the store's name, each with its menu. */
-export function IdeFiles({
+/** The store's files in their folders (`siteTree`) under the store's name, each with its menu. Not drawn again while the seller types, so its functions must be the same ones. */
+export const IdeFiles = memo(function IdeFiles({
   storeName,
   folders,
   activeId,
@@ -279,7 +279,7 @@ export function IdeFiles({
         })}
     </nav>
   );
-}
+});
 
 /** The open file's places (elements, styles, settings), closed until asked for. */
 export function IdeOutline({ file, onPick }: { file: { id: string; text: string; kind: SiteFile["kind"] } | null; onPick: (id: string, at: { line: number; column: number }) => void }) {

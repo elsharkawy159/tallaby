@@ -189,11 +189,29 @@ function HelpList({ title, rows }: { title: string; rows: { name: string; text: 
   );
 }
 
+/** What a menu or a dialog holds, made only while it is on the screen: a closed one costs nothing while the seller types. */
+export const WhenOpen = ({ draw }: { draw: () => ReactNode }): ReactNode => draw();
+
 /**
  * Shortcuts, then what the code can read and do, each in plain words. The names
  * come from the engine. `full`: every shortcut of the computer's editor.
  */
 export function HelpDialog({ open, onOpenChange, full = false }: { open: boolean; onOpenChange: (open: boolean) => void; full?: boolean }): ReactNode {
+  const t = useTranslations("storeEditor.ide.helpPanel");
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[86dvh] flex-col sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("intro")}</DialogDescription>
+        </DialogHeader>
+        <Help full={full} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Help({ full }: { full: boolean }) {
   const t = useTranslations("storeEditor.ide.helpPanel");
   const w = useTranslations("storeEditor.ide.workbench");
   const mac = isMac();
@@ -207,30 +225,22 @@ export function HelpDialog({ open, onOpenChange, full = false }: { open: boolean
       ]
     : KEYS.map(([id, keys]) => ({ id, text: t(`keys.${id}`), keys }));
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[86dvh] flex-col sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("intro")}</DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pe-1">
-          <section className="space-y-1.5">
-            <h3 className="text-[13px] font-bold text-(--s-ink)">{t("shortcuts")}</h3>
-            <ul className="grid gap-1 sm:grid-cols-2">
-              {shortcuts.map(({ id, text, keys }) => (
-                <li key={id} className="flex items-center justify-between gap-3 rounded-[10px] bg-(--s-tint) px-3 py-2 text-xs text-(--s-muted)">
-                  {text}
-                  <Keys keys={keys} />
-                </li>
-              ))}
-            </ul>
-          </section>
-          <HelpList title={t("objects")} rows={ROOT_OBJECTS.map((name) => ({ name, text: t(`object.${name}`), more: LIQUID_OBJECT_FIELDS[name].join("  ") }))} />
-          <HelpList title={t("filters")} rows={CODE_FILTER_NAMES.map((name) => ({ name, text: t(`filter.${name}`) }))} />
-          <HelpList title={t("elements")} rows={STORE_ELEMENT_TYPES.map((name) => ({ name, text: t(`element.${name}`), more: Object.keys(storeElementArgs(name)).join("  ") }))} />
-          <HelpList title={t("attributes")} rows={[...CODE_TL_ATTRS, CODE_MOTION_ATTR].map((name) => ({ name, text: t(`attribute.${name}`) }))} />
-        </div>
-      </DialogContent>
-    </Dialog>
+    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pe-1">
+      <section className="space-y-1.5">
+        <h3 className="text-[13px] font-bold text-(--s-ink)">{t("shortcuts")}</h3>
+        <ul className="grid gap-1 sm:grid-cols-2">
+          {shortcuts.map(({ id, text, keys }) => (
+            <li key={id} className="flex items-center justify-between gap-3 rounded-[10px] bg-(--s-tint) px-3 py-2 text-xs text-(--s-muted)">
+              {text}
+              <Keys keys={keys} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <HelpList title={t("objects")} rows={ROOT_OBJECTS.map((name) => ({ name, text: t(`object.${name}`), more: LIQUID_OBJECT_FIELDS[name].join("  ") }))} />
+      <HelpList title={t("filters")} rows={CODE_FILTER_NAMES.map((name) => ({ name, text: t(`filter.${name}`) }))} />
+      <HelpList title={t("elements")} rows={STORE_ELEMENT_TYPES.map((name) => ({ name, text: t(`element.${name}`), more: Object.keys(storeElementArgs(name)).join("  ") }))} />
+      <HelpList title={t("attributes")} rows={[...CODE_TL_ATTRS, CODE_MOTION_ATTR].map((name) => ({ name, text: t(`attribute.${name}`) }))} />
+    </div>
   );
 }

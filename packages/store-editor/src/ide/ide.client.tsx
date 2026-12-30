@@ -69,6 +69,15 @@ type DialogState =
   | { type: "compare"; id: string }
   | null;
 
+/** One function for every render that runs the newest `run`, so a part of the screen it is given to isn't drawn again. */
+function useSame<A extends unknown[]>(run: (...args: A) => void): (...args: A) => void {
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  return useCallback((...args) => latest.current(...args), []);
+}
+
 /**
  * The Code Editor (ROADMAP F-119f, code-blocks design §7.2): the store's draft
  * as files, with tabs, problems, search and a live preview. It edits the same
@@ -113,7 +122,9 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const folders = useMemo(() => siteTree(site.draft, files), [site.draft, files]);
   const open = useMemo(() => tabs.open.flatMap((id) => buffers[id] ?? []), [tabs.open, buffers]);
   const active = (tabs.active !== null && buffers[tabs.active]) || null;
-  const dirty = useMemo(() => new Set(dirtyIds(buffers)), [buffers]);
+  // The same set while the same files are unsaved: not a new one for every letter.
+  const dirtyKey = dirtyIds(buffers).join("\n");
+  const dirty = useMemo(() => new Set(dirtyKey ? dirtyKey.split("\n") : []), [dirtyKey]);
 
   const [sheet, setSheet] = useState<"files" | "search" | "preview" | "problems" | "ai" | null>(null);
   const [aiOpen, setAiOpen] = useState(true);
@@ -321,6 +332,11 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
     // The original product card has no file of its own.
     else if (!readOnly) askReplace(row);
   };
+  const openRow = useSame(onRow);
+  const runAction = useSame(onAction);
+  const addSection = useSame((pageId: string) => void done(ide.actions.addSection(pageId)));
+  const newFile = useCallback((file: ThemeFileType) => setDialog({ type: "file", file }), []);
+  const refresh = useCallback(() => void ide.check(), [ide]);
   const closeFile = useCallback(
     (id: string) => {
       if (isDirty(ide.getState().buffers[id])) setDialog({ type: "close", id });
@@ -362,7 +378,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const onChecked = useCallback((id: string, text: string, issues: CodeIssueView[]) => ide.setIssues(id, text, issues), [ide]);
   const mod = isMac() ? "⌘" : "Ctrl+";
 
-  const filesPanel = <IdeFiles storeName={initial.storeName} folders={folders} activeId={tabs.active} dirty={dirty} uiLocale={uiLocale} disabled={readOnly || busy} onOpen={onRow} onAction={onAction} onNewSection={(pageId) => void done(ide.actions.addSection(pageId))} onNewFile={site.draft.theme ? (file) => setDialog({ type: "file", file }) : undefined} onRefresh={() => void ide.check()} />;
+  const filesPanel = <IdeFiles storeName={initial.storeName} folders={folders} activeId={tabs.active} dirty={dirty} uiLocale={uiLocale} disabled={readOnly || busy} onOpen={openRow} onAction={runAction} onNewSection={addSection} onNewFile={site.draft.theme ? newFile : undefined} onRefresh={refresh} />;
   const searchPanel = (
     <IdeSearch
       texts={texts}

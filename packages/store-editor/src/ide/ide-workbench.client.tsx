@@ -30,6 +30,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView } from "../adapter.types";
 import { SAFE_STORAGE } from "../lib/safe-storage.client";
 import { COMMANDS, CONTEXT_ITEMS, MENUS, OPTION_ITEMS, commandOf, keysOf, keysText, type CommandId } from "./ide-commands.lib";
+import { WhenOpen } from "./ide-dialogs.client";
 import type { CursorPosition } from "./ide-editor.client";
 import { IdeOutline } from "./ide-files.client";
 import { IdeTabs, SaveStatus } from "./ide-panels.client";
@@ -129,6 +130,9 @@ export function IdeWorkbench(props: WorkbenchProps) {
   // Adjusted during render: the active file is the one opened last.
   if (activeId && recent[0] !== activeId) setRecent(pushRecent(recent, activeId));
   useEffect(() => SAFE_STORAGE.setItem(recentStorageKey(storeId), JSON.stringify(recent)), [recent, storeId]);
+
+  // The file on the screen is last: Ctrl P then Enter goes back to the one before it.
+  const quickRecent = useMemo(() => (recent.length > 1 ? [...recent.slice(1), recent[0]!] : recent), [recent]);
 
   // ---- Auto save -------------------------------------------------------------
 
@@ -331,7 +335,7 @@ export function IdeWorkbench(props: WorkbenchProps) {
                 {MENUS.map((menu) => (
                   <DropdownMenuSub key={menu.id}>
                     <DropdownMenuSubTrigger>{w(`menus.${menu.id}`)}</DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="max-h-[85vh] min-w-72 overflow-y-auto">{menuRows(menu.items)}</DropdownMenuSubContent>
+                    <DropdownMenuSubContent className="max-h-[85vh] min-w-72 overflow-y-auto"><WhenOpen draw={() => menuRows(menu.items)} /></DropdownMenuSubContent>
                   </DropdownMenuSub>
                 ))}
               </DropdownMenuContent>
@@ -345,7 +349,7 @@ export function IdeWorkbench(props: WorkbenchProps) {
                 <BarButton icon={Settings} label={w("options")} className="mt-auto" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="right" align="end" className="min-w-72" onCloseAutoFocus={menuClosed}>
-                {menuRows(OPTION_ITEMS)}
+                <WhenOpen draw={() => menuRows(OPTION_ITEMS)} />
               </DropdownMenuContent>
             </DropdownMenu>
           </nav>
@@ -426,7 +430,7 @@ export function IdeWorkbench(props: WorkbenchProps) {
                         </div>
                       </ContextMenuTrigger>
                       <ContextMenuContent className="min-w-72" onCloseAutoFocus={menuClosed}>
-                        {rows(CONTEXT_ITEMS, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut)}
+                        <WhenOpen draw={() => rows(CONTEXT_ITEMS, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut)} />
                       </ContextMenuContent>
                     </ContextMenu>
                   ) : (
@@ -488,8 +492,7 @@ export function IdeWorkbench(props: WorkbenchProps) {
         onValue={setQuick}
         files={files}
         texts={props.texts}
-        // The file on the screen is last: Ctrl P then Enter goes back to the one before it.
-        recent={recent.length > 1 ? [...recent.slice(1), recent[0]!] : recent}
+        recent={quickRecent}
         active={active}
         uiLocale={uiLocale}
         canRun={canRun}

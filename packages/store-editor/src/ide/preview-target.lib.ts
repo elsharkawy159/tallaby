@@ -71,6 +71,21 @@ const homeSections = (page: SiteDraftPage, banners: readonly string[] | null): S
 const newestProducts = (nodes: ComponentNode[]): ComponentNode[] =>
   nodes.map((node) => (node.type === "productList" ? { ...node, props: { ...node.props, source: "newest" } } : { ...node, children: newestProducts(node.children) }));
 
+/**
+ * The settings a theme file is drawn with on its own: a new store has sold
+ * nothing, so its best sellers are its newest products here, as for the card.
+ */
+function withNewest(live: LiveCode, schema: unknown): LiveCode {
+  const defs = (schema as { settings?: unknown } | null)?.settings;
+  const settings = readSettings(live.settings);
+  const swapped = (Array.isArray(defs) ? (defs as { type?: unknown; id?: unknown; default?: unknown }[]) : []).flatMap((def) => {
+    if (def?.type !== "product_list" || typeof def.id !== "string") return [];
+    const value = readSettings(Object.hasOwn(settings, def.id) ? settings[def.id] : def.default);
+    return value.source === "best-sellers" ? [[def.id, { ...value, source: "newest" }] as const] : [];
+  });
+  return swapped.length ? { ...live, settings: { ...settings, ...Object.fromEntries(swapped) } } : live;
+}
+
 /** One unsaved section as a save would keep it, or why it wouldn't. Nothing is drawn without this check and cleaning. */
 function checkedSection(buffer: PreviewFile, instance: SectionInstance): { section: SectionInstance | null; issues: CodeIssueView[] } {
   const result = validatePageContent({ sections: [instance] }, { allowedSections: ALLOWED });
@@ -163,7 +178,7 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
     const section = found?.section ?? codeSection({ apiVersion: 1, name, source: own?.source ?? `{% render '${name}' %}`, schema, settings: {}, blocks: readBlocks(schema.default?.blocks ?? schema.presets?.[0]?.blocks) } as CodeProps, () => "preview-code");
     const node = codeSectionNode(section.componentTree)!;
     const live = isSection ? liveCode(node, buffer) : { ...liveCode(node, { ...buffer, text: codeFileText(node) }), unsaved: { snippet: { name, text: buffer.text } } };
-    return alone([section], live, found?.page ?? null);
+    return alone([section], withNewest(live, node.props.schema), found?.page ?? null);
   }
 
   if (buffer.kind === "liquid") {

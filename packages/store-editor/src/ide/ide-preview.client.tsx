@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert, LoaderCircle, Monitor, Smartphone } from "lucide-react";
 import type { SiteLocale } from "@workspace/store-sections";
@@ -90,6 +90,9 @@ type Live = { drawn: Drawn | null; loading: boolean; error: EditorErrorKey | nul
 const openText = ({ file, unsaved }: LiveCode) => (!unsaved ? file : "css" in unsaved ? unsaved.css : "snippet" in unsaved ? unsaved.snippet.text : "");
 
 const EMPTY: Live = { drawn: null, loading: false, error: null };
+/** Drawings kept (the oldest goes first): going back to a file asks the host nothing. */
+const MAX_KEPT = 40;
+type Kept = { drawn: Drawn; issues: CodeIssueView[] };
 
 /**
  * The host's cleaned drawing of one code element, for its newest text. Keeps
@@ -97,8 +100,9 @@ const EMPTY: Live = { drawn: null, loading: false, error: null };
  * that is no longer the newest is dropped. `revision`: another value draws it again.
  */
 function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, request: Request | null, revision: unknown, onChecked?: (text: string, issues: CodeIssueView[]) => void): Live {
-  const [live, setLive] = useState<Live>(EMPTY);
+  const [state, setState] = useState<Live & { key: string }>({ ...EMPTY, key: "" });
   const key = request ? JSON.stringify(request) : "";
+  const kept = useRef<{ revision: unknown; adapter: unknown; drawings: Map<string, Kept> }>({ revision, adapter, drawings: new Map() });
   const latest = useRef({ request, onChecked });
   useEffect(() => {
     latest.current = { request, onChecked };
@@ -107,8 +111,11 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
 
   useEffect(() => {
     const current = latest.current.request;
+    const setLive = (next: (prev: Live) => Live) => setState((prev) => ({ ...next(prev), key }));
+    if (kept.current.revision !== revision || kept.current.adapter !== adapter) kept.current = { revision, adapter, drawings: new Map() };
+    const { drawings } = kept.current;
     if (!current) {
-      setLive(EMPTY);
+      setLive(() => EMPTY);
       drawnFor.current = "";
       return;
     }
@@ -120,6 +127,12 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
     if (tooLarge) {
       latest.current.onChecked?.(text, [tooLarge]);
       setLive((prev) => ({ drawn: sameNode ? prev.drawn : null, loading: false, error: null }));
+      return;
+    }
+    const before = drawings.get(key);
+    if (before) {
+      latest.current.onChecked?.(text, before.issues);
+      setLive(() => ({ drawn: before.drawn, loading: false, error: null }));
       return;
     }
     setLive((prev) => ({ drawn: sameNode ? prev.drawn : null, loading: true, error: null }));
@@ -136,17 +149,29 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
       const { issues, css } = data;
       latest.current.onChecked?.(text, limitIssues(issues));
       const code = "cards" in data ? Object.fromEntries(Object.entries(data.cards).map(([id, html]) => [id, { html, tree: data.trees?.[id] }])) : { html: data.html, tree: data.tree };
-      setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, code, unsaved: current.unsaved }, loading: false, error: null }));
+      const drawn: Drawn = { nodeId: current.nodeId, css, code, unsaved: current.unsaved };
+      if (!issues.length) {
+        drawings.set(key, { drawn, issues: limitIssues(issues) });
+        if (drawings.size > MAX_KEPT) drawings.delete(drawings.keys().next().value!);
+      }
+      setLive((prev) => ({ drawn: issues.length ? prev.drawn : drawn, loading: false, error: null }));
     })();
     return () => {
       active = false;
     };
   }, [adapter, key, revision]);
-  return live;
+
+  const nodeId = request?.nodeId;
+  return useMemo(() => {
+    if (state.key === key) return state;
+    // Another file was opened and the effect above hasn't run yet: it is on its way, never missing.
+    return key ? { drawn: state.drawn?.nodeId === nodeId ? state.drawn : null, loading: true, error: null } : EMPTY;
+  }, [state, key, nodeId]);
 }
 
-type Drawings = { node: Live; card: Live };
-const DrawingsContext = createContext<Drawings>({ node: EMPTY, card: EMPTY });
+/** `own`: the code element of the open file, which only `node` draws. */
+type Drawings = { node: Live; card: Live; own: string | null };
+const DrawingsContext = createContext<Drawings>({ node: EMPTY, card: EMPTY, own: null });
 
 /** A code element in the preview: only the host's cleaned HTML and scoped CSS ever go into the frame. */
 function DrawnCode({ live, ctx, scope }: { live: Live; ctx: RenderContext; scope?: DataRecord }) {
@@ -170,9 +195,9 @@ function DrawnCode({ live, ctx, scope }: { live: Live; ctx: RenderContext; scope
 }
 
 function LiveNode({ nodeId, ctx, scope, fallback }: { nodeId: string; ctx: RenderContext; scope?: DataRecord; fallback: React.ReactNode }) {
-  const { node, card } = useContext(DrawingsContext);
+  const { node, card, own } = useContext(DrawingsContext);
   if (scope?.kind === "productList") return <DrawnCode live={card} ctx={ctx} scope={scope} />;
-  return node.drawn?.nodeId === nodeId || node.loading ? <DrawnCode live={node} ctx={ctx} scope={scope} /> : fallback;
+  return own === nodeId && (node.drawn || node.loading) ? <DrawnCode live={node} ctx={ctx} scope={scope} /> : fallback;
 }
 
 // The same function on every render, so a new drawing doesn't draw the whole page again.
@@ -246,12 +271,14 @@ export function useSiteDrawings({
 
   const node = useLiveCode(adapter, target.live?.kind === "node" ? { ...target.live, locale, pageId: target.page?.id, productIds: [] } : null, draft.theme, onChecked);
   const cards = useLiveCode(adapter, card && { ...card, locale, productIds }, draft.theme, target.live?.kind === "card" ? onChecked : undefined);
-  const drawings = useMemo(() => ({ node, card: cards }), [node, cards]);
-  return { catalog, product, drawings, live: target.live?.kind === "card" ? cards : node };
+  const own = target.live?.kind === "node" ? target.live.nodeId : null;
+  const drawings = useMemo(() => ({ node, card: cards, own }), [node, cards, own]);
+  const live = target.live?.kind === "card" ? cards : node;
+  return useMemo(() => ({ catalog, product, drawings, live }), [catalog, product, drawings, live]);
 }
 
-/** The page itself, in its frame: the real section renderer, with code drawn only from the host's cleaned HTML. */
-export function SiteCanvas({
+/** The page itself, in its frame: the real section renderer, with code drawn only from the host's cleaned HTML. Not drawn again while the seller types. */
+export const SiteCanvas = memo(function SiteCanvas({
   draft,
   target,
   view,
@@ -300,7 +327,7 @@ export function SiteCanvas({
       </CodePreviewProvider>
     </div>
   );
-}
+});
 
 /**
  * A read-only preview of the store's own draft outside the editors (the

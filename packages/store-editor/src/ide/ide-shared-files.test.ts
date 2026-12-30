@@ -4,7 +4,7 @@ import { pageKindField, themeFileOf, type SectionInstance } from "@workspace/sto
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
-import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, sectionFileId, siteFiles, snippetFileId, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, sectionFileId, siteFiles, snippetFileId, withoutSharedFiles, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
 import { readChromeFileValues, withOwnDesign } from "@workspace/store-sections/config";
 import { selectionLabel } from "../lib/editor-selection.lib";
 import { fakeHost } from "./fake-host.test-utils";
@@ -87,6 +87,13 @@ describe("what each file previews", () => {
     expect([target.alone, target.page?.id, target.live?.file, target.live?.unsaved]).toEqual([true, home.id, "<p>new</p>", undefined]);
     expect(target.live?.settings).toEqual(codeSectionNode(section.componentTree)!.props.settings);
   });
+  it("draws best sellers with the newest products when they are on their own, never on the page", () => {
+    const live = open(sectionFileId("best-sellers")).live!;
+    expect(Object.values(live.settings as Record<string, { source?: string }>).map((v) => v?.source)).toContain("newest");
+    expect(JSON.stringify(live.settings)).not.toContain("best-sellers");
+    expect(JSON.stringify(previewTarget(draft, null).sections)).toContain("best-sellers");
+  });
+
   it("previews every section and snippet, on a page or not", () => {
     for (const name of Object.keys(draft.theme!.sections)) expect(open(sectionFileId(name)).live, name).not.toBeNull();
     for (const name of Object.keys(draft.theme!.snippets)) expect(open(snippetFileId(name), "x").live?.unsaved, name).toEqual({ snippet: { name, text: "x" } });
@@ -196,6 +203,16 @@ describe("the theme's shared files", () => {
     expect(host.draft.theme!.snippets).not.toHaveProperty("sale");
     if (removed.ok) await removed.undo!();
     expect(host.draft.theme!.snippets.sale).toBe("<b>typed</b>");
+  });
+  it("a draft sent without the shared code is whole again in the editor, and half the size", async () => {
+    const sent = withoutSharedFiles(draft);
+    expect(JSON.stringify(sent).length).toBeLessThan(JSON.stringify(draft).length * 0.6);
+    const { host, adapter } = fakeHost(structuredClone(draft));
+    const ide = createIdeStore({ site: { ...host.site(), draft: sent }, adapter: { ...adapter, load: async () => ({ success: true, data: { ...host.site(), draft: withoutSharedFiles(host.draft) } }) } });
+    expect(ide.getState().site.draft).toEqual(draft);
+    expect(ide.getState().files).toEqual(files);
+    await ide.actions.addThemeFile("snippet", "badge", "x");
+    expect(ide.getState().site.draft).toEqual(withSharedFiles(host.draft));
   });
   it("starters pass every check of a save", () => {
     const theme = { ...draft.theme!, sections: { ...draft.theme!.sections, fresh: { source: "", schema: {} } }, snippets: { ...draft.theme!.snippets, fresh: "" } };

@@ -11,7 +11,7 @@
 import { createStore } from "zustand/vanilla";
 import { MAX_SECTIONS_PER_PAGE, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
-import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, sectionFileId, snippetFileId, type CodeValues, type SiteFileChange, type SiteVersionsPatch, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, sectionFileId, snippetFileId, withSharedFiles, type CodeValues, type SiteFileChange, type SiteVersionsPatch, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { starterCodeProps } from "../code/code-file.lib";
 import { newId } from "../lib/editor.lib";
 import type { CodeIssueView } from "../adapter.types";
@@ -51,7 +51,11 @@ const GENERIC = { success: false as const, error: "generic" as const };
 /** A failed call (no network) is an error like any other. */
 const safely = <T>(call: Promise<IdeResult<T>>): Promise<IdeResult<T>> => call.catch(() => GENERIC);
 
-export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TABS }: { site: IdeSite; adapter: IdeAdapter; hasChanges?: boolean; tabs?: Tabs }) {
+/** The host sends the theme's shared code once; every section that draws it holds it here. */
+const filled = (site: IdeSite): IdeSite => ({ ...site, draft: withSharedFiles(site.draft) });
+
+export function createIdeStore({ site: given, adapter, hasChanges = false, tabs = NO_TABS }: { site: IdeSite; adapter: IdeAdapter; hasChanges?: boolean; tabs?: Tabs }) {
+  const site = filled(given);
   const files = ideFiles(site.draft);
   const byId = new Map(files.map((file) => [file.id, file]));
   const store = createStore<IdeState>()(() => ({
@@ -93,7 +97,8 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       return { buffers, tabs: closeTab(s.tabs, id) };
     });
 
-  const setSite = (next: IdeSite): Checked => {
+  const setSite = (read: IdeSite): Checked => {
+    const next = filled(read);
     const nextFiles = ideFiles(next.draft);
     const result = reconcile(get().buffers, nextFiles);
     set((s) => ({ site: next, files: nextFiles, buffers: result.buffers, tabs: result.closed.reduce(closeTab, s.tabs), values: reconcileValues(s.values, next.draft) }));

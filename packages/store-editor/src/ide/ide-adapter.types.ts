@@ -79,7 +79,7 @@ export type IdeErrorKey = EditorErrorKey | (typeof IDE_ERROR_KEYS)[number];
 
 export type IdeResult<T> = { success: true; data: T } | { success: false; error: IdeErrorKey; issues?: CodeIssueView[] };
 
-/** The draft and the versions its saves are checked against; the files are a view of it (`siteFiles`). */
+/** The draft and the versions its saves are checked against; the files are a view of it (`siteFiles`). A host may leave the theme's shared code out of the sections (`withoutSharedFiles`). */
 export type IdeSite = { draft: SiteDraft; versions: SiteVersions };
 
 export type ThemeFileType = "section" | "snippet";

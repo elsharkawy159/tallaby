@@ -1,4 +1,5 @@
 import { loadSiteFiles } from "@workspace/lib/store-sites/blocks/server";
+import { withoutSharedFiles } from "@workspace/lib/store-sites/site-files";
 import { parseStoreApp } from "@workspace/lib/stores/app";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
@@ -43,7 +44,7 @@ export async function loadUiBlocksInitial(store: StoreRow): Promise<UiBlocksPage
     hasUnpublishedChanges: initial.hasUnpublishedChanges,
     previewEnabled: initial.previewEnabled,
     pageNames: Object.fromEntries(initial.pages.map((page) => [page.id, page.name])),
-    site: { draft: site.data.draft, versions: site.data.versions },
+    site: { draft: withoutSharedFiles(site.data.draft), versions: site.data.versions },
     view: {
       store: initial.store,
       catalog: { products: initial.catalog.products, categories: initial.catalog.categories },

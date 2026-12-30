@@ -16,7 +16,7 @@ import {
   setSectionHidden,
 } from "@workspace/lib/store-sites/blocks/server";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
-import { codeNodeOfFile, codeValuesOf, fileVersion, mergeVersions } from "@workspace/lib/store-sites/site-files";
+import { codeNodeOfFile, codeValuesOf, fileVersion, mergeVersions, withoutSharedFiles } from "@workspace/lib/store-sites/site-files";
 import { saveStorePageDraft, undoStoreTemplate } from "@workspace/lib/store-sites/server";
 import type { ThemeImportResult } from "@workspace/lib/store-sites/theme-package";
 import { exportThemeZip, importThemeZip } from "@workspace/lib/store-sites/theme-package/server";
@@ -99,7 +99,7 @@ type SectionsApi = IdeAdapter["sections"];
 export async function loadFiles(storeId: string): Promise<IdeResult<IdeSite>> {
   return withCodeEditor<z.ZodUndefined, IdeResult<IdeSite>>(storeId, { action: "load", limiter: readLimiter, forWrite: false }, z.undefined(), undefined, async ({ seller, store }) => {
     const result = await loadSiteFiles(seller.sellerId, store.id);
-    return result.success ? { success: true, data: { draft: result.data.draft, versions: result.data.versions } } : fail("notFound");
+    return result.success ? { success: true, data: { draft: withoutSharedFiles(result.data.draft), versions: result.data.versions } } : fail("notFound");
   });
 }
 

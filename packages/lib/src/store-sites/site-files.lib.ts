@@ -638,6 +638,13 @@ export function withSharedFiles<T extends SiteDraft>(draft: T): T {
   return { ...withThemeFiles(draft), blocks: draft.blocks.map((block, index) => ({ ...block, instance: instances[index]! })) };
 }
 
+/** The same draft without that code, for the way to the browser, which fills it in again: Classic's is in it once per section otherwise. */
+export function withoutSharedFiles<T extends SiteDraft>(draft: T): T {
+  if (!draft.theme) return draft;
+  const instances = withoutThemeFiles({ pages: [{ content: { sections: draft.blocks.map((block) => block.instance) } }] }).pages[0]!.content.sections;
+  return { ...withoutThemeFiles(draft), blocks: draft.blocks.map((block, index) => ({ ...block, instance: instances[index]! })) };
+}
+
 /** The draft with one change in it, as its service will store it. `makeId`: ids of product cards the change adds. */
 export function draftWithChange(draft: SiteDraft, change: SiteFileChange, makeId: MakeId): SiteDraft {
   // A changed shared file changes in every section that draws it, and a changed section may draw another file.
