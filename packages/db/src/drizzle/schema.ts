@@ -5018,6 +5018,8 @@ export const partnerNotifications = pgTable("partner_notifications", {
 	unique("partner_notifications_dedupe_key").on(table.partnerId, table.dedupeKey),
 	index("partner_notifications_partner_created_idx").using("btree", table.partnerId, table.createdAt.desc()),
 	index("partner_notifications_partner_unread_idx").using("btree", table.partnerId).where(sql`read_at IS NULL`),
+	/** The emails `takePartnerMail` can take (0243). The 3 is its MAIL_ATTEMPTS. */
+	index("partner_notifications_mail_idx").using("btree", table.createdAt).where(sql`type <> 'commission_earned' AND email_attempts < 3 AND (emailed_at IS NULL OR email_attempts > 0)`),
 	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_notifications_partner_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "partner_notifications_store_id_fkey" }).onDelete("set null"),
 	check("partner_notifications_type_check", sql`type IN ('merchant_signed_up', 'first_payment', 'commission_earned', 'identity_verified', 'identity_rejected', 'payout_paid', 'payout_rejected')`),

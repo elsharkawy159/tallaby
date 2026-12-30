@@ -7,13 +7,15 @@ import { RESERVED_SUBDOMAINS } from "../storefront";
 
 /**
  * Partner accounts (F-202a): migration A (0242), from the database the old code
- * knows to the one it leaves behind. Every test runs in a transaction that rolls
- * back, so it can take out what a later migration adds and nothing stays; the
- * tests of the second group commit, in a copy of the database.
+ * knows to the one it leaves behind, and migration B (0243), which runs after
+ * the deploy. Every test runs in a transaction that rolls back, so it can take
+ * out what B adds and nothing stays; the tests of the second group commit, in a
+ * copy of the database.
  * Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const MIGRATION_A = readFileSync(path.resolve(__dirname, "../../../db/migrations/0242_partners.sql"), "utf8");
+const MIGRATION_B = readFileSync(path.resolve(__dirname, "../../../db/migrations/0243_partners_links.sql"), "utf8");
 const PARITY = readFileSync(path.resolve(__dirname, "../../../db/scripts/check-partners-parity.sql"), "utf8");
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const DESTINATION = { method: "vodafone_cash", holderName: "Mona Ali", phone: "01012345678" };
@@ -21,14 +23,16 @@ const DESTINATION = { method: "vodafone_cash", holderName: "Mona Ali", phone: "0
 type Tx = postgres.TransactionSql;
 
 /**
- * The database before A: referrers and merchants link to `sellers`, and nothing
- * fills `partners`. NOT VALID: other suites may have left rows.
+ * The database before A: referrers and merchants link to `sellers`, nothing
+ * fills `partners`, and nothing of B is there. NOT VALID: other suites may have left rows.
  */
 async function beforeA(tx: Tx) {
   await tx`ALTER TABLE sellers DROP CONSTRAINT IF EXISTS sellers_referred_by_seller_id_partner_fkey`;
   await tx`ALTER TABLE referral_commissions DROP CONSTRAINT IF EXISTS referral_commissions_referrer_seller_id_partner_fkey`;
   await tx`ALTER TABLE referral_payouts DROP CONSTRAINT IF EXISTS referral_payouts_referrer_seller_id_partner_fkey`;
   await tx`DROP TRIGGER IF EXISTS sellers_mirror_partner ON sellers`;
+  await tx`DROP INDEX IF EXISTS partner_notifications_mail_idx`;
+  await tx`DELETE FROM platform_switches WHERE key = 'partners_commission_repair'`;
   for (const [table, column, parent] of [
     ["sellers", "referred_by_seller_id", "sellers"],
     ["referral_commissions", "referrer_seller_id", "sellers"],
@@ -42,7 +46,7 @@ async function beforeA(tx: Tx) {
   }
 }
 
-describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { timeout: 60_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("partners migrations (integration)", { timeout: 60_000 }, () => {
   const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 2, onnotice: () => {} });
   afterAll(() => client.end());
 
@@ -58,7 +62,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { time
       });
   }
 
-  /** The database between A and B, with whatever `old` wrote before A. */
+  /** The database between A and B. */
   const afterA = (run: (tx: Tx) => Promise<void>) =>
     rolledBack(async (tx) => {
       await beforeA(tx);
@@ -106,6 +110,26 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { time
 
   const partnerOf = async (tx: Tx, id: string) => (await tx`SELECT * FROM partners WHERE id = ${id}`)[0];
   const deleteLogin = (tx: Tx, id: string) => tx`DELETE FROM auth.users WHERE id = ${id}`;
+
+  /** All that A and B write or change. */
+  const state = async (tx: Tx) => ({
+    partners: [...(await tx`SELECT * FROM partners ORDER BY id`)],
+    sellers: [...(await tx`SELECT id, referral_code, referred_by_seller_id, updated_at FROM sellers ORDER BY id`)],
+    commissions: [...(await tx`SELECT * FROM referral_commissions ORDER BY id`)],
+    payouts: [...(await tx`SELECT * FROM referral_payouts ORDER BY id`)],
+    bells: [...(await tx`SELECT * FROM admin_notifications ORDER BY id`)],
+    switches: [...(await tx`SELECT key, enabled, changed_at::text, changed_by FROM platform_switches ORDER BY key`)],
+    constraints: [
+      ...(await tx`
+        SELECT conrelid::regclass::text AS on_table, conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
+         WHERE connamespace = 'public'::regnamespace ORDER BY 1, 2`),
+    ],
+    indexes: [...(await tx`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1`)],
+    triggers: [
+      ...(await tx`SELECT tgrelid::regclass::text AS on_table, tgname FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1, 2`),
+    ],
+  });
+  const parity = async (tx: Tx) => [...(await tx.unsafe(PARITY))];
 
   it("gives every referrer a partner row with their own code", () =>
     rolledBack(async (tx) => {
@@ -159,25 +183,12 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { time
       const merchant = await makeSeller(tx, { referrer });
       await makeCommission(tx, referrer, merchant, "100.00");
       await makePayout(tx, referrer);
-      const state = async () => ({
-        partners: [...(await tx`SELECT * FROM partners ORDER BY id`)],
-        sellers: [...(await tx`SELECT id, referral_code, referred_by_seller_id, updated_at FROM sellers ORDER BY id`)],
-        commissions: [...(await tx`SELECT * FROM referral_commissions ORDER BY id`)],
-        payouts: [...(await tx`SELECT * FROM referral_payouts ORDER BY id`)],
-        bells: [...(await tx`SELECT * FROM admin_notifications ORDER BY id`)],
-        constraints: [
-          ...(await tx`
-            SELECT conrelid::regclass::text AS on_table, conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
-             WHERE connamespace = 'public'::regnamespace ORDER BY 1, 2`),
-        ],
-      });
-      const parity = async () => [...(await tx.unsafe(PARITY))];
-      const sumsBefore = await parity();
+      const sumsBefore = await parity(tx);
       await tx.unsafe(MIGRATION_A);
-      const first = await state();
+      const first = await state(tx);
       await tx.unsafe(MIGRATION_A);
-      expect(await state()).toEqual(first);
-      expect(await parity()).toEqual(sumsBefore);
+      expect(await state(tx)).toEqual(first);
+      expect(await parity(tx)).toEqual(sumsBefore);
       expect(sumsBefore).toContainEqual({
         referrer_id: referrer,
         referrals: 1,
@@ -350,13 +361,174 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { time
       await tx`UPDATE stores SET subdomain = 'partners' WHERE seller_id = ${seller}`;
       await expect(tx.savepoint((sp) => sp.unsafe(MIGRATION_A))).rejects.toThrow(/0242: reserved subdomain already in use/);
     }));
+
+  describe("migration B", () => {
+    const REPAIR = "partners_commission_repair";
+    const PARTNER_LINKS = [
+      ["sellers", "referred_by_seller_id"],
+      ["referral_commissions", "referrer_seller_id"],
+      ["referral_payouts", "referrer_seller_id"],
+    ] as const;
+    const refusal = (tx: Tx) =>
+      tx.savepoint((sp) => sp.unsafe(MIGRATION_B)).then(
+        () => "it ran",
+        (error: Error) => error.message,
+      );
+
+    it("stops when a referrer has no partner row and none can be made", () =>
+      afterA(async (tx) => {
+        const merchant = await makeSeller(tx);
+        const ghost = randomUUID();
+        const writes: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
+          ["1 referred sellers, 0 commissions, 0 withdrawals", () => tx`UPDATE sellers SET referred_by_seller_id = ${ghost} WHERE id = ${merchant}`, () => tx`UPDATE sellers SET referred_by_seller_id = NULL WHERE id = ${merchant}`],
+          ["0 referred sellers, 1 commissions, 0 withdrawals", () => makeCommission(tx, ghost, merchant, "100.00"), () => tx`DELETE FROM referral_commissions WHERE referrer_seller_id = ${ghost}`],
+          ["0 referred sellers, 0 commissions, 1 withdrawals", () => makePayout(tx, ghost), () => tx`DELETE FROM referral_payouts WHERE referrer_seller_id = ${ghost}`],
+        ];
+        for (const [counts, write, undo] of writes) {
+          await write();
+          const message = await refusal(tx);
+          expect(message).toMatch(/0243: .*no partner/);
+          expect(message).toContain(counts);
+          await undo();
+        }
+        expect(await refusal(tx)).toBe("it ran");
+      }));
+
+    it("stops when a seller's code isn't their partner's", () =>
+      afterA(async (tx) => {
+        const code = newCode();
+        const seller = await makeSeller(tx, { code });
+        await tx`UPDATE partners SET referral_code = ${newCode()} WHERE id = ${seller}`;
+        expect(await refusal(tx)).toMatch(/0243: 1 sellers/);
+        // Another partner has the code, so this seller gets no row.
+        await tx`DELETE FROM partners WHERE id = ${seller}`;
+        await tx`INSERT INTO partners (id, name, referral_code) VALUES (${randomUUID()}, 'Mona', ${code})`;
+        expect(await refusal(tx)).toMatch(/0243: 1 sellers/);
+      }));
+
+    it("a partner who opened a store later doesn't stop it, and keeps their code", () =>
+      afterA(async (tx) => {
+        const seller = await makeSeller(tx);
+        const code = newCode();
+        await tx`INSERT INTO partners (id, name, referral_code) VALUES (${seller}, 'Mona', ${code})`;
+        await makeSeller(tx, { referrer: seller });
+        await tx.unsafe(MIGRATION_B);
+        expect(await partnerOf(tx, seller)).toMatchObject({ name: "Mona", referral_code: code });
+        expect(await tx`SELECT referral_code FROM sellers WHERE id = ${seller}`).toEqual([{ referral_code: null }]);
+      }));
+
+    it("adds the partner rows that are missing", () =>
+      afterA(async (tx) => {
+        const code = newCode();
+        const withCode = await makeSeller(tx, { name: "Late", code });
+        await tx`DELETE FROM partners WHERE id = ${withCode}`;
+        const withoutCode = await makeSeller(tx);
+        await makeSeller(tx, { referrer: withoutCode });
+        await tx.unsafe(MIGRATION_B);
+        expect(await partnerOf(tx, withCode)).toMatchObject({ name: "Late", phone: "01012345678", referral_code: code, terms_accepted_at: null });
+        const [seller] = await tx`SELECT referral_code FROM sellers WHERE id = ${withoutCode}`;
+        expect(seller!.referral_code).toMatch(/^[A-HJ-NP-Z2-9]{7}$/);
+        expect((await partnerOf(tx, withoutCode))!.referral_code).toBe(seller!.referral_code);
+      }));
+
+    it("fills the commissions the old code wrote between A and the deploy", () =>
+      afterA(async (tx) => {
+        const referrer = await makeSeller(tx, { code: newCode() });
+        const merchant = await makeSeller(tx, { name: "Noon", referrer });
+        const nameless = await makeCommission(tx, referrer, merchant, "100.00");
+        const renamed = await makeCommission(tx, referrer, merchant, "100.00");
+        await tx`UPDATE referral_commissions SET merchant_name = 'Old name', merchant_account_id = ${merchant} WHERE id = ${renamed}`;
+        const orphan = await makeCommission(tx, referrer, merchant, "100.00");
+        await tx`UPDATE referral_commissions SET referred_seller_id = NULL, top_up_id = NULL WHERE id = ${orphan}`;
+
+        await tx.unsafe(MIGRATION_B);
+
+        const kept = async (id: string) =>
+          (await tx`SELECT merchant_name, merchant_account_id, amount FROM referral_commissions WHERE id = ${id}`)[0];
+        expect(await kept(nameless)).toEqual({ merchant_name: "Noon", merchant_account_id: merchant, amount: "100.00" });
+        expect(await kept(renamed)).toEqual({ merchant_name: "Old name", merchant_account_id: merchant, amount: "100.00" });
+        // Their merchant is gone: nothing to fill it from.
+        expect(await kept(orphan)).toEqual({ merchant_name: null, merchant_account_id: null, amount: "100.00" });
+      }));
+
+    it("keeps every sum equal", () =>
+      rolledBack(async (tx) => {
+        await beforeA(tx);
+        const referrer = await makeSeller(tx);
+        const merchant = await makeSeller(tx, { referrer });
+        await makeCommission(tx, referrer, merchant, "700.00");
+        const reversed = await makeCommission(tx, referrer, merchant, "60.00");
+        await tx`UPDATE referral_commissions SET status = 'reversed', reversed_at = now() WHERE id = ${reversed}`;
+        await makePayout(tx, referrer, "paid");
+        await makePayout(tx, referrer);
+        const before = await parity(tx);
+        await tx.unsafe(MIGRATION_A);
+        expect(await parity(tx)).toEqual(before);
+        await tx.unsafe(MIGRATION_B);
+        expect(await parity(tx)).toEqual(before);
+        expect(before).toContainEqual({
+          referrer_id: referrer, referrals: 1, earned: "700.00", reversed: "60.00", paid: "500.00", requested: "500.00",
+        });
+      }));
+
+    it("a second run changes nothing, the repair start time included", () =>
+      afterA(async (tx) => {
+        const referrer = await makeSeller(tx, { code: newCode() });
+        await makeCommission(tx, referrer, await makeSeller(tx, { referrer }), "100.00");
+        await tx.unsafe(MIGRATION_B);
+        expect(await tx`SELECT enabled, changed_at = now() AS starts_now FROM platform_switches WHERE key = ${REPAIR}`).toEqual([
+          { enabled: true, starts_now: true },
+        ]);
+        // now() stands still in a transaction: an older start shows that the second run leaves it.
+        await tx`UPDATE platform_switches SET changed_at = now() - interval '3 days' WHERE key = ${REPAIR}`;
+        const first = await state(tx);
+        await tx.unsafe(MIGRATION_B);
+        expect(await state(tx)).toEqual(first);
+      }));
+
+    it("a referrer is a partner, and a partner with money can't be deleted", () =>
+      afterA(async (tx) => {
+        const referrer = await makeSeller(tx, { code: newCode() });
+        const merchant = await makeSeller(tx, { referrer });
+        await makeCommission(tx, referrer, merchant, "700.00");
+        await makePayout(tx, referrer);
+        await tx.unsafe(MIGRATION_B);
+
+        const links = await tx`
+          SELECT conrelid::regclass::text AS "table", conname AS name, pg_get_constraintdef(oid) AS def FROM pg_constraint
+           WHERE contype = 'f' AND confrelid = 'partners'::regclass AND conname LIKE '%\\_partner\\_fkey' ORDER BY 1`;
+        expect([...links]).toEqual(
+          PARTNER_LINKS.map(([table, column]) => ({
+            table, name: `${table}_${column}_partner_fkey`, def: `FOREIGN KEY (${column}) REFERENCES partners(id) ON DELETE RESTRICT`,
+          })).sort((a, b) => (a.table < b.table ? -1 : 1)),
+        );
+        for (const [table, column] of PARTNER_LINKS) {
+          const stranger = tx.savepoint((sp) => sp.unsafe(`UPDATE ${table} SET ${column} = gen_random_uuid() WHERE ${column} = '${referrer}'`));
+          await expect(stranger).rejects.toThrow(`${table}_${column}_partner_fkey`);
+        }
+        await expect(tx.savepoint((sp) => sp`DELETE FROM partners WHERE id = ${referrer}`)).rejects.toThrow(/_partner_fkey/);
+
+        // Deleting the login still closes the account and keeps the money.
+        await deleteLogin(tx, referrer);
+        expect(await partnerOf(tx, referrer)).toMatchObject({ status: "closed", forfeited: "200.00" });
+        expect(await tx`SELECT 1 FROM sellers WHERE id = ${merchant} AND referred_by_seller_id = ${referrer}`).toHaveLength(1);
+      }));
+
+    it("removes the trigger that copied a seller's code", () =>
+      afterA(async (tx) => {
+        await tx.unsafe(MIGRATION_B);
+        expect(await tx`SELECT 1 FROM pg_trigger WHERE tgname = 'sellers_mirror_partner'`).toHaveLength(0);
+        expect(await tx`SELECT 1 FROM pg_proc WHERE proname = 'mirror_seller_partner'`).toHaveLength(0);
+        expect(await partnerOf(tx, await makeSeller(tx, { code: newCode() }))).toBeUndefined();
+      }));
+  });
 });
 
 /**
- * What A locks, on a copy of the database: here the state before A and a live
- * payment have to be committed.
+ * What A and B lock, on a copy of the database: here the state before each and a
+ * live payment have to be committed.
  */
-describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (integration)", { timeout: 60_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("partners migrations beside live traffic (integration)", { timeout: 60_000 }, () => {
   const url = new URL(TEST_DATABASE_URL ?? "postgres://unused/unused");
   const source = url.pathname.slice(1);
   const copy = `${source}_partners_${randomUUID().slice(0, 8)}`;
@@ -364,9 +536,6 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (i
     postgres(Object.assign(new URL(url), { pathname: `/${database}` }).toString(), { prepare: false, max, onnotice: () => {} });
   let client: ReturnType<typeof postgres>;
   const ids = { referrer: randomUUID(), merchant: randomUUID(), topUp: randomUUID() };
-  const lockBlockEnd = MIGRATION_A.indexOf("-- ── 1. Tables");
-  const LOCKS = MIGRATION_A.slice(0, lockBlockEnd);
-  const REST = MIGRATION_A.slice(lockBlockEnd);
 
   beforeAll(async () => {
     const server = connect("postgres", 1);
@@ -410,35 +579,76 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (i
     });
   });
 
+  /** Runs a file in a transaction of its own. `done` never rejects: it gives the error, or null. */
+  function startMigration(file: string) {
+    const running = { finished: false, done: Promise.resolve<unknown>(null) };
+    running.done = client
+      .begin((tx) => tx.unsafe(file))
+      .then(() => null, (error: unknown) => error)
+      .finally(() => (running.finished = true));
+    return running;
+  }
+
+  /** Until the file has been running for a while: it has met the payment's lock by then. */
+  const waitUntilItWaits = (name: string) =>
+    expect
+      .poll(
+        async () =>
+          (await client`
+            SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()
+               AND state = 'active' AND query LIKE ${`-- ${name}%`} AND clock_timestamp() - query_start > interval '1.5 seconds'`).length,
+        { timeout: 8_000, interval: 100 },
+      )
+      .toBe(1);
+
   it("a payment under way is never cancelled, and the migration runs once it commits", async () => {
-    let finished = false;
-    let migration: Promise<unknown> | undefined;
+    let migration: ReturnType<typeof startMigration> | undefined;
     // The payment webhook's order: its top-up, the seller, the Admin bell, the top-up again.
     const payment = client.begin(async (tx) => {
       await tx`SELECT 1 FROM seller_wallet_top_ups WHERE id = ${ids.topUp} FOR UPDATE`;
-      migration = client
-        .begin((other) => other.unsafe(MIGRATION_A))
-        .then(() => null, (error: unknown) => error)
-        .finally(() => (finished = true));
-      // Until the file has been running for a while: it has met the payment's lock by then.
-      await expect
-        .poll(
-          async () =>
-            (await client`
-              SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()
-                 AND state = 'active' AND query LIKE '-- 0242_partners.sql%' AND clock_timestamp() - query_start > interval '1.5 seconds'`).length,
-          { timeout: 8_000, interval: 100 },
-        )
-        .toBe(1);
+      migration = startMigration(MIGRATION_A);
+      await waitUntilItWaits("0242_partners.sql");
       await tx`SELECT 1 FROM sellers WHERE id = ${ids.merchant} FOR UPDATE`;
       await tx`INSERT INTO admin_notifications (type, dedupe_key) VALUES ('top_up_requested', ${`qa:${randomUUID()}`})`;
       await tx`UPDATE seller_wallet_top_ups SET status = 'succeeded' WHERE id = ${ids.topUp}`;
-      expect(finished).toBe(false);
+      expect(migration.finished).toBe(false);
     });
     const paymentError = await payment.then(() => null, (error: unknown) => error);
-    const migrationError = await migration;
+    const migrationError = await migration?.done;
     expect({ paymentError, migrationError }).toEqual({ paymentError: null, migrationError: null });
     expect(await client`SELECT 1 FROM seller_wallet_top_ups WHERE id = ${ids.topUp} AND status = 'succeeded'`).toHaveLength(1);
+    expect(await client`SELECT 1 FROM partners WHERE id = ${ids.referrer}`).toHaveLength(1);
+  }, 20_000);
+
+  /** A has run, and the old code wrote since: a commission without a name, and a referrer with neither code nor partner row. */
+  async function betweenAandB() {
+    await client.begin((tx) => tx.unsafe(MIGRATION_A));
+    await client.begin(async (tx) => {
+      await tx`UPDATE referral_commissions SET merchant_name = NULL, merchant_account_id = NULL`;
+      await tx`UPDATE sellers SET referral_code = NULL WHERE id = ${ids.referrer}`;
+      await tx`DELETE FROM partners WHERE id = ${ids.referrer}`;
+    });
+  }
+
+  it("a payment that posts a commission is never cancelled by B, and its commission is filled", async () => {
+    await betweenAandB();
+    let migration: ReturnType<typeof startMigration> | undefined;
+    // The old code's order: its top-up, the seller, then the commission.
+    const payment = client.begin(async (tx) => {
+      const [topUp] = await tx`
+        INSERT INTO seller_wallet_top_ups (seller_id, amount, provider, status) VALUES (${ids.merchant}, 500, 'kashier', 'pending') RETURNING id`;
+      await tx`SELECT 1 FROM sellers WHERE id = ${ids.merchant} FOR UPDATE`;
+      migration = startMigration(MIGRATION_B);
+      await waitUntilItWaits("0243_partners_links.sql");
+      await tx`UPDATE seller_wallet_top_ups SET status = 'succeeded' WHERE id = ${topUp!.id}`;
+      await tx`INSERT INTO referral_commissions (referrer_seller_id, referred_seller_id, top_up_id, top_up_amount, amount)
+        VALUES (${ids.referrer}, ${ids.merchant}, ${topUp!.id}, 500, 100)`;
+      expect(migration.finished).toBe(false);
+    });
+    const paymentError = await payment.then(() => null, (error: unknown) => error);
+    const migrationError = await migration?.done;
+    expect({ paymentError, migrationError }).toEqual({ paymentError: null, migrationError: null });
+    expect(await client`SELECT 1 FROM referral_commissions WHERE merchant_account_id = ${ids.merchant} AND merchant_name IS NOT NULL`).toHaveLength(2);
     expect(await client`SELECT 1 FROM partners WHERE id = ${ids.referrer}`).toHaveLength(1);
   }, 20_000);
 
@@ -480,8 +690,30 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (i
     expect(other!.merchant_name).toBe("No store");
   });
 
+  it("an admin deciding a withdrawal is never cancelled by B", async () => {
+    await betweenAandB();
+    const [payout] = await client`
+      INSERT INTO referral_payouts (referrer_seller_id, amount, method, destination)
+      VALUES (${ids.referrer}, 500, 'vodafone_cash', ${client.json(DESTINATION)}) RETURNING id`;
+    let migration: ReturnType<typeof startMigration> | undefined;
+    // The payout, then the seller: a file that held `sellers` while it waits for the payouts would deadlock.
+    const decision = client.begin(async (tx) => {
+      await tx`UPDATE referral_payouts SET status = 'paid', reference = 'REF-1', reviewed_at = now() WHERE id = ${payout!.id}`;
+      migration = startMigration(MIGRATION_B);
+      await waitUntilItWaits("0243_partners_links.sql");
+      await tx`SELECT 1 FROM sellers WHERE id = ${ids.referrer} FOR KEY SHARE`;
+      expect(migration.finished).toBe(false);
+    });
+    const decisionError = await decision.then(() => null, (error: unknown) => error);
+    const migrationError = await migration?.done;
+    expect({ decisionError, migrationError }).toEqual({ decisionError: null, migrationError: null });
+    expect(await client`SELECT 1 FROM referral_payouts WHERE id = ${payout!.id} AND status = 'paid'`).toHaveLength(1);
+  }, 20_000);
+
   /** The tables a later statement locks harder than the lock block did, or that it left out. */
-  async function raisedLocks() {
+  async function raisedLocks(file: string) {
+    const lockBlockEnd = file.indexOf("-- ── 1. ");
+    expect(lockBlockEnd).toBeGreaterThan(0);
     const strength = [
       "AccessShareLock", "RowShareLock", "RowExclusiveLock", "ShareUpdateExclusiveLock",
       "ShareLock", "ShareRowExclusiveLock", "ExclusiveLock", "AccessExclusiveLock",
@@ -503,9 +735,9 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (i
           }
           return strongest;
         };
-        await tx.unsafe(LOCKS);
+        await tx.unsafe(file.slice(0, lockBlockEnd));
         held = await locks();
-        await tx.unsafe(REST);
+        await tx.unsafe(file.slice(lockBlockEnd));
         raised = [...(await locks())]
           .filter(([name, mode]) => mode > (held.get(name) ?? -1))
           .map(([name, mode]) => `${name}: ${strength[held.get(name) ?? -1] ?? "none"} -> ${strength[mode]}`);
@@ -519,8 +751,12 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (i
   }
 
   it("no statement after the lock block raises a table lock, on a first run or a second", async () => {
-    const first = await raisedLocks();
+    const firstA = await raisedLocks(MIGRATION_A);
     await client.begin((tx) => tx.unsafe(MIGRATION_A));
-    expect({ first, second: await raisedLocks() }).toEqual({ first: [], second: [] });
+    expect({ first: firstA, second: await raisedLocks(MIGRATION_A) }).toEqual({ first: [], second: [] });
+    await betweenAandB();
+    const firstB = await raisedLocks(MIGRATION_B);
+    await client.begin((tx) => tx.unsafe(MIGRATION_B));
+    expect({ first: firstB, second: await raisedLocks(MIGRATION_B) }).toEqual({ first: [], second: [] });
   });
 });

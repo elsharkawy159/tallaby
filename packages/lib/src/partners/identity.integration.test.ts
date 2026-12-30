@@ -392,6 +392,30 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
       expect(await taken()).toEqual([]);
     });
 
+    it("finds the waiting ones through their index", async () => {
+      const id = await makePartner();
+      const execute = vi.spyOn(d.db, "execute");
+      await taken();
+      const query = execute.mock.calls[0]![0] as ReturnType<typeof sql>;
+      const done = new Error("roll back");
+      let plan = "";
+      await d.db
+        .transaction(async (tx: Tx) => {
+          // Commissions have no email, so they pile up as rows that look like they wait.
+          await tx.execute(sql`
+            INSERT INTO partner_notifications (partner_id, type, dedupe_key)
+            SELECT ${id}::uuid, 'commission_earned', 'k' || n FROM generate_series(1, 3000) n`);
+          await tx.execute(sql`ANALYZE partner_notifications`);
+          const lines = await tx.execute<{ "QUERY PLAN": string }>(sql`EXPLAIN ${query}`);
+          plan = lines.map((line) => line["QUERY PLAN"]).join("\n");
+          throw done;
+        })
+        .catch((error) => {
+          if (error !== done) throw error;
+        });
+      expect(plan).toContain("partner_notifications_mail_idx");
+    });
+
     it("skips a row another worker is taking, without waiting", async () => {
       const id = await makePartner();
       await ring(id, "payout_paid", "a");

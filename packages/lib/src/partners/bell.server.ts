@@ -26,6 +26,7 @@ const MERCHANT_EMAILS: PartnerMailType[] = ["merchant_signed_up", "first_payment
 const PAYOUT_EMAILS: PartnerMailType[] = ["identity_verified", "identity_rejected", "payout_paid", "payout_rejected"];
 
 const BELLS_SHOWN = 50;
+/** Also in the index `partner_notifications_mail_idx` (0243). */
 const MAIL_ATTEMPTS = 3;
 const MAIL_MAX_AGE_HOURS = 24;
 /** Longer than sending one batch can take. */
