@@ -9,7 +9,7 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { formatDate, formatMoney } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { CopyLinkButton, ReferralLinkCard, WithdrawButton } from "./earn.client";
-import { loadPartnersView } from "./earn.query";
+import { loadPartnersView, type PartnersView } from "./earn.query";
 import { PartnersCard } from "./partners-card";
 
 const STAT_ICONS = { earned: TrendingUp, available: Wallet, paid: CircleCheck } as const;
@@ -19,8 +19,12 @@ const HOW_STEPS = ["share", "topUp", "earn"] as const;
 export async function EarnSection({ sellerId }: { sellerId: string }) {
   if (!(await isSwitchOn("partners_open"))) return <EarnProgram sellerId={sellerId} />;
 
-  const [t, view] = await Promise.all([getTranslations("earn"), loadPartnersView(sellerId)]);
-  if (!view) return null;
+  const view = await loadPartnersView(sellerId);
+  return view && <PartnersSection view={view} />;
+}
+
+async function PartnersSection({ view }: { view: PartnersView }) {
+  const t = await getTranslations("earn");
   return (
     <>
       <PageHeader title={t("title")} />
@@ -41,7 +45,11 @@ async function EarnProgram({ sellerId }: { sellerId: string }) {
     getLocale(),
     getReferralOverview(sellerId),
   ]);
-  if (!overview) return null;
+  if (!overview) {
+    // A closed partner account has no link and no program, also before Tallaby Partners opens.
+    const view = await loadPartnersView(sellerId);
+    return view?.status === "closed" ? <PartnersSection view={view} /> : null;
+  }
 
   const minimum = formatMoney(fromPiastres(REFERRAL_MIN_PAYOUT_PIASTRES), locale);
   const shareUrl = referralShareUrl(overview.code, STOREFRONT_URL);

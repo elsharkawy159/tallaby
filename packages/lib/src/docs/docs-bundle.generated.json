@@ -1,5 +1,5 @@
 {
- "version": "b8c9b48bc54cce12429dd18729364f4f6f6b72dfd3d765d95591b8de6f64a661",
+ "version": "3f418d442dc64e65d0d6f97d13e52c2a957a4884379995259ea95029566f09df",
  "pages": {
   "ar": [
    {
@@ -2903,6 +2903,10 @@
       "text": "ما الذي يُحذف"
      },
      {
+      "id": "your-earnings-from-inviting-merchants",
+      "text": "أرباحك من دعوة التجار"
+     },
+     {
       "id": "cancel-the-deletion",
       "text": "إلغاء الحذف"
      },
@@ -2911,7 +2915,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "يمكنك حذف حسابك في طلبي من لوحة التحكم. تتوقف متاجرك فورًا، ويُحذف كل شيء نهائيًا بعد 30 يومًا.\n\n## احذف حسابك\n\n1. اضغط شعار متجرك أعلى الصفحة، وافتح **الملف الشخصي والحساب**، ثم اضغط **حذف الحساب**.\n2. اضغط **أرسل الرمز**. نرسل رمزًا من 6 أرقام إلى بريد حسابك. الرمز صالح لمدة 10 دقائق.\n3. اكتب الرمز وضع علامة في المربع.\n4. اضغط **احذف حسابي**.\n\nيتم تسجيل خروجك، ولا يمكنك تسجيل الدخول مرة أخرى.\n\n## ما الذي يُحذف\n\nمتاجرك ومنتجاتك وصورها، وقوائم العملاء، وأجهزة التنبيهات، وبيانات ملفك.\n\nونحتفظ بسجلات الطلبات والفواتير والرسوم التي يطلبها القانون، لمدة 5 سنوات.\n\n## إلغاء الحذف\n\nراسلنا على omar@tallaby.com من بريد حسابك خلال 30 يومًا. نعيد تشغيل حسابك، ثم تنشر متاجرك من جديد.\n\nلإغلاق متجر واحد مع الاحتفاظ بحسابك، [احذف المتجر](/settings/general#delete-your-store) بدلًا من ذلك.\n\n## الخطوة التالية\n\n- [تنبيهات الهاتف](/settings/phone-alerts)\n- [المساعدة واقتراح الميزات](/settings/help-and-ideas)"
+    "body": "يمكنك حذف حسابك في طلبي من لوحة التحكم. تتوقف متاجرك فورًا، ويُحذف كل شيء نهائيًا بعد 30 يومًا.\n\n## احذف حسابك\n\n1. اضغط شعار متجرك أعلى الصفحة، وافتح **الملف الشخصي والحساب**، ثم اضغط **حذف الحساب**.\n2. اضغط **أرسل الرمز**. نرسل رمزًا من 6 أرقام إلى بريد حسابك. الرمز صالح لمدة 10 دقائق.\n3. اكتب الرمز وضع علامة في المربع.\n4. اضغط **احذف حسابي**.\n\nيتم تسجيل خروجك، ولا يمكنك تسجيل الدخول مرة أخرى.\n\n## ما الذي يُحذف\n\nمتاجرك ومنتجاتك وصورها، وقوائم العملاء، وأجهزة التنبيهات، وبيانات ملفك.\n\nونحتفظ بسجلات الطلبات والفواتير والرسوم التي يطلبها القانون، لمدة 5 سنوات.\n\n## أرباحك من دعوة التجار\n\nإذا كنت تربح من [برنامج التسويق بالعمولة](/settings/affiliate-program)، فاسحب أرباحك قبل أن تحذف حسابك. عند الحذف النهائي تفقد ما لم تسحبه، وتعرض صفحة الحذف المبلغ.\n\nإذا كان لديك طلب سحب مفتوح، فسنراجعه. وإذا رفضناه، فستفقد مبلغه أيضًا عند الحذف النهائي.\n\nإذا ألغيت الحذف خلال 30 يومًا، فلن تفقد شيئًا.\n\n## إلغاء الحذف\n\nراسلنا على omar@tallaby.com من بريد حسابك خلال 30 يومًا. نعيد تشغيل حسابك، ثم تنشر متاجرك من جديد.\n\nلإغلاق متجر واحد مع الاحتفاظ بحسابك، [احذف المتجر](/settings/general#delete-your-store) بدلًا من ذلك.\n\n## الخطوة التالية\n\n- [تنبيهات الهاتف](/settings/phone-alerts)\n- [المساعدة واقتراح الميزات](/settings/help-and-ideas)"
    },
    {
     "path": "/connect/overview",
@@ -7280,6 +7284,10 @@
       "text": "What is deleted"
      },
      {
+      "id": "your-earnings-from-inviting-merchants",
+      "text": "Your earnings from inviting merchants"
+     },
+     {
       "id": "cancel-the-deletion",
       "text": "Cancel the deletion"
      },
@@ -7288,7 +7296,7 @@
       "text": "What next"
      }
     ],
-    "body": "You can delete your Tallaby account from the dashboard. Your stores go offline at once, and everything is deleted for good after 30 days.\n\n## Delete your account\n\n1. Press your store's logo at the top of the page, open **Profile & account**, then press **Delete account**.\n2. Press **Send code**. We email a 6-digit code to your account email. It works for 10 minutes.\n3. Type the code and tick the box.\n4. Press **Delete my account**.\n\nYou are signed out, and you can't sign in again.\n\n## What is deleted\n\nYour stores, products and photos, customer lists, alert devices and your profile.\n\nWe keep the order, invoice and fee records the law needs, for 5 years.\n\n## Cancel the deletion\n\nEmail omar@tallaby.com from your account email within 30 days. We turn your account back on, and you publish your stores again.\n\nTo close one store and keep your account, [delete the store](/settings/general#delete-your-store) instead.\n\n## What next\n\n- [Phone alerts](/settings/phone-alerts)\n- [Help and feature ideas](/settings/help-and-ideas)"
+    "body": "You can delete your Tallaby account from the dashboard. Your stores go offline at once, and everything is deleted for good after 30 days.\n\n## Delete your account\n\n1. Press your store's logo at the top of the page, open **Profile & account**, then press **Delete account**.\n2. Press **Send code**. We email a 6-digit code to your account email. It works for 10 minutes.\n3. Type the code and tick the box.\n4. Press **Delete my account**.\n\nYou are signed out, and you can't sign in again.\n\n## What is deleted\n\nYour stores, products and photos, customer lists, alert devices and your profile.\n\nWe keep the order, invoice and fee records the law needs, for 5 years.\n\n## Your earnings from inviting merchants\n\nIf you earn from the [affiliate program](/settings/affiliate-program), withdraw your earnings before you delete your account. When it's deleted for good, you lose what you haven't withdrawn. The delete page shows the amount.\n\nIf you have an open withdrawal, we still review it. If we refuse it, you lose that amount too when your account is deleted for good.\n\nIf you cancel within 30 days, you lose nothing.\n\n## Cancel the deletion\n\nEmail omar@tallaby.com from your account email within 30 days. We turn your account back on, and you publish your stores again.\n\nTo close one store and keep your account, [delete the store](/settings/general#delete-your-store) instead.\n\n## What next\n\n- [Phone alerts](/settings/phone-alerts)\n- [Help and feature ideas](/settings/help-and-ideas)"
    },
    {
     "path": "/connect/overview",

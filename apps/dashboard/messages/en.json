@@ -10191,7 +10191,9 @@
       },
       "withdrawal": {
         "requested": "We're reviewing your withdrawal of {amount}.",
-        "rejected": "We declined your last withdrawal, {amount}."
+        "rejected": "We declined your last withdrawal, {amount}.",
+        "lostIfRefused": "If we refuse it, you lose this amount.",
+        "lost": "You lost this amount, because we declined the request after your account was closed."
       }
     }
   },
@@ -12657,7 +12659,9 @@
       "closes": "When your account is deleted for good, your Tallaby Partners account closes too.",
       "balance": "You then lose your balance there, now {amount}.",
       "open": "We'll still review your open withdrawal of {amount}. If we refuse it, you lose this amount too when your account is deleted for good.",
-      "cancel": "If you cancel the deletion within {days} days, you lose nothing."
+      "cancel": "If you cancel the deletion within {days} days, you lose nothing.",
+      "earnings": "When your account is deleted for good, you lose your earnings from inviting merchants that you haven't withdrawn, now {amount}.",
+      "openEarnings": "We'll still review your open earnings withdrawal of {amount}. If we refuse it, you lose this amount when your account is deleted for good."
     }
   },
   "marketingTools": {

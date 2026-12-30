@@ -15,11 +15,22 @@ export function PartnersCard({ view }: { view: PartnersView }) {
   const locale = useLocale();
   const { status, code, lastWithdrawal } = view;
 
+  const support = (
+    <SellerButton variant="mini" size="sm" className="self-start" asChild>
+      <a href={getSupportWhatsAppUrl(t("withdraw.supportMessage"))} target="_blank" rel="noreferrer">
+        <WhatsAppIcon aria-hidden />
+        {t("withdraw.support")}
+      </a>
+    </SellerButton>
+  );
+
   // The bell sends sellers here to see why a withdrawal was refused.
   const withdrawal = lastWithdrawal && lastWithdrawal.status !== "paid" && (
     <Note tone={lastWithdrawal.status === "rejected" ? "danger" : "info"} icon={lastWithdrawal.status === "rejected" ? CircleX : Clock}>
       <p>{t(`partners.withdrawal.${lastWithdrawal.status}`, { amount: formatMoney(lastWithdrawal.amount, locale) })}</p>
       {lastWithdrawal.status === "rejected" && lastWithdrawal.reason && <p>{t("payouts.reason", { reason: lastWithdrawal.reason })}</p>}
+      {status === "closed" && lastWithdrawal.status === "requested" && <p>{t("partners.withdrawal.lostIfRefused")}</p>}
+      {lastWithdrawal.lostAtClose && <p>{t("partners.withdrawal.lost")}</p>}
     </Note>
   );
 
@@ -27,12 +38,7 @@ export function PartnersCard({ view }: { view: PartnersView }) {
     return (
       <SectionCard icon={Handshake} title={t("partners.closed.title")} description={t("partners.closed.body")}>
         {withdrawal}
-        <SellerButton variant="mini" size="sm" className="self-start" asChild>
-          <a href={getSupportWhatsAppUrl(t("withdraw.supportMessage"))} target="_blank" rel="noreferrer">
-            <WhatsAppIcon aria-hidden />
-            {t("withdraw.support")}
-          </a>
-        </SellerButton>
+        {support}
       </SectionCard>
     );
   }
@@ -44,6 +50,14 @@ export function PartnersCard({ view }: { view: PartnersView }) {
           <Note tone="amber" icon={TriangleAlert}>
             {t("partners.suspended")}
           </Note>
+        )}
+        {status === "active" && view.sellerBlocked && (
+          <>
+            <Note tone="amber" icon={TriangleAlert}>
+              {t("withdraw.blocked.suspended")}
+            </Note>
+            {support}
+          </>
         )}
         <dl className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
           {(["earned", "available"] as const).map((key) => (

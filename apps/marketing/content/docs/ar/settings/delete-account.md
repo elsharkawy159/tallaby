@@ -5,6 +5,7 @@ order: 100
 updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
+  - apps/dashboard/app/[locale]/(main)/settings/account/delete/partner-loss.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.server.ts
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.dto.ts
   - apps/dashboard/components/layout/account-menu.client.tsx
@@ -26,6 +27,14 @@ sources:
 متاجرك ومنتجاتك وصورها، وقوائم العملاء، وأجهزة التنبيهات، وبيانات ملفك.
 
 ونحتفظ بسجلات الطلبات والفواتير والرسوم التي يطلبها القانون، لمدة 5 سنوات.
+
+## أرباحك من دعوة التجار
+
+إذا كنت تربح من [برنامج التسويق بالعمولة](/settings/affiliate-program)، فاسحب أرباحك قبل أن تحذف حسابك. عند الحذف النهائي تفقد ما لم تسحبه، وتعرض صفحة الحذف المبلغ.
+
+إذا كان لديك طلب سحب مفتوح، فسنراجعه. وإذا رفضناه، فستفقد مبلغه أيضًا عند الحذف النهائي.
+
+إذا ألغيت الحذف خلال 30 يومًا، فلن تفقد شيئًا.
 
 ## إلغاء الحذف
 

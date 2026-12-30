@@ -57,17 +57,17 @@ export default function DeleteAccountPage() {
 
 async function DeleteAccountContent() {
   const { sellerId } = await requireSeller();
-  const [t, available, partnerLoss] = await Promise.all([
+  const [t, available, partnersOpen, partnerLoss] = await Promise.all([
     getTranslations("deleteAccount"),
     accountDeletionAvailable(),
-    // Sellers know nothing of partner accounts before Tallaby Partners opens.
-    isSwitchOn("partners_open").then((open) => (open ? loadPartnerLoss(sellerId) : null)),
+    isSwitchOn("partners_open"),
+    loadPartnerLoss(sellerId),
   ]);
   const email = ACCOUNT_DELETION_CONTACT_EMAIL;
 
   return (
     <>
-      {partnerLoss && <PartnerLoss {...partnerLoss} />}
+      {partnerLoss && <PartnerLoss {...partnerLoss} partnersOpen={partnersOpen} />}
       {available ? (
         <SectionCard title={t("confirmTitle")} description={t("confirmDescription")}>
           <DeleteAccountForm />

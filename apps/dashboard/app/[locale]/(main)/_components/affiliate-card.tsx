@@ -1,16 +1,33 @@
 import { HandCoins } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { REFERRAL_RATE_PERCENT } from "@workspace/lib/referrals";
 import { Link } from "@/i18n/navigation";
 import { SellerButton } from "@/components/seller-ui";
+import { isPartnerClosed } from "../earn/earn.query";
 
 /**
  * The affiliate program on the home page (ROADMAP.md F-37h, owner 2026-11-16):
  * 20 % of what each invited seller pays for a year (owner, 2026-12-29), linking to /earn. Same dark teal
  * and amber as the /earn hero. The rate comes from the referral rules, never typed.
+ * A closed partner has no link to get, so no card (F-202a). `sellerId` is the session's.
  */
-export async function AffiliateCard() {
-  const t = await getTranslations("home.affiliate");
+export async function AffiliateCard({ sellerId }: { sellerId: string }) {
+  return (await isPartnerClosed(sellerId)) ? null : <AffiliateCardView />;
+}
+
+/** The card itself, unseen, so its place has the exact height in both languages at every width. */
+export function AffiliateCardSkeleton() {
+  return (
+    <div inert className="animate-pulse rounded-[22px] bg-muted">
+      <div className="invisible">
+        <AffiliateCardView />
+      </div>
+    </div>
+  );
+}
+
+function AffiliateCardView() {
+  const t = useTranslations("home.affiliate");
   const rate = `${REFERRAL_RATE_PERCENT}%`;
 
   return (

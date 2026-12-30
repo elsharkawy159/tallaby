@@ -5,6 +5,7 @@ order: 100
 updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
+  - apps/dashboard/app/[locale]/(main)/settings/account/delete/partner-loss.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.server.ts
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.dto.ts
   - apps/dashboard/components/layout/account-menu.client.tsx
@@ -26,6 +27,14 @@ You are signed out, and you can't sign in again.
 Your stores, products and photos, customer lists, alert devices and your profile.
 
 We keep the order, invoice and fee records the law needs, for 5 years.
+
+## Your earnings from inviting merchants
+
+If you earn from the [affiliate program](/settings/affiliate-program), withdraw your earnings before you delete your account. When it's deleted for good, you lose what you haven't withdrawn. The delete page shows the amount.
+
+If you have an open withdrawal, we still review it. If we refuse it, you lose that amount too when your account is deleted for good.
+
+If you cancel within 30 days, you lose nothing.
 
 ## Cancel the deletion
 

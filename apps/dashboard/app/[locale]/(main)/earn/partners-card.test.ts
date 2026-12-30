@@ -15,7 +15,7 @@ vi.mock("./earn.server", () => ({ requestWithdrawal: vi.fn() }));
 // The shared WhatsAppIcon is compiled with the classic JSX transform here.
 vi.stubGlobal("React", React);
 
-const base: PartnersView = { status: "active", termsAccepted: true, code: "K7Q2XNP", earned: "1200.00", available: "700.00", lastWithdrawal: null };
+const base: PartnersView = { status: "active", sellerBlocked: false, termsAccepted: true, code: "K7Q2XNP", earned: "1200.00", available: "700.00", lastWithdrawal: null };
 
 const render = (view: Partial<PartnersView>, locale: "ar" | "en" = "en") =>
   renderToStaticMarkup(
@@ -59,11 +59,28 @@ describe("PartnersCard", () => {
     expect(html).not.toContain("/overview");
   });
 
+  it("says a blocked seller can't withdraw, with the way to support", () => {
+    const html = render({ sellerBlocked: true });
+    expect(html).toContain("suspended your account, so withdrawals are paused");
+    expect(html).toContain("Contact support on WhatsApp");
+    // The partner's own suspension says it already.
+    expect(render({ sellerBlocked: true, status: "suspended" })).not.toContain("suspended your account");
+  });
+
+  it("tells a closed partner what a refusal costs, and only then", () => {
+    const open = { status: "requested", amount: "650.00", reason: null, lostAtClose: false } as const;
+    expect(render({ status: "closed", lastWithdrawal: open })).toContain("If we refuse it, you lose this amount.");
+    expect(render({ lastWithdrawal: open })).not.toContain("you lose");
+    const refused = { status: "rejected", amount: "640.00", reason: "Wrong account" } as const;
+    expect(render({ status: "closed", lastWithdrawal: { ...refused, lostAtClose: true } })).toContain("You lost this amount");
+    expect(render({ status: "closed", lastWithdrawal: { ...refused, lostAtClose: false } })).not.toContain("You lost");
+  });
+
   it.each(["active", "closed"] as const)("mentions an open withdrawal, and why the last one was refused (%s)", (status) => {
-    expect(render({ status, lastWithdrawal: { status: "requested", amount: "650.00", reason: null } })).toContain("650");
-    const refused = render({ status, lastWithdrawal: { status: "rejected", amount: "640.00", reason: "Wrong account" } });
+    expect(render({ status, lastWithdrawal: { status: "requested", amount: "650.00", reason: null, lostAtClose: false } })).toContain("650");
+    const refused = render({ status, lastWithdrawal: { status: "rejected", amount: "640.00", reason: "Wrong account", lostAtClose: false } });
     expect(refused).toContain("640");
     expect(refused).toContain("Wrong account");
-    expect(render({ status, lastWithdrawal: { status: "paid", amount: "630.00", reason: null } })).not.toContain("630");
+    expect(render({ status, lastWithdrawal: { status: "paid", amount: "630.00", reason: null, lostAtClose: false } })).not.toContain("630");
   });
 });

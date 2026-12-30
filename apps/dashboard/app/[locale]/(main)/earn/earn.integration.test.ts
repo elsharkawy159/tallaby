@@ -86,6 +86,26 @@ describe.skipIf(!TEST_DATABASE_URL)("the affiliate page and Tallaby Partners (in
     await d.db.execute(d.sql`SELECT close_partner_account(${session.sellerId})`);
     expect(await query.loadPartnersView(session.sellerId)).toMatchObject({ status: "closed", code: null, available: "0.00" });
     expect(await query.loadPartnersView(randomUUID())).toBeNull();
+    expect(await query.isPartnerClosed(session.sellerId)).toBe(true);
+    expect(await query.isPartnerClosed(randomUUID())).toBe(false);
+  });
+
+  it("knows a blocked seller, as the withdrawal does", async () => {
+    expect(await query.loadPartnersView(session.sellerId)).toMatchObject({ sellerBlocked: false });
+    expect(await query.isPartnerClosed(session.sellerId)).toBe(false);
+    await d.db.execute(d.sql`UPDATE sellers SET status = 'restricted' WHERE id = ${session.sellerId}`);
+    expect(await query.loadPartnersView(session.sellerId)).toMatchObject({ status: "active", sellerBlocked: true });
+    expect(await action.requestWithdrawal(VODAFONE)).toEqual({ success: false, error: "suspended" });
+  });
+
+  it.each([true, false])("a refusal after closing loses the amount, one before it doesn't say so (after: %s)", async (after) => {
+    await action.requestWithdrawal(VODAFONE);
+    const refuse = () => d.db.execute(d.sql`
+      UPDATE referral_payouts SET status = 'rejected', rejection_reason = 'Wrong account', reviewed_at = clock_timestamp()
+      WHERE referrer_seller_id = ${session.sellerId}`);
+    const close = () => d.db.execute(d.sql`SELECT close_partner_account(${session.sellerId})`);
+    for (const step of after ? [close, refuse] : [refuse, close]) await step();
+    expect(await query.loadPartnersView(session.sellerId)).toMatchObject({ status: "closed", lastWithdrawal: { status: "rejected", lostAtClose: after } });
   });
 
   it("the delete page has the exact balance and the open withdrawal", async () => {

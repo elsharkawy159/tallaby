@@ -3,7 +3,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 import { AttentionData } from "../_components/attention.data";
 import { HomeGreeting, HomeHeaderView, HomeSubtitle } from "../_components/home-header.data";
 import { HomeKpisData, HomeLockedMetricsData, HomeMetricsData } from "../_components/home-kpis.data";
-import { AffiliateCard } from "../_components/affiliate-card";
+import { AffiliateCard, AffiliateCardSkeleton } from "../_components/affiliate-card";
 import { CommunityCard } from "../_components/community-card";
 import { CustomerJourneyData } from "../_components/customer-journey.data";
 import { TrafficSourcesData } from "../_components/traffic-sources.data";
@@ -33,7 +33,7 @@ import { TopProductsData } from "../_components/top-products.data";
 import { TrialBannerData } from "../_components/trial-banner.data";
 import { UnansweredQuestionsData } from "../_components/unanswered-questions.data";
 import { SignupPixelData } from "../_components/signup-pixel.data";
-import { getHomeSnapshot } from "../_components/home.queries";
+import { getHomeSellerId, getHomeSnapshot } from "../_components/home.queries";
 import { isSetupDone, showSetupOnlyHome } from "../_components/setup-checklist.lib";
 import { AiStoreData } from "../_components/ai-store.data";
 import { SetupHomeData } from "../_components/setup-home.data";
@@ -186,6 +186,13 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
     </Suspense>
   );
 
+  const sellerId = await getHomeSellerId();
+  const affiliate = sellerId && (
+    <Suspense fallback={<AffiliateCardSkeleton />}>
+      <AffiliateCard sellerId={sellerId} />
+    </Suspense>
+  );
+
   // Orders locked (not activated): the sales sections aren't rendered, so their queries never run; the strip shows only the order count (ROADMAP.md F-68, F-84).
   if (orderLock.ordersLocked) {
     return (
@@ -203,7 +210,7 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
           attention={attention}
           sources={sources}
           questions={questions}
-          affiliate={<AffiliateCard />}
+          affiliate={affiliate}
           community={<CommunityCard />}
         />
       </HomeRangeProvider>
@@ -272,7 +279,7 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
           </Suspense>
         }
         questions={questions}
-        affiliate={<AffiliateCard />}
+        affiliate={affiliate}
         community={<CommunityCard />}
       />
     </HomeRangeProvider>

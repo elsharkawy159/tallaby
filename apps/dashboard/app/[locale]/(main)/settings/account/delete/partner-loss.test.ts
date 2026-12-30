@@ -9,12 +9,12 @@ import { PartnerLoss } from "./partner-loss";
 // lib/utils creates a browser Supabase client on import; nothing here calls it.
 vi.mock("@/supabase/client", () => ({ createClient: () => ({}), supabase: {} }));
 
-const render = (partnerBalance: string, openWithdrawal: string, locale: "ar" | "en" = "en") =>
+const render = (partnerBalance: string, openWithdrawal: string, locale: "ar" | "en" = "en", partnersOpen = true) =>
   renderToStaticMarkup(
     createElement(
       NextIntlClientProvider,
       { locale, timeZone: "Africa/Cairo", messages: locale === "ar" ? ar : en } as never,
-      createElement(PartnerLoss, { partnerBalance, openWithdrawal }),
+      createElement(PartnerLoss, { partnerBalance, openWithdrawal, partnersOpen }),
     ),
   );
 
@@ -33,5 +33,16 @@ describe("PartnerLoss", () => {
     expect(html).toContain("650");
     expect(html).toContain("refuse");
     expect(html).not.toContain("you lose your balance");
+  });
+
+  it("names the earnings, not Tallaby Partners, before it opens", () => {
+    const both = render("700.00", "650.00", "en", false);
+    expect(both).toContain("inviting merchants");
+    expect(both).toContain("700 EGP");
+    expect(both).toContain("650 EGP");
+    expect(both).toContain("30 days");
+    expect(both).not.toContain("Tallaby Partners");
+    expect(render("700.00", "650.00", "ar", false)).not.toContain("شركاء طلبي");
+    expect(render("0.00", "650.00", "en", false)).not.toContain("0 EGP that");
   });
 });
