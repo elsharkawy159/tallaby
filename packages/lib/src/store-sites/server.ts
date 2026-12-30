@@ -36,6 +36,7 @@ import {
   pageSeoSchema,
   rebasePageContentLocale,
   rebaseSectionLocale,
+  type SectionInstance,
   type SiteConfig,
   type SiteConfigIssue,
   siteConfigSchema,
@@ -43,6 +44,10 @@ import {
   validateSiteConfig,
   isTemplatePage,
   pageKindField,
+  applyThemeChange,
+  storedTheme,
+  themeChangeSchema,
+  themeFilesUsed,
 } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { ensureStoreSiteScaffold } from "../stores/server";
@@ -51,6 +56,7 @@ import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { updateTouchesLockedFields } from "./product-page-guard.lib";
 import { storeDraftKey } from "./preview-token";
 import { storeTemplateChosen } from "./template-choice.server";
+import { emptyShopPage, loadTheme, pagesInUse, themeKeptFor } from "./theme-files.server";
 
 export {
   applyStoreSiteAiTranslations,
@@ -125,6 +131,7 @@ export async function getStoreForEditor(sellerId: string, storeId: string, q: Qu
       typography: storeDesignSystems.typography,
       spacing: storeDesignSystems.spacing,
       motion: storeDesignSystems.motion,
+      theme: storeDesignSystems.theme,
       version: storeDesignSystems.version,
     })
     .from(storeDesignSystems)
@@ -148,10 +155,14 @@ export async function getStoreForEditor(sellerId: string, storeId: string, q: Qu
     .orderBy(asc(storePages.orderIndex), asc(storePages.createdAt));
 
   const { sellerStatus: _sellerStatus, ...rest } = store;
+  const { theme: rawTheme, ...tokens } = designSystem ?? { theme: null, colors: {}, typography: {}, spacing: {}, motion: null, version: 0 };
+  const theme = storedTheme(rawTheme);
   return {
     store: rest,
-    designSystem: designSystem ? withStoredMotion(designSystem) : { colors: {}, typography: {}, spacing: {}, version: 0 },
-    pages: pages.map(({ kind, ...page }) => ({ ...page, ...pageKindField(kind) })),
+    designSystem: withStoredMotion(tokens),
+    /** The theme's shared files (F-148); a page's sections name them. Absent for a store without. Saved with `designSystem.version`. */
+    ...(theme && { theme }),
+    pages: pagesInUse(pages, theme).map(({ kind, ...page }) => ({ ...page, ...pageKindField(kind) })),
   };
 }
 
@@ -174,7 +185,8 @@ export async function saveStorePageDraft(
   if (!store) return { success: false, error: "not_found" };
   if (store.status !== "active") return { success: false, error: "store_read_only" };
 
-  const validated = validatePageContent(content, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS });
+  const theme = await loadTheme(q, storeId);
+  const validated = validatePageContent(content, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) });
   if (!validated.success) return { success: false, error: "invalid_content", issues: validated.issues };
 
   const [updated] = await q
@@ -218,9 +230,10 @@ async function buildDraftSiteConfig(
   store: Pick<OwnStore, "id" | "defaultLocale" | "supportedLocales" | "sharedHeader" | "sharedFooter">,
 ) {
   const [designSystem] = await q
-    .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion })
+    .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion, theme: storeDesignSystems.theme })
     .from(storeDesignSystems)
     .where(eq(storeDesignSystems.storeId, store.id));
+  const { theme = null, ...tokens } = designSystem ?? {};
   const pages = await q
     .select()
     .from(storePages)
@@ -229,11 +242,12 @@ async function buildDraftSiteConfig(
 
   return {
     schemaVersion: CURRENT_SITE_CONFIG_VERSION,
-    designSystem: designSystem ? withStoredMotion(designSystem) : {},
+    designSystem: designSystem ? withStoredMotion(tokens as Omit<typeof designSystem, "theme">) : {},
+    ...(theme != null && { theme }),
     header: store.sharedHeader ?? null,
     footer: store.sharedFooter ?? null,
     settings: { defaultLocale: store.defaultLocale, locales: store.supportedLocales },
-    pages: pages.map((page) => {
+    pages: pagesInUse(pages, theme).map((page) => {
       const name = (page.name ?? {}) as LocalizedName;
       return {
         id: page.id,
@@ -430,9 +444,17 @@ export async function restoreRevisionToDraft(
         pages: parsed.data.pages.map((page) => ({ ...page, content: rebasePageContentLocale(page.content, from, to) })),
       };
 
+      // The revision's theme files; one made before them takes the files away, unless a page it keeps draws them.
+      const restored = new Set(config.pages.map((page) => page.slug));
+      const drafts = await tx.select({ id: storePages.id, slug: storePages.slug, kind: storePages.kind, content: storePages.draftContent }).from(storePages).where(eq(storePages.storeId, storeId));
+      const kept = drafts.filter((page) => !restored.has(page.slug));
+      const theme = config.theme ?? (await themeKeptFor(tx, storeId, kept));
+      // A shop page the revision doesn't have goes back to the fixed one.
+      for (const page of kept.filter((row) => row.kind !== "product" && isTemplatePage(row))) await emptyShopPage(tx, storeId, page.id);
+
       await tx
         .update(storeDesignSystems)
-        .set({ ...designSystemColumns(config.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
+        .set({ ...designSystemColumns(config.designSystem), theme, version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
         .where(eq(storeDesignSystems.storeId, storeId));
       await tx
         .update(stores)
@@ -624,6 +646,64 @@ export async function saveStoreDesignSystem(
   return row ? { success: true, data: { version: row.version } } : { success: false, error: "version_conflict" };
 }
 
+export type SaveThemeError = WriteError | "invalid_content" | "version_conflict" | "file_in_use";
+
+/**
+ * Saves some of the theme's files (`themeChangeSchema`: a file given replaces
+ * the stored one, `null` removes it). Only a store that has theme files can
+ * save them. Optimistic concurrency on the design system's `version`, as the
+ * files are kept with it. A section file that a page draws can't be removed.
+ */
+export async function saveStoreThemeFiles(
+  sellerId: string,
+  storeId: string,
+  input: unknown,
+  clientVersion: number,
+  options: BuilderOptions = {},
+  q: Queryable = db,
+): Promise<SiteResult<{ version: number }, SaveThemeError>> {
+  const change = themeChangeSchema.safeParse(input);
+  if (!change.success || !Number.isInteger(clientVersion)) return { success: false, error: "invalid_content" };
+  try {
+    const version = await q.transaction(async (tx) => {
+      const found = await writableStore(tx, sellerId, storeId, true);
+      if ("error" in found) throw new SiteError(found.error);
+      const [design] = await tx
+        .select({ theme: storeDesignSystems.theme, version: storeDesignSystems.version })
+        .from(storeDesignSystems)
+        .where(eq(storeDesignSystems.storeId, storeId))
+        .for("update");
+      const current = storedTheme(design?.theme);
+      if (!design || !current) throw new SiteError("not_found");
+      if (design.version !== clientVersion) throw new SiteError("version_conflict");
+
+      const theme = applyThemeChange(current, change.data);
+      const removed = Object.keys(change.data.sections ?? {}).filter((name) => change.data.sections![name] === null);
+      if (removed.length) {
+        const pages = await tx.select({ content: storePages.draftContent }).from(storePages).where(eq(storePages.storeId, storeId));
+        const used = themeFilesUsed([found.store.sharedHeader as SectionInstance | null, found.store.sharedFooter as SectionInstance | null, ...pages.flatMap((page) => (page.content as { sections?: SectionInstance[] }).sections ?? [])]);
+        if (removed.some((name) => used.has(name))) throw new SiteError("file_in_use");
+      }
+      // The files alone: a page that has a problem of its own doesn't stop a file from being saved.
+      const checked = validateSiteConfig(
+        { schemaVersion: CURRENT_SITE_CONFIG_VERSION, pages: [{ slug: "home", isHome: true, name: "page", content: { sections: [] } }], theme },
+        { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS },
+      );
+      if (!checked.success) throw new SiteError("invalid_content", checked.issues);
+      const [row] = await tx
+        .update(storeDesignSystems)
+        .set({ theme: checked.data.theme, version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
+        .where(eq(storeDesignSystems.storeId, storeId))
+        .returning({ version: storeDesignSystems.version });
+      return row!.version;
+    });
+    return { success: true, data: { version } };
+  } catch (error) {
+    if (error instanceof SiteError) return { success: false, error: error.code as SaveThemeError, ...(error.issues && { issues: error.issues }) };
+    throw error;
+  }
+}
+
 /**
  * The shared header or footer (null removes it). Validated like page content.
  * Optimistic concurrency on `stores.chrome_version` (one counter for both
@@ -644,7 +724,8 @@ export async function saveStoreChrome(
   if ("error" in found) return { success: false, error: found.error };
   let value: unknown = null;
   if (instance !== null) {
-    const validated = validatePageContent({ sections: [instance] }, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS });
+    const theme = await loadTheme(q, storeId);
+    const validated = validatePageContent({ sections: [instance] }, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) });
     if (!validated.success) return { success: false, error: "invalid_content", issues: validated.issues };
     if (validated.data.sections.length !== 1) return { success: false, error: "invalid_content" };
     value = validated.data.sections[0];
@@ -788,9 +869,11 @@ export async function reorderStorePages(
     await q.transaction(async (tx) => {
       const found = await writableStore(tx, sellerId, storeId, true);
       if ("error" in found) throw new SiteError(found.error);
-      const pages = await tx.select({ id: storePages.id }).from(storePages).where(eq(storePages.storeId, storeId));
+      const pages = await tx.select({ id: storePages.id, kind: storePages.kind }).from(storePages).where(eq(storePages.storeId, storeId));
       const own = new Set(pages.map((p) => p.id));
-      if (ids.length !== own.size || new Set(ids).size !== own.size || ids.some((id) => !own.has(id))) {
+      // Shop pages have no place in the menu, and the editor may not list them.
+      const missing = pages.filter((p) => !ids.includes(p.id));
+      if (new Set(ids).size !== ids.length || ids.some((id) => !own.has(id)) || missing.some((p) => !isTemplatePage(p))) {
         throw new SiteError("invalid_input");
       }
       for (const [index, id] of ids.entries()) {

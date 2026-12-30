@@ -14,12 +14,13 @@
 import { randomUUID } from "node:crypto";
 import { Unzip, UnzipInflate, zipSync } from "fflate";
 import { and, asc, db, eq, inArray, savedBlocks, sql, storeDesignSystems, storePages, stores, templateInstalls } from "@workspace/db";
-import { designSystemSchema, pageContentSchema, sectionInstanceSchema, validatePageContent, type PageContent, type SectionInstance } from "@workspace/store-sections";
+import { designSystemSchema, pageContentSchema, sectionInstanceSchema, storedTheme, validatePageContent, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS, codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { ORIGINAL_BLOCK_TYPES, stableJson } from "./blocks.lib";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { SiteError, getStoreForEditor, writableStore, type BuilderOptions, type SiteResult } from "./server";
 import { MAX_SITE_FILE_BYTES, MAX_THEME_ZIP_BYTES } from "./site-files.lib";
+import { pagesInUse } from "./theme-files.server";
 import type { PreviousDraft } from "./templates.server";
 import { packageFileUse, packagePaths, planThemeImport, themePackageFiles, type FileProblem, type SkippedFile, type ThemeImportResult, type ThemeImportSummary } from "./theme-package.lib";
 
@@ -211,13 +212,13 @@ export async function importThemeZip(
       const { store } = locked;
       // A page save locks only its page: these rows wait for one that is running, and hold the next.
       const pages = await tx
-        .select({ id: storePages.id, orderIndex: storePages.orderIndex, draftContent: storePages.draftContent, draftVersion: storePages.draftVersion })
+        .select({ id: storePages.id, kind: storePages.kind, orderIndex: storePages.orderIndex, draftContent: storePages.draftContent, draftVersion: storePages.draftVersion })
         .from(storePages)
         .where(eq(storePages.storeId, storeId))
         .orderBy(asc(storePages.orderIndex), asc(storePages.createdAt))
         .for("update");
       const [design] = await tx.select().from(storeDesignSystems).where(eq(storeDesignSystems.storeId, storeId)).for("update");
-      const now = stableJson({ designVersion: design?.version ?? 0, chrome: store.chromeVersion, pages: Object.fromEntries(pages.map((page) => [page.id, page.draftVersion])) });
+      const now = stableJson({ designVersion: design?.version ?? 0, chrome: store.chromeVersion, pages: Object.fromEntries(pagesInUse(pages, storedTheme(design?.theme)).map((page) => [page.id, page.draftVersion])) });
       if (now !== loaded.versions) throw new SiteError("version_conflict");
 
       if (writes.designSystem) {
@@ -277,6 +278,7 @@ export async function importThemeZip(
         footer: asInstance(store.sharedFooter),
         pages: pages.map((page) => ({ id: page.id, content: asContent(page.draftContent) })),
         createdPageIds,
+        ...(design?.theme != null && { theme: design.theme }),
         ...(kept.length && { originals: kept as PreviousDraft["originals"] }),
       };
       // The store's template stays the one it had: a ZIP is a change to it, not another template.

@@ -84,6 +84,7 @@ const shopPage = ({ kind, name, files }: (typeof SHOP_PAGES)[number], locale: st
   slug: templatePageSlug(kind),
   isHome: false,
   name: name[locale === "en" ? "en" : "ar"],
+  names: name,
   showInNav: false,
   seo: {},
   content: { sections: files.map((file) => place(`tallaby-classic-${kind}-${file}`, file)) },

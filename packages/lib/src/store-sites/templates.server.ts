@@ -34,6 +34,7 @@ import {
   eq,
   inArray,
   isNull,
+  ne,
   platformSwitches,
   savedBlocks,
   sellers,
@@ -64,6 +65,9 @@ import {
   type SiteConfig,
   isTemplatePage,
   pageKindOf,
+  storedTheme,
+  withThemeFiles,
+  withoutThemeFiles,
 } from "@workspace/store-sections";
 import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeShopName, type NicheOption, type TemplateStoreDetails, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
 import { createStoreForm } from "../store-forms/server";
@@ -71,9 +75,11 @@ import type { FormInput } from "../store-forms/store-forms.lib";
 import { ensureStoreSiteScaffold } from "../stores/server";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { designSystemForInstall } from "./template-design.lib";
-import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId } from "./template-rows.server";
+import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId, themeTemplateConfig } from "./template-rows.server";
 import { storeTemplateChosen } from "./template-choice.server";
 import { ORIGINAL_BLOCK_TYPES } from "./blocks.lib";
+import { emptyShopPage, themeKeptFor } from "./theme-files.server";
+import { isSwitchOn } from "../stores/platform-switches.server";
 import { pageAsLiquid, startsWithLiquid } from "./liquid-template.lib";
 
 export { getPublicTemplate, getTemplateMeta, loadDefaultTemplate, templateEditionId, type DbTemplate } from "./template-rows.server";
@@ -404,6 +410,8 @@ const previousDraftSchema = z.object({
   footer: sectionInstanceSchema.nullable(),
   pages: z.array(z.object({ id: z.string().regex(UUID_RE), content: pageContentSchema })),
   createdPageIds: z.array(z.string().regex(UUID_RE)),
+  /** The theme's files (F-148); absent when the store had none. */
+  theme: z.unknown().optional(),
   /** What "Back to original" held for parts replaced by code (F-119); absent from installs made before it. */
   originals: z.array(z.object({ type: z.enum(ORIGINAL_BLOCK_TYPES), content: z.unknown() })).optional(),
 });
@@ -479,7 +487,9 @@ export async function applyStoreTemplate(
       // Templates come from the code catalog; the theme store (paid templates, §8.1) is not built yet.
       const template = getCodeTemplate(templateKey);
       // With an edition: the look built with it (sections, photos, copy, design system). Its demo catalog is not part of a config.
-      const code = template && codeTemplateConfig(template.key, editionId);
+      // Theme files (F-148), for the callers that take Liquid: the AI Store Builder writes its copy into elements.
+      const filesOn = Boolean(template && options.liquid) && (await isSwitchOn("theme_files", tx)) && (await isSwitchOn("code_sections", tx));
+      const code = template && ((filesOn && themeTemplateConfig(template.key, editionId)) || codeTemplateConfig(template.key, editionId));
       if (!template) throw new TemplateError("template_not_found");
       if (!code) throw new TemplateError("invalid_template");
       const config = validateSiteConfig(code, { allowedSections: options.allowedSections });
@@ -488,12 +498,12 @@ export async function applyStoreTemplate(
       await ensureStoreSiteScaffold(tx, storeId);
       const locale = store.defaultLocale === "en" ? "en" : "ar";
       // Only the hero and the sections with the store's own data (owner, 2026-10-23); forms only for sections kept.
-      const essentials = templateEssentials(config.data);
+      const essentials = templateEssentials(withThemeFiles(config.data));
       const formIds = await ensureTemplateForms(tx, sellerId, storeId, templateFormNeeds(essentials), (kind) => options.formInput?.(kind, locale));
-      const fitted = prepareTemplateForStore(essentials, installStoreDetails(template.key, editionId, { name: store.name, locale, formIds }));
+      const fitted = withoutThemeFiles(prepareTemplateForStore(essentials, installStoreDetails(template.key, editionId, { name: store.name, locale, formIds })));
       const pageNames = templateMeta(template).pageNames;
       const [ds] = await tx
-        .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion })
+        .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion, theme: storeDesignSystems.theme })
         .from(storeDesignSystems)
         .where(eq(storeDesignSystems.storeId, storeId));
       const pages = await tx
@@ -514,7 +524,7 @@ export async function applyStoreTemplate(
       const keepDesign =
         options.keepSellerDesign === true &&
         (await keptDesignSystem(tx, storeId, ds && designSystem.success ? designSystem.data : null, merged.designSystem)).keep;
-      if (options.liquid && (await sellerStartsWithLiquid(tx, sellerId))) {
+      if (options.liquid && !fitted.theme && (await sellerStartsWithLiquid(tx, sellerId))) {
         const homeSlug = current.pages.find((p) => p.isHome)?.slug;
         const { isNotHero } = options.liquid;
         for (const page of merged.pages) {
@@ -526,12 +536,15 @@ export async function applyStoreTemplate(
       const created = merged.pages.filter((p) => p.targetSlug === null);
       if (pages.length + created.length > MAX_PAGES) throw new TemplateError("too_many_pages");
 
-      if (!keepDesign) {
-        await tx
-          .update(storeDesignSystems)
-          .set({ ...designSystemColumns(merged.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
-          .where(eq(storeDesignSystems.storeId, storeId));
-      }
+      // The template's files, or none. The old ones stay only for a page of the store's own that draws them.
+      const replaced = new Set(merged.pages.map((p) => p.targetSlug));
+      const kept = pages.filter((p) => !replaced.has(p.slug)).map((p) => ({ id: p.id, kind: p.kind, content: p.draftContent }));
+      const theme = fitted.theme ?? (await themeKeptFor(tx, storeId, kept));
+      for (const page of kept.filter((p) => p.kind !== "product" && isTemplatePage(p))) await emptyShopPage(tx, storeId, page.id);
+      await tx
+        .update(storeDesignSystems)
+        .set({ ...(!keepDesign && designSystemColumns(merged.designSystem)), theme, version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
+        .where(eq(storeDesignSystems.storeId, storeId));
       await tx
         .update(stores)
         .set({
@@ -566,7 +579,7 @@ export async function applyStoreTemplate(
               slug: page.slug,
               isHome: false,
               kind: page.kind,
-              name: pageNames[page.slug] ?? { [store.defaultLocale]: page.name },
+              name: pageNames[page.slug] ?? fitted.pages.find((p) => p.slug === page.slug)?.names ?? { [store.defaultLocale]: page.name },
               seo: page.seo,
               showInNav: page.showInNav,
               orderIndex: order,
@@ -590,6 +603,7 @@ export async function applyStoreTemplate(
         footer: current.footer,
         pages: pages.map((p) => ({ id: p.id, content: asContent(p.draftContent) })),
         createdPageIds,
+        ...(ds?.theme != null && { theme: ds.theme }),
         ...(originals.length && { originals: originals as PreviousDraft["originals"] }),
       };
       const [install] = await tx
@@ -670,7 +684,7 @@ export async function undoStoreTemplate(
 
       await tx
         .update(storeDesignSystems)
-        .set({ ...designSystemColumns(saved.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
+        .set({ ...designSystemColumns(saved.designSystem), theme: storedTheme(saved.theme), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
         .where(eq(storeDesignSystems.storeId, storeId));
       await tx
         .update(stores)
@@ -698,7 +712,7 @@ export async function undoStoreTemplate(
               eq(storePages.isHome, false),
               // The product page stays: a store always keeps one (spec §8); one that existed
               // before the install had its content restored above with the other pages.
-              eq(storePages.kind, "page"),
+              ne(storePages.kind, "product"),
               inArray(storePages.id, saved.createdPageIds),
             ),
           );

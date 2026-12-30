@@ -26,6 +26,7 @@ import {
   getCodeTemplate,
   templateMeta,
   templateWithEdition,
+  themeFilesConfig,
   type TemplateDefinition,
   type TemplateMeta,
 } from "@workspace/store-sections/templates";
@@ -83,6 +84,25 @@ export function codeTemplateConfig(key: string, editionId?: string | null): Site
   }
   const config = CONFIGS.get(id);
   return config ? structuredClone(config) : null;
+}
+
+/**
+ * The template as a theme of files (F-148), or null for a template that isn't
+ * one yet. Same rules as `codeTemplateConfig`. Only for the `theme_files`
+ * switch: the caller reads it.
+ */
+export function themeTemplateConfig(key: string, editionId?: string | null): SiteConfig | null {
+  const base = codeTemplateConfig(key, editionId);
+  return base && asThemeFiles(key, base);
+}
+
+/** A template's site (with a niche's content or without) as a theme of files; null when it isn't one, or doesn't validate. */
+export function asThemeFiles(key: string, base: SiteConfig): SiteConfig | null {
+  const config = themeFilesConfig(key, base);
+  if (!config) return null;
+  const parsed = validateSiteConfig(config);
+  if (!parsed.success) logServerError("publish", "theme files do not validate", { key, issue: parsed.issues[0]?.message });
+  return parsed.success ? parsed.data : null;
 }
 
 /** Every offered template: the default first, then by `sortOrder`. */

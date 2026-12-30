@@ -22,6 +22,7 @@ import {
   or,
   sellers,
   sql,
+  storeDesignSystems,
   storePages,
   stores,
 } from "@workspace/db";
@@ -233,6 +234,7 @@ export async function countMediaUsage(
       UNION ALL SELECT ${stores.sharedFooter}::text FROM ${stores} WHERE ${stores.id} = ${storeId}
       UNION ALL SELECT ${stores.logoUrl} FROM ${stores} WHERE ${stores.id} = ${storeId}
       UNION ALL SELECT ${storePages.draftContent}::text FROM ${storePages} WHERE ${storePages.storeId} = ${storeId}
+      UNION ALL SELECT ${storeDesignSystems.theme}::text FROM ${storeDesignSystems} WHERE ${storeDesignSystems.storeId} = ${storeId}
     )
     SELECT p.path, count(texts.t) FILTER (WHERE strpos(texts.t, p.path) > 0)::int AS uses
     FROM (VALUES ${pathValues}) AS p(path) CROSS JOIN texts

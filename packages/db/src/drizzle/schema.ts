@@ -2834,9 +2834,12 @@ export const storeDesignSystems = pgTable("store_design_systems", {
 	spacing: jsonb().default({}).notNull(),
 	/** Theme motion settings (0162); null = defaults, left out of the design system. */
 	motion: jsonb(),
+	/** The theme's shared files (0238, F-148); null = none. `version` counts their changes too. */
+	theme: jsonb(),
 	version: integer().default(0).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	check("store_design_systems_theme_check", sql`theme IS NULL OR jsonb_typeof(theme) = 'object'`),
 	foreignKey({
 			columns: [table.storeId],
 			foreignColumns: [stores.id],
@@ -2858,7 +2861,7 @@ export const storePages = pgTable("store_pages", {
 	useSharedHeader: boolean("use_shared_header").default(true).notNull(),
 	useSharedFooter: boolean("use_shared_footer").default(true).notNull(),
 	showInNav: boolean("show_in_nav").default(true).notNull(),
-	/** 'page' (default) or 'product': the store's single product-page template (0100). */
+	/** 'page' (default), or the shop route it draws: 'product' (0100), 'cart', 'blog'… (0238), one of each. */
 	kind: text().default('page').notNull(),
 	orderIndex: integer("order_index").default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -2874,7 +2877,8 @@ export const storePages = pgTable("store_pages", {
 		}).onDelete("cascade"),
 	uniqueIndex("store_pages_one_product").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`kind = 'product'`),
 	check("store_pages_slug_format", sql`slug ~ '^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$'`),
-	check("store_pages_kind_check", sql`kind IN ('page', 'product')`),
+	uniqueIndex("store_pages_one_template").using("btree", table.storeId.asc().nullsLast().op("uuid_ops"), table.kind.asc().nullsLast().op("text_ops")).where(sql`kind <> 'page'`),
+	check("store_pages_kind_check", sql`kind IN ('page', 'product', 'collection', 'list-collections', 'search', 'cart', 'blog', 'article', 'not-found', 'login', 'account')`),
 ]);
 
 /** Immutable publish snapshots (append-only trigger, 0051). */

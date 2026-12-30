@@ -159,10 +159,8 @@ async function buildContext(
   code: { pageType: string; passThrough: boolean } = { pageType: product ? "product" : "page", passThrough: false },
 ): Promise<RenderContext> {
   // Code sections (F-101): the platform switch (once per request) and whether this is a verified draft preview (never cached).
-  const [codeOn, themeOn, { preview }, languages, uiWords] = await Promise.all([
+  const [codeOn, { preview }, languages, uiWords] = await Promise.all([
     isSwitchOn("code_sections"),
-    // Theme files (F-148): only a site that has them asks for the switch.
-    site.theme ? isSwitchOn("theme_files") : false,
     getStorefrontSite(store.id, store.storeId, store.subdomain),
     storeSwitcherLanguages(store),
     // A store language other than Arabic and English (F-144a): its shared built-in words.
@@ -180,7 +178,8 @@ async function buildContext(
     designSystem: site.designSystem,
     // Liquid's URLs follow the page language as the storefront's links do (`@/i18n/navigation` Link).
     defaultLocale: store.defaultLocale,
-    ...(themeOn && site.theme && { snippets: themeSnippets(site.theme), theme: site.theme }),
+    // Not behind the `theme_files` switch: with it off, only the shop pages go back to the fixed ones.
+    ...(site.theme && { snippets: themeSnippets(site.theme), theme: site.theme }),
   };
   const queries = collectCatalogQueries(sections, storeSectionRegistry, {
     ...(product && { product }),
@@ -506,7 +505,7 @@ export async function StoreSitePage({
   const kind = template?.kind ?? (product && drawsThemeFiles(sections) ? "product" : undefined);
   const themed: Partial<RenderContext> = kind ? { templatePage: kind, renderPagePart: () => template?.part ?? null, ...(template?.info && { pageInfo: template.info }) } : {};
   if (kind) {
-    const drawn = base.codeSections?.snippets ? readThemePage(sections, { ...base, ...themed }, site.settings.defaultLocale) : null;
+    const drawn = base.codeSections?.snippets && (await isSwitchOn("theme_files")) ? readThemePage(sections, { ...base, ...themed }, site.settings.defaultLocale) : null;
     if (!drawn?.visible || !neededPageParts(kind, { hasOptions: Boolean(product?.variants.length) }).every((part) => drawn.parts.has(part))) {
       console.warn(`[theme-page] fixed page drawn instead store=${store.storeId} kind=${kind}`);
       return null;

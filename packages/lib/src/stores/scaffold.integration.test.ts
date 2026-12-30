@@ -82,4 +82,24 @@ describe.skipIf(!TEST_DATABASE_URL)("site scaffold (integration)", { timeout: 60
     expect(pages).toHaveLength(7);
     expect(await db.select().from(s.storeForms).where(eq(s.storeForms.storeId, w.a.a2))).toHaveLength(2);
   });
+
+  it("with theme files on, a new store starts with Classic's files and shop pages (F-148)", async () => {
+    const keys = ["code_sections", "theme_files"];
+    const before = (await db.select().from(s.platformSwitches)).filter((row) => keys.includes(row.key));
+    const set = (key: string, enabled: boolean) => db.insert(s.platformSwitches).values({ key, enabled }).onConflictDoUpdate({ target: s.platformSwitches.key, set: { enabled } });
+    try {
+      for (const key of keys) await set(key, true);
+      await db.delete(s.storePages).where(eq(s.storePages.storeId, w.a.a2));
+      await db.delete(s.storeDesignSystems).where(eq(s.storeDesignSystems.storeId, w.a.a2));
+      const editor = (await getStoreForEditor(w.a.sellerId, w.a.a2, db))!;
+      expect(Object.keys(editor.theme!.sections)).toEqual(expect.arrayContaining(["slideshow", "main-product", "main-cart"]));
+      expect(editor.pages.map((page) => page.kind).filter(Boolean).sort()).toEqual(["article", "blog", "cart", "collection", "not-found", "product", "search"]);
+      expect(editor.pages.filter((page) => page.kind).every((page) => !page.showInNav)).toBe(true);
+      expect(JSON.stringify(editor.pages)).not.toContain("{%");
+      const forms = await db.select().from(s.storeForms).where(eq(s.storeForms.storeId, w.a.a2));
+      expect(forms.some((form) => JSON.stringify(editor.pages).includes(form.id))).toBe(true);
+    } finally {
+      for (const key of keys) await set(key, before.find((row) => row.key === key)?.enabled ?? false);
+    }
+  });
 });

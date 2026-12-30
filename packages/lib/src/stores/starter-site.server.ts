@@ -28,13 +28,14 @@
  * page yet; the home row is claimed first, so two concurrent calls never
  * seed twice. Server-only; runs inside the caller's transaction when given one.
  */
-import { isTemplatePage, pageKindOf } from "@workspace/store-sections";
+import { isTemplatePage, pageKindOf, withThemeFiles } from "@workspace/store-sections";
 import { logServerError } from "@workspace/db/log";
 import { and, eq, isNull, sql, storeDesignSystems, storePages, stores, templateInstalls, type db } from "@workspace/db";
 import type { SiteConfig } from "@workspace/store-sections";
 import { designSystemColumns } from "../store-sites/design-system.lib";
 import { DEFAULT_TEMPLATE, getCodeTemplate, templateFormNeeds, templateMeta, templateStarter, type TemplateMeta } from "@workspace/store-sections/templates";
-import { loadDefaultTemplate } from "../store-sites/template-rows.server";
+import { asThemeFiles, loadDefaultTemplate } from "../store-sites/template-rows.server";
+import { isSwitchOn } from "./platform-switches.server";
 import { createStoreForm } from "../store-forms/server";
 import { starterFormInput } from "../store-forms/starter-forms.lib";
 import { fitStarterSite, starterLocale } from "./starter-site.lib";
@@ -60,7 +61,10 @@ export type StarterStore = {
 /** The default template (with the niche's content when it has a pack), or the code one (logged) when it does not validate. */
 async function starterTemplate(q: Queryable, storeId: string, niche: string | null | undefined): Promise<{ key: string; config: SiteConfig; meta: TemplateMeta }> {
   const fromDb = await loadDefaultTemplate(q, niche);
-  if (fromDb) return fromDb;
+  if (fromDb) {
+    const theme = (await isSwitchOn("theme_files", q)) && (await isSwitchOn("code_sections", q)) ? asThemeFiles(fromDb.key, fromDb.config) : null;
+    return theme ? { ...fromDb, config: withThemeFiles(theme) } : fromDb;
+  }
   logServerError("publish", "default template missing in DB", { storeId, fallbackKey: DEFAULT_TEMPLATE.key });
   return { key: DEFAULT_TEMPLATE.key, config: DEFAULT_TEMPLATE.config(), meta: templateMeta(DEFAULT_TEMPLATE) };
 }
@@ -100,6 +104,8 @@ export async function seedStarterSite(q: Queryable, store: StarterStore, withDes
       .set({ ...designSystemColumns(site.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
       .where(eq(storeDesignSystems.storeId, store.id));
   }
+  // The pages name these files, so they are stored even when the store keeps its own colours.
+  if (site.theme) await q.update(storeDesignSystems).set({ theme: site.theme }).where(eq(storeDesignSystems.storeId, store.id));
   // A header or footer the store already has stays.
   if (!store.sharedHeader && site.header) {
     await q.update(stores).set({ sharedHeader: site.header, chromeVersion: sql`${stores.chromeVersion} + 1` }).where(and(eq(stores.id, store.id), isNull(stores.sharedHeader)));
@@ -126,7 +132,7 @@ export async function seedStarterSite(q: Queryable, store: StarterStore, withDes
         slug: page.slug,
         isHome: false,
         kind: pageKindOf(page.kind),
-        name: pageNames[page.slug] ?? { [locale]: page.name },
+        name: pageNames[page.slug] ?? page.names ?? { [locale]: page.name },
         seo: page.seo,
         showInNav: isTemplatePage(page) ? false : (page.showInNav ?? true),
         orderIndex: order,

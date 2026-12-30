@@ -16,6 +16,7 @@ export * from "./demo-product";
 export * from "./preview";
 export * from "./editions";
 export { CLASSIC_KEY, CLASSIC_DESIGNS, classicConfig } from "./classic";
+export { themeFilesConfig } from "./theme-files";
 export { classicConfigWithEdition, classicWithEdition } from "./classic/niche-content";
 export * from "./library-ref";
 export * from "./library-fields";

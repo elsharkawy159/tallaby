@@ -33,6 +33,7 @@
  * (`preferTemplatePresets`). Pure, no React here.
  */
 import type { ComponentNode, SectionInstance, SiteConfig } from "../config/schema";
+import { themeFileOf } from "../config/theme-files";
 import { isProductPage } from "../config/product-page.lib";
 import { getDesign } from "../designs";
 import type { LibraryCategoryId } from "../library/types";
@@ -159,8 +160,27 @@ function essentialSections(page: SiteConfig["pages"][number]): SectionInstance[]
   return page.isHome ? homeSections(page.content.sections) : pageSections(page.content.sections);
 }
 
-/** The template with only the sections a store starts with (see the file comment). */
+/** A theme file's product lists that show the store's own best sellers or a category, at the store's limits (`widenCategoryRails`, `paginateFirstList`). */
+function widenFileLists(section: SectionInstance): SectionInstance {
+  const visit = (node: ComponentNode): ComponentNode => {
+    if (themeFileOf(node) === null) return node.children.length ? { ...node, children: node.children.map(visit) } : node;
+    const { schema, settings } = node.props as { schema?: { settings?: { id?: string; type?: string; default?: { source?: string } }[] }; settings?: Record<string, unknown> };
+    const wide = (schema?.settings ?? []).filter((def) => def.type === "product_list" && def.id && !settings?.[def.id] && (def.default?.source === "best-sellers" || def.default?.source === "category"));
+    if (!wide.length) return node;
+    return { ...node, props: { ...node.props, settings: { ...settings, ...Object.fromEntries(wide.map((def) => [def.id, { ...def.default, limit: HOME_GRID_PAGE_SIZE }])) } } };
+  };
+  return section.componentTree ? { ...section, componentTree: section.componentTree.map(visit) } : section;
+}
+
+/** A theme of files starts whole: its copy is true for any store, and a page draws only what the store has. */
+const themeStarter = (config: SiteConfig): SiteConfig => ({
+  ...config,
+  pages: config.pages.map((page) => (page.isHome ? { ...page, content: { ...page.content, sections: page.content.sections.map(widenFileLists) } } : page)),
+});
+
+/** The template with only the sections a store starts with (see the file comment). A theme's files must be in its nodes (`withThemeFiles`). */
 export function templateEssentials(config: SiteConfig): SiteConfig {
+  if (config.theme) return themeStarter(config);
   return {
     ...config,
     pages: config.pages.map((page) => ({
@@ -176,6 +196,7 @@ export function templateEssentials(config: SiteConfig): SiteConfig {
  * store, and the home's product lists are set up as in `templateEssentials`.
  */
 export function templateStarter(config: SiteConfig): SiteConfig {
+  if (config.theme) return themeStarter(config);
   return {
     ...config,
     pages: config.pages.map((page) => (page.isHome ? { ...page, content: { ...page.content, sections: homeSections(page.content.sections, true) } } : page)),

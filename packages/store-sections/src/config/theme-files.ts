@@ -105,3 +105,47 @@ export const withoutThemeFiles = <T extends Pick<SiteConfig, "header" | "footer"
 /** The same for one page, as the editor loads and saves it. */
 export const contentWithThemeFiles = (content: PageContent, theme: ThemeFiles): PageContent => mapContent(content, fill(theme));
 export const contentWithoutThemeFiles = (content: PageContent): PageContent => mapContent(content, strip);
+
+/** The names of the section files these sections draw. */
+export function themeFilesUsed(sections: readonly (SectionInstance | null | undefined)[]): Set<string> {
+  const names = new Set<string>();
+  const visit = (nodes: readonly ComponentNode[] | undefined) =>
+    nodes?.forEach((node) => {
+      const file = themeFileOf(node);
+      if (file !== null) names.add(file);
+      visit(node.children);
+    });
+  for (const section of sections) visit(section?.componentTree);
+  return names;
+}
+
+/** A stored theme (`store_design_systems.theme`), or null when there is none or it can't be read. */
+export function storedTheme(value: unknown): ThemeFiles | null {
+  if (value == null) return null;
+  const parsed = themeFilesSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** One save of theme files: each file given replaces the stored one, `null` removes it; anything left out stays. */
+export const themeChangeSchema = z
+  .object({
+    sections: files(themeSectionSchema.nullable(), MAX_THEME_SECTIONS),
+    snippets: files(z.string().max(MAX_FILE).nullable(), MAX_THEME_SNIPPETS),
+    settings: themeFilesSchema.shape.settings.unwrap(),
+    words: themeFilesSchema.shape.words.unwrap().partial(),
+    css: z.string().max(MAX_THEME_CSS_BYTES),
+  })
+  .partial();
+export type ThemeChange = z.output<typeof themeChangeSchema>;
+
+const mergeFiles = <T>(stored: Record<string, T>, change: Record<string, T | null> | undefined): Record<string, T> =>
+  Object.fromEntries(Object.entries({ ...stored, ...change }).filter((entry): entry is [string, T] => entry[1] !== null));
+
+export const applyThemeChange = (theme: ThemeFiles, change: ThemeChange): ThemeFiles => ({
+  version: 1,
+  sections: mergeFiles(theme.sections, change.sections),
+  snippets: mergeFiles(theme.snippets, change.snippets),
+  settings: change.settings ?? theme.settings,
+  words: { ...theme.words, ...change.words },
+  css: change.css ?? theme.css,
+});
