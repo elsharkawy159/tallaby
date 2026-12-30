@@ -504,6 +504,8 @@ export const sellers = pgTable("sellers", {
 	referralUnlockedAt: timestamp("referral_unlocked_at", { withTimezone: true, mode: 'string' }),
 	/** An admin found this referred account fake: it stops counting toward its referrer's unlock. */
 	referralExcludedAt: timestamp("referral_excluded_at", { withTimezone: true, mode: 'string' }),
+	/** What the sign-up knew of where they came from: SignupOrigin (@workspace/lib/sales/origin), written once, never trusted (0248). */
+	signupOrigin: jsonb("signup_origin"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
@@ -7724,4 +7726,115 @@ export const salesPlanPrivate = pgTable("sales_plan_private", {
 	check("sales_plan_private_salary_check", sql`monthly_salary >= 0`),
 	check("sales_plan_private_notes_check", sql`char_length(notes) <= 2000`),
 	check("sales_plan_private_reason_check", sql`char_length(change_reason) <= 500`),
+]);
+
+/**
+ * Where a merchant came from and who owns them now (0248, F-202d). Every id is plain, with no
+ * foreign key: it outlives the merchant, and a sign-up never waits for somebody else's row.
+ */
+export const merchantAcquisitions = pgTable("merchant_acquisitions", {
+	/** sellers.id */
+	merchantAccountId: uuid("merchant_account_id").primaryKey().notNull(),
+	merchantName: text("merchant_name").notNull(),
+	/** sellers.created_at */
+	registeredAt: timestamp("registered_at", { withTimezone: true, mode: 'string' }).notNull(),
+	/** AcquisitionSource (@workspace/lib/sales/origin) */
+	source: text().notNull(),
+	/** How the owner was found: code | link | invite | email | lead | admin. NULL: there was none. */
+	method: text(),
+	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: 'string' }),
+	landingPath: text("landing_path"),
+	utmSource: text("utm_source"),
+	utmMedium: text("utm_medium"),
+	utmCampaign: text("utm_campaign"),
+	utmContent: text("utm_content"),
+	utmTerm: text("utm_term"),
+	/** The host only. */
+	referringSite: text("referring_site"),
+	/** google | meta | tiktok, from a click id that isn't kept. */
+	adNetwork: text("ad_network"),
+	/** partner | employee | none. A partner's commission follows `sellers.referred_by_seller_id`, never this. */
+	ownerKind: text("owner_kind").default('none').notNull(),
+	ownerPartnerId: uuid("owner_partner_id"),
+	ownerMemberId: uuid("owner_member_id"),
+	leadId: uuid("lead_id"),
+	inviteId: uuid("invite_id"),
+	/** A partner won and this employee had a claim too. Never shown to a partner. */
+	conflictMemberId: uuid("conflict_member_id"),
+	conflictSource: text("conflict_source"),
+	conflictDecidedAt: timestamp("conflict_decided_at", { withTimezone: true, mode: 'string' }),
+	/** An admin approved crediting an employee although a partner earns from this merchant. */
+	doubleRewardBy: uuid("double_reward_by"),
+	doubleRewardReason: text("double_reward_reason"),
+	doubleRewardAt: timestamp("double_reward_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("merchant_acquisitions_registered_idx").using("btree", table.registeredAt),
+	index("merchant_acquisitions_member_idx").using("btree", table.ownerMemberId, table.registeredAt).where(sql`owner_member_id IS NOT NULL`),
+	index("merchant_acquisitions_conflict_idx").using("btree", table.registeredAt).where(sql`conflict_member_id IS NOT NULL AND conflict_decided_at IS NULL`),
+	check("merchant_acquisitions_source_check", sql`source IN ('partner_link', 'employee_link', 'employee_invite', 'partner_invite', 'paid_ads', 'organic_search', 'social', 'direct', 'admin', 'other', 'unknown')`),
+	check("merchant_acquisitions_method_check", sql`method IN ('code', 'link', 'invite', 'email', 'lead', 'admin')`),
+	check("merchant_acquisitions_ad_network_check", sql`ad_network IN ('google', 'meta', 'tiktok')`),
+	check("merchant_acquisitions_owner_check", sql`(owner_kind = 'partner' AND owner_partner_id IS NOT NULL AND owner_member_id IS NULL) OR (owner_kind = 'employee' AND owner_member_id IS NOT NULL AND owner_partner_id IS NULL) OR (owner_kind = 'none' AND owner_partner_id IS NULL AND owner_member_id IS NULL)`),
+	check("merchant_acquisitions_conflict_check", sql`(conflict_member_id IS NULL) = (conflict_source IS NULL) AND (conflict_decided_at IS NULL OR conflict_member_id IS NOT NULL)`),
+	check("merchant_acquisitions_double_reward_check", sql`(double_reward_at IS NULL) = (double_reward_by IS NULL) AND (double_reward_at IS NULL) = (double_reward_reason IS NULL) AND char_length(double_reward_reason) <= 500`),
+]);
+
+/** Every change of a merchant's owner (0248). Ids plain, as above. */
+export const merchantAcquisitionEvents = pgTable("merchant_acquisition_events", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	merchantAccountId: uuid("merchant_account_id").notNull(),
+	/** partner | employee | none */
+	fromKind: text("from_kind").notNull(),
+	fromPartnerId: uuid("from_partner_id"),
+	fromMemberId: uuid("from_member_id"),
+	toKind: text("to_kind").notNull(),
+	toPartnerId: uuid("to_partner_id"),
+	toMemberId: uuid("to_member_id"),
+	/** What the change credited to the new owner: registered, paying, both or nothing. */
+	credited: text().array().default([]).notNull(),
+	actorId: uuid("actor_id").notNull(),
+	reason: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("merchant_acquisition_events_merchant_idx").using("btree", table.merchantAccountId, table.createdAt),
+	check("merchant_acquisition_events_from_check", sql`from_kind IN ('partner', 'employee', 'none')`),
+	check("merchant_acquisition_events_to_check", sql`to_kind IN ('partner', 'employee', 'none')`),
+	check("merchant_acquisition_events_credited_check", sql`credited <@ ARRAY['registered', 'paying']`),
+	check("merchant_acquisition_events_reason_check", sql`char_length(reason) BETWEEN 3 AND 500`),
+]);
+
+/** What an employee is credited for, once per merchant and kind (0248). A month is counted from these rows only. */
+export const salesCredits = pgTable("sales_credits", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** sales_members.id, plain, as above. */
+	memberId: uuid("member_id").notNull(),
+	/** registered | paying */
+	kind: text().notNull(),
+	merchantAccountId: uuid("merchant_account_id").notNull(),
+	/** When the merchant registered or first paid. */
+	eventAt: timestamp("event_at", { withTimezone: true, mode: 'string' }).notNull(),
+	/** YYYY-MM, Cairo: the month of `event_at`, or the next open one after it. */
+	month: text().notNull(),
+	/** pending | approved | rejected */
+	state: text().notNull(),
+	/** Why the month isn't the event's own. */
+	note: text(),
+	/** Why it was rejected, or given by an admin. */
+	reason: text(),
+	decidedBy: uuid("decided_by"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sales_credits_merchant_kind_key").on(table.merchantAccountId, table.kind),
+	index("sales_credits_member_month_idx").using("btree", table.memberId, table.month),
+	check("sales_credits_kind_check", sql`kind IN ('registered', 'paying')`),
+	check("sales_credits_month_check", sql`month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+	check("sales_credits_state_check", sql`state IN ('pending', 'approved', 'rejected')`),
+	check("sales_credits_note_check", sql`char_length(note) <= 500`),
+	check("sales_credits_reason_check", sql`char_length(reason) <= 500`),
+	check("sales_credits_rejected_check", sql`state <> 'rejected' OR reason IS NOT NULL`),
+	check("sales_credits_decided_check", sql`(decided_by IS NULL) = (decided_at IS NULL)`),
 ]);
