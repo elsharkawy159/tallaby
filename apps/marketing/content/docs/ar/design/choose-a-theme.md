@@ -5,6 +5,7 @@ order: 10
 updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/theme-review.client.tsx
   - packages/store-sections/src/templates/apply.ts
   - packages/lib/src/store-sites/templates.server.ts
   - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
@@ -62,6 +63,16 @@ sources:
 ## تراجع
 
 في صفحة الثيمات اضغط **التراجع عن تغيير الثيم**. تعود المسودة كما كانت، وتُستبدل معها تعديلاتك التي أجريتها بعده.
+
+## قيّم الثيم
+
+بعد أن تنشر متجرك بثيم، يمكنك أن تخبر بقية التجار برأيك فيه.
+
+1. افتح **المتجر الإلكتروني › الثيمات**.
+2. عند ثيمك الحالي، اضغط **قيّم هذا الثيم**.
+3. اختر عدد النجوم، واكتب رأيك، ثم اضغط **أرسل التقييم**.
+
+نقرأ كل تقييم قبل أن يظهر في صفحة الثيم باسم متجرك. لتغييره اضغط **عدّل تقييمك**، وسيختفي من الصفحة حتى نوافق عليه من جديد. يظهر متوسط تقييم الثيم بعد 3 تقييمات.
 
 ## الخطوة التالية
 

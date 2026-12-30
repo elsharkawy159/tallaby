@@ -229,6 +229,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
         .returning({ id: d.sellerAccountDeletions.id }),
     );
     await one("theme_request", d.db.insert(d.themeRequests).values({ sellerId: seller, storeId, description: "A dark theme" }).returning({ id: d.themeRequests.id }));
+    await one("theme_review", d.db.insert(d.themeReviews).values({ sellerId: seller, storeId, themeKey: "tallaby-classic", rating: 5, body: "Easy to edit" }).returning({ id: d.themeReviews.id }));
     await one("app_request", d.db.insert(d.storeAppRequests).values({ sellerId: seller, storeId, appKey: "sms" }).returning({ id: d.storeAppRequests.id }));
     await d.db.insert(d.freelancers).values({ userId: buyer, displayName: "Mona Design" });
     await one(

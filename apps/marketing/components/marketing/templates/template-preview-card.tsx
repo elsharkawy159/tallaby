@@ -15,6 +15,7 @@ export function TemplatePreviewCard({
   tag,
   linkLabel,
   badge,
+  rating,
   shot,
   liveSrc,
   sizes,
@@ -30,6 +31,8 @@ export function TemplatePreviewCard({
   linkLabel: string;
   /** A short note at the end of the name row ("Free"), or nothing. */
   badge?: string | null;
+  /** The theme's stars, under the badge. */
+  rating?: React.ReactNode;
   shot: PreviewShot | null;
   liveSrc: string;
   sizes: string;
@@ -62,7 +65,12 @@ export function TemplatePreviewCard({
             <h3 className="truncate text-[17px] en:font-latin leading-snug font-bold text-ink-900">{name}</h3>
             <p className="mt-0.5 truncate text-sm text-ink-500">{tag}</p>
           </div>
-          {badge ? <span className="flex-none pt-0.5 text-sm font-semibold text-ink-brand">{badge}</span> : null}
+          {badge || rating ? (
+            <span className="flex flex-none flex-col items-end gap-0.5 pt-0.5 text-sm font-semibold text-ink-brand">
+              {badge}
+              {rating}
+            </span>
+          ) : null}
         </div>
       </Anchor>
     </article>

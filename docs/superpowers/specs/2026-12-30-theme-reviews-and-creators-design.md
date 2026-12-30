@@ -1,6 +1,6 @@
 # Theme reviews and theme creators (F-122f, F-122k)
 
-Waits for the owner's approval: both steps add database tables. Follows
+Reviews: approved by the owner and built 2026-12-30 (not deployed). Creators: wait for the owner's approval. Follows
 [the theme page](2026-12-30-theme-page-and-protected-demo-design.md) and
 [the theme store design](2026-12-03-theme-store-design.md) §4–§5.
 

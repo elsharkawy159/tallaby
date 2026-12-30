@@ -363,6 +363,14 @@
       "types": "./src/store-builds/server.ts",
       "default": "./src/store-builds/server.ts"
     },
+    "./theme-reviews": {
+      "types": "./src/theme-reviews/index.ts",
+      "default": "./src/theme-reviews/index.ts"
+    },
+    "./theme-reviews/server": {
+      "types": "./src/theme-reviews/server.ts",
+      "default": "./src/theme-reviews/server.ts"
+    },
     "./theme-requests": {
       "types": "./src/theme-requests/index.ts",
       "default": "./src/theme-requests/index.ts"

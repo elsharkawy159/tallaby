@@ -32,6 +32,7 @@ function theme(id: string, category: ThemeListItem["category"], facts: Partial<T
     niches: niche ? [{ id: niche.id, name: niche.en }] : [],
     search: themeSearchText([id, niche?.ar, niche?.en]),
     releasedAt: null,
+    rating: null,
     ...more,
   };
 }

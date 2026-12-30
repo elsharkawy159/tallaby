@@ -11,6 +11,7 @@ export const TODO_TYPES = [
   "referral_payout",
   "account_deletion",
   "theme_request",
+  "theme_review",
   "app_request",
   "freelancer_service",
   "freelancer_report",

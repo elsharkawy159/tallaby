@@ -57,6 +57,7 @@
       "progress": "Showing {shown} of {total}",
       "free": "Free",
       "viewNamed": "View the {name} theme",
+      "rating": "{average} of 5 stars, {count, plural, one {1 review} other {{count} reviews}}",
       "emptyTitle": "No theme has all of these",
       "emptyBody": "Remove one, or clear them all to see every theme."
     },
@@ -196,6 +197,11 @@
       "sampleTitle": "What you'll see in your store",
       "sample": "The photos and products in the demo are samples. Your store starts with the theme's design, its opening section, and the sections that show your products and categories. Add its other sections in the editor whenever you like.",
       "similar": "Similar themes"
+    },
+    "reviews": {
+      "title": "Reviews from sellers",
+      "stars": "{count} of 5 stars",
+      "reply": "Tallaby's reply"
     },
     "featureNotes": {
       "slider": "Large photos that change on the home page.",

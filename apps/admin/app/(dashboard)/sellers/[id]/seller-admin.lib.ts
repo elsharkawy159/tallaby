@@ -63,6 +63,8 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   enable_app_request: "App request enabled",
   decline_app_request: "App request declined",
   update_theme_request: "Theme request updated",
+  publish_theme_review: "Theme review published",
+  hide_theme_review: "Theme review hidden",
   change_store_subdomain: "Store subdomain changed",
   create_store_product: "Product added to the store",
   set_store_product_status: "Product published or hidden",

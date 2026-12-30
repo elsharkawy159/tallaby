@@ -9675,6 +9675,36 @@
     "saved": "Thanks! Your answer is saved.",
     "error": "Your answer could not be saved. Try again."
   },
+  "themeReview": {
+    "add": "Rate this theme",
+    "edit": "Edit your review",
+    "title": "Your review of {name}",
+    "description": "It shows on themes.tallaby.com with your store's name, after we approve it.",
+    "stars": "Your rating",
+    "starsOption": "{count, plural, one {1 star} other {{count} stars}}",
+    "text": "Your review",
+    "placeholder": "What do you like? What could be better?",
+    "submit": "Send review",
+    "sending": "Sending…",
+    "sent": "Thank you. We'll show your review after we approve it.",
+    "reply": "Tallaby's reply",
+    "needStars": "Choose how many stars.",
+    "needText": "Write a few words.",
+    "status": {
+      "pending": "We haven't approved your review yet.",
+      "published": "Your review is on the theme's page. If you edit it, it comes off until we approve it again.",
+      "hidden": "Your review isn't shown. You can edit it and send it again."
+    },
+    "errors": {
+      "invalid": "Check your rating and text, then try again.",
+      "notAllowed": "Publish your store with this theme first.",
+      "themeChanged": "Your store's theme has changed. Refresh the page.",
+      "rateLimited": "Too many tries. Wait a few minutes and try again.",
+      "readOnly": "This store is read-only, so you can't send a review now.",
+      "notFound": "Store not found.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "themeRequests": {
     "bannerTitle": "Didn't find a theme for your business?",
     "bannerBody": "Tell us what you have in mind. We'll build it, add it to the gallery and let you know when it's ready.",

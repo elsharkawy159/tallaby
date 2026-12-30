@@ -44,6 +44,7 @@ function useCoverPage(ref: React.RefObject<HTMLElement | null>, active: boolean)
 export function ThemeDemo({
   name,
   price,
+  rating,
   src,
   useHref,
   shot,
@@ -52,6 +53,8 @@ export function ThemeDemo({
 }: {
   name: string;
   price: string;
+  /** The theme's stars, next to the price; null before it has an average. */
+  rating: React.ReactNode;
   src: string;
   useHref: string;
   shot: PreviewShot | null;
@@ -241,7 +244,10 @@ export function ThemeDemo({
         <div className="pointer-events-auto flex w-full items-center gap-2.5 border-t border-line bg-surface px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] min-[641px]:w-auto min-[641px]:gap-3 min-[641px]:rounded-full min-[641px]:border min-[641px]:py-2.5 min-[641px]:ps-7 min-[641px]:pe-2.5 min-[641px]:shadow-raise">
           <p className="me-auto min-w-0 leading-[1.4] min-[641px]:me-5">
             <strong className="block truncate text-[15px] font-bold text-ink-900">{name}</strong>
-            <span className="block text-[13px] text-ink-600">{price}</span>
+            <span className="flex items-center gap-2 text-[13px] text-ink-600">
+              {price}
+              {rating}
+            </span>
           </p>
           {live ? null : (
             <CtaButton ref={view} type="button" tone="outline" size="sm" className="max-[640px]:px-3.5" onClick={() => start(false)}>

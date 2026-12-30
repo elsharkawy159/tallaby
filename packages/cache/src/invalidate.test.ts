@@ -8,6 +8,7 @@ import {
   invalidateSellerCoupons,
   invalidateStoreIntegrationsWithSummary,
   invalidateTemplateCatalog,
+  invalidateThemeReviews,
   invalidateLibrarySections,
   invalidatePlatformCoupons,
   invalidateStorefrontUiLanguage,
@@ -34,6 +35,7 @@ import {
   productTags,
   storeTags,
   templateTags,
+  themeReviewTags,
   librarySectionTags,
 } from "./tags";
 
@@ -483,6 +485,10 @@ describe("admin invalidations (docs/admin-saas.md §4.3)", () => {
   it("template catalog and fulfillment plans carry no seller data", () => {
     expect(invalidateTemplateCatalog().tags).toEqual([templateTags.catalog()]);
     expect(invalidateFulfillmentPlans().tags).toEqual([fulfillmentTags.plans()]);
+  });
+
+  it("a theme review clears only the published reviews", () => {
+    expect(invalidateThemeReviews()).toEqual({ tags: [themeReviewTags.published()], paths: [] });
   });
 
   it("the public exchange rate is one tag with no seller data", () => {

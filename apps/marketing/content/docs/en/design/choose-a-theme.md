@@ -5,6 +5,7 @@ order: 10
 updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/theme-review.client.tsx
   - packages/store-sections/src/templates/apply.ts
   - packages/lib/src/store-sites/templates.server.ts
   - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
@@ -62,6 +63,16 @@ If your store is published, after you press **Publish changes**. If it was never
 ## Undo it
 
 On the Themes page, press **Undo theme change**. The draft goes back to how it was, and the edits you made since then are replaced too.
+
+## Rate your theme
+
+Once your store is published with a theme, you can tell other sellers what you think of it.
+
+1. Open **Online store › Themes**.
+2. On your current theme, press **Rate this theme**.
+3. Choose the stars, write your review and press **Send review**.
+
+We read every review before it shows on the theme's page, with your store's name. Press **Edit your review** to change it: it comes off the page until we approve it again. A theme shows its average rating once it has 3 reviews.
 
 ## What next
 

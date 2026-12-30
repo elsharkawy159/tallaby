@@ -1745,17 +1745,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Why:** sellers find a theme and put it in their store directly; premium themes are new income.
 **Design:** [`docs/superpowers/specs/2026-12-03-theme-store-design.md`](docs/superpowers/specs/2026-12-03-theme-store-design.md).
-**Status:** [Built, not deployed] 2026-12-03: release 1 (free themes, showcase, filters: F-122a, b, c). Go-live (F-122h) waits for the owner. Paid themes, Admin and reviews (F-122d–g) are later: the owner will make premium themes with Liquid.
+**Status:** [Built, not deployed] 2026-12-03: release 1 (free themes, showcase, filters: F-122a, b, c). Go-live (F-122h) waits for the owner. Reviews (F-122f) are built, not deployed, 2026-12-30. Paid themes and Admin (F-122d, e, g) are later: the owner will make premium themes with Liquid.
 
 - **F-122a · P1 · deps: F-123a** Reserve `themes` and `theme` (migration); host and routing in `apps/marketing`.
 - **F-122b · P1 · deps: F-122a** The site: home, list with filters, theme page, collections, SEO, redirects from `/templates`.
 - **F-122c · P1 · deps: —** "Use this theme": dashboard page; login and sign-up carry the theme.
 - **F-122d · P1 · deps: —** Prices, purchases, publish check, pay and publish.
 - **F-122e · P1 · deps: F-122d** Admin: purchases, refund, gift.
-- **F-122f · P2 · deps: F-122b, F-122d** Reviews from sellers who published the theme.
+- **F-122f · P2 · deps: F-122b, F-122j** Reviews from sellers who published the theme (owner approved 2026-12-30): stars and text on Online store › Themes, approved and answered in Admin › Theme reviews, shown on the theme's page; the average from 3 reviews. Built 2026-12-30, not deployed (§7). Migration `0240`.
 - **F-122g · P1 · deps: F-122d** The first premium themes.
 - **F-122h · P1 · deps: F-122a–c** Go live (owner approval).
 - **F-122i · P1 · deps: F-122a** "Newest" means the last added or given a new version: `TEMPLATE_RELEASES` (`packages/store-sections/src/templates/releases.ts`) dates every template; the home page's Latest row, `/collections/new` and `?sort=newest` sort by it. Done 2026-12-06.
+- **F-122j · P1 · deps: F-122b** The demo lives inside the theme page (Maximize, desktop and phone) and can't be opened alone; full-page screenshots became the first screen and two parts; two moving rows on the home page; "Free, included in every plan". Design: [`2026-12-30-theme-page-and-protected-demo-design.md`](docs/superpowers/specs/2026-12-30-theme-page-and-protected-demo-design.md). Built 2026-12-30, not deployed.
+- **F-122k · P1 · deps: F-122j** Theme creators (owner, 2026-12-30: "reviewed, free first"): sign in with a Talent account, a public creator page, ZIP upload, automatic checks, approval in Admin. Design (with F-122f reviews), waiting for the owner: [`2026-12-30-theme-reviews-and-creators-design.md`](docs/superpowers/specs/2026-12-30-theme-reviews-and-creators-design.md).
 
 ### F-124 apps.tallaby.com — P1 · Owner request 2026-12-03
 
@@ -2493,6 +2495,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-30 | "work on themes.tallaby.com make the theme page similar to the attached one, no more to open theme in a separated tab … Maximize icon … auto play carousel … Theme price/free/included in plan, theme review, theme screenshots, theme creator" | F-122j, F-122f, F-122k | Page, protection, pictures and moving rows **built** 2026-12-30, not deployed (§7); reviews approved and **built** 2026-12-30, not deployed (§7); creators: design waits for the owner |
 | 2026-12-30 | "Rename the plan name "Basic" to be "Plus"" | F-55 | **Built** 2026-12-30, not deployed; no migration (§7) |
 | 2026-12-29 | «الحد الأدنى لشحن المحفظة يبقى 300 جنيه بدل 200 … Basic 499 … Pro يبقى 1199 جنيه بدل 1,499 … برنامج الإحالة: اللي جاب التاجر ياخد 20% من أي مبلغ التاجر يدفعه … لمدة سنة … بدل المكافأة الثابتة … مرة واحدة على الفلوس اللي التاجر دفعها فعلاً» | F-37i and prices (`docs/plans/egp-pricing.md`) | **Built** 2026-12-29, not deployed; no migration (§7) |
 | 2026-12-28 | «ميزة تعديل الطلب و مبلغ العربون و مبلغ الطلب و الفاتورة، والـ popup اللي بتطلع من تحت دايما خليها تنزل لتحت لما اسحب صباعي على الشاشة التاتش لتحت عشان يكون التعامل أسهل، و اعط البائع الصلاحية الكاملة في التعديل على طلباته في أي وقت» | F-188 | **Built** 2026-12-28, not deployed; no migration |
@@ -3543,10 +3546,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-122c "Use this theme" (2026-12-03, `c0c97f11`)
 - [ ] F-122d Prices, purchases, publish check (later, owner)
 - [ ] F-122e Admin: purchases, refund, gift (later, owner)
-- [ ] F-122f Reviews (later, owner)
+- [x] F-122f Reviews from sellers, approved in Admin (2026-12-30; migration `0240`; not deployed)
 - [ ] F-122g First premium themes, made with Liquid (later, owner)
 - [ ] F-122h Go live (owner approval): 0197, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real "Use this theme"
 - [x] F-122i "Newest" = last added or given a new version (home Latest row, /collections/new, sort=newest)
+- [x] F-122j Theme page with the demo inside it, protected demo, cut screenshots, moving rows (2026-12-30; not deployed)
+- [ ] F-122k Theme creators: sign-up, profile, ZIP upload, Admin review (design waits for the owner)
 - [x] F-124a Reserved name, host and routing (2026-12-03; migration 0200 applied on production 2026-12-03)
 - [x] F-124b App store pages (2026-12-03)
 - [x] F-124c Install pop-up (2026-12-03)
@@ -3647,6 +3652,21 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
 
 ## 7. Log
+
+### 2026-12-30 — F-122f Reviews of themes (owner approved; migration `0240`; not deployed)
+
+- **Who can write:** only a seller (or a team member who manages the website) whose store published its current theme, one review per seller and theme. The theme is read from the store on the server, never from the browser. An edited review comes off the page until it is approved again.
+- **Admin › Theme reviews:** publish, hide or answer; waiting ones are in To do. An admin can't approve a text the seller changed after they read it. Every decision is in the audit log.
+- **themes.tallaby.com:** stars, text, store name, date and our answer on the theme's page, 12 at most; the average from 3 reviews on the page, its bar and the cards. No reviews, no section. If the database can't be read, the pages show without reviews.
+- **At deploy:** apply `0240` first, then deploy marketing, dashboard and admin.
+- **Next:** the changelog entry on the day it goes live.
+
+### 2026-12-30 — F-122j Theme page with a protected demo, moving rows (owner request; no migration; not deployed)
+
+- **Demo:** pages frame `/api/template-frame/<key>` on their own host; it checks the request and gives the frame a two-minute signed pass to preview.tallaby.com, where a cookie keeps the visit (30 min). Opened in a tab or by a known bot, the demo goes to the theme's page or answers 403. The dashboard, Admin and AI Store Builder previews use it too; their "new tab" buttons are gone. Code: `packages/lib/src/store-sites/theme-demo*.ts`, `apps/ecommerce/proxy.ts`.
+- **Pictures:** 786 full-page shots cut to the first screen, plus two parts per theme and language (`scripts/shot-cuts.mjs`); tallaby.com's copies, older than the 2026-12-25 re-shoot, now match the storefront's. All URLs carry `?v=3`. Cards move little on hover now.
+- **Limits:** nobody can stop normal screenshots or screen recording. The old full-page files stay in git history.
+- **At deploy:** deploy ecommerce, marketing, dashboard and admin together with the same `REVALIDATE_SECRET`; purge `/template-previews/*` on the CDN. `/dev-library` on preview.tallaby.com is still open to anyone (owner to decide).
 
 ### 2026-12-30 — F-119j Code Editor like VS Code, on Monaco (owner request; no migration; not deployed)
 

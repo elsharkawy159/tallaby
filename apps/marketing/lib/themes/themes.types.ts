@@ -1,4 +1,5 @@
 import type { ThemeFacts } from "@workspace/store-sections/templates";
+import type { ThemeRating } from "@workspace/lib/theme-reviews";
 import type { GalleryEntry } from "@/lib/marketing/templates.lib";
 
 /** A theme on themes.tallaby.com. */
@@ -12,7 +13,9 @@ export type ThemeEntry = GalleryEntry & {
   search: string;
   /** The day it or its latest version went public (TEMPLATE_RELEASES), for the "newest" order. Null: no record. */
   releasedAt: string | null;
+  /** The average of its published reviews; null before there are 3 (F-122f). */
+  rating: ThemeRating | null;
 };
 
 /** What the list page sends to the browser for each theme: its card and what the filters read. */
-export type ThemeListItem = Pick<ThemeEntry, "id" | "name" | "category" | "sortOrder" | "shot" | "facts" | "niches" | "edition" | "search" | "releasedAt">;
+export type ThemeListItem = Pick<ThemeEntry, "id" | "name" | "category" | "sortOrder" | "shot" | "facts" | "niches" | "edition" | "search" | "releasedAt" | "rating">;

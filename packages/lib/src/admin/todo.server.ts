@@ -51,6 +51,10 @@ const SOURCES: Record<TodoType, SQL> = {
     SELECT id::text AS id, seller_id, store_id, created_at AS since,
       jsonb_build_object('description', left(coalesce(description, reference_url), 160)) AS data
     FROM theme_requests WHERE status = 'new'`,
+  theme_review: sql`
+    SELECT id::text AS id, seller_id, store_id, written_at AS since,
+      jsonb_build_object('theme', theme_key, 'rating', rating) AS data
+    FROM theme_reviews WHERE status = 'pending'`,
   app_request: sql`
     SELECT id::text AS id, seller_id, store_id, created_at AS since, jsonb_build_object('app', app_key) AS data
     FROM store_app_requests WHERE status = 'requested'`,

@@ -210,6 +210,7 @@ export const sidebarSections: SidebarSection[] = [
         pages: [
           { href: "/roadmap", title: "Roadmap", keywords: "ideas feature requests" },
           { href: "/theme-requests", title: "Theme requests", todo: ["theme_request"], keywords: "templates" },
+          { href: "/theme-reviews", title: "Theme reviews", todo: ["theme_review"], keywords: "templates stars rating" },
         ],
       },
     ],

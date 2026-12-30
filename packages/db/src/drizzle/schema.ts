@@ -3363,6 +3363,38 @@ export const themeRequests = pgTable("theme_requests", {
 ]);
 
 /**
+ * Sellers' reviews of themes (0240, ROADMAP.md F-122f). Server-only. One per
+ * seller and theme; on themes.tallaby.com only while `published`.
+ */
+export const themeReviews = pgTable("theme_reviews", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull().references(() => sellers.id, { onDelete: "cascade" }),
+	/** The store whose name the review shows. */
+	storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+	themeKey: text("theme_key").notNull(),
+	rating: smallint().notNull(),
+	body: text().notNull(),
+	/** Tallaby's answer, shown under the review. */
+	reply: text(),
+	/** pending | published | hidden */
+	status: text().default('pending').notNull(),
+	/** When the seller last wrote it. An admin decides about exactly this text. */
+	writtenAt: timestamp("written_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
+	handledAt: timestamp("handled_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("theme_reviews_seller_theme_key").on(table.sellerId, table.themeKey),
+	index("theme_reviews_status_idx").using("btree", table.status, table.writtenAt.desc()),
+	index("theme_reviews_store_idx").using("btree", table.storeId),
+	check("theme_reviews_theme_key_check", sql`theme_key ~ '^[a-z0-9][a-z0-9-]{0,63}$'`),
+	check("theme_reviews_rating_check", sql`rating BETWEEN 1 AND 5`),
+	check("theme_reviews_body_check", sql`char_length(btrim(body)) BETWEEN 1 AND 1000`),
+	check("theme_reviews_reply_check", sql`reply IS NULL OR char_length(btrim(reply)) BETWEEN 1 AND 1000`),
+	check("theme_reviews_status_check", sql`status IN ('pending', 'published', 'hidden')`),
+]);
+
+/**
  * Media Buyers directory (0215, ROADMAP.md F-151). Server-only. One profile per
  * Supabase auth user (`user_id` -> auth.users ON DELETE CASCADE; auth.users is
  * not modelled here, so no FK is declared in this file). Contact details are

@@ -138,7 +138,7 @@ describe("shared tab bars", () => {
     ["/integrations", "/app-requests"],
     ["/ad-requests", "/freelancers"],
     ["/ai-usage", "/ai-messages", "/mate-questions"],
-    ["/roadmap", "/theme-requests"],
+    ["/roadmap", "/theme-requests", "/theme-reviews"],
   ];
 
   it("joins exactly the pages that share a link, and shows on each of them", () => {

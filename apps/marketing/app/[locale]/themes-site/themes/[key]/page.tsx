@@ -6,11 +6,14 @@ import { Container } from "@/components/marketing/site/layout-primitives";
 import { ThemeCardRow, ThemeSectionHeading } from "@/components/themes/theme-cards";
 import { ThemeDemo } from "@/components/themes/theme-demo.client";
 import { ThemeContents, ThemeFactsList, ThemePictures } from "@/components/themes/theme-details";
+import { ThemeReviews } from "@/components/themes/theme-reviews";
+import { ThemeStars } from "@/components/themes/theme-stars";
 import { ThemesBreadcrumb } from "@/components/themes/themes-breadcrumb";
 import { collectionPath, similarThemes } from "@/lib/themes/theme-collections";
 import { INDUSTRY_COLLECTIONS } from "@/lib/themes/theme-industries";
 import { themePageTitle, themesMetadata } from "@/lib/themes/themes-seo.lib";
 import { stageColor } from "@/lib/themes/theme-stage.lib";
+import { getThemeReviews } from "@/lib/themes/theme-reviews.server";
 import { getThemes } from "@/lib/themes/themes.server";
 // Not a hook: renamed so the hooks rule doesn't take it for one.
 import { useThemeHref as themeUseHref } from "@/lib/themes/themes-urls.lib";
@@ -53,6 +56,8 @@ export default async function ThemePage({ params }: Props) {
   if (!theme) notFound();
 
   const t = await getTranslations("themes");
+  const reviews = (await getThemeReviews()).filter((review) => review.themeKey === key);
+  const stars = theme.rating ? <ThemeStars rating={theme.rating} label={t("list.rating", theme.rating)} /> : null;
   const similar = similarThemes(await getThemes(locale), theme, SIMILAR);
   const industry = { name: t(`industries.${theme.category}`), path: collectionPath(INDUSTRY_COLLECTIONS[theme.category]) };
   const price = theme.price === null ? t("theme.free") : t("theme.price", { amount: theme.price });
@@ -61,6 +66,7 @@ export default async function ThemePage({ params }: Props) {
       <ThemeDemo
         name={theme.name}
         price={price}
+        rating={stars}
         src={themeDemoSrc({ locale, key, edition: theme.edition })}
         useHref={themeUseHref(locale, theme)}
         shot={theme.shot}
@@ -77,6 +83,7 @@ export default async function ThemePage({ params }: Props) {
               <strong className="block text-[24px] leading-[1.4] font-bold text-ink-900">{price}</strong>
               {theme.price === null ? <span className="block">{t("theme.included")}</span> : null}
               <span className="block">{t("theme.by")}</span>
+              {stars}
             </p>
           </div>
           <ThemePictures theme={theme} />
@@ -84,6 +91,7 @@ export default async function ThemePage({ params }: Props) {
             <ThemeFactsList theme={theme} />
             <ThemeContents theme={theme} />
           </div>
+          <ThemeReviews theme={theme} reviews={reviews} />
 
           <section className="mt-16 border-t border-line pt-12 pb-20 md:mt-24 md:pt-16 md:pb-28">
             <ThemeSectionHeading title={t("theme.similar")} href={industry.path} label={industry.name} />

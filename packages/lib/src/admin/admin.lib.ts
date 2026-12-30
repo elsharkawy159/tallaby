@@ -96,6 +96,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   "decline_app_request",
   // Admin › Theme requests (0156, F-77)
   "update_theme_request",
+  // Admin › Theme reviews (0240, F-122f; the action check is a pattern, no migration)
+  "publish_theme_review",
+  "hide_theme_review",
   // Admin › Store › Products: an admin builds a store for its seller (owner request 2026-11-12)
   "create_store_product",
   "set_store_product_status",

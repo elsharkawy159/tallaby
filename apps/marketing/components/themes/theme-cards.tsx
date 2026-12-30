@@ -4,6 +4,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { TemplatePreviewCard } from "@/components/marketing/templates/template-preview-card";
 import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
+import { ThemeStars } from "./theme-stars";
 import type { ThemeListItem } from "@/lib/themes/themes.types";
 import { themesPath } from "@/lib/themes/themes-urls.lib";
 
@@ -22,8 +23,9 @@ export async function ThemeCards({ themes, sizes, eager = 0 }: { themes: readonl
       href={`/themes/${theme.id}`}
       name={theme.name}
       tag={tag(theme)}
-      linkLabel={t("viewNamed", { name: theme.name })}
+      linkLabel={[t("viewNamed", { name: theme.name }), theme.rating && t("rating", theme.rating)].filter(Boolean).join(". ")}
       badge={t("free")}
+      rating={theme.rating ? <ThemeStars rating={theme.rating} label={t("rating", theme.rating)} /> : null}
       shot={theme.shot}
       liveSrc={themeDemoSrc({ locale, key: theme.id, thumb: true, edition: theme.edition })}
       sizes={sizes}

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { TemplatePreviewCard } from "@/components/marketing/templates/template-preview-card";
+import { ThemeStars } from "./theme-stars";
 import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 import { EMPTY_THEME_FILTERS, activeFilterCount, clearOptions, filterThemes, type ThemeFilters } from "@/lib/themes/theme-filters.lib";
 import type { ThemeListItem } from "@/lib/themes/themes.types";
@@ -113,8 +114,9 @@ export function ThemeGallery({ themes }: { themes: ThemeListItem[] }) {
               href={`/themes/${theme.id}`}
               name={theme.name}
               tag={theme.niches[0]?.name ?? tIndustries(theme.category)}
-              linkLabel={t("viewNamed", { name: theme.name })}
+              linkLabel={[t("viewNamed", { name: theme.name }), theme.rating && t("rating", theme.rating)].filter(Boolean).join(". ")}
               badge={t("free")}
+              rating={theme.rating ? <ThemeStars rating={theme.rating} label={t("rating", theme.rating)} /> : null}
               shot={theme.shot}
               liveSrc={themeDemoSrc({ locale, key: theme.id, thumb: true, edition: theme.edition })}
               sizes={CARD_SIZES}

@@ -123,6 +123,11 @@ export const templateTags = {
   catalog: () => "template:catalog",
 } as const;
 
+/** The published theme reviews on themes.tallaby.com (F-122f): public text and store names only. */
+export const themeReviewTags = {
+  published: () => "theme-reviews:published",
+} as const;
+
 /**
  * The published section library (`library_sections`, 0086) the editor's
  * Add › Sections lists. Platform data, no seller data; drafts are never cached.

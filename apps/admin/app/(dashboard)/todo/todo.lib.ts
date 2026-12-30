@@ -15,6 +15,7 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "pay_refund",
   "pay_kyc",
   "theme_request",
+  "theme_review",
   "app_request",
   "freelancer_service",
   "freelancer_report",
@@ -34,7 +35,7 @@ export const TODO_TABS = [
   { key: "fulfillment", label: "Fulfillment", types: ["fulfillment"] },
   { key: "ads", label: "Ad campaigns", types: ["ad_request"] },
   { key: "freelancers", label: "Freelancers", types: ["freelancer_service", "freelancer_report", "talent_review", "talent_chat_report", "talent_review_report"] },
-  { key: "themes", label: "Theme requests", types: ["theme_request"] },
+  { key: "themes", label: "Themes", types: ["theme_request", "theme_review"] },
   { key: "apps", label: "App requests", types: ["app_request"] },
   { key: "products", label: "Products", types: ["product"] },
   { key: "sellers", label: "Sellers", types: ["seller"] },
@@ -51,6 +52,7 @@ export const TODO_LABELS: Record<TodoType, string> = {
   referral_payout: "Referral withdrawal",
   account_deletion: "Account deletion",
   theme_request: "Theme request",
+  theme_review: "Theme review",
   app_request: "App request",
   freelancer_service: "Freelancer service",
   freelancer_report: "Freelancer report",
@@ -88,6 +90,8 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
       return `Delete the account after ${date(text(data.purgeAfter))}`;
     case "theme_request":
       return text(data.description) || "Photos only";
+    case "theme_review":
+      return `${text(data.rating)} of 5 stars for ${text(data.theme)}`;
     case "app_request":
       return `Asked for ${text(data.app).replaceAll("_", " ") || "an app"}`;
     case "freelancer_service":
@@ -132,6 +136,8 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return "/account-deletions";
     case "theme_request":
       return `/theme-requests/${id}`;
+    case "theme_review":
+      return "/theme-reviews";
     case "app_request":
       return "/app-requests";
     case "freelancer_service":

@@ -26,6 +26,7 @@ import { RemoteImage } from "@/components/media/remote-image";
 import { announceStoreLive } from "@/app/[locale]/(main)/_components/store-live.lib";
 import { TemplateCard, ThumbnailFallback } from "./template-card.client";
 import { TemplateLiveThumbnail, TemplatePreview } from "./template-preview.client";
+import { ThemeReviewButton } from "./theme-review.client";
 import { applyTemplate, listTemplatesPage, undoTemplate } from "./templates.server";
 import type { TemplateCardView, TemplatesPageView } from "./templates.dto";
 import { cardEdition, parseTemplatesCategory, parseTemplatesNiche, parseTemplatesPage, TEMPLATES_PAGE_SIZE } from "./templates.lib";
@@ -293,6 +294,7 @@ export function TemplateGallery({
                 {t("openEditor")}
               </Link>
             </SellerButton>
+            <ThemeReviewButton storeId={storeId} themeKey={currentKey} name={nameOf(currentKey, data?.currentName ?? null)} readOnly={readOnly} />
             {lastInstall?.canUndo && (
               <SellerButton variant="outline" disabled={readOnly || isPending} onClick={() => setConfirmUndo(true)}>
                 <RotateCcw aria-hidden />

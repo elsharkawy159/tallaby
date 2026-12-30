@@ -8,6 +8,7 @@ import {
   librarySectionTags,
   marketingBlogTags,
   templateTags,
+  themeReviewTags,
   productTags,
   reviewTags,
   sellerTags,
@@ -420,6 +421,11 @@ export function invalidateStorefrontUiLanguage(locale: string): CacheInvalidatio
 /** A tallaby.com blog post was created, edited, published or deleted in admin. */
 export function invalidateMarketingBlog(): CacheInvalidation {
   return inv([marketingBlogTags.posts()]);
+}
+
+/** An admin published or hid a theme review, or a seller edited one that was public (F-122f). */
+export function invalidateThemeReviews(): CacheInvalidation {
+  return inv([themeReviewTags.published()]);
 }
 
 /** A fulfillment plan was created, edited or toggled. */
