@@ -21,7 +21,7 @@ export const PARTNER_CLOSE_CODE_MINUTES = 10;
 const CLOSE_CODE_TRIES = 5;
 const CLOSE_CODES_PER_HOUR = 3;
 
-function pgCode(error: unknown): string | undefined {
+export function pgCode(error: unknown): string | undefined {
   const e = error as { code?: string; cause?: { code?: string } };
   return e?.cause?.code ?? e?.code;
 }
@@ -55,6 +55,31 @@ export async function getPartner(partnerId: string, q: Queryable = db): Promise<
     emailMerchants: row.emailMerchants,
     emailPayouts: row.emailPayouts,
     whatsappPromptSeen: row.whatsappPromptSeenAt !== null,
+  };
+}
+
+/**
+ * Locks a partner for a money decision: `share` to post a commission, `update`
+ * to withdraw or close. Nulls: no such row.
+ *
+ * Lock order, so that two of them can't deadlock:
+ *   the merchant's `seller_wallet_top_ups` and `sellers` rows (a payment, the repair)
+ *   → the partner's own `sellers` row → `partners` → `referral_payouts`, bells.
+ * The seller row comes before the partner because deleting a login goes that way:
+ * it deletes the seller, then closes the partner. An admin decision locks its
+ * payout row, then the seller; nobody above waits for a payout row that is being
+ * decided. A decision that also writes `partners` must call this first.
+ */
+export async function lockPartner(
+  tx: Tx,
+  partnerId: string,
+  mode: "share" | "update",
+): Promise<{ status: PartnerStatus | null; sellerStatus: string | null }> {
+  const [seller] = await tx.select({ status: sellers.status }).from(sellers).where(eq(sellers.id, partnerId)).for("key share");
+  const [partner] = await tx.select({ status: partners.status }).from(partners).where(eq(partners.id, partnerId)).for(mode);
+  return {
+    status: (partner?.status as PartnerStatus | undefined) ?? null,
+    sellerStatus: seller ? (seller.status ?? "pending") : null,
   };
 }
 
@@ -227,10 +252,10 @@ const closeCodeSchema = z
   .transform((code) => asciiDigits(code).trim())
   .pipe(z.string().regex(/^[0-9]{6}$/));
 
-/** Locks the partner's row; false when there is no open account. Always the first lock, as in close_partner_account. */
+/** Locks the partner's row; false when there is no open account. */
 async function lockOpenPartner(tx: Tx, partnerId: string): Promise<boolean> {
-  const [row] = await tx.select({ status: partners.status }).from(partners).where(eq(partners.id, partnerId)).for("update");
-  return row !== undefined && row.status !== "closed";
+  const { status } = await lockPartner(tx, partnerId, "update");
+  return status !== null && status !== "closed";
 }
 
 /** A code to email before closing. Null: no open partner account. Only its HMAC is stored. */

@@ -1,25 +1,27 @@
 /**
- * Affiliate program, server side (ROADMAP.md F-37, 0117). Server-only.
+ * Affiliate program, server side (ROADMAP.md F-37, 0117; referrers are partners
+ * since F-202a, 0242). Server-only.
  *
  * - `postReferralCommission` runs inside the transaction that marks a store
- *   top-up succeeded (Kashier webhook and admin-approved manual top-up), so a
- *   reward is never missed and never doubled: the 20 % commission is one row
+ *   top-up succeeded (Kashier webhook and admin-approved manual top-up). One that
+ *   fails never stops the top-up: `repairMissingCommissions` (../partners) posts
+ *   it later. A reward is never doubled: the 20 % commission is one row
  *   per top-up (unique `top_up_id`), the switched-off sign-up bonus one row per
  *   referred seller (0168 partial unique index).
- * - Seller-facing reads and the withdrawal request always take the seller id
- *   from the session (requireSeller), never from the client.
+ * - Seller-facing reads always take the seller id from the session
+ *   (requireSeller), never from the client. Withdrawals: ../partners/money.server.
  * - Nothing here touches a wallet table.
  */
-import { db, eq, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
+import { db, eq, partners, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
+import { logServerError } from "@workspace/db/log";
+import type { SQL } from "drizzle-orm";
 import {
   REFERRAL_EARN_MONTHS,
   REFERRAL_PROGRAM,
   REFERRAL_SIGNUP_BONUS_PIASTRES,
-  availablePiastres,
   commissionPiastres,
   fromPiastres,
   maskDestination,
-  normalizeEgyptianPhone,
   normalizeReferralCode,
   payoutRequestSchema,
   signupBonusCrossed,
@@ -30,38 +32,45 @@ import {
   type ReferralProgram,
   type WithdrawBlockReason,
 } from "./referrals.lib";
-import { ensureSellerPartner } from "../partners/partners.server";
+import { getPartnerBalance } from "../partners/money.server";
+import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
+import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
-
-function pgCode(error: unknown): string | undefined {
-  const e = error as { code?: string; cause?: { code?: string } };
-  return e?.cause?.code ?? e?.code;
-}
 
 // ---------------------------------------------------------------------------
 // Attribution
 // ---------------------------------------------------------------------------
 
 /**
- * The referrer for a seller account being created, or null. Unknown codes,
- * the user's own account and a referrer with the same phone are ignored (the
- * account is still created, just without a referrer).
+ * The partner who brought a seller account being created, or null. Unknown
+ * codes, a closed partner, and the partner's own login, phone or login email are
+ * ignored (the account is still created, just without a referrer).
  */
 export async function resolveReferrerForSignup(
   q: Queryable,
-  input: { referralCode: unknown; userId: string; phone: string },
+  input: { referralCode: unknown; userId: string; phone: string; email?: string | null },
 ): Promise<string | null> {
   const code = normalizeReferralCode(input.referralCode);
   if (!code) return null;
   const [referrer] = await q
-    .select({ id: sellers.id, phone: sellers.supportPhone })
-    .from(sellers)
-    .where(eq(sellers.referralCode, code))
+    .select({
+      id: partners.id,
+      status: partners.status,
+      phone: partners.phone,
+      storePhone: sellers.supportPhone,
+      email: sql<string | null>`(SELECT lower(au.email) FROM auth.users au WHERE au.id = ${partners.id})`,
+    })
+    .from(partners)
+    .leftJoin(sellers, eq(sellers.id, partners.id))
+    .where(eq(partners.referralCode, code))
     .limit(1);
-  if (!referrer || referrer.id === input.userId) return null;
-  if (referrer.phone && normalizeEgyptianPhone(referrer.phone) === normalizeEgyptianPhone(input.phone)) return null;
+  if (!referrer || referrer.status === "closed" || referrer.id === input.userId) return null;
+  const phone = normalizeTallabyPayPhone(input.phone);
+  if ([referrer.phone, referrer.storePhone].some((own) => own && normalizeTallabyPayPhone(own) === phone)) return null;
+  const email = input.email?.trim().toLowerCase();
+  if (email && email === referrer.email) return null;
   return referrer.id;
 }
 
@@ -79,15 +88,31 @@ export type SucceededTopUp = {
   credit: { amount: string; currency: "EGP" | "USD" };
 };
 
+/** Whether a payment started at `startedAt` is inside the merchant's earning year. Needs `sellers` in the query. */
+export const paidInEarningYear = (startedAt: SQL) =>
+  sql<boolean>`coalesce(${startedAt}
+    < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => ${REFERRAL_EARN_MONTHS}::int), false)`;
+
+/** The merchant's name kept on the commission, as 0242 fills it: the main store's, else the account's. */
+const merchantName = (sellerId: string) => sql<string>`(
+  SELECT coalesce(
+    (SELECT st.name FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL ORDER BY st.is_primary DESC, st.created_at ASC LIMIT 1),
+    nullif(btrim(s.display_name), ''),
+    s.business_name
+  )
+  FROM sellers s WHERE s.id = ${sellerId})`;
+
 /**
  * The referrer's reward for a top-up that was just marked succeeded in `tx`.
- * No-op for sellers nobody referred or an admin excluded as fake.
+ * No-op for sellers nobody referred or an admin excluded as fake, and for a
+ * partner whose account is closed.
  * - `percent` (live since 2026-12-29): REFERRAL_RATE_PERCENT of this top-up, when it was
  *   started within REFERRAL_EARN_MONTHS of the seller's sign-up. A transfer sent in time still
  *   earns when an admin approves it later.
  * - `signup_bonus` (switched off): EGP 100 once, when this top-up takes the referred
  *   seller's succeeded top-ups from below EGP 200 to EGP 200 or more.
  * Idempotent: a repeated event finds the row and posts nothing.
+ * The write runs in a savepoint: an error there is logged and never stops the top-up.
  */
 export async function postReferralCommission(
   tx: Tx,
@@ -98,8 +123,7 @@ export async function postReferralCommission(
     .select({
       referrerId: sellers.referredBySellerId,
       excludedAt: sellers.referralExcludedAt,
-      inEarningPeriod: sql<boolean>`coalesce((SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${topUp.id})
-        < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => ${REFERRAL_EARN_MONTHS}::int), false)`,
+      inEarningPeriod: paidInEarningYear(sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${topUp.id})`),
     })
     .from(sellers)
     .where(eq(sellers.id, topUp.sellerId))
@@ -113,23 +137,38 @@ export async function postReferralCommission(
     program === "percent" ? fromPiastres(commissionPiastres(topUp.amount)) : await signupBonusAmount(tx, topUp);
   if (!amount) return { posted: false };
 
-  const inserted = await tx
-    .insert(referralCommissions)
-    .values({
-      referrerSellerId: referrerId,
-      referredSellerId: topUp.sellerId,
-      topUpId: topUp.id,
-      topUpAmount: topUp.amount,
-      amount,
-      kind: program,
-    })
-    // No target: a repeated event hits `top_up_id`, a second bonus the one-per-seller index (0168).
-    .onConflictDoNothing()
-    .returning({ id: referralCommissions.id });
-  if (!inserted.length) return { posted: false };
+  try {
+    return await tx.transaction(async (sp) => {
+      // Locked, so a close at the same moment either gives this money up or comes first and stops it. A referrer
+      // with no partner row yet still earns: 0243 adds the row, and after it the foreign key refuses the insert.
+      const partner = await lockPartner(sp, referrerId, "share");
+      if (partner.status === "closed") return { posted: false };
 
-  await notifyCommissionEarned(tx, referrerId, amount);
-  return { posted: true };
+      const inserted = await sp
+        .insert(referralCommissions)
+        .values({
+          referrerSellerId: referrerId,
+          referredSellerId: topUp.sellerId,
+          merchantAccountId: topUp.sellerId,
+          merchantName: merchantName(topUp.sellerId),
+          topUpId: topUp.id,
+          topUpAmount: topUp.amount,
+          amount,
+          kind: program,
+        })
+        // No target: a repeated event hits `top_up_id`, a second bonus the one-per-seller index (0168).
+        .onConflictDoNothing()
+        .returning({ id: referralCommissions.id });
+      if (!inserted.length) return { posted: false };
+
+      // The seller bell belongs to a seller; a partner with no store has none.
+      if (partner.sellerStatus !== null) await notifyCommissionEarned(sp, referrerId, amount);
+      return { posted: true };
+    });
+  } catch (error) {
+    logServerError("referrals", "commission failed", { topUpId: topUp.id, referrerId }, error);
+    return { posted: false };
+  }
 }
 
 /**
@@ -163,7 +202,7 @@ async function signupBonusAmount(tx: Tx, topUp: SucceededTopUp): Promise<string 
 
 /**
  * One bell row per referrer per Cairo day, counting the commissions and
- * adding their amounts. In a savepoint: the bell never blocks a top-up.
+ * adding their amounts. In its own savepoint: the bell never costs the commission.
  */
 async function notifyCommissionEarned(tx: Tx, referrerId: string, amount: string): Promise<void> {
   try {
@@ -260,20 +299,6 @@ export type ReferralOverview = {
   referrals: ReferralRow[];
 };
 
-async function balances(q: Queryable, sellerId: string) {
-  const result = await q.execute<{ earned: string; paid: string; requested: string }>(sql`
-    SELECT
-      coalesce((SELECT sum(amount) FROM referral_commissions WHERE referrer_seller_id = ${sellerId} AND status = 'earned'), 0)::text AS earned,
-      coalesce((SELECT sum(amount) FROM referral_payouts WHERE referrer_seller_id = ${sellerId} AND status = 'paid'), 0)::text AS paid,
-      coalesce((SELECT sum(amount) FROM referral_payouts WHERE referrer_seller_id = ${sellerId} AND status = 'requested'), 0)::text AS requested
-  `);
-  const row = (result as unknown as { earned: string; paid: string; requested: string }[])[0]!;
-  const earned = toPiastres(row.earned);
-  const paid = toPiastres(row.paid);
-  const requested = toPiastres(row.requested);
-  return { earned, paid, requested, available: availablePiastres({ earned, requestedOrPaid: paid + requested }) };
-}
-
 function toPayoutView(row: typeof referralPayouts.$inferSelect): ReferralPayoutView {
   const parsed = payoutRequestSchema.safeParse(row.destination);
   return {
@@ -292,11 +317,16 @@ function toPayoutView(row: typeof referralPayouts.$inferSelect): ReferralPayoutV
 export async function getReferralOverview(sellerId: string, q: Queryable = db): Promise<ReferralOverview | null> {
   const code = await getOrCreateReferralCode(sellerId, q);
   if (!code) return null;
-  const [seller] = await q.select({ status: sellers.status }).from(sellers).where(eq(sellers.id, sellerId)).limit(1);
+  const [seller] = await q
+    .select({ status: sellers.status, partnerStatus: partners.status })
+    .from(sellers)
+    .innerJoin(partners, eq(partners.id, sellers.id))
+    .where(eq(sellers.id, sellerId))
+    .limit(1);
   if (!seller) return null;
 
   const [money, counts, payoutRows, referralRows] = await Promise.all([
-    balances(q, sellerId),
+    getPartnerBalance(q, sellerId),
     getReferralCounts(q, sellerId),
     q
       .select()
@@ -332,7 +362,7 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
     blockReason: withdrawBlockReason({
       available: money.available,
       hasOpenRequest: Boolean(openPayout),
-      sellerStatus: seller.status ?? "pending",
+      sellerStatus: seller.partnerStatus === "active" ? (seller.status ?? "pending") : "suspended",
     }),
     openPayout,
     payouts,
@@ -346,53 +376,6 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
       }),
     ),
   };
-}
-
-export type RequestPayoutError = WithdrawBlockReason | "invalid_input" | "not_found";
-
-/**
- * Asks for the whole available balance. One transaction with the seller row
- * locked, so two clicks cannot both pass the checks; the partial unique index
- * is the backstop.
- */
-export async function requestReferralPayout(
-  sellerId: string,
-  input: unknown,
-  q: Queryable = db,
-): Promise<{ success: true; amount: string } | { success: false; error: RequestPayoutError }> {
-  const parsed = payoutRequestSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "invalid_input" };
-
-  try {
-    return await q.transaction(async (tx) => {
-      const [seller] = await tx
-        .select({ status: sellers.status })
-        .from(sellers)
-        .where(eq(sellers.id, sellerId))
-        .for("update");
-      if (!seller) return { success: false as const, error: "not_found" as const };
-
-      const money = await balances(tx, sellerId);
-      const block = withdrawBlockReason({
-        available: money.available,
-        hasOpenRequest: money.requested > 0,
-        sellerStatus: seller.status ?? "pending",
-      });
-      if (block) return { success: false as const, error: block };
-
-      const amount = fromPiastres(money.available);
-      await tx.insert(referralPayouts).values({
-        referrerSellerId: sellerId,
-        amount,
-        method: parsed.data.method,
-        destination: parsed.data as unknown as Record<string, unknown>,
-      });
-      return { success: true as const, amount };
-    });
-  } catch (error) {
-    if (pgCode(error) === "23505") return { success: false, error: "open_request" };
-    throw error;
-  }
 }
 
 /** Seller bell row for a payout decision (used by Admin). Never blocks the decision. */

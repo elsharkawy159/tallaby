@@ -19,6 +19,7 @@ vi.mock("../billing/billing.server", async (original) => {
 });
 
 type ServerModule = typeof import("./referrals.server");
+type MoneyModule = typeof import("../partners/money.server");
 type TopUpModule = typeof import("../store-wallet/top-up.server");
 type EnsureModule = typeof import("../sellers/ensure-seller-account");
 type AppDbModule = typeof import("@workspace/db");
@@ -30,6 +31,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
   const tag = randomUUID().slice(0, 6);
   const created: string[] = [];
   let ref: ServerModule;
+  let money: MoneyModule;
   let topUps: TopUpModule;
   let ensure: EnsureModule;
   let app: AppDbModule;
@@ -88,6 +90,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     ref = await import("./referrals.server");
+    money = await import("../partners/money.server");
     topUps = await import("../store-wallet/top-up.server");
     ensure = await import("../sellers/ensure-seller-account");
     app = await import("@workspace/db");
@@ -234,7 +237,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
 
   it("needs no referral count to withdraw, pays out the whole balance once, and counts who paid", async () => {
     const referrer = await makeSeller();
-    expect(await ref.requestReferralPayout(referrer, destination)).toEqual({ success: false, error: "below_minimum" });
+    expect(await money.requestPartnerPayout(referrer, destination)).toEqual({ success: false, error: "below_minimum" });
 
     for (let i = 0; i < 5; i++) {
       const referred = await makeSeller({ referrer });
@@ -243,7 +246,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     await makeSeller({ referrer }); // signed up, never topped up
     expect(await ref.getReferralCounts(db, referrer)).toEqual({ referred: 6, qualified: 5 });
 
-    const results = await Promise.all([ref.requestReferralPayout(referrer, destination), ref.requestReferralPayout(referrer, destination)]);
+    const results = await Promise.all([money.requestPartnerPayout(referrer, destination), money.requestPartnerPayout(referrer, destination)]);
     expect(results.filter((r) => r.success)).toHaveLength(1);
     expect(results.find((r) => r.success)).toEqual({ success: true, amount: "500.00" });
     const open = await db
@@ -262,9 +265,9 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
   it("refuses a withdrawal under EGP 500 or from a suspended referrer", async () => {
     const referrer = await makeSeller();
     for (let i = 0; i < 4; i++) await succeeded(await makeSeller({ referrer }), { egp: "500.00" }); // EGP 400
-    expect(await ref.requestReferralPayout(referrer, destination)).toEqual({ success: false, error: "below_minimum" });
+    expect(await money.requestPartnerPayout(referrer, destination)).toEqual({ success: false, error: "below_minimum" });
     await succeeded(await makeSeller({ referrer }), { egp: "500.00" }); // EGP 500
     await db.update(s.sellers).set({ status: "suspended" }).where(eq(s.sellers.id, referrer));
-    expect(await ref.requestReferralPayout(referrer, destination)).toEqual({ success: false, error: "suspended" });
+    expect(await money.requestPartnerPayout(referrer, destination)).toEqual({ success: false, error: "suspended" });
   });
 });

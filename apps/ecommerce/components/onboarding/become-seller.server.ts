@@ -120,6 +120,7 @@ export const submitSellerApplication = async (
         referralCode,
         userId: user.id,
         phone: business.data.supportPhone ?? "",
+        email: user.email,
       });
       await tx.insert(sellers).values({
         ...(referrerId ? { referredBySellerId: referrerId, referredAt: now } : {}),

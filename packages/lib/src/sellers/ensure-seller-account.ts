@@ -96,7 +96,7 @@ export async function ensureSellerAccount(
       // taken slug: suffix the slug instead of refusing (D17: independent).
       const [slugOwner] = await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.slug, subdomain)).limit(1);
       // Affiliate attribution (F-37): only here, at creation, never changed later.
-      const referrerId = await resolveReferrerForSignup(tx, { referralCode: input.referralCode, userId: input.userId, phone });
+      const referrerId = await resolveReferrerForSignup(tx, { referralCode: input.referralCode, userId: input.userId, phone, email: input.email });
 
       const slug = slugOwner ? `${subdomain}-${input.userId.slice(0, 6)}` : subdomain;
 
