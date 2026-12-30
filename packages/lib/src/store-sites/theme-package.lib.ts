@@ -24,6 +24,7 @@ import {
   MAX_PAGES,
   isTemplatePage, pageKindOf, templatePageSlug, type PageKind, PRODUCT_PAGE_SLUG,
   applyThemeChange,
+  contentWithoutThemeFiles,
   designSystemSchema,
   isThemeFileName,
   rebasePageContentLocale,
@@ -361,7 +362,7 @@ async function planImport(files: ReadonlyMap<string, string>, target: ImportTarg
     missingFiles(path, [instance]);
     const checked = options.validate({ sections: [rebase(instance, rebaseSectionLocale)] }, shared);
     if (!checked.success) problem(path, ...validatorIssues(fileOf(path), checked.issues, ["sections", 0]));
-    else if (checked.data.sections.length === 1) [writes[part], summary[part]] = [checked.data.sections[0]!, true];
+    else if (checked.data.sections.length === 1) [writes[part], summary[part]] = [contentWithoutThemeFiles(checked.data).sections[0]!, true];
     else problem(path, { code: "unknown_section", message: "This section isn't available." });
   }
 

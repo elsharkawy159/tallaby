@@ -26,7 +26,7 @@ import {
   type NavPage,
   type StoreProfile,
 } from "@workspace/store-sections/render";
-import { chromeFromFile, hasOwnDesign, withOwnDesign, type ChromeFiles } from "@workspace/store-sections/config";
+import { chromeFromFile, hasOwnDesign, namesChromeFile, withOwnDesign, type ChromeFiles } from "@workspace/store-sections/config";
 import { sectionFileId } from "@workspace/lib/store-sites/site-files";
 import { Scaled } from "@workspace/store-editor/ide/ide-preview.client";
 import type { EditorBrand, EditorCategory, EditorErrorKey } from "@workspace/store-editor/editor.dto";
@@ -192,7 +192,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
 
   /** The editors read the saved draft, so unsaved work is saved first. */
   const openEditor = (href: string) => (dirty && !readOnly ? save(() => router.push(href)) : router.push(href));
-  const fromTheme = chromeFromFile(part, current, initial.theme) !== null;
+  const fromTheme = namesChromeFile(part, current) || chromeFromFile(part, current, initial.theme) !== null;
   const replacedTheme = current !== null && hasOwnDesign(current) && chromeFromFile(part, withOwnDesign(current, false), initial.theme) !== null;
   const codeHref = fromTheme ? codeFileHref(storeId, sectionFileId(part)) : codeFileHref(storeId, part, { convert: !code });
   const logoUpload = <LogoField value={logoUrl} onChange={(next) => void changeLogo(next)} name={store.name} disabled={disabled} websiteStoreId={storeId} />;

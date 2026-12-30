@@ -10,7 +10,7 @@
  *   drafts themselves, never stored; the `original_*` rows only hold what
  *   "Back to original" puts back.
  */
-import type { ComponentNode, PageContent, SectionInstance } from "@workspace/store-sections";
+import { themeFileOf, type ComponentNode, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { CODE_PART_PROP, chromeCodeNode, isCodePart, isTopBarRow } from "@workspace/store-sections/config";
 
@@ -188,8 +188,13 @@ export function chromeWithCode(part: ChromePartKey, current: SectionInstance | n
 
 /** Whether both draw the same code, whatever the settings filled into it. */
 export function sameChromeCode(a: SectionInstance | null, b: SectionInstance | null): boolean {
-  const [one, other] = [chromeCodeNode(a)?.props, chromeCodeNode(b)?.props];
-  return Boolean(one && other) && ["source", "css", "schema"].every((key) => stableJson(one![key]) === stableJson(other![key]));
+  const [nodeA, nodeB] = [chromeCodeNode(a), chromeCodeNode(b)];
+  if (!nodeA || !nodeB) return false;
+  // One that draws a theme file is that file, whether its code is filled in or not.
+  const [fileA, fileB] = [themeFileOf(nodeA), themeFileOf(nodeB)];
+  if (fileA !== null || fileB !== null) return fileA === fileB;
+  const [one, other] = [nodeA.props, nodeB.props];
+  return ["source", "css", "schema"].every((key) => stableJson(one[key]) === stableJson(other[key]));
 }
 
 /**

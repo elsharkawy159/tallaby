@@ -50,7 +50,7 @@ const TREE_FILES: Readonly<Record<string, FileName>> = {
 };
 
 /** A page's section that draws a file, with its own values. */
-function place(id: string, file: string, settings: Record<string, unknown> = {}, blocks: CodeNodeProps["blocks"] = []): SectionInstance {
+export function placeFile(id: string, file: string, settings: Record<string, unknown> = {}, blocks: CodeNodeProps["blocks"] = []): SectionInstance {
   return {
     id,
     sectionId: "custom-section",
@@ -71,7 +71,7 @@ function place(id: string, file: string, settings: Record<string, unknown> = {},
 const codeOf = (section: SectionInstance): ComponentNode | undefined => section.componentTree?.[0]?.children.find((node) => node.type === "code");
 
 /** The shop pages: their file and what else is on them. */
-const SHOP_PAGES: readonly { kind: TemplatePageKind; name: Localized; files: readonly FileName[] }[] = [
+export const SHOP_PAGES: readonly { kind: TemplatePageKind; name: Localized; files: readonly FileName[] }[] = [
   { kind: "product", name: L("صفحة المنتج", "Product page"), files: ["main-product", "product-content", "product-reviews", "related-products"] },
   { kind: "collection", name: L("صفحة القسم", "Category page"), files: ["main-collection"] },
   { kind: "list-collections", name: L("كل الأقسام", "All categories"), files: ["main-list-collections"] },
@@ -84,7 +84,8 @@ const SHOP_PAGES: readonly { kind: TemplatePageKind; name: Localized; files: rea
   { kind: "account", name: L("حساب العميل", "Customer account"), files: ["main-account"] },
 ];
 
-const shopPage = ({ kind, name, files }: (typeof SHOP_PAGES)[number], locale: string): SitePage => ({
+/** One of them for the theme `key`. */
+export const shopPage = (key: string, { kind, name, files }: (typeof SHOP_PAGES)[number], locale: string): SitePage => ({
   kind,
   slug: templatePageSlug(kind),
   isHome: false,
@@ -92,7 +93,7 @@ const shopPage = ({ kind, name, files }: (typeof SHOP_PAGES)[number], locale: st
   names: name,
   showInNav: false,
   seo: {},
-  content: { sections: files.map((file) => place(`tallaby-classic-${kind}-${file}`, file)) },
+  content: { sections: files.map((file) => placeFile(`${key}-${kind}-${file}`, file)) },
 });
 
 /** Classic's theme files with its pages, as a store holds them. `base`: Classic's site, with a niche's content or without. */
@@ -100,7 +101,7 @@ export function classicThemeConfig(base: SiteConfig = classicConfig()): SiteConf
   const sections: Record<string, ThemeSection> = { ...CLASSIC_CHROME, ...CLASSIC_SECTIONS };
   const convert = (section: SectionInstance): SectionInstance => {
     const own = TREE_FILES[section.id];
-    if (own) return place(section.id, own);
+    if (own) return placeFile(section.id, own);
     const name = KIT_FILES[section.id];
     const node = codeOf(section);
     if (!name || !node) throw new Error(`Classic theme: no file for section ${section.id}`);
@@ -122,5 +123,5 @@ export function classicThemeConfig(base: SiteConfig = classicConfig()): SiteConf
     css: CLASSIC_THEME_CSS,
     layout: DEFAULT_THEME_LAYOUT,
   };
-  return { ...base, pages: [...pages, ...SHOP_PAGES.map((page) => shopPage(page, base.settings.defaultLocale))], theme };
+  return { ...base, pages: [...pages, ...SHOP_PAGES.map((page) => shopPage("tallaby-classic", page, base.settings.defaultLocale))], theme };
 }

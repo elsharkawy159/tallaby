@@ -14,7 +14,7 @@
  */
 import { themeFileOf, validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { CHROME_PARTS, applyThemeChange, chromeCodeNode, chromeDraftOf, chromeFileNode, previewChrome, withOwnDesign, type ChromeFiles } from "@workspace/store-sections/config";
+import { CHROME_PARTS, applyThemeChange, chromeCodeNode, chromeDraftOf, chromeFileNode, namesChromeFile, previewChrome, withOwnDesign, type ChromeFiles } from "@workspace/store-sections/config";
 import { storeSectionRegistry, withStoreHeroBanners } from "@workspace/store-sections/render";
 import { codeSection, findCodeCard, productLists, type CodeProps } from "@workspace/lib/store-sites/blocks";
 import { applyFile, codeFileText, parseFileId, siteFiles, validatorIssues, withSectionHidden, type SiteDraft, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
@@ -164,11 +164,12 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
     for (const part of CHROME_PARTS) {
       // Also while the store shows a design of its own: this is the file being worked on.
       const stored = draft[part] && withOwnDesign(draft[part], false);
-      const node = chromeFileNode(previewChrome(part, stored, theme, { translated: false, hasLogo: false }).instance);
-      const chrome = node && chromeDraftOf(node);
-      if (!node || !chrome || (isSection ? name !== part : placed.some((at) => drawsSnippet(String(at.node.props.source ?? ""), name, theme.snippets)) || !drawsSnippet(theme.sections[part]!.source, name, theme.snippets))) continue;
+      const own = namesChromeFile(part, stored) ? chromeCodeNode(stored) : null;
+      const node = own ?? chromeFileNode(previewChrome(part, stored, theme, { translated: false, hasLogo: false }).instance);
+      const chrome = node && !own ? chromeDraftOf(node) : null;
+      if (!node || (!own && !chrome) || (isSection ? name !== part : placed.some((at) => drawsSnippet(String(at.node.props.source ?? ""), name, theme.snippets)) || !drawsSnippet(theme.sections[part]!.source, name, theme.snippets))) continue;
       const code = isSection ? liveCode(node, buffer) : { ...liveCode(node, { ...buffer, text: codeFileText(node) }), unsaved: { snippet: { name, text: buffer.text } } };
-      return { ...alone([], { ...code, chrome }, home), [part]: stored };
+      return { ...alone([], { ...code, ...(chrome && { chrome }) }, home), [part]: stored };
     }
     const found = placed.find((at) => (isSection ? at.name === name : drawsSnippet(String(at.node.props.source ?? ""), name, theme.snippets)));
     const own = isSection ? theme.sections[name] : undefined;

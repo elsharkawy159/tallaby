@@ -8,11 +8,11 @@
  * The file's own section settings are kept beside them, on the same instance
  * (`props.fileValues`), a draft until Publish like every header option.
  */
-import { CODE_PART_PROP, drawChrome, flushHeaderOnMobile, headerTopBars, isCodePart, withoutTopBars, type ChromePart } from "./header";
+import { chromeCodeNode, CODE_PART_PROP, drawChrome, flushHeaderOnMobile, headerTopBars, isCodePart, withoutTopBars, type ChromePart } from "./header";
 import { CHROME_DESIGN_PROP } from "./chrome-design";
 import { MENU_LINK_TYPES } from "./chrome-tree";
 import type { ComponentNode, SectionInstance } from "./schema";
-import type { ThemeFiles } from "./theme-files";
+import { themeFileOf, type ThemeFiles } from "./theme-files";
 
 export const CHROME_FILE_VALUES_PROP = "fileValues";
 export const CHROME_PARTS = ["header", "footer"] as const satisfies readonly ChromePart[];
@@ -38,6 +38,16 @@ export function setChromeFileValues(instance: SectionInstance, { settings, block
 
 /** The code node a theme's header or footer is drawn with. */
 export const chromeFileNodeId = (part: ChromePart) => `theme-${part}`;
+
+/**
+ * Whether the stored part itself draws the theme's file (`props.file` on its
+ * code node), as a flagship theme's does: its header takes its menu and words
+ * from the file's own settings, kept on that node.
+ */
+export const namesChromeFile = (part: ChromePart, stored: SectionInstance | null | undefined): boolean => {
+  const node = chromeCodeNode(stored);
+  return node !== null && themeFileOf(node) === part;
+};
 
 /** Marks a header or footer whose own design is drawn, not the theme's file: a ready-made design the seller picked, or one the AI redrew. */
 export const OWN_DESIGN_PROP = "ownDesign";

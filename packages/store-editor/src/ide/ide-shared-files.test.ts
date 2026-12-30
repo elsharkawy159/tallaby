@@ -5,7 +5,8 @@ import { codeSectionNode } from "@workspace/store-sections/agent";
 import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
 import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, sectionFileId, siteFiles, snippetFileId, withoutSharedFiles, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
-import { readChromeFileValues, withOwnDesign } from "@workspace/store-sections/config";
+import { chromeCodeNode, readChromeFileValues, withOwnDesign } from "@workspace/store-sections/config";
+import { FLAGSHIP_THEMES } from "../../../store-sections/src/templates/flagship";
 import { selectionLabel } from "../lib/editor-selection.lib";
 import { fakeHost } from "./fake-host.test-utils";
 import { applyTemplate, freeFileName, ideFiles, templateFileId, themeFileNameFrom } from "./ide-paths.lib";
@@ -16,8 +17,7 @@ import { fileSymbols } from "./quick-input.lib";
 import { fileActions, siteTree } from "./site-tree.lib";
 import { starterFile, starterSnippet } from "./starters.lib";
 
-function themeDraft(): SiteDraft {
-  const config = themeFilesConfig("tallaby-classic", classicConfig())!;
+function themeDraft(config = themeFilesConfig("tallaby-classic", classicConfig())!): SiteDraft {
   return withSharedFiles({
     defaultLocale: "ar",
     designSystem: config.designSystem!,
@@ -178,6 +178,37 @@ describe("the theme's header and footer", () => {
     const text = JSON.stringify({ ...JSON.parse(file("header").text), props: { ...draft.header!.props, account: false } });
     expect(applyFile(draft, "header", text)).toMatchObject({ success: true, change: { type: "chrome", part: "header" } });
     expect(previewTarget(draft, { id: "header", kind: "json", text }).header?.props.account).toBe(false);
+  });
+});
+
+describe("a flagship theme's header and footer, which draw the theme's files themselves", () => {
+  const base = FLAGSHIP_THEMES.find(({ theme }) => theme.key === "shoala")!.theme.config();
+  const flagship = themeDraft(themeFilesConfig("shoala", base)!);
+  const list = ideFiles(flagship);
+
+  it("are one Liquid file each, with a group file for their values, as Classic's", () => {
+    for (const part of ["header", "footer"] as const) {
+      expect(list.filter((f) => f.id === sectionFileId(part) || f.id === part).map((f) => f.path).sort()).toEqual([`sections/${part}-group.json`, `sections/${part}.liquid`]);
+      const row = siteTree(flagship, list).flatMap((f) => f.rows).find((r) => r.id === part)!;
+      expect([row.part, fileActions(row)]).toEqual([undefined, []]);
+      expect(list.find((f) => f.id === part)!.text).not.toContain("<header");
+    }
+  });
+
+  it("show what is typed in their file", () => {
+    const target = previewTarget(flagship, { id: sectionFileId("header"), kind: "liquid", text: "<p>new</p>" });
+    expect([target.sections, target.footer, target.header, target.live?.file, target.live?.chrome]).toEqual([[], null, flagship.header, "<p>new</p>", undefined]);
+    expect(target.live?.nodeId).toBe(chromeCodeNode(flagship.header)!.id);
+  });
+
+  it("save values on the part, and its group file as it is", () => {
+    const node = codeNodeOfFile(flagship, "header")!;
+    const change = applyCodeValues(flagship, "header", { settings: { ...(node.props.settings as object) }, blocks: [] })!;
+    const next = draftWithChange(flagship, change, () => "n");
+    expect(themeFileOf(chromeCodeNode(next.header)!)).toBe("header");
+    expect(chromeCodeNode(next.header)!.props.blocks).toEqual([]);
+    expect(next.theme).toEqual(flagship.theme);
+    expect(applyFile(flagship, "header", list.find((f) => f.id === "header")!.text)).toMatchObject({ success: true });
   });
 });
 

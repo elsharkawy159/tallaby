@@ -352,6 +352,12 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 /** The `.liquid` file text of a code element, exactly as `siteFiles` writes it. */
 export const codeFileText = (node: ComponentNode): string => joinSectionFile({ source: str(node.props.source), css: str(node.props.css), schema: node.props.schema });
 
+/** The same for a header or footer: null too when it draws the theme's own file, whose text is that file's. */
+const ownChromeNode = (instance: SectionInstance): ComponentNode | null => {
+  const node = chromeCodeNode(instance);
+  return node && themeFileOf(node) === null ? node : null;
+};
+
 /** The code element a section's own `.liquid` file is made from; null for a tree, and for a section that draws a shared file. */
 function ownCodeNode(instance: SectionInstance | null | undefined): ComponentNode | null {
   const node = codeSectionNode(instance?.componentTree);
@@ -395,7 +401,7 @@ export function siteFiles(draft: SiteDraft): SiteFile[] {
   for (const part of ["header", "footer"] as const) {
     const instance = draft[part];
     if (!instance) continue;
-    const content = contentOf(instance, chromeCodeNode(instance));
+    const content = contentOf(instance, ownChromeNode(instance));
     files.push({ id: part, path: `parts/${part}.${content.kind}`, title: null, ...content });
   }
   // The original card is part of each list's own section; it has a file only once it is code.
@@ -546,7 +552,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
     case "footer": {
       const current = draft[ref.type];
       if (!current) break;
-      const built = section(current, chromeCodeNode(current));
+      const built = section(current, ownChromeNode(current));
       return "issues" in built ? invalid(built.issues) : { success: true, change: { type: "chrome", part: ref.type, instance: built.instance } };
     }
     case "card": {

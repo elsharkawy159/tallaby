@@ -8,9 +8,9 @@
 import type { ThemeSection } from "../../../config/theme-files";
 import { L } from "../../../designs/_kit";
 
-type Schema = { name: ReturnType<typeof L>; settings: readonly Record<string, unknown>[] };
+type Schema = { name: ReturnType<typeof L>; settings: readonly Record<string, unknown>[]; blocks?: readonly Record<string, unknown>[]; max_blocks?: number };
 /** A section file. One with settings also gets Colors, on its outside box or on one put around it. */
-const file = (schema: Schema, source: string, css = ""): ThemeSection => {
+export const file = (schema: Schema, source: string, css = ""): ThemeSection => {
   const own = schema.settings.length > 0;
   const text = source.trim();
   return {
@@ -20,21 +20,21 @@ const file = (schema: Schema, source: string, css = ""): ThemeSection => {
   };
 };
 
-const text = (id: string, label: ReturnType<typeof L>, value?: ReturnType<typeof L>, info?: ReturnType<typeof L>) => ({ type: "text", id, label, ...(value && { default: value }), ...(info && { info }) });
-const check = (id: string, label: ReturnType<typeof L>, value = true) => ({ type: "checkbox", id, label, default: value });
-const url = (id: string, label: ReturnType<typeof L>, value: string) => ({ type: "url", id, label, default: value });
-const choice = (id: string, label: ReturnType<typeof L>, options: readonly [string, ReturnType<typeof L>][], value = options[0]![0]) => ({ type: "select", id, label, options: options.map(([v, l]) => ({ value: v, label: l })), default: value });
+export const text = (id: string, label: ReturnType<typeof L>, value?: ReturnType<typeof L>, info?: ReturnType<typeof L>) => ({ type: "text", id, label, ...(value && { default: value }), ...(info && { info }) });
+export const check = (id: string, label: ReturnType<typeof L>, value = true) => ({ type: "checkbox", id, label, default: value });
+export const url = (id: string, label: ReturnType<typeof L>, value: string) => ({ type: "url", id, label, default: value });
+export const choice = (id: string, label: ReturnType<typeof L>, options: readonly [string, ReturnType<typeof L>][], value = options[0]![0]) => ({ type: "select", id, label, options: options.map(([v, l]) => ({ value: v, label: l })), default: value });
 
 const SPACE = choice("space", L("المسافة فوق وتحت", "Space above and below"), [["normal", L("عادية", "Normal")], ["small", L("صغيرة", "Small")], ["large", L("كبيرة", "Large")]]);
 const NOTE = text("note", L("سطر فوق المحتوى", "Line above the content"), undefined, L("اتركه فارغًا لإخفائه.", "Leave it empty to hide it."));
 const TITLE_INFO = L("اتركه فارغًا لعرض العنوان المعتاد.", "Leave it empty to show the usual title.");
-const ADD = text("add_to_cart", L("نص زر السلة", "Cart button text"), L("أضف إلى السلة", "Add to Cart"));
+export const ADD = text("add_to_cart", L("نص زر السلة", "Cart button text"), L("أضف إلى السلة", "Add to Cart"));
 
-const COLORS_CLASS = "colors-{{ section.settings.colors }}";
+export const COLORS_CLASS = "colors-{{ section.settings.colors }}";
 /** Theme settings › Colors 1-3 (`assets/theme.css`): none, the page's own. */
 const COLORS = choice("colors", L("الألوان", "Colors"), [["none", L("ألوان الصفحة", "The page's")], ["1", L("ألوان ١: هادئة", "Colors 1: soft")], ["2", L("ألوان ٢: لون المتجر", "Colors 2: brand")], ["3", L("ألوان ٣: داكنة", "Colors 3: dark")]]);
 /** Classic's section space: the design's own, times `n`. */
-const y = (n: number) => `calc(var(--sf-section-y, clamp(56px, 4.5vw, 64px)) * ${n})`;
+export const y = (n: number) => `calc(var(--sf-section-y, clamp(56px, 4.5vw, 64px)) * ${n})`;
 
 const NOTE_LINE = `{% if section.settings.note != blank %}<p class="page-note" data-setting="note">{{ section.settings.note }}</p>{% endif %}`;
 const NOTE_CSS = `.page-note { margin-block-end: 24px; color: var(--sf-muted); text-wrap: pretty; }`;

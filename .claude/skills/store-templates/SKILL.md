@@ -79,6 +79,7 @@ It shoots Arabic and English, desktop (1280 px, stored 600 px wide) and phone (4
 | File | Read it when |
 |---|---|
 | [references/flagship-themes.md](references/flagship-themes.md) | **Building or redesigning any theme since 2026-12-26**: concept, colour world, own sections, cut-outs, pictures, checks, release |
+| [references/theme-files.md](references/theme-files.md) | **Turning a flagship into theme files** a seller can edit in the Code Editor (F-148): steps, comparison, what never to do |
 | [references/niches.md](references/niches.md) | Mapping industries → niches → templates, statuses, adding a niche, matching a store to its niche |
 | [references/design-system.md](references/design-system.md) | Choosing or checking a template's palette, fonts, radius, container, product stage, dark pages, motion; contrast rules |
 | [references/photos.md](references/photos.md) | Ordering, checking, naming, uploading or wiring template photos |

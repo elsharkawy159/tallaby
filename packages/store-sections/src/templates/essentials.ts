@@ -34,11 +34,12 @@
  */
 import type { ComponentNode, SectionInstance, SiteConfig } from "../config/schema";
 import { themeFileOf } from "../config/theme-files";
-import { isProductPage } from "../config/product-page.lib";
+import { isProductPage, isTemplatePage } from "../config/product-page.lib";
 import { getDesign } from "../designs";
 import type { LibraryCategoryId } from "../library/types";
 import { isLiquidSection, liquidListsRecords } from "./_liquid";
 import { getTemplateDesign } from "./catalog";
+import { CLASSIC_KEY } from "./classic";
 
 /** Products per page of the home page's main product grid. */
 export const HOME_GRID_PAGE_SIZE = 12;
@@ -155,7 +156,9 @@ function productPageSections(sections: readonly SectionInstance[]): SectionInsta
   return sections.filter((s) => listsRecords(s) || hasNode(s.componentTree, (node) => PRODUCT_ELEMENT_TYPES.has(node.type)));
 }
 
-function essentialSections(page: SiteConfig["pages"][number]): SectionInstance[] {
+function essentialSections(page: SiteConfig["pages"][number], theme: boolean): SectionInstance[] {
+  // A theme's shop pages are made of the store's own parts and records.
+  if (theme && isTemplatePage(page)) return page.content.sections;
   if (isProductPage(page)) return productPageSections(page.content.sections);
   return page.isHome ? homeSections(page.content.sections) : pageSections(page.content.sections);
 }
@@ -172,7 +175,10 @@ function widenFileLists(section: SectionInstance): SectionInstance {
   return section.componentTree ? { ...section, componentTree: section.componentTree.map(visit) } : section;
 }
 
-/** A theme of files starts whole: its copy is true for any store, and a page draws only what the store has. */
+/** Whether every section's copy is true for any store, so none is left out: only the default template's. */
+const startsWhole = (config: SiteConfig): boolean => config.pages.some((page) => page.content.sections[0]?.id.startsWith(`${CLASSIC_KEY}-`));
+
+/** Such a theme of files starts whole: its copy is true for any store, and a page draws only what the store has. */
 const themeStarter = (config: SiteConfig): SiteConfig => ({
   ...config,
   pages: config.pages.map((page) => (page.isHome ? { ...page, content: { ...page.content, sections: page.content.sections.map(widenFileLists) } } : page)),
@@ -180,12 +186,12 @@ const themeStarter = (config: SiteConfig): SiteConfig => ({
 
 /** The template with only the sections a store starts with (see the file comment). A theme's files must be in its nodes (`withThemeFiles`). */
 export function templateEssentials(config: SiteConfig): SiteConfig {
-  if (config.theme) return themeStarter(config);
+  if (config.theme && startsWhole(config)) return themeStarter(config);
   return {
     ...config,
     pages: config.pages.map((page) => ({
       ...page,
-      content: { ...page.content, sections: essentialSections(page) },
+      content: { ...page.content, sections: essentialSections(page, Boolean(config.theme)) },
     })),
   };
 }

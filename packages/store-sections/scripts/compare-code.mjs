@@ -5,6 +5,8 @@
 //
 // --theme compares Classic's header and footer with its theme files (ROADMAP F-148) instead, with the Header & footer
 // page's settings changed (--ids header-custom,footer-default).
+// --theme-pages shoala,khizana compares every page of a flagship theme with its theme files instead (--ids home,product
+// for some of its pages).
 // --templates compares what a new store gets from the templates instead (add --category sections, headers or footers
 // for one kind). A header or footer is drawn with every
 // option on (logo, languages, theme switch, sign in). A section that looks different in a store with no logo,
@@ -28,7 +30,8 @@ const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`);
   return i < 0 ? "" : (process.argv[i + 1] ?? "");
 };
-const theme = process.argv.includes("--theme");
+const themePages = arg("theme-pages");
+const theme = process.argv.includes("--theme") || themePages !== "";
 const keep = process.argv.includes("--keep");
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "compare-code-"));
 
@@ -37,7 +40,7 @@ const made = spawnSync("npx", ["vitest", "run", "--config", "scripts/compare-cod
   cwd: PKG,
   shell: true,
   encoding: "utf8",
-  env: { ...process.env, COMPARE_OUT: out, COMPARE_CATEGORIES: arg("category"), COMPARE_IDS: arg("ids"), COMPARE_THEME: theme ? "1" : "", COMPARE_TEMPLATES: process.argv.includes("--templates") ? "1" : "" },
+  env: { ...process.env, COMPARE_OUT: out, COMPARE_CATEGORIES: arg("category"), COMPARE_IDS: arg("ids"), COMPARE_THEME: theme ? "1" : "", COMPARE_THEME_PAGES: themePages, COMPARE_TEMPLATES: process.argv.includes("--templates") ? "1" : "" },
 });
 if (made.status !== 0) {
   console.error(made.stdout, made.stderr);
@@ -50,7 +53,8 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_DIR |
 const browsers = path.join(process.env.LOCALAPPDATA ?? "", "ms-playwright");
 const newest = fs.existsSync(browsers) ? fs.readdirSync(browsers).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => Number(b.slice(9)) - Number(a.slice(9)))[0] : null;
 const found = newest && ["chrome-win64", "chrome-win"].map((d) => path.join(browsers, newest, d, "chrome.exe")).find((p) => fs.existsSync(p));
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || found || undefined });
+// Grey text edges everywhere: coloured ones come and go with the layer a card is painted on.
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || found || undefined, args: ["--disable-lcd-text"] });
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#88a"/><circle cx="300" cy="300" r="200" fill="#e94"/></svg>';
 
 /** Opens what a visitor can open: the questions, and the phone menu where its button shows. False when there is nothing. */
@@ -153,7 +157,15 @@ await Promise.all(
         [before.boxes, after.boxes] = [only(before.boxes, after.boxes), only(after.boxes, before.boxes)];
       }
       const at = before.boxes.findIndex((box, i) => box !== after.boxes[i]);
-      const diff = before.png === after.png ? 0 : await pixels(page, before.png, after.png);
+      let diff = before.png === after.png ? 0 : await pixels(page, before.png, after.png);
+      // Chrome draws a scaled picture's edges in one of two ways, at random: with every box the same, look again. A real difference stays.
+      const seen = { before: [before.png], after: [after.png] };
+      for (let again = 0; theme && typeof diff === "number" && diff > 300 && at < 0 && again < 6; again++) {
+        const [kind, other] = again % 2 ? ["before", "after"] : ["after", "before"];
+        const { png } = await shot(page, job.name, kind, job.open);
+        seen[kind].push(png);
+        for (const old of new Set(seen[other])) diff = Math.min(diff, png === old ? 0 : await pixels(page, png, old));
+      }
       // A few pixels of anti-aliasing are not a difference.
       if (typeof diff === "string" || diff > 300 || at >= 0 || before.boxes.length !== after.boxes.length) {
         bad.push(`${job.name} @${job.width}${job.open ? " opened" : ""}: ${diff} px; ${before.boxes.length}/${after.boxes.length} boxes${at >= 0 ? `\n    before ${before.boxes[at]}\n    after  ${after.boxes[at]}` : ""}`);

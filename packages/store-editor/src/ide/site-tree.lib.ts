@@ -2,7 +2,7 @@
  * The Code Editor's file list and what can be done with each file (ROADMAP
  * F-119f, code-blocks design §7.2; folders: F-119j). Pure.
  */
-import { CHROME_PARTS, chromeCodeNode, chromeFromFile } from "@workspace/store-sections/config";
+import { CHROME_PARTS, chromeCodeNode, chromeFromFile, namesChromeFile } from "@workspace/store-sections/config";
 import { findCodeCard } from "@workspace/lib/store-sites/blocks";
 import { THEME_FILE_IDS, blockFileId, pageFileId, sectionFileId, snippetFileId, type SiteDraft, type SiteDraftPage, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import type { IdePart, IdePartState, ThemeFileType } from "./ide-adapter.types";
@@ -48,7 +48,7 @@ export function siteTree(draft: SiteDraft, files: readonly SiteFile[]): TreeFold
 
   const [header, footer, card] = PARTS.map((key): TreeRow => {
     const file = byId.get(key) ?? null;
-    const fromTheme = key !== "card" && chromeFromFile(key, draft[key], draft.theme) !== null;
+    const fromTheme = key !== "card" && (namesChromeFile(key, draft[key]) || chromeFromFile(key, draft[key], draft.theme) !== null);
     return { id: key, name: file ? baseName(file.path) : PART_NAMES[key], file, hidden: false, ...(!fromTheme && { part: { key, state: partState(draft, key) } }) };
   }) as [TreeRow, TreeRow, TreeRow];
   const sections = draft.pages.flatMap(({ id: pageId, content }) =>

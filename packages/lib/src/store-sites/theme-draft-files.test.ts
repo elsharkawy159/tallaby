@@ -6,6 +6,9 @@ import { storeSectionRegistry } from "@workspace/store-sections/render";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
 import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, fileVersion, pageFileId, parseFileId, siteFiles, siteVersions, themeIssues, isSectionHidden, withSectionHidden, withSharedFiles, type SiteDraft } from "./site-files.lib";
 import { packagePaths, planThemeImport, themePackageFiles, type ImportTarget, type PackageDraft } from "./theme-package.lib";
+import { chromeWithCode, sameChromeCode } from "./blocks.lib";
+import { FLAGSHIP_THEMES } from "../../../store-sections/src/templates/flagship";
+import { chromeCodeNode } from "@workspace/store-sections/config";
 import { fromThemeFolders, templateFileName } from "./theme-folders.lib";
 
 /** Tallaby Classic on theme files (ROADMAP F-148) as the Code Editor's files and as a ZIP. */
@@ -13,8 +16,7 @@ let made = 0;
 const makeId = () => `n-t${++made}`;
 const options = { codeFromFile: codeNodeFromFile };
 
-function classic(): PackageDraft {
-  const config = themeFilesConfig("tallaby-classic", classicConfig())!;
+function classic(config = themeFilesConfig("tallaby-classic", classicConfig())!): PackageDraft {
   return withSharedFiles({
     defaultLocale: "ar" as const,
     designSystem: config.designSystem,
@@ -126,6 +128,22 @@ describe("a ZIP of a theme with shared files", () => {
       // Nothing but the file and its values: a list a person can read.
       expect(list.sections.filter((entry) => entry.section)).toEqual([]);
       expect(list.sections.map((entry) => entry.file)).toEqual(page.content.sections.map((section) => `${themeFileOf(codeOf(section))}.liquid`));
+    }
+  });
+
+  it("of a flagship brings back its header and footer, which name their files", async () => {
+    const flagship = classic(themeFilesConfig("shoala", FLAGSHIP_THEMES.find(({ theme }) => theme.key === "shoala")!.theme.config())!);
+    const zip = themePackageFiles(flagship);
+    expect(Object.keys(zip)).toEqual(expect.arrayContaining(["sections/header.liquid", "sections/header-group.json", "sections/footer.liquid", "sections/footer-group.json"]));
+    const { writes, summary } = await plan(zip);
+    expect(summary.problems).toEqual([]);
+    expect(writes.theme).toEqual(flagship.theme);
+    for (const part of ["header", "footer"] as const) {
+      const [now, old] = [chromeCodeNode(writes[part])!.props, chromeCodeNode(flagship[part])!.props];
+      expect(now).toMatchObject({ file: part, settings: old.settings });
+      expect(now).not.toHaveProperty("source");
+      expect(sameChromeCode(writes[part]!, flagship[part]!)).toBe(true);
+      expect(sameChromeCode(writes[part]!, chromeWithCode(part, null, { apiVersion: 1, source: "<p>mine</p>", schema: {}, settings: {}, blocks: [] } as never, makeId))).toBe(false);
     }
   });
 

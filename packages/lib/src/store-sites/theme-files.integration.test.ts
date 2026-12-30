@@ -5,6 +5,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
 import { drawsThemeFiles, themeFilesUsed, type PageContent } from "@workspace/store-sections";
 import { contentOverrideKeys, storeSectionRegistry } from "@workspace/store-sections/render";
+import { chromeCodeNode } from "@workspace/store-sections/config";
+import { themeFilesConfig } from "@workspace/store-sections/templates";
+import { FLAGSHIP_THEMES } from "../../../store-sections/src/templates/flagship";
 import { createIsolationWorld, type IsolationWorld } from "../stores/isolation.fixtures";
 import {
   createStorePage,
@@ -16,6 +19,7 @@ import {
   publishStoreSite,
   reorderStorePages,
   restoreRevisionToDraft,
+  saveStoreChrome,
   saveStorePageDraft,
   saveStoreThemeFiles,
 } from "./server";
@@ -98,6 +102,21 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
     expect((await restoreRevisionToDraft(w.a.sellerId, w.a.a2, first.data.revisionId, db)).success).toBe(true);
     expect((await editor()).theme).toEqual(theme);
     expect((await getStoreSiteStatus(w.a.sellerId, w.a.a2, db))!.hasUnpublishedChanges).toBe(false);
+  });
+
+  it("a header that draws a theme file is stored without its code, and the editor gets it whole", async () => {
+    await apply();
+    const { store, theme } = await editor();
+    const header = themeFilesConfig("shoala", FLAGSHIP_THEMES.find((entry) => entry.theme.key === "shoala")!.theme.config())!.header!;
+    const { header: file } = theme!.sections;
+    const saved = await saveStoreChrome(w.a.sellerId, w.a.a2, "header", header, store.chromeVersion, OPTIONS, db);
+    expect(saved).toMatchObject({ success: true });
+    const [row] = await db.select({ header: s.stores.sharedHeader }).from(s.stores).where(eq(s.stores.id, w.a.a2));
+    expect(chromeCodeNode(row!.header as never)!.props).toMatchObject({ file: "header" });
+    expect(JSON.stringify(row!.header)).not.toContain('"source"');
+    expect(chromeCodeNode((await editor()).store.sharedHeader as never)!.props).toMatchObject({ file: "header", source: file!.source });
+    // Its file is in use now, so it can't be removed.
+    expect(await save({ sections: { header: null } }, (await editor()).designSystem.version)).toEqual({ success: false, error: "file_in_use" });
   });
 
   it("refuses a stale save, another seller, broken code, a script and a file in use", async () => {

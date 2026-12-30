@@ -48,6 +48,8 @@ import {
   applyThemeChange,
   storedTheme,
   themeChangeSchema,
+  contentWithThemeFiles,
+  contentWithoutThemeFiles,
   themeFilesUsed,
 } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
@@ -158,8 +160,10 @@ export async function getStoreForEditor(sellerId: string, storeId: string, q: Qu
   const { sellerStatus: _sellerStatus, ...rest } = store;
   const { theme: rawTheme, ...tokens } = designSystem ?? { theme: null, colors: {}, typography: {}, spacing: {}, motion: null, version: 0 };
   const theme = storedTheme(rawTheme);
+  // A header or footer that draws a theme file has its code here, as every editor shows it; a save leaves it out again.
+  const filled = (part: unknown) => (theme && part ? contentWithThemeFiles({ sections: [part as SectionInstance] }, theme).sections[0]! : part);
   return {
-    store: rest,
+    store: { ...rest, sharedHeader: filled(rest.sharedHeader), sharedFooter: filled(rest.sharedFooter) },
     designSystem: withStoredMotion(tokens),
     /** The theme's shared files (F-148); a page's sections name them. Absent for a store without. Saved with `designSystem.version`. */
     ...(theme && { theme }),
@@ -730,7 +734,8 @@ export async function saveStoreChrome(
     const validated = validatePageContent({ sections: [instance] }, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) });
     if (!validated.success) return { success: false, error: "invalid_content", issues: validated.issues };
     if (validated.data.sections.length !== 1) return { success: false, error: "invalid_content" };
-    value = validated.data.sections[0];
+    // One that draws a theme file holds its name and values, never its code.
+    value = contentWithoutThemeFiles(validated.data).sections[0];
   }
   const bump = { chromeVersion: sql`${stores.chromeVersion} + 1`, updatedAt: sql`now()` };
   const [row] = await q
