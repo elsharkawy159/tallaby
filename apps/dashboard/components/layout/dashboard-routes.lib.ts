@@ -48,8 +48,9 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "blogCategories"
   | "forms"
   | "mediaLibrary"
-  // Marketing tools, Tracking & pixels (F-193)
+  // Marketing tools, Tracking & pixels (F-193), Affiliates (F-199)
   | "marketingTools"
+  | "affiliates"
   | "tracking"
   | "marketing"
   | "apps"

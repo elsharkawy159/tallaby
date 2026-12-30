@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { storeExpenses, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
+import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
 import { productDownsells } from "./schema";
@@ -341,6 +341,27 @@ export const storeExpensesRelations = relations(storeExpenses, ({one}) => ({
 		fields: [storeExpenses.storeId],
 		references: [stores.id]
 	}),
+}));
+
+export const storeAffiliatesRelations = relations(storeAffiliates, ({one, many}) => ({
+	seller: one(sellers, { fields: [storeAffiliates.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [storeAffiliates.storeId], references: [stores.id] }),
+	clicks: many(storeAffiliateClicks),
+	orders: many(storeAffiliateOrders),
+	payouts: many(storeAffiliatePayouts),
+}));
+
+export const storeAffiliateClicksRelations = relations(storeAffiliateClicks, ({one}) => ({
+	affiliate: one(storeAffiliates, { fields: [storeAffiliateClicks.affiliateId], references: [storeAffiliates.id] }),
+}));
+
+export const storeAffiliateOrdersRelations = relations(storeAffiliateOrders, ({one}) => ({
+	affiliate: one(storeAffiliates, { fields: [storeAffiliateOrders.affiliateId], references: [storeAffiliates.id] }),
+	order: one(orders, { fields: [storeAffiliateOrders.orderId], references: [orders.id] }),
+}));
+
+export const storeAffiliatePayoutsRelations = relations(storeAffiliatePayouts, ({one}) => ({
+	affiliate: one(storeAffiliates, { fields: [storeAffiliatePayouts.affiliateId], references: [storeAffiliates.id] }),
 }));
 
 export const sellerProductCategoriesRelations = relations(sellerProductCategories, ({one, many}) => ({

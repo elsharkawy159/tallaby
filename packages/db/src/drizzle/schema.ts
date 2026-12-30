@@ -5707,6 +5707,117 @@ export const storeExpenses = pgTable("store_expenses", {
 	check("store_expenses_note_check", sql`char_length(note) <= 200`),
 ]);
 
+/**
+ * A store's own affiliates (0237, ROADMAP.md F-199): people who share its links for a commission.
+ * Not the marketplace's `affiliates`, nor the seller referrals of F-37. This table and the five
+ * after it are server-only: RLS on, no policies.
+ */
+export const storeAffiliates = pgTable("store_affiliates", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	name: text().notNull(),
+	/** Lowercase: also how they sign in to affiliate.tallaby.com. */
+	email: text().notNull(),
+	phone: text(),
+	/** The end of their link: `?aff=<code>`. */
+	code: text().notNull(),
+	commissionType: text("commission_type").$type<'percent' | 'fixed'>().notNull(),
+	commissionValue: numeric("commission_value", { precision: 10, scale: 2 }).notNull(),
+	/** The store's currency when the commission was typed. */
+	currency: text().notNull(),
+	/** How long after a click an order still counts. */
+	cookieDays: integer("cookie_days").default(30).notNull(),
+	status: text().$type<'active' | 'inactive'>().default('active').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("store_affiliates_store_code_key").on(table.storeId, table.code),
+	uniqueIndex("store_affiliates_store_email_key").on(table.storeId, table.email),
+	index("store_affiliates_email_idx").on(table.email),
+	index("store_affiliates_seller_id_idx").on(table.sellerId),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_affiliates_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_affiliates_store_id_fkey" }).onDelete("cascade"),
+	check("store_affiliates_name_check", sql`char_length(name) BETWEEN 1 AND 100`),
+	check("store_affiliates_email_check", sql`email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 320`),
+	check("store_affiliates_phone_check", sql`char_length(phone) <= 32`),
+	check("store_affiliates_code_check", sql`code ~ '^[a-z0-9][a-z0-9-]{2,39}$'`),
+	check("store_affiliates_commission_type_check", sql`commission_type IN ('percent', 'fixed')`),
+	check("store_affiliates_commission_value_check", sql`commission_value > 0 AND (commission_type <> 'percent' OR commission_value <= 100)`),
+	check("store_affiliates_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
+	check("store_affiliates_cookie_days_check", sql`cookie_days BETWEEN 1 AND 365`),
+	check("store_affiliates_status_check", sql`status IN ('active', 'inactive')`),
+]);
+
+/** Visits per affiliate and Cairo day (0237). No visitor data. */
+export const storeAffiliateClicks = pgTable("store_affiliate_clicks", {
+	affiliateId: uuid("affiliate_id").notNull(),
+	day: date({ mode: "string" }).notNull(),
+	clicks: integer().default(0).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.affiliateId, table.day], name: "store_affiliate_clicks_pkey" }),
+	foreignKey({ columns: [table.affiliateId], foreignColumns: [storeAffiliates.id], name: "store_affiliate_clicks_affiliate_id_fkey" }).onDelete("cascade"),
+	check("store_affiliate_clicks_clicks_check", sql`clicks >= 0`),
+]);
+
+/** The order an affiliate brought and the commission of that day (0237). Earned or cancelled is read from the order. */
+export const storeAffiliateOrders = pgTable("store_affiliate_orders", {
+	orderId: uuid("order_id").primaryKey().notNull(),
+	affiliateId: uuid("affiliate_id").notNull(),
+	commissionType: text("commission_type").$type<'percent' | 'fixed'>().notNull(),
+	commissionValue: numeric("commission_value", { precision: 10, scale: 2 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_affiliate_orders_affiliate_idx").on(table.affiliateId, table.createdAt.desc()),
+	foreignKey({ columns: [table.orderId], foreignColumns: [orders.id], name: "store_affiliate_orders_order_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.affiliateId], foreignColumns: [storeAffiliates.id], name: "store_affiliate_orders_affiliate_id_fkey" }).onDelete("cascade"),
+	check("store_affiliate_orders_commission_type_check", sql`commission_type IN ('percent', 'fixed')`),
+	check("store_affiliate_orders_commission_value_check", sql`commission_value > 0`),
+]);
+
+/** What the seller says they paid an affiliate (0237). A record only: no wallet is involved. */
+export const storeAffiliatePayouts = pgTable("store_affiliate_payouts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	affiliateId: uuid("affiliate_id").notNull(),
+	amount: numeric({ precision: 10, scale: 2 }).notNull(),
+	currency: text().notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_affiliate_payouts_affiliate_idx").on(table.affiliateId, table.createdAt.desc()),
+	foreignKey({ columns: [table.affiliateId], foreignColumns: [storeAffiliates.id], name: "store_affiliate_payouts_affiliate_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "store_affiliate_payouts_created_by_fkey" }).onDelete("set null"),
+	check("store_affiliate_payouts_amount_check", sql`amount > 0`),
+	check("store_affiliate_payouts_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
+]);
+
+/** Codes emailed to sign in to affiliate.tallaby.com (0237). Only an HMAC of the code is stored. */
+export const affiliateSignInCodes = pgTable("affiliate_sign_in_codes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	email: text().notNull(),
+	codeHash: text("code_hash").notNull(),
+	attempts: smallint().default(0).notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("affiliate_sign_in_codes_email_idx").on(table.email, table.createdAt.desc()),
+	index("affiliate_sign_in_codes_expires_idx").on(table.expiresAt),
+	check("affiliate_sign_in_codes_email_check", sql`email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 320`),
+	check("affiliate_sign_in_codes_attempts_check", sql`attempts BETWEEN 0 AND 100`),
+]);
+
+/** Who is signed in to affiliate.tallaby.com (0237). Only a hash of the cookie's token is stored. */
+export const affiliateSessions = pgTable("affiliate_sessions", {
+	tokenHash: text("token_hash").primaryKey().notNull(),
+	email: text().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("affiliate_sessions_expires_idx").on(table.expiresAt),
+	check("affiliate_sessions_email_check", sql`email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 320`),
+]);
+
 /** Cross-sell offers (0145, ROADMAP.md F-32). Server-only: RLS on, no policies. */
 export const productCrossSells = pgTable("product_cross_sells", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

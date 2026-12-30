@@ -8,6 +8,7 @@ import type { Messages } from "./merge-messages.lib";
  * - Root layout (every page, store hosts included): only the cookie banner.
  * - Tallaby Souq ((souq)/souq-site/layout.tsx): only its own `souq` strings
  *   (~3 KB instead of all of ar.json, ~200 KB).
+ * - affiliate.<root> ((affiliate)/affiliate-site/layout.tsx): only `affiliatePortal`.
  * - (shop), every store page included: SHOP_CLIENT_NAMESPACES.
  * - (dev-library), (template-preview): every base string.
  *
@@ -19,6 +20,9 @@ export const ROOT_CLIENT_NAMESPACES = ["trackingConsent"] as const;
 
 // All of `souq` (~3 KB): the test also counts server components that call useTranslations.
 export const SOUQ_CLIENT_NAMESPACES = ["souq", "trackingConsent"] as const;
+
+/** affiliate.<root> (F-199): the sign-in form and the copy button. */
+export const AFFILIATE_CLIENT_NAMESPACES = ["affiliatePortal", "trackingConsent"] as const;
 
 /** Store pages, checkout, sign-in, orders and account. */
 export const SHOP_CLIENT_NAMESPACES = [

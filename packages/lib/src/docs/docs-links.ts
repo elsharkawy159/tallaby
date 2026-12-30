@@ -32,6 +32,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/marketing/tracking/google-tag-manager": "/connect/tracking#google-tag-manager",
   "/stores/[storeId]/marketing/tracking/google-search-console": "/marketing/google-search-console",
   "/stores/[storeId]/marketing/tracking/product-feeds": "/connect/product-feeds",
+  "/stores/[storeId]/marketing/affiliates": "/marketing/affiliates",
   "/stores/[storeId]/marketing/tools": "/marketing/offers-and-coupons",
   "/stores/[storeId]/marketing/tools/cross-sell": "/marketing/cross-sell",
   "/stores/[storeId]/marketing/tools/downsell": "/marketing/downsell",

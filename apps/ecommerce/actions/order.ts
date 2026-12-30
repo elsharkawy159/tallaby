@@ -83,6 +83,7 @@ import { isStoreOrderAllowed, recordStoreOrder, storeOrderRateKeys } from "@/lib
 import type { OrderRateKeys } from "@/lib/order-rate-limit.lib";
 import { activeMinOrderPiastres, checkMinOrder, itemsSubtotalPiastres, piastresToEgpText } from "@workspace/lib/stores/min-order";
 import { CAMPAIGN_COOKIE, decodeCampaignCookie } from "@workspace/lib/campaigns/utm";
+import { AFFILIATE_COOKIE, decodeAffiliateCookie } from "@workspace/lib/store-affiliates";
 
 /** placeOrderFromCart's store-shipping refusals → checkout message keys. */
 const STORE_SHIPPING_ERRORS: Record<string, "notDeliveredHere" | "egyptOnly" | "zoneNoCod" | "orderNotAccepted" | "paymentNotInCurrency" | "bundleUnavailable"> = {
@@ -302,6 +303,8 @@ export async function createOrder(data: {
       orderSource: storefrontPayments ? "storefront" : "website",
       locale: "en",
       storefrontPayments: storefrontPayments ?? undefined,
+      // Whose link the shopper last opened on this store (0237, F-199).
+      affiliateVisit: storefrontPayments ? decodeAffiliateCookie((await cookies()).get(AFFILIATE_COOKIE)?.value) : null,
       ...(Object.keys(orderMetadata).length > 0 && { orderMetadata }),
     });
 

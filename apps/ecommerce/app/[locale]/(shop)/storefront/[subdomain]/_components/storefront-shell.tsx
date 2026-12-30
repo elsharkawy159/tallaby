@@ -33,6 +33,7 @@ import { CountdownBar } from "./countdown-bar.client";
 import { CodeSearchLinks } from "./store-search.client";
 import { WhatsAppButton } from "./whatsapp-button.client";
 import { StoreOffline } from "./store-offline";
+import { AffiliateCapture } from "./affiliate-capture.client";
 import { CampaignCapture } from "./campaign-capture.client";
 import { CodeActions } from "./code-actions.client";
 import s from "../storefront.module.css";
@@ -149,6 +150,7 @@ export async function StorefrontShell({
         {!shared && <StorefrontTracking store={store} />}
         {/* First-touch UTM cookie for the Campaigns report (ROADMAP.md F-26a); client-only, pages stay cached. */}
         {!shared && !preview && <CampaignCapture />}
+        {!shared && !preview && <AffiliateCapture />}
         {/* Tallaby's store-views tag (SA-01): published pages only, never a draft preview. */}
         {!shared && !preview && storeViewsGtmId && <StoreViewsTag containerId={storeViewsGtmId} storeId={store.storeId} />}
         {salesFeed.length > 0 && (

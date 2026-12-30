@@ -1,0 +1,23 @@
+/*
+ * affiliate.<root> (F-199): Tailwind built from this page's own files only, like
+ * souq.css. A class used here must be in one of the @source paths below.
+ */
+@import "@workspace/ui/scoped.css";
+@source "./";
+/* The root layout's <body> classes and the cookie banner it mounts. */
+@source "../../layout.tsx";
+@source "../../../../components/layout/tracking-consent-banner.client.tsx";
+
+.affiliate {
+  --a-brand: #145163;
+  --a-ink: #0d3743;
+  --a-text: #33464b;
+  --a-muted: #5f7277;
+  --a-line: #e6eef0;
+  --a-page: #f8fafa;
+  --a-amber: #fdad28;
+
+  min-height: 100dvh;
+  background: var(--a-page);
+  color: var(--a-text);
+}

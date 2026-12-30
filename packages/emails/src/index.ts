@@ -20,6 +20,7 @@ export * from "./SellerSetupReminderEmail.js";
 export * from "./SellerStoreOfflineEmail.js";
 export * from "./SellerWeeklyInsightsEmail.js";
 export * from "./SellerAccountDeletionCodeEmail.js";
+export * from "./AffiliateSignInCodeEmail.js";
 export * from "./StoreStaffAddedEmail.js";
 export * from "./FreelancerServiceReviewedEmail.js";
 export * from "./TalentEmail.js";

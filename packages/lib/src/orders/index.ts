@@ -16,6 +16,7 @@ export {
   sendOrderEventEmail,
   sendRefundIssuedEmail,
   sendAccountDeletionCodeEmail,
+  sendAffiliateSignInCodeEmail,
   sendStoreCreatedEmail,
   sendFreelancerServiceReviewedEmail,
   sendStoreStaffAddedEmail,

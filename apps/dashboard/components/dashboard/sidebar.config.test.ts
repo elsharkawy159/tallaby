@@ -113,7 +113,7 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
     // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements were merged into Reports (2026-12-14).
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
-    expect(groupItems("marketing")).toEqual([`${S}/marketing/tools`, `${S}/coupons`, `${S}/marketing/emails`, `${S}/marketing/tracking`]);
+    expect(groupItems("marketing")).toEqual([`${S}/marketing/tools`, `${S}/coupons`, `${S}/marketing/emails`, `${S}/marketing/affiliates`, `${S}/marketing/tracking`]);
     expect(groupItems("insights")).toEqual([`${S}/reports`, `${S}/reports/statistics`, `${S}/reports/products`, `${S}/reports/channels`, `${S}/reports/expenses`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,

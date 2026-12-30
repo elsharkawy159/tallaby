@@ -15,6 +15,9 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  *   (docs/plans/souq-marketplace.md, F-118c).
  * - `souk.<root>`: an alias that only redirects (308) to `souq.<root>`.
  *
+ * - `affiliate.<root>`: where a store's affiliates see their clicks, orders and
+ *   earnings (ROADMAP.md F-199; sign-in with an emailed code).
+ *
  * Three more are served by apps/marketing, not the storefront app:
  *
  * - `docs.<root>`: the public docs (ROADMAP.md F-123,
@@ -39,6 +42,7 @@ export const ACCOUNT_SUBDOMAIN = "account";
 export const TEMPLATE_PREVIEW_SUBDOMAIN = "preview";
 export const SOUQ_SUBDOMAIN = "souq";
 export const SOUQ_ALIAS_SUBDOMAIN = "souk";
+export const AFFILIATE_SUBDOMAIN = "affiliate";
 export const DOCS_SUBDOMAIN = "docs";
 export const THEMES_SUBDOMAIN = "themes";
 export const APPS_SUBDOMAIN = "apps";
@@ -95,6 +99,16 @@ export function isSouqHost(host: string | null | undefined): boolean {
 /** True for a request to `souk.<root>` (any port), the alias that redirects to Souq. */
 export function isSouqAliasHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, SOUQ_ALIAS_SUBDOMAIN);
+}
+
+/** `https://affiliate.tallaby.com` (no trailing slash). */
+export function affiliateOrigin(): string {
+  return platformOrigin(AFFILIATE_SUBDOMAIN);
+}
+
+/** True for a request to `affiliate.<root>` (any port). */
+export function isAffiliateHost(host: string | null | undefined): boolean {
+  return isPlatformSubdomainHost(host, AFFILIATE_SUBDOMAIN);
 }
 
 /**

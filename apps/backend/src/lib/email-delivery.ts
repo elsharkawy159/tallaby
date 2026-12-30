@@ -57,6 +57,7 @@ export const EMAIL_TYPES = {
   tallabyPayKycRejected: "tallaby_pay_kyc_rejected",
   /** reference_id = seller_account_deletion_codes.id: one email per code (0207). */
   sellerAccountDeletionCode: "seller_account_deletion_code",
+  affiliateSignInCode: "affiliate_sign_in_code",
   /** reference_id = store_staff.id: one email per staff row (F-09c, 0212). */
   storeStaffAdded: "store_staff_added",
   /** reference_id = a uuid derived from (service, decision, last_decision_at): one email per decision (F-182, 0223). */

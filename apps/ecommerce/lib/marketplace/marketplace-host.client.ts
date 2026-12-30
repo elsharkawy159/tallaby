@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { isMarketplaceHost } from '@workspace/lib/storefront'
-import { isSouqAliasHost, isSouqHost } from '@workspace/lib/storefront/platform-hosts'
+import { isAffiliateHost, isSouqAliasHost, isSouqHost } from '@workspace/lib/storefront/platform-hosts'
 
 const noop = () => () => {}
 
@@ -13,12 +13,13 @@ const noop = () => () => {}
  * Seller storefronts share the root layout, so Tallaby's own tracking checks
  * the host in the browser. Nothing is rendered on the server, which keeps it
  * out of storefront HTML while the layout stays static. Template preview
- * frames on tallaby.com (/template-preview) are not page views either.
+ * frames on tallaby.com (/template-preview) are not page views either, and
+ * affiliate.<root> (F-199) is one person's earnings: no tracking, so no cookie banner.
  */
 export function useIsMarketplaceHost (): boolean {
   return useSyncExternalStore(
     noop,
-    () => isMarketplaceHost(window.location.host) && window.self === window.top,
+    () => isMarketplaceHost(window.location.host) && !isAffiliateHost(window.location.host) && window.self === window.top,
     () => false,
   )
 }

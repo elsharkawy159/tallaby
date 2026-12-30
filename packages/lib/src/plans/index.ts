@@ -16,6 +16,8 @@ export type PlanFeatures = {
    * `enableTallabyPay` in payments/store-gateways.server.ts.
    */
   tallabyPay: boolean;
+  /** The store's own affiliates (ROADMAP.md F-199, owner 2026-12-29): paid plans only. */
+  affiliates: boolean;
 };
 
 export type PlanLimits = PlanFeatures & {
@@ -47,6 +49,7 @@ export const PLANS = {
     customDomain: true,
     removeTallabyBadge: false,
     tallabyPay: false,
+    affiliates: false,
   },
   // Between Free and Pro (owner, 2026-12-19): no order fee.
   basic: {
@@ -60,6 +63,7 @@ export const PLANS = {
     customDomain: true,
     removeTallabyBadge: false,
     tallabyPay: true,
+    affiliates: true,
   },
   // Owner: credits, campaign emails, the order fee, the store limit
   // (10 stores, owner 2026-11-18) and languages per store (unlimited,
@@ -75,6 +79,7 @@ export const PLANS = {
     customDomain: true,
     removeTallabyBadge: false,
     tallabyPay: true,
+    affiliates: true,
   },
 } as const satisfies Record<string, PlanLimits>;
 

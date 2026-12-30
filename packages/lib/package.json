@@ -423,6 +423,18 @@
       "types": "./src/tallaby-pay/server.ts",
       "default": "./src/tallaby-pay/server.ts"
     },
+    "./store-affiliates": {
+      "types": "./src/store-affiliates/index.ts",
+      "default": "./src/store-affiliates/index.ts"
+    },
+    "./store-affiliates/link": {
+      "types": "./src/store-affiliates/affiliate-link.lib.ts",
+      "default": "./src/store-affiliates/affiliate-link.lib.ts"
+    },
+    "./store-affiliates/server": {
+      "types": "./src/store-affiliates/server.ts",
+      "default": "./src/store-affiliates/server.ts"
+    },
     "./staff": {
       "types": "./src/staff/index.ts",
       "default": "./src/staff/index.ts"

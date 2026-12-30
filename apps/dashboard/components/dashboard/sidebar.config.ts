@@ -175,6 +175,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "coupons", href: "/stores/[storeId]/coupons", status: "live", staff: "marketing.view" },
       // Store email campaigns + win-back (F-16a, F-16e). Buying email credits stays owner only.
       { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live", staff: "marketing.view" },
+      // The store's own affiliates, on paid plans (F-199); Free sees what it is. "Earn with Tallaby" is ours.
+      { key: "affiliates", href: "/stores/[storeId]/marketing/affiliates", status: "live", staff: "marketing.view" },
       // Hidden: hardly anyone used it (owner, 2026-12-29, F-190). The page still opens from old links, and Products › Share catalog stays.
       // { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.view" },
       // Pixels, Google Analytics, Search Console and product feeds (F-193; Store settings until then).

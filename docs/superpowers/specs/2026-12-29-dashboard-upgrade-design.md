@@ -260,6 +260,18 @@ Built 2026-12-29. A pickup customer gets the order-received and cancelled WhatsA
 - Commission is saved with the order, counted once it is delivered, and reversed if it is returned.
 - **Tallaby only records what is owed.** The seller pays the affiliate directly; no wallet is touched.
 
+#### Phase 9 build brief
+
+- **Shared rules** in `packages/lib/src/store-affiliates`: the seller's page, the storefront and affiliate.tallaby.com use the same code. Tables in `0237`, server only.
+- **Nothing hooks into order status.** An order keeps only the affiliate and the rate of that day. What it earns is read from the order each time, so edits, returns and refunds are right on every path.
+- **Commission:** the products' price after discounts, without delivery, and never more than that price. Delivered = earned (a digital order: paid); cancelled, returned or refunded = nothing. A paid order that comes back makes the balance negative and comes off the next payment.
+- **Link:** any store page with `?aff=<code>`. A small script posts the code to `/api/store-visit`; the server checks it and sets a host-only cookie for the affiliate's days. The last link wins, and one visitor counts once a day.
+- **Checkout** links the order inside its transaction, in a savepoint that never throws: an order is placed whatever happens here. Test orders, the affiliate's own purchases and stores without a paid plan don't count.
+- **Mark as paid** saves only the amount the seller saw, once, and can be undone.
+- **affiliate.tallaby.com** is served by `apps/ecommerce` (routing like Souq), so it needs no new server. Sign-in is a 6-digit emailed code (10 minutes, 5 tries, 5 codes an hour). No answer says whether an email is an affiliate's, and the page has no customer, order number or tracking.
+- **After a downgrade** affiliates stay readable and payable; new orders don't count.
+- **Out of scope:** paying affiliates through Tallaby, a sign-up form for affiliates, coupon codes per affiliate, and a different commission per product.
+
 ### Phase 10 · Funnels (F-200)
 *Touches checkout. Migration. Replaces the delayed F-08.*
 

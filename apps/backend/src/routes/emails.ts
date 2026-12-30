@@ -17,6 +17,7 @@ import {
 import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
+import { sendAffiliateSignInCode } from "../lib/emails/affiliate-code-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
 import { sendTalentEmail } from "../lib/emails/talent-email";
@@ -214,6 +215,28 @@ app.post("/seller-account-deletion-code", async (c) => {
   } catch (error) {
     console.error("Error sending account deletion code:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send account deletion code" }, 500);
+  }
+});
+
+const affiliateSignInCodeSchema = z.object({
+  codeId: z.string().uuid(),
+  code: z.string().regex(/^\d{6}$/),
+  locale: z.string().max(10).optional(),
+});
+
+/** The code that signs an affiliate in to affiliate.tallaby.com (F-199, 0237). Never logs the code. */
+app.post("/affiliate-sign-in-code", async (c) => {
+  const parsed = affiliateSignInCodeSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendAffiliateSignInCode(parsed.data);
+    if (result.status === "skipped") return c.json({ error: "Code not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending affiliate sign-in code:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send affiliate sign-in code" }, 500);
   }
 });
 

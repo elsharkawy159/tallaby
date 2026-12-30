@@ -38,6 +38,8 @@ export const EMAIL_RULES = {
   tallaby_pay_kyc_rejected: "keep",
   // The code that confirms Settings › Delete account (Google Play's in-app deletion, 0207): one email per code
   seller_account_deletion_code: "keep",
+  // The code that signs an affiliate in to affiliate.tallaby.com (F-199, 0237): one email per code
+  affiliate_sign_in_code: "keep",
   // A store owner added this email to a store's staff (F-09c, 0212): one email per staff row
   store_staff_added: "keep",
   // Admin decided about a freelancer's service or its edit (F-182, 0223): one email per decision

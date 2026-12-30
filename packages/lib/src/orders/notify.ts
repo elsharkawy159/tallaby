@@ -114,6 +114,18 @@ export async function sendAccountDeletionCodeEmail(params: {
 }
 
 /**
+ * The code that signs an affiliate in to affiliate.tallaby.com (0237, F-199). The
+ * backend re-reads the open code's row and mails that row's own email, once.
+ */
+export async function sendAffiliateSignInCodeEmail(params: {
+  codeId: string
+  code: string
+  locale: string
+}): Promise<EmailResult> {
+  return postEmail('affiliate-sign-in-code', params, CONFIRMED_EMAIL_TIMEOUT_MS)
+}
+
+/**
  * A store owner added this email to a store's staff (ROADMAP.md F-09c,
  * 0212). The backend re-reads the open `store_staff` row (the address is the
  * row's own, never one from the request) and mails it once per row. Best

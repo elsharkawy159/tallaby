@@ -23,6 +23,7 @@ export function PlanCompare({ current }: { current: PlanId }) {
     { key: "credits", value: (plan) => count(aiCreditsMonthlyShown(plan)) },
     { key: "emails", value: (plan) => count(PLANS[plan].emailsMonthly) },
     { key: "tallabyPay", value: (plan) => PLANS[plan].tallabyPay },
+    { key: "affiliates", value: (plan) => PLANS[plan].affiliates },
     { key: "setup", value: (plan) => plan !== "free" },
     { key: "unlimited", value: () => true },
     { key: "domain", value: (plan) => PLANS[plan].customDomain },

@@ -2,7 +2,7 @@
 title: Starter, Basic and Pro plans
 description: Compare Tallaby's three plans: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.
 order: 50
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -29,6 +29,7 @@ Tallaby has three plans: Starter, which is free, with no subscription and a smal
 | AI credits a month | 120 | 600 | 2,000 |
 | Campaign emails a month | 500 | 3,000 | 10,000 |
 | Tallaby Pay | No | Yes | Yes |
+| [Affiliates](/marketing/affiliates) | No | Yes | Yes |
 
 On Starter, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.
 

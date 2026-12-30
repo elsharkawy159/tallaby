@@ -59,6 +59,7 @@ These send only for a store that installed the app `cart_reminders_email`, while
 | --- | --- | --- |
 | Store email campaign | `store_campaign` | A seller chooses to send it |
 | Campaign test send | `store_campaign_test` | A seller clicks send test |
+| Affiliate sign-in code (Arabic or English) | `affiliate_sign_in_code` | Someone asks for a code on affiliate.tallaby.com (ROADMAP.md F-199, 0237); only to an email a store added as an affiliate, one email per code |
 | Sign-up confirmation, password reset | Supabase Auth | Not sent by this code |
 
 ## Paused

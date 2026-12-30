@@ -92,6 +92,8 @@ import { minOrderShortfalls, shouldEnforceMinOrder, type MinOrderShortfall } fro
 import { depositAppliesTo, splitDeposit } from './cod-deposit.lib'
 import { resolveAddressPlace } from '../places'
 import { preorderSnapshotDate } from '../products/preorder.lib'
+import type { AffiliateVisit } from '../store-affiliates'
+import { linkOrderToAffiliate } from '../store-affiliates/affiliate-orders.server'
 import { bundleOrderProblem, bundleSnapshot, type BundleSnapshotItem } from '../products/bundles.lib'
 import { loadBundleItems, type LoadedBundleItem } from '../products/bundles.server'
 import {
@@ -229,6 +231,12 @@ export interface PlaceOrderFromCartInput {
    * refused: no ledger money moves for a test.
    */
   testOrder?: boolean
+  /**
+   * The store affiliate's link this shopper last opened (0237, ROADMAP.md F-199), from the
+   * store host's cookie. Only `createOrder` sets it. The order keeps that affiliate's
+   * commission; its price, stock and money are the same with or without it.
+   */
+  affiliateVisit?: AffiliateVisit | null
 }
 
 export interface PlaceOrderInventoryItem {
@@ -334,6 +342,7 @@ export async function placeOrderFromCart(
     deferPlacementFee = false,
     allowBelowMinOrderQuantity,
     testOrder = false,
+    affiliateVisit,
   } = input
   // Manual orders follow the store's rules: blocklist, zones and catalog.
   const isStoreOrder = orderSource === 'storefront' || orderSource === 'manual'
@@ -1301,6 +1310,8 @@ export async function placeOrderFromCart(
           })
         }
       }
+
+      if (affiliateVisit && !testOrder) await linkOrderToAffiliate(tx, newOrder!, affiliateVisit)
 
       if (resolvedPaymentMethod === 'wallet' || upgradeToFullWallet) {
         const wallet =

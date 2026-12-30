@@ -19,6 +19,7 @@ describe("getPlanLimits", () => {
       customDomain: true,
       removeTallabyBadge: false,
       tallabyPay: true,
+      affiliates: true,
     });
   });
 

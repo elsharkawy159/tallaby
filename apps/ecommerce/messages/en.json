@@ -3675,5 +3675,53 @@
       "body": "The link may have changed, or this category or store has no products now.",
       "cta": "Back to Tallaby Souq"
     }
+  },
+  "affiliatePortal": {
+    "title": "Your affiliate earnings",
+    "signIn": {
+      "title": "See your earnings",
+      "lead": "Enter the email the store added for you, and we'll send you a sign-in code.",
+      "email": "Email",
+      "send": "Send code",
+      "sent": "If <email></email> belongs to an affiliate, a 6-digit code will arrive in a few minutes.",
+      "code": "Sign-in code",
+      "submit": "Sign in",
+      "other": "Use another email"
+    },
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as <email></email>",
+    "empty": "There are no stores for this email right now.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "link": "Your link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "linkNote": "Add <code></code> to the end of any product's link in this store and it counts too.",
+    "termsPercent": "{value} of the products' price after discounts, for each delivered order.",
+    "termsFixed": "<amount></amount> for each delivered order.",
+    "cookie": "{days, plural, one {An order counts within # day of opening the link.} other {An order counts within # days of opening the link.}}",
+    "clicks": "Visits",
+    "orders": "Orders",
+    "pending": "Pending",
+    "earned": "Earned",
+    "paid": "Paid",
+    "owed": "Owed to you",
+    "paidBy": "The store pays you directly. Tallaby only shows the numbers.",
+    "negative": "An order came back after you were paid for it. It comes off your next commission.",
+    "recentOrders": "Newest orders",
+    "noOrders": "No orders from your link yet.",
+    "payments": "Payments",
+    "states": {
+      "pending": "Pending",
+      "earned": "Earned",
+      "cancelled": "Cancelled"
+    },
+    "language": "العربية",
+    "errors": {
+      "email": "Enter a valid email.",
+      "wrongCode": "That code isn't right or has expired. Check it, or ask for a new one.",
+      "rateLimited": "Too many tries. Try again soon.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }
