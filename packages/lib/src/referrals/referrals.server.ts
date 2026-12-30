@@ -32,8 +32,10 @@ import {
   type ReferralProgram,
   type WithdrawBlockReason,
 } from "./referrals.lib";
+import { ringPartner } from "../partners/bell.server";
 import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
+import { cairoToday } from "../products/preorder.lib";
 import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -78,6 +80,36 @@ export async function resolveReferrerForSignup(
   return referrer.id;
 }
 
+/** The merchant's name as the partner sees it, and as a commission keeps it (0242): the main store's, else the account's. */
+const merchantName = (sellerId: string) => sql<string>`(
+  SELECT coalesce(
+    (SELECT st.name FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL ORDER BY st.is_primary DESC, st.created_at ASC LIMIT 1),
+    nullif(btrim(s.display_name), ''),
+    s.business_name
+  )
+  FROM sellers s WHERE s.id = ${sellerId})`;
+
+/**
+ * Tells a partner that a merchant they brought signed up. Called in the
+ * transaction that creates the seller, right after the row. Never stops the sign-up.
+ */
+export async function notifyMerchantSignedUp(tx: Tx, input: { partnerId: string; merchantId: string }): Promise<void> {
+  const { partnerId, merchantId } = input;
+  try {
+    await tx.transaction(async (sp) => {
+      const [row] = await sp.execute<{ name: string }>(sql`SELECT ${merchantName(merchantId)} AS name`);
+      await ringPartner(sp, {
+        partnerId,
+        type: "merchant_signed_up",
+        data: { merchantId, merchantName: row!.name },
+        dedupeKey: `merchant_signed_up:${merchantId}`,
+      });
+    });
+  } catch (error) {
+    logServerError("referrals", "sign-up bell failed", { partnerId, merchantId }, error);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Commissions
 // ---------------------------------------------------------------------------
@@ -96,15 +128,6 @@ export type SucceededTopUp = {
 export const paidInEarningYear = (startedAt: SQL) =>
   sql<boolean>`coalesce(${startedAt}
     < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => ${REFERRAL_EARN_MONTHS}::int), false)`;
-
-/** The merchant's name kept on the commission, as 0242 fills it: the main store's, else the account's. */
-const merchantName = (sellerId: string) => sql<string>`(
-  SELECT coalesce(
-    (SELECT st.name FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL ORDER BY st.is_primary DESC, st.created_at ASC LIMIT 1),
-    nullif(btrim(s.display_name), ''),
-    s.business_name
-  )
-  FROM sellers s WHERE s.id = ${sellerId})`;
 
 /**
  * The referrer's reward for a top-up that was just marked succeeded in `tx`.
@@ -162,11 +185,30 @@ export async function postReferralCommission(
         })
         // No target: a repeated event hits `top_up_id`, a second bonus the one-per-seller index (0168).
         .onConflictDoNothing()
-        .returning({ id: referralCommissions.id });
-      if (!inserted.length) return { posted: false };
+        .returning({
+          merchantName: referralCommissions.merchantName,
+          // Any older row counts, also a cancelled one. The row being written isn't seen here.
+          first: sql<boolean>`NOT EXISTS (SELECT 1 FROM referral_commissions older WHERE older.referred_seller_id = ${topUp.sellerId})`,
+        });
+      const [commission] = inserted;
+      if (!commission) return { posted: false };
 
       // The seller bell belongs to a seller; a partner with no store has none.
       if (partner.sellerStatus !== null) await notifyCommissionEarned(sp, referrerId, amount);
+      if (commission.first) {
+        await ringPartner(sp, {
+          partnerId: referrerId,
+          type: "first_payment",
+          data: { merchantId: topUp.sellerId, merchantName: commission.merchantName },
+          dedupeKey: `first_payment:${topUp.sellerId}`,
+        });
+      }
+      await ringPartner(sp, {
+        partnerId: referrerId,
+        type: "commission_earned",
+        data: { count: 1, amount },
+        dedupeKey: `commission_earned:${cairoToday()}`,
+      });
       return { posted: true };
     });
   } catch (error) {

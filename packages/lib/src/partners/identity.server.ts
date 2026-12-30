@@ -1,6 +1,7 @@
 /** A partner's ID check (ROADMAP.md F-202a, 0242). Server-only. */
-import { and, db, eq, partnerIdentities, tallabyPayKyc } from "@workspace/db";
-import type { IdentityState } from "./partners.lib";
+import { and, db, eq, partnerIdentities, sql, tallabyPayKyc } from "@workspace/db";
+import { identitySchema, type IdentityState } from "./partners.lib";
+import { lockPartner, pgCode } from "./partners.server";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -37,4 +38,35 @@ export async function getIdentityState(q: Queryable, partnerId: string): Promise
     reason: own.rejectionReason,
     from: "partner",
   };
+}
+
+export type SubmitIdentityResult = { success: true } | { success: false; error: "invalid_input" | "pending" | "verified" };
+
+/**
+ * Sends an ID to check, one waiting at a time; after a refusal a new one takes
+ * its place. A closed or suspended partner, and an id with no partner, get
+ * `invalid_input`: their page has no form. The Admin bell rings from the
+ * database (0242), once per `submitted_at`.
+ */
+export async function submitIdentity(partnerId: string, input: unknown): Promise<SubmitIdentityResult> {
+  const parsed = identitySchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: "invalid_input" };
+  const { legalName, idType, idNumber } = parsed.data;
+  try {
+    return await db.transaction(async (tx) => {
+      // Locked, so of two sent at once the second sees the first, and a close can't leave an ID behind.
+      const { status } = await lockPartner(tx, partnerId, "update");
+      if (status !== "active") return { success: false, error: "invalid_input" };
+      const { state } = await getIdentityState(tx, partnerId);
+      if (state === "verified") return { success: false, error: "verified" };
+      if (state === "submitted") return { success: false, error: "pending" };
+
+      const sent = { legalName, idType, idNumber, status: "submitted", submittedAt: sql`now()`, reviewedAt: null, reviewedBy: null, rejectionReason: null };
+      await tx.insert(partnerIdentities).values({ partnerId, ...sent }).onConflictDoUpdate({ target: partnerIdentities.partnerId, set: sent });
+      return { success: true };
+    });
+  } catch (error) {
+    // A new error: a failed query's own message and its cause carry the values, so the name and the ID number.
+    throw new Error(`Could not save the partner's ID (${pgCode(error) ?? "unknown"})`);
+  }
 }

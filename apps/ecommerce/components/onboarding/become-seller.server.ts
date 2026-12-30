@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { REFERRAL_COOKIE } from "@workspace/lib/referrals";
-import { resolveReferrerForSignup } from "@workspace/lib/referrals/server";
+import { notifyMerchantSignedUp, resolveReferrerForSignup } from "@workspace/lib/referrals/server";
 import { createClient } from "@/supabase/server";
 import { db, sellers, users, eq, and, or, isNull, sql } from "@workspace/db";
 import {
@@ -144,6 +144,7 @@ export const submitSellerApplication = async (
         onboardingStep: 7,
         onboardingComplete: true,
       });
+      if (referrerId) await notifyMerchantSignedUp(tx, { partnerId: referrerId, merchantId: user.id });
 
       // Promote plain customers only (same rule as the 0041 backfill). Any
       // other role - admin, support, and especially driver, which the shipping

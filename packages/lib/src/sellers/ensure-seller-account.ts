@@ -14,7 +14,7 @@
  *   user's Supabase session).
  */
 import { and, db, eq, isNull, or, sellers, stores, sql, users } from "@workspace/db";
-import { resolveReferrerForSignup } from "../referrals/referrals.server";
+import { notifyMerchantSignedUp, resolveReferrerForSignup } from "../referrals/referrals.server";
 import { ensureStoreSiteScaffold, isStoreSubdomainTaken } from "../stores/server";
 import { STORE_CURRENCIES, DEFAULT_CURRENCY } from "../utils/formatPrice";
 import { currencyForSellerPhone } from "./seller-phone.lib";
@@ -124,6 +124,7 @@ export async function ensureSellerAccount(
 
       // Lost a race with a concurrent call for the same user: theirs wins.
       if (!inserted.length) return null;
+      if (referrerId) await notifyMerchantSignedUp(tx, { partnerId: referrerId, merchantId: input.userId });
 
       // Promote plain customers only (same rule as become-seller.server.ts).
       await tx
