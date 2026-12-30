@@ -1,6 +1,6 @@
 # Tallaby Partners: partners.tallaby.com (F-202, grows F-37)
 
-Date: 2026-12-30. Status: **waiting for the owner's approval.** Nothing is built. A reviewer checked it against the code on 2026-12-30.
+Date: 2026-12-30. Status: **approved by the owner on 2026-12-30.** Nothing is built yet. Step 1's plan, with the few places where it narrows this design: [`2026-12-30-partners-step-1.md`](../plans/2026-12-30-partners-step-1.md). A reviewer checked it against the code on 2026-12-30.
 
 "Owner" marks what the owner asked for or chose. "Call" marks my choice, which the owner can change; the main ones are in §3.
 
@@ -195,7 +195,7 @@ Hero with the 20 %, how it works, the calculator, what the dashboard shows (real
 
 The commission insert also gets its own savepoint. If it fails, the top-up still succeeds, the error is logged, and a daily job posts the missing commission from the succeeded top-ups. The unique `top_up_id` keeps that safe to repeat.
 
-Both run on staging first, then a rolled-back rehearsal on production, then production with the owner's approval (CLAUDE.md rules 4 and 6). A check before and after compares, per person, the number of referrals, the sum earned and the sum paid: they must be equal to the piastre.
+Both run on the test database first (staging is gone, `docs/ops/test-database.md`), then a rolled-back rehearsal on production, then production with the owner's approval (CLAUDE.md rules 4 and 6). A check before and after compares, per person, the number of referrals, the sum earned and the sum paid: they must be equal to the piastre.
 
 ## 6. Rules
 
