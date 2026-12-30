@@ -2489,6 +2489,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **Rules (owner, 2026-12-28):** an edit never touches a wallet, a ledger, a payment row or Tallaby's fee; on a paid order the seller settles the difference; a deposit paid by card can't change; a deposit asked for later has its own 48 hours (`metadata.depositRequestedAt`). Code: `packages/lib/src/orders/order-edit.{lib,server}.ts`, `apps/dashboard/.../orders/edit/`.
 - **Found in code:** a card payment is accepted only when it equals the order total (or deposit) at that moment, so an edit while a payment link is open makes that payment wait for review; Bosta keeps the cash amount it was given when the shipment was made; the platform fee is one flat amount per order, already taken.
 
+### F-203 Tallaby Careers — P2 · Approved (owner, 2026-12-30)
+
+**Status:** [Built, not deployed] 2026-12-30, steps a to c. `0244` waits for the owner. Tallaby's own hiring, not a seller feature: no docs page and no changelog.
+
+careers.tallaby.com (`apps/careers`, rules in `packages/lib/src/careers`): Tallaby's open jobs, applying without an account, and the hiring team's own pages. Design: [`docs/superpowers/specs/2026-12-30-careers-design.md`](docs/superpowers/specs/2026-12-30-careers-design.md). Going live: [`docs/ops/careers-setup.md`](docs/ops/careers-setup.md).
+
+- **Rules:** nothing accepts, rejects or ranks a person by itself. Contact details, salary answers, the pay range and notes each show only to the roles that need them. Nothing about applicants is cached or logged.
+- **Pay of sales people** lives in the sales platform (F-202d), never here.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2848,6 +2857,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Work on apps.tallaby.com, improve its design and UI/UX and features … analyze apps.shopify.com and app pages and apps.vondera.app … review/rate app, installs times, app price, tallaby talent can create an app and upload it … add more apps that useful … most of dropshipping apps are downloaded by many people … suggest features, plan, ask me questions" | F-124, F-93d, F-99 | **Researched** 2026-12-30, nothing built. The owner chose dropshipping first (2026-12-30); the store redesign with prices and reviews waits, then outside developers. F-99 design approved 2026-12-30, stage 1 planned |
 | 2026-12-30 | "so now we have only the classic template that fully customizable using Liquid files ? everything on the storefront should be customizable, all pages, all design system, etc" | F-148 | **Built** on Classic 2026-12-30, not deployed (§7). Checkout stays Tallaby's own page. The other templates wait for the owner |
 | 2026-12-30 | "make editing website store and creating themes are fully customizable from the code editor, check code editor performance to be light and developer-friendly, ensure that classic theme is fully customizable … drag/drop … for non-developer … theme folder structure is like Vondera and Shopify … later, we will work together on converting all themes to follow same structure of classic theme, even all pre-built sections" | F-148 | **Built** on Classic 2026-12-30, not deployed (§7). **Later, with the owner:** convert the other themes and the ready-made sections |
+| 2026-12-30 | "We need to implement careers.tallaby.com" (with a long prompt: careers site, applying, applicant tracking, then offers, contracts, employees, onboarding, reports and a link to the sales platform) | F-203 | **Steps a to c built** 2026-12-30, not deployed; `0244` waits for the owner |
 
 ---
 
@@ -3656,8 +3666,24 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188a Bottom popups close when pulled down (2026-12-28; not deployed)
 - [x] F-188b Seller edits an order (2026-12-28; not deployed)
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
+- [x] F-203a Database, roles and rules, migration 0244 (2026-12-30; not deployed)
+- [x] F-203b Careers site, job editor, form builder, applying, applicants' own pages, emails (2026-12-30; not deployed)
+- [x] F-203c Applications table, answer filters, saved views, board, profile, scorecards, comparison, export (2026-12-30; not deployed)
+- [ ] F-203d Migration, setup, push
+- [ ] F-203e Message templates and email from the site, interviews with calendar files, assessments, talent pool, how long applications are kept
+- [ ] F-203f Hiring requests, offers, contracts, employees, onboarding
+- [ ] F-203g Sales platform link (after F-202d), reports, employee pages
+- [ ] F-203h Automation, calendars, self-scheduling, AI, leave
 
 ## 7. Log
+
+### 2026-12-30 — F-203 Tallaby Careers, steps a to c (migration `0244`; not deployed; no changelog)
+
+- **Built:** `apps/careers`, `packages/lib/src/careers`, two emails with a backend loop, tables in the shared text editor (off everywhere else).
+- **Different from the request:** the B2B pay plans it calls existing weren't in the code; F-202d designs them the same day, so Careers will link to it.
+- **Checks:** careers rules on a local database, app tests, types, lint and a production build pass. Each role was tried on every team page and the export. In a browser: job to publish to apply to review, Arabic at 360 px, dark mode.
+- **At deploy:** `0244` first, then the backend and the storefront, then the new app.
+- **Left:** F-203d to h.
 
 ### 2026-12-30 — F-148 Tallaby Classic finished as a theme of files (owner approved; migration `0238`; not deployed; no changelog yet)
 
