@@ -8,6 +8,7 @@ import {
   maskIdNumber,
   merchantStage,
   needsFollowUp,
+  partnerPayoutSchema,
   partnerWithdrawBlock,
   type IdentityState,
   type MerchantStage,
@@ -156,6 +157,20 @@ describe("partnerWithdrawBlock", () => {
     expect(block({ sellerStatus: "suspended", hasOpenRequest: true })).toBe("suspended");
     expect(block({ sellerStatus: "approved" })).toBe("id_required");
     expect(block({ hasOpenRequest: true, available: 0 })).toBe("open_request");
+  });
+});
+
+describe("partnerPayoutSchema", () => {
+  const bank = (accountNumber: unknown) => partnerPayoutSchema.safeParse({ method: "bank", holderName: "أحمد علي", bankName: "بنك مصر", accountNumber });
+
+  it("saves Arabic digits as Latin ones, without the marks and dashes pasted along", () => {
+    expect(bank("\u200F١٢٣-٤٥٦ ٧٨٩\u200F").data).toMatchObject({ accountNumber: "123456789" });
+    expect(partnerPayoutSchema.safeParse({ method: "vodafone_cash", holderName: "أحمد علي", phone: "٠١٠١٢٣٤٥٦٧٨" }).data).toMatchObject({ phone: "01012345678" });
+  });
+
+  it("refuses what the withdrawal refuses", () => {
+    for (const wrong of ["123", "", undefined, 123456789]) expect(bank(wrong).success).toBe(false);
+    for (const wrong of [null, "bank", {}, { method: "cash" }]) expect(partnerPayoutSchema.safeParse(wrong).success).toBe(false);
   });
 });
 

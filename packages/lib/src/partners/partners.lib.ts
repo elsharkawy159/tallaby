@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-import { REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES } from "../referrals/referrals.lib";
+import { payoutRequestSchema, REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES } from "../referrals/referrals.lib";
 import { asciiDigits, holderMatchesLegalName, normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 export const PARTNER_TERMS_VERSION = "2026-12-30";
@@ -104,6 +104,15 @@ export function partnerWithdrawBlock(i: {
   }
   return null;
 }
+
+const typedNumber = (value: unknown) => (typeof value === "string" ? asciiDigits(value).replace(/[\p{Cf}-]+/gu, "") : value);
+
+/** `payoutRequestSchema` for a number typed in Arabic digits, or pasted with marks and dashes. */
+export const partnerPayoutSchema = z.preprocess((input) => {
+  if (typeof input !== "object" || input === null) return input;
+  const { accountNumber, phone } = input as Record<string, unknown>;
+  return { ...input, accountNumber: typedNumber(accountNumber), phone: typedNumber(phone) };
+}, payoutRequestSchema);
 
 // Text pasted from WhatsApp carries invisible format characters. U+200C stays inside names: Persian words use it.
 const cleanName = (s: string) =>

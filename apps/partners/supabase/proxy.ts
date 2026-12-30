@@ -1,13 +1,14 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { saysNothing } from "@/lib/auth/unreachable.lib";
 import { CLIENT_INFO, sessionCookieOptions } from "./server";
 
 /**
  * Refreshes the session on top of `response` (next-intl's rewrite or redirect)
- * and says whether there is one. Pages and actions check again themselves: this
- * only decides redirects.
+ * and says whether there is one, or null when Supabase couldn't say. Pages and
+ * actions check again themselves: this only decides redirects.
  */
-export async function refreshSession(request: NextRequest, response: NextResponse): Promise<boolean> {
+export async function refreshSession(request: NextRequest, response: NextResponse): Promise<boolean | null> {
   const host = request.headers.get("host");
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     global: CLIENT_INFO,
@@ -28,8 +29,9 @@ export async function refreshSession(request: NextRequest, response: NextRespons
   });
   try {
     const { data, error } = await supabase.auth.getClaims();
+    if (saysNothing(error)) return null;
     return !error && Boolean(data?.claims.sub);
   } catch {
-    return false;
+    return null;
   }
 }

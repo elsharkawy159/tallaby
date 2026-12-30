@@ -11,6 +11,7 @@ export type AuthError =
   | "same_password"
   | "sign_in_again"
   | "signed_out"
+  | "unavailable"
   | "rate_limited"
   | "generic";
 

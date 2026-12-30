@@ -31,30 +31,14 @@ type ButtonProps = React.ComponentProps<"button"> & {
 };
 
 /** Hands the classes to its only child with `asChild`. A plain button never submits a form by accident. */
-function ButtonOrChild({ asChild, type = "button", children, className, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
+export function Button({ variant = "amber", size = "default", asChild, type = "button", children, className, ...props }: ButtonProps) {
+  const classes = cn(BASE, VARIANTS[variant], SIZES[size], className);
   if (asChild && React.isValidElement<{ className?: string }>(children)) {
-    return React.cloneElement(children, { ...(props as object), className: cn(className, children.props.className) });
+    return React.cloneElement(children, { ...({ "data-button": variant, ...props } as object), className: cn(classes, children.props.className) });
   }
   return (
-    <button type={type} className={className} {...props}>
+    <button type={type} data-button={variant} className={classes} {...props}>
       {children}
     </button>
-  );
-}
-
-export function Button({ variant = "amber", size = "default", className, ...props }: ButtonProps) {
-  return <ButtonOrChild data-button={variant} className={cn(BASE, VARIANTS[variant], SIZES[size], className)} {...props} />;
-}
-
-/** Square icon button. Always give it `aria-label`. */
-export function IconButton({ className, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
-  return (
-    <ButtonOrChild
-      className={cn(
-        "grid size-(--s-h-sm) shrink-0 cursor-pointer place-items-center rounded-[11px] text-(--s-subtle) transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:pointer-events-none disabled:opacity-45 max-[600px]:size-10 [&_svg]:size-[18px] [&_svg]:shrink-0",
-        className,
-      )}
-      {...props}
-    />
   );
 }

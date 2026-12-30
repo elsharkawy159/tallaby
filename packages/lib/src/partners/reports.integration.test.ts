@@ -347,4 +347,80 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     const rows = await d.db.select().from(d.referralCommissions).where(eq(d.referralCommissions.referrerSellerId, a));
     expect(rows).toHaveLength(27);
   });
+
+  describe("payouts and closing", () => {
+    const BANK = { method: "bank", holderName: "Omar Ali", bankName: "CIB", accountNumber: "EG380019000500000000263180002" };
+    const WALLET = { method: "vodafone_cash", holderName: "Omar Ali", phone: "01012345678" };
+    let switchBefore: (typeof d.platformSwitches.$inferSelect)[] = [];
+    const openPartners = (enabled: boolean) => d.db.insert(d.platformSwitches).values({ key: "partners_open", enabled }).onConflictDoUpdate({ target: d.platformSwitches.key, set: { enabled } });
+
+    beforeAll(async () => {
+      switchBefore = await d.db.select().from(d.platformSwitches).where(eq(d.platformSwitches.key, "partners_open"));
+      await openPartners(true);
+    });
+    afterAll(async () => {
+      await d.db.delete(d.platformSwitches).where(eq(d.platformSwitches.key, "partners_open"));
+      if (switchBefore.length) await d.db.insert(d.platformSwitches).values(switchBefore);
+    });
+
+    const payout = (partnerId: string, amount: string, o: Partial<typeof d.referralPayouts.$inferInsert> = {}) =>
+      d.db.insert(d.referralPayouts).values({ referrerSellerId: partnerId, amount, method: "bank", destination: BANK, ...o });
+
+    it("shows only the partner's own requests, newest first, and no full account or ID number", async () => {
+      const [a, b] = [await makePartner(), await makePartner()];
+      await pay(a, await makeMerchant(a), "10000.00", "2000.00");
+      await payout(a, "600.00", { status: "paid", reference: "REF-1", createdAt: ago(9).toISOString(), reviewedAt: ago(8).toISOString() });
+      await payout(a, "700.00", { status: "rejected", rejectionReason: "Wrong account", createdAt: ago(5).toISOString(), reviewedAt: ago(4).toISOString() });
+      await payout(a, "500.00", { method: "vodafone_cash", destination: WALLET });
+      await payout(b, "900.00", { status: "paid", reference: "REF-B", reviewedAt: ago(1).toISOString() });
+      await d.db.insert(d.partnerIdentities).values({ partnerId: a, legalName: "Omar Ali", idType: "national_id", idNumber: "29801010123456", status: "rejected", rejectionReason: "Not readable" });
+      await d.db.update(d.partners).set({ payoutDestination: BANK }).where(eq(d.partners.id, a));
+
+      const seen = await r.getPartnerPayouts(a);
+      expect(seen.history.map(({ amount, status, destination, reference, reason }) => [amount, status, destination, reference, reason])).toEqual([
+        ["500.00", "requested", "•••••••5678", null, null],
+        ["700.00", "rejected", "CIB •••• 0002", null, "Wrong account"],
+        ["600.00", "paid", "CIB •••• 0002", "REF-1", null],
+      ]);
+      expect(seen).toMatchObject({
+        available: 90_000,
+        requested: 50_000,
+        block: "open_request",
+        // Paid before, so the ID isn't needed any more.
+        identityNeeded: false,
+        identity: { state: "rejected", reason: "Not readable", idLast4: "3456" },
+        saved: { method: "bank", holderName: "Omar Ali", bankName: "CIB", masked: "CIB •••• 0002" },
+      });
+      expect(JSON.stringify(seen)).not.toMatch(/29801010123456|EG38001900|01012345678|REF-B/);
+    });
+
+    it("asks for the ID only while the check is on, and says what is missing", async () => {
+      const a = await makePartner();
+      expect(await r.getPartnerPayouts(a)).toMatchObject({ available: 0, block: "below_minimum", identityNeeded: true, saved: null, history: [] });
+      await pay(a, await makeMerchant(a), "2500.00", "500.00");
+      expect(await r.getPartnerPayouts(a)).toMatchObject({ available: 50_000, block: "id_required" });
+      await openPartners(false);
+      try {
+        expect(await r.getPartnerPayouts(a)).toMatchObject({ block: null, identityNeeded: false });
+      } finally {
+        await openPartners(true);
+      }
+      await d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, a));
+      expect(await r.getPartnerPayouts(a)).toMatchObject({ block: "suspended" });
+    });
+
+    it("says what closing gives up, what is still paid, and whether there is a store", async () => {
+      const a = await makePartner();
+      const merchant = await makeMerchant(a);
+      expect(await r.getClosing(a)).toEqual({ lost: 0, open: 0, hasStore: false });
+      await pay(a, merchant, "5000.00", "1000.00");
+      await payout(a, "600.00");
+      expect(await r.getClosing(a)).toEqual({ lost: 40_000, open: 60_000, hasStore: false });
+      // Below zero there is nothing to lose.
+      await d.db.update(d.referralCommissions).set({ status: "reversed", reversedAt: ago(0).toISOString(), reversalReason: "Not a real merchant" }).where(eq(d.referralCommissions.referrerSellerId, a));
+      expect(await r.getClosing(a)).toMatchObject({ lost: 0, open: 60_000 });
+      await createPartners(merchant);
+      expect(await r.getClosing(merchant)).toMatchObject({ hasStore: true });
+    });
+  });
 });

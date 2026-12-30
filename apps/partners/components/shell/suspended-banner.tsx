@@ -2,6 +2,7 @@ import { CircleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Partner } from "@workspace/lib/partners/server";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Button } from "@/components/ui";
 
 /** On every page of a suspended partner: why, what still works, and who to ask. */
@@ -20,6 +21,7 @@ export async function SuspendedBanner({ partner }: { partner: Partner }) {
       </span>
       <Button asChild variant="outline" size="sm">
         <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          <WhatsAppIcon />
           {tCommon("contact")}
         </a>
       </Button>

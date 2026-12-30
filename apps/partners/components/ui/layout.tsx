@@ -1,7 +1,6 @@
-import { ArrowRight, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { FreshPage } from "@/components/fresh-page.client";
-import { Link } from "@/i18n/navigation";
 
 /* Page frame and cards with the seller dashboard's look (apps/dashboard/components/seller-ui/layout.tsx). */
 
@@ -31,17 +30,11 @@ export function PageContainer({ narrow = false, className, ...props }: React.Com
   );
 }
 
-/** The page's h1, one line about it, and its actions. `back` leads to the list a form belongs to. */
-export function PageHeader({ title, description, actions, back }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string } }) {
+/** The page's h1, one line about it, and its actions. */
+export function PageHeader({ title, description, actions }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 max-[600px]:gap-2.5">
       <div className="min-w-0">
-        {back && (
-          <Link href={back.href} className="-mt-2 inline-flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-(--s-link) hover:underline">
-            <ArrowRight aria-hidden className="size-4 ltr:rotate-180" />
-            {back.label}
-          </Link>
-        )}
         <h1 className="text-(length:--s-fs-page) leading-[1.35] font-bold text-(--s-ink) max-[600px]:text-[19px]">{title}</h1>
         {description && <p className="mt-0.5 text-(length:--s-fs-lead) leading-[1.7] text-pretty text-(--s-muted) max-[600px]:text-[13.5px]">{description}</p>}
       </div>
@@ -73,11 +66,10 @@ export function SectionCard({
   tone,
   title,
   description,
-  action,
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<"section">, "title"> & { icon?: LucideIcon; tone?: Tone; title: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode }) {
+}: Omit<React.ComponentProps<"section">, "title"> & { icon?: LucideIcon; tone?: Tone; title: React.ReactNode; description?: React.ReactNode }) {
   return (
     <Card className={cn("flex flex-col gap-4 p-(--s-pad-card) max-[600px]:p-4", className)} {...props}>
       <div className={cn("flex gap-3", description ? "items-start" : "items-center")}>
@@ -86,7 +78,6 @@ export function SectionCard({
           <h2 className="text-(length:--s-fs-section) leading-normal font-bold text-(--s-ink)">{title}</h2>
           {description && <p className="text-[13px] text-pretty text-(--s-subtle)">{description}</p>}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
       </div>
       {children}
     </Card>

@@ -6,6 +6,7 @@ import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { canJoinPartners } from "@workspace/lib/partners/server";
 import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { cn } from "@workspace/ui/lib/utils";
 import { AuthHeading } from "@/components/auth/auth-parts";
 import { SingleFrame } from "@/components/shell/single-frame";
@@ -72,6 +73,7 @@ async function Join({ details }: { details: boolean }) {
 const ContactButton = async () => (
   <Button asChild size="wide" variant="solid">
     <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+      <WhatsAppIcon fill="currentColor" />
       {(await getTranslations("common"))("contact")}
     </a>
   </Button>

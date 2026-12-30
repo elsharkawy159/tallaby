@@ -11,6 +11,7 @@ import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
 import { authError, isPassword, readEmail, type AuthError } from "@/lib/auth/auth.lib";
 import { nextPath } from "@/lib/auth/next-path.lib";
+import { saysNothing } from "@/lib/auth/unreachable.lib";
 import { createClient } from "@/supabase/server";
 
 /**
@@ -98,8 +99,8 @@ export async function sendResetLink(input: string): Promise<AuthResult> {
 async function changePassword(password: unknown): Promise<AuthResult> {
   if (!isPassword(password)) return refuse("password_short");
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return refuse("signed_out");
+  const { data, error: unknown } = await supabase.auth.getUser();
+  if (!data.user) return refuse(saysNothing(unknown) ? "unavailable" : "signed_out");
   if (!(await passwords.consume(data.user.id)).ok) return refuse("rate_limited");
   const { error } = await supabase.auth.updateUser({ password });
   return error ? failed("password change", error) : { error: null };

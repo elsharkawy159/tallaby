@@ -527,6 +527,15 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       expect(await money.requestPartnerPayout(id, DESTINATION)).toEqual({ success: true, amount: "500.00" });
     });
 
+    it("saves an account typed in Arabic digits in Latin ones, and reads it back in full for the next request", async () => {
+      const id = await makePartner();
+      expect(await money.getSavedDestination(id)).toBeNull();
+      await earn(id, "500.00");
+      expect(await money.requestPartnerPayout(id, { ...DESTINATION, phone: "٠١٠ ١٢٣٤ ٥٦٧٨" })).toEqual({ success: true, amount: "500.00" });
+      expect((await payouts(id))[0]!.destination).toEqual(DESTINATION);
+      expect(await money.getSavedDestination(id)).toEqual(DESTINATION);
+    });
+
     it("/earn shows the same balance, with what was given up taken out", async () => {
       const id = await makePartner();
       await openStore(id);

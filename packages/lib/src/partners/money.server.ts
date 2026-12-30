@@ -24,12 +24,12 @@ import {
   walletTransactions,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
-import { REFERRAL_PROGRAM, availablePiastres, fromPiastres, payoutRequestSchema, toPiastres } from "../referrals/referrals.lib";
+import { REFERRAL_PROGRAM, availablePiastres, fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
 import { paidInEarningYear, postReferralCommission } from "../referrals/referrals.server";
 import { topUpCommissionBase, topUpCredit } from "../store-wallet/top-up.lib";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { getIdentityState } from "./identity.server";
-import { partnerWithdrawBlock, type PartnerWithdrawBlock } from "./partners.lib";
+import { partnerPayoutSchema, partnerWithdrawBlock, type PartnerWithdrawBlock } from "./partners.lib";
 import { lockPartner, pgCode } from "./partners.server";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -53,6 +53,12 @@ export async function getPartnerBalance(q: Queryable, partnerId: string): Promis
   return { earned, paid, requested, forfeited, available: availablePiastres({ earned, requestedOrPaid: paid + requested }) - forfeited };
 }
 
+/** The account of the last request, in full: for the next request only, never for a page. */
+export async function getSavedDestination(partnerId: string): Promise<PayoutDestination | null> {
+  const [row] = await db.select({ destination: partners.payoutDestination }).from(partners).where(eq(partners.id, partnerId)).limit(1);
+  return payoutRequestSchema.safeParse(row?.destination).data ?? null;
+}
+
 export type RequestPartnerPayoutError = PartnerWithdrawBlock | "invalid_input" | "not_found";
 
 /**
@@ -64,7 +70,7 @@ export async function requestPartnerPayout(
   partnerId: string,
   input: unknown,
 ): Promise<{ success: true; amount: string } | { success: false; error: RequestPartnerPayoutError }> {
-  const parsed = payoutRequestSchema.safeParse(input);
+  const parsed = partnerPayoutSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "invalid_input" };
   const destination: Record<string, unknown> = parsed.data;
 

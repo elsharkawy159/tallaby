@@ -62,10 +62,6 @@ export function TextInput({ className, ...props }: React.ComponentProps<"input">
   return <input className={cn(fieldClass, className)} {...props} />;
 }
 
-export function TextArea({ className, ...props }: React.ComponentProps<"textarea">) {
-  return <textarea className={cn(fieldClass, "h-auto min-h-28 resize-y py-3 leading-[1.8]", className)} {...props} />;
-}
-
 export function SelectInput({ className, ...props }: React.ComponentProps<"select">) {
   return (
     <span className="relative block">

@@ -2,11 +2,12 @@ import { BadgePercent, Calculator as CalculatorIcon, ChartColumn, Coins, HandCoi
 import { getLocale, getTranslations } from "next-intl/server";
 import { getPartnerOverview, type PartnerOverview } from "@workspace/lib/partners/server";
 import { REFERRAL_EARN_MONTHS, toPiastres } from "@workspace/lib/referrals";
+import { BalanceNotes } from "@/components/balance-notes";
 import { Calculator } from "@/components/calculator.client";
 import { BarChart } from "@/components/chart/bar-chart.client";
 import { axisSteps } from "@/components/chart/chart.lib";
 import { MerchantName, StageBadge } from "@/components/merchant-parts";
-import { Button, Figure, KpiCard, KpiGrid, Note, SectionCard } from "@/components/ui";
+import { Button, Figure, KpiCard, KpiGrid, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { calculatorPlans } from "@/lib/calculator.lib";
 import { formatDate, formatDay, formatEgp, formatMonth, formatNumber, formatPercent } from "@/lib/i18n/format.lib";
@@ -22,7 +23,7 @@ export async function OverviewData({ partnerId, days }: { partnerId: string; day
       ) : (
         <>
           <Numbers overview={overview} days={days} />
-          <BalanceNotes overview={overview} />
+          <BalanceNotes available={toPiastres(overview.available)} forfeited={toPiastres(overview.forfeited)} />
           <div className="grid grid-cols-2 items-start gap-(--s-gap-page) max-[1020px]:grid-cols-1">
             <EarningsChart months={overview.months} />
             <PeopleChart overview={overview} />
@@ -74,17 +75,6 @@ async function Numbers({ overview, days }: { overview: PartnerOverview; days: nu
       <KpiCard label={t("available")} icon={Wallet} tone="accent" value={formatEgp(toPiastres(available), locale)} note={t("now")} />
       <KpiCard label={t("conversion")} icon={BadgePercent} value={formatPercent(signUps ? converted / signUps : null, locale)} note={signUps ? t("conversionOf", { converted, signUps }) : t("nobody", { days })} />
     </KpiGrid>
-  );
-}
-
-/** Why the balance isn't what was earned minus what was withdrawn, or is below zero. */
-async function BalanceNotes({ overview: { available, forfeited } }: { overview: PartnerOverview }) {
-  const [t, locale] = await Promise.all([getTranslations("overview.money"), getLocale()]);
-  return (
-    <>
-      {toPiastres(available) < 0 && <Note tone="amber">{t("negative")}</Note>}
-      {toPiastres(forfeited) > 0 && <Note>{t("forfeited", { amount: formatEgp(toPiastres(forfeited), locale) })}</Note>}
-    </>
   );
 }
 

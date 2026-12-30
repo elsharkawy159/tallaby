@@ -10,7 +10,11 @@
     "darkMode": "Dark mode",
     "lightMode": "Light mode",
     "contact": "Contact us on WhatsApp",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "nav": {
     "label": "Menu",
@@ -50,10 +54,6 @@
     "title": "Your account is suspended",
     "reason": "Reason: {reason}",
     "body": "You can still see your account, but withdrawals are off. Contact us to look into it."
-  },
-  "soon": {
-    "title": "We're building this page",
-    "body": "Until it's ready, your link works and your commissions are recorded as usual."
   },
   "landing": {
     "metaTitle": "Tallaby Partners: earn from every merchant you bring",
@@ -121,7 +121,8 @@
       "link": "This link has expired or was already used. Ask for a new one.",
       "sign_in": "Sign in to continue.",
       "password_saved": "Your password is changed. Sign in with it.",
-      "ended": "Your session ended. Sign in again."
+      "ended": "Your session ended. Sign in again.",
+      "closed": "Your Partners account is closed."
     },
     "errors": {
       "invalid_email": "Enter a valid email.",
@@ -134,7 +135,8 @@
       "sign_in_again": "Sign out and sign in again, then change your password.",
       "signed_out": "Your session ended. Sign in again.",
       "rate_limited": "Too many tries. Wait a little, then try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "unavailable": "We couldn't check your session just now. Nothing changed, so try again."
     }
   },
   "join": {
@@ -183,13 +185,30 @@
     "generic": "Something went wrong. Try again.",
     "suspended": "Your account is suspended. Contact us.",
     "not_open": "Joining isn't open right now. Refresh the page.",
-    "closed": "Your account is closed. Contact us to open it."
+    "closed": "Your account is closed. Contact us to open it.",
+    "unavailable": "We couldn't check your session just now. Nothing changed, so try again.",
+    "store_inactive": "Withdrawals aren't available for your store account right now. Contact us.",
+    "open_request": "You already have a withdrawal under review.",
+    "below_minimum": "Your balance is below the minimum for a withdrawal.",
+    "id_required": "Send your ID details first.",
+    "id_pending": "Your ID details are under review.",
+    "id_rejected": "We couldn't accept your ID details. Send them again.",
+    "id_verified": "We already confirmed your ID.",
+    "name_mismatch": "The account holder's name must match the name on your ID.",
+    "saved_changed": "The saved account changed. Check it, then ask for the withdrawal again.",
+    "not_found": "We couldn't find your account. Contact us.",
+    "code_not_sent": "We couldn't send the code. Try again in a moment.",
+    "codes_limit": "You asked for too many codes. Try again in an hour.",
+    "wrong_code": "That code isn't right. Use the latest one we sent you.",
+    "no_code": "The code has expired. Ask for a new one."
   },
   "errorPages": {
     "notFoundTitle": "This page doesn't exist",
     "notFoundBody": "The link may be old, or what you're looking for was deleted.",
     "errorTitle": "This page couldn't load",
-    "errorBody": "Try again. If it keeps happening, contact us."
+    "errorBody": "Try again. If it keeps happening, contact us.",
+    "checkTitle": "We couldn't check your session",
+    "checkBody": "The problem is on our side, and nothing in your account changed. Try again."
   },
   "stages": {
     "on_trial": "On trial",
@@ -376,6 +395,152 @@
     "noMatch": {
       "title": "No commissions match these filters",
       "body": "Try other filters."
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "body": "Once your balance reaches {minimum}, you withdraw all of it at once.",
+    "loading": "Loading your balance...",
+    "available": "Available balance",
+    "requested": "Under review",
+    "checks": {
+      "title": "What a withdrawal needs",
+      "minimum": "A balance of at least {minimum}",
+      "reached": "You have enough to withdraw.",
+      "short": "{amount} to go.",
+      "id": "ID check",
+      "verified": "The name on your ID is <name></name>, and its number ends in <last4></last4>.",
+      "not_needed": "No ID needed.",
+      "submitted": "We're reviewing your details.",
+      "missing": "Send your ID details once, before your first withdrawal.",
+      "rejected": "Correct your details and send them again.",
+      "request": "No other request under review",
+      "none": "You can send one request at a time.",
+      "open": "We're reviewing your request for {amount}.",
+      "badges": {
+        "done": "Done",
+        "needed": "Needed",
+        "review": "Under review",
+        "refused": "Refused",
+        "skipped": "Not needed"
+      }
+    },
+    "identity": {
+      "title": "Confirm your ID",
+      "body": "We check it once, so your earnings never go to someone else. No photos needed.",
+      "refused": "We couldn't accept your last details.",
+      "reason": "Reason: <reason></reason>",
+      "legalName": "Full name",
+      "legalNameNote": "As written on your ID. We pay to an account in the same name.",
+      "type": "ID type",
+      "national_id": "Egyptian national ID",
+      "passport": "Passport",
+      "national_idNumber": "National ID number",
+      "passportNumber": "Passport number",
+      "submit": "Send for review",
+      "sent": "Your details are with us for review. You'll see the result here.",
+      "invalid": {
+        "legalName": "Enter your name as on your ID.",
+        "national_id": "Enter the 14 digits of your national ID.",
+        "passport": "Enter a valid passport number."
+      }
+    },
+    "withdraw": {
+      "title": "Withdraw",
+      "body": "We review each request, then send the money to your account.",
+      "below_minimum": "You can ask for a withdrawal once your balance reaches {minimum}.",
+      "id_required": "You can ask for a withdrawal once we confirm your ID.",
+      "open_request": "Your request is in. You'll see the result here and in your notifications.",
+      "suspended": "Withdrawals are off while your account is suspended.",
+      "store_inactive": "Withdrawals are off because your Tallaby store account isn't active. Contact us to look into it.",
+      "saved": "We send it to",
+      "change": "Change account",
+      "keep": "Use the saved account",
+      "method": "How to get paid",
+      "bank": "Bank account",
+      "vodafone_cash": "Vodafone Cash",
+      "holderName": "Account holder's name",
+      "holderNote": "The account must be in your own name.",
+      "holderMatch": "It must match the name on your ID: <name></name>.",
+      "bankName": "Bank name",
+      "accountNumber": "Account number or IBAN",
+      "phone": "Vodafone Cash number",
+      "submit": "Withdraw {amount}",
+      "sent": "Your request to withdraw {amount} is in.",
+      "invalid": {
+        "holderName": "Enter the account holder's name.",
+        "bankName": "Enter the bank's name.",
+        "accountNumber": "Enter a valid account number, using digits and English letters only.",
+        "phone": "Enter a valid Egyptian phone number."
+      }
+    },
+    "history": {
+      "title": "Withdrawal requests",
+      "empty": "No withdrawal requests yet",
+      "emptyBody": "Each request you send shows here with its status.",
+      "amount": "Amount",
+      "status": "Status",
+      "date": "Requested on",
+      "account": "Account",
+      "details": "Transfer reference or reason",
+      "requested": "Under review",
+      "paid": "Paid",
+      "rejected": "Refused"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "body": "Your details, our emails to you, and your account's security.",
+    "loading": "Loading your settings...",
+    "profile": {
+      "title": "Your details",
+      "body": "We use them to contact you.",
+      "language": "Language",
+      "languageNote": "For your dashboard and the emails we send you."
+    },
+    "emails": {
+      "title": "Emails",
+      "body": "Choose what we send you. Notifications stay in your dashboard.",
+      "merchants": "Merchant activity: who joined and who paid for the first time",
+      "payouts": "Payouts: the result of your ID check and withdrawals"
+    },
+    "account": {
+      "title": "Payout account",
+      "body": "Where we send your earnings.",
+      "none": "No account saved yet. We save it with your first withdrawal request.",
+      "change": "You can change it in your next withdrawal request.",
+      "open": "Go to payouts"
+    },
+    "password": {
+      "title": "Password",
+      "body": "It's the same across Tallaby. Changing it signs you out on your other devices.",
+      "submit": "Change password",
+      "saved": "Your password is changed, and your other devices are signed out.",
+      "savedHereOnly": "Your password is changed, but we couldn't sign out your other devices. Use the button below."
+    },
+    "devices": {
+      "title": "Other devices",
+      "body": "Sign out on every other device, including the store dashboard there.",
+      "submit": "Sign out other devices",
+      "done": "Your other devices are signed out."
+    },
+    "close": {
+      "title": "Close partner account",
+      "body": "Your link stops working, and you earn no commission after closing.",
+      "start": "Close account",
+      "confirmTitle": "Close your partner account?",
+      "before": "Before you close it:",
+      "lost": "You will lose {amount} of your balance. It doesn't come back if the account is opened again.",
+      "lostNone": "There is no balance to lose.",
+      "open": "Your open withdrawal of {amount} will still be reviewed and paid as usual.",
+      "link": "Your link stops working, and so do your commissions from the merchants you brought.",
+      "store": "Your Tallaby store isn't affected.",
+      "back": "To open the account later, contact us.",
+      "send": "Send me a code",
+      "sent": "We emailed you a code. It works for {minutes, plural, one {# minute} other {# minutes}}.",
+      "code": "Confirmation code",
+      "again": "Send a new code",
+      "submit": "Close my account"
     }
   },
   "whatsappPrompt": {

@@ -5,28 +5,38 @@ import { getPartner, type Partner } from "@workspace/lib/partners/server";
 import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/supabase/server";
 import { entryFor, joinPageRedirect, partnerPageRedirect } from "./session.lib";
+import { AuthUnreachable, saysNothing } from "./unreachable.lib";
 
-/** Who is signed in, once per request, from the verified token. Any failure reads as signed out. */
-export const sessionUserId = cache(async (): Promise<string | null> => {
+type Auth = Awaited<ReturnType<typeof createClient>>["auth"];
+type Answer = { userId: string | null | undefined; error: { status?: number } | null };
+
+/** Null when the session is over; throws `AuthUnreachable` when Supabase couldn't say. */
+async function ask(question: (auth: Auth) => Promise<Answer>): Promise<string | null> {
   // The token's expiry is checked against the clock, so never while prerendering.
   await io();
-  try {
-    const { data, error } = await (await createClient()).auth.getClaims();
-    return (!error && data?.claims.sub) || null;
-  } catch {
-    return null;
-  }
-});
+  const { auth } = await createClient();
+  const { userId, error } = await question(auth).catch(() => {
+    throw new AuthUnreachable();
+  });
+  if (saysNothing(error)) throw new AuthUnreachable();
+  return (!error && userId) || null;
+}
+
+/** Who is signed in, once per request, from the verified token. */
+export const sessionUserId = cache(() =>
+  ask(async (auth) => {
+    const { data, error } = await auth.getClaims();
+    return { userId: data?.claims?.sub, error };
+  }),
+);
 
 /** The same, but asks Supabase: a session that was signed out elsewhere no longer counts. */
-export const freshUserId = cache(async (): Promise<string | null> => {
-  await io();
-  try {
-    return (await (await createClient()).auth.getUser()).data.user?.id ?? null;
-  } catch {
-    return null;
-  }
-});
+export const freshUserId = cache(() =>
+  ask(async (auth) => {
+    const { data, error } = await auth.getUser();
+    return { userId: data.user?.id, error };
+  }),
+);
 
 const ownPartner = cache((id: string) => getPartner(id));
 

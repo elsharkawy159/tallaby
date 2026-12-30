@@ -4,16 +4,18 @@
  * The partner id comes from the session and every query filters by it. A merchant's
  * email, phone, orders, sales and customers are never selected here.
  */
-import { and, count, db, desc, eq, referralCommissions, sql } from "@workspace/db";
+import { and, count, db, desc, eq, partners, referralCommissions, referralPayouts, sellers, sql } from "@workspace/db";
 import { z } from "zod";
 
 import { effectivePlanId } from "../billing/billing.lib";
 import { trialEndSql } from "../billing/order-lock.server";
 import { cairoToday } from "../products/preorder.lib";
-import { fromPiastres, toPiastres } from "../referrals/referrals.lib";
+import { fromPiastres, maskDestination, payoutRequestSchema, toPiastres, type PayoutMethod } from "../referrals/referrals.lib";
 import { merchantNameSql, toppedUpEgpSql } from "../referrals/referrals.server";
+import { isSwitchOn } from "../stores/platform-switches.server";
+import { getIdentityState, type PartnerIdentityState } from "./identity.server";
 import { getPartnerBalance } from "./money.server";
-import { earningDaysLeft, merchantStage, needsFollowUp, type MerchantStage } from "./partners.lib";
+import { earningDaysLeft, merchantStage, needsFollowUp, partnerWithdrawBlock, type MerchantStage, type PartnerStatus, type PartnerWithdrawBlock } from "./partners.lib";
 
 export const PARTNER_PAGE_SIZE = 25;
 const FOLLOW_UP_SHOWN = 5;
@@ -325,4 +327,98 @@ export async function listCommissionChoices(partnerId: string): Promise<{ months
     `),
   ]);
   return { months: months.map(({ month }) => month), merchants: merchants.map(({ id, name }) => ({ id, name })), cancelled: months.some(({ cancelled }) => cancelled) };
+}
+
+// ---------------------------------------------------------------------------
+// Payouts and closing
+// ---------------------------------------------------------------------------
+
+/** One withdrawal request. `destination` is masked, and "" once an account closed and its details are gone. */
+export type PartnerPayout = {
+  id: string;
+  amount: string;
+  method: PayoutMethod;
+  destination: string;
+  status: "requested" | "paid" | "rejected";
+  reference: string | null;
+  reason: string | null;
+  createdAt: string;
+};
+
+export type SavedAccount = { method: PayoutMethod; holderName: string; bankName: string | null; masked: string };
+
+/** Piastres. `block` is why a withdrawal isn't possible now; a name that doesn't match shows only once it is asked for. */
+export type PartnerPayouts = {
+  available: number;
+  requested: number;
+  forfeited: number;
+  block: PartnerWithdrawBlock | null;
+  identity: PartnerIdentityState;
+  /** False for a partner who was paid before, and while the check is off. */
+  identityNeeded: boolean;
+  saved: SavedAccount | null;
+  history: PartnerPayout[];
+};
+
+function savedAccount(destination: unknown): SavedAccount | null {
+  const { data } = payoutRequestSchema.safeParse(destination);
+  return data ? { method: data.method, holderName: data.holderName, bankName: data.method === "bank" ? data.bankName : null, masked: maskDestination(data) } : null;
+}
+
+export async function getSavedAccount(partnerId: string): Promise<SavedAccount | null> {
+  const [row] = await db.select({ destination: partners.payoutDestination }).from(partners).where(eq(partners.id, partnerId)).limit(1);
+  return savedAccount(row?.destination);
+}
+
+export async function getPartnerPayouts(partnerId: string): Promise<PartnerPayouts> {
+  const [balance, identity, checkOn, [row], payouts] = await Promise.all([
+    getPartnerBalance(db, partnerId),
+    getIdentityState(db, partnerId),
+    isSwitchOn("partners_open"),
+    db
+      .select({ status: partners.status, destination: partners.payoutDestination, sellerId: sellers.id, sellerStatus: sellers.status })
+      .from(partners)
+      .leftJoin(sellers, eq(sellers.id, partners.id))
+      .where(eq(partners.id, partnerId))
+      .limit(1),
+    db.select().from(referralPayouts).where(eq(referralPayouts.referrerSellerId, partnerId)).orderBy(desc(referralPayouts.createdAt), desc(referralPayouts.id)),
+  ]);
+  const paidBefore = balance.paid > 0;
+  return {
+    available: balance.available,
+    requested: balance.requested,
+    forfeited: balance.forfeited,
+    // The same rules and values as `requestPartnerPayout`.
+    block: partnerWithdrawBlock({
+      partnerStatus: (row?.status as PartnerStatus | undefined) ?? "closed",
+      sellerStatus: row?.sellerId ? (row.sellerStatus ?? "pending") : null,
+      available: balance.available,
+      hasOpenRequest: balance.requested > 0,
+      paidBefore,
+      identityRequired: checkOn,
+      identity,
+      holderName: null,
+    }),
+    identity,
+    identityNeeded: checkOn && !paidBefore,
+    saved: savedAccount(row?.destination),
+    history: payouts.map((payout) => ({
+      id: payout.id,
+      amount: payout.amount,
+      method: payout.method as PayoutMethod,
+      destination: savedAccount(payout.destination)?.masked ?? "",
+      status: payout.status as PartnerPayout["status"],
+      reference: payout.reference,
+      reason: payout.rejectionReason,
+      createdAt: new Date(payout.createdAt).toISOString(),
+    })),
+  };
+}
+
+/** What closing the account means, in piastres: `lost` is given up, `open` is still paid. */
+export type PartnerClosing = { lost: number; open: number; hasStore: boolean };
+
+export async function getClosing(partnerId: string): Promise<PartnerClosing> {
+  const [balance, store] = await Promise.all([getPartnerBalance(db, partnerId), db.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, partnerId)).limit(1)]);
+  return { lost: Math.max(0, balance.available), open: balance.requested, hasStore: store.length > 0 };
 }
