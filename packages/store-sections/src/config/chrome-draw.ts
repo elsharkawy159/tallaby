@@ -129,7 +129,9 @@ export function headerBarPath(nodes: readonly Node[]): Node[] | null {
   return path && at >= 0 ? path.slice(0, at + 1) : null;
 }
 
-const holdsAnnouncement: Match = (node) => hasRole("announcement")(node) || contains(node.children, hasRole("announcement"));
+/** `storeWelcome`: Tallaby Classic's strip with the store's name is its announcement bar. */
+const isAnnouncement: Match = (node) => hasRole("announcement")(node) || hasRole("storeWelcome")(node);
+const holdsAnnouncement: Match = (node) => isAnnouncement(node) || contains(node.children, isAnnouncement);
 
 /** The theme's own announcement bar goes: the outermost box around it that doesn't hold the logo too. */
 function withoutThemeBar(tree: Node[]): Node[] {

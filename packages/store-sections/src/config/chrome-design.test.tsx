@@ -179,6 +179,14 @@ describe("the header", () => {
     expect(html(withHeader({ bar: { mode: "on", messages: [{ en: "One" }], moving: true } }), "header")).toContain("data-marquee-track");
   });
 
+  it("takes Classic's welcome strip for its announcement bar", () => {
+    const strip = "storeWelcome";
+    const roles = (design: Partial<HeaderDesign>) => JSON.stringify(drawChrome(withHeader(design), "header", opts));
+    expect(roles({})).toContain(strip);
+    expect(roles({ bar: { mode: "off", messages: [], moving: false } })).not.toContain(strip);
+    expect(roles({ bar: { mode: "on", messages: [{ ar: "شحن سريع" }], moving: false } })).not.toContain(strip);
+  });
+
   it("shows and hides icons per device", () => {
     const search = (node: Node) => isWideSearch(node) || isSearchIcon(node);
     const tree = (tools: HeaderDesign["tools"]) => drawChrome(withHeader({ tools }), "header", opts)!.componentTree!;
