@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe, Megaphone, ShoppingBag, Sparkles, Store } from "lucide-react";
-import { WhatsAppIcon } from "@/components/dashboard/support-chat-link.client";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import { withQuery } from "@/lib/auth/after-signup.lib";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export function AuthShell({
             rel="noopener noreferrer"
             className={cn(AUTH_LINK, "inline-flex min-h-10 items-center gap-1.5")}
           >
-            <WhatsAppIcon className="size-4 shrink-0 text-(--s-whatsapp)" />
+            <WhatsAppIcon className="size-4 shrink-0" />
             {t("needHelp")}
           </a>
         </div>

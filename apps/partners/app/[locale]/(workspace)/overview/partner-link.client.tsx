@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Check, Copy, Link2, MessageCircle, Share2 } from "lucide-react";
+import { Check, Copy, Link2, Share2 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useTranslations } from "next-intl";
 import { Button, SectionCard } from "@/components/ui";
 import { fieldClass } from "@/components/ui/fields";
@@ -48,7 +49,7 @@ export function PartnerLink({ url, rate, months }: { url: string; rate: string; 
         </Button>
         <Button asChild variant="outline" className="max-[600px]:flex-1">
           <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden className="text-(--s-whatsapp)" />
+            <WhatsAppIcon aria-hidden />
             {t("whatsapp")}
           </a>
         </Button>

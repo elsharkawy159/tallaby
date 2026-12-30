@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, BriefcaseBusiness, MapPin, MessageCircle } from "lucide-react";
+import { Banknote, BriefcaseBusiness, MapPin } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -219,7 +220,7 @@ export function JobForm({ id: givenId, job, categories, stores }: Props) {
         </FieldRow>
       </SectionCard>
 
-      <SectionCard icon={MessageCircle} title={t("whatsappTitle")} description={t("whatsappBody")}>
+      <SectionCard icon={WhatsAppIcon} title={t("whatsappTitle")} description={t("whatsappBody")}>
         <Toggle label={t("whatsappToggle")} checked={whatsappOn} onChange={(event) => setWhatsappOn(event.target.checked)} />
         {whatsappOn && (
           <Field label={tFields("whatsapp")} htmlFor={id("whatsapp")} note={t("whatsappNote")} error={whatsappError} className="max-w-[400px]">

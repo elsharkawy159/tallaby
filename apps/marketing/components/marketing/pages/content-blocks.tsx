@@ -1,5 +1,5 @@
 import * as React from "react";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
@@ -119,7 +119,7 @@ export async function ClosingCta({
           {secondary === "whatsapp" && CONTACT.whatsapp ? (
             <CtaButton asChild tone="ghost">
               <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer">
-                <MessageCircle aria-hidden />
+                <WhatsAppIcon aria-hidden />
                 {t("whatsapp")}
               </a>
             </CtaButton>

@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Banknote, MessageCircle, RotateCcw, Ruler, ShoppingBag, Star } from "lucide-react";
+import { Banknote, RotateCcw, Ruler, ShoppingBag, Star } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import type { AppId } from "@workspace/apps";
 import { cn } from "@workspace/ui/lib/utils";
 import { manifestOf } from "@/lib/apps-site/apps-catalog";
@@ -195,7 +196,7 @@ export async function StoreScene({ only, className }: { only?: SceneApp; classNa
           "-top-[26px] end-0",
           "",
           <span aria-hidden className="grid size-[52px] place-items-center rounded-full bg-[#25D366] text-white shadow-lift">
-            <MessageCircle className="size-6" />
+            <WhatsAppIcon fill="currentColor" className="size-6" />
           </span>,
         )}
       </div>

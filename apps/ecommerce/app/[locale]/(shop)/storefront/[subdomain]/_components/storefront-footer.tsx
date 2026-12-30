@@ -1,5 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { Mail, MapPin, MessageCircle, Phone, Star, Store } from "lucide-react";
+import { Mail, MapPin, Phone, Star, Store } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getGovernorateLabel } from "@workspace/lib/shipping";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { SocialIcon, getSocialPlatform } from "@workspace/store-sections/render";
@@ -101,7 +102,7 @@ export async function StorefrontFooter({ store }: { store: Storefront }) {
                   rel="noopener noreferrer"
                   className={cn(s.footerButton, s.footerButtonSolid)}
                 >
-                  <MessageCircle className="size-4" aria-hidden />
+                  <WhatsAppIcon fill="currentColor" className="size-4" aria-hidden />
                   {t("whatsapp")}
                 </a>
               )}

@@ -4,7 +4,7 @@ summary: زر عائم في متجرك يفتح محادثة واتساب معك
 date: 2026-11-27
 kind: new
 docs: /apps/whatsapp-button
-icon: message-circle
+icon: whatsapp
 ---
 
 ## ما الجديد

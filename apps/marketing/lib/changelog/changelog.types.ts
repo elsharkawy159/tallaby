@@ -33,6 +33,7 @@ export const CHANGELOG_ICONS = [
   "tag",
   "truck",
   "wand-sparkles",
+  "whatsapp",
   "zap",
 ] as const;
 export type ChangelogIconName = (typeof CHANGELOG_ICONS)[number];

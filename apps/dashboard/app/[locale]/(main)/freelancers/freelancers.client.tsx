@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Flag, LoaderCircle, Mail, MessageCircle, Phone, Send } from "lucide-react";
+import { Flag, LoaderCircle, Mail, Phone, Send } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN, freelancerImageUrl, type FreelancerChannel } from "@workspace/lib/freelancers";
 import type { FreelancerPublicProfile } from "@workspace/lib/freelancers/server";
 import { RemoteImage } from "@/components/media/remote-image";
@@ -103,7 +104,7 @@ export function ContactButtons({
         form(
           "whatsapp",
           <SellerButton type="submit" variant="whatsapp" className="w-full">
-            <MessageCircle aria-hidden />
+            <WhatsAppIcon fill="currentColor" aria-hidden />
             {t("contact.whatsapp")}
           </SellerButton>,
         )}

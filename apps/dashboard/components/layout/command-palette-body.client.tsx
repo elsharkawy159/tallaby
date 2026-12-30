@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { ClipboardPlus, Loader2, MessageCircle, Package, PackagePlus, ShoppingBag, TicketPercent, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { ClipboardPlus, Loader2, Package, PackagePlus, ShoppingBag, TicketPercent, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import {
   CommandDialog,
   CommandEmpty,
@@ -210,7 +211,7 @@ export function CommandPaletteBody({ open, onOpenChange, storeId, features }: Co
               run(() => window.open(supportUrl, "_blank", "noopener,noreferrer"))
             }
           >
-            <MessageCircle />
+            <WhatsAppIcon />
             {tNav("chatWithSupport")}
           </CommandItem>
         </CommandGroup>

@@ -5,7 +5,8 @@ import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowDownToLine, Copy, Facebook, Link2, LoaderCircle, MessageCircle } from "lucide-react";
+import { ArrowDownToLine, Copy, Facebook, Link2, LoaderCircle } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Field, Modal, OptionCard, OptionCards, SectionCard, SellerButton, TextInput } from "@/components/seller-ui";
 import { formatMoney } from "@/lib/i18n/format";
 import { requestWithdrawal } from "./earn.server";
@@ -61,7 +62,7 @@ export function ReferralLinkCard({ url, code }: { url: string; code: string }) {
         <span className="text-xs text-(--s-faint)">{tSetup("shareOn")}</span>
         <SellerButton variant="mini" size="xs" asChild>
           <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">
-            <MessageCircle aria-hidden />
+            <WhatsAppIcon aria-hidden />
             {t("whatsapp")}
           </a>
         </SellerButton>

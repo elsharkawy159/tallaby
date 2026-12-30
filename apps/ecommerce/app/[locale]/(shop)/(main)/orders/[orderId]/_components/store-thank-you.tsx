@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getTranslations } from "next-intl/server";
 import { formatPriceMarked } from "@workspace/lib";
 import { PriceText } from "@/components/storefront/price-text";
@@ -37,7 +37,7 @@ export async function StoreThankYou({
                 rel="noopener noreferrer"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[#25D366] px-6 text-sm font-semibold text-white hover:opacity-90"
               >
-                <MessageCircle className="size-4" aria-hidden />
+                <WhatsAppIcon fill="currentColor" className="size-4" aria-hidden />
                 {t("confirmOnWhatsapp")}
               </a>
             )}

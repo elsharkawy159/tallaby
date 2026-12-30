@@ -7,7 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Mail, MessageCircle, Pencil, Phone, PhoneMissed, Undo2 } from "lucide-react";
+import { Check, Mail, Pencil, Phone, PhoneMissed, Undo2 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import {
   DEFAULT_LEAD_TEMPLATES,
   LEAD_PLACEHOLDERS,
@@ -222,7 +223,7 @@ function LeadCard({ lead, money, showStore }: { lead: CheckoutLeadRow; money?: M
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         <SellerButton asChild variant="whatsapp" size="sm" className="flex-1">
           <a href={leadWhatsAppUrl(lead.phone, message)} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden />
+            <WhatsAppIcon fill="currentColor" aria-hidden />
             {t("whatsapp")}
           </a>
         </SellerButton>

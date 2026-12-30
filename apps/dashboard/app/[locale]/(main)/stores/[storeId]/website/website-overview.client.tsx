@@ -22,12 +22,12 @@ import {
   LayoutTemplate,
   Link2,
   LoaderCircle,
-  MessageCircle,
   RotateCcw,
   Undo2,
   UploadCloud,
   type LucideIcon,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import {
   AlertDialog,
@@ -349,7 +349,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
               <span>{tw("share")}</span>
               <div className="flex gap-1.5">
                 <a className={shareClass} href={`https://wa.me/?text=${shareText}`} target="_blank" rel="noopener noreferrer" aria-label={tl("whatsapp")}>
-                  <MessageCircle aria-hidden />
+                  <WhatsAppIcon aria-hidden />
                 </a>
                 <a className={shareClass} href={`https://www.facebook.com/sharer/sharer.php?u=${shareText}`} target="_blank" rel="noopener noreferrer" aria-label={tl("facebook")}>
                   <Facebook aria-hidden />

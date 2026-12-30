@@ -25,6 +25,7 @@ import {
   WandSparkles,
   Zap,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { cn } from "@workspace/ui/lib/utils";
 import type { ChangelogEntry, ChangelogIconName, ChangelogKind } from "@/lib/changelog/changelog.types";
 
@@ -52,6 +53,7 @@ const ICONS: Record<ChangelogIconName, LucideIcon> = {
   tag: Tag,
   truck: Truck,
   "wand-sparkles": WandSparkles,
+  whatsapp: WhatsAppIcon,
   zap: Zap,
 };
 

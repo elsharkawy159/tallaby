@@ -5,7 +5,7 @@ date: 2026-12-03
 kind: new
 roadmap: F-127
 docs: /apps/whatsapp-order-notifications
-icon: message-circle
+icon: whatsapp
 ---
 
 ## ما الجديد

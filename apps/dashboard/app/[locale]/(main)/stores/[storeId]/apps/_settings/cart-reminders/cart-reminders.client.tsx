@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Clock, Download, Gauge, LoaderCircle, MessageCircle, Send, ShoppingBag, Wallet } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import {
   CART_REMINDER_APPS,
@@ -257,7 +258,7 @@ export function CartRemindersApp({
         <p className="px-1 text-pretty text-xs text-(--s-faint)">{t("results.note")}</p>
       </section>
 
-      <SectionCard icon={MessageCircle} title={t("message.title")} description={t(`message.${channel}`)}>
+      <SectionCard icon={channel === "whatsapp" ? WhatsAppIcon : MessageCircle} title={t("message.title")} description={t(`message.${channel}`)}>
         {channel === "whatsapp" && <MessagePreview event={CART_REMINDER_EVENT} storeName={storeName} />}
         <ul className="flex list-disc flex-col gap-1.5 ps-5 text-[13px] text-(--s-muted)">
           <li>{t(`rules.${channel}`)}</li>

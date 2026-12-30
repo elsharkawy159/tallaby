@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { Button } from "@workspace/ui/components/button";
 import type { StorePolicyKind } from "@/lib/store-site/store-policy.lib";
@@ -51,7 +52,7 @@ export async function StorePolicyPage({
           {whatsapp && (
             <Button asChild>
               <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="size-4" aria-hidden />
+                <WhatsAppIcon fill="currentColor" className="size-4" aria-hidden />
                 {t("whatsapp")}
               </a>
             </Button>

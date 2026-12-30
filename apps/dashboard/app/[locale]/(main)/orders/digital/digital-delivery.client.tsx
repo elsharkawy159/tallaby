@@ -6,7 +6,8 @@ import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Copy, Download, LoaderCircle, Mail, MessageCircle, RefreshCw } from "lucide-react";
+import { Check, Copy, Download, LoaderCircle, Mail, RefreshCw } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Modal, Note, SellerButton, Tag, type BadgeTone } from "@/components/seller-ui";
 import { formatDate } from "@/lib/i18n/format";
 import type { SellerOrderRow } from "../orders.types";
@@ -242,7 +243,7 @@ export function DigitalDeliveryPanel({ order }: { order: SellerOrderRow }) {
         <>
           {view.hasPhone ? (
             <SellerButton size="sm" variant="whatsapp" disabled={pending} onClick={sendWhatsApp}>
-              {busy ?? <MessageCircle aria-hidden />}
+              {busy ?? <WhatsAppIcon fill="currentColor" aria-hidden />}
               {t("sendWhatsApp")}
             </SellerButton>
           ) : (

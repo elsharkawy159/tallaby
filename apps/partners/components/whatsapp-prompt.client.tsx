@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog";
 import { answerWhatsappPrompt } from "@/actions/whatsapp-prompt";
@@ -48,7 +48,7 @@ export function WhatsappPrompt({ partnerId, groupUrl }: { partnerId: string; gro
   return (
     <Dialog open={open} onOpenChange={(next) => !next && answer()}>
       <DialogContent closeLabel={t("close")} className="flex max-w-[420px]! flex-col gap-4 p-6">
-        <IconTile icon={MessageCircle} tone="success" className="size-11 rounded-[14px] [&_svg]:size-5" />
+        <IconTile icon={WhatsAppIcon} tone="success" className="size-11 rounded-[14px] [&_svg]:size-5" />
         <div className="pe-6">
           <DialogTitle className="text-lg leading-normal font-bold text-(--s-ink)">{t("title")}</DialogTitle>
           <DialogDescription className="mt-1 text-[13.5px] leading-[1.7] text-pretty text-(--s-muted)">{t("body")}</DialogDescription>

@@ -6,7 +6,8 @@ import Image from "next/image";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatMoney, moneyParams, type MoneyUnit } from "@/lib/i18n/format";
-import { LoaderCircle, MessageCircle, Package, Search, Trash2, User } from "lucide-react";
+import { LoaderCircle, Package, Search, Trash2, User } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { toast } from "sonner";
 import { MANUAL_CAME_FROM, MANUAL_PAID_VIA, type ManualCameFrom, type ManualOrderTotals, type ManualPaidVia } from "@workspace/lib/orders/manual";
 import { minOrderShortfalls, normalUnitsInCart } from "@workspace/lib/orders/min-order-quantity";
@@ -199,7 +200,7 @@ export function ManualOrderForm({
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <SellerButton asChild variant="whatsapp">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-              <MessageCircle aria-hidden />
+              <WhatsAppIcon fill="currentColor" aria-hidden />
               {t("sendWhatsapp")}
             </a>
           </SellerButton>

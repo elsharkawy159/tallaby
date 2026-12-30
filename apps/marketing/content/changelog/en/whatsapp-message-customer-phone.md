@@ -4,7 +4,7 @@ summary: The order message you send on WhatsApp now shows the customer's mobile 
 date: 2026-12-28
 kind: improved
 docs: /orders/order-protection
-icon: message-circle
+icon: whatsapp
 ---
 
 ## What changed

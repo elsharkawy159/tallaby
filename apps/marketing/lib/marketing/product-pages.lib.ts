@@ -18,7 +18,6 @@ import {
   Layers,
   Mail,
   MapPin,
-  MessageCircle,
   MonitorSmartphone,
   MousePointerClick,
   Package,
@@ -41,6 +40,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 /**
  * tallaby.com's product pages (Shopify-style "Build your website / Run your
@@ -152,7 +152,7 @@ export const PRODUCT_PAGES: readonly ProductPage[] = [
       { icon: Printer, visual: { kind: "dash", active: "orders" } },
       { icon: Users, visual: { kind: "dash", active: "orders" } },
     ],
-    grid: [MessageCircle, Bell, Download, ShoppingCart, ShieldCheck, PackageCheck],
+    grid: [WhatsAppIcon, Bell, Download, ShoppingCart, ShieldCheck, PackageCheck],
     related: [
       { href: "/features/shipping", icon: Truck },
       { href: "/features/fake-order-protection", icon: ShieldCheck },

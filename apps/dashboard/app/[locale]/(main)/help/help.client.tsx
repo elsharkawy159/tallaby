@@ -13,7 +13,8 @@ import {
 } from "@workspace/ui/components/accordion";
 import { EmptyState, IconButton, SectionCard, SellerButton, SellerCard, TwoColumns } from "@/components/seller-ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_HANDLE } from "@/lib/constants";
-import { useSupportWhatsAppUrl, WhatsAppIcon } from "@/components/dashboard/support-chat-link.client";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
+import { useSupportWhatsAppUrl } from "@/components/dashboard/support-chat-link.client";
 import { SearchPill } from "../orders/orders-ui";
 
 export type FaqTopicView = {
@@ -55,7 +56,7 @@ export function ContactDesk({ storeName }: { storeName: string | null }) {
     <TwoColumns className="items-stretch gap-3.5">
       <SellerCard className="flex flex-col gap-3 p-6 max-[720px]:p-4">
         <h2 className="flex items-center gap-2 text-[14px] font-bold text-(--s-ink)">
-          <WhatsAppIcon className="size-4 text-(--s-whatsapp)" />
+          <WhatsAppIcon className="size-4" />
           {t("whatsappTitle")}
         </h2>
         <a
@@ -70,7 +71,7 @@ export function ContactDesk({ storeName }: { storeName: string | null }) {
         <p className="text-[13px] text-(--s-subtle)">{t("whatsappHint")}</p>
         <SellerButton asChild variant="whatsapp" className="mt-auto w-full">
           <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer">
-            <WhatsAppIcon className="size-4" />
+            <WhatsAppIcon fill="currentColor" className="size-4" />
             {t("whatsappAction")}
           </a>
         </SellerButton>

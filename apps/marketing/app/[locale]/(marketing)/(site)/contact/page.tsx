@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Clock, Headset, LifeBuoy, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Clock, Headset, LifeBuoy, Mail, MapPin, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
@@ -21,7 +22,7 @@ export default async function ContactPage() {
   const t = await getTranslations("contact");
   const channels = [
     ...(CONTACT.whatsapp && CONTACT.whatsappHandle
-      ? [{ href: CONTACT.whatsapp, icon: MessageCircle, title: t("whatsapp"), body: t("whatsappBody"), value: CONTACT.whatsappHandle, highlight: true, ltr: true }]
+      ? [{ href: CONTACT.whatsapp, icon: WhatsAppIcon, title: t("whatsapp"), body: t("whatsappBody"), value: CONTACT.whatsappHandle, highlight: true, ltr: true }]
       : []),
     { href: `mailto:${CONTACT.email}`, icon: Mail, title: t("email"), body: t("emailBody"), value: CONTACT.email, highlight: !CONTACT.whatsapp, ltr: false },
     { href: `tel:${CONTACT.phoneTel}`, icon: Phone, title: t("phone"), body: t("phoneBody"), value: CONTACT.phone, highlight: false, ltr: true },

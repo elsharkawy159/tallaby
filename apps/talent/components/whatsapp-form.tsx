@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Button } from "@/components/ui";
 
 type Props = {
@@ -18,7 +18,7 @@ export function WhatsappForm({ about, id, message, label, size = "wide" }: Props
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="message" value={message} />
       <Button type="submit" variant="outline" size={size}>
-        <MessageCircle aria-hidden />
+        <WhatsAppIcon aria-hidden />
         {label}
       </Button>
     </form>

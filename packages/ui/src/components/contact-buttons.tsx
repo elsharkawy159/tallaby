@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import type { VariantProps } from "class-variance-authority";
 
 import { Button, buttonVariants } from "@workspace/ui/components/button";
@@ -72,7 +73,7 @@ function WhatsAppButton({
       href={href}
       external
       label={label}
-      icon={<MessageCircle className="size-4 text-[#25D366]" />}
+      icon={<WhatsAppIcon className="size-4" />}
       {...props}
     />
   );

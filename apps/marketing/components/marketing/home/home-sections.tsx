@@ -10,7 +10,6 @@ import {
   Import,
   LayoutTemplate,
   Mail,
-  MessageCircle,
   MousePointerClick,
   PackageOpen,
   ShieldCheck,
@@ -22,6 +21,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
@@ -63,7 +63,7 @@ const MARQUEE_ICONS: readonly LucideIcon[] = [
   Wallet, // InstaPay and wallets
   Truck, // Bosta
   Mail, // Email campaigns
-  MessageCircle, // WhatsApp follow-up
+  WhatsAppIcon, // WhatsApp follow-up
   ShoppingCart, // Unfinished orders
   ShieldCheck, // Fake order protection
   TicketPercent, // Discount codes

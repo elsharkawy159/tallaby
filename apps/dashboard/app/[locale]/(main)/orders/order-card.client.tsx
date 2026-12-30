@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, Clock, ImageIcon, MapPin, MessageCircle, Phone, Zap } from "lucide-react";
+import { ChevronDown, Clock, ImageIcon, MapPin, Phone, Zap } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { buildTelUrl, buildWhatsAppUrl } from "@workspace/ui/lib/contact";
 import { PHONE_COMPACT_ACTIONS, SellerButton } from "@/components/seller-ui";
@@ -248,7 +249,7 @@ export function OrderCard({
                 {quick.whatsapp && (
                   <SellerButton asChild variant="outline" size="sm" className="min-[721px]:hidden">
                     <a href={quick.whatsapp.url} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle className="text-(--s-whatsapp)" aria-hidden />
+                      <WhatsAppIcon aria-hidden />
                       {quick.whatsapp.ask ? t("details.askToConfirm") : t("details.whatsapp")}
                     </a>
                   </SellerButton>
@@ -266,7 +267,7 @@ export function OrderCard({
                 {askUrl && (
                   <SellerButton asChild variant="outline" size="sm" className="flex-1 max-[720px]:hidden">
                     <a href={askUrl} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle className="text-(--s-whatsapp)" aria-hidden />
+                      <WhatsAppIcon aria-hidden />
                       {t("details.askToConfirm")}
                     </a>
                   </SellerButton>

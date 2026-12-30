@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { SellerButton } from "@/components/seller-ui";
-import { WhatsAppIcon } from "@/components/dashboard/support-chat-link.client";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getSupportWhatsAppUrl } from "@/lib/constants";
 
 /**
@@ -22,7 +22,7 @@ export async function CustomThemeCta({ storeName }: { storeName: string | null |
       </div>
       <SellerButton asChild variant="whatsapp">
         <a href={href} target="_blank" rel="noopener noreferrer">
-          <WhatsAppIcon />
+          <WhatsAppIcon fill="currentColor" />
           {t("button")}
         </a>
       </SellerButton>

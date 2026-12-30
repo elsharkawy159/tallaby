@@ -1,4 +1,5 @@
-import { BadgeCheck, Banknote, CircleCheck, CircleX, Clock, MessageCircle, Route, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
+import { BadgeCheck, Banknote, CircleCheck, CircleX, Clock, Route, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getLocale, getTranslations } from "next-intl/server";
 import { REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
@@ -103,7 +104,7 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
             <WithdrawButton disabled={overview.blockReason !== null} amountLabel={formatMoney(overview.available, locale)} />
             <SellerButton variant="mini" size="sm" asChild>
               <a href={getSupportWhatsAppUrl(t("withdraw.supportMessage"))} target="_blank" rel="noreferrer">
-                <MessageCircle aria-hidden />
+                <WhatsAppIcon aria-hidden />
                 {t("withdraw.support")}
               </a>
             </SellerButton>

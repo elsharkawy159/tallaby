@@ -13,12 +13,12 @@ import {
   Eye,
   History,
   LoaderCircle,
-  MessageCircle,
   Send,
   ThumbsUp,
   Wallet,
   XCircle,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import { WHATSAPP_EVENTS, WHATSAPP_MESSAGE_STATUSES, WHATSAPP_STATUS_EVENTS, type WhatsAppEvent } from "@workspace/lib/whatsapp/events";
 import type {
@@ -252,7 +252,7 @@ function MessageHistory({ storeId, initial }: { storeId: string; initial: StoreW
 
       {data.rows.length === 0 ? (
         <EmptyState
-          icon={MessageCircle}
+          icon={WhatsAppIcon}
           title={filtered ? t("history.emptyFilteredTitle") : t("history.emptyTitle")}
           description={filtered ? t("history.emptyFilteredBody") : t("history.emptyBody")}
         />

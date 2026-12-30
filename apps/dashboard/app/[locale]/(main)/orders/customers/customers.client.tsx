@@ -6,7 +6,8 @@ import { useTransition } from "@/hooks/use-transition";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Ban, Download, LoaderCircle, MessageCircle, Phone, ShieldCheck, StickyNote, Users, X } from "lucide-react";
+import { Ban, Download, LoaderCircle, Phone, ShieldCheck, StickyNote, Users, X } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { buildWhatsAppUrl } from "@workspace/ui/lib/contact";
@@ -510,7 +511,7 @@ function CustomerSheet({
             <div className="flex flex-wrap gap-2">
               <SellerButton asChild variant="whatsapp" size="sm" className="flex-1">
                 <a href={buildWhatsAppUrl(phone) ?? customerWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle aria-hidden />
+                  <WhatsAppIcon fill="currentColor" aria-hidden />
                   {t("whatsapp")}
                 </a>
               </SellerButton>

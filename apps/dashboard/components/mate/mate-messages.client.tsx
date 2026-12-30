@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Check, Copy, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useTranslations } from "next-intl";
 import { AiFeedback } from "@workspace/store-editor/ai-chat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
@@ -184,7 +185,7 @@ function WhatsAppButton({ question }: { question: string }) {
       rel="noopener noreferrer"
       className="mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-(--s-whatsapp-line) bg-(--s-whatsapp-soft) px-3 py-1 text-[13px] font-semibold text-(--s-whatsapp-ink) no-underline transition-colors hover:border-(--s-whatsapp) motion-safe:animate-[ai-fade-up_.35s_ease-out_both]"
     >
-      <MessageCircle aria-hidden className="size-3.5" />
+      <WhatsAppIcon aria-hidden className="size-3.5" />
       {t("whatsapp")}
     </a>
   );

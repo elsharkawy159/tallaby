@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Copy, ExternalLink, FileDown, Link2, Loader2, MessageCircle } from "lucide-react";
+import { Check, Copy, ExternalLink, FileDown, Link2, Loader2 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import {
   Dialog,
   DialogContent,
@@ -220,7 +221,7 @@ function CatalogLinkView({ created, title, onBack }: { created: Created; title: 
       <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_auto]">
         <SellerButton asChild variant="whatsapp">
           <a href={catalogWhatsAppHref(message, created.url)} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden />
+            <WhatsAppIcon fill="currentColor" aria-hidden />
             {t("whatsapp")}
           </a>
         </SellerButton>

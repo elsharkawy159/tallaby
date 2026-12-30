@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { MessageCircle, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import { Field, SaveBar, SectionCard, SellerButton, TextArea } from "@/components/seller-ui";
 import {
@@ -87,7 +88,7 @@ export function OrderConfirmTemplateSettings({
 
   return (
     <SectionCard
-      icon={MessageCircle}
+      icon={WhatsAppIcon}
       tone="success"
       title={t("confirmTitle")}
       description={t("confirmDescription")}

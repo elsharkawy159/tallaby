@@ -1,4 +1,5 @@
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "../logo";
 import { getTranslations } from "next-intl/server";
@@ -44,7 +45,7 @@ const Footer = async () => {
                 <span>{t("address")}</span>
               </div>
               <div className="flex items-center gap-3">
-                <MessageCircle className="h-4 w-4 text-accent flex-shrink-0" />
+                <WhatsAppIcon className="h-4 w-4 flex-shrink-0" />
                 <a
                   href="https://wa.me/@tallaby"
                   target="_blank"

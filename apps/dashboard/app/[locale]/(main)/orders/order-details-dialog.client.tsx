@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Clock, ExternalLink, MessageCircle, Phone } from "lucide-react";
+import { Check, Clock, ExternalLink, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog";
 import { buildTelUrl, buildWhatsAppUrl } from "@workspace/ui/lib/contact";
@@ -136,7 +137,7 @@ function ContactButtons({ phone, whatsappText }: { phone: string; whatsappText: 
       {whatsapp && (
         <SellerButton asChild variant="whatsapp" size="sm" className="flex-1">
           <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden />
+            <WhatsAppIcon fill="currentColor" aria-hidden />
             {t("whatsapp")}
           </a>
         </SellerButton>
@@ -442,7 +443,7 @@ export function OrderDetailsDialog({
                   {askUrl && (
                     <SellerButton asChild variant="outline" size="sm" className="max-[720px]:flex-1">
                       <a href={askUrl} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle className="text-(--s-whatsapp)" aria-hidden />
+                        <WhatsAppIcon aria-hidden />
                         {t("askToConfirm")}
                       </a>
                     </SellerButton>

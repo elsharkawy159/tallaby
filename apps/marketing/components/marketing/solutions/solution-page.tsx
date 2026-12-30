@@ -1,6 +1,7 @@
 import * as React from "react";
 import Image from "next/image";
-import { Banknote, CircleCheck, MessageCircle, Sparkles, UploadCloud } from "lucide-react";
+import { Banknote, CircleCheck, Sparkles, UploadCloud } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { buildMockStore } from "@/components/marketing/industries/industry-page";
@@ -192,7 +193,7 @@ async function StepPicture({ visual, productName, photo }: { visual: SolutionSte
     confirm: () => (
       <>
         <span className="inline-flex h-[30px] items-center gap-1.5 self-start rounded-[10px] bg-[#16a34a] px-3 text-xs font-bold text-white">
-          <MessageCircle className="size-3.5" />
+          <WhatsAppIcon fill="currentColor" className="size-3.5" />
           {t("stepMock.ask")}
         </span>
         <MockPill className="self-start">{t("stepMock.confirmed")}</MockPill>

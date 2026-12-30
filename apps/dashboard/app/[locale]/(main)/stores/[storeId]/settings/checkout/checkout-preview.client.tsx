@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, MessageCircle } from "lucide-react";
+import { Check } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import {
   checkoutFieldGroups,
@@ -100,7 +101,7 @@ function ThankYouPage({ value, hasWhatsapp }: { value: StoreCheckoutSettings["th
       {value.message.trim() && <p className="max-w-full text-[12.5px] break-words whitespace-pre-wrap text-(--s-muted)">{value.message}</p>}
       {value.whatsappButton && hasWhatsapp && (
         <span className={cn(BUTTON, "gap-1.5 bg-(--s-whatsapp) text-white")}>
-          <MessageCircle className="size-[15px]" aria-hidden />
+          <WhatsAppIcon fill="currentColor" className="size-[15px]" aria-hidden />
           {t("preview.whatsapp")}
         </span>
       )}

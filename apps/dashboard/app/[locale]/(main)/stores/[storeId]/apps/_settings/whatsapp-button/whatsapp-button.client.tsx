@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { LoaderCircle, MessageCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 import { SocialIcon } from "@workspace/store-sections/social-icon";
 import {
@@ -145,7 +146,7 @@ export function WhatsAppButtonApp({
 
       {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
 
-      <SectionCard icon={MessageCircle} title={t("title")} description={t("description")}>
+      <SectionCard icon={WhatsAppIcon} title={t("title")} description={t("description")}>
         {!hasNumber && mode === "store" && (
           <Note tone="amber">
             {t("noNumber")} <Link href={contactHref}>{t("noNumberLink")}</Link>

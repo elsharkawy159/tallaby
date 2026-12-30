@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Mail, MessageCircle, Phone, ShoppingCart } from "lucide-react";
+import { Mail, Phone, ShoppingCart } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import {
   DEFAULT_LEAD_TEMPLATES,
   leadProductsText,
@@ -167,7 +168,7 @@ function PendingCartCard({ cart, store }: { cart: PendingCartRow; store: StoreLe
         {whatsapp && (
           <SellerButton asChild variant="whatsapp" size="sm" className="flex-1">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-              <MessageCircle aria-hidden />
+              <WhatsAppIcon fill="currentColor" aria-hidden />
               {t("whatsapp")}
             </a>
           </SellerButton>

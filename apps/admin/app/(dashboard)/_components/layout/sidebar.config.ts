@@ -11,7 +11,6 @@ import {
   ListTodo,
   Map as MapIcon,
   Megaphone,
-  MessageCircle,
   Newspaper,
   Package,
   PlugZap,
@@ -28,6 +27,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import type { Metadata } from "next";
 import { TODO_TYPES, todoTotal, type TodoCounts, type TodoType } from "@workspace/lib/admin";
 
@@ -181,7 +181,7 @@ export const sidebarSections: SidebarSection[] = [
           { href: "/app-requests", title: "App requests", todo: ["app_request"] },
         ],
       },
-      { key: "whatsapp", title: "WhatsApp", icon: MessageCircle, pages: [{ href: "/whatsapp", title: "WhatsApp", keywords: "twilio messages templates" }] },
+      { key: "whatsapp", title: "WhatsApp", icon: WhatsAppIcon, pages: [{ href: "/whatsapp", title: "WhatsApp", keywords: "twilio messages templates" }] },
       {
         key: "marketing",
         title: "Marketing",

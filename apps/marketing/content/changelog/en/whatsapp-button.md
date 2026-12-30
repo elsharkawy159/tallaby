@@ -4,7 +4,7 @@ summary: A floating button in your store opens a WhatsApp chat with you and a re
 date: 2026-11-27
 kind: new
 docs: /apps/whatsapp-button
-icon: message-circle
+icon: whatsapp
 ---
 
 ## What changed

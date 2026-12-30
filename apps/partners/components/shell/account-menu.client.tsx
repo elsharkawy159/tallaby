@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, Languages, LogOut, MessageCircle, Moon, Sun } from "lucide-react";
+import { ChevronDown, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useTransition } from "react";
@@ -36,7 +37,7 @@ export function AccountMenu({ name, groupUrl }: { name: string; groupUrl: string
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className={ITEM}>
           <a href={groupUrl} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden className="text-(--s-whatsapp)" />
+            <WhatsAppIcon aria-hidden />
             {t("whatsappGroup")}
           </a>
         </DropdownMenuItem>

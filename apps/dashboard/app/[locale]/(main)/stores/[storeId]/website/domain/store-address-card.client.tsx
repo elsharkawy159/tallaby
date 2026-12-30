@@ -5,7 +5,8 @@ import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Copy, ExternalLink, Facebook, Instagram, LoaderCircle, MessageCircle, Pencil, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Facebook, Instagram, LoaderCircle, Pencil, X } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { normalizeSubdomain, storeHostname, storeRootDomain, storeUrl, SUBDOMAIN_MAX_LENGTH } from "@workspace/lib/storefront";
 import { checkStoreSubdomain, updateStoreSubdomain } from "@/actions/seller";
 import { Field, InputGroup, SellerButton } from "@/components/seller-ui";
@@ -181,7 +182,7 @@ export function StoreAddressCard({
         <span className="text-xs text-(--s-faint)">{t("shareLabel")}</span>
         <SellerButton asChild variant="mini" size="xs">
           <a href={`https://wa.me/?text=${shareText}`} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden />
+            <WhatsAppIcon aria-hidden />
             {t("whatsapp")}
           </a>
         </SellerButton>

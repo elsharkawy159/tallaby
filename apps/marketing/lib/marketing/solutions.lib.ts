@@ -11,7 +11,6 @@ import {
   Languages,
   LayoutTemplate,
   MapPin,
-  MessageCircle,
   MousePointerClick,
   PlugZap,
   Receipt,
@@ -23,6 +22,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
 /**
  * Keyword landing pages at /solutions/[slug]. One entry here plus one
@@ -118,8 +118,8 @@ export const SOLUTIONS: readonly Solution[] = [
     featured: true,
     stage: { store: "food-store", dashboard: "orders" },
     stepVisuals: ["cod", "zones", "confirm", "publish"],
-    trustIcons: [Banknote, MessageCircle, Ban, MapPin],
-    featureIcons: [Banknote, MessageCircle, ShieldCheck, ShoppingCart, Truck, Bike],
+    trustIcons: [Banknote, WhatsAppIcon, Ban, MapPin],
+    featureIcons: [Banknote, WhatsAppIcon, ShieldCheck, ShoppingCart, Truck, Bike],
     featureHrefs: [null, "/features/fake-order-protection", "/features/fake-order-protection", "/features/abandoned-checkouts", "/integrations/bosta", "/features/shipping"],
     questionHrefs: [null, null, "/features/fake-order-protection", "/features/shipping"],
     related: [

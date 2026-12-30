@@ -16,7 +16,6 @@ import {
   LayoutTemplate,
   MapPin,
   Megaphone,
-  MessageCircle,
   MousePointerClick,
   PackageCheck,
   Phone,
@@ -36,6 +35,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { PRODUCT_AREAS, type ProductArea } from "./product-pages.lib";
 
 /**
@@ -130,7 +130,7 @@ export const FEATURE_PAGES: readonly DetailPage[] = [
     featured: true,
     icon: ShieldCheck,
     shot: "risk",
-    uses: [Ban, ShieldAlert, MessageCircle, Gauge],
+    uses: [Ban, ShieldAlert, WhatsAppIcon, Gauge],
     steps: ["blockNumber", "riskChip", "whatsapp", "confirmed"],
     related: [
       { href: "/solutions/cash-on-delivery-store", icon: Banknote },
@@ -145,7 +145,7 @@ export const FEATURE_PAGES: readonly DetailPage[] = [
     group: "run",
     icon: ShoppingCart,
     shot: "missed",
-    benefits: [Phone, MessageCircle, RefreshCw],
+    benefits: [Phone, WhatsAppIcon, RefreshCw],
     steps: ["leadForm", "missedRow", "whatsapp", "markContacted"],
     related: [
       { href: "/features/fake-order-protection", icon: ShieldCheck },

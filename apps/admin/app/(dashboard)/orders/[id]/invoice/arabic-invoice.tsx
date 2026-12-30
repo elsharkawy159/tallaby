@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Copy, Loader2, MessageCircle, Printer, Share2 } from "lucide-react";
+import { Copy, Loader2, Printer, Share2 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
@@ -323,7 +324,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
             />
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={handleSendWhatsApp} disabled={!whatsAppUrl || isSharing}>
-                {isSharing ? <Loader2 className="animate-spin" aria-hidden /> : <MessageCircle aria-hidden />}
+                {isSharing ? <Loader2 className="animate-spin" aria-hidden /> : <WhatsAppIcon aria-hidden />}
                 Send on WhatsApp
               </Button>
               {canShareFiles && (

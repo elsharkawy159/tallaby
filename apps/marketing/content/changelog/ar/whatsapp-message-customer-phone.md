@@ -4,7 +4,7 @@ summary: رسالة الطلب التي ترسلها لعميلك على وات�
 date: 2026-12-28
 kind: improved
 docs: /orders/order-protection
-icon: message-circle
+icon: whatsapp
 ---
 
 ## ما الجديد

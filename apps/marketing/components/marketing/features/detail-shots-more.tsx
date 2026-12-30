@@ -10,13 +10,13 @@ import {
   FileSpreadsheet,
   ImagePlus,
   KeyRound,
-  MessageCircle,
   PackageCheck,
   Phone,
   Printer,
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getTranslations } from "next-intl/server";
 import { DashFrame, MockButton, MockCard, MockCardHead, MockCode, MockField, MockPill, MockTable, MockToggle } from "@/components/marketing/pages/dash-mock";
 import type { DetailStepVisual } from "@/lib/marketing/detail-pages.lib";
@@ -42,7 +42,7 @@ function Chip({ tone = "amber", children }: { tone?: "amber" | "red"; children: 
 function WhatsAppButton({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex h-8 items-center gap-1.5 self-start rounded-[9px] bg-[#16a34a] px-3 text-xs font-bold whitespace-nowrap text-white">
-      <MessageCircle className="size-3.5" />
+      <WhatsAppIcon fill="currentColor" className="size-3.5" />
       {children}
     </span>
   );
