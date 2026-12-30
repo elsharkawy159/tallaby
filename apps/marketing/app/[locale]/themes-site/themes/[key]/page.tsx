@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 import { Container } from "@/components/marketing/site/layout-primitives";
-import { TemplateShotViewer } from "@/components/marketing/templates/template-shot-viewer.client";
 import { ThemeCardRow, ThemeSectionHeading } from "@/components/themes/theme-cards";
-import { ThemeActions, ThemeContents, ThemeFactsList } from "@/components/themes/theme-details";
+import { ThemeDemo } from "@/components/themes/theme-demo.client";
+import { ThemeContents, ThemeFactsList, ThemePictures } from "@/components/themes/theme-details";
 import { ThemesBreadcrumb } from "@/components/themes/themes-breadcrumb";
 import { collectionPath, similarThemes } from "@/lib/themes/theme-collections";
 import { INDUSTRY_COLLECTIONS } from "@/lib/themes/theme-industries";
 import { themePageTitle, themesMetadata } from "@/lib/themes/themes-seo.lib";
+import { stageColor } from "@/lib/themes/theme-stage.lib";
 import { getThemes } from "@/lib/themes/themes.server";
+// Not a hook: renamed so the hooks rule doesn't take it for one.
+import { useThemeHref as themeUseHref } from "@/lib/themes/themes-urls.lib";
 
 type Props = { params: Promise<{ locale: string; key: string }> };
 
@@ -42,10 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/**
- * One theme. From 1081px its name, buttons and facts stay beside the
- * screenshot; on phones the buttons stay at the bottom of the screen.
- */
+/** One theme: its demo on a stage first, then its name and price, pictures of it, what it has, and others like it. */
 export default async function ThemePage({ params }: Props) {
   const { locale, key } = await params;
   const theme = await findTheme(locale, key);
@@ -54,36 +55,42 @@ export default async function ThemePage({ params }: Props) {
   const t = await getTranslations("themes");
   const similar = similarThemes(await getThemes(locale), theme, SIMILAR);
   const industry = { name: t(`industries.${theme.category}`), path: collectionPath(INDUSTRY_COLLECTIONS[theme.category]) };
+  const price = theme.price === null ? t("theme.free") : t("theme.price", { amount: theme.price });
   return (
     <main id="main">
-      <Container className="pt-5 md:pt-8">
-        <ThemesBreadcrumb items={[{ name: t("nav.all"), path: "/themes" }, industry, { name: theme.name, path: `/themes/${key}` }]} />
-        <div className="mt-2 grid gap-x-12 gap-y-7 min-[1081px]:mt-5 min-[1081px]:grid-cols-[300px_minmax(0,1fr)] min-[1280px]:gap-x-16">
-          <div className="min-[1081px]:sticky min-[1081px]:top-[96px] min-[1081px]:self-start">
-            <h1 className="text-[clamp(36px,5vw,52px)] leading-[1.3] font-bold text-ink-900 en:leading-[1.1] en:tracking-[-0.025em]">{theme.name}</h1>
-            <p className="mt-1 flex gap-4 text-[16px] text-ink-600">
-              {t("theme.by")}
-              <strong className="font-bold text-ink-brand">{t("theme.free")}</strong>
+      <ThemeDemo
+        name={theme.name}
+        price={price}
+        src={themeDemoSrc({ locale, key, edition: theme.edition })}
+        useHref={themeUseHref(locale, theme)}
+        shot={theme.shot}
+        stage={stageColor(theme.palette)}
+      >
+        <Container className="pt-5 md:pt-8">
+          <ThemesBreadcrumb items={[{ name: t("nav.all"), path: "/themes" }, industry, { name: theme.name, path: `/themes/${key}` }]} />
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+            <div className="max-w-[640px]">
+              <h1 className="text-[clamp(36px,5vw,56px)] leading-[1.3] font-bold text-ink-900 en:leading-[1.1] en:tracking-[-0.025em]">{theme.name}</h1>
+              {theme.description ? <p className="mt-2 text-[17px] leading-[1.75] text-pretty text-ink-600">{theme.description}</p> : null}
+            </div>
+            <p className="text-[15px] leading-[1.7] text-ink-600 min-[641px]:text-end">
+              <strong className="block text-[24px] leading-[1.4] font-bold text-ink-900">{price}</strong>
+              {theme.price === null ? <span className="block">{t("theme.included")}</span> : null}
+              <span className="block">{t("theme.by")}</span>
             </p>
-            <ThemeActions theme={theme} className="mt-6 hidden min-[641px]:flex min-[1081px]:flex-col" />
-            <ThemeFactsList theme={theme} />
           </div>
-          <div className="min-w-0">
-            {theme.shot ? <TemplateShotViewer name={theme.name} shot={theme.shot} host="your-store.mytallaby.com" /> : null}
+          <ThemePictures theme={theme} />
+          <div className="mt-12 grid gap-x-12 gap-y-10 md:mt-16 min-[1081px]:grid-cols-[280px_minmax(0,1fr)] min-[1280px]:gap-x-16">
+            <ThemeFactsList theme={theme} />
             <ThemeContents theme={theme} />
           </div>
-        </div>
 
-        <section className="mt-16 border-t border-line pt-12 pb-20 md:mt-24 md:pt-16 md:pb-28">
-          <ThemeSectionHeading title={t("theme.similar")} href={industry.path} label={industry.name} />
-          <ThemeCardRow themes={similar} />
-        </section>
-      </Container>
-
-      {/* Phones: at the bottom of the screen until the footer comes in. */}
-      <div className="sticky bottom-0 z-40 border-t border-line bg-surface px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] min-[641px]:hidden">
-        <ThemeActions theme={theme} className="flex" compact />
-      </div>
+          <section className="mt-16 border-t border-line pt-12 pb-20 md:mt-24 md:pt-16 md:pb-28">
+            <ThemeSectionHeading title={t("theme.similar")} href={industry.path} label={industry.name} />
+            <ThemeCardRow themes={similar} />
+          </section>
+        </Container>
+      </ThemeDemo>
     </main>
   );
 }

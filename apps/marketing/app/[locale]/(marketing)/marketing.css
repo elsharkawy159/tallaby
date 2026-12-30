@@ -369,6 +369,11 @@
   .store-marquee[data-direction="rtl"] .store-marquee-track {
     animation-direction: reverse;
   }
+  /* themes.tallaby.com: every second row moves the other way, and a button can stop them. */
+  .store-marquee-track[data-reverse] {
+    animation-direction: reverse;
+  }
+  .store-marquee[data-paused] .store-marquee-track,
   .store-marquee:hover .store-marquee-track,
   .store-marquee:focus-within .store-marquee-track {
     animation-play-state: paused;

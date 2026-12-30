@@ -29,14 +29,3 @@ export function cardEdition(
   if (offers(storeNiche)) return storeNiche;
   return card ? card.edition : null;
 }
-
-/**
- * The full-page storefront preview on tallaby.com (`/template-preview/<key>`),
- * in `locale` (Arabic has no prefix), with the niche edition shown. The route
- * checks the edition itself and falls back to the template's own content.
- */
-export function templatePreviewPageUrl(origin: string, locale: string, key: string, edition: string | null): string {
-  const prefix = locale === "en" ? "/en" : "";
-  const query = edition ? `?edition=${encodeURIComponent(edition)}` : "";
-  return `${origin}${prefix}/template-preview/${encodeURIComponent(key)}${query}`;
-}

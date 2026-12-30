@@ -118,6 +118,16 @@ describe("the home page", { timeout: 120_000 }, () => {
     expect(home.latest).toEqual(newest.slice(5, 10));
   });
 
+  it("fills two moving rows, the newest first, without repeating a theme of the page", async () => {
+    const home = homeShowcase(await getThemes("en"));
+    expect(home.wall.map((row) => row.length)).toEqual([9, 9]);
+    const wall = home.wall.flat();
+    expect(wall.slice(0, 5)).toEqual(home.hero);
+    expect(new Set(wall).size).toBe(18);
+    const below = new Set([...home.latest, ...home.top, ...home.styles.flatMap((row) => row.themes)]);
+    expect(wall.filter((theme) => below.has(theme))).toEqual([]);
+  });
+
   it("promotes a newly updated theme and fills the hero after a removal", async () => {
     const themes = await getThemes("ar");
     const [removed] = homeShowcase(themes).hero;

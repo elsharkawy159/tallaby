@@ -1011,6 +1011,14 @@
       "types": "./src/store-sites/preview-token.ts",
       "default": "./src/store-sites/preview-token.ts"
     },
+    "./store-sites/theme-demo": {
+      "types": "./src/store-sites/theme-demo-url.lib.ts",
+      "default": "./src/store-sites/theme-demo-url.lib.ts"
+    },
+    "./store-sites/theme-demo/server": {
+      "types": "./src/store-sites/theme-demo.server.ts",
+      "default": "./src/store-sites/theme-demo.server.ts"
+    },
     "./domains": {
       "types": "./src/domains/domain-pricing.lib.ts",
       "default": "./src/domains/domain-pricing.lib.ts"

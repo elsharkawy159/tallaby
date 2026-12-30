@@ -4599,6 +4599,7 @@
     "logoUpload": "Upload a logo",
     "logoSkip": "No logo, use the store name",
     "templatePreview": "See the design",
+    "templatePreviewClose": "Close preview",
     "templateUse": "Use this design",
     "shippingPrice": "Type the delivery price for all of Egypt, in EGP.",
     "returnsDays": "Returns within {days} days",

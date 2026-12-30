@@ -4,7 +4,9 @@ import { ArrowRight, Check, ImagePlus, Loader2, Plus, Sparkles, Trash2 } from "l
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 import { Progress } from "@workspace/ui/components/progress";
+import { ThemeDemoDialog } from "@workspace/ui/components/theme-demo-dialog";
 import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { CheckRow, EmptyState, IconButton, Note, PageHeader, SellerButton, SellerCard, Tag, TextAction, TextArea, TextInput } from "@/components/seller-ui";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
@@ -74,18 +76,17 @@ export function BuilderChat({
   initialView,
   initialReview,
   aiReady,
-  templatesBaseUrl,
 }: {
   initialView: BuilderView | null;
   initialReview: BuilderReview | null;
   aiReady: boolean;
-  templatesBaseUrl: string;
 }) {
   const t = useTranslations("aiBuilder");
   const locale = useLocale();
   const [view, setView] = useState<BuilderView | null>(initialView);
   const [review, setReview] = useState<BuilderReview | null>(initialReview);
   const [progress, setProgress] = useState<BuilderProgress | null>(null);
+  const [demo, setDemo] = useState<{ key: string; name: string } | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BuilderErrorCode | null>(initialView?.notice ?? null);
@@ -390,16 +391,15 @@ export function BuilderChat({
                   <span key={color} className="size-4 rounded-full border border-(--s-line)" style={{ backgroundColor: color }} />
                 ))}
               </div>
-              <TextAction asChild className="min-h-(--s-h-md) self-start">
-                <a href={`${templatesBaseUrl}/${template.key}`} target="_blank" rel="noreferrer">
-                  {t("templatePreview")}
-                </a>
+              <TextAction className="min-h-(--s-h-md) self-start" onClick={() => setDemo({ key: template.key, name: (locale === "en" ? template.name.en : template.name.ar) ?? "" })}>
+                {t("templatePreview")}
               </TextAction>
               <SellerButton variant="solid" size="sm" className="mt-auto" disabled={busy} onClick={() => void answer({ type: "chip", value: template.key })}>
                 {t("templateUse")}
               </SellerButton>
             </div>
           ))}
+          <ThemeDemoDialog src={demo && themeDemoSrc({ locale, key: demo.key })} title={demo?.name ?? ""} closeLabel={t("templatePreviewClose")} onClose={() => setDemo(null)} />
         </div>
       )}
 

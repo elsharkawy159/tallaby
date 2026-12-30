@@ -170,12 +170,11 @@ async function bagsSheet(): Promise<Sheet> {
   return { headers: [...sheet.headers], rows: sheet.rows };
 }
 
-/** Three phone screenshots of a bakery's page, cut from a theme's card picture. */
+/** Three screenshots of a bakery's page: a theme's own pictures. */
 async function bakeryShots(): Promise<HomeInput["shots"]> {
-  const page = readFileSync(path.join(REPO, "apps/ecommerce/public/template-previews/loaf.ar.mobile.webp"));
   return Promise.all(
-    [[0, 1200], [1200, 1470], [2670, 700]].map(async ([top, height]) => ({
-      data: new Uint8Array(await sharp(page).extract({ left: 0, top: top!, width: 600, height: height! }).jpeg({ quality: 85 }).toBuffer()),
+    ["mobile", "part1", "part2"].map(async (part) => ({
+      data: new Uint8Array(await sharp(readFileSync(path.join(REPO, `apps/ecommerce/public/template-previews/loaf.ar.${part}.webp`))).jpeg({ quality: 85 }).toBuffer()),
       mediaType: "image/jpeg" as const,
     })),
   );

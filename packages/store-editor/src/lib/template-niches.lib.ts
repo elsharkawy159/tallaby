@@ -20,7 +20,7 @@ import {
 } from "@workspace/store-sections/templates";
 import type { NicheCardView } from "../templates.dto";
 
-export { cardEdition, templatePreviewPageUrl } from "./template-edition.lib";
+export { cardEdition } from "./template-edition.lib";
 
 /**
  * A category tab's niche filter. A switched industry (niche-only): one tab

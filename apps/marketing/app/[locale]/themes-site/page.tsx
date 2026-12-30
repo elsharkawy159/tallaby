@@ -23,7 +23,7 @@ export default async function ThemesHomePage({ params }: Props) {
   const home = homeShowcase(await getThemes(locale));
   return (
     <main id="main">
-      <HomeHero themes={home.hero} />
+      <HomeHero rows={home.wall} />
       <HomeIndustries industries={home.industries} />
       <HomeTop themes={home.top} />
       <HomeLatest themes={home.latest} />

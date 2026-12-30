@@ -1,5 +1,3 @@
-import { routing } from "@/i18n/routing";
-import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
 import type { IndustryCode } from "./templates.data";
 import { previewShot, type PreviewShot } from "@workspace/store-sections/template-preview";
 import type { TemplatePreview } from "@workspace/store-sections/templates";
@@ -101,19 +99,6 @@ function priceOf(row: CatalogTemplate): number | null {
   if (!row.isPremium || row.price == null) return null;
   const n = Number(row.price);
   return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-/**
- * The preview frame of a template page: the storefront app's
- * app/[locale]/(template-preview)/template-preview on preview.tallaby.com
- * (`templatePreviewOrigin`), not this app. `edition` is a niche id: the
- * template drawn with that niche's edition (`?edition=`).
- */
-export function templateFrameSrc(locale: string, key: string, slug?: string, thumb = false, edition?: string | null): string {
-  const prefix = locale === routing.defaultLocale ? "" : `/${locale}`;
-  const path = `${templatePreviewOrigin()}${prefix}/template-preview/${encodeURIComponent(key)}${slug ? `/${encodeURIComponent(slug)}` : ""}`;
-  const query = [...(thumb ? ["thumb=1"] : []), ...(edition ? [`edition=${encodeURIComponent(edition)}`] : [])].join("&");
-  return query ? `${path}?${query}` : path;
 }
 
 /**

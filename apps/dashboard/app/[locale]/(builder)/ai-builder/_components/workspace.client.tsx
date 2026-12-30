@@ -73,14 +73,12 @@ export function BuilderWorkspace({
   initialView,
   initialReview,
   aiReady,
-  siteOrigin,
   welcome,
 }: {
   initialView: BuilderView | null;
   initialReview: BuilderReview | null;
   aiReady: boolean;
   /** Origin of the full-page template preview (preview.tallaby.com, `templatePreviewOrigin`). */
-  siteOrigin: string;
   welcome: boolean;
 }) {
   const t = useTranslations("aiBuilder");
@@ -669,7 +667,6 @@ export function BuilderWorkspace({
       content={content}
       address={preview?.address ?? null}
       device={desktop ? device : "desktop"}
-      siteOrigin={siteOrigin}
       reloadKey={reloadKey}
       refreshing={status === "building"}
       onRefresh={() => viewId && void loadPreview(viewId, draftWritten)}

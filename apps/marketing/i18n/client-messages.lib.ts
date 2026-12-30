@@ -43,7 +43,7 @@ export const MARKETING_CLIENT_NAMESPACES = [
 /** docs.tallaby.com (app/[locale]/docs-site): its own client components only. */
 export const DOCS_CLIENT_NAMESPACES = ["docs.nav", "docs.search", "docs.copy"] as const;
 
-/** themes.tallaby.com (app/[locale]/themes-site): the list page and its filters. */
+/** themes.tallaby.com (app/[locale]/themes-site): the list page, its filters and the demo on a theme's page. */
 export const THEMES_CLIENT_NAMESPACES = [
   "themes.list",
   "themes.filters",
@@ -51,8 +51,7 @@ export const THEMES_CLIENT_NAMESPACES = [
   "themes.styles",
   "themes.colors",
   "themes.features",
-  // The big screenshot viewer, shared with tallaby.com.
-  "templates.detail",
+  "themes.demo",
 ] as const;
 
 const isObject = (value: unknown): value is Messages =>

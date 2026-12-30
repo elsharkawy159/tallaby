@@ -1,5 +1,6 @@
 import { TemplateFrame } from "@/components/marketing/templates/template-card";
-import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
+import type { GalleryEntry } from "@/lib/marketing/templates.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -13,7 +14,7 @@ export function TemplateRailCard({ entry, locale, previewLabel, className }: { e
         className,
       )}
     >
-      <TemplateFrame shot={entry.shot} liveSrc={templateFrameSrc(locale, entry.id, undefined, true)} className="shadow-none" />
+      <TemplateFrame shot={entry.shot} liveSrc={themeDemoSrc({ locale, key: entry.id, thumb: true })} className="shadow-none" />
       <div className="flex items-center justify-between gap-2.5 px-1.5 pt-3 pb-1.5">
         <div className="min-w-0">
           <b className="block truncate text-[15px] text-ink-900">{entry.name}</b>

@@ -2,6 +2,7 @@ import * as React from "react";
 import Image from "next/image";
 import { Download } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { templateShotPath } from "@workspace/store-sections/template-preview";
 import { cn } from "@workspace/ui/lib/utils";
 import { DashFrame, MockCard, MockCardHead, MockPill, MockToggle } from "@/components/marketing/pages/dash-mock";
 import { BrowserBar } from "@/components/marketing/site/browser-frame";
@@ -88,13 +89,13 @@ export function DashPanel({ words }: { words: MockWords }) {
   );
 }
 
-const preview = (key: string, locale: string, mobile?: boolean) => `/template-previews/${key}.${locale === "en" ? "en" : "ar"}${mobile ? ".mobile" : ""}.webp`;
+const preview = (key: string, locale: string, mobile?: boolean) => templateShotPath(`${key}.${locale === "en" ? "en" : "ar"}${mobile ? ".mobile" : ""}`);
 
 function PhoneFrame({ src, className, children }: { src: string; className?: string; children?: React.ReactNode }) {
   return (
     <div className={cn("relative rounded-[30px] bg-[#0f1d21] p-[7px] shadow-[0_24px_56px_rgba(13,55,67,0.22)]", className)}>
       <div className="relative aspect-[9/19] overflow-hidden rounded-[24px] bg-surface">
-        <Image src={src} alt="" fill sizes="220px" className="object-cover object-top" />
+        <Image src={src} alt="" fill unoptimized className="object-cover object-top" />
         {children}
       </div>
     </div>
@@ -109,7 +110,7 @@ export async function TemplateScreens({ templates, priority }: { templates: read
       <div className="overflow-hidden rounded-[14px] border border-line bg-surface shadow-[0_24px_56px_rgba(13,55,67,0.14)]">
         <BrowserBar url={<span>{templates[0]}.mytallaby.com</span>} />
         <div className="relative aspect-[4/3]">
-          <Image src={preview(templates[0], locale)} alt="" fill priority={priority} sizes="(min-width: 1081px) 640px, 92vw" className="object-cover object-top" />
+          <Image src={preview(templates[0], locale)} alt="" fill unoptimized priority={priority} className="object-cover object-top" />
         </div>
       </div>
       <PhoneFrame src={preview(templates[1], locale, true)} className="absolute end-0 bottom-0 w-[30%] max-w-[170px] min-w-[104px]" />

@@ -8,6 +8,6 @@ describe("home page theme screenshots", () => {
   const large = ["ar", "en"].map((locale) => themeShotPath(HOME_SHOT_THEMES.editor, locale, true));
 
   it.each([...files, ...large])("%s exists", (file) => {
-    expect(existsSync(path.join(process.cwd(), "public", file))).toBe(true);
+    expect(existsSync(path.join(process.cwd(), "public", file.split("?")[0]!))).toBe(true);
   });
 });

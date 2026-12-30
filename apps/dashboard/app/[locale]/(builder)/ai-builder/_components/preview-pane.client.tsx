@@ -5,11 +5,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { SellerButton, Tag } from "@/components/seller-ui";
-import { DEVICE_WIDTH, deviceScale, templatePreviewSrc, type PreviewDevice } from "./workspace.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
+import { DEVICE_WIDTH, deviceScale, type PreviewDevice } from "./workspace.lib";
 
 /**
  * The right pane (spec §10): a browser-like frame with the store's address,
- * refresh and open-in-a-new-tab, showing the store's draft preview while it
+ * refresh and, for a store, open-in-a-new-tab, showing the store's draft preview while it
  * builds and the live store once published. Before a design is chosen it
  * shows the 3 suggested templates side by side as live thumbnails; one click
  * fills the pane with that template and "Choose this design".
@@ -91,7 +92,6 @@ export function PreviewPane({
   content,
   address,
   device,
-  siteOrigin,
   reloadKey,
   refreshing,
   onRefresh,
@@ -102,8 +102,6 @@ export function PreviewPane({
   content: PaneContent;
   address: string | null;
   device: PreviewDevice;
-  /** https://tallaby.com, for the template previews. */
-  siteOrigin: string;
   /** Changes when the store preview should load again. */
   reloadKey: number;
   /** A build step is being drawn: the soft shimmer shows over the frame. */
@@ -118,12 +116,14 @@ export function PreviewPane({
   const [loaded, setLoaded] = useState<string | null>(null);
   const [localReload, setLocalReload] = useState(0);
 
+  const demoSrc = ({ key, edition, landing }: PaneTemplate, thumb = false) => themeDemoSrc({ locale, key, edition, landing, thumb });
   const src =
-    content.kind === "store" ? content.src : content.kind === "template" ? templatePreviewSrc(siteOrigin, locale, content.template.key, false, content.template.edition, content.template.landing) : null;
+    content.kind === "store" ? content.src : content.kind === "template" ? demoSrc(content.template) : null;
   const frameKey = `${src}:${reloadKey}:${localReload}`;
   const shownAddress =
-    content.kind === "store" ? address : content.kind === "template" ? `${siteOrigin.replace(/^https?:\/\//, "")}/template-preview/${content.template.key}` : (address ?? null);
-  const newTab = content.kind === "template" ? src : content.kind === "store" ? src : null;
+    content.kind === "template" ? content.template.name : address;
+  // A template opens in this frame only (F-122j).
+  const newTab = content.kind === "store" ? src : null;
 
   return (
     <section aria-label={t("title")} className="flex h-full min-h-0 flex-col gap-3 p-3 max-[1023px]:p-2">
@@ -194,7 +194,7 @@ export function PreviewPane({
                     >
                       <div className="relative min-h-0 flex-1">
                         <ScaledFrame
-                          src={templatePreviewSrc(siteOrigin, locale, template.key, true, template.edition, template.landing)}
+                          src={demoSrc(template, true)}
                           width={THUMB_WIDTH}
                           title={t("templateLabel", { name: template.name })}
                           interactive={false}

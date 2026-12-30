@@ -62,6 +62,7 @@ PLAYWRIGHT_DIR=<installed playwright-core> node packages/store-sections/scripts/
 
 - Playwright is not a repo dependency: install `playwright-core` outside the repo and point `PLAYWRIGHT_DIR` at it; `CHROME_PATH` picks the browser. `--base` changes the host (default `http://localhost:3000`).
 - Output: `apps/ecommerce/public/template-previews/<key>.ar.webp`, `<key>.en.webp` (1280 px, stored 600 px wide) and `<key>.ar.mobile.webp`, `<key>.en.mobile.webp` (400 px at 2x, stored 600 px wide), plus a rewritten `packages/store-sections/src/templates/preview-shots.generated.ts`. Never edit the manifest by hand; `--manifest-only` rebuilds it from the files.
+- The pictures show the top of the page and two parts of it, never the whole page (owner, 2026-12-30, F-122j): `scripts/shot-cuts.mjs` cuts them, and the script writes the same files to `apps/ecommerce` and `apps/marketing`. When a file must replace a cached one, raise `TEMPLATE_SHOT_VERSION` in `templates/preview.ts`.
 - Without `--keys` it shoots every `ready` row whose pack (or native template) uses `editionPhoto(`; `--list` prints them. Other templates' files are kept.
 - Open the four images and check them before committing. Commit the WebP files and the manifest with the template change.
 - The catalog picks the shots up by itself (`shotPreview` in `templates/preview.ts`); the dashboard and Admin load them from tallaby.com.

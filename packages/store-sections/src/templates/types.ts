@@ -118,6 +118,8 @@ export type TemplatePreviewSize = { width: number; height: number };
  */
 export type TemplatePreviewShots = {
   edition: string | null;
+  /** How many parts of the page below the first screen are stored (`previewParts`). */
+  parts?: number;
   ar: { desktop: TemplatePreviewSize; mobile?: TemplatePreviewSize; large?: TemplatePreviewSize };
   en: { desktop: TemplatePreviewSize; mobile?: TemplatePreviewSize; large?: TemplatePreviewSize };
 };

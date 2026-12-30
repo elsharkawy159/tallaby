@@ -26,6 +26,7 @@ import {
 import { codeNodeRenderer, codePageCss } from "@workspace/store-sections/code-render";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
 import { demoProductSummaries, getCodeTemplate, landingHome, prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
+import { themeDemoGuarded } from "@workspace/lib/store-sites/theme-demo/server";
 import { starterPreviewForm } from "@workspace/lib/store-forms/starter";
 import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
 import { STORE_PAGE_SIZE, type StoreQuery } from "@/components/store-page/store-products";
@@ -70,7 +71,8 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
  * `?home=landing` draws the home the AI Store Builder gives a one-product
  * store on this template (`landingHome`, ROADMAP F-158h).
  *
- * Opened in its own tab it can be browsed like a store (owner, 2026-11-12):
+ * It opens only in a frame on one of our own pages (F-122j; proxy.ts asks
+ * `themeDemoGate`), where it can be browsed like a store (owner, 2026-11-12):
  * product links open the product page with that product (`?product=`), and
  * "all products", category and search links open a catalog page
  * (`/products?category=&search=`) with the filters and the template's own
@@ -116,7 +118,7 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
 
   return (
     <div className={cn(storefrontFont.variable, s.root, SITE_ROOT_CLASS, storeFontVariables)} dir={ctx.dir} lang={locale}>
-      <FrameGuard allowPrefix={templateFrameSrc(routeLocale, key)} />
+      <FrameGuard allowPrefix={templateFrameSrc(routeLocale, key)} locked={themeDemoGuarded()} />
       <CarouselRuntime />
       <PhotoToolsRuntime />
       <MotionRuntime />
@@ -137,8 +139,8 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
 }
 
 /**
- * Links point at the preview's own pages, product page and catalog, so a
- * preview opened in its own tab can be browsed; anything else is left as it is.
+ * Links point at the preview's own pages, product page and catalog, so
+ * the preview can be browsed; anything else is left as it is.
  */
 function previewHrefFor(site: SiteConfig, routeLocale: string, key: string, edition: string | null): (href: string) => string {
   const pageSlugs = new Set(site.pages.filter((p) => !p.isHome).map((p) => p.slug));

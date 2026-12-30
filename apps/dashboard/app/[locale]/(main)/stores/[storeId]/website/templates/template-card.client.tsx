@@ -9,7 +9,7 @@ import { SellerButton, Tag } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { TemplateLiveThumbnail } from "./template-preview.client";
 import type { TemplateCardView } from "./templates.dto";
-import { TEMPLATE_PREVIEW_ORIGIN, templatePreviewTabUrl } from "./templates.lib";
+import { TEMPLATE_PREVIEW_ORIGIN } from "./templates.lib";
 
 /**
  * One gallery tile (Claude Design 1c "Gallery tile"): the preview fills the
@@ -91,17 +91,10 @@ export function TemplateCard({
           {current ? <RotateCcw aria-hidden /> : <Sparkles aria-hidden />}
           {current ? tw("reapplyShort") : t("use")}
         </SellerButton>
-        {/* The full-page template in a new tab, with this card's edition (owner, 2026-11-12). The tile still opens the preview dialog. */}
-        <SellerButton asChild size="sm" variant="outline">
-          <a
-            href={templatePreviewTabUrl(TEMPLATE_PREVIEW_ORIGIN, locale, template.key, null, edition)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t("preview.newTabLabel", { name })}
-          >
-            <Eye aria-hidden />
-            {t("preview.action")}
-          </a>
+        {/* The same dialog as the tile: a theme never opens in a tab of its own (F-122j). */}
+        <SellerButton size="sm" variant="outline" onClick={onPreview} aria-label={t("preview.open", { name })}>
+          <Eye aria-hidden />
+          {t("preview.action")}
         </SellerButton>
       </div>
     </li>

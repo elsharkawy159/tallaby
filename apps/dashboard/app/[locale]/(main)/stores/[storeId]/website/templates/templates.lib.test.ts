@@ -15,7 +15,6 @@ import {
   resolveNicheFilter,
   servedCategory,
   sortNewest,
-  templatePreviewTabUrl,
   toTemplateCardViews,
 } from "./templates.lib";
 
@@ -370,19 +369,6 @@ describe("a high-demand niche's alternates (NICHE_ALTERNATES, 2026-12-16)", () =
 
   it("tags an alternate's card with its niche and no edition (native)", () => {
     expect(nicheCards(["alt-a"], SWITCHED_INDUSTRIES, ALT)).toEqual({ "alt-a": { niche: "tshirts", name: expect.objectContaining({ en: expect.any(String) }), edition: null } });
-  });
-});
-
-describe("templatePreviewTabUrl", () => {
-  const origin = "https://tallaby.com";
-  it("opens the full-page preview in the dialog's language, home page without a slug", () => {
-    expect(templatePreviewTabUrl(origin, "ar", "kasr", { slug: "home", isHome: true }, null)).toBe("https://tallaby.com/template-preview/kasr");
-    expect(templatePreviewTabUrl(origin, "en", "kasr", null, null)).toBe("https://tallaby.com/en/template-preview/kasr");
-  });
-
-  it("keeps the page shown and the niche edition", () => {
-    expect(templatePreviewTabUrl(origin, "ar", "vella", { slug: "about", isHome: false }, "dresses")).toBe("https://tallaby.com/template-preview/vella/about?edition=dresses");
-    expect(templatePreviewTabUrl(origin, "en", "vella", { slug: "product", isHome: false }, null)).toBe("https://tallaby.com/en/template-preview/vella/product");
   });
 });
 

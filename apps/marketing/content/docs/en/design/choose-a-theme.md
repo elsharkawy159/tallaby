@@ -2,12 +2,13 @@
 title: Choose a theme
 description: Choose a theme for your Tallaby store, preview it, and see what changes, what stays and how to undo it.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
   - packages/lib/src/store-sites/templates.server.ts
   - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
+  - apps/marketing/components/themes/theme-demo.client.tsx
   - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
   - packages/lib/src/store-sites/template-design.lib.ts
   - packages/store-editor/src/lib/template-edition.lib.ts
@@ -19,7 +20,7 @@ A theme is the ready-made design of your Tallaby store: its pages, colors and fo
 
 1. Open **Online store › Themes**.
 2. Choose a category, or search for a theme.
-3. Press **Preview** to see it on desktop and phone.
+3. Press **Preview** to see it on desktop and phone. **Maximize** fills the screen with it.
 4. Press **Use theme** and confirm.
 
 We show the most recently updated themes first, and your industry's category comes first among the categories. Previews, and the theme you add, use photos and text for what your store sells when the theme has them. You can change the industry and what your store sells in the [general settings](/settings/general).
@@ -28,9 +29,12 @@ We show the most recently updated themes first, and your industry's category com
 
 You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/en).
 
-1. Open a theme and press **Use this theme**.
-2. Log in, then choose your store.
-3. Press **Add to my store**.
+1. Open a theme and press **View demo**. Switch between desktop and phone, or press **Maximize** to fill the screen.
+2. Press **Use this theme**.
+3. Log in, then choose your store.
+4. Press **Add to my store**.
+
+Every theme is free and included in every plan. The demo opens only inside the theme's page, so share the page's link, not the demo's.
 
 ## What changes?
 

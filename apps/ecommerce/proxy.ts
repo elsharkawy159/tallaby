@@ -10,6 +10,7 @@ import {
 } from "@workspace/lib/storefront";
 import { isAffiliateHost, isSouqAliasHost, isSouqHost, souqOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { LIVE_VIEW_PARAM, LIVE_VIEW_VALUE, STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
+import { themeDemoGate, themeDemoRequestOf } from "@workspace/lib/store-sites/theme-demo/server";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/marketing/site.lib";
@@ -158,6 +159,22 @@ export async function proxy(request: NextRequest) {
     return onStore ? NextResponse.rewrite(new URL("/app-icon/192.png", request.url)) : NextResponse.next();
   }
 
+  // A theme's live demo opens only in a frame on one of our own pages (F-122j).
+  const demo = themeDemoRequestOf(request.nextUrl.pathname);
+  if (!demo) return routeByHost(request);
+  const gate = themeDemoGate(request, demo, (name) => request.cookies.get(name)?.value);
+  if (!gate.open) return new NextResponse(gate.response.body, gate.response);
+  const response = await routeByHost(request);
+  for (const [name, value] of Object.entries(gate.headers)) {
+    if (name === "Set-Cookie") response.headers.append(name, value);
+    else response.headers.set(name, value);
+  }
+  return response;
+}
+
+/** The page each host shows: Souq, affiliates, account., preview., tallaby.com itself (not here), then the stores. */
+async function routeByHost(request: NextRequest): Promise<NextResponse> {
+  const requestHost = request.headers.get("host");
   // Tallaby Souq (F-118c): souk.<root> only redirects; souq.<root> has its own routing.
   if (isSouqAliasHost(requestHost)) {
     const { pathname, search } = request.nextUrl;

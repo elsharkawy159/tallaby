@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ExternalLink, LoaderCircle, Monitor, RotateCcw, Smartphone, Sparkles } from "lucide-react";
+import { Check, LoaderCircle, Maximize2, Minimize2, Monitor, RotateCcw, Smartphone, Sparkles } from "lucide-react";
 import type { SiteLocale } from "@workspace/store-sections";
 import { DEMO_PRODUCT } from "@workspace/store-sections/render";
 import { templateDemoProduct } from "@workspace/store-sections/demo-product";
@@ -13,7 +13,7 @@ import { SitePreview, type PreviewDevice } from "../_components/site-preview.cli
 import { TemplateLiveThumbnail as SharedTemplateLiveThumbnail, demoCatalog } from "@workspace/store-editor/preview/template-live-thumbnail.client";
 import { templatePreview } from "./templates.server";
 import type { TemplateCardView, TemplatePreviewView } from "./templates.dto";
-import { TEMPLATE_PREVIEW_ORIGIN, templatePreviewTabUrl } from "./templates.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 
 type Localized = { ar?: string; en?: string };
 
@@ -54,7 +54,8 @@ function useTemplatePreview(storeId: string, key: string | undefined, enabled = 
  * Website › Templates preview (storefront templates, 2026-10-19): every page
  * of the template, rendered live with its demo store, in Arabic or English, on
  * a desktop or a phone, with its details beside it (Claude Design `.pmod`).
- * "Use template" hands back to the gallery's confirm.
+ * Maximize fills the screen with it, in this page: a theme has no tab of its
+ * own (F-122j). "Use template" hands back to the gallery's confirm.
  */
 export function TemplatePreview({
   storeId,
@@ -85,12 +86,13 @@ export function TemplatePreview({
   const [pageSlug, setPageSlug] = useState<string | null>(null);
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [locale, setLocale] = useState<SiteLocale>("ar");
+  const [full, setFull] = useState(false);
   const { data: preview, failed } = useTemplatePreview(storeId, template?.key, true, editionId);
 
   const text = (value: Localized) => (uiLocale === "en" ? value.en || value.ar : value.ar || value.en) || "";
   const page = preview ? (preview.pages.find((p) => p.slug === pageSlug) ?? preview.pages.find((p) => p.isHome) ?? preview.pages[0]) : undefined;
   const demo = preview?.demo ?? null;
-  // Liquid is drawn on the server only, so a page with Liquid sections shows the full-page preview instead.
+  // Liquid is drawn on the server only, so a page with Liquid sections shows the storefront's own demo instead.
   const hasLiquid = Boolean(page?.sections.some((section) => section.componentTree?.some((root) => root.children.some((node) => node.type === "code"))));
   const pageName = (p: { slug: string; name: string }) => (template && demoPageName(template, p, locale)) || p.name;
 
@@ -98,15 +100,29 @@ export function TemplatePreview({
     <Dialog
       open={template !== null}
       onOpenChange={(open) => {
-        if (!open) setPageSlug(null);
+        if (!open) {
+          setPageSlug(null);
+          setFull(false);
+        }
         onOpenChange(open);
       }}
     >
       {/* Full height is what the preview needs, on phones too, so it opts out of the bottom sheet. */}
-      <DialogContent className="sui-no-sheet grid h-[92dvh] max-h-[92dvh] w-[calc(100vw-2rem)] max-w-[min(1320px,calc(100vw-2rem))] grid-cols-[minmax(0,1fr)_300px] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0 max-[900px]:grid-cols-1 max-[900px]:grid-rows-[minmax(0,1fr)_auto] sm:max-w-[min(1320px,calc(100vw-2rem))]">
+      <DialogContent
+        className={cn(
+          "sui-no-sheet grid h-[92dvh] max-h-[92dvh] w-[calc(100vw-2rem)] max-w-[min(1320px,calc(100vw-2rem))] grid-cols-[minmax(0,1fr)_300px] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0 max-[900px]:grid-cols-1 max-[900px]:grid-rows-[minmax(0,1fr)_auto] sm:max-w-[min(1320px,calc(100vw-2rem))]",
+          full && "h-dvh max-h-dvh w-screen max-w-none grid-cols-1 rounded-none border-0 max-[900px]:grid-rows-[minmax(0,1fr)] sm:max-w-none",
+        )}
+        // Escape leaves the full screen first, then the dialog.
+        onEscapeKeyDown={(event) => {
+          if (!full) return;
+          event.preventDefault();
+          setFull(false);
+        }}
+      >
         {template && (
           <>
-            <div className="flex min-h-0 min-w-0 flex-col gap-3 bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-4 pe-14 min-[901px]:pe-4 max-[600px]:p-2.5 max-[600px]:pe-12">
+            <div className={cn("flex min-h-0 min-w-0 flex-col gap-3 bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-4 pe-14 max-[600px]:p-2.5 max-[600px]:pe-12", !full && "min-[901px]:pe-4")}>
               <div className="flex flex-wrap items-center gap-2">
                 <div role="tablist" aria-label={t("preview.pages")} className="flex min-w-0 flex-1 flex-wrap gap-1 max-[600px]:basis-full">
                   {(preview?.pages ?? []).map((p) => (
@@ -137,13 +153,22 @@ export function TemplatePreview({
                       { value: "mobile" as const, label: <DeviceIcon icon={Smartphone} text={t("preview.mobile")} /> },
                     ]}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setFull(!full)}
+                    aria-label={full ? t("preview.minimize") : t("preview.maximize")}
+                    title={full ? t("preview.minimize") : t("preview.maximize")}
+                    className="grid size-9 cursor-pointer place-items-center rounded-lg text-(--s-muted) hover:bg-(--s-hover) hover:text-(--s-ink) max-[600px]:size-11"
+                  >
+                    {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+                  </button>
                 </div>
               </div>
               <div className="min-h-0 flex-1">
                 {template && page && hasLiquid ? (
                   <iframe
                     key={`${template.key}:${page.slug}:${locale}`}
-                    src={templatePreviewTabUrl(TEMPLATE_PREVIEW_ORIGIN, locale, template.key, page, editionId)}
+                    src={themeDemoSrc({ locale, key: template.key, page: page.isHome ? null : page.slug, edition: editionId })}
                     title={text(template.name)}
                     className={cn("mx-auto h-full w-full rounded-xl border border-(--s-line) bg-(--s-surface)", device === "mobile" && "max-w-[390px]")}
                   />
@@ -175,7 +200,7 @@ export function TemplatePreview({
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto border-s border-(--s-line) p-6 max-[900px]:flex-row max-[900px]:flex-wrap max-[900px]:items-center max-[900px]:gap-2.5 max-[900px]:border-s-0 max-[900px]:border-t max-[900px]:p-3.5">
+            <div className={cn("flex min-h-0 flex-col gap-3.5 overflow-y-auto border-s border-(--s-line) p-6 max-[900px]:flex-row max-[900px]:flex-wrap max-[900px]:items-center max-[900px]:gap-2.5 max-[900px]:border-s-0 max-[900px]:border-t max-[900px]:p-3.5", full && "sr-only")}>
               <div className="flex min-w-0 flex-col gap-1.5 max-[900px]:flex-1">
                 <Tag tone="info" className="w-max max-[900px]:hidden">
                   {categoryName}
@@ -204,18 +229,6 @@ export function TemplatePreview({
                 ))}
               </ul>
               <div className="mt-auto flex flex-col gap-2 max-[900px]:mt-0 max-[900px]:flex-row max-[900px]:flex-wrap">
-                {/* The full-page storefront preview in a new tab, with the edition and page shown here (owner, 2026-11-11). */}
-                <SellerButton asChild variant="outline" className="h-(--s-h-lg) w-full max-[900px]:w-auto">
-                  <a
-                    href={templatePreviewTabUrl(TEMPLATE_PREVIEW_ORIGIN, locale, template.key, page, editionId)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t("preview.newTabLabel", { name: text(template.name) })}
-                  >
-                    <ExternalLink aria-hidden />
-                    {t("preview.newTab")}
-                  </a>
-                </SellerButton>
                 <SellerButton className="h-12 w-full max-[900px]:h-11 max-[900px]:w-auto" disabled={disabled} onClick={() => onUse(template)}>
                   {current ? <RotateCcw aria-hidden /> : <Sparkles aria-hidden />}
                   {current ? tw("reapplyShort") : t("use")}

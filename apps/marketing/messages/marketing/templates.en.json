@@ -24,11 +24,7 @@
     "use": "Use theme",
     "preview": "Preview",
     "detail": {
-      "free": "Free",
-      "device": "Device",
-      "desktop": "Desktop",
-      "mobile": "Mobile",
-      "shotRegion": "{name} home page, scroll to see all of it"
+      "free": "Free"
     }
   }
 }

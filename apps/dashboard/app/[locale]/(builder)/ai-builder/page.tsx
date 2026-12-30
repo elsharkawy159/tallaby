@@ -13,7 +13,6 @@ import { loadReview } from "@/app/[locale]/(main)/ai-builder/builder-run.server"
 import { loadLatestBuild } from "@/app/[locale]/(main)/ai-builder/builder.store.server";
 import { startBuildFromIntake } from "@/app/[locale]/(main)/ai-builder/builder-chat-v2.server";
 import { BuilderWorkspace } from "./_components/workspace.client";
-import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -46,8 +45,6 @@ export default async function AiBuilderPage({ searchParams }: { searchParams: Pr
   const build = fromIntake?.ok ? fromIntake.build : await loadLatestBuild(seller.sellerId);
   const review = build?.status === "review" ? await loadReview({ sellerId: seller.sellerId, userId: seller.userId, sellerStatus: seller.status }, build) : null;
   const view = build ? toView(build, fromIntake?.ok ? (fromIntake.notice ?? null) : null) : null;
-  // The full-page template preview lives on preview.<root> (apps/ecommerce).
-  const previewOrigin = templatePreviewOrigin();
   // Meta CompleteRegistration on the first visit after signup (?signup=email|google; checked for a new account inside).
   const pixel = typeof signup === "string" && (
     <Suspense fallback={null}>
@@ -60,7 +57,7 @@ export default async function AiBuilderPage({ searchParams }: { searchParams: Pr
       <div className="seller-shell min-h-dvh bg-background! py-6">
         {pixel}
         <PageContainer>
-          <BuilderChat initialView={view} initialReview={review} aiReady={aiConfigured()} templatesBaseUrl={`${previewOrigin}/template-preview`} />
+          <BuilderChat initialView={view} initialReview={review} aiReady={aiConfigured()} />
         </PageContainer>
       </div>
     );
@@ -69,7 +66,7 @@ export default async function AiBuilderPage({ searchParams }: { searchParams: Pr
   return (
     <div className="seller-shell">
       {pixel}
-      <BuilderWorkspace initialView={view} initialReview={review} aiReady={aiConfigured()} siteOrigin={previewOrigin} welcome={welcome === "1"} />
+      <BuilderWorkspace initialView={view} initialReview={review} aiReady={aiConfigured()} welcome={welcome === "1"} />
     </div>
   );
 }

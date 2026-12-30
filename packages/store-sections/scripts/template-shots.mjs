@@ -4,11 +4,15 @@
 //
 // Needs tallaby.com (apps/ecommerce) running (`pnpm --filter ecommerce dev`); it draws each template
 // with its niche pack at `/template-preview/<key>?edition=<niche>`. For every key and language (ar, en)
-// it shoots the whole home page twice and writes WebP files to apps/ecommerce/public/template-previews:
-//   <key>.<locale>.webp         drawn 1280 px wide, stored 600 px wide (at most 6000 CSS px tall)
-//   <key>.<locale>.mobile.webp  drawn 400 px wide at 2x, stored 600 px wide (at most 6000 CSS px tall)
+// it shoots the home page twice and writes WebP files to public/template-previews of apps/ecommerce and
+// apps/marketing (the same files). They show the top of the page and two parts of it, never the whole
+// page, so a theme can't be copied from its pictures (owner, 2026-12-30; shot-cuts.mjs):
+//   <key>.<locale>.webp         drawn 1280 px wide, stored 600 px wide
+//   <key>.<locale>.mobile.webp  drawn 400 px wide at 2x, stored 600 px wide
 //   <key>.<locale>.lg.webp      the same desktop shot stored 1200 px wide (2026-11-16): tallaby.com's
-//                               tall gallery cards on wide or 2x screens and its template page preview
+//                               tall gallery cards on wide or 2x screens and its theme page
+//   <key>.<locale>.part1.webp   two parts further down the page, 1200 px wide, for the theme page
+//   <key>.<locale>.part2.webp
 // then rewrites src/templates/preview-shots.generated.ts from every file in that folder.
 //
 // --keys   template keys to shoot (default: every "ready" row of NICHE_TEMPLATES, and every alternate of
@@ -29,11 +33,14 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PART, cutParts, cutTop } from "./shot-cuts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
 const TEMPLATES = path.join(ROOT, "packages/store-sections/src/templates");
 const OUT = path.join(ROOT, "apps/ecommerce/public/template-previews");
+/** tallaby.com and themes.tallaby.com serve their own copy. */
+const COPY = path.join(ROOT, "apps/marketing/public/template-previews");
 const MANIFEST = path.join(TEMPLATES, "preview-shots.generated.ts");
 
 /**
@@ -139,7 +146,8 @@ function writeManifest(rows) {
     }
     const withMobile = LOCALES.every((l) => files.has(`${key}.${l}.mobile.webp`));
     const withLarge = LOCALES.every((l) => files.has(`${key}.${l}.lg.webp`));
-    const entry = { edition: editionOf.get(key) };
+    const parts = Array.from({ length: PART.count }, (_, i) => i + 1).filter((n) => LOCALES.every((l) => files.has(`${key}.${l}.part${n}.webp`))).length;
+    const entry = { edition: editionOf.get(key), parts };
     for (const l of LOCALES) {
       entry[l] = {
         desktop: webpSize(path.join(OUT, `${key}.${l}.webp`)),
@@ -153,7 +161,7 @@ function writeManifest(rows) {
     .map(([key, e]) => {
       const size = (s) => `{ width: ${s.width}, height: ${s.height} }`;
       const locale = (l) => `${l}: { desktop: ${size(e[l].desktop)}${e[l].mobile ? `, mobile: ${size(e[l].mobile)}` : ""}${e[l].large ? `, large: ${size(e[l].large)}` : ""} }`;
-      return `  ${JSON.stringify(key)}: { edition: ${JSON.stringify(e.edition)}, ${locale("ar")}, ${locale("en")} },`;
+      return `  ${JSON.stringify(key)}: { edition: ${JSON.stringify(e.edition)}, parts: ${e.parts}, ${locale("ar")}, ${locale("en")} },`;
     })
     .join("\n");
   fs.writeFileSync(
@@ -228,6 +236,17 @@ async function settle(page, maxCssHeight) {
   await page.waitForTimeout(600);
 }
 
+const save = (name, webp) => [OUT, COPY].forEach((dir) => fs.writeFileSync(path.join(dir, name), webp));
+
+/** The page's parts, without one left from a longer page shot before. */
+async function saveParts(sharp, page, name) {
+  const parts = await cutParts(sharp, page);
+  for (let n = 1; n <= PART.count; n++) {
+    if (parts[n - 1]) save(`${name}.part${n}.webp`, parts[n - 1]);
+    else [OUT, COPY].forEach((dir) => fs.rmSync(path.join(dir, `${name}.part${n}.webp`), { force: true }));
+  }
+}
+
 async function shoot(browser, sharp, key, edition, locale, kindName) {
   const kind = KINDS[kindName];
   const context = await browser.newContext({
@@ -251,14 +270,16 @@ async function shoot(browser, sharp, key, edition, locale, kindName) {
     const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: kind.viewport.width, height }, animations: "disabled" });
     for (const output of kind.outputs) {
       const file = path.join(OUT, `${key}.${locale}${output.suffix}.webp`);
-      const resized = await sharp(png).resize({ width: output.storedWidth }).toBuffer();
+      const page = await sharp(png).resize({ width: output.storedWidth }).toBuffer();
+      const resized = await cutTop(sharp(page), await sharp(page).metadata(), output.suffix).toBuffer();
+      if (output.storedWidth === PART.width) await saveParts(sharp, page, `${key}.${locale}`);
       let quality = output.quality;
       let webp = await sharp(resized).webp({ quality, effort: 6, smartSubsample: true }).toBuffer();
       while (webp.length > output.maxKb * 1024 && quality > 40) {
         quality -= 6;
         webp = await sharp(resized).webp({ quality, effort: 6, smartSubsample: true }).toBuffer();
       }
-      fs.writeFileSync(file, webp);
+      save(path.basename(file), webp);
       const info = { ...(await sharp(webp).metadata()), size: webp.length };
       console.log(`${path.basename(file).padEnd(36)} ${info.width}x${info.height}  ${(info.size / 1024).toFixed(0)} KB  q${quality}  (page ${cssHeight} css px${cssHeight > height ? `, cut at ${height}` : ""})`);
     }

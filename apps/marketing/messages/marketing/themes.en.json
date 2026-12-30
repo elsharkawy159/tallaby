@@ -126,6 +126,8 @@
       "title": "Pick a look for your store",
       "lead": "Free themes ready for what you sell. See the whole theme, then add the one you like to your store.",
       "search": "Search",
+      "wallPause": "Stop the movement",
+      "wallPlay": "Move the themes",
       "industriesTitle": "What do you sell?",
       "industriesAll": "All themes",
       "topTitle": "Top themes",
@@ -160,10 +162,11 @@
       "breadcrumb": "Breadcrumb",
       "by": "By Tallaby",
       "free": "Free",
-      "use": "Use this theme",
-      "demo": "View demo",
-      "newTab": "opens in a new tab",
-      "actions": "Use the theme",
+      "price": "{amount} EGP",
+      "included": "Included in every plan",
+      "pictures": "Pictures of the theme",
+      "partAlt": "Part of the {name} home page",
+      "phoneAlt": "{name} on a phone",
       "details": "Theme details",
       "trade": "Made for",
       "anyTrade": "Any kind of store",
@@ -317,6 +320,20 @@
         "metaTitle": "Free classic store themes",
         "text": "A familiar layout customers know, right for most stores."
       }
+    },
+    "demo": {
+      "view": "View demo",
+      "use": "Use this theme",
+      "useShort": "Use it",
+      "actions": "Try the theme",
+      "frame": "{name} live demo",
+      "loading": "Loading the demo",
+      "device": "Device",
+      "desktop": "Desktop",
+      "mobile": "Phone",
+      "maximize": "Maximize",
+      "minimize": "Minimize",
+      "close": "Close the demo"
     }
   }
 }

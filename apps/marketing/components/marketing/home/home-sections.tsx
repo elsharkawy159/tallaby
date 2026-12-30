@@ -40,7 +40,8 @@ import { CONTACT } from "@/lib/marketing/site.lib";
 import { selectLogoStrip, selectTopStores } from "@/lib/marketing/store-directory.lib";
 import { getDirectoryStores, getRecentStores } from "@/lib/marketing/stores.server";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
-import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
+import type { GalleryEntry } from "@/lib/marketing/templates.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { Link } from "@/i18n/navigation";
 import { HeroDemo } from "./hero-demo";
@@ -211,7 +212,7 @@ export async function TemplatesSection() {
     linkLabel: tt("previewNamed", { name: entry.name }),
     badge: entry.price ? null : tt("detail.free"),
     shot: entry.shot,
-    liveSrc: templateFrameSrc(locale, entry.id, undefined, true, entry.shot?.edition ?? null),
+    liveSrc: themeDemoSrc({ locale, key: entry.id, thumb: true, edition: entry.shot?.edition }),
   });
   const cards = [...new Map([...latest, ...groups.flatMap((group) => group.entries)].map((entry) => [entry.id, toCard(entry)])).values()];
   const filters = [

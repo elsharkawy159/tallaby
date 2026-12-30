@@ -236,17 +236,5 @@ export function deviceScale(device: PreviewDevice, paneWidth: number): number {
   if (!width || paneWidth <= 0) return 1;
   return Math.min(1, paneWidth / width);
 }
-
-/**
- * A template preview frame on tallaby.com: Arabic (the default locale) has no
- * prefix. `edition` is the niche edition the suggestion carries (F-90); the
- * preview route checks it and falls back to the template's own content.
- */
-export function templatePreviewSrc(origin: string, locale: string, key: string, thumb = false, edition?: string | null, landing = false): string {
-  const prefix = locale === "en" ? "/en" : "";
-  const query = [...(edition ? [`edition=${encodeURIComponent(edition)}`] : []), ...(landing ? ["home=landing"] : []), ...(thumb ? ["thumb=1"] : [])].join("&");
-  return `${origin}${prefix}/template-preview/${encodeURIComponent(key)}${query ? `?${query}` : ""}`;
-}
-
 /** WhatsApp share link for the store's address. */
 export const whatsappShare = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;

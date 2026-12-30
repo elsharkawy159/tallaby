@@ -230,7 +230,7 @@ describe.skipIf(!enabled)("edit with AI live cost", () => {
     const { runSiteEdit } = await import("@workspace/agent/site");
     const liquid = await import("../../../../../../../../../../packages/store-sections/src/templates/classic/liquid");
     const sections = [liquid.classicHeroSection(), liquid.classicCategoriesSection(), liquid.classicNewArrivalsSection(), liquid.classicNewsletterSection()];
-    const shot = await sharp(path.resolve(__dirname, "../../../../../../../../../../apps/ecommerce/public/template-previews/alwan.en.lg.webp")).extract({ left: 0, top: 2090, width: 1200, height: 740 }).resize({ width: 1024, height: 1024, fit: "inside" }).jpeg({ quality: 75 }).toBuffer();
+    const shot = await sharp(path.resolve(__dirname, "../../../../../../../../../../apps/ecommerce/public/template-previews/alwan.en.part1.webp")).resize({ width: 1024, height: 1024, fit: "inside" }).jpeg({ quality: 75 }).toBuffer();
     const rows: string[] = [];
     const outline = siteOutline(sections, "ar").map(({ id, name, kind }) => ({ id, name, kind }));
     const cases = [

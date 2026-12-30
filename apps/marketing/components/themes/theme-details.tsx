@@ -1,32 +1,35 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Check, ExternalLink } from "lucide-react";
-import { cn } from "@workspace/ui/lib/utils";
-import { CtaButton } from "@/components/marketing/site/cta-button";
-import { templateFrameSrc } from "@/lib/marketing/templates.lib";
+import { Check } from "lucide-react";
+import { previewParts } from "@workspace/store-sections/template-preview";
 import { STYLE_COLLECTIONS, collectionPath } from "@/lib/themes/theme-collections";
 import { everyThemeItems } from "@/lib/themes/theme-industries";
 import type { ThemeEntry } from "@/lib/themes/themes.types";
-// Not a hook: renamed so the hooks rule doesn't take it for one.
-import { themesPath, useThemeHref as themeUseHref } from "@/lib/themes/themes-urls.lib";
+import { themesPath } from "@/lib/themes/themes-urls.lib";
+import { RAIL } from "./theme-cards";
 
-/** "Use this theme" (the dashboard asks for the store) and the full demo, both with the content the screenshot shows. */
-export async function ThemeActions({ theme, className, compact }: { theme: ThemeEntry; className?: string; compact?: boolean }) {
+/** What the theme looks like below its first screen and on a phone: three pictures, a row to swipe on phones. Never the whole page (F-122j). */
+export async function ThemePictures({ theme }: { theme: ThemeEntry }) {
   const [locale, t] = await Promise.all([getLocale(), getTranslations("themes.theme")]);
-  const width = compact ? "min-w-0 px-3" : "";
+  const phone = theme.shot?.mobile;
+  const frame = "overflow-hidden rounded-[16px] border border-line bg-tint";
   return (
-    <div role="group" aria-label={t("actions")} className={cn("gap-2.5", className)}>
-      <CtaButton asChild className={cn(width, compact && "flex-[1.3]")}>
-        <a href={themeUseHref(locale, theme)}>{t("use")}</a>
-      </CtaButton>
-      <CtaButton asChild tone="outline" className={cn(width, compact && "flex-1")}>
-        <a href={templateFrameSrc(locale, theme.id, undefined, false, theme.edition)} target="_blank" rel="noopener noreferrer">
-          {t("demo")}
-          <ExternalLink aria-hidden className="rtl:-scale-x-100" />
-          <span className="sr-only">({t("newTab")})</span>
-        </a>
-      </CtaButton>
-    </div>
+    <section aria-label={t("pictures")} className="mt-8 md:mt-10">
+      <ul className={`${RAIL} min-[641px]:mx-0 min-[641px]:grid min-[641px]:grid-cols-[1.6fr_1.6fr_0.72fr] min-[641px]:gap-5 min-[641px]:overflow-visible min-[641px]:px-0`}>
+        {previewParts(theme.id, locale).map(({ src, width, height }) => (
+          <li key={src} className="max-[640px]:w-[82vw]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a stored WebP shot, served as is */}
+            <img src={src} width={width} height={height} alt={t("partAlt", { name: theme.name })} loading="lazy" decoding="async" draggable={false} className={`${frame} block h-auto w-full`} />
+          </li>
+        ))}
+        {phone ? (
+          <li className={`${frame} relative max-[640px]:w-[36vw]`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a stored WebP shot, served as is */}
+            <img src={phone.src} width={phone.width} height={phone.height} alt={t("phoneAlt", { name: theme.name })} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 block size-full object-cover object-top" />
+          </li>
+        ) : null}
+      </ul>
+    </section>
   );
 }
 
@@ -35,7 +38,7 @@ export async function ThemeFactsList({ theme }: { theme: ThemeEntry }) {
   const term = "text-ink-500";
   const value = "font-semibold text-ink-900";
   return (
-    <dl aria-label={t("details")} className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 border-t border-line pt-5 text-[15px] leading-[1.7]">
+    <dl aria-label={t("details")} className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-3 text-[15px] leading-[1.7]">
       <dt className={term}>{t("trade")}</dt>
       <dd className={value}>{theme.niches[0]?.name ?? t("anyTrade")}</dd>
       <dt className={term}>{t("style")}</dt>
@@ -61,7 +64,7 @@ export async function ThemeFactsList({ theme }: { theme: ThemeEntry }) {
 
 const HEADING = "text-[22px] leading-[1.5] font-bold text-ink-900";
 
-/** Under the screenshot: the look in words, its own features, what every theme has, its pages, and what is only in the demo. */
+/** The look in words, its own features, what every theme has, its pages, and what is only in the demo. */
 export async function ThemeContents({ theme }: { theme: ThemeEntry }) {
   const [t, tStyleNotes, tFeatures, tNotes] = await Promise.all([
     getTranslations("themes.theme"),
@@ -71,7 +74,7 @@ export async function ThemeContents({ theme }: { theme: ThemeEntry }) {
   ]);
   const { features, styles } = theme.facts;
   return (
-    <div className="mt-12 grid gap-x-12 gap-y-11 md:mt-16 md:grid-cols-2">
+    <div className="grid min-w-0 gap-x-12 gap-y-11 md:grid-cols-2">
       <section>
         <h2 className={HEADING}>{t("about")}</h2>
         <p className="mt-2 text-[17px] leading-[1.8] text-pretty text-ink-600">{[...styles.map((style) => tStyleNotes(style)), t("aboutHome")].join(" ")}</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardEdition, templatePreviewPageUrl } from "./template-edition.lib";
+import { cardEdition } from "./template-edition.lib";
 
 describe("cardEdition", () => {
   const tpl = { editions: [{ id: "tshirts" }] };
@@ -38,12 +38,5 @@ describe("cardEdition", () => {
       expect(cardEdition(kasr, null, null, null)).toBeNull();
       expect(cardEdition(kasr, null, card)).toBe("bags");
     });
-  });
-});
-
-describe("templatePreviewPageUrl", () => {
-  it("builds the tallaby.com preview link with the edition and the locale prefix", () => {
-    expect(templatePreviewPageUrl("https://tallaby.com", "ar", "fashion-luxe", "tshirts")).toBe("https://tallaby.com/template-preview/fashion-luxe?edition=tshirts");
-    expect(templatePreviewPageUrl("https://tallaby.com", "en", "fashion-luxe", null)).toBe("https://tallaby.com/en/template-preview/fashion-luxe");
   });
 });

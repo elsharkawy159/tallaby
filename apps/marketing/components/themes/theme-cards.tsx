@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { TemplatePreviewCard } from "@/components/marketing/templates/template-preview-card";
-import { templateFrameSrc } from "@/lib/marketing/templates.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 import type { ThemeListItem } from "@/lib/themes/themes.types";
 import { themesPath } from "@/lib/themes/themes-urls.lib";
 
@@ -25,7 +25,7 @@ export async function ThemeCards({ themes, sizes, eager = 0 }: { themes: readonl
       linkLabel={t("viewNamed", { name: theme.name })}
       badge={t("free")}
       shot={theme.shot}
-      liveSrc={templateFrameSrc(locale, theme.id, undefined, true, theme.edition)}
+      liveSrc={themeDemoSrc({ locale, key: theme.id, thumb: true, edition: theme.edition })}
       sizes={sizes}
       eager={index < eager}
     />
@@ -33,7 +33,7 @@ export async function ThemeCards({ themes, sizes, eager = 0 }: { themes: readonl
 }
 
 /** The top of a theme's desktop screenshot, still, filling its frame; the light 600 px file when it is enough. */
-export function ThemeStill({ theme, sizes, className }: { theme: Pick<ThemeListItem, "shot">; sizes: string; className?: string }) {
+export function ThemeStill({ theme, sizes, className, eager }: { theme: Pick<ThemeListItem, "shot">; sizes: string; className?: string; eager?: boolean }) {
   const { shot } = theme;
   return (
     <span aria-hidden className={cn("relative block overflow-hidden bg-tint", className)}>
@@ -46,7 +46,7 @@ export function ThemeStill({ theme, sizes, className }: { theme: Pick<ThemeListI
           width={shot.width}
           height={shot.height}
           alt=""
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           decoding="async"
           draggable={false}
           className="absolute inset-x-0 top-0 block h-auto w-full max-w-none select-none"

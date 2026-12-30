@@ -8,7 +8,8 @@ import { Chip, ChipRow } from "@/components/marketing/site/chips";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { carouselCardStyle, carouselOffset, wrapIndex } from "@/components/marketing/home/home-demo.lib";
-import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
+import type { GalleryEntry } from "@/lib/marketing/templates.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { TemplateThumb } from "./template-thumb";
 
@@ -169,7 +170,7 @@ export function TemplateCarousel({ entries }: { entries: GalleryEntry[] }) {
               </div>
               <div className="mx-3 overflow-hidden rounded-[18px] border border-line-soft">
                 {seen.has(i) ? (
-                  <TemplateThumb shot={entry.shot} liveSrc={templateFrameSrc(locale, entry.id, undefined, true)} sizes="330px" />
+                  <TemplateThumb shot={entry.shot} liveSrc={themeDemoSrc({ locale, key: entry.id, thumb: true })} sizes="330px" />
                 ) : (
                   <div className="aspect-[3/4] bg-neutral-100 dark:bg-surface-muted" />
                 )}

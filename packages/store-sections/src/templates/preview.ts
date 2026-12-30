@@ -7,7 +7,10 @@
  * `<key>.<locale>.mobile.webp`), shown on small screens
  * (`TEMPLATE_PREVIEW_MOBILE_MEDIA`), plus the same desktop shot stored
  * 1200 px wide (2026-11-16: `<key>.<locale>.lg.webp`, `large`) for
- * tallaby.com's wide cards, 2x screens and template page. The shots are taken by
+ * tallaby.com's wide cards, 2x screens and theme page. They show the top of the
+ * page, and `<key>.<locale>.part1/2.webp` two parts further down for the theme
+ * page (`previewParts`): never the whole page, so a theme can't be copied from
+ * its pictures (owner, 2026-12-30). The shots are taken by
  * `packages/store-sections/scripts/template-shots.mjs`, which writes their
  * sizes to `preview-shots.generated.ts`; a template that declares
  * `preview: templatePreview(…)` gets the generated sizes when it has them,
@@ -18,7 +21,7 @@
  * (`@workspace/store-sections/template-preview`).
  */
 import { PREVIEW_SHOTS } from "./preview-shots.generated";
-import type { TemplatePreview, TemplatePreviewShot, TemplatePreviewShots } from "./types";
+import type { TemplatePreview, TemplatePreviewImage, TemplatePreviewShot, TemplatePreviewShots } from "./types";
 
 /** The public folder the shots live in (tallaby.com's `public/`). */
 export const TEMPLATE_PREVIEW_DIR = "/template-previews";
@@ -34,25 +37,26 @@ export const TEMPLATE_PREVIEW_WIDTH = 600;
 export const TEMPLATE_PREVIEW_MOBILE_MEDIA = "(max-width: 640px)";
 
 /**
- * Templates whose shot URLs carry `?v=2`. Their shots were first requested
- * before the files were deployed (2026-12-18, F-148i), and the storefront
- * server cached that 404 for a year (`s-maxage=31536000`, kept across
- * deploys), so the plain URLs keep answering 404. A query string is a new
- * cache key. New templates don't need it: add a key only after such a miss.
+ * Every shot's URL carries it. Raise it when stored files change in a way old
+ * copies must not outlive: the CDN keeps a file for a year, and a query string
+ * is a new cache key. 3 (2026-12-30, F-122j): full-page shots became the top of
+ * the page and two parts. (2 was for seven themes whose 404 had been cached.)
  */
-const BUSTED_SHOT_KEYS: ReadonlySet<string> = new Set(["hibr", "buqja", "sinnara", "khuzama", "mahd", "razaz", "liwan"]);
+export const TEMPLATE_SHOT_VERSION = "?v=3";
+
+/** `/template-previews/<name>.webp?v=3`. */
+export const templateShotPath = (name: string): string => `${TEMPLATE_PREVIEW_DIR}/${name}.webp${TEMPLATE_SHOT_VERSION}`;
 
 /** A generated entry as a template's `preview`. */
 function generatedPreview(key: string, entry: TemplatePreviewShots): TemplatePreview {
-  const bust = BUSTED_SHOT_KEYS.has(key) ? "?v=2" : "";
   const shot = (locale: "ar" | "en"): TemplatePreviewShot => {
     const { desktop, mobile, large } = entry[locale];
     return {
-      src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.webp${bust}`,
+      src: templateShotPath(`${key}.${locale}`),
       width: desktop.width,
       height: desktop.height,
-      ...(mobile ? { mobile: { src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.mobile.webp${bust}`, width: mobile.width, height: mobile.height } } : {}),
-      ...(large ? { large: { src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.lg.webp${bust}`, width: large.width, height: large.height } } : {}),
+      ...(mobile ? { mobile: { src: templateShotPath(`${key}.${locale}.mobile`), width: mobile.width, height: mobile.height } } : {}),
+      ...(large ? { large: { src: templateShotPath(`${key}.${locale}.lg`), width: large.width, height: large.height } } : {}),
     };
   };
   return { edition: entry.edition, ar: shot("ar"), en: shot("en") };
@@ -72,7 +76,7 @@ export function templatePreview(
 ): TemplatePreview {
   const entry = shots[key];
   if (entry && entry.edition === edition) return generatedPreview(key, entry);
-  const shot = (locale: "ar" | "en"): TemplatePreviewShot => ({ src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.webp`, width: TEMPLATE_PREVIEW_WIDTH, height: heights[locale] });
+  const shot = (locale: "ar" | "en"): TemplatePreviewShot => ({ src: templateShotPath(`${key}.${locale}`), width: TEMPLATE_PREVIEW_WIDTH, height: heights[locale] });
   return { edition, ar: shot("ar"), en: shot("en") };
 }
 
@@ -118,6 +122,20 @@ export function previewShot(
   if (edition !== undefined && edition !== preview.edition) return null;
   const shown = override ?? locale;
   return { ...(shown === "en" ? preview.en : preview.ar), edition: preview.edition };
+}
+
+/** The size of a part of the page (`scripts/shot-cuts.mjs`). */
+export const TEMPLATE_PART_SIZE = { width: 1200, height: 750 } as const;
+
+/** The parts of a theme's home page below its first screen, for its own page; none for a short page. In the language `previewShot` shows. */
+export function previewParts(
+  key: string,
+  locale: string,
+  shots: Readonly<Record<string, TemplatePreviewShots>> = PREVIEW_SHOTS,
+  override: "en" | "ar" | null = PREVIEW_SHOT_LOCALE_OVERRIDE,
+): TemplatePreviewImage[] {
+  const shown = (override ?? locale) === "en" ? "en" : "ar";
+  return Array.from({ length: shots[key]?.parts ?? 0 }, (_, i) => ({ src: templateShotPath(`${key}.${shown}.part${i + 1}`), ...TEMPLATE_PART_SIZE }));
 }
 
 /** A shot's URL from another app: `origin` (tallaby.com) + its public path. A full URL stays as it is. */

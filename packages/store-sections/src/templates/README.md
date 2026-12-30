@@ -13,4 +13,4 @@ pnpm --filter ecommerce dev
 PLAYWRIGHT_DIR=<installed playwright-core> node packages/store-sections/scripts/template-shots.mjs --keys <key>
 ```
 
-This writes `apps/ecommerce/public/template-previews/<key>.{ar,en}[.mobile].webp` (desktop and phone, both languages) and regenerates `preview-shots.generated.ts`. Check the images, then commit them with the change. Never edit `preview-shots.generated.ts` by hand.
+This writes `apps/ecommerce/public/template-previews/<key>.{ar,en}[.mobile].webp` (desktop and phone, both languages) and regenerates `preview-shots.generated.ts`. Check the images, then commit them with the change. The pictures show the top of the page and two parts of it, never the whole page (owner, 2026-12-30, F-122j): `scripts/shot-cuts.mjs` cuts them, and the script writes the same files to `apps/ecommerce` and `apps/marketing`. When a file must replace a cached one, raise `TEMPLATE_SHOT_VERSION` in `templates/preview.ts`. Never edit `preview-shots.generated.ts` by hand.

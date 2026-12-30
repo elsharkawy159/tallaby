@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { CODE_TEMPLATES, DEFAULT_TEMPLATE } from "./catalog";
 import { LANDING_TEMPLATES } from "./editions/landing-templates";
 import { nicheOfTemplate } from "./editions/niche-templates";
-import { TEMPLATE_PREVIEW_DIR, TEMPLATE_PREVIEW_WIDTH, previewShot, shotPreview, templatePreview, templatePreviewUrl } from "./preview";
+import { TEMPLATE_PREVIEW_DIR, TEMPLATE_PREVIEW_WIDTH, TEMPLATE_PART_SIZE, previewParts, previewShot, shotPreview, templatePreview, templatePreviewUrl } from "./preview";
 import { PREVIEW_SHOTS } from "./preview-shots.generated";
 import type { TemplatePreviewShots } from "./types";
+import { partTops } from "../../scripts/shot-cuts.mjs";
 
 /** tallaby.com's public folder, where the shots are served from. */
 const PUBLIC = join(__dirname, "../../../../apps/ecommerce/public");
@@ -117,7 +118,10 @@ describe("template card screenshots", () => {
   it("leaves no file in the folder that no template declares", () => {
     const declared = new Set(
       withPreview.flatMap((template) =>
-        [template.preview!.ar, template.preview!.en].flatMap((shot) => [shot.src, shot.mobile?.src, shot.large?.src]).flatMap((src) => (src ? [noQuery(src).split("/").pop()] : [])),
+        [template.preview!.ar, template.preview!.en]
+          .flatMap((shot) => [shot.src, shot.mobile?.src, shot.large?.src])
+          .concat(["ar", "en"].flatMap((locale) => previewParts(template.key, locale, undefined, null).map((part) => part.src)))
+          .flatMap((src) => (src ? [noQuery(src).split("/").pop()] : [])),
       ),
     );
     /** A theme that is built and not released yet can have its shots there already. */
@@ -144,10 +148,10 @@ describe("templatePreview with the generated sizes", () => {
   it("uses the generated sizes and phone shots when shot with the same edition", () => {
     const preview = templatePreview("vella", "lingerie-sleepwear", { ar: 2000, en: 2100 }, SHOTS);
     expect(preview.ar).toEqual({
-      src: "/template-previews/vella.ar.webp",
+      src: "/template-previews/vella.ar.webp?v=3",
       width: 600,
       height: 2800,
-      mobile: { src: "/template-previews/vella.ar.mobile.webp", width: 600, height: 9000 },
+      mobile: { src: "/template-previews/vella.ar.mobile.webp?v=3", width: 600, height: 9000 },
     });
     expect(preview.en.mobile?.height).toBe(9100);
   });
@@ -157,8 +161,8 @@ describe("templatePreview with the generated sizes", () => {
       const preview = templatePreview("vella", "dresses", { ar: 2000, en: 2100 }, shots);
       expect(preview).toEqual({
         edition: "dresses",
-        ar: { src: "/template-previews/vella.ar.webp", width: 600, height: 2000 },
-        en: { src: "/template-previews/vella.en.webp", width: 600, height: 2100 },
+        ar: { src: "/template-previews/vella.ar.webp?v=3", width: 600, height: 2000 },
+        en: { src: "/template-previews/vella.en.webp?v=3", width: 600, height: 2100 },
       });
     }
   });
@@ -166,16 +170,16 @@ describe("templatePreview with the generated sizes", () => {
   it("adds the 1200 px desktop file when the entry has one", () => {
     const shots = { ...SHOTS, zay: { ...SHOTS.zay!, en: { desktop: { width: 600, height: 2140 }, large: { width: 1200, height: 4280 } } } };
     expect(templatePreview("zay", "menswear", { ar: 1, en: 1 }, shots).en).toEqual({
-      src: "/template-previews/zay.en.webp",
+      src: "/template-previews/zay.en.webp?v=3",
       width: 600,
       height: 2140,
-      large: { src: "/template-previews/zay.en.lg.webp", width: 1200, height: 4280 },
+      large: { src: "/template-previews/zay.en.lg.webp?v=3", width: 1200, height: 4280 },
     });
     expect(templatePreview("zay", "menswear", { ar: 1, en: 1 }, shots).ar.large).toBeUndefined();
   });
 
   it("leaves out the phone shot when the entry has none", () => {
-    expect(templatePreview("zay", "menswear", { ar: 1, en: 1 }, SHOTS).ar).toEqual({ src: "/template-previews/zay.ar.webp", width: 600, height: 2100 });
+    expect(templatePreview("zay", "menswear", { ar: 1, en: 1 }, SHOTS).ar).toEqual({ src: "/template-previews/zay.ar.webp?v=3", width: 600, height: 2100 });
   });
 
   it("gives an undeclared template its generated preview, and none without an entry", () => {
@@ -183,8 +187,8 @@ describe("templatePreview with the generated sizes", () => {
     expect(shotPreview("vella", declared, SHOTS)).toBe(declared);
     expect(shotPreview("fadda", undefined, SHOTS)).toEqual({
       edition: null,
-      ar: { src: "/template-previews/fadda.ar.webp", width: 600, height: 2500, mobile: { src: "/template-previews/fadda.ar.mobile.webp", width: 600, height: 8000 } },
-      en: { src: "/template-previews/fadda.en.webp", width: 600, height: 2510, mobile: { src: "/template-previews/fadda.en.mobile.webp", width: 600, height: 8010 } },
+      ar: { src: "/template-previews/fadda.ar.webp?v=3", width: 600, height: 2500, mobile: { src: "/template-previews/fadda.ar.mobile.webp?v=3", width: 600, height: 8000 } },
+      en: { src: "/template-previews/fadda.en.webp?v=3", width: 600, height: 2510, mobile: { src: "/template-previews/fadda.en.mobile.webp?v=3", width: 600, height: 8010 } },
     });
     expect(shotPreview("kasr", undefined, SHOTS)).toBeUndefined();
   });
@@ -194,14 +198,14 @@ describe("previewShot", () => {
   const preview = templatePreview("vella", "lingerie-sleepwear", { ar: 2000, en: 2100 }, {});
 
   it("picks the card's language, Arabic by default, when no override is set", () => {
-    expect(previewShot(preview, "en", undefined, null)).toEqual({ src: "/template-previews/vella.en.webp", width: 600, height: 2100, edition: "lingerie-sleepwear" });
+    expect(previewShot(preview, "en", undefined, null)).toEqual({ src: "/template-previews/vella.en.webp?v=3", width: 600, height: 2100, edition: "lingerie-sleepwear" });
     expect(previewShot(preview, "ar", undefined, null)?.height).toBe(2000);
-    expect(previewShot(preview, "fr", undefined, null)?.src).toBe("/template-previews/vella.ar.webp");
+    expect(previewShot(preview, "fr", undefined, null)?.src).toBe("/template-previews/vella.ar.webp?v=3");
   });
 
   it("shows the English shot in every language during the 2026-11-16 test", () => {
-    expect(previewShot(preview, "ar")?.src).toBe("/template-previews/vella.en.webp");
-    expect(previewShot(preview, "en")?.src).toBe("/template-previews/vella.en.webp");
+    expect(previewShot(preview, "ar")?.src).toBe("/template-previews/vella.en.webp?v=3");
+    expect(previewShot(preview, "en")?.src).toBe("/template-previews/vella.en.webp?v=3");
   });
 
   it("shows only on a card drawing the same edition", () => {
@@ -213,7 +217,7 @@ describe("previewShot", () => {
 
   it("carries the phone shot", () => {
     const shot = previewShot(templatePreview("vella", "lingerie-sleepwear", { ar: 1, en: 1 }, SHOTS), "en");
-    expect(shot?.mobile).toEqual({ src: "/template-previews/vella.en.mobile.webp", width: 600, height: 9100 });
+    expect(shot?.mobile).toEqual({ src: "/template-previews/vella.en.mobile.webp?v=3", width: 600, height: 9100 });
   });
 
   it("builds another app's URL from the tallaby.com origin", () => {
@@ -222,16 +226,49 @@ describe("previewShot", () => {
   });
 });
 
-describe("cache-busted shot URLs", () => {
-  it("adds ?v=2 to every size of the niche alternates whose 404 was cached", () => {
-    const shots = { khuzama: { edition: null, ar: { desktop: { width: 600, height: 2800 }, mobile: { width: 600, height: 9000 }, large: { width: 1200, height: 5600 } }, en: { desktop: { width: 600, height: 2800 }, mobile: { width: 600, height: 9000 }, large: { width: 1200, height: 5600 } } } };
-    const en = shotPreview("khuzama", undefined, shots)?.en;
-    expect(en?.src).toBe("/template-previews/khuzama.en.webp?v=2");
-    expect(en?.mobile?.src).toBe("/template-previews/khuzama.en.mobile.webp?v=2");
-    expect(en?.large?.src).toBe("/template-previews/khuzama.en.lg.webp?v=2");
+describe("what the pictures show", () => {
+  it("is the top of the page, never all of it", () => {
+    for (const [key, entry] of Object.entries(PREVIEW_SHOTS)) {
+      for (const locale of ["ar", "en"] as const) {
+        const { desktop, mobile, large } = entry[locale];
+        expect(desktop.height, key).toBeLessThanOrEqual(850);
+        expect(large!.height, key).toBeLessThanOrEqual(1700);
+        expect(mobile!.height, key).toBeLessThanOrEqual(1300);
+      }
+    }
   });
 
-  it("leaves other templates' URLs alone", () => {
-    expect(templatePreview("vella", "lingerie-sleepwear", { ar: 1, en: 1 }, SHOTS).en.src).toBe("/template-previews/vella.en.webp");
+  it("adds two parts of the page for its own page, at their size", () => {
+    for (const key of SHOT) {
+      for (const locale of ["ar", "en"]) {
+        const parts = previewParts(key, locale, undefined, null);
+        expect(parts, key).toHaveLength(2);
+        for (const part of parts) {
+          const file = join(PUBLIC, noQuery(part.src));
+          expect(webpSize(file), file).toEqual(TEMPLATE_PART_SIZE);
+          expect(readFileSync(file).length, file).toBeLessThan(200 * 1024);
+        }
+      }
+    }
+    expect(previewParts("alwan", "ar")[0]!.src).toBe("/template-previews/alwan.en.part1.webp?v=3");
+    expect(previewParts("nothing", "ar")).toEqual([]);
+  });
+
+  it("is the same in the storefront and on tallaby.com", () => {
+    const own = join(PUBLIC, TEMPLATE_PREVIEW_DIR);
+    const copy = join(PUBLIC, "../../marketing/public", TEMPLATE_PREVIEW_DIR);
+    expect(readdirSync(copy)).toEqual(readdirSync(own));
+    expect(readdirSync(own).filter((file) => !readFileSync(join(copy, file)).equals(readFileSync(join(own, file))))).toEqual([]);
+  });
+});
+
+describe("partTops", () => {
+  it("keeps clear of the first screen, the footer and each other", () => {
+    const [first, second] = partTops(new Array(5000).fill(0), 5000);
+    expect(first).toBeGreaterThanOrEqual(1860);
+    expect(second! - first!).toBeGreaterThanOrEqual(910);
+    expect(second! + 750).toBeLessThanOrEqual(4550);
+    expect(partTops(new Array(3000).fill(0), 3000)).toHaveLength(1);
+    expect(partTops(new Array(2000).fill(0), 2000)).toEqual([]);
   });
 });

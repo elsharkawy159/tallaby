@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CODE_TEMPLATES, NICHES, getEdition, isRetiredTemplate, readyNicheTemplate } from "@workspace/store-sections/templates";
-import { buildGallery, buildNicheTabs, categoryCode, localized, templateFrameSrc, type CatalogTemplate } from "./templates.lib";
+import { buildGallery, buildNicheTabs, categoryCode, localized, type CatalogTemplate } from "./templates.lib";
 
 const row = (over: Partial<CatalogTemplate>): CatalogTemplate => ({
   key: "x",
@@ -70,20 +70,6 @@ describe("template gallery", () => {
       { slug: "home", isHome: true, name: "الرئيسية" },
       { slug: "about", isHome: false, name: "About" },
     ]);
-  });
-
-  it("builds preview frame URLs on the preview host", () => {
-    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
-    const origin = "https://preview.tallaby.com";
-    expect(templateFrameSrc("ar", "atelier")).toBe(`${origin}/template-preview/atelier`);
-    expect(templateFrameSrc("en", "atelier", "about", true)).toBe(`${origin}/en/template-preview/atelier/about?thumb=1`);
-    // A niche edition (ROADMAP F-90) rides as ?edition=.
-    expect(templateFrameSrc("ar", "kasr", undefined, false, "dresses")).toBe(`${origin}/template-preview/kasr?edition=dresses`);
-    expect(templateFrameSrc("en", "kasr", "about", true, "pants-jeans")).toBe(`${origin}/en/template-preview/kasr/about?thumb=1&edition=pants-jeans`);
-    expect(templateFrameSrc("ar", "kasr", undefined, false, null)).toBe(`${origin}/template-preview/kasr`);
-    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
-    expect(templateFrameSrc("ar", "atelier")).toBe("http://preview.localhost:3000/template-preview/atelier");
-    vi.unstubAllEnvs();
   });
 
   it("localizes JSON names with a fallback", () => {

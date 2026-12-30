@@ -17,7 +17,6 @@ import {
   type NicheOption,
 } from "@workspace/store-sections/templates";
 import { RELATED_INDUSTRIES } from "@/lib/stores/industries.lib";
-import { templatePreviewSrc } from "@/app/[locale]/(builder)/ai-builder/_components/workspace.lib";
 import type { TemplateCardView } from "./templates.dto";
 
 /** A section's name: its design (tree sections, `source`) or its registry entry. */
@@ -194,17 +193,5 @@ export function galleryTemplates<T extends { key: string; category: string }>(
   return templates.filter((tpl) => !isRetiredTemplate(tpl, switched, undefined, alternates));
 }
 
-/** preview.tallaby.com, where the full-page template preview (`/template-preview/<key>`) and the card screenshots (`/template-previews/*`) live. */
+/** preview.tallaby.com, where the card screenshots (`/template-previews/*`) live. */
 export const TEMPLATE_PREVIEW_ORIGIN = templatePreviewOrigin();
-
-/**
- * The preview dialog's "Preview" link (owner request 2026-11-11): the same
- * full-page storefront preview the AI builder frames (`templatePreviewSrc`),
- * in the dialog's language, with the niche edition shown and the page open in
- * the dialog (none for the home page). The route checks the edition itself.
- */
-export function templatePreviewTabUrl(origin: string, locale: string, key: string, page: { slug: string; isHome: boolean } | null | undefined, edition: string | null): string {
-  const url = new URL(templatePreviewSrc(origin, locale, key, false, edition));
-  if (page && !page.isHome && page.slug) url.pathname += `/${encodeURIComponent(page.slug)}`;
-  return url.toString();
-}

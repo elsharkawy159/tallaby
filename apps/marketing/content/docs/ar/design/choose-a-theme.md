@@ -2,12 +2,13 @@
 title: اختيار الثيم
 description: اختر ثيمًا لمتجرك على طلبي وعاينه، واعرف ما يتغير في موقعك وما يبقى، وكيف تتراجع.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
   - packages/lib/src/store-sites/templates.server.ts
   - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
+  - apps/marketing/components/themes/theme-demo.client.tsx
   - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
   - packages/lib/src/store-sites/template-design.lib.ts
   - packages/store-editor/src/lib/template-edition.lib.ts
@@ -19,7 +20,7 @@ sources:
 
 1. افتح **المتجر الإلكتروني › الثيمات**.
 2. اختر فئة، أو ابحث عن ثيم.
-3. اضغط **معاينة** لتراه على الكمبيوتر والهاتف.
+3. اضغط **معاينة** لتراه على الكمبيوتر والهاتف. ويملأ زر **تكبير** الشاشة به.
 4. اضغط **استخدام الثيم** وأكّد.
 
 نعرض الثيمات الأحدث تحديثًا أولًا، وتأتي فئة مجالك أولًا بين الفئات. المعاينة والثيم الذي تضيفه يستخدمان صورًا ونصوصًا تناسب ما يبيعه متجرك، إن كانت في الثيم. تغيّر المجال وما يبيعه متجرك من [الإعدادات العامة](/settings/general).
@@ -28,9 +29,12 @@ sources:
 
 يمكنك أيضًا اختيار الثيم من [themes.tallaby.com](https://themes.tallaby.com).
 
-1. افتح ثيمًا واضغط **استخدم هذا الثيم**.
-2. سجّل الدخول، ثم اختر متجرك.
-3. اضغط **أضف إلى متجري**.
+1. افتح ثيمًا واضغط **شاهد العرض**. بدّل بين الكمبيوتر والهاتف، أو اضغط **تكبير** ليملأ الشاشة.
+2. اضغط **استخدم هذا الثيم**.
+3. سجّل الدخول، ثم اختر متجرك.
+4. اضغط **أضف إلى متجري**.
+
+كل الثيمات مجانية وضمن جميع الباقات. يفتح العرض داخل صفحة الثيم فقط، فشارك رابط الصفحة نفسها.
 
 ## ما الذي يتغير؟
 

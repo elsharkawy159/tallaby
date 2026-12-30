@@ -7,14 +7,32 @@ import type { ThemeListItem } from "./themes.types";
 const TOP = 6;
 const RELEASES_PER_ROW = 5;
 const PER_STYLE = 4;
+const WALL_ROWS = 2;
+const WALL_PER_ROW = 9;
 
 export type HomeShowcase<T> = {
+  /** The newest themes; they lead the first moving row. */
   hero: T[];
+  /** The moving rows of the first screen: the newest, then themes the rest of the page doesn't show, a different industry each. */
+  wall: T[][];
   industries: { id: string; code: IndustryCode; cover: T }[];
   top: T[];
   latest: T[];
   styles: { id: string; style: TemplateStyle; total: number; themes: T[] }[];
 };
+
+/** One theme of each industry, then the second of each, and so on: neighbours never look alike. */
+function mixIndustries<T extends ThemeListItem>(themes: readonly T[]): T[] {
+  const seen = new Map<string, number>();
+  return themes
+    .map((theme) => {
+      const turn = seen.get(theme.category) ?? 0;
+      seen.set(theme.category, turn + 1);
+      return { theme, turn };
+    })
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ theme }) => theme);
+}
 
 /**
  * Which themes the home page shows where. A theme isn't repeated from one row
@@ -46,5 +64,8 @@ export function homeShowcase<T extends ThemeListItem>(themes: readonly T[]): Hom
     const own = collectionThemes(themes, collection);
     return [{ id: collection.id, style: collection.value, total: own.length, themes: take(own, PER_STYLE) }];
   });
-  return { hero, industries, top, latest, styles };
+  const rest = take(mixIndustries(themes.filter((theme) => !hero.includes(theme))), WALL_ROWS * WALL_PER_ROW - hero.length);
+  const wallThemes = [...hero, ...rest];
+  const wall = Array.from({ length: WALL_ROWS }, (_, row) => wallThemes.slice(row * WALL_PER_ROW, (row + 1) * WALL_PER_ROW));
+  return { hero, wall, industries, top, latest, styles };
 }

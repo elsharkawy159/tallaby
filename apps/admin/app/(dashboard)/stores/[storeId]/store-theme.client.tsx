@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ExternalLink, Paintbrush, Search } from "lucide-react";
+import { Check, Eye, Paintbrush, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
@@ -10,10 +10,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@workspace/ui/components/input";
 import { ADMIN_DEFAULT_REASON } from "@workspace/lib/admin";
 import { cn } from "@workspace/ui/lib/utils";
-import { templatePreviewPageUrl } from "@workspace/store-editor/lib/template-edition.lib";
+import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { TemplateLiveThumbnail } from "@workspace/store-editor/preview/template-live-thumbnail.client";
 import type { TemplatePreviewView } from "@workspace/store-editor/templates.dto";
+import { ThemeDemoDialog } from "@workspace/ui/components/theme-demo-dialog";
 import { TemplateShot } from "@workspace/ui/components/template-shot";
 import { TEMPLATE_PREVIEW_MOBILE_MEDIA, previewShot, templatePreviewUrl } from "@workspace/store-sections/template-preview";
 import { Pill } from "@/components/admin-ui";
@@ -27,7 +28,7 @@ import { applyStoreThemeAction } from "./website-actions.server";
 
 export type { ThemeOption } from "./store-theme.lib";
 
-/** preview.tallaby.com, where the full-page template preview and its card screenshots live. */
+/** preview.tallaby.com, where the card screenshots live. */
 const PREVIEW_ORIGIN = templatePreviewOrigin();
 
 const HEX = /^#[0-9a-f]{3,8}$/i;
@@ -109,6 +110,7 @@ export function ChangeThemeButton({
   const [category, setCategory] = useState<string | null>(initial.category);
   const [niche, setNiche] = useState<string | null>(initial.niche);
   const [selected, setSelected] = useState<Choice | null>(null);
+  const [demo, setDemo] = useState<(Choice & { name: string }) | null>(null);
   const [publishNow, setPublishNow] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -117,8 +119,6 @@ export function ChangeThemeButton({
   const nicheTab = !query.trim() && category ? tabs[category] : undefined;
   const choice = selected ? (themes.find((theme) => theme.key === selected.key) ?? null) : null;
   const choiceNiche = choice ? themeNicheName(choice, selected!.edition) : null;
-
-  const previewHref = (key: string, edition: string | null) => templatePreviewPageUrl(PREVIEW_ORIGIN, previewLocale, key, edition);
 
   const reset = () => {
     setSelected(null);
@@ -313,16 +313,15 @@ export function ChangeThemeButton({
                         <p className="truncate text-xs text-muted-foreground">
                           {categoryLabel(theme.category)}, {theme.pageCount} {theme.pageCount === 1 ? "page" : "pages"}
                         </p>
-                        <a
-                          href={previewHref(theme.key, edition)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => setDemo({ key: theme.key, edition, name: theme.name })}
                           className="inline-flex shrink-0 items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          aria-label={`Preview ${theme.name}${nicheName ? ` (${nicheName})` : ""} in a new tab`}
+                          aria-label={`Preview ${theme.name}${nicheName ? ` (${nicheName})` : ""}`}
                         >
                           Preview
-                          <ExternalLink className="size-3" aria-hidden />
-                        </a>
+                          <Eye className="size-3" aria-hidden />
+                        </button>
                       </div>
                     </li>
                   );
@@ -331,6 +330,12 @@ export function ChangeThemeButton({
             )}
           </div>
 
+          <ThemeDemoDialog
+            src={demo && themeDemoSrc({ locale: previewLocale, key: demo.key, edition: demo.edition })}
+            title={demo?.name ?? ""}
+            closeLabel="Close"
+            onClose={() => setDemo(null)}
+          />
           <div className="space-y-3 border-t bg-muted/40 p-5">
             {choice && selected ? (
               <>
@@ -345,15 +350,14 @@ export function ChangeThemeButton({
                       </>
                     ) : null}
                     {choice.key === currentKey ? ". The store's edits to this theme are replaced." : "."}{" "}
-                    <a
-                      href={previewHref(choice.key, selected.edition)}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => setDemo({ ...selected, name: choice.name })}
                       className="inline-flex items-center gap-1 text-primary-ink underline-offset-2 hover:underline"
                     >
                       Open the preview
-                      <ExternalLink className="size-3" aria-hidden />
-                    </a>
+                      <Eye className="size-3" aria-hidden />
+                    </button>
                   </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
