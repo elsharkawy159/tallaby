@@ -47,6 +47,7 @@ const ALLOWED: Record<string, string> = {
   "actions/auth.ts::updatePassword": "changes only the caller's own password, from the recovery session the reset email opened",
   "actions/auth.ts::resendConfirmation": "re-sends the confirmation email; no session yet",
   "actions/auth.ts::logout": "ends the caller's own session",
+  "actions/auth.ts::switchAccount": "ends the caller's own session in this browser",
   "actions/auth.ts::getUser": "returns the caller's own auth user; reads nothing of a seller or store",
   // Session only: the caller's own staff membership or account setup, never another user's.
   "app/[locale]/(main)/stores/shared-stores.server.ts::leaveSharedStore": "ends the caller's own membership; leaveStore filters by the session user id and store id in SQL",

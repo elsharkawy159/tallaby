@@ -2,17 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { PublishCelebration, type LiveSite } from "./publish-celebration.client";
-import { requestSetupPromptCheck } from "./setup-prompts.lib";
 import { fetchSetupNextStep } from "./setup-next-step.client";
 import type { SetupStepKey } from "./setup-checklist.lib";
 import { parseLiveSite, STORE_LIVE_EVENT, takeQueuedStoreLive } from "./store-live.lib";
 
 /**
  * Mounted once in the (main) layout: shows "Your store is live!" when a page
- * announces that a store went live by itself (`announceStoreLive`), and tells
- * the setup prompts and the header's next step to look again (also for a
- * live site queued before a full page load). The dialog also points at the
- * next open setup step, from the header's own source (F-145f).
+ * announces that a store went live by itself (`announceStoreLive`), also for a
+ * live site queued before a full page load. The dialog also points at the next
+ * open setup step (F-145f).
  */
 export function StoreLiveCelebration() {
   const [live, setLive] = useState<LiveSite | null>(null);
@@ -22,7 +20,6 @@ export function StoreLiveCelebration() {
     let active = true;
     const show = (site: LiveSite | null) => {
       if (!site) return;
-      requestSetupPromptCheck();
       setNextStep(null);
       setLive(site);
       void fetchSetupNextStep().then((next) => {

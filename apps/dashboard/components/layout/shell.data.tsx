@@ -5,7 +5,6 @@ import { SidebarData, StaffSidebarData } from "@/components/dashboard/sidebar.da
 import { AccountMoneyProvider } from "@/components/account-money.client";
 import { ClarityIdentify } from "@/components/clarity.client";
 import { SiteDataProvider } from "@/providers/site-data";
-import { loadSetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-step.server";
 import { StoreLiveCelebration } from "@/app/[locale]/(main)/_components/store-live-celebration.client";
 import { getStoreWalletBalance } from "@/app/[locale]/(main)/wallet/store-wallet.server";
 import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
@@ -13,13 +12,13 @@ import { AFTER_SIGNUP_HEADER, afterSignupPath, withQuery } from "@/lib/auth/afte
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
-import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { storeShipsItself } from "@/components/dashboard/self-delivery.server";
 import { storeHasTallabyPayOn } from "@/components/dashboard/sidebar-tallaby-pay.server";
 import { loadAccountNav } from "@/components/dashboard/account-nav.server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { resolvePlanId } from "@workspace/lib/plans";
+import { loadAccountMenu } from "./account-menu.server";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
 import { PushEnablePrompt } from "./push-enable-prompt.client";
@@ -87,19 +86,18 @@ export async function GatedSidebar() {
   return <SidebarData />;
 }
 
-/** The top bar's data: store link, setup step, the bell's user id. The live/offline eye is in the sidebar (sidebar.data.tsx). */
+/** The top bar's data: the account menu, the palette's features, the bell's user id. The live/offline eye is in the sidebar (sidebar.data.tsx). */
 export async function HeaderData() {
   const { user, access } = await loadShellAccess();
   if (!user) return null;
   if (!access.allowed) {
-    // Only shared stores (F-09c): the menu button, nothing of a seller account (search, bell, setup step, push).
+    // Only shared stores (F-09c): the menu button and the account menu, nothing of a seller account (search, bell, push).
     if (!(await loadShellStaffOnly())) return null;
     return (
       <DashboardHeader
         staffOnly
-        storeLink={null}
+        accountMenu={await loadAccountMenu(user, { staffOnly: true })}
         storeId={null}
-        setupNextStep={null}
         userId={null}
         pushPublicKey={null}
         paletteFeatures={{ selfDelivery: false, tallabyPayEarnings: false, storeBuilder: false, talent: false, phoneAlerts: false }}
@@ -107,10 +105,9 @@ export async function HeaderData() {
     );
   }
   const storesRead = getSellerStores();
-  const [storeLink, { selected }, setupNextStep, selfDelivery, tallabyPayEarnings, talent] = await Promise.all([
-    getSelectedStoreLink().catch(() => null),
+  const [accountMenu, { selected }, selfDelivery, tallabyPayEarnings, talent] = await Promise.all([
+    loadAccountMenu(user, { staffOnly: false }),
     storesRead,
-    loadSetupNextStep(user.id).catch(() => null),
     // The palette lists "Your own riders" only when the sidebar does (memoized: the sidebar reads it too).
     Promise.all([loadSeller(user.id), storesRead]).then(
       ([seller, { selected: store }]) => (seller ? storeShipsItself(seller.id, store?.id ?? null) : false),
@@ -129,9 +126,8 @@ export async function HeaderData() {
   return (
     <>
       <DashboardHeader
-        storeLink={storeLink}
+        accountMenu={accountMenu}
         storeId={selected?.id ?? null}
-        setupNextStep={setupNextStep}
         userId={user.id}
         pushPublicKey={pushPublicKey}
         paletteFeatures={{

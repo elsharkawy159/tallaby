@@ -582,7 +582,6 @@
     "insights": "Reports",
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
-    "switchTo": "Switch to",
     "upgradeTitle": "Upgrade to Plus",
     "upgradeLine": "No order fee, 600 AI credits a month and up to 5 stores.",
     "upgradeCta": "Compare plans",
@@ -592,6 +591,10 @@
     "topUpTrial": "{days, plural, one {# day} other {# days}} left in your trial",
     "topUpTrialOver": "Your trial has ended",
     "topUpCta": "Top up your wallet now",
+    "profileAccount": "Profile & account",
+    "notificationSettings": "Notification settings",
+    "switchAccount": "Switch account",
+    "signInOther": "Sign in to another account",
     "deleteAccount": "Delete account",
     "marketingTools": "Marketing tools",
     "tracking": "Tracking & pixels"
@@ -4471,13 +4474,14 @@
     "toggleTheme": "Toggle dark mode",
     "menuInstallApp": "Download app",
     "menuLanguage": "Language",
-    "menuDarkMode": "Dark mode",
+    "menuTheme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "openStore": "Open your store",
     "searchHint": "Search pages, products or orders",
     "siteLive": "Your website is open to visitors",
     "siteOffline": "Your website is not open to visitors",
     "nextStep": "Next step: {step}",
-    "nextStepShort": "Next step",
     "visitStore": "Visit store",
     "visitStoreHint": "Opens your store in a new tab"
   },
@@ -12598,6 +12602,19 @@
       "copy": "Copy answer",
       "copied": "Copied"
     }
+  },
+  "planNames": {
+    "free": "Free",
+    "basic": "Plus",
+    "pro": "Pro"
+  },
+  "accountPage": {
+    "title": "Profile & account",
+    "description": "Your account, your plan and your stores.",
+    "planLine": "What your plan includes and how much you've used.",
+    "billingLine": "Your renewal, invoices and billing details.",
+    "storesLine": "Every store in this account.",
+    "deleteLine": "Close your account and all its stores."
   },
   "deleteAccount": {
     "title": "Delete account",

@@ -38,6 +38,7 @@ import {
   Users,
   BadgePercent,
   Banknote,
+  UserCog,
   UserX,
 } from "lucide-react";
 import {
@@ -168,6 +169,7 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "settings.developers": ["developers", "مطورون"],
   "settings.connectAi": ["ai", "mcp", "claude", "chatgpt", "cursor", "ذكاء اصطناعي", "كلود", "مساعد"],
   "settings.apiKeys": ["api", "webhook", "developer", "مطور", "مفتاح"],
+  "nav.profileAccount": ["profile", "account", "email", "الملف الشخصي", "حسابي"],
   "nav.deleteAccount": ["delete account", "close account", "remove account", "حذف الحساب", "إغلاق الحساب"],
 };
 
@@ -184,7 +186,8 @@ const EXTRA_PAGES: { href: string; key: NavKey; section?: NavKey; icon: LucideIc
   // A marketing tool with a page of its own (F-193).
   { href: "/stores/[storeId]/marketing/discounts", key: "automaticDiscounts", section: "marketing", icon: Percent },
   { href: "/stores", key: "myStores", icon: Store },
-  // In the account menu; Google Play needs it easy to find in the app (F-140).
+  { href: "/settings/account", key: "profileAccount", icon: UserCog },
+  // On the profile page; Google Play needs it easy to find in the app (F-140).
   { href: "/settings/account/delete", key: "deleteAccount", icon: UserX },
 ];
 

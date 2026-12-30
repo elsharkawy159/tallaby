@@ -582,7 +582,6 @@
     "insights": "التقارير",
     "accountMenu": "قائمة الحساب",
     "opensNewTab": "يفتح في علامة تبويب جديدة",
-    "switchTo": "التبديل إلى",
     "upgradeTitle": "الترقية إلى Plus",
     "upgradeLine": "بلا رسوم طلبات، و600 نقطة ذكاء اصطناعي شهريًا، وحتى 5 متاجر.",
     "upgradeCta": "قارن الباقات",
@@ -592,6 +591,10 @@
     "topUpTrial": "{days, plural, one {متبقٍ يوم واحد من الفترة التجريبية} two {متبقٍ يومان من الفترة التجريبية} few {متبقٍ # أيام من الفترة التجريبية} many {متبقٍ # يومًا من الفترة التجريبية} other {متبقٍ # يوم من الفترة التجريبية}}",
     "topUpTrialOver": "انتهت الفترة التجريبية",
     "topUpCta": "اشحن محفظتك الآن",
+    "profileAccount": "الملف الشخصي والحساب",
+    "notificationSettings": "إعدادات الإشعارات",
+    "switchAccount": "تبديل الحساب",
+    "signInOther": "تسجيل الدخول بحساب آخر",
     "deleteAccount": "حذف الحساب",
     "marketingTools": "أدوات التسويق",
     "tracking": "التتبع والبيكسل"
@@ -4471,13 +4474,14 @@
     "toggleTheme": "تبديل الوضع الداكن",
     "menuInstallApp": "تنزيل التطبيق",
     "menuLanguage": "اللغة",
-    "menuDarkMode": "الوضع الداكن",
+    "menuTheme": "المظهر",
+    "themeLight": "فاتح",
+    "themeDark": "داكن",
     "openStore": "افتح متجرك",
     "searchHint": "ابحث عن صفحة أو منتج أو طلب",
     "siteLive": "الموقع متاح للزوار",
     "siteOffline": "الموقع غير متاح للزوار",
     "nextStep": "الخطوة التالية: {step}",
-    "nextStepShort": "الخطوة التالية",
     "visitStore": "زيارة المتجر",
     "visitStoreHint": "يفتح متجرك في نافذة جديدة"
   },
@@ -12598,6 +12602,19 @@
       "copy": "نسخ الإجابة",
       "copied": "تم النسخ"
     }
+  },
+  "planNames": {
+    "free": "مجانية",
+    "basic": "Plus",
+    "pro": "Pro"
+  },
+  "accountPage": {
+    "title": "الملف الشخصي والحساب",
+    "description": "حسابك وباقتك ومتاجرك.",
+    "planLine": "ما تشمله باقتك وما استخدمته منها.",
+    "billingLine": "تجديد الباقة والفواتير وبيانات الفوترة.",
+    "storesLine": "كل المتاجر في هذا الحساب.",
+    "deleteLine": "إغلاق حسابك وكل متاجره."
   },
   "deleteAccount": {
     "title": "حذف الحساب",

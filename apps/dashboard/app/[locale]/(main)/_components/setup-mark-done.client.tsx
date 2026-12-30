@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import type { StoreSetupStepKey } from "@workspace/lib/sellers";
 import { cn } from "@workspace/ui/lib/utils";
 import { setSetupStepMarkedDone } from "./setup-mark-done.server";
-import { requestSetupPromptCheck } from "./setup-prompts.lib";
 
 /**
  * "Mark as done" on a home setup card, or "Undo" for a step done only by that
@@ -34,11 +33,7 @@ export function SetupMarkDoneButton({
   const onClick = () =>
     startTransition(async () => {
       const result = await setSetupStepMarkedDone({ step, storeId, done: !undo });
-      if (!result.success) {
-        toast.error(t("markDoneError"));
-        return;
-      }
-      requestSetupPromptCheck();
+      if (!result.success) toast.error(t("markDoneError"));
     });
 
   const Icon = pending ? Loader2 : undo ? Undo2 : Check;

@@ -2,7 +2,7 @@
 title: Add a product
 description: Add a product to your Tallaby store by hand or with AI. A name, a photo, a category and a price are enough to publish it.
 order: 10
-updated: 2026-12-27
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/shipping-section.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/set-weight.lib.ts
@@ -82,7 +82,7 @@ The product's last section. Everything in it is off until you turn it on:
 
 - Up to 8 photos per product, up to 10 MB each after we make them smaller. A square 1000×1000 photo works best.
 - Up to two MP4 videos, up to 50 MB each. A product still needs at least one photo.
-- The product belongs to the store selected at the top of the side menu.
+- The product belongs to the store selected in your menu, at the top of the page.
 
 ## If something goes wrong
 

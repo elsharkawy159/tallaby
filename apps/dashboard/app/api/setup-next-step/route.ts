@@ -3,9 +3,8 @@ import { loadSetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 
 /**
- * The header's "Next step" button (owner, 2026-11-18) asks again after each
- * page change and after a setup action, so it updates without a reload. The
- * seller and store come from the session only; nothing is read from the client.
+ * The selected store's next setup step, for the "store is live" dialog and the
+ * saved-product toast. The seller and store come from the session only; nothing is read from the client.
  */
 export async function GET() {
   let sellerId: string;

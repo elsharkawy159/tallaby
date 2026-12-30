@@ -2,7 +2,7 @@
 title: إضافة منتج
 description: أضف منتجًا إلى متجرك على طلبي يدويًا أو بالذكاء الاصطناعي. يكفي الاسم وصورة والفئة والسعر لتنشره.
 order: 10
-updated: 2026-12-27
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/shipping-section.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/set-weight.lib.ts
@@ -82,7 +82,7 @@ sources:
 
 - حتى 8 صور للمنتج، وحتى 10 ميجابايت للصورة بعد أن نصغّرها تلقائيًا. المربعة 1000×1000 أفضل.
 - حتى فيديوهين بصيغة MP4، وحتى 50 ميجابايت للفيديو. لا بد من صورة واحدة على الأقل.
-- المنتج يخص المتجر المختار في أعلى القائمة الجانبية.
+- المنتج يخص المتجر المختار من قائمتك أعلى الصفحة.
 
 ## إذا واجهت مشكلة
 

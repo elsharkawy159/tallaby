@@ -1,6 +1,6 @@
 "use client";
 
-import { logout } from "@/actions/auth";
+import { logout, switchAccount } from "@/actions/auth";
 import { releaseDeviceBeforeLogout } from "@/lib/push/push-device.client";
 
 /**
@@ -11,4 +11,10 @@ import { releaseDeviceBeforeLogout } from "@/lib/push/push-device.client";
 export async function logoutWithDevice(): Promise<void> {
   await releaseDeviceBeforeLogout().catch(() => undefined);
   await logout();
+}
+
+/** Leaves this account for the login page, with the same phone alerts step as a sign-out. */
+export async function switchAccountWithDevice(): Promise<void> {
+  await releaseDeviceBeforeLogout().catch(() => undefined);
+  await switchAccount();
 }

@@ -27,7 +27,7 @@ export async function SidebarData() {
   // The lock and the Tallaby Pay read start as soon as their inputs resolve, alongside the rest.
   const sellerRead = requireSeller();
   const storesRead = getSellerStores();
-  const [[seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, talent, account, offer], shared, selectedShared] = await Promise.all([Promise.all([
+  const [[seller, counts, { stores, selected }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, talent, account, offer], shared, selectedShared] = await Promise.all([Promise.all([
     sellerRead,
     getSidebarCounts(),
     storesRead,
@@ -65,24 +65,13 @@ export async function SidebarData() {
       minTopUp={minTopUp}
       counts={counts}
       account={account}
-      stores={stores.map(
-        ({ id, name, subdomain, isPrimary, status, logoUrl, siteStatus }) => ({
-          id,
-          name,
-          subdomain,
-          isPrimary,
-          status,
-          logoUrl,
-          siteStatus,
-        }),
-      )}
+      storeIds={stores.map((store) => store.id)}
       shared={shared.map(sharedSwitcherStore)}
-      // A shared store chosen in the store menu stays chosen; `selected` is always one of the seller's own.
+      // A shared store chosen in the account menu stays chosen; `selected` is always one of the seller's own.
       selectedStoreId={selectedShared?.id ?? selected?.id ?? null}
       storeHref={storeLink?.href ?? null}
       // A seller whose trial days ended without a top-up has every store offline (owner, 2026-11-17).
       siteLive={selected?.siteStatus === "published" && !lock.storeOffline}
-      maxStores={maxStores}
       // Only the boolean reaches the client, never the account list.
       supportTools={isSupportAccount(user?.email)}
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
@@ -93,15 +82,15 @@ export async function SidebarData() {
   );
 }
 
-/** Only what the store menu needs of a shared store: never the owner's ids. */
+/** Only what the sidebar needs of a shared store: never the owner's ids. */
 function sharedSwitcherStore({ id, name, subdomain, status, role, permissions, storeBuilder }: SharedStore) {
   return { id, name, subdomain, status, role, permissions, storeBuilder };
 }
 
 /**
  * The sidebar of a user with no seller account who has stores shared with them
- * (F-09c): the store menu with those stores, and only the shared store's own
- * page. No wallet, plan, counts or upgrade: none of it is theirs.
+ * (F-09c): only the shared store's own pages (the header's account menu lists
+ * those stores). No wallet, plan, counts or upgrade: none of it is theirs.
  */
 export async function StaffSidebarData() {
   const [shared, selectedShared] = await Promise.all([getSharedStores(), getSelectedSharedStore()]);
@@ -112,13 +101,11 @@ export async function StaffSidebarData() {
       minTopUp={null}
       counts={EMPTY_SIDEBAR_COUNTS}
       account={EMPTY_ACCOUNT_NAV}
-      stores={[]}
+      storeIds={[]}
       shared={shared.map(sharedSwitcherStore)}
-      staffOnly
       selectedStoreId={current?.id ?? null}
       storeHref={null}
       siteLive={false}
-      maxStores={0}
       features={{}}
     />
   );

@@ -7,7 +7,7 @@ sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
   - apps/dashboard/components/layout/dashboard-header.client.tsx
-  - apps/dashboard/components/dashboard/profile-menu.client.tsx
+  - apps/dashboard/components/layout/account-menu.client.tsx
   - apps/dashboard/components/dashboard/store-switcher.client.tsx
   - apps/dashboard/components/layout/bottom-nav.client.tsx
   - apps/dashboard/components/dashboard/settings-panel.client.tsx
@@ -33,11 +33,11 @@ The top part is about your store:
 | **Reports** | Overview, statistics, products, sales channels, expenses and, if you use Tallaby Pay, its earnings |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Extra features you can add to your store |
-| **Store settings** | Your plan, payments, checkout, shipping and delivery and the rest of your store's settings. **Delete account** is in the store list at the top of the side menu |
+| **Store settings** | Your plan, payments, checkout, shipping and delivery and the rest of your store's settings. **Delete account** is in [your menu](#your-menu), under **Profile & account** |
 
 Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby**, **Help & Support** and **Suggest a feature**.
 
-If you have more than one store, switch between them at the top of the menu. Pages show the selected store's data.
+If you have more than one store, switch between them in [your menu](#your-menu). Pages show the selected store's data.
 
 ## Reports
 
@@ -58,7 +58,13 @@ Reports show the selected store only. Pick the last 7, 30 or 90 days, or choose 
 
 ## Your menu
 
-Press your store's name at the top of the side menu. There you switch stores, open your store, add a store, change the language and dark mode, install the app or log out. With no store yet, press your name there instead.
+Press your store's logo at the top of the page, in the corner. There you see your plan (Free, Plus or Pro), switch stores, add a store, change the language and dark mode, install the app or log out.
+
+- **Profile & account** shows your account email and plan, with links to billing and **Delete account**.
+- **Notification settings** opens [phone alerts](/settings/phone-alerts).
+- **Sign in to another account** signs you out on this browser and opens the sign-in page.
+
+To open your live store, press the eye at the top of the side menu.
 
 On the Starter plan, **Upgrade to Plus** at the bottom of the side menu lets you compare the plans.
 

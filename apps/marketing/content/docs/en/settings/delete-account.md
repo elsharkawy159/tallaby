@@ -2,19 +2,19 @@
 title: Delete your account
 description: Delete your Tallaby account and all your stores from the dashboard, and cancel within 30 days if you change your mind.
 order: 100
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.server.ts
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.dto.ts
-  - apps/dashboard/components/dashboard/profile-menu.client.tsx
+  - apps/dashboard/components/layout/account-menu.client.tsx
 ---
 
 You can delete your Tallaby account from the dashboard. Your stores go offline at once, and everything is deleted for good after 30 days.
 
 ## Delete your account
 
-1. Open the store list at the top of the side menu, then press **Delete account** at the bottom.
+1. Press your store's logo at the top of the page, open **Profile & account**, then press **Delete account**.
 2. Press **Send code**. We email a 6-digit code to your account email. It works for 10 minutes.
 3. Type the code and tick the box.
 4. Press **Delete my account**.

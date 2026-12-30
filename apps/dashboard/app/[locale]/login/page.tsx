@@ -229,7 +229,7 @@ export default function AuthPage() {
       <AuthTabs active="signin" next={afterSignup} />
       {/* OAuth is shared: only its shape changes here, to the design's field-like box. */}
       <div className="[&_button]:rounded-[14px] [&_button]:border-(--s-field) [&_button]:text-(--s-text)">
-        <OAuth next={next} />
+        <OAuth next={next} chooseAccount={searchParams.get("switch") === "1"} />
       </div>
       <div className={AUTH_DIVIDER}>{t("orWithEmail")}</div>
 

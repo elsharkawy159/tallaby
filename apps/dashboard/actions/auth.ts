@@ -131,3 +131,14 @@ export const logout = async () => {
   await supabase.auth.signOut();
   redirect({ href: "/", locale: await getLocale() });
 };
+
+/**
+ * "Sign in to another account": ends this browser's session only (the account
+ * stays signed in on other devices) and opens the login page, where Google asks
+ * which account to use.
+ */
+export const switchAccount = async () => {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect({ href: "/login?switch=1", locale: await getLocale() });
+};

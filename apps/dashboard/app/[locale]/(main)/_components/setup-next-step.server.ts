@@ -5,7 +5,7 @@ import { getSetupFlagsRow } from "./home.queries";
 import { pickSetupNextStep, type SetupNextStep } from "./setup-next-step.lib";
 
 /**
- * The header's next setup step for the store selected in the sidebar: one
+ * The next setup step of the store selected in the account menu: one
  * light read (the setup flags). The seller comes from the caller's session; the
  * store is always one of theirs (getSellerStores ignores foreign ids). Once per
  * request (React cache()).

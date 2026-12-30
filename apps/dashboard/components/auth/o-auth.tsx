@@ -6,7 +6,7 @@ import { createClient } from "@/supabase/client";
 import { getShareUrl } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
-export function OAuth({ next }: { next?: string }) {
+export function OAuth({ next, chooseAccount = false }: { next?: string; /** Google always asks which account (after "Sign in to another account"). */ chooseAccount?: boolean }) {
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("auth");
 
@@ -22,6 +22,7 @@ export function OAuth({ next }: { next?: string }) {
         provider: provider,
         options: {
           redirectTo: redirectUrl,
+          ...(chooseAccount ? { queryParams: { prompt: "select_account" } } : {}),
         },
       });
     });

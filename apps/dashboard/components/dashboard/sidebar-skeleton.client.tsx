@@ -29,10 +29,6 @@ export function SidebarSkeleton() {
         {!isCollapsed && <Skeleton className="h-7 w-28" />}
         <Skeleton className="size-9 rounded-[11px]" />
       </div>
-      {/* Store switcher. */}
-      <div className={cn("mb-1.5 shrink-0", isCollapsed ? "mx-3" : "mx-3.5")}>
-        <Skeleton className="h-14 w-full rounded-(--s-r-field)" />
-      </div>
       {/* Navigation rows. */}
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden px-3 py-2.5">
         {Array.from({ length: NAV_ROWS }, (_, i) => (

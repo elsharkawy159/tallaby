@@ -2,19 +2,19 @@
 title: حذف حسابك
 description: احذف حسابك في طلبي وكل متاجرك من لوحة التحكم، ويمكنك إلغاء الحذف خلال 30 يومًا إذا غيّرت رأيك.
 order: 100
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.server.ts
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/delete-account.dto.ts
-  - apps/dashboard/components/dashboard/profile-menu.client.tsx
+  - apps/dashboard/components/layout/account-menu.client.tsx
 ---
 
 يمكنك حذف حسابك في طلبي من لوحة التحكم. تتوقف متاجرك فورًا، ويُحذف كل شيء نهائيًا بعد 30 يومًا.
 
 ## احذف حسابك
 
-1. افتح قائمة المتاجر من أعلى القائمة الجانبية، ثم اضغط **حذف الحساب** في آخرها.
+1. اضغط شعار متجرك أعلى الصفحة، وافتح **الملف الشخصي والحساب**، ثم اضغط **حذف الحساب**.
 2. اضغط **أرسل الرمز**. نرسل رمزًا من 6 أرقام إلى بريد حسابك. الرمز صالح لمدة 10 دقائق.
 3. اكتب الرمز وضع علامة في المربع.
 4. اضغط **احذف حسابي**.

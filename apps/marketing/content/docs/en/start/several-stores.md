@@ -13,13 +13,13 @@ You can run several stores from one Tallaby account: 1 on the Starter plan, up t
 
 ## Create another store
 
-1. Open the store list at the top of the side menu and press **Create store**.
+1. Press your store's logo at the top of the page, then **Create store**.
 2. Choose its industry, then enter its name and address.
 3. Choose a theme and add a product so visitors can see it.
 
 ## Switch between stores
 
-Choose the store from the same list. Check the store's name before you add a product or change a setting.
+Choose the store from the same menu. Check the store's name before you add a product or change a setting.
 
 ## What do the stores share?
 
@@ -32,7 +32,7 @@ Choose the store from the same list. Check the store's name before you add a pro
 
 ## Archive a store
 
-1. In the store list, press **My stores**.
+1. In the same menu, press **My stores**.
 2. In the store's actions, choose **Archive** and confirm.
 
 The store goes offline and becomes read-only. You can restore it any time. Your main store can't be archived, and archived stores still count toward the limit.

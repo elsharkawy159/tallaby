@@ -30,7 +30,6 @@ import { IconButton } from "@/components/seller-ui";
 import { HEADER_ROUND_BUTTON } from "@/components/layout/header-button.lib";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import type { AccountNavData } from "./account-nav.lib";
-import { ProfileMenu } from "./profile-menu.client";
 import { EMPTY_SIDEBAR_COUNTS, type SidebarCounts } from "./sidebar.types";
 import {
   SIDEBAR_CONFIG,
@@ -43,7 +42,7 @@ import {
   type ResolvedLink,
 } from "./sidebar.config";
 import type { StaffPermission } from "@workspace/lib/staff";
-import { StoreSwitcher, type SharedSwitcherStore, type SwitcherStore } from "./store-switcher.client";
+import type { SharedSwitcherStore } from "./store-switcher.client";
 import {
   CopyPageLinkButton,
   SupportToolsContext,
@@ -65,17 +64,15 @@ interface SidebarProps {
   counts: SidebarCounts;
   /** The account block's Wallet: balance and the trial's days left (account-nav.server.ts). */
   account: AccountNavData;
-  stores: SwitcherStore[];
-  /** Stores shared with the user (F-09c): the store menu lists them; on one, the menu shows only what the role may open. */
+  /** The seller's own stores: a page of one of them makes the menu follow it. Switching stores is in the header's account menu. */
+  storeIds: readonly string[];
+  /** Stores shared with the user (F-09c): on one, the menu shows only what the role may open. */
   shared?: SharedSwitcherStore[];
-  /** A user with no seller account, only shared stores: no "Create store". */
-  staffOnly?: boolean;
   selectedStoreId: string | null;
   /** The selected store's public link, for the eye beside the collapse button (owner, 2026-11-27). */
   storeHref: string | null;
   /** The selected store's site is open to visitors: the eye is green, else red. */
   siteLive: boolean;
-  maxStores: number;
   features: Partial<Record<NavFeature, boolean>>;
   /** A Tallaby support account (decided on the server): links get a "copy page link" button. */
   supportTools?: boolean;
@@ -115,13 +112,11 @@ export const Sidebar = ({
   minTopUp,
   counts,
   account,
-  stores,
+  storeIds: ownStoreIds,
   shared = [],
-  staffOnly = false,
   selectedStoreId,
   storeHref,
   siteLive,
-  maxStores,
   features,
   supportTools = false,
   phoneAlerts = false,
@@ -159,10 +154,10 @@ export const Sidebar = ({
   // On a /stores/<id>/… page the sidebar follows the store in the address (one of
   // the seller's own, F-145d) before the selected-store cookie catches up.
   // Stores shared with the user count too (F-09c).
-  const storeIds = useMemo(() => [...stores, ...shared].map((s) => s.id), [stores, shared]);
+  const storeIds = useMemo(() => [...ownStoreIds, ...shared.map((s) => s.id)], [ownStoreIds, shared]);
   const currentStoreId = storeIdFromPath(pathname, storeIds) ?? selectedStoreId;
   // On a shared store the menu shows only what the role may open, never an owner-only page (presentation only).
-  const currentShared = stores.some((s) => s.id === currentStoreId)
+  const currentShared = ownStoreIds.some((id) => id === currentStoreId)
     ? null
     : (shared.find((s) => s.id === currentStoreId) ?? null);
   const sharedPermissions = currentShared?.permissions ?? null;
@@ -218,11 +213,7 @@ export const Sidebar = ({
     counts: sharedPermissions ? EMPTY_SIDEBAR_COUNTS : counts,
     account,
     entries,
-    stores,
-    shared,
-    staffOnly,
     selectedStoreId: currentStoreId,
-    maxStores,
     // Hidden at once in both the desktop sidebar and the phone drawer; the cookie keeps it gone 2 weeks.
     offer: offer?.kind === "upgrade" && upgradeHidden ? null : offer,
     onHideUpgrade: () => {
@@ -335,11 +326,7 @@ interface SidebarContentProps {
   counts: SidebarCounts;
   account: AccountNavData;
   entries: ResolvedEntry[];
-  stores: SwitcherStore[];
-  shared: SharedSwitcherStore[];
-  staffOnly: boolean;
   selectedStoreId: string | null;
-  maxStores: number;
   offer: SidebarOffer | null;
   onHideUpgrade: () => void;
   isCollapsed: boolean;
@@ -351,11 +338,7 @@ const SidebarContent = ({
   counts,
   account,
   entries,
-  stores,
-  shared,
-  staffOnly,
   selectedStoreId,
-  maxStores,
   offer,
   onHideUpgrade,
   isCollapsed,
@@ -558,23 +541,6 @@ const SidebarContent = ({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {stores.length > 0 || shared.length > 0 ? (
-        <div className={cn("mb-1.5 shrink-0", isCollapsed ? "mx-3" : "mx-3.5")}>
-          <StoreSwitcher
-            stores={stores}
-            shared={shared}
-            ownAccount={!staffOnly}
-            selectedId={selectedStoreId}
-            maxStores={maxStores}
-            isCollapsed={isCollapsed}
-          />
-        </div>
-      ) : (
-        <div className={cn("mb-1.5 shrink-0", isCollapsed ? "mx-3" : "mx-3.5")}>
-          <ProfileMenu isCollapsed={isCollapsed} />
-        </div>
-      )}
-
       {/* Navigation */}
       <nav
         ref={navRef}
@@ -635,7 +601,7 @@ const SidebarContent = ({
       </nav>
 
       {/* The first top-up or the paid plans, for a seller on Free (owner, 2026-12-14 and 2026-12-30). Language, theme, install app and
-          log out moved to the store menu at the top; no WhatsApp support button here (Help and search
+          log out are in the header's account menu; no WhatsApp support button here (Help and search
           still link to it). */}
       {offer && (
         <div className={cn("shrink-0", isCollapsed ? "p-3" : "px-3.5 pb-3.5 pt-2")}>
