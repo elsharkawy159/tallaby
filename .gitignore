@@ -71,3 +71,4 @@ docs/business/
 # Twilio WhatsApp smoke test cache (HX content SIDs)
 apps/backend/.twilio-smoke.json
 /tallaby-brand-commercial
+/Tutorial Videos

@@ -151,6 +151,35 @@ Sources: [Shopify pricing](https://www.shopify.com/pricing), [EasyOrders](https:
 
 ### 2.4 EasyOrders public roadmap — what their sellers ask for ([roadmap.easyorders.ai](https://roadmap.easyorders.ai/ar), read 2026-10-28)
 
+**Re-read 2026-12-26** (257 ideas, 2,520 votes: 223 waiting, 19 planned, 7 in progress, 8 done). Owner: "specially the most voted items", and "if the feature is already built on tallaby, don't add it". Only what Tallaby **lacks** is listed, checked in the code the same day. Votes of the same idea are added up. Titles and votes only, the discussions were not read. The site's robots.txt refuses AI crawlers, so ask the owner before reading it again.
+
+| Their request | Votes | Roadmap |
+| --- | --- | --- |
+| Loyalty points (four ideas) | 65 | F-20, **delayed by owner** |
+| Order of product options; default option (3) | 64 | **F-80**, now P1 |
+| Customer store credit and wallet | 53 | F-19, **delayed by owner** |
+| Description and SEO text on category pages (planned there) | 39 | **F-165** new |
+| Several countries in one store, currency by visitor's country (five ideas) | 30 | F-61c, **delayed by owner** |
+| Wholesale and retail price | 26 | F-28, **delayed by owner** |
+| Delivery cost paid upfront | 24 | **F-166** new |
+| Order labels / own statuses (three ideas) | 19 | **F-169** new |
+| "Best seller" and "New" badges (two ideas) | 13 | **F-168** new |
+| Marketers and influencers with referral links (three ideas) | 12 | F-18, **delayed by owner** |
+| Change product photos with AI | 11 | F-81 |
+| Orders from social media | 11 | **F-170** new |
+| Automatic WhatsApp cart reminder | 9 | **F-167** new |
+| Public API: create orders, reviews (four ideas) | 7 | **F-171** new |
+| POS and cashier | 6 | F-31, **delayed by owner** |
+| Product warranty | 4 | **F-174** new |
+| Invoice designs; fixed note on every order (three ideas) | 4 | **F-175** new |
+| COD Network (two ideas) | 4 | **F-176** new |
+| Pick up from the branch | 3 | **F-172** new |
+| Email marketing tools | 3 | **F-177** new |
+| Search by SKU | 2 | **F-173** new |
+| Live view of the store | 2 | **F-178** new |
+
+One vote each, not added and not all checked: product subscriptions, several warehouses, supplier purchase invoices, lucky wheel, merging two categories, automatic Facebook and Instagram replies, posting to social networks, refer a friend for shoppers, editing robots.txt, a minimum address length. Titles too vague to map: "المدفوعات" (28), "تعديل المنتجات" (25).
+
 **Re-read 2026-11-06** (129 cards; top requests by votes, and where Tallaby stands now):
 
 | Their request (votes 2026-11-06)                  | Tallaby on 2026-11-06                                    | Card on our `/roadmap`             |
@@ -332,7 +361,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 62  | F-66 | Email editor with live preview                                                                                    | P2                          | no              | —                                                                                                              |
 | 63  | F-67 | Pending carts for sellers                                                                                         | P2                          | no (expected)   | Customer data: store's own carts only                                                                          |
 | 64  | F-79 | Static dashboard pages (locale segment + Cache Components)                                                        | P2                          | no              | Own branch; owner said later (2026-11-06)                                                                      |
-| 65  | F-80 | Reorder product options and values (EasyOrders: 29 votes)                                                         | P2                          | maybe           | —                                                                                                              |
+| 65  | F-80 | Reorder product options and values (EasyOrders: 61 votes)                                                         | P1                          | maybe           | —                                                                                                              |
 | 66  | F-81 | Improve product photos with AI (white background)                                                                 | P3                          | no (expected)   | AI cost rules (docs/ai.md) first                                                                               |
 | 67  | F-82 | AI Store Builder v2: live store from the tallaby.com hero                                                         | P1                          | yes (0157)      | Approved 2026-11-08                                                                                            |
 | 68  | F-83 | Tallaby agent system: one core, skills, page agents                                                               | P1                          | yes (expected)  | Approved 2026-11-08                                                                                            |
@@ -383,8 +412,26 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
 | 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Built 2026-12-13, not deployed |
-| 129 | F-179 | Flagship themes: fewer and premium, each with its own Liquid sections built on a real place of its trade; 32 built, 30 of them replace a weaker theme | P1 | no | Owner request 2026-12-26 · Built, waits for the picture upload |
+| 115 | F-165 | Category pages: description and SEO text (EasyOrders: 39 votes) | P1 | yes (0221) | Built, not deployed |
+| 116 | F-166 | Pay the delivery cost upfront (EasyOrders: 24 votes) | P1 | maybe | **Needs approval** (money, checkout) |
+| 117 | F-167 | Automatic WhatsApp reminder for unfinished orders (EasyOrders: 9 votes) | P1 | yes (expected) | **Needs approval** (who pays per message) |
+| 118 | F-168 | Automatic "Best seller" and "New" badges (EasyOrders: 13 votes) | P2 | no (expected) | Tallaby Classic design change needs approval |
+| 119 | F-169 | Own order labels (EasyOrders: 19 votes) | P2 | yes | — |
+| 120 | F-170 | Where a manual order came from (EasyOrders: 11 votes) | P2 | no | Built, not deployed |
+| 121 | F-171 | Public API: create orders and read reviews (EasyOrders: 7 votes) | P2 | no (expected) | **Needs approval** (order creation path) |
+| 122 | F-172 | Pick up from the shop (EasyOrders: 3 votes) | P2 | yes | Checkout review |
+| 123 | F-173 | Search the store by SKU (EasyOrders: 2 votes) | P2 | no | Built, not deployed |
+| 124 | F-174 | Product warranty (EasyOrders: 4 votes) | P3 | maybe | — |
+| 125 | F-175 | Invoice designs and a fixed note (EasyOrders: 4 votes) | P3 | no (expected) | — |
+| 126 | F-176 | COD Network app (EasyOrders: 4 votes) | P3 | yes (provider) | Owner to pick |
+| 127 | F-177 | Email marketing apps (Mailchimp, Klaviyo) (EasyOrders: 3 votes) | P3 | yes (provider) | — |
+| 128 | F-178 | Live view of the store (EasyOrders: 2 votes) | P3 | no (expected) | — |
+| 129 | F-179 | Flagship themes: fewer and premium, each with its own Liquid sections built on a real place of its trade; 38 built, 33 of them replace a weaker theme | P1 | no | Owner request 2026-12-26 · Built, waits for the picture upload |
 | 130 | F-181 | Plan landing pages on tallaby.com: `/subscription` (Basic and Pro only) and `/free-plan` (the Free plan and its commission per order) | P1 | no | Owner request 2026-12-27 · Built, not deployed |
+| 131 | F-183 | Home page numbers: checkouts started, orders not completed, cross-sells and daily trends; then product cost and net profit | P1 | yes (0224, F-183b only) | Owner request 2026-12-27 · **Built**, not deployed; 0224 on production 2026-12-27 |
+| 132 | F-182 | Freelancers: freelancers.tallaby.com (sign-up, profile, services, portfolio, analytics), Admin review, and a Freelancers page for sellers in place of Media Buyers | P1 | yes (0223) | Owner request 2026-12-27 · **Built**, not deployed; 0223 on production since 2026-12-27 |
+| 133 | F-187 | AI messages: every AI answer saved for Admin › AI › Messages, and an occasional Like or Dislike for sellers | P1 | yes (0225) | Owner request 2026-12-28 · **Built**, not deployed; 0225 on production 2026-12-29 |
+| 134 | F-188 | Sellers edit their own orders (items, total, deposit, invoice), and bottom popups close when pulled down | P1 | no | Owner request 2026-12-28 · **Built**, not deployed |
 
 ---
 
@@ -977,6 +1024,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **Status:** [Live] deployed 2026-11-06 (`0ed4a779`); built 2026-11-03 (§7).
 
 - **F-48a · P1 · deps: —** Fallback helper with tests, in both languages, used by the store home and pages. Each template can supply its own default wording.
+- **F-48b · P1 · deps: F-48a** A store's links, titles and tab icon never show Tallaby's name or logo. Share image: the seller's SEO image, else the logo as a card, else the cover, else none. Built 2026-12-29, not deployed (§7).
 
 ### F-49 Storefront animation system — P1 · owner request
 
@@ -1245,14 +1293,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-79c · P2 · deps: F-79b** Cache Components (`cacheComponents: true`), one route group at a time (follow the `next-cache-components-adoption` skill): remove `force-dynamic`, put session, wallet and store reads inside `<Suspense>` so the sidebar/header/skeleton shell is prerendered; never cache carts, orders, wallets, builder drafts or integration secrets (rule 8).
 - **F-79d · P2 · deps: F-79c** Check: `pnpm build` route table, navigation speed before/after on the main pages, every save still refreshes its page; record in §7.
 
-### F-80 Reorder product options and values — P2 · from the EasyOrders roadmap
+### F-80 Reorder product options and values — P1 · from the EasyOrders roadmap
 
-**Why:** The 4th most voted idea on the EasyOrders roadmap (29 votes, read 2026-11-06): sellers want to choose the order of a product's options (size, colour…) and of each option's values on the product page. Tallaby has no way to do it today (checked 2026-11-06: only columns, categories and brands can be reordered).
+**Why:** One of the most voted ideas on the EasyOrders roadmap (61 votes on 2026-12-26, 29 on 2026-11-06; raised to P1): sellers want to choose the order of a product's options (size, colour…) and of each option's values on the product page. Tallaby has no way to do it today (checked 2026-11-06: only columns, categories and brands can be reordered).
 **What:** Drag handles (and up/down buttons on phones) for option types and their values in the product form; the store's product page and variant pickers follow that order. Check first whether the order is already stored (variant type position) before adding a column.
 **Status:** [Planned] Waiting card on `/roadmap` (2026-11-06) to collect votes.
 
 - **F-80a · P2 · deps: none** Check how option types and values are stored and read; design note.
 - **F-80b · P2 · deps: F-80a** Reorder in the product form (keyboard and touch), saved order used by the store's product page.
+- **F-80c · P2 · deps: F-80b** The seller picks which option is selected first on the product page (3 votes).
 
 ### F-81 Improve product photos with AI — P3 · from the EasyOrders roadmap
 
@@ -1260,7 +1309,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **What:** One click on a product photo: remove the background (white), even out the light, keep the product untouched. Must follow `docs/ai.md` (rule 20): cost measured first, daily cap, AI credits after the USD switch.
 **Status:** [Planned] Waiting card on `/roadmap` (2026-11-06) to collect votes.
 
-- **F-81a · P3 · deps: none** Cost study of providers (background removal vs. image model) and a design note for the owner.
+- **F-81a · P3 · deps: none** Cost study of providers (background removal vs. image model) and a design note for the owner. **Study written 2026-12-28** (`docs/plans/ai-product-photos-and-model-routing.md`); photo test and owner decision open.
 
 ### F-82 AI Store Builder v2: a live store from the tallaby.com hero — P1 · owner request · Needs approval
 
@@ -1722,6 +1771,12 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-124f · P1 · deps: F-93** More apps: 8 built features listed as built-in apps (Customers, Inventory with back-in-stock alerts, Deposit, Reviews, Tallaby Souq, Custom domain, Customer requirements, Newsletter subscribers). Owner request 2026-12-13.
 - **F-124g · P1 · deps: F-124b** SEO: JSON-LD on every page type, a share image per app and language, 110–160 character descriptions, `/llms.txt`.
 - **F-124h · P1 · deps: F-124b** Experience pass: home rows with the new apps, better related apps, empty-search suggestions, search on the 404, "In every store" badge.
+- **F-124i · P1 · deps: F-93** 13 more built features listed as built-in apps (Forms, Blog, Checkout form, SEO, Free delivery, Delivery price rules, Own riders, Pre-order, Digital products, Staff, Phone alerts, Store visits, Import from a file). Owner request 2026-12-26.
+- **F-124j · P1 · deps: —** Trust badges app: up to four own promises with icons under the buy buttons.
+- **F-124k · P1 · deps: —** Countdown bar app: a message and the time left until a real date, above the store's header.
+- **F-124l · P1 · deps: F-124b** Site gaps: two more home rows, "On your store" pictures for four more apps, every app linked from other apps, hidden apps out of the one-app API.
+- **F-124m · P1 · deps: owner (migration)** Microsoft Clarity, Pinterest tag and X pixel: each needs its id allowed in the `store_integrations` provider CHECK. **Needs approval.**
+- **F-124n · P1 · deps: owner (migration)** TikTok Events API beside Meta Conversions API (F-115 A6). **Needs approval.**
 
 ### F-144 Store languages and translations — P1 · Owner request 2026-12-13
 
@@ -1766,12 +1821,6 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **Status:** [Built, not deployed] 2026-12-03. No migration. Deploy the backend before or with the storefront.
 
 - **F-126a · P0 · deps: F-84** 3-day trial: `orderGraceDays`, one SQL for the trial end (`trialEndSql`), tallaby.com, sign-up page, docs.
-- **F-124i · P1 · deps: F-93** 13 more built features listed as built-in apps (Forms, Blog, Checkout form, SEO, Free delivery, Delivery price rules, Own riders, Pre-order, Digital products, Staff, Phone alerts, Store visits, Import from a file). Owner request 2026-12-26.
-- **F-124j · P1 · deps: —** Trust badges app: up to four own promises with icons under the buy buttons.
-- **F-124k · P1 · deps: —** Countdown bar app: a message and the time left until a real date, above the store's header.
-- **F-124l · P1 · deps: F-124b** Site gaps: two more home rows, "On your store" pictures for four more apps, every app linked from other apps, hidden apps out of the one-app API.
-- **F-124m · P1 · deps: owner (migration)** Microsoft Clarity, Pinterest tag and X pixel: each needs its id allowed in the `store_integrations` provider CHECK. **Needs approval.**
-- **F-124n · P1 · deps: owner (migration)** TikTok Events API beside Meta Conversions API (F-115 A6). **Needs approval.**
 - **F-126b · P0 · deps: F-113, F-94** The emails, one shared daily cap, and the batch run from the hourly job that is really scheduled.
 - **F-126c · P0 · deps: F-126a** Google Search Console needs an activated seller (server and page).
 - **F-126d · P2** Next, if the owner wants: a bigger Resend plan and higher caps, send only between 10:00 and 21:00 Cairo, a WhatsApp message beside the "goes offline" email, a thank-you email after the first top-up.
@@ -2064,6 +2113,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-151 Media Buyers directory — P1 · Owner request 2026-12-19
 
 **What:** a "Media Buyers" (ميديا بايرز) page in the seller sidebar that lists Admin-approved media-buyer profiles (photo, name, years of experience, about, how they charge: fixed fee / % of sales / both, platforms, email, phone, social links). A seller contacts a buyer directly (WhatsApp, call, email, links) and the deal happens outside Tallaby; Tallaby shows a "we are not part of the deal" note and a Report button. Media buyers sign in on the public page tallaby.com/media-buyers and manage one profile there (save, pause, delete). Signing in as a media buyer creates no seller, store or wallet. Admin approves, rejects (with a reason) or pauses each profile; the buyer gets an email. Spec `docs/superpowers/specs/2026-12-19-media-buyers-design.md`, plan `docs/superpowers/plans/2026-12-19-media-buyers.md`. This is the planned replacement for the hidden paid-ads page (F-65a).
+**Replaced by F-182 Freelancers** (built 2026-12-27; Media Buyers stays live until that is deployed; 0 profiles on production). The tables and past migrations stay.
 **Status:** [Live] 2026-12-19: owner said "push it to live so I can check it on live directly". Migration `0215` applied on production first (rolled-back dry run, then applied; staging unreachable), then `main` pushed. Sidebar item carries a small "New" badge (`badge: "new"` in `sidebar.config.ts`; remove the flag when it is no longer news). Changelog entry still to write (rule 24). Owner is checking it on live. Not in scope: in-app chat, deal requests, payments or fees, ratings (a later step if wanted).
 
 - **F-151a · P1** [x] 2026-12-19 Migration `0215` and Drizzle schema: server-only `media_buyers` and `media_buyer_reports`, public `media-buyers` photo bucket, admin bell types `media_buyer_submitted` and `media_buyer_reported`.
@@ -2175,6 +2225,9 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-179e · P1** Seven more, for trades that still had a weak theme: `safra` (travel bags), `khallat` (kitchen and home appliances), `hadiyya` (gifts, candles), `mukhayyam` (camping), `motor` (motorcycles), `kurrasa` (school supplies), `jadila` (hair care).
 - **F-179c · P1** Phones: the kit header keeps the wishlist heart on the icon row (it stood alone on a second row in 65 live themes).
 - **F-179d · P1 · deps: owner** Release: upload the pictures (`flagship-upload.mjs`, never overwrites), then add the themes to `CODE_TEMPLATES`, their niche rows and the new niches (juices and drinks, general store), retire what they replace, card shots (and new phone shots of the 65 themes of F-179c), docs, changelog.
+- **F-179f · P1 · deps: owner** New themes for trades no theme covers (audit 2026-12-27, the signup picker's 332 trades run through `matchNiche`: 63 find no niche). Candidates: farm supplies, machinery and safety, restaurant, hotel and packaging supplies, building and finishing, cameras, security and office tech, solar and electrical, wedding and party, nails and salon, healthy food, honey and oils, racket and combat sports, music and hobbies, services. **Built 2026-12-27, waiting for the pictures' upload and release:** `haql` (farm supplies), `minaa` (machinery and safety), `fundoq` (restaurant, hotel and packaging supplies), all under a new industry, `business`, that exists only in `flagship.ts` until the release. At the release add the industry and its niches, and take restaurant supplies out of `UNSERVED` (`editions/match.ts`). The owner picks the rest.
+- **F-179g · P1 · deps: owner** The 24 niches whose only primary theme still shows stock photos and has no flagship: modest-wear, kidswear, earbuds, audio, wearables, small-appliances, plants-garden, kids-gifts, football, running, cycling, yoga, medical-devices, pet-accessories, fish-birds, car-care, tyres-batteries, car-interior, ev-charging, ceramics, candles-soap, crochet-embroidery, stationery, kids-books. One flagship each, or one for two close niches (the owner decides). **Built 2026-12-27, not released:** `dabdoub` (kidswear, replaces a weaker theme), `mashrabiya` (modest-wear, replaces `sitara`), `souf` (crochet-embroidery, replaces `tawla`); briefs in `docs/superpowers/specs/2026-12-26-flagship-themes.md` §6. 21 niches are left.
+- **F-179h · P1 · done 2026-12-27** Keywords: signup trades that got a wrong niche (Cafe → winter-wear, Doors & windows → lingerie-sleepwear, Paints → pants-jeans, Ice cream → skincare, Maternity wear → home-organisation, Vegan food → plants-garden, Phone spare parts → car-accessories, Game top-ups → toys, Beauty tools → tools-hardware, Tiles → ceramics). Fixed with new keywords and `UNSERVED` in `editions/match.ts`: the words of trades no niche serves (paints, doors, tiles, vegan food, dental, software, event planning, restaurant supplies) now match nothing instead of a look-alike word. Five more wrong ones found on the way were fixed too. Take a trade out of `UNSERVED` when a niche serves it.
 
 ### F-164 Fast store pages, and Google spends its visits on real pages — P1 · Owner request 2026-12-26
 
@@ -2258,6 +2311,125 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-154f · P1** The page: side column, top bar, phone sheet.
 - **F-154g · P1** Theme preview, docs, changelog on go-live.
 
+### F-165 Category pages: description and SEO text — P1 · from the EasyOrders roadmap
+
+**Why:** Their "Meta Description for store and category pages" has 39 votes and is planned there. Our store pages and products have SEO text; a store category has only a name and a photo (`seller_product_categories`, checked 2026-12-26). Votes on 2026-12-26: 39.
+**What:** A short description shown on the category page, and a search title and description per category, in the store's languages, with a sensible default when empty. Takes over the SEO part of F-125d.
+**Status:** Built 2026-12-26, not deployed. Migration `0221` (apply it before the deploy). Changelog entry the day it goes live.
+
+- **F-165a · P1 · deps: F-125** Migration and schema; description and SEO fields in the category form.
+- **F-165b · P1 · deps: F-165a** Category page shows the description; page title, meta description and share text use the fields.
+
+### F-166 Pay the delivery cost upfront — P1 · from the EasyOrders roadmap · Needs approval
+
+**Why:** Sellers want only the delivery cost paid before shipping, so a refused order costs them nothing. Our deposit is a share of the total or a fixed amount (`cod-deposit.lib.ts`); it can't follow the delivery price of each order. Votes on 2026-12-26: 24.
+**What:** A third deposit choice, "Delivery cost": the customer pays that order's delivery price first and the rest on delivery. Everything else works like the deposit (places, order total, 48 hours). Decide what happens when delivery is free.
+**Status:** [Planned] 2026-12-26.
+
+- **F-166a · P1 · deps: F-21** Design note for the owner: free delivery, coupons on delivery, refunds.
+- **F-166b · P1 · deps: F-166a** Deposit rule, checkout, order page, settings, tests.
+
+### F-167 Automatic WhatsApp reminder for unfinished orders — P1 · from the EasyOrders roadmap · Needs approval
+
+**Why:** Cart reminders are their 2nd most wanted idea. We send a reminder email and give the seller a WhatsApp button per customer; nothing goes out on WhatsApp by itself. Votes on 2026-12-26: 9 (cart reminders of any kind: 125).
+**What:** One WhatsApp message to a customer who left checkout, with a link back to the cart, sent once, after a delay the seller picks. Only to people who typed their phone at checkout, with an opt-out and a daily cap. Off by default.
+**Status:** [Planned] 2026-12-26.
+
+- **F-167a · P1 · deps: F-109** Cost, consent and Meta template category (marketing or utility); design note.
+- **F-167b · P1 · deps: F-167a** Job, send log, setting on the Missed orders app, "sent" mark on the list.
+
+### F-168 Automatic "Best seller" and "New" badges — P2 · from the EasyOrders roadmap
+
+**Why:** Two ideas (11 + 2 votes) ask for smart badges and sections. The sections exist (best sellers by units sold, newest); product cards only show sold out and the discount. Votes on 2026-12-26: 13.
+**What:** Badges on product cards and the product page, worked out from real sales and the date added. The seller turns each on and sets "new for N days". Never a badge without real sales behind it.
+**Status:** [Planned] 2026-12-26.
+
+- **F-168a · P2 · deps: —** Badge data in the cached product summary; store setting.
+- **F-168b · P2 · deps: F-168a** Badges in the kit product card and product page, on every theme.
+
+### F-169 Own order labels — P2 · from the EasyOrders roadmap
+
+**Why:** "Change the order status" (10), "Advanced order workflow" (7) and "Order status" (2). Our stages are fixed and sellers can't add a mark of their own. Votes on 2026-12-26: 19 (three ideas; the titles are short, so read as this).
+**What:** Labels the seller names and colours (such as "Call again" or "Waiting for stock"), put on one or many orders, with a filter. Labels never replace the order stage, so payments, stock and shipping are untouched.
+**Status:** [Planned] 2026-12-26.
+
+- **F-169a · P2 · deps: —** Migration (store-scoped tables), actions with store checks.
+- **F-169b · P2 · deps: F-169a** Labels on the orders list, order panel, bulk bar, filter and Excel export.
+
+### F-170 Where a manual order came from — P2 · from the EasyOrders roadmap
+
+**Why:** Sellers take orders on Instagram, Facebook, WhatsApp and the phone. Create order is live but doesn't save which one. Votes on 2026-12-26: 11.
+**What:** A "Came from" choice on Create order (WhatsApp, Instagram, Facebook, TikTok, phone, other), shown on the order and as a filter, and split out in the reports by source.
+**Status:** Built 2026-12-26, not deployed. No migration. Changelog entry the day it goes live.
+
+- **F-170a · P2 · deps: F-05** Save it in the order metadata; form, order panel, filter, report.
+
+### F-171 Public API: create orders and read reviews — P2 · from the EasyOrders roadmap · Needs approval
+
+**Why:** Three ideas (3 + 1 + 0 votes) ask to create orders with an API key and one (3) asks for reviews. Our API reads orders and moves them on, but can't create one, and has no reviews. Votes on 2026-12-26: 7.
+**What:** `POST /v1/orders` on the same code as manual orders (F-05), safe to repeat with an idempotency key; read and reply to reviews. The same as AI assistant tools.
+**Status:** [Planned] 2026-12-26.
+
+- **F-171a · P2 · deps: F-17** Reviews endpoints and permission.
+- **F-171b · P2 · deps: F-17** Create order: design note, endpoint, tool, tests, developer docs.
+
+### F-172 Pick up from the shop — P2 · from the EasyOrders roadmap
+
+**Why:** Sellers with a shop want "buy now, collect from the branch". Checkout only delivers. Votes on 2026-12-26: 3.
+**What:** The seller adds pick-up places (address, hours, map link). The customer picks one at checkout, pays no delivery, and is told when the order is ready.
+**Status:** [Built, not deployed] 2026-12-29, as part of F-194 (Checkout & thank you › How customers get their orders). No map link yet. No changelog until it is live.
+
+- **F-172a · P2 · deps: —** Design note: address rules, stages, payment methods, messages.
+- **F-172b · P2 · deps: F-172a** Migration, settings, checkout, order page and messages.
+
+### F-173 Search the store by SKU — P2 · from the EasyOrders roadmap
+
+**Why:** Spare parts and wholesale customers search by part number. Store search reads names and descriptions only (`matchesSearch` in `product-list.server.ts`). Votes on 2026-12-26: 2.
+**What:** Store search also matches the product's and its options' SKU; an optional SKU line on the product page.
+**Status:** Built 2026-12-26, not deployed. No migration. The code line is one switch per store, off by default. Changelog entry the day it goes live.
+
+- **F-173a · P2 · deps: —** Search (check speed on a big store), product page setting, tests.
+
+### F-174 Product warranty — P3 · from the EasyOrders roadmap
+
+**Why:** Electronics sellers want the warranty shown and kept. Today it can only be typed in the description. Votes on 2026-12-26: 4.
+**What:** Warranty length and terms on a product, shown on the product page, the order and the invoice.
+**Status:** [Planned] 2026-12-26.
+
+- **F-174a · P3 · deps: —** Field, product page, order and invoice.
+
+### F-175 Invoice designs and a fixed note — P3 · from the EasyOrders roadmap
+
+**Why:** Two votes for more invoice designs, two for a fixed note on every order and shipping label. We have one invoice and one packing slip. Votes on 2026-12-26: 4.
+**What:** Two or three invoice looks, and one note printed on every invoice and packing slip. Check if Bosta takes a default note too.
+**Status:** [Planned] 2026-12-26.
+
+- **F-175a · P3 · deps: F-04** Settings, looks, note, Bosta check.
+
+### F-176 COD Network app — P3 · from the EasyOrders roadmap
+
+**Why:** Two ideas ask to send orders to COD Network (confirmation and delivery in the Gulf and Africa). Useful with international stores (F-61). Votes on 2026-12-26: 4.
+**What:** An app that sends new orders to the seller's COD Network account and brings the status back.
+**Status:** [Planned] 2026-12-26.
+
+- **F-176a · P3 · deps: —** Read their API; design note.
+
+### F-177 Email marketing apps (Mailchimp, Klaviyo) — P3 · from the EasyOrders roadmap
+
+**Why:** Sellers who already use an email tool want their customers there. Today they export a file. Votes on 2026-12-26: 3.
+**What:** New customers and subscribers who agreed to emails go to the seller's own list by themselves.
+**Status:** [Planned] 2026-12-26.
+
+- **F-177a · P3 · deps: F-16** Pick the first tool; design note.
+
+### F-178 Live view of the store — P3 · from the EasyOrders roadmap
+
+**Why:** Sellers running ads want to see what is happening now. Store views arrive from GA4 with a delay. Votes on 2026-12-26: 2.
+**What:** Visitors now, open carts, checkouts and today's orders on one page.
+**Status:** [Planned] 2026-12-26.
+
+- **F-178a · P3 · deps: —** Check the GA4 realtime limits; design note.
+
 ### F-181 Plan landing pages on tallaby.com — P1 · Owner request 2026-12-27
 
 **Status:** [Built, not deployed] 2026-12-27.
@@ -2269,6 +2441,52 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-181c · P1 · deps: —** Correct the lines on /pricing and in `llms.txt` that no longer match the plans.
 - **F-181d · P1 · deps: —** One name for the Free plan, "Starter", on tallaby.com and in the dashboard.
 
+### F-182 Freelancers — P1 · Owner request 2026-12-27
+
+**What:** freelancers sign up on freelancers.tallaby.com and add a profile, up to 3 services and 6 works, all free. Admin approves each service. Sellers (store owners) compare services, top rated first, and contact the freelancer on WhatsApp. Replaces Media Buyers (F-151). Design: `docs/superpowers/specs/2026-12-27-freelancers-design.md`; plan: `docs/superpowers/plans/2026-12-27-freelancers.md`; going live: `docs/ops/freelancers-setup.md`.
+
+**Status:** [Built, not deployed] 2026-12-27. Migration `0223` is on production since 2026-12-27 23:15Z.
+
+- **F-182a · P1 · deps: —** Tables, shared rules and server functions (`packages/lib/src/freelancers`), migration `0223`.
+- **F-182b · P1 · deps: F-182a** The app `apps/freelancers`: sign-in, first step, overview, analytics, profile, services, portfolio, settings, picture uploads.
+- **F-182c · P1 · deps: F-182a** Admin › Freelancers: services, ratings, reports, bell, To do and the decision email.
+- **F-182d · P1 · deps: F-182a** Seller pages: list, service, profile, contact, rate and report.
+- **F-182e · P1 · deps: F-182b** Production image, health check and setup checklist.
+- **F-182f · P1 · deps: F-182c, F-182d** Replaces Media Buyers everywhere; docs page `marketing/freelancers`.
+- **F-182g · P1 · deps: owner** Apply `0223`, set up Supabase, Coolify and GitHub, push, and add the changelog entry the same day (rule 24).
+
+### F-183 Home page numbers and product cost — P1 · Owner request 2026-12-27
+
+**Status:** [Built, not deployed] 2026-12-27. Migration 0224 was applied on production 2026-12-27, before the deploy.
+
+**Why:** The owner compared our home page with another platform's. We already had sales, orders, visits, conversion, average order, carts, new orders, best sellers and low stock.
+
+- **F-183a · P1 · deps: —** Store activity (checkouts started, orders not completed, conversion if all were completed, cross-sell adds) and Daily trends (visits, checkouts started, conversion, average order).
+- **F-183b · P1 · deps: owner (migration)** «تكلفة المنتج» in the price section of the product form, kept in a private table (`products` can be read by shoppers), and net profit on the home page.
+
+### F-187 AI messages and Like or Dislike — P1 · Owner request 2026-12-28
+
+**Status:** [Built, not deployed] 2026-12-28. Migration 0225 is on production since 2026-12-29.
+
+**Why:** The owner wants to read what sellers ask the AI and what they get, in one place, and to know when it helped.
+
+- **F-187a · P1 · deps: owner (migration)** Every AI answer saved in `ai_messages` for 90 days: text only, files counted.
+- **F-187b · P1 · deps: F-187a** Admin › AI › Messages, beside Usage and Mate questions: search, tool filter, Disliked, Liked and Failed.
+- **F-187c · P1 · deps: F-187a** "Did this help?" under some AI replies (editor chats, AI store builder, product autofill, Mate): at most once a day per browser, one tap, then gone.
+- **F-187d · P1 · deps: owner** 0225 is applied (2026-12-29). Deploy, add the Coolify task `ai-messages-cleanup`, and the changelog entry and docs line the same day.
+
+### F-188 Edit an order, and popups that pull down to close — P1 · Owner request 2026-12-28
+
+**Status:** [In progress] 2026-12-28. F-188a, b and c built, not deployed; no migration. The owner approved the money rules on 2026-12-28.
+
+**Why:** Only Admin can change an order's prices today (`updateOrderPricing`); a seller has to cancel and create the order again. On a phone the bottom popups closed only with the X.
+
+- **F-188a · P1 · deps: —** Pull any bottom popup down to close it: `packages/ui` `lib/sheet-swipe.ts` + `useSheetSwipe`, inside the shared dialog, alert, sheet and popover, plus the category sheet of the product form.
+- **F-188b · P1 · deps: —** "Edit order" for the seller, at any stage: items, quantities, prices, delivery, discount, total; stock follows; every edit is kept in the order's history; the invoice prints the new numbers.
+- **F-188c · P1 · deps: F-188b** Edit, add or remove the order's deposit amount.
+- **Rules (owner, 2026-12-28):** an edit never touches a wallet, a ledger, a payment row or Tallaby's fee; on a paid order the seller settles the difference; a deposit paid by card can't change; a deposit asked for later has its own 48 hours (`metadata.depositRequestedAt`). Code: `packages/lib/src/orders/order-edit.{lib,server}.ts`, `apps/dashboard/.../orders/edit/`.
+- **Found in code:** a card payment is accepted only when it equals the order total (or deposit) at that moment, so an edit while a payment link is open makes that payment wait for review; Bosta keeps the cash amount it was given when the shipment was made; the platform fee is one flat amount per order, already taken.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2277,6 +2495,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-30 | "Rename the plan name "Basic" to be "Plus"" | F-55 | **Built** 2026-12-30, not deployed; no migration (§7) |
 | 2026-12-29 | «الحد الأدنى لشحن المحفظة يبقى 300 جنيه بدل 200 … Basic 499 … Pro يبقى 1199 جنيه بدل 1,499 … برنامج الإحالة: اللي جاب التاجر ياخد 20% من أي مبلغ التاجر يدفعه … لمدة سنة … بدل المكافأة الثابتة … مرة واحدة على الفلوس اللي التاجر دفعها فعلاً» | F-37i and prices (`docs/plans/egp-pricing.md`) | **Built** 2026-12-29, not deployed; no migration (§7) |
+| 2026-12-28 | «ميزة تعديل الطلب و مبلغ العربون و مبلغ الطلب و الفاتورة، والـ popup اللي بتطلع من تحت دايما خليها تنزل لتحت لما اسحب صباعي على الشاشة التاتش لتحت عشان يكون التعامل أسهل، و اعط البائع الصلاحية الكاملة في التعديل على طلباته في أي وقت» | F-188 | **Built** 2026-12-28, not deployed; no migration |
+| 2026-12-28 | "Store all ai messages and output (result) on admin project so I check them, add them to the AI page as this will be the centralized page for AI also, after AI reply, show a Like or Dislike icons so seller react if AI helped him or not … show it sometimes not on every reply, and show once only" | F-187 | **Built** 2026-12-28, not deployed; migration 0225 (§7) |
+| 2026-12-28 | (AI credits on Plan & usage) "make a button called 'Buy AI Credit' and on click on that button opens the price and credit below the button" | F-55e | **Built** 2026-12-28, not deployed; no migration, no changelog (a layout change) |
+| 2026-12-26 | "make [the dashboard design system] similar to shopify dashboard design … font size is smaller, and smaller buttons" | F-180 | **Built** 2026-12-26, not deployed; no migration (§7) |
 | 2026-12-26 | "make an application for abandoned cart reminder on WhatsApp … costed application, so … seller will pay for it. Seller will put options like limitations per day or limit overall … select to send automated message to the customer within specific interval per hour, per 2 hour, every 3 hour, every 6 hours, every 24 hours, every or after 12 hours … make it simple, and also you can decide the price of it … check to value price per message and add the margin as a profit for me" | F-158 (replaces the WhatsApp part of F-03e) | Approved 2026-12-27 ("Build the apps"); built the same day, not deployed |
 | 2026-12-26 | "another application which is by email. So we send an email to customers who abandoned his cart, same as WhatsApp but for email, and it has its own cost as well, which should be same cost as the WhatsApp application" | F-158 (replaces the paused free `abandoned_cart` email) | Approved and built with the WhatsApp app, not deployed |
 | 2026-12-24 | "analyze the current Website editor AI and find gaps to improve and to be more advanced, flexible, professional and also make the output to be responsive to all screens not only for mobile screen (for example creating new section) keep working without stop and tell me what you improved" | F-142 (AI quality; F-142h look check) | **Built** 2026-12-24 on `main`, not deployed; no migration; the AI chat is still off for sellers, so no docs page or changelog yet (§7) |
@@ -2593,9 +2815,28 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "Extract the color from the logo by default, and keep it changable … user can add the instagram profile there so we collect the brand data from instagram to use in building the store … سعر خدمة التوصيل … don't add the option of من صفحتي على انستجرام … add او between the two button" | F-158g, F-160a | Built, not deployed. Instagram waits for Tallaby's token |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
+| 2026-12-26 | "Check easyorders roadmap and sync with our roadmap so we work on it later, update our roadmap to have more items of easyorders roadmap specially the most voted items"; then "if the feature is already built on tallaby, don't add it on our roadmap" | F-165 … F-178, F-80 | Planned 2026-12-26 (§2.4); the delayed ones (F-18, F-19, F-20, F-28, F-31, F-61c) wait for the owner |
 | 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
 | 2026-12-26 | "can a developer make a custom theme and upload its files to tallaby? like easy orders"; then "start on it" | F-148h | ZIP import and export built 2026-12-26, not deployed; the theme library (F-148g, migration) waits for the owner |
+| 2026-12-26 | "we have apps list that we need to work on, and take shopify apps as reference, please work on the apps.tallaby.com add more apps and do fixes and fix the gaps where possible, do the recommended by you, and keep working" | F-124 (i–n) | **Built** 2026-12-26 (i–l), not deployed; m and n wait for the owner (migration) |
+| 2026-12-27 | "What left on our templates niches and categories and industries ? we need to cover all types of templates" | F-179f, F-179g, F-179h | Audited 2026-12-27. The owner picked: the wrong matches (done) and six themes (`haql`, `minaa`, `fundoq`, `dabdoub`, `mashrabiya`, `souf`; built, wait for the picture upload) |
+| 2026-12-27 | "I need to make a section like this on homepage animated, logos moves on the circles" (screenshot of another platform's integrations section) | F-52e | **Built** 2026-12-27 (§7), not deployed |
 | 2026-12-27 | "make a landing page on tallaby.com/subscription to show only the monthly subscription plans and benefits and another page for /free-plan to show only the free plan that with comission per order" | F-181 | **Built** 2026-12-27 (§7), not deployed |
+| 2026-12-27 | "I need to make freelancers.tallaby.com: auth, profiles, separated dashboard … integrate the freelancers services with sellers dashboard … integrate it with admin project too so I approve freelancers services, sort services by the top rated by default, each freelancer should have profile, seller can contact the freelancer on whatsapp directly" (reference: freelancers.easyorders.ai) | F-182 | Design started 2026-12-27; questions with the owner. Overlaps F-151 (Media Buyers) |
+| 2026-12-27 | "On product form add or edit add an input field on the price to be called تكلفة المنتج … and on the homepage dashboard we need to have some analytics similar to the below … just add what's gap for us" (another platform's home page numbers) | F-183 | **Built** 2026-12-27 (§7), not deployed; migration 0224 applied on production 2026-12-27 |
+| 2026-12-27 | "I need to continue the connecting Kapso with our whatsapp business number 01003272830 to automatically send welcome whatsapp message to new sellers" | F-184 (proposed) | Connecting the number in Kapso (WhatsApp Business App option, so the phone app keeps working). Message, timing and design wait for the owner; nothing built |
+| 2026-12-27 | "a while ago I saw stores on google under my domain mytallaby.com but now I don't see any merchant on google … how to ensure that storefronts are on the best SEO and fastest google index by default once seller creates the store" | F-185 (built 2026-12-27, not deployed) | Cause: the 2026-12-16 move to `mytallaby.com` (F-149) and no Search Console property for that domain. Done: the domain is verified and four big stores are submitted. Built: `stores.mytallaby.com/sitemap.xml`, one sitemap of every live, topped-up store. Left: deploy it, then submit it once (§7). No changelog: sellers can't see it |
+| 2026-12-28 | "fix the UI design of this store too as I see the hero section is on navbar … ensure that this issue doesn't happen anymore for any store, so seller can't put hero section into header/navbar" | F-83c | **Built** 2026-12-28 (`6327c45f0`), not deployed; no migration, no changelog (a fix) (§7) |
+| 2026-12-28 | "Let me know how much it cost if we added Image generator model AI to generate product images for sellers or even edit the product image (like remove background and make it good for e-commerce) … And let's study making our AI model to be auto and multi model to use the correct model depends on the task" | F-81, F-186 (proposed) | Studied 2026-12-28: `docs/plans/ai-product-photos-and-model-routing.md`. Waits for the owner; nothing built |
+| 2026-12-29 | "Improve the freelancer project to be talent.tallaby.com … add protection checks to auto-validate proposals and live chat messages that contain bad words or contact info, and auto-send the proposal that passes. Make landing page for talent.tallaby.com to share with freelancers" (with a long prompt for a freelance marketplace) | F-189, F-182 | Plan approved 2026-12-29: `docs/superpowers/specs/2026-12-29-tallaby-talent-design.md`. Step 1 (F-189a) built 2026-12-29, not deployed; steps 2 to 7 not started |
+| 2026-12-29 | "Improve the storefront SEO by default and never use tallaby's logo or name for the new stores SEO, nor طلبي nor our logo but keep it using the store's logo itself once uploaded, and if user changed the SEO image so use the SEO image (store's logo is the fallback …)" | F-48b | **Built** 2026-12-29, not deployed; no migration; changelog entry the day it goes live (§7) |
+| 2026-12-29 | "We need to make our dashboard professionally and ready, similar to Vondera dashboard … analyze the project and Make plan for all work first, then we will work" (same page layout, Reports, Marketing tools, checkout and thank-you settings, email editor, affiliates, funnels, plans and billing, team members, settings menu in the sidebar, and five fixes) | F-190 … F-201 | Planned 2026-12-29: `docs/superpowers/specs/2026-12-29-dashboard-upgrade-design.md`. Approved 2026-12-29. Phases 0 to 9 (F-190 to F-199) are built, not deployed; Phase 9 waits for review; migrations `0232` to `0237` go before the deploy |
+| 2026-12-29 | "I see vondera.io and myeasyorders.com gives not found, I think we need to make the homepage of mytallaby.com too to be notfound for better SEO and google sees the stores only; also find the best SEO approach for the stores and how shopify, vondera, easyorders merchants SEO is handled" | F-185c | **Built** 2026-12-29, not deployed; no migration; no changelog (sellers can't see it). After the deploy, turn off the Cloudflare redirect rule (§7) |
+| 2026-12-29 | "Use a real 404: missing products show the store's not-found page with a real 404, for everyone" | F-185e | **Built** 2026-12-29, not deployed; no migration; docs page updated; no changelog (a small correction of an old link) |
+| 2026-12-30 | "Fix the container layout as the container is on right a little (on RTL, and on left a little for LTR) … make container wider to be centered … for new users, the Upgrade to pro that on side bar make it \"جهز متجرك لأول 150 طلب\" Top-up your wallet now, and show the Trial period … for topped-up wallet after 24 hours show Upgrade" | F-191 | **Built** 2026-12-30, not deployed; no migration. Every page fills the 1360px frame (`narrow` is gone). The sidebar card is amber with the first top-up until 24 hours after it, then teal with the paid plans (`sidebar-offer.lib.ts`) |
+| 2026-12-30 | "remove the \"Next step\" … on header, move the search input on desktop to be centered … put the profile avatar or logo and dropdown … remove \"Delete account\", Log out in red, add Sign in to another account, notification settings and profile … show the plan badge Free, Plus, Pro … remove that popover trigger from the sidebar" | F-191 | **Built** 2026-12-30, not deployed; no migration. The header's account menu (`components/layout/account-menu.client.tsx`) replaces the sidebar's store and profile menu, switching stores included. New page `/settings/account` (Profile & account) holds Delete account, which Google Play needs in the app. "Sign in to another account" signs out of this browser only; it doesn't keep two accounts signed in. Changelog entry the day it goes live |
+| 2026-12-30 | "make the card a bit smaller … I need to make the sidebar items less for better UX … merge Connect AI and api keys & webhooks into one nav item called \"Developers\" … Remove \"Tallaby Souq\" tab … Contact, Policies, Languages are already on General … Round Prices … maybe it can be just an app … delivery prices can be Shipping and delivery page … remove \"Try a cart\" … How to use, make it a dropdown … Social links can be on Contact section … Move Top loader to Brand & Style" | F-191 | **Built** 2026-12-30, not deployed; no migration. Owner's choices: Contact and Policies on General, Round prices as an app, Domain only in the main menu. Changelog entry the day it goes live |
+| 2026-12-30 | "make our Store code editor UI/UX to be similar to … VSCode/Cursor UI and behaviour … formatted code and colors, options, same shortcuts … component preview live on side (can be collabsed), interface mode: light, dark, grey"; "Instead of making a separated page called \"Edit Store design\", make the Edit Store button … linked with a side chevron bottom dropdown to give options Edit with AI, Edit Code"; "no need for the section \"إدارة موقعك\""; "on the website preview, add tabs to show Published and Drafted versions … drafted version is the default selected if there's any drafted changes" | F-119 | Design proposed 2026-12-30, waiting for the owner's answer |
 
 ---
 
@@ -2760,7 +3001,6 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-142i "Try with the stronger AI" (12 points, shown first; only when `AI_MODEL_SMART` is a priced model) — 2026-12-13 (e1b1b83e)
 - [x] F-142r Price rule in code (`POINT_COST_CAP_USD` 0.003, `POINT_PRICE_USD` 0.01, `pointsForCost`), plus a daily dollar cap per seller ($1, Pro $5, by env) in the shared meter — 2026-12-13 (8395b590)
 - [x] F-142s Admin › AI usage: points and margin per feature — 2026-12-13 (658797ef)
-| 2026-12-26 | "we have apps list that we need to work on, and take shopify apps as reference, please work on the apps.tallaby.com add more apps and do fixes and fix the gaps where possible, do the recommended by you, and keep working" | F-124 (i–n) | **Built** 2026-12-26 (i–l), not deployed; m and n wait for the owner (migration) |
 - [~] F-142a Live eval harness built (77754ec9), not run; owner runs `EDITOR_AGENT_LIVE=1 pnpm --filter dashboard exec vitest run site-agent.eval.live`, then reviews; this is the pass bar before F-142u
 - [ ] F-142u Turn on (flags `EDIT_WITH_AI_AVAILABLE`, `DRAG_DROP_AI_AVAILABLE`, `CODE_EDITOR_AI_AVAILABLE`), after the eval and a browser pass; docs.tallaby.com pages and changelog the same day
 - [x] F-142y Short replies with no greeting, and photos to tap in both editor chats (stock photos, the seller's upload, category photos) — 2026-12-25 (not deployed; not tried in a browser; changelog due on deploy)
@@ -2923,6 +3163,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-179c Wishlist heart on the phone icon row (2026-12-26, not deployed)
 - [x] F-179e Seven more flagship themes (2026-12-26, not released)
 - [ ] F-179d Release (waits for the owner: picture upload)
+- [ ] F-179f Themes for trades with none (three built, not released; the owner picks the rest)
+- [ ] F-179g The 24 niches still on a stock-photo theme (kidswear, modest-wear and crochet built, not released; 21 left)
+- [x] F-179h Signup trades matched to a wrong niche
 - [x] F-164a Lighter store pages — 2026-12-26, not deployed
 - [x] F-164b Listing pages and Google — 2026-12-26, not deployed
 - [ ] F-164c Cached store pages
@@ -2952,6 +3195,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-154e Seller setting and theme default layout — 2026-12-25, not deployed (5faa8f19e, 68ff60fdb)
 - [x] F-154f The page: side column, top bar, phone sheet — 2026-12-25, not deployed (b3ecdd04b)
 - [x] F-154g Theme preview, docs, changelog entry — 2026-12-25, not deployed
+
+**From the EasyOrders roadmap (2026-12-26)**
+
+- [x] F-165a Category pages: description and SEO text: migration and schema; description and SEO fields in the category form — 2026-12-26, not deployed (063de324d); `0221` must go to production first (owner)
+- [x] F-165b Category pages: description and SEO text: category page shows the description; page title, meta description and share text use the fields — 2026-12-26, not deployed (063de324d)
+- [ ] F-166a Pay the delivery cost upfront: design note for the owner: free delivery, coupons on delivery, refunds
+- [ ] F-166b Pay the delivery cost upfront: deposit rule, checkout, order page, settings, tests
+- [ ] F-167a Automatic WhatsApp reminder for unfinished orders: cost, consent and Meta template category (marketing or utility); design note
+- [ ] F-167b Automatic WhatsApp reminder for unfinished orders: job, send log, setting on the Missed orders app, "sent" mark on the list
 
 **P2 / P3**
 
@@ -3010,6 +3262,25 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-32f Cross-sell report (2026-11-04; `2f2357e5`; orders only, offers shown and added aren't recorded)
 - [x] F-34d Stock badge builder element (2026-10-30, uncommitted; `productStockBadge`, editor E2E pending)
 
+**From the EasyOrders roadmap (2026-12-26)**
+
+- [ ] F-168a Automatic "Best seller" and "New" badges: badge data in the cached product summary; store setting
+- [ ] F-168b Automatic "Best seller" and "New" badges: badges in the kit product card and product page, on every theme
+- [ ] F-169a Own order labels: migration (store-scoped tables), actions with store checks
+- [ ] F-169b Own order labels: labels on the orders list, order panel, bulk bar, filter and Excel export
+- [x] F-170a Where a manual order came from: save it in the order metadata; form, order panel, filter, report — 2026-12-26, not deployed (006fd9d7a)
+- [ ] F-171a Public API: create orders and read reviews: reviews endpoints and permission
+- [ ] F-171b Public API: create orders and read reviews: create order: design note, endpoint, tool, tests, developer docs
+- [ ] F-172a Pick up from the shop: design note: address rules, stages, payment methods, messages
+- [ ] F-172b Pick up from the shop: migration, settings, checkout, order page and messages
+- [x] F-173a Search the store by SKU: search (check speed on a big store), product page setting, tests — 2026-12-26, not deployed (d1b4bf0ed)
+- [ ] F-174a Product warranty: field, product page, order and invoice
+- [ ] F-175a Invoice designs and a fixed note: settings, looks, note, Bosta check
+- [ ] F-176a COD Network app: read their API; design note
+- [ ] F-177a Email marketing apps (Mailchimp, Klaviyo): pick the first tool; design note
+- [ ] F-178a Live view of the store: check the GA4 realtime limits; design note
+- [ ] F-80c Default option on the product page
+
 **Business update 2026-11-03 (nothing built yet; order in §3.1)**
 
 - [x] F-42a Audit and simplify stock changes around order updates (2026-11-03; `dd6c8165`; return dialog seen in the browser, shortage dialog covered by tests only)
@@ -3032,6 +3303,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-47b Installed and Explore page (2026-11-03; `38199f33`; not seen in a browser)
 - [~] F-47c Paid app charges from the USD wallet (2026-11-03; `1aa34f49`; monthly renewals run, per-order and usage charges have no callers until a paid app exists)
 - [x] F-48a Store SEO fallback title and description (2026-11-03; `f6974eaa`)
+- [x] F-48b No Tallaby name or logo in a store's SEO; the logo is the default share image (2026-12-29; not deployed)
 - [ ] F-49a Animation audit and shared set (owner, on Claude Design) (delayed by owner 2026-11-04)
 - [ ] F-49b Add animations to element trees; phone performance check (delayed by owner 2026-11-04)
 - [x] F-50a Fix banner sizing across screens and templates (2026-11-03; `eb853ea7`; phone view of 21:9 banners not checked)
@@ -3041,6 +3313,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-52a Homepage redesign (2026-11-04; from the owner's Claude Design project; not seen on a real phone)
 - [x] F-52c Homepage shows new pricing (2026-11-04; goes live with the USD switch)
 - [x] F-52d Homepage matched to the owner's new design (2026-12-26; not deployed)
+- [x] F-52e Homepage integrations orbit: logos moving on circles (2026-12-27; not deployed)
 - [x] F-53a Public-site SEO audit (2026-11-03; `docs/seo-audit-tallaby-com.md`)
 - [x] F-53b Public-site SEO fixes (2026-11-03; `c17c3c53`; the main canonical host fix needs an owner setting)
 - [x] F-53c Industries hub `/industries` + 11 industry pages (2026-11-10; SEO_PLAN.md H2, N1–N11; no migration)
@@ -3278,6 +3551,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-124f More apps: 8 built features as built-in apps (2026-12-13, `8ebabd91`)
 - [x] F-124g SEO: JSON-LD, share images, descriptions, llms.txt (2026-12-13, `19861354`)
 - [x] F-124h Experience pass (2026-12-13, `78ceec5c`, copy fix `1c5ba61c`)
+- [x] F-124i 13 built features as apps (2026-12-26, `4bbbf6627`)
+- [x] F-124j Trust badges (2026-12-26; not deployed; not tried on a real store)
+- [x] F-124k Countdown bar (2026-12-26; not deployed; not tried on a real store)
+- [x] F-124l Site gaps (2026-12-26)
+- [ ] F-124m Clarity, Pinterest and X (owner approval: migration)
+- [ ] F-124n TikTok Events API (owner approval: migration)
 - [x] F-144a Languages foundation (2026-12-13: `361dcf96`, `7218cc92`, `3d5af19b`, `730d0338`, `c2ebaa56`, `8882d0ea`, `5f6b8558`; 0210 not applied; staging E2E pending)
 - [ ] F-144b Translations page
 - [ ] F-144c AI translation jobs
@@ -3334,6 +3613,34 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-181b Deploy and add the changelog entry
 - [x] F-181c Outdated lines on /pricing (2026-12-27; not deployed)
 - [x] F-181d The Free plan is "Starter" everywhere (2026-12-27; not deployed)
+- [x] F-183a Home page: store activity and daily trends (2026-12-27; not deployed)
+- [x] F-183b Product cost and net profit (2026-12-27; not deployed; 0224 on production)
+- [x] F-182a Freelancers: tables, rules, server functions (2026-12-27; 0223 on production the same day)
+- [x] F-182b The freelancers.tallaby.com app (2026-12-27; not deployed)
+- [x] F-182c Admin review, ratings, reports, email (2026-12-27; not deployed)
+- [x] F-182d Seller pages, contact and ratings (2026-12-27; not deployed)
+- [x] F-182e Image build and setup checklist (2026-12-27)
+- [x] F-182f Media Buyers replaced, docs page (2026-12-27; not deployed)
+- [ ] F-182g Migration, setup, push, changelog entry
+- [x] F-189a Tallaby Talent step 1: apps/talent on talent.tallaby.com, landing page `/join`, `talent_open` menu switch, migration 0226 (2026-12-29; not deployed; 0226 on production 2026-12-29)
+- [x] F-189b Step 2: public profiles and services, user names, Admin categories and settings, automatic text check, migration 0227 (2026-12-29; not deployed; 0227 on production 2026-12-29)
+- [x] F-189c Step 3: marketplace home, client accounts, filters and saved items, migration 0228 (2026-12-29; not deployed; 0228 on production 2026-12-29)
+- [x] F-189d Step 4: jobs, checked proposals, invitations, Admin review queue, migration 0229 (2026-12-29; not deployed; 0229 on production 2026-12-29)
+- [x] F-189e Step 5: live chat with the automatic check, private files, block and report, notifications, migration 0230 (2026-12-29; not deployed; 0230 on production 2026-12-29)
+- [x] F-189f Step 6: service requests, quotes, projects and reviews, migration 0231 (2026-12-29; not deployed; 0231 on production 2026-12-29)
+- [x] F-189g Step 7: the way in from the seller dashboard, Admin projects and numbers, no migration (2026-12-29; not deployed). Earned badges such as Tallaby Expert are not built: they need a migration
+- [x] F-185a One sitemap of every live, topped-up store (2026-12-27; not deployed)
+- [ ] F-185b Deploy, then submit it once in Search Console
+- [x] F-185c The store domain without a store is a 404 (2026-12-29; not deployed)
+- [x] F-185e A missing product is the store's own 404, with a real 404 status for everyone (2026-12-29; not deployed)
+- [ ] F-185d After the deploy: turn off the Cloudflare rule `mytallaby.com` and `www.` → tallaby.com
+- [x] F-187a AI answers saved (2026-12-28; not deployed; 0225 on production 2026-12-29)
+- [x] F-187b Admin › AI › Messages (2026-12-28; not deployed)
+- [x] F-187c Occasional Like or Dislike (2026-12-28; not deployed)
+- [ ] F-187d Migration, deploy, cron task, changelog entry
+- [x] F-188a Bottom popups close when pulled down (2026-12-28; not deployed)
+- [x] F-188b Seller edits an order (2026-12-28; not deployed)
+- [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
 
 ## 7. Log
 
@@ -3343,6 +3650,20 @@ Add each new request here first, with the date and the owner's words, then turn 
 - The id stays `basic` in the code and the database, so no seller's plan changes. Older wallet entries written as "Tallaby Basic" also show Plus.
 - Competitors' own Basic plans on the compare pages and the published changelog entry keep their text.
 
+### 2026-12-29 — F-185e A missing product is a real 404 (owner request; no migration; not deployed)
+
+- **Rule changed:** a product link the store doesn't have (deleted, draft, another store's, a typo) shows the store's own "not found" page. It replaces "go to the store's home" (owner, 2026-11-03).
+- **Why the proxy is involved:** with Cache Components a browser gets the shell first with 200, so `notFound()` came too late; a status on the proxy's rewrite is ignored (tested). `proxy.ts` looks the product up (`storeShowsProduct`, one light query, kept 60 s for a hit and 30 s for a miss) and, when it is missing, adds `tallaby-whole-page` to the user agent the page sees. `htmlLimitedBots` has that word, so Next.js sends the page whole with its own status. The page still decides, so a stale lookup never hides a product; a product deleted in the last minute may answer 200 to a browser, with the same page.
+- **A database failure is no longer a "missing product":** the page errors instead (Google tries again), and the failure is no longer cached.
+- **Checked:** production build on a throwaway local database, as Chrome and as Googlebot, Arabic and English: missing 404, another store's product 404, real product 200.
+
+### 2026-12-29 — F-185c mytallaby.com itself is a 404 (owner request; no migration; not deployed)
+
+- **Built:** `noStoreResponse` (`apps/ecommerce/lib/platform-site-routing.ts`, called in `proxy.ts`): `mytallaby.com`, `www.` and reserved names (`shop.mytallaby.com`, whose `/auth` showed a Tallaby page) answer a noindex 404 on every path. Stores and `stores.mytallaby.com/sitemap.xml` are unchanged.
+- **Next, in this order:** deploy, then turn off the Cloudflare redirect rule of the `mytallaby.com` zone (it answers before our server). Turned off before the deploy, the root would show leftover shared pages.
+- **Checked live 2026-12-29:** `myshopify.com` is a real 404. `vondera.io` is a 200 blank "Store" page, and so is an unknown store there. `myeasyorders.com` has no address, and `www.` is a 200 "store not active" page. A 404 on the root doesn't rank the stores higher; it only keeps the domain clean.
+- **Missing products:** the owner chose a real 404 the same day (F-185e).
+
 ### 2026-12-29 — F-37i Affiliate 20 % for one year; Pro EGP 1,199; smallest top-up EGP 300 (owner request; no migration; not deployed)
 
 - **Prices:** Pro is EGP 1,199 a month (a year is 10 months: EGP 11,990), Basic stays EGP 499, the smallest top-up is EGP 300 (150 Free orders). Sellers already on Pro pay the new price from their next renewal.
@@ -3350,6 +3671,76 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Existing referrals:** sellers referred before today earn 20 % for the rest of their first year, also when they already earned the EGP 100. Old rewards stay withdrawable.
 - **Shown in:** pricing, `/affiliates`, the dashboard (home card, Earn page, plan and wallet pages), Admin, and the help pages, in Arabic and English.
 - **Next:** the changelog entry on the day it goes live.
+
+### 2026-12-29 — F-48b A store's SEO never shows Tallaby (owner request; no migration; not deployed)
+
+- **Cause:** the share image fell back to Tallaby's `og-image.jpg`, `app/favicon.ico` put Tallaby's icon first on every store page, and checkout, sign-in, account, cookies and payment pages kept tallaby.com's title, site name and X handle.
+- **Built:** share image = the seller's SEO image, else the logo on a 1200×630 card (`/share-card.jpg` on the store's host), else the cover, else none. The tab icon and `/favicon.ico` are the store's favicon, logo or initials. The shared pages speak for the store. The dashboard's share preview and the SEO help page say the logo is the default.
+- **Checked:** unit tests, types, lint, a production build; real pages on a local server for a store with a logo (PinkTouch) and one without (Vellora). **Not checked:** the dashboard preview in a browser, and a real WhatsApp preview.
+- **Left:** an offline store still gets Tallaby's app manifest, as before.
+- **Next:** the changelog entry on the day it goes live.
+
+### 2026-12-28 — F-83c Only a thin bar goes above the header (owner request; no migration; not deployed)
+
+- **Cause:** "Move above header" took any section, so For Army Store's hero sat in the sticky header and covered every page.
+- **Built:** `isThinBar` (`packages/store-editor/src/lib/thin-bar.lib.ts`), an allowlist used by `buildTopBar`: at most two lines of text, with no photo, video, product or form and no large height. The toolbar, menus and drop zone all follow it.
+- **Production data:** For Army Store's hero went back to its home page and the site was published (revision 8); Pink Touch got its new logo (`packages/lib/scripts/army-hero-pinktouch-logo-2026-12-28.ts`).
+- **Checked:** types and unit tests; the live store at 375 and 1440 px in Arabic. **Not checked:** the editor in a browser.
+- **Left:** the unpublished draft of `wxwv` still has a hero above its header.
+
+### 2026-12-28 — F-188b, F-188c Edit an order and its deposit (owner approved the rules; no migration; not deployed)
+
+- **Built:** "Edit order" in the order window: products, quantities, prices, delivery, discount, a typed total, the deposit, and the edit history with the old numbers. One transaction on the locked order; an order that changed since the form opened is refused. The invoice shows "Other charges" when the total is more than its rows.
+- **Limits:** no edits on test, marketplace or several-seller orders; a returned, paid-out or digital line keeps its quantity, a reviewed line can't be removed. Staff need `orders.manage`, plus `orders.refund` for the deposit or a paid order.
+- **Fixed in F-188a:** a popup that asked before closing stayed below the screen after a pull (Radix re-attaches the ref on every render).
+- **Checked:** 32 unit and 12 database tests, types, lint, the real form in headless Chrome (ar/en, 360 and 1440, light and dark), the 13 pull cases again. **Not checked:** the signed-in dashboard and a real phone.
+- **Next:** docs page and changelog entry on the day it goes live.
+
+### 2026-12-28 — F-188a Bottom popups close when pulled down (owner request; no migration; not deployed)
+
+- **Built:** one touch gesture in the shared dialog, alert dialog, sheet and popover; it works only while the element sits on the bottom edge. It closes through Escape, so a dialog that refuses to close while saving still refuses. A list that is scrolled down scrolls first. Dialogs on phones show a grab bar.
+- **Checked:** unit tests, types, lint; real touch events in headless Chrome on a test page (13 cases). **Not checked:** the signed-in dashboard and a real phone.
+- **Next:** the changelog entry on the day it goes live; F-188b after the owner's answer.
+
+### 2026-12-28 — F-187 AI messages and Like or Dislike (owner request; migration 0225, not on production; not deployed)
+
+- **Built:** `logAiMessage` in `packages/ai`, called by `generateStructured` for every one-shot tool and by `withTurnLog` once per turn of the three editor chats; Admin `/ai-messages`; `POST /api/ai/feedback`; `<AiFeedback>`; the daily cleanup.
+- **Rules:** text only, 4,000 and 8,000 characters, 90 days. A turn stopped by the seller, or refused for a limit or credits, is not logged. Only the first rating counts. Mate keeps its own table, and its thumbs now follow the same "sometimes, once" rule instead of showing on every answer.
+- **Checked:** unit tests, types and lint; `ai-messages.integration.test.ts` (dashboard and Admin) on a local test database; the rating in a browser on a temporary page (ar and en, 360 and 1440 px, light and dark). **Not checked:** the Admin page in a browser (it needs an admin sign-in) and a live AI call.
+- **Next:** F-187d.
+
+### 2026-12-27 — F-185 Stores on Google (owner request; no migration; not deployed)
+
+- **Cause:** stores moved to `<store>.mytallaby.com` on 2026-12-16 (F-149) and Google had not indexed the new addresses; nobody had added that domain to Search Console.
+- **Search Console:** domain property `mytallaby.com` verified in the tallabycommerce account (TXT record in Cloudflare). Read by Google the same day: elhamdtools (1,088 pages), dal3any (554), jehanbeauty (102), auos-crochet-bags-26 (34).
+- **Built:** `stores.mytallaby.com/sitemap.xml` (`apps/ecommerce/lib/sitemap/stores-index.*`, `app/api/stores-sitemap`) lists the sitemap of every published, indexable store with an active product whose seller topped up; 62 stores on production data. Left out: trial stores (they may go offline before Google comes) and stores on their own domain (not covered by the property). Cached 15 minutes, so new stores join by themselves.
+- **Not built:** telling Google by API on publish. It needs a Google key, and Google reads a submitted sitemap again by itself.
+- **By hand until the deploy (owner, 2026-12-27: "Submit all 58"):** started, not finished. Still to submit in Search Console as `https://<name>.mytallaby.com/sitemap.xml` (32; check the list there first): gehanyoussef, izooz, sofra, aly-stoer, velvetandsilk, pawsandclaws, stitchcrochet, sovia, romana, harbi-furniture-and-textiles, httpslaqta-storetallabycom, sherbo, zaytoon, aveline, decoration-amazing, scentsocietyandco, alfatourseg, test33, aw-store, shoppingghome100, glassskin, banda-brand, utopia, kaf-wood, for-army-store, tafra-kemet710, asomatozed, almeslimany, auren-studio, guzellik-jewellery, lametna, my-sweet-home-2021.
+- **Next:** after the deploy, submit `https://stores.mytallaby.com/sitemap.xml` once in Search Console.
+
+### 2026-12-27 — F-182 Freelancers (owner request; migration 0223, on production; not deployed)
+
+- **Built:** `apps/freelancers` (its own app and image), `packages/lib/src/freelancers`, Admin › Freelancers, dashboard `/freelancers`, and the end of Media Buyers in the dashboard, tallaby.com, Admin, backend and emails. Old addresses redirect. 0 media buyer profiles on production (checked 2026-12-27 19:07Z), so nothing was moved.
+- **Rules:** an edit of a live service waits while the old text stays live; price and visibility change at once. One rating per seller and service, only after a WhatsApp tap on it and only from a seller who has published a store. "Top rated" weighs the average by the number of ratings. No page holds a phone number or email: the server gives it when the seller asks.
+- **Order matters:** `0223` first (done, 2026-12-27 23:15Z), then two pushes: up to `a24a46c53`, and the rest only when freelancers.tallaby.com answers and some services are approved. Admin, dashboard and backend read the new tables.
+- **Checked:** unit and database tests, types and lint of every touched package; the freelancers site, the seller pages, Admin and tallaby.com in a browser on local builds (ar, en, 360 and 1440 px, light and dark); an independent review, its findings fixed. **Not checked:** the Docker image (Docker isn't on this computer), real emails and Google sign-in on the live address.
+- **Next:** F-182g, by `docs/ops/talent-setup.md` (the address became talent.tallaby.com, F-189).
+
+### 2026-12-27 — F-183b Product cost and net profit (owner request; migration 0224, on production 18:46Z; not deployed)
+
+- **Built:** «تكلفة المنتج» in the price section (add and edit), saved by its own action (`products/cost/*`) into the private `product_costs`; it never travels with the product. Net profit is the first figure in the home page's second strip (`net-profit.query.ts`).
+- **Net profit** = the Sales card's order lines after discounts, minus quantity × cost, in the currency that card leads with. Shipping, ads and Tallaby fees aren't taken off. Products with no cost are left out and counted in a note; with no costs at all it shows "—".
+- **Which cost:** the one of the order's Cairo day; orders older than the first cost take the first one. Saving twice in a day keeps the last. An emptied cost counts only while it is the newest. One cost per product, for all its variants. A cost in another currency is ignored.
+- **Checked:** typecheck, lint and dashboard tests; `net-profit.integration.test.ts` on the local test database (also another seller and store refused, and nothing readable through the public API); the field and the strip in a browser with sample figures (ar, en, 360 to 1500 px, light and dark). **Not checked:** saving from the signed-in form.
+- **Next:** deploy, and the changelog entry the day it goes live.
+
+### 2026-12-27 — F-183a Home page: store activity and daily trends (owner request; no migration; not deployed)
+
+- **Built:** a strip with checkouts started, orders not completed (opens that page), conversion if all of them were completed, and cross-sell adds; and one chart for visits, checkouts started, conversion and average order, one figure at a time (`store-activity.*`, `daily-trends.*`, `home-trends.lib.ts` in `(main)/_components`).
+- **Counted like Reports:** checkouts started = website orders of any status plus checkouts not completed. Test, manual and imported orders never started a checkout.
+- **30-day limit:** checkouts not completed are deleted after 30 days, so on longer periods the cards say so, show no "if completed" rate, and the checkouts line starts on the first full day.
+- **Checked:** typecheck; dashboard tests; `store-activity.integration.test.ts` on the local test database (another seller's store, test and manual orders, Cairo day edges); the cards and the chart in a browser with sample figures (ar, en, 360 and 1440 px, light and dark). **Not checked:** the home page signed in with a real store.
+- **Changelog:** the day it goes live.
 
 ### 2026-12-27 — F-181d The Free plan is "Starter" everywhere (owner request; no migration; not deployed)
 
@@ -3366,6 +3757,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Phone:** the store link form in the closing band (`CtaBand`) fits the band at 360 and 390 px; before, it ran past the edge. Buttons and wider screens are unchanged.
 - **Changelog:** none (corrections, and F-181b's entry covers the new pages).
 
+### 2026-12-27 — F-179f, F-179g, F-179h Six flagship themes and the wrong matches (owner: "Fixes and six themes"; no migration; not deployed)
+
+- **F-179h:** 10 signup trades that got a wrong niche, and five more found on the way, are fixed (`editions/match.ts`, `editions/niches.ts`).
+- **F-179f:** `haql`, `minaa` and `fundoq` built, 27 to 28 pictures each, seen in Arabic and English on phone and computer. Outside the catalogue until the owner uploads the pictures (`flagship-upload.mjs`).
+- **A store's own logo:** seven unreleased flagship headers kept their drawn emblem beside it. `markedBrand()` in `_flagship.ts` fixes all seven, and `flagship.test.ts` now draws every header with a logo and checks that no header or footer CSS is dropped.
+- **F-179g:** `dabdoub`, `mashrabiya` and `souf` built, 24 to 27 pictures each, seen the same way. Not released.
+- **Output limit:** a section over 128 KB of HTML isn't drawn at all. `flagship.test.ts` now fills every product list to its maximum with long names and links; the largest is the blanket of `souf` (about 90 KB with 8 products, 123 KB at most in the test).
+- **Keyboard (owner's OK 2026-12-27; not deployed):** the HTML cleaner dropped `tabindex="-1"`, so in 20 unreleased flagship themes and the kit's bundle section (live stores too) a keyboard user stopped twice on some products, once on a hidden photo link. `sanitize-code.ts` now keeps `-1`, only on a link with `aria-hidden="true"`, and popups no longer count such a link when they keep Tab inside. No changelog (small fix, not live).
+- **Left:** the owner uploads the pictures (F-179d); not tried in a real store, Safari or Firefox.
+
 ### 2026-12-27 — F-181 tallaby.com/subscription and /free-plan (owner request; no migration; not deployed)
 
 - **Built:** two static pages in Arabic and English, in the sitemap and `llms.txt`. Every price, limit and fee is read from the billing and plans modules; strings are in `messages/marketing/plan-pages.<locale>.json`. The plan card's markup moved out of `PlanCards` into `plan-card.tsx`, shared by /pricing, the home page and /subscription; the HTML of `PlanCards` is byte-identical to before. `plan-pages.test.tsx` fails if one page names the other's plan or a price is typed into the copy.
@@ -3378,9 +3779,32 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 Sidebar: a **Domain** link (الدومين) after Online store, owner only, to Store settings › Domain (the Arabic page title and settings label now say الدومين too); docs step updated. Endings cut to .com .net .org .xyz .me: .store, .shop, .online and .site cost $1.49 to $2.99 the first year and $50 to $76 a year after, .co $30/$45. Real cost of .com: $13.99, renews $21.99 (EGP 950 / 1,400). Sandbox, with the client alone: wrong price refused, bought once, replay with the same key returned the same order, DNS written for Vercel and Cloudflare, renewed, order lookup works; `.eg` isn't sold. Fixed on the way: `tldpricing` takes one comma-separated `tlds`; on phones the search box was squashed and names were cut; the price now says "first year"; finished orders leave the page after 15 days. Not tested yet: wallet charge, refund and store connection end to end (needs the deploy or a test database).
 
+### 2026-12-27 — F-52e tallaby.com homepage: integrations orbit (owner request; no migration; not deployed)
+
+- **Built:** the static "works with" logo grid is now a section with the services a store connects to moving on three circles around the store, and a row per kind with its number (`home-partners.tsx`, `home-partners.lib.ts`, `orbit-*` in `marketing.css`). CSS only, no client JavaScript; it pauses under the pointer and rests under reduced motion.
+- **Only live services:** 9 payment methods, 3 ways to ship, 7 marketing tools, 3 AI assistants. The numbers are the lists' own lengths, and `home-partners.lib.test.ts` fails when the payment and shipping lists differ from the live App Center apps and payment methods, so a new gateway or carrier must be added here the day it goes live. WE Pay and Orange Cash are counted and named but have no logo (brand files still needed).
+- **Changelog:** none yet (not live).
+
 ### 2026-12-27 — F-133 Buy a domain with name.com, built behind its switch (owner: "do everything and handle the whole system"; migration 0222 not applied; not deployed)
 
 Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), seller as registrant, accept the name.com Reseller Agreement. Built in `packages/lib/src/domains`: the name.com CORE v1 client (throttled; `definite` errors only when name.com surely did nothing), EGP pricing and the 10 endings, the order state machine (wallet charge with a claim on the order id, which is also the name.com idempotency key; refund only on a clear refusal or, after the replay window, when name.com has neither the domain nor an order), auto-connect through a helper shared with "Connect a domain" (same behaviour) and DNS on name.com (only root/www routing records replaced; MX and TXT kept), renewals from the wallet 14 days before expiry (renew is never sent twice for a period), and the signed webhook. Dashboard: Store settings › Domain › Buy a domain (search, checkmark on the pick, owner form, registration agreement checkbox with the name.com and ICANN links, both prices, progress). Admin › Domains › Bought domains. Crons `domain-orders` (every 2 min) and `domain-renewals` (daily) in `apps/backend/src/worker/schedules.ts`. Migration `0222` (three server-only tables, bell types) checked twice on an embedded Postgres; not applied. Unit tests pass; the integration test needs `TEST_DATABASE_URL`. Before go-live: apply 0222 (owner approval), set `NAMECOM_*` env, sandbox test, publish all fees (first year, renewal, late renewal, restore) on the docs page (Reseller Agreement §3), then the docs page, terms lines and changelog.
+
+### 2026-12-26 — F-180 Compact dashboard sizes, like Shopify's admin (owner request; no migration; not deployed)
+
+- **Measured in Shopify's admin:** text 12–13px, buttons 28px, fields and menu rows 30px, weights 400–500.
+- **Built:** size tokens in `apps/dashboard/app/globals.css` (`docs/seller-dashboard-design.md`, "Sizes"). On desktop: buttons, fields and selects 32px (were 42–46), menu rows 30 (38), page titles 18px (28), card corners 16 (24), sidebar 240px (264). Pages use the tokens instead of their own numbers. Colours are unchanged.
+- **Unchanged:** phones, tablets, login, signup, /roadmap and the builder.
+- **Checked:** typecheck; tests; home, products, add product, orders, settings and wallet in the browser at 1920px; the token values at 360 and 1440px.
+- **Changelog:** on the day it goes live.
+
+### 2026-12-26 — F-124i–l 15 more apps, two of them new, and gaps on apps.tallaby.com (owner request; no migration; not deployed)
+
+- **Owner:** "work on the apps.tallaby.com, add more apps and do fixes and fix the gaps where possible". The site is live (F-124d is done in practice: every page answers 200); it now lists 72 apps instead of 57.
+- **F-124i (`4bbbf6627`):** 13 built features as `builtin` + `feature_page` apps. Own riders is in Orders, not Shipping: Delivery prices draws a carrier card for every shipping app. Staff and Phone alerts stay owner only (`app-staff.lib.ts`), as their pages are.
+- **F-124j Trust badges, F-124k Countdown bar:** `toggle` installs; settings in `stores.settings.trustBadges` / `countdownBar` (`packages/lib/src/stores/{trust-badges,countdown-bar}.lib.ts`), one actions file (`_settings/storefront-apps/`). Installing adds no text by itself. The bar needs a real end date, never restarts, links only inside the store, and is never drawn at checkout, on account pages or in draft previews. Storefront profile cache key v26.
+- **F-124l:** home rows "Be easy to find" and "Run the store together"; `StoreScene` also draws Countdown bar, Reviews, Size chart and Trust badges on their own pages; related apps start from the app's own place in the list (they were always a category's first six); `GET /api/apps/catalog/sms` returned a hidden app, now 404.
+- **Docs and changelog:** pages `/apps/trust-badges`, `/apps/countdown-bar` (ar, en); entry `trust-badges-countdown-bar`. Its card uses the icon: Codex was at its limit, so the illustration is still to make.
+- **Checked:** tests of the touched areas, typecheck, lint; the real components in a browser with sample data (ar, en, 360 and 1200–1440 px, dark). **Not checked:** a real install and a real product page (needs a signed-in seller).
 
 ### 2026-12-26 — F-52d tallaby.com homepage matched to the owner's new design (owner request; no migration; not deployed)
 
@@ -3426,6 +3850,13 @@ Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), se
 - **Reviewed:** every home at 390 and 1440 px in Arabic and English by the builder, by the lead and by a separate reviewer; the found defects were fixed. Review page (private): https://claude.ai/artifact/9Hwegst5PhQHyBntAugbLT
 - **Not done:** no theme was tried on a real store or in the website editor, and scroll motion was only checked in code. Store previews in the dashboard gallery wait for the release.
 - **Found, not changed:** `preview.test.ts` fails because card shots of the ten F-163 themes are committed before their themes are in the catalogue. Zain and Tajawal load only up to weight 700 on the storefront.
+
+### 2026-12-26 — EasyOrders roadmap read again: 14 new features planned (owner request; docs only, no migration)
+
+- **Read:** all 257 ideas with their votes. Each wanted one was checked in our code and docs, and what we already have was left out (owner).
+- **Added:** F-165 … F-178 (§4), F-80c, and the table in §2.4. F-80 raised from P2 to P1 (61 votes).
+- **For the owner:** loyalty points (65), store credit (53), several countries and currencies (30) and wholesale prices (26) are among the most wanted and are still delayed by the owner's 2026-11-04 decision. Not changed.
+- **Not done:** the public `/roadmap` cards (production data, needs approval).
 
 ### 2026-12-26 — F-97c Tutorial videos: voice bank, and T-21, T-26, T-27, T-28 (owner request; no migration)
 
@@ -3542,7 +3973,7 @@ Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), se
 - **Copy:** says only what the platform does with a file (paid in advance, link by email, the link expires). No lifetime access, certificate or refund; a test holds it.
 - **Checked:** the template tests, and `liquid-template-preview.mjs` at 360 to 1920 px in Arabic and English. Not tried on a real store.
 - **Found, not changed:** the kit header's drop-down links and the footer's store name are under 44 px high, on every kit theme.
-- **Card screenshots and share images** are in the repo (`template-previews/`, `theme-share/`), shot from local previews. The themes site ignores them until the release; shoot them again then with `template-shots.mjs`, which also writes the manifest.
+- **Card screenshots and share images** are in `apps/marketing/public/` (`template-previews/`, `theme-share/`), shot from local previews; a test keeps unreleased themes out of the copy in `apps/ecommerce`. The themes site ignores them until the release; shoot them again then with `template-shots.mjs`, which also writes the manifest.
 - **To release (F-163d):** upload the pictures (no upsert), then the steps of `references/landing-pages.md` §6.5 and `references/niches.md` "Adding a niche"; drop `released: false` in `digital-stores.test.ts` and `digital-landings.test.ts`.
 
 ### 2026-12-26 — F-157 Kotshena, a theme for digital products (owner request; no migration; not deployed)
@@ -3555,12 +3986,6 @@ Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), se
 - **Left:** the card screenshots (two tests wait for them: `preview.test.ts`, `themes.server.test.ts`). `themes-seo.test.ts` also misses share images, from `hibr` on, since before this work.
 
 ### 2026-12-26 — F-156e–g Admin: every page on the kit, final check (no migration; not deployed)
-- [x] F-124i 13 built features as apps (2026-12-26, `4bbbf6627`)
-- [x] F-124j Trust badges (2026-12-26; not deployed; not tried on a real store)
-- [x] F-124k Countdown bar (2026-12-26; not deployed; not tried on a real store)
-- [x] F-124l Site gaps (2026-12-26)
-- [ ] F-124m Clarity, Pinterest and X (owner approval: migration)
-- [ ] F-124n TikTok Events API (owner approval: migration)
 
 - **Pages:** products, categories, brands, wallets, top-ups, seller, store, order, invoice, customer, Tallaby Pay, referrals, affiliates, media buyers, requests, ads, fulfillment, WhatsApp, Billing, Health, Settings, Blog, Roadmap, Messages, AI, Shipping, Integrations. The seller page opens with each store live or offline and every reason, days left, wallet, last order and last sign-in.
 - **Bugs fixed on the way:** brand logos never saved; the Paymob filter did nothing; the Arabic categories view was empty; invoices were unreadable in dark mode, also as an image; guest invoices said "Guest User"; "last sign-in" read a column nothing writes; any admin role could approve or suspend a seller with no audit row; the live server logged a `Date.now()` prerender error.
@@ -3616,15 +4041,6 @@ Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), se
 - **Why:** Souq queries were 98.8% of the production database's query time (about 18,000 a day at about 1 s each; `docs/plans/redis.md` §2).
 - **Built:** 0218 keeps the ids of the listed stores and products. The backend rewrites them every 5 minutes with the same SQL (`souqRefreshListingSql`, `apps/backend/src/lib/souq-listing.ts`) and clears the cached Souq pages when the list changed. Prices, stock, titles, Trash, "website live" and hides are still read live, so anything taken off leaves at once; showing a product or store again rewrites the list at once.
 - **Safe without it:** before 0218, or if the list is older than 30 minutes, the catalog uses the full query as before.
-### 2026-12-26 — F-124i–l 15 more apps, two of them new, and gaps on apps.tallaby.com (owner request; no migration; not deployed)
-
-- **Owner:** "work on the apps.tallaby.com, add more apps and do fixes and fix the gaps where possible". The site is live (F-124d is done in practice: every page answers 200); it now lists 72 apps instead of 57.
-- **F-124i (`4bbbf6627`):** 13 built features as `builtin` + `feature_page` apps. Own riders is in Orders, not Shipping: Delivery prices draws a carrier card for every shipping app. Staff and Phone alerts stay owner only (`app-staff.lib.ts`), as their pages are.
-- **F-124j Trust badges, F-124k Countdown bar:** `toggle` installs; settings in `stores.settings.trustBadges` / `countdownBar` (`packages/lib/src/stores/{trust-badges,countdown-bar}.lib.ts`), one actions file (`_settings/storefront-apps/`). Installing adds no text by itself. The bar needs a real end date, never restarts, links only inside the store, and is never drawn at checkout, on account pages or in draft previews. Storefront profile cache key v26.
-- **F-124l:** home rows "Be easy to find" and "Run the store together"; `StoreScene` also draws Countdown bar, Reviews, Size chart and Trust badges on their own pages; related apps start from the app's own place in the list (they were always a category's first six); `GET /api/apps/catalog/sms` returned a hidden app, now 404.
-- **Docs and changelog:** pages `/apps/trust-badges`, `/apps/countdown-bar` (ar, en); entry `trust-badges-countdown-bar`. Its card uses the icon: Codex was at its limit, so the illustration is still to make.
-- **Checked:** tests of the touched areas, typecheck, lint; the real components in a browser with sample data (ar, en, 360 and 1200–1440 px, dark). **Not checked:** a real install and a real product page (needs a signed-in seller).
-
 - **Checked on production data (temporary tables, read-only transaction, rolled back):** 13 Souq queries return the same rows both ways (2,100 products, 65 stores; only ties in unordered lists differ). Database time: product page 323 → 26 ms, store 319 → 11 ms, category 326 → 7 ms, store listing 342 → 27 ms, whole catalog 487 → 189 ms. A rewrite takes about 0.4 s and writes nothing when nothing changed.
 - **Tests:** lib Souq 150 pass, backend 333 pass. The integration suite is skipped (no staging database). No changelog: the pages look the same.
 
