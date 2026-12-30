@@ -2,6 +2,7 @@ import { logServerError } from "@workspace/db/log";
 import { repairMissingCommissions } from "@workspace/lib/partners/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
+import { sendCareersEmails } from "../lib/emails/careers-email";
 import { sendPartnerEmails } from "../lib/emails/partner-email";
 import { sendUnreadChatEmails } from "../lib/emails/talent-unread-email";
 import { runHousekeeping } from "../lib/housekeeping";
@@ -30,6 +31,8 @@ const SOUQ_LISTING_MS = 5 * 60_000;
 const SOUQ_LISTING_FIRST_MS = 10_000;
 /** Emails of partners.tallaby.com (F-202a). */
 const PARTNER_EMAILS_MS = 60_000;
+/** Emails of careers.tallaby.com (F-203). Needs 0244. */
+const CAREERS_EMAILS_MS = 60_000;
 /** Commissions that failed when a merchant paid. A server that restarts often still checks. */
 const PARTNER_COMMISSIONS_MS = 24 * 60 * 60 * 1000;
 const PARTNER_COMMISSIONS_FIRST_MS = 5 * 60_000;
@@ -94,6 +97,7 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
   every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
   every(CHAT_EMAILS_MS, sendUnreadChatEmails);
   every(PARTNER_EMAILS_MS, sendPartnerEmails);
+  every(CAREERS_EMAILS_MS, sendCareersEmails);
   every(PARTNER_COMMISSIONS_MS, addMissedCommissions, PARTNER_COMMISSIONS_FIRST_MS);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
   for (const timer of timers) timer.unref();

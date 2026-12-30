@@ -341,6 +341,14 @@ describe.skipIf(!TEST_DATABASE_URL)("careers (integration)", { timeout: 60_000 }
       const shown = await openJob({ pay: { min: 7000, max: null, currency: "EGP", period: "month", public: true } });
       expect((await c.getPublicJob(await slugOf(shown)))!.pay).toMatchObject({ min: 7000 });
     });
+    it("offers other open jobs, with a department or without", async () => {
+      const alone = (await c.getPublicJob(await slugOf(main)))!;
+      expect(alone.department).toBeNull();
+      const others = await c.relatedJobs(alone, 50);
+      expect(others.length).toBeGreaterThan(0);
+      expect(others.map(({ id }) => id)).not.toContain(main);
+      expect((await c.relatedJobs({ id: main, department: { id: newId(), name: words("Sales") } }, 50)).length).toBe(others.length);
+    });
     it("needs an HR manager to publish, and everything filled in", async () => {
       const made = await c.createJob(recruiter, { ar: "مندوب", en: "" });
       if (!made.ok) throw new Error();
@@ -401,6 +409,11 @@ describe.skipIf(!TEST_DATABASE_URL)("careers (integration)", { timeout: 60_000 }
       const find = async (en: string) => (await c.listDepartments()).find(({ name }) => name.en === en)!;
       expect(await c.saveDepartment(hr, { id: null, parentId: (await find("Commercial")).id, name: words(`QA ${tag}`) })).toEqual({ ok: true });
       const child = await find(`QA ${tag}`);
+      expect(child.jobs).toBe(0);
+      const inside = await openJob({ departmentId: child.id });
+      expect((await find(`QA ${tag}`)).jobs).toBe(1);
+      expect(await c.archiveDepartment(hr, child.id)).toEqual({ ok: false, error: "in_use" });
+      await d.db.update(d.hrJobs).set({ departmentId: null }).where(eq(d.hrJobs.id, inside));
       expect(await c.saveDepartment(hr, { id: child.parentId, parentId: child.id, name: { ar: "المبيعات", en: "Commercial" } })).toEqual({ ok: false, error: "invalid" });
       expect(await c.saveDepartment(recruiter, { id: null, parentId: null, name: words("x") })).toEqual({ ok: false, error: "not_allowed" });
       expect(await c.archiveDepartment(hr, child.id)).toEqual({ ok: true });
@@ -442,9 +455,15 @@ describe.skipIf(!TEST_DATABASE_URL)("careers (integration)", { timeout: 60_000 }
       const { id, candidateId } = await applicationOf(main, "basma");
       const [file] = await d.db.select({ path: d.hrFiles.path }).from(d.hrFiles).where(eq(d.hrFiles.applicationId, id));
       expect(stored.has(file!.path)).toBe(true);
+      const waiting = (await c.getOverview(hr)).waiting;
+      expect(await names(hr)).toContain("basma");
       expect(await c.eraseCandidate(recruiter, candidateId)).toEqual({ ok: false, error: "not_allowed" });
       expect(await c.eraseCandidate(hr, candidateId)).toEqual({ ok: true });
       expect(stored.has(file!.path)).toBe(false);
+      expect(await names(hr)).not.toContain("—");
+      expect(await c.compareApplications(hr, [id, (await applicationOf(main, "amal")).id])).toBeNull();
+      expect((await c.getOverview(hr)).waiting).toBeLessThanOrEqual(waiting);
+      expect(await d.db.select().from(d.hrReviewers).where(eq(d.hrReviewers.applicationId, id))).toEqual([]);
       const page = (await c.getApplication(hr, id))!;
       expect(page).toMatchObject({ name: "—", email: "", phone: "", answers: {}, notes: [], reviews: [], files: {} });
       expect(JSON.stringify(page)).not.toMatch(/basma|strong one/);

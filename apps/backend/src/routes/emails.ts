@@ -19,6 +19,7 @@ import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
 import { sendAffiliateSignInCode } from "../lib/emails/affiliate-code-email";
+import { sendCareersSignInCode } from "../lib/emails/careers-email";
 import { sendPartnerCloseCode } from "../lib/emails/partner-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
@@ -262,6 +263,29 @@ app.post("/partner-close-code", async (c) => {
     // Not the message: a database error repeats its parameters, the address among them.
     logServerError("referrals", "partner close code failed", { codeId: parsed.data.codeId }, error);
     return c.json({ error: "Failed to send partner close code" }, 500);
+  }
+});
+
+const careersSignInCodeSchema = z.object({
+  codeId: z.string().uuid(),
+  code: z.string().regex(/^\d{6}$/),
+  locale: z.string().max(10).optional(),
+});
+
+/** The code that opens an applicant's own page on careers.tallaby.com (F-203, 0244). Never logs the code. */
+app.post("/careers-sign-in-code", async (c) => {
+  const parsed = careersSignInCodeSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendCareersSignInCode(parsed.data);
+    if (result.status === "skipped") return c.json({ error: "Code not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    // Not the message: a database error repeats its parameters, the address among them.
+    logServerError("careers", "sign-in code failed", { codeId: parsed.data.codeId }, error);
+    return c.json({ error: "Failed to send careers sign-in code" }, 500);
   }
 });
 

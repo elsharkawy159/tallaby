@@ -1,4 +1,4 @@
-import { asc, db, eq, hrDepartments, hrJobMembers, hrJobs, hrMembers, isNull, sql, users } from "@workspace/db";
+import { asc, count, db, eq, hrDepartments, hrJobMembers, hrJobs, hrMembers, isNull, sql, users } from "@workspace/db";
 import { CAREERS_ROLES, mayHire, mayManageDepartments, mayManageTeam, type Access, type CareersRole } from "./access.lib";
 import { logEvent, refuse, type Result } from "./access.server";
 import { isUuid, wordsSchema, type Words } from "./careers.lib";
@@ -64,9 +64,11 @@ export type Department = { id: string; parentId: string | null; name: Words; job
 /** Those in use now. Public: job lists show them. */
 export async function listDepartments(): Promise<Department[]> {
   const rows = await db
-    .select({ id: hrDepartments.id, parentId: hrDepartments.parentId, ar: hrDepartments.nameAr, en: hrDepartments.nameEn, jobs: sql<number>`(SELECT count(*)::int FROM ${hrJobs} WHERE ${hrJobs.departmentId} = ${hrDepartments.id})` })
+    .select({ id: hrDepartments.id, parentId: hrDepartments.parentId, ar: hrDepartments.nameAr, en: hrDepartments.nameEn, jobs: count(hrJobs.id) })
     .from(hrDepartments)
+    .leftJoin(hrJobs, eq(hrJobs.departmentId, hrDepartments.id))
     .where(isNull(hrDepartments.archivedAt))
+    .groupBy(hrDepartments.id)
     .orderBy(asc(hrDepartments.nameEn));
   return rows.map(({ ar, en, ...row }) => ({ ...row, name: { ar, en } }));
 }

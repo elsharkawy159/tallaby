@@ -1,0 +1,24 @@
+import { render } from "@react-email/components";
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import { CareersEmail, careersEmailSubject } from "./CareersEmail.js";
+
+const URL = "https://careers.tallaby.com/my-applications";
+
+describe("careers email", () => {
+  it.each(["ar", "en"] as const)("%s: says which job, and where to see it", async (locale) => {
+    const out = await render(createElement(CareersEmail, { kind: "application_received", locale, job: "B2B <b>Sales</b>", url: URL }));
+    expect(out).toContain(URL);
+    expect(out).toContain("B2B &lt;b&gt;Sales&lt;/b&gt;");
+    expect(out).toMatch(locale === "ar" ? /<html[^>]*dir="rtl"/ : /<html[^>]*dir="ltr"/);
+    expect(out).not.toMatch(/undefined|null|\[object/);
+    expect(careersEmailSubject({ kind: "application_received", job: "Designer" }, locale)).toContain("Designer");
+  });
+
+  it.each(["ar", "en"] as const)("%s: shows the code and how long it works", async (locale) => {
+    const out = await render(createElement(CareersEmail, { kind: "sign_in_code", locale, code: "048213", minutes: 15 }));
+    expect(out).toContain("048213");
+    expect(out).toMatch(/15/);
+    expect(careersEmailSubject({ kind: "sign_in_code" }, locale)).not.toContain("048213");
+  });
+});

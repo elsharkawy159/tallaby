@@ -18,6 +18,9 @@ export type QuestionType = (typeof QUESTION_TYPES)[number];
 export const FILE_KINDS = ["pdf", "word", "image"] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 export const MAX_FILE_MB = 10;
+const ENDINGS: Readonly<Record<FileKind, string>> = { pdf: ".pdf", word: ".doc,.docx", image: ".jpg,.jpeg,.png" };
+/** For the file picker. The server looks at the bytes, not the name. */
+export const acceptOf = (kinds: readonly FileKind[]) => kinds.map((kind) => ENDINGS[kind]).join(",");
 
 /** Fields that mean the same on every job, so they can be compared between jobs. */
 export const STANDARD_FIELDS = ["cv", "location", "linkedin", "portfolio", "website", "expected_salary", "notice_period", "start_date", "experience_years"] as const;

@@ -83,6 +83,10 @@ export const EMAIL_TYPES = {
   partnerPayoutRejected: "partner_payout_rejected",
   /** reference_id = partner_close_codes.id: one email per code. */
   partnerCloseCode: "partner_close_code",
+  /** Tallaby Careers (F-203, 0244). reference_id = hr_emails.id: one email per application. */
+  careersApplicationReceived: "careers_application_received",
+  /** reference_id = hr_sign_in_codes.id: one email per code. */
+  careersSignInCode: "careers_sign_in_code",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

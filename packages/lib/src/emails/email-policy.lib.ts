@@ -65,6 +65,9 @@ export const EMAIL_RULES = {
   partner_payout_rejected: "keep",
   // The code that closes a partner account: one email per code
   partner_close_code: "keep",
+  // Tallaby Careers (F-203, 0244): "we got your application", and the code that opens the applicant's own page
+  careers_application_received: "keep",
+  careers_sign_in_code: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

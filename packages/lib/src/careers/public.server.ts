@@ -76,8 +76,8 @@ export async function getPublicJob(slug: string): Promise<PublicJobPage | null> 
 
 /** Other open jobs, the same department first. */
 export async function relatedJobs(job: Pick<PublicJob, "id" | "department">, limit = 3): Promise<PublicJob[]> {
-  const same = job.department ? sql`(${hrJobs.departmentId} = ${job.department.id}) DESC NULLS LAST` : sql`true`;
-  const rows = await db.select(columns).from(hrJobs).leftJoin(hrDepartments, eq(hrDepartments.id, hrJobs.departmentId)).where(and(openJob, eq(hrJobs.unlisted, false), ne(hrJobs.id, job.id))).orderBy(same, desc(hrJobs.publishAt)).limit(limit);
+  const same = job.department ? [sql`(${hrJobs.departmentId} = ${job.department.id}) DESC NULLS LAST`] : [];
+  const rows = await db.select(columns).from(hrJobs).leftJoin(hrDepartments, eq(hrDepartments.id, hrJobs.departmentId)).where(and(openJob, eq(hrJobs.unlisted, false), ne(hrJobs.id, job.id))).orderBy(...same, desc(hrJobs.publishAt)).limit(limit);
   return rows.map(toPublic);
 }
 

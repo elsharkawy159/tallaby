@@ -13,8 +13,6 @@ const TYPES = {
 export type FileType = keyof typeof TYPES;
 
 export const mimeOf = (type: FileType) => TYPES[type].mime;
-/** For the file picker. */
-export const acceptOf = (kinds: readonly FileKind[]) => (Object.keys(TYPES) as FileType[]).filter((type) => kinds.includes(TYPES[type].kind)).map((type) => `.${type}`).concat(kinds.includes("image") ? [".jpeg"] : []).join(",");
 
 const starts = (bytes: Uint8Array, signature: readonly number[]) => signature.every((byte, index) => bytes[index] === byte);
 /** Zip entry names are plain bytes, so a Word file names `word/document.xml` in clear. */

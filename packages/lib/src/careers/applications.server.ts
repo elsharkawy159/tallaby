@@ -27,6 +27,9 @@ const jobsWhere = (access: Access, may: (rights: ReturnType<typeof applicationRi
 const inJobsWith = (access: Access, may: (rights: ApplicationRights) => boolean): SQL => (isHr(access) ? sql`true` : inIds(hrApplications.jobId, jobsWhere(access, may)));
 const seesApplication = (access: Access): SQL => (mayHire(access) ? sql`(${inJobsWith(access, ({ see }) => see)} OR ${askedToReview(access)})` : sql`false`);
 
+/** Someone erased leaves a nameless row, so a job's totals stay true. Nobody has work to do on it. */
+const notErased = sql`NOT EXISTS (SELECT 1 FROM hr_candidates gone WHERE gone.id = ${hrApplications.candidateId} AND gone.erased_at IS NOT NULL)`;
+
 /** The average of submitted reviews, or NULL when this person must write theirs first. */
 const visibleScore = (access: Access): SQL<number | null> => {
   const average = sql`(SELECT round(avg(e.score), 2)::float8 FROM hr_evaluations e WHERE e.application_id = ${hrApplications.id} AND e.submitted_at IS NOT NULL)`;
@@ -93,6 +96,7 @@ function whereOf(access: Access, query: ApplicationsQuery, questions: ReadonlyMa
   const filters = query.filters.map((filter) => filterSql(access, filter, questions)).filter((part) => part !== null);
   return and(
     seesApplication(access),
+    notErased,
     query.jobId ? eq(hrApplications.jobId, query.jobId) : undefined,
     query.search ? sql`(${hrApplications.fullName} ILIKE ${like} OR (${inJobsWith(access, (rights) => rights.contact)} AND ${contact}))` : undefined,
     query.stages.length > 0 ? inIds(hrApplications.stageId, query.stages) : undefined,
@@ -358,7 +362,7 @@ export async function neighbours(access: Access, query: ApplicationsQuery, id: s
 export async function compareApplications(access: Access, ids: readonly string[]): Promise<{ questions: Question[]; rows: ApplicationRow[] } | null> {
   const wanted = [...new Set(ids.filter(isUuid))].slice(0, 4);
   if (wanted.length < 2) return null;
-  const found = await db.select({ id: hrApplications.id, jobId: hrApplications.jobId }).from(hrApplications).where(and(inArray(hrApplications.id, wanted), seesApplication(access)));
+  const found = await db.select({ id: hrApplications.id, jobId: hrApplications.jobId }).from(hrApplications).where(and(inArray(hrApplications.id, wanted), seesApplication(access), notErased));
   const jobId = found[0]?.jobId;
   if (!jobId || found.length !== wanted.length || found.some((row) => row.jobId !== jobId)) return null;
   const questions = await filterableQuestions(access, jobId);
@@ -473,7 +477,7 @@ export async function getOverview(access: Access): Promise<Overview> {
     ...(await db.execute<Overview>(sql`
       SELECT (SELECT count(*)::int FROM hr_jobs j WHERE ${jobs} AND j.status = 'published' AND j.publish_at <= now() AND (j.deadline IS NULL OR j.deadline > now())) AS "openJobs",
              (SELECT count(*)::int FROM ${hrApplications} WHERE ${sees} AND ${hrApplications.createdAt} > now() - interval '7 days') AS week,
-             (SELECT count(*)::int FROM ${hrApplications} JOIN ${hrJobStages} ON ${hrJobStages.id} = ${hrApplications.stageId} WHERE ${sees} AND ${hrJobStages.kind} = 'applied') AS waiting,
+             (SELECT count(*)::int FROM ${hrApplications} JOIN ${hrJobStages} ON ${hrJobStages.id} = ${hrApplications.stageId} WHERE ${sees} AND ${notErased} AND ${hrJobStages.kind} = 'applied') AS waiting,
              (SELECT count(*)::int FROM hr_reviewers r WHERE r.user_id = ${access.userId} AND ${mayHire(access) ? sql`true` : sql`false`}
                 AND NOT EXISTS (SELECT 1 FROM hr_evaluations e WHERE e.application_id = r.application_id AND e.reviewer_id = r.user_id AND e.submitted_at IS NOT NULL)) AS "toReview",
              (SELECT count(*)::int FROM hr_jobs j WHERE ${isHr(access) ? sql`true` : sql`false`} AND j.status = 'pending_approval') AS "toApprove"`)),

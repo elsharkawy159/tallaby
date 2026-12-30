@@ -9,3 +9,4 @@ export * from "./public.server";
 export * from "./reviews.server";
 export * from "./team.server";
 export * from "./views.server";
+export * from "./mail.server";

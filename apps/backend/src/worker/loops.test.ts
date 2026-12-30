@@ -5,6 +5,7 @@ vi.mock("@workspace/lib/webhooks/worker", () => ({ dispatchWebhookEvents: vi.fn(
 vi.mock("@workspace/lib/whatsapp/server", () => ({ anyWhatsAppProviderConfigured: () => false, dispatchWhatsAppMessages: vi.fn() }));
 vi.mock("@workspace/lib/partners/server", () => ({ repairMissingCommissions: jobs.repair }));
 vi.mock("@workspace/db/log", () => ({ logServerError: jobs.log }));
+vi.mock("../lib/emails/careers-email", () => ({ sendCareersEmails: async () => undefined }));
 vi.mock("../lib/emails/partner-email", () => ({ sendPartnerEmails: jobs.mails }));
 vi.mock("../lib/emails/talent-unread-email", () => ({ sendUnreadChatEmails: jobs.chat }));
 vi.mock("../lib/housekeeping", () => ({ runHousekeeping: jobs.housekeeping }));

@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, db, desc, eq, gt, hrAnswers, hrApplications, hrCandidates, hrCandidateSessions, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrJobs, hrJobStages, hrNotes, hrSignInCodes, isNull, lt, sql } from "@workspace/db";
+import { and, db, desc, eq, gt, hrAnswers, hrApplications, hrCandidates, hrCandidateSessions, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrJobs, hrJobStages, hrNotes, hrReviewers, hrSignInCodes, isNull, lt, sql } from "@workspace/db";
 import { mayErase, type Access } from "./access.lib";
 import { inIds, logEvent, refuse, type Result } from "./access.server";
 import { isUuid, type Words } from "./careers.lib";
@@ -161,6 +161,7 @@ async function erase(candidateId: string, actor: Access | null): Promise<Result>
     const files = await tx.delete(hrFiles).where(inIds(hrFiles.applicationId, ids)).returning({ path: hrFiles.path });
     await tx.delete(hrNotes).where(inIds(hrNotes.applicationId, ids));
     await tx.delete(hrEvaluations).where(inIds(hrEvaluations.applicationId, ids));
+    await tx.delete(hrReviewers).where(inIds(hrReviewers.applicationId, ids));
     // Tags were free text about a person.
     await tx.update(hrEvents).set({ data: {} }).where(and(inIds(hrEvents.applicationId, ids), eq(hrEvents.type, "tags")));
     await tx.execute(sql`DELETE FROM hr_emails WHERE ${inIds(sql`application_id`, ids)}`);
