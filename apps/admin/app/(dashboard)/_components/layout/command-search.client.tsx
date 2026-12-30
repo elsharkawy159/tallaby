@@ -11,6 +11,7 @@ import { searchAdmin, type AdminSearchResults } from "@/actions/search";
 import { date } from "@/components/admin-ui/format";
 import { StatusBadge } from "@/components/admin-ui/pill";
 import { EntityAvatar } from "../entity/entity-avatar";
+import type { AdminRole } from "@/lib/auth/middleware-types";
 import { findPages, serverQuery } from "./command-search.lib";
 
 const DEBOUNCE_MS = 250;
@@ -18,7 +19,7 @@ const DEBOUNCE_MS = 250;
 const ITEM = "data-[selected=true]:bg-primary-soft data-[selected=true]:text-foreground";
 
 /** The top bar's search button and its dialog (Ctrl K or ⌘K): pages, sellers, stores and orders. */
-export function CommandSearch() {
+export function CommandSearch({ role }: { role: AdminRole }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function CommandSearch() {
         <DialogContent showCloseButton={false} className="top-4 translate-y-0 gap-0 overflow-hidden p-0 sm:top-[12vh] sm:max-w-xl">
           <DialogTitle className="sr-only">Search</DialogTitle>
           <DialogDescription className="sr-only">Find a page, a seller, a store or an order.</DialogDescription>
-          <SearchPanel onDone={() => setOpen(false)} />
+          <SearchPanel role={role} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>
@@ -58,7 +59,7 @@ export function CommandSearch() {
 }
 
 /** Mounted while the dialog is open, so each search starts empty. `vimBindings` off: cmdk would take Ctrl K for "previous". */
-function SearchPanel({ onDone }: { onDone: () => void }) {
+function SearchPanel({ role, onDone }: { role: AdminRole; onDone: () => void }) {
   const router = useRouter();
   const [text, setText] = useState("");
   /** The answer to `query`, or "error". Shown only while it is still what is typed. */
@@ -81,7 +82,7 @@ function SearchPanel({ onDone }: { onDone: () => void }) {
   const found = current && current !== "error" ? current : null;
   const searching = query !== null && current === null;
   const failed = current === "error" || found?.failed === true;
-  const pages = findPages(text);
+  const pages = findPages(text, role);
 
   const go = (href: string) => {
     onDone();

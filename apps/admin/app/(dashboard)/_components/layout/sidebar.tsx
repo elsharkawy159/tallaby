@@ -21,6 +21,7 @@ import {
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { EntityAvatar } from "../entity/entity-avatar";
 import type { TodoCounts } from "@workspace/lib/admin";
+import type { AdminRole } from "@/lib/auth/middleware-types";
 import type { SidebarProps, SidebarUser } from "./sidebar.types";
 import { SIDEBAR_COUNT_BADGE_CLASS } from "./sidebar.types";
 import { useMobileNav } from "./mobile-nav";
@@ -30,12 +31,12 @@ import {
   linkCount,
   linkHref,
   sectionCount,
-  sidebarSections,
+  visibleSections,
   type SidebarLink,
 } from "./sidebar.config";
 import { useSidebarGroups } from "./sidebar-groups.client";
 
-export default function Sidebar({ counts, user }: SidebarProps) {
+export default function Sidebar({ counts, user, role }: SidebarProps) {
   const [expanded, setExpanded] = useState(true);
   const { open, setOpen } = useMobileNav();
 
@@ -65,7 +66,7 @@ export default function Sidebar({ counts, user }: SidebarProps) {
           </Button>
         </div>
         <ScrollArea className="min-h-0 flex-1">
-          <SidebarNav counts={counts} expanded={expanded} />
+          <SidebarNav role={role} counts={counts} expanded={expanded} />
         </ScrollArea>
         <SidebarFooter expanded={expanded} user={user} />
       </div>
@@ -82,7 +83,7 @@ export default function Sidebar({ counts, user }: SidebarProps) {
             </SheetTitle>
           </SheetHeader>
           <ScrollArea className="min-h-0 flex-1">
-            <SidebarNav counts={counts} expanded />
+            <SidebarNav role={role} counts={counts} expanded />
           </ScrollArea>
           <SidebarFooter expanded user={user} />
         </SheetContent>
@@ -92,12 +93,15 @@ export default function Sidebar({ counts, user }: SidebarProps) {
 }
 
 function SidebarNav({
+  role,
   counts,
   expanded,
 }: {
+  role: AdminRole;
   counts: TodoCounts;
   expanded: boolean;
 }) {
+  const sections = visibleSections(role);
   const pathname = usePathname();
   const active = activePage(pathname);
   const current = active?.link.key ?? null;
@@ -108,7 +112,7 @@ function SidebarNav({
   if (!expanded) {
     return (
       <nav className="p-2" aria-label="Admin">
-        {sidebarSections.map((section, index) => (
+        {sections.map((section, index) => (
           <div key={section.key}>
             {index > 0 && <div className="mx-2 my-2 h-px bg-sidebar-border" />}
             <LinkList links={section.links} counts={counts} current={current} expanded={false} />
@@ -120,7 +124,7 @@ function SidebarNav({
 
   return (
     <nav className="space-y-1 p-2" aria-label="Admin">
-      {sidebarSections.map((section) => {
+      {sections.map((section) => {
         if (section.key === PINNED_SECTION_KEY) {
           return (
             <div key={section.key} className="pb-1">

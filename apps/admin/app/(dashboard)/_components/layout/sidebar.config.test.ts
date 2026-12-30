@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TODO_TYPES } from "@workspace/lib/admin";
 import { ADMIN_NOTIFICATION_TYPES, adminNotificationHref } from "@workspace/lib/notifications";
+import type { AdminRole } from "@/lib/auth/middleware-types";
 import {
   PINNED_SECTION_KEY,
   activePage,
@@ -14,6 +15,7 @@ import {
   sectionCount,
   sectionTabs,
   sidebarSections,
+  visibleSections,
 } from "./sidebar.config";
 
 const links = sidebarSections.flatMap((section) => section.links);
@@ -39,18 +41,27 @@ const OLD_ADDRESSES = [
 ];
 
 describe("the menu", () => {
-  it("is the 28 links of the design, in their groups", () => {
+  it("is the 31 links of the design, in their groups", () => {
     expect(sidebarSections.map((section) => [section.title, section.links.map((entry) => entry.title)])).toEqual([
       ["Overview", ["Home", "To do", "Analytics"]],
       ["Sellers", ["Sellers", "Stores", "Domains", "Messages"]],
       ["Sales", ["Orders", "Carts", "Customers", "Products", "Categories", "Coupons"]],
       ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing", "Partners"]],
+      ["Sales team", ["People", "Templates", "Access"]],
       ["Services", ["Shipping", "Apps", "WhatsApp", "Marketing"]],
       ["Tallaby", ["AI", "Blog", "Roadmap"]],
       ["System", ["Audit log", "Health", "Settings"]],
     ]);
-    expect(links).toHaveLength(28);
+    expect(links).toHaveLength(31);
     expect(sidebarSections[0]!.key).toBe(PINNED_SECTION_KEY);
+  });
+
+  it("shows the sales team only to admins who can manage users", () => {
+    const titles = (role: AdminRole) => visibleSections(role).map((section) => section.title);
+    const all = sidebarSections.map((section) => section.title);
+    expect(titles("admin")).toEqual(all);
+    expect(titles("super_admin")).toEqual(all);
+    expect(titles("moderator")).toEqual(all.filter((title) => title !== "Sales team"));
   });
 
   it("has unique keys and addresses", () => {
@@ -118,6 +129,8 @@ describe("active link", () => {
       "/affiliate/1": "referrals",
       "/tallaby-pay/payouts": "tallabyPay",
       "/system": "health",
+      "/sales/people/new": "salesPeople",
+      "/sales/templates/1": "salesTemplates",
     };
     for (const [pathname, key] of Object.entries(expected)) expect(activePage(pathname)?.link.key, pathname).toBe(key);
   });

@@ -142,6 +142,32 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }),
       await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES, salary: SALARY } as never),
     ],
+    listPeople: async (p) => [
+      await s.listPeople(owner, { q: p.email, role: null, status: null, manager: null, page: 1 }),
+      await s.listPeople(runner, { q: "98765.43", role: null, status: null, manager: null, page: 1 }),
+    ],
+    listManagers: async () => [await s.listManagers(owner), await s.listManagers(runner)],
+    listPickable: async () => [await s.listPickable(owner), await s.listPickable(runner)],
+    getPerson: async (p) => [await s.getPerson(owner, p.memberId), await s.getPerson(runner, p.memberId), await s.getPerson(runner, "98765.43")],
+    savePerson: async (p) => {
+      const seen = await s.getPerson(runner, p.memberId);
+      if (!seen.ok) throw new Error(seen.error);
+      const change = { memberId: p.memberId, revision: seen.revision, person: { hoursPerDay: 6 }, plan: { month: next, rules: PART_TIME_RULES } };
+      return [
+        await s.savePerson(runner, { ...change, plan: { ...change.plan, salary: SALARY } } as never),
+        await s.savePerson(owner, change),
+        await s.savePerson(owner, change),
+      ];
+    },
+    ifUnchanged: async (p) => {
+      const seen = await s.getPerson(runner, p.memberId);
+      if (!seen.ok) throw new Error(seen.error);
+      const pause = () => s.ifUnchanged(runner, { memberId: p.memberId, revision: seen.revision }, (tx) => s.setMemberStatus(runner, { memberId: p.memberId, status: "paused" }, tx));
+      return [await pause(), await pause()];
+    },
+    listTemplates: async () => [await s.listTemplates(owner, { archived: true }), await s.listTemplates(runner)],
+    listAccess: async () => [await s.listAccess(owner), await s.listAccess(runner)],
+    whoGivesAccess: async () => [await s.whoGivesAccess(owner), await s.whoGivesAccess(runner)],
     saveTemplate: async (p) => [await s.saveTemplate(runner, { ...templateInput(), id: p.templateId, archived: true }), await s.saveTemplate(owner, { ...templateInput(), id: p.templateId })],
     applyTemplate: async (p) => [
       await s.applyTemplate(owner, p.templateId, [p.memberId], next, { preview: true }),

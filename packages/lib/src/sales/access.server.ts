@@ -39,7 +39,9 @@ export type SalesErrorCode =
   /** The record already has its login. */
   | "has_login"
   | "not_admin"
-  | "last_holder";
+  | "last_holder"
+  /** Somebody else saved it after this admin opened it. */
+  | "changed";
 
 export class SalesError extends Error {
   constructor(
@@ -126,6 +128,25 @@ export async function salesChange<T extends object>(
     if (error instanceof SalesError) return { ok: false, error: error.code, ...(error.fields && { fields: error.fields }) };
     throw withoutValues(error);
   }
+}
+
+/** One read by an admin: the permission checked first (null: any admin), and a refusal as an answer. */
+export async function salesRead<T extends object>(q: Queryable, actorId: string, permission: SalesPermission | null, run: () => Promise<T>): Promise<Result<T>> {
+  try {
+    if (permission) await assertSalesAdmin(q, actorId, permission);
+    else await assertAdminActor(q, actorId);
+    return { ok: true, ...(await run()) };
+  } catch (error) {
+    if (error instanceof AdminActorError) return { ok: false, error: "not_allowed" };
+    if (error instanceof SalesError) return { ok: false, error: error.code };
+    throw withoutValues(error);
+  }
+}
+
+/** The answer of a step inside a larger change: a refusal is thrown, so it undoes the steps before it too. */
+export function must<T extends object>(result: Result<T>): { ok: true } & T {
+  if (result.ok) return result;
+  throw new SalesError(result.error, result.fields);
 }
 
 /** The checked input, or `invalid` with the places of the mistakes. */

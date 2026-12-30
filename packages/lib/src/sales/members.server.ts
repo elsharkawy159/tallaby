@@ -45,7 +45,7 @@ export type SalesMember = {
 
 type MemberRow = typeof salesMembers.$inferSelect;
 
-function toMember(row: MemberRow): SalesMember {
+export function toMember(row: MemberRow): SalesMember {
   return {
     id: row.id,
     userId: row.userId,
@@ -133,7 +133,7 @@ const createSchema = z.strictObject({
 });
 export type CreateMemberInput = z.input<typeof createSchema>;
 
-const updateSchema = z.strictObject({ memberId: z.uuid(), ...z.strictObject(memberFields).partial().shape });
+export const updateSchema = z.strictObject({ memberId: z.uuid(), ...z.strictObject(memberFields).partial().shape });
 export type UpdateMemberInput = z.input<typeof updateSchema>;
 
 const CODE_ATTEMPTS = 5;

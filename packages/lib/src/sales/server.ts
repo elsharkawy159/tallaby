@@ -9,5 +9,9 @@ export { bringBackMember, correctLastDay, createMember, EMPLOYMENT_TYPES, getSal
 export type { CreateMemberInput, EmploymentType, SalesMember, SalesMemberStatus, SetStatusInput, UpdateMemberInput } from "./members.server";
 export { rulesFor, savePlan } from "./plans.server";
 export type { PlanInput, SavedPlan } from "./plans.server";
-export { applyTemplate, saveTemplate } from "./templates.server";
-export type { TemplateEffect, TemplateInput } from "./templates.server";
+export { getPerson, ifUnchanged, listManagers, listPeople, listPickable, savePerson } from "./people.server";
+export type { PeopleFilter, PersonDetail, PersonPlan, PersonRow, PickablePerson, SavePersonInput, SalesManager } from "./people.server";
+export { listAccess, whoGivesAccess } from "./access-list.server";
+export type { AccessHolder, AccessPerson } from "./access-list.server";
+export { applyTemplate, listTemplates, saveTemplate } from "./templates.server";
+export type { SalesTemplate, TemplateEffect, TemplateInput } from "./templates.server";

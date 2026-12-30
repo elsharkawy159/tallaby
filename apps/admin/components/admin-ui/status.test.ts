@@ -30,6 +30,7 @@ const ENUMS: [StatusKind, readonly string[]][] = [
   ["commission", affiliateCommissionStatus.enumValues],
   ["shipment", shipmentStatus.enumValues],
   // CHECK constraints in the schema, which carry no enum object.
+  ["salesMember", ["invited", "active", "paused", "ended"]],
   ["site", ["draft", "published", "unpublished"]],
   ["store", ["active", "archived", "suspended"]],
   ["domain", ["pending", "active", "failed"]],

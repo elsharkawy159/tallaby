@@ -10,5 +10,5 @@ export default async function SidebarData() {
   const [counts, admin] = await Promise.all([getTodoCounts(), getCurrentAdminUser()]);
   const user = { name: admin.fullName?.trim() || admin.email.split("@")[0] || "Admin", email: admin.email };
 
-  return <Sidebar counts={counts} user={user} />;
+  return <Sidebar counts={counts} user={user} role={admin.role} />;
 }

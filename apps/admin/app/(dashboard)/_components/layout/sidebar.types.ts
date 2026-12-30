@@ -1,4 +1,5 @@
 import type { TodoCounts } from "@workspace/lib/admin";
+import type { AdminRole } from "@/lib/auth/middleware-types";
 
 /** The signed-in admin, shown in the sidebar footer. */
 export interface SidebarUser {
@@ -10,6 +11,8 @@ export interface SidebarProps {
   /** Work waiting on the team: the only thing a badge counts. */
   counts: TodoCounts;
   user: SidebarUser;
+  /** Some groups are only for some roles. */
+  role: AdminRole;
 }
 
 export const SIDEBAR_COUNT_BADGE_CLASS =

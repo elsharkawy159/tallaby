@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { AdminRole } from "@/lib/auth/middleware-types";
 import { PAGE_RESULTS_MAX, findPages, serverQuery } from "./command-search.lib";
 import { menuPages } from "./sidebar.config";
 
-const hrefs = (query: string) => findPages(query).map((page) => page.href);
+const hrefs = (query: string, role: AdminRole = "admin") => findPages(query, role).map((page) => page.href);
 
 describe("findPages", () => {
   it("lists every page before anything is typed", () => {
@@ -16,9 +17,15 @@ describe("findPages", () => {
     expect(hrefs("pending")).toContain("/pending-carts");
   });
 
+  it("leaves out what the admin's role can't open", () => {
+    expect(hrefs("sales people")).toEqual(["/sales/people"]);
+    expect(hrefs("sales people", "moderator")).toEqual([]);
+    expect(hrefs("", "moderator").some((href) => href.startsWith("/sales/"))).toBe(false);
+  });
+
   it("puts a title that starts with the words first and stops at 8", () => {
     expect(hrefs("se")[0]).toBe("/sellers");
-    expect(findPages("e").length).toBeLessThanOrEqual(PAGE_RESULTS_MAX);
+    expect(findPages("e", "admin").length).toBeLessThanOrEqual(PAGE_RESULTS_MAX);
     expect(hrefs("zzz")).toEqual([]);
   });
 });

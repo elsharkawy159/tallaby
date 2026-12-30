@@ -13,6 +13,7 @@ export type StatusKind =
   | "payout"
   | "commission"
   | "partner"
+  | "salesMember"
   | "domain"
   | "integration"
   | "request"
@@ -114,6 +115,13 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     active: meta("Active", "success"),
     suspended: meta("Suspended", "danger"),
     closed: meta("Closed", "neutral"),
+  },
+  // sales_members_status_check
+  salesMember: {
+    invited: meta("Invited", "warning"),
+    active: meta("Active", "success"),
+    paused: meta("Paused", "danger"),
+    ended: meta("Left", "neutral"),
   },
   // affiliate_commission_status
   commission: {

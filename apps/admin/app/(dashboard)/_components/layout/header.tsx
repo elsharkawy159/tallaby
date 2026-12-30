@@ -15,7 +15,7 @@ export default function Header({ user }: { user: AdminUser }) {
       <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <MobileNavTrigger />
-          <CommandSearch />
+          <CommandSearch role={user.role} />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <InstallAppButton />

@@ -3,19 +3,23 @@
  * point: changing one never changes a person's plan, `applyTemplate` does. Its salary is
  * only in `./private`. Server-only.
  */
-import { and, db, desc, eq, inArray, lte, salesMembers, salesPlanVersions, salesTemplates, sql } from "@workspace/db";
+import { and, asc, db, desc, eq, inArray, isNull, lte, salesMembers, salesPlanVersions, salesTemplates, sql } from "@workspace/db";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
-import { parseInput, salesChange, SalesError, type Queryable, type Result, type SalesErrorCode } from "./access.server";
-import { EMPLOYMENT_TYPES } from "./members.server";
+import { parseInput, salesChange, SalesError, salesRead, type Queryable, type Result, type SalesErrorCode } from "./access.server";
+import { EMPLOYMENT_TYPES, type EmploymentType } from "./members.server";
 import { cairoMonth } from "./month.lib";
 import { laterPlanMonths, monthSchema, ownRecordTest, planRefusal, writePlanVersion } from "./plans.server";
+import { peopleRevisions, revisionOf } from "./revision.server";
+import type { SalesRole } from "./roles.lib";
 import { payRulesSchema, type PayRules } from "./rules.lib";
 
 const templateSchema = z.strictObject({
   /** Left out: a new template. */
   id: z.uuid().optional(),
+  /** What the admin saw (`listTemplates`): a later change by somebody else is refused. */
+  revision: z.string().max(64).optional(),
   name: z.string().trim().min(1).max(80),
   role: z.enum(["specialist", "manager"]),
   employmentType: z.enum(EMPLOYMENT_TYPES),
@@ -29,7 +33,11 @@ export type TemplateInput = z.input<typeof templateSchema>;
 /** Saves a template. Nobody's plan changes. */
 export async function saveTemplate(actorId: string, input: TemplateInput, q: Queryable = db): Promise<Result<{ templateId: string }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
-    const { id, archived, hoursPerDay, ...rest } = parseInput(templateSchema, input);
+    const { id, revision, archived, hoursPerDay, ...rest } = parseInput(templateSchema, input);
+    if (id && revision !== undefined) {
+      const [saved] = await tx.select({ updatedAt: salesTemplates.updatedAt }).from(salesTemplates).where(eq(salesTemplates.id, id));
+      if (saved && revisionOf([saved.updatedAt]) !== revision) throw new SalesError("changed");
+    }
     const values = {
       ...rest,
       hoursPerDay: String(hoursPerDay),
@@ -52,6 +60,40 @@ export async function saveTemplate(actorId: string, input: TemplateInput, q: Que
       reason: "Template saved",
     });
     return { templateId: row.id };
+  });
+}
+
+export type SalesTemplate = {
+  id: string;
+  name: string;
+  role: SalesRole;
+  employmentType: EmploymentType;
+  hoursPerDay: number;
+  rules: PayRules;
+  archived: boolean;
+  revision: string;
+};
+
+/** The templates by name; with `archived` also those put away, last. */
+export async function listTemplates(actorId: string, { archived = false }: { archived?: boolean } = {}, q: Queryable = db): Promise<Result<{ templates: SalesTemplate[] }>> {
+  return salesRead(q, actorId, "sales.manage", async () => {
+    const rows = await q
+      .select()
+      .from(salesTemplates)
+      .where(archived ? undefined : isNull(salesTemplates.archivedAt))
+      .orderBy(sql`${salesTemplates.archivedAt} IS NOT NULL`, asc(sql`lower(${salesTemplates.name})`), asc(salesTemplates.id));
+    return {
+      templates: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        role: row.role as SalesRole,
+        employmentType: row.employmentType as EmploymentType,
+        hoursPerDay: Number(row.hoursPerDay),
+        rules: payRulesSchema.parse(row.rules),
+        archived: row.archivedAt !== null,
+        revision: revisionOf([row.updatedAt]),
+      })),
+    };
   });
 }
 
@@ -82,28 +124,32 @@ const applySchema = z.object({
  * Gives people the rules of a template from a month on. With `preview` nothing is saved
  * and the answer says what would change for each person; the page shows that before it
  * applies. People who can't get it are named with the reason, the others get it.
- * Salaries stay; `applyTemplatePay` sets them for an admin who may.
+ * Salaries stay; `applyTemplatePay` sets them for an admin who may. The `revision` of a
+ * preview makes sure that what is saved is what was shown (`changed` when it isn't).
  */
 export async function applyTemplate(
   actorId: string,
   templateId: string,
   memberIds: string[],
   month: string,
-  { preview = false }: { preview?: boolean } = {},
+  { preview = false, revision }: { preview?: boolean; revision?: string } = {},
   q: Queryable = db,
-): Promise<Result<{ people: TemplateEffect[] }>> {
+): Promise<Result<{ people: TemplateEffect[]; revision: string }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const wanted = parseInput(applySchema, { templateId, memberIds, month });
     const now = new Date();
     if (wanted.month < cairoMonth(now)) throw new SalesError("past_month");
     const [template] = await tx
-      .select({ rules: salesTemplates.rules, archivedAt: salesTemplates.archivedAt })
+      .select({ rules: salesTemplates.rules, archivedAt: salesTemplates.archivedAt, updatedAt: salesTemplates.updatedAt })
       .from(salesTemplates)
       .where(eq(salesTemplates.id, wanted.templateId));
     if (!template || template.archivedAt !== null) throw new SalesError("not_found");
     const after = payRulesSchema.parse(template.rules);
 
     const ids = [...new Set(wanted.memberIds)];
+    const revisions = await peopleRevisions(tx, ids);
+    const seen = revisionOf([template.updatedAt, wanted.month, ...ids.map((id) => revisions.get(id) ?? "")]);
+    if (revision !== undefined && revision !== seen) throw new SalesError("changed");
     const members = await tx.select().from(salesMembers).where(inArray(salesMembers.id, ids)).for("update");
     const versions = await tx
       .selectDistinctOn([salesPlanVersions.memberId], {
@@ -144,6 +190,6 @@ export async function applyTemplate(
         versionId,
       });
     }
-    return { people };
+    return { people, revision: seen };
   });
 }

@@ -6,7 +6,10 @@ import {
   HandCoins,
   History,
   Home,
+  IdCard,
+  KeyRound,
   Landmark,
+  LayoutTemplate,
   LineChart,
   ListTodo,
   Map as MapIcon,
@@ -30,6 +33,7 @@ import {
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import type { Metadata } from "next";
 import { TODO_TYPES, todoTotal, type TodoCounts, type TodoType } from "@workspace/lib/admin";
+import { ADMIN_ROLES, type AdminPermissions, type AdminRole } from "@/lib/auth/middleware-types";
 
 /**
  * The admin menu (docs/admin-design.md, F-156d): the one list of pages. The
@@ -62,6 +66,8 @@ export interface SidebarSection {
   key: string;
   title: string;
   links: SidebarLink[];
+  /** Hidden from a role without it. Each page still checks for itself. */
+  permission?: keyof AdminPermissions;
 }
 
 export const sidebarSections: SidebarSection[] = [
@@ -160,6 +166,17 @@ export const sidebarSections: SidebarSection[] = [
     ],
   },
   {
+    // Tallaby's own sales employees (F-202d). "Sales" above is what the stores sell.
+    key: "salesTeam",
+    title: "Sales team",
+    permission: "canManageUsers",
+    links: [
+      { key: "salesPeople", title: "People", icon: IdCard, pages: [{ href: "/sales/people", title: "Sales people", keywords: "employees managers salary targets" }] },
+      { key: "salesTemplates", title: "Templates", icon: LayoutTemplate, pages: [{ href: "/sales/templates", title: "Plan templates", keywords: "bonus targets" }] },
+      { key: "salesAccess", title: "Access", icon: KeyRound, pages: [{ href: "/sales/access", title: "Sales access", keywords: "permissions pay" }] },
+    ],
+  },
+  {
     key: "services",
     title: "Services",
     links: [
@@ -233,6 +250,10 @@ export const sidebarSections: SidebarSection[] = [
 
 /** The one section that is always open: it renders without a group trigger. */
 export const PINNED_SECTION_KEY = "overview";
+
+/** The groups an admin's role may open. */
+export const visibleSections = (role: AdminRole): SidebarSection[] =>
+  sidebarSections.filter((section) => !section.permission || ADMIN_ROLES[role]?.[section.permission] === true);
 
 const allLinks = sidebarSections.flatMap((section) => section.links);
 

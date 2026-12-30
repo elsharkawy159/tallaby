@@ -5,3 +5,4 @@
  */
 export * from "./grants.server";
 export * from "./pay.server";
+export * from "./people.server";
