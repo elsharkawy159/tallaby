@@ -124,6 +124,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
           statusReason: null,
           code: expect.stringMatching(REFERRAL_CODE_RE),
           termsAccepted: true,
+          needsDetails: false,
           emailMerchants: true,
           emailPayouts: true,
           whatsappPromptSeen: false,
@@ -142,6 +143,13 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       expect(await partnerRow(id)).toBeUndefined();
     });
 
+    it("says who may join: a seller always, anyone else once joining is open", async () => {
+      const [person, seller] = [await makePerson(), await makeSeller()];
+      expect([await p.canJoinPartners(person), await p.canJoinPartners(seller)]).toEqual([true, true]);
+      await openJoining(false);
+      expect([await p.canJoinPartners(person), await p.canJoinPartners(seller)]).toEqual([false, true]);
+    });
+
     it("refuses a missing name, a bad phone and terms that weren't accepted", async () => {
       const id = await makePerson();
       for (const input of [null, { ...INPUT, name: " " }, { ...INPUT, phone: "123" }, { ...INPUT, acceptTerms: false }]) {
@@ -155,7 +163,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       const id = await makeSeller();
       const code = await referrals.getOrCreateReferralCode(id);
       const before = await partnerRow(id);
-      expect((await p.getPartner(id))!.termsAccepted).toBe(false);
+      expect(await p.getPartner(id)).toMatchObject({ termsAccepted: false, needsDetails: false });
       // The page shows them only the terms.
       expect(await p.joinPartners(id, { acceptTerms: true })).toMatchObject({
         success: true,
@@ -230,8 +238,9 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       const id = await joined();
       await d.db.execute(sql`SELECT close_partner_account(${id})`);
       await setPartner(id, { status: "active", reopenedAt: new Date().toISOString() });
+      expect(await p.getPartner(id)).toMatchObject({ needsDetails: true, phone: null });
       expect(await p.joinPartners(id, { acceptTerms: true })).toEqual({ success: false, error: "invalid_input" });
-      expect(await p.joinPartners(id, INPUT)).toMatchObject({ success: true, partner: { name: "Mona Ali", phone: "01012345678" } });
+      expect(await p.joinPartners(id, INPUT)).toMatchObject({ success: true, partner: { name: "Mona Ali", phone: "01012345678", needsDetails: false } });
     });
   });
 

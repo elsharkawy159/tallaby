@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "title": "Tallaby Partners",
+    "description": "Share your link and earn from what the merchants you bring pay."
+  },
+  "common": {
+    "brand": "Tallaby",
+    "home": "Home page",
+    "retry": "Try again",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode",
+    "contact": "Contact us on WhatsApp",
+    "signOut": "Sign out"
+  },
+  "nav": {
+    "label": "Menu",
+    "overview": "Overview",
+    "merchants": "Merchants",
+    "commissions": "Commissions",
+    "payouts": "Payouts",
+    "settings": "Settings"
+  },
+  "account": {
+    "open": "Account menu",
+    "whatsappGroup": "Partners WhatsApp group"
+  },
+  "bell": {
+    "title": "Notifications",
+    "openUnread": "Notifications, {count} new",
+    "new": "New",
+    "empty": "No notifications yet. We'll tell you here when a merchant joins from your link or you earn a commission.",
+    "failed": "Notifications couldn't refresh. Close and open them again.",
+    "reason": "Reason: {reason}",
+    "someMerchant": "A merchant",
+    "merchant_signed_up": "{merchant} joined Tallaby from your link.",
+    "first_payment": "{merchant} made the first payment that earned you a commission.",
+    "commission_earned": "{count, plural, one {You earned a commission} other {You earned # commissions}}: {amount}.",
+    "commission_earned_plain": "You earned a new commission.",
+    "identity_verified": "We confirmed your ID. You can withdraw once your balance reaches the minimum.",
+    "identity_rejected": "We couldn't confirm your ID. Send your details again.",
+    "payout_paid": "We sent you {amount}.",
+    "payout_paid_plain": "We sent you your withdrawal.",
+    "payout_rejected": "We didn't send {amount}. The money is back in your balance.",
+    "payout_rejected_plain": "Your withdrawal didn't go through. The money is back in your balance."
+  },
+  "suspended": {
+    "title": "Your account is suspended",
+    "reason": "Reason: {reason}",
+    "body": "You can still see your account, but withdrawals are off. Contact us to look into it."
+  },
+  "soon": {
+    "title": "We're building this page",
+    "body": "Until it's ready, your link works and your commissions are recorded as usual."
+  },
+  "landing": {
+    "metaTitle": "Tallaby Partners: earn from every merchant you bring",
+    "title": "Get {rate} of what every merchant you bring pays",
+    "lead": "Share your link with anyone who wants a store on Tallaby. You earn from every amount they pay for {months, plural, one {# month} other {# months}} after they sign up.",
+    "join": "Join for free",
+    "signIn": "Sign in",
+    "soon": "Joining opens to everyone soon. Have a Tallaby store? Sign in and join now.",
+    "example": {
+      "paid": "Example: a merchant pays Tallaby",
+      "yours": "Your commission",
+      "note": "It repeats with every payment. Withdraw to your bank account or Vodafone Cash once your balance reaches {minimum}."
+    }
+  },
+  "auth": {
+    "panel": {
+      "title": "Earn from every merchant you bring",
+      "rate": "You get {rate} of every amount the merchant pays Tallaby.",
+      "period": "For {months, plural, one {# month} other {# months}} from the day each merchant signs up.",
+      "payout": "Withdraw once your balance reaches {minimum}."
+    },
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordNote": "At least 8 characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "google": "Continue with Google",
+    "or": "or with email",
+    "sellerNote": "Have a Tallaby store? Use the same account.",
+    "legal": "By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
+    "resend": "Send the link again",
+    "resent": "We sent a new link.",
+    "backToLogin": "Back to sign in",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in with your Tallaby account.",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New here?",
+      "signUp": "Create an account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Free, and takes a minute.",
+      "submit": "Create account",
+      "haveAccount": "Have an account?",
+      "logIn": "Sign in",
+      "sentTitle": "Check your email",
+      "sent": "We sent a confirmation link to <email></email>. Tap it to continue. If you can't find it, look in your spam folder."
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email and we'll send you a link to choose a new one.",
+      "submit": "Send the link",
+      "sentTitle": "Check your email",
+      "sent": "If <email></email> has an account, a link will arrive in a few minutes. Open it in this browser."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "After you save it, sign in with the new password.",
+      "submit": "Save password"
+    },
+    "notices": {
+      "link": "This link has expired or was already used. Ask for a new one.",
+      "sign_in": "Sign in to continue.",
+      "password_saved": "Your password is changed. Sign in with it.",
+      "ended": "Your session ended. Sign in again."
+    },
+    "errors": {
+      "invalid_email": "Enter a valid email.",
+      "password_short": "Use 8 to 72 characters.",
+      "weak_password": "This password is easy to guess. Choose a longer one.",
+      "wrong_login": "The email or password is wrong.",
+      "not_confirmed": "Your email isn't confirmed yet. Open the link we sent you.",
+      "email_taken": "This email already has a Tallaby account. Sign in with it.",
+      "same_password": "Choose a password different from your old one.",
+      "sign_in_again": "Sign out and sign in again, then change your password.",
+      "signed_out": "Your session ended. Sign in again.",
+      "rate_limited": "Too many tries. Wait a little, then try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "join": {
+    "title": "Join Tallaby Partners",
+    "subtitle": "Fill in your details and accept the terms to open your dashboard.",
+    "subtitleTerms": "Your link and earnings stay as they are. Accept the terms to open your dashboard.",
+    "name": "Name",
+    "phone": "Phone number",
+    "phoneNote": "We use it to contact you about your account and earnings.",
+    "termsTitle": "Program terms",
+    "terms": {
+      "earn": "You earn {rate} of every amount a merchant who signed up from your link pays Tallaby, as a top-up or for a plan, for {months, plural, one {# month} other {# months}} after they sign up.",
+      "once": "Each amount counts once: when a merchant tops up and then pays for a plan from their wallet, you earn on the top-up only.",
+      "payout": "You withdraw your whole balance once it reaches {minimum}. We may ask for your ID details first.",
+      "link": "Your link is remembered for {days, plural, one {# day} other {# days}}, and the first link a merchant opens is the one that counts.",
+      "fake": "You can't refer yourself, and we cancel commissions from fake accounts.",
+      "close": "If you close your account, you give up any balance you haven't asked to withdraw."
+    },
+    "accept": "I accept the program terms",
+    "submit": "Start now",
+    "invalid": {
+      "name": "Enter your name.",
+      "phone": "Enter a valid phone number.",
+      "terms": "Accept the terms to continue."
+    },
+    "closed": {
+      "title": "Your Partners account is closed",
+      "body": "Contact support to open it again. If you have a Tallaby store, it hasn't changed."
+    },
+    "notOpen": {
+      "title": "Joining opens soon",
+      "body": "For now, only people with a Tallaby store can join. Have one? Sign out, then sign in with your store's account."
+    }
+  },
+  "fields": {
+    "phoneCountry": "Country code",
+    "phonePlaceholder": "01012345678"
+  },
+  "errors": {
+    "invalid_input": "Check what you entered and try again.",
+    "signed_out": "Your session ended. Sign in again.",
+    "rate_limited": "Too many tries. Wait a little, then try again.",
+    "generic": "Something went wrong. Try again.",
+    "suspended": "Your account is suspended. Contact us.",
+    "not_open": "Joining isn't open right now. Refresh the page.",
+    "closed": "Your account is closed. Contact us to open it."
+  },
+  "errorPages": {
+    "notFoundTitle": "This page doesn't exist",
+    "notFoundBody": "The link may be old, or what you're looking for was deleted.",
+    "errorTitle": "This page couldn't load",
+    "errorBody": "Try again. If it keeps happening, contact us."
+  }
+}

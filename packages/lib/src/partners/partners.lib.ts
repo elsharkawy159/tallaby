@@ -9,7 +9,6 @@ import { REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES } from "../referrals
 import { asciiDigits, holderMatchesLegalName, normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 export const PARTNER_TERMS_VERSION = "2026-12-30";
-export const PARTNERS_WHATSAPP_GROUP = "https://chat.whatsapp.com/LTAE7xfLLDWITsuts488ci";
 
 const DAY_MS = 86_400_000;
 /** A merchant who paid within this many days is still active. */

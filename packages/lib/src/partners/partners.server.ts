@@ -16,6 +16,9 @@ import { joinSchema, PARTNER_TERMS_VERSION, type PartnerStatus } from "./partner
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
 
+/** For signed-in partners only, so it stays out of the browser-safe `partners.lib`. */
+export const PARTNERS_WHATSAPP_GROUP = "https://chat.whatsapp.com/LTAE7xfLLDWITsuts488ci";
+
 const CODE_ATTEMPTS = 5;
 export const PARTNER_CLOSE_CODE_MINUTES = 10;
 const CLOSE_CODE_TRIES = 5;
@@ -35,10 +38,15 @@ export type Partner = {
   statusReason: string | null;
   code: string;
   termsAccepted: boolean;
+  /** Joining asks for the name and phone again: closing removed them, and an admin reopened the account. */
+  needsDetails: boolean;
   emailMerchants: boolean;
   emailPayouts: boolean;
   whatsappPromptSeen: boolean;
 };
+
+/** A reopened partner who hasn't joined again. Any other partner accepts only the terms. */
+const lostDetails = (row: { reopenedAt: string | null; termsAcceptedAt: string | null }) => row.reopenedAt !== null && row.termsAcceptedAt === null;
 
 export async function getPartner(partnerId: string, q: Queryable = db): Promise<Partner | null> {
   const [row] = await q.select().from(partners).where(eq(partners.id, partnerId)).limit(1);
@@ -52,6 +60,7 @@ export async function getPartner(partnerId: string, q: Queryable = db): Promise<
     statusReason: row.statusReason,
     code: row.referralCode,
     termsAccepted: row.termsAcceptedAt !== null,
+    needsDetails: lostDetails(row),
     emailMerchants: row.emailMerchants,
     emailPayouts: row.emailPayouts,
     whatsappPromptSeen: row.whatsappPromptSeenAt !== null,
@@ -90,6 +99,12 @@ export async function lockPartner(
 // Joining
 // ---------------------------------------------------------------------------
 
+/** Whether somebody with no partner row may join now: everyone once `partners_open` is on, a seller at any time. */
+export async function canJoinPartners(userId: string): Promise<boolean> {
+  const [seller] = await db.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, userId)).limit(1);
+  return seller !== undefined || isSwitchOn("partners_open");
+}
+
 const termsSchema = joinSchema.pick({ acceptTerms: true });
 
 /**
@@ -113,8 +128,7 @@ async function join(tx: Tx, userId: string, input: unknown): Promise<JoinResult>
     .limit(1);
   if (row?.status === "closed") return { success: false, error: "closed" };
 
-  // Closing removed a reopened partner's name and phone. Any other partner accepts only the terms.
-  const needsDetails = !row || (row.reopenedAt !== null && row.termsAcceptedAt === null);
+  const needsDetails = !row || lostDetails(row);
   let details: { name: string; phone: string } | null = null;
   if (needsDetails) {
     const parsed = joinSchema.safeParse(input);
