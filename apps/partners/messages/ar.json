@@ -294,7 +294,7 @@
       "planOption": "{plan} بسعر {price} شهريًا",
       "monthly": "شهريًا",
       "total": "خلال {months, plural, one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}",
-      "note": "قيمة تقديرية إذا دفع كل تاجر خطته كل شهر، حتى {max, number} تاجر."
+      "note": "قيمة تقديرية إذا دفع كل تاجر اشتراك خطته كل شهر، حتى {max, number} تاجر."
     }
   },
   "merchants": {

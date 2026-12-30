@@ -5,6 +5,7 @@ import { planName } from "@workspace/lib/plans";
 import { toPiastres } from "@workspace/lib/referrals";
 import { cn } from "@workspace/ui/lib/utils";
 import { FilterForm } from "@/components/filter-form.client";
+import { ListLink, ListRegion } from "@/components/list-link.client";
 import { MerchantName, StageBadge } from "@/components/merchant-parts";
 import { Pager } from "@/components/pager";
 import { TabRow } from "@/components/tab-row.client";
@@ -104,20 +105,22 @@ export async function MerchantsData({ partnerId, query }: { partnerId: string; q
         </FilterForm>
         {rows.some(({ notCounted }) => notCounted) && <Note>{t("notCountedNote")}</Note>}
       </div>
-      {total === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title={t(`${empty}.title`, { search: search ?? "" })}
-          description={t(`${empty}.body`)}
-          action={
-            <Button asChild variant="outline" size="sm">
-              {empty === "notInStage" ? <Link href={listHref(PATH, { search })}>{t("notInStage.action")}</Link> : <Link href={PATH}>{t("showAll")}</Link>}
-            </Button>
-          }
-        />
-      ) : (
-        <DataTable label={t("title")} columns={columns} rows={rows} />
-      )}
+      <ListRegion label={t("title")}>
+        {total === 0 ? (
+          <EmptyState
+            icon={SearchX}
+            title={t(`${empty}.title`, { search: search ?? "" })}
+            description={t(`${empty}.body`)}
+            action={
+              <Button asChild variant="outline" size="sm">
+                {empty === "notInStage" ? <ListLink href={listHref(PATH, { search })}>{t("notInStage.action")}</ListLink> : <ListLink href={PATH}>{t("showAll")}</ListLink>}
+              </Button>
+            }
+          />
+        ) : (
+          <DataTable label={t("title")} columns={columns} rows={rows} />
+        )}
+      </ListRegion>
       <Pager path={PATH} filters={{ stage, search }} {...pageOf(query.page, total, PARTNER_PAGE_SIZE)} />
     </Card>
   );

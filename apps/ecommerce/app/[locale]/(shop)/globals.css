@@ -411,3 +411,12 @@
     font-size: 16px;
   }
 }
+
+/* The WhatsApp logo (@workspace/ui WhatsAppIcon), as in the seller dashboard: its own green is too pale on white. */
+:root {
+  --s-whatsapp: #16a34a;
+}
+
+.dark {
+  --s-whatsapp: #22a55a;
+}

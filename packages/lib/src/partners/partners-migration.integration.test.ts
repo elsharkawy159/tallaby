@@ -344,7 +344,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migrations (integration)", { timeo
     }));
 
   it("reserves partner and partners, and the database and the code agree on the list", () =>
-    afterA(async (tx) => {
+    rolledBack(async (tx) => {
       const names = [...RESERVED_SUBDOMAINS];
       expect(names).toEqual(expect.arrayContaining(["partner", "partners"]));
       const [row] = await tx`SELECT prosrc FROM pg_proc WHERE proname = 'is_reserved_subdomain'`;

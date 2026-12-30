@@ -4,6 +4,7 @@ import { listCommissionChoices, listPartnerCommissions, PARTNER_PAGE_SIZE, type 
 import { toPiastres } from "@workspace/lib/referrals";
 import { cn } from "@workspace/ui/lib/utils";
 import { FilterForm } from "@/components/filter-form.client";
+import { ListLink, ListRegion } from "@/components/list-link.client";
 import { MerchantName } from "@/components/merchant-parts";
 import { Pager } from "@/components/pager";
 import { Button, Card, DataTable, EmptyState, Field, SelectInput, StatusBadge, type Column } from "@/components/ui";
@@ -109,20 +110,22 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
           {t("apply")}
         </Button>
       </FilterForm>
-      {total === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title={t("noMatch.title")}
-          description={t("noMatch.body")}
-          action={
-            <Button asChild variant="outline" size="sm">
-              <Link href={PATH}>{t("showAll")}</Link>
-            </Button>
-          }
-        />
-      ) : (
-        <DataTable label={t("title")} columns={columns} rows={rows} />
-      )}
+      <ListRegion label={t("title")}>
+        {total === 0 ? (
+          <EmptyState
+            icon={SearchX}
+            title={t("noMatch.title")}
+            description={t("noMatch.body")}
+            action={
+              <Button asChild variant="outline" size="sm">
+                <ListLink href={PATH}>{t("showAll")}</ListLink>
+              </Button>
+            }
+          />
+        ) : (
+          <DataTable label={t("title")} columns={columns} rows={rows} />
+        )}
+      </ListRegion>
       <Pager path={PATH} filters={{ month, merchantId, status }} {...pageOf(query.page, total, PARTNER_PAGE_SIZE)} />
     </Card>
   );

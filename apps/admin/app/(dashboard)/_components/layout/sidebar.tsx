@@ -199,7 +199,7 @@ function LinkList({
                 "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                 expanded && "justify-between",
                 active &&
-                  "bg-primary font-medium text-primary-foreground hover:bg-primary [&_svg]:text-primary-foreground",
+                  "bg-primary font-medium text-primary-foreground hover:bg-primary [--s-whatsapp:currentColor] [&_svg]:text-primary-foreground",
               )}
             >
               <span className="flex min-w-0 items-center">
