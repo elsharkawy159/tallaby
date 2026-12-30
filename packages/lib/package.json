@@ -407,6 +407,10 @@
       "types": "./src/security/csp.lib.ts",
       "default": "./src/security/csp.lib.ts"
     },
+    "./partners": {
+      "types": "./src/partners/index.ts",
+      "default": "./src/partners/index.ts"
+    },
     "./referrals": {
       "types": "./src/referrals/index.ts",
       "default": "./src/referrals/index.ts"
