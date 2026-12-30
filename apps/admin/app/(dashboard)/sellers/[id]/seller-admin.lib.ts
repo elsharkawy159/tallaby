@@ -145,6 +145,16 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   open_talent_chat: "Reported chat opened",
   resolve_talent_chat_report: "Chat report closed",
   stop_talent_chat: "Chat stopped",
+  sales_member_created: "Employee added",
+  sales_member_updated: "Employee edited",
+  sales_member_status_set: "Employee status changed",
+  sales_member_returned: "Employee came back",
+  sales_plan_saved: "Bonus plan saved",
+  sales_pay_changed: "Employee pay changed",
+  sales_template_saved: "Sales template saved",
+  sales_template_pay_changed: "Sales template salary changed",
+  sales_access_granted: "Sales access given",
+  sales_access_revoked: "Sales access removed",
 };
 
 export function auditActionLabel(action: string): string {

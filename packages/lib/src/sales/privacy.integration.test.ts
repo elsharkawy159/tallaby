@@ -1,0 +1,188 @@
+import { randomUUID } from "node:crypto";
+import { inspect } from "node:util";
+import { inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { cairoDate } from "../emails/seller-insights.lib";
+import { cairoMonth, nextMonth } from "./month.lib";
+import { PART_TIME_RULES } from "./rules.lib";
+import { salesFixtures } from "./testing";
+
+/**
+ * Nothing `./sales/server` answers, throws, prints or audits tells a salary (F-202d,
+ * spec section 5). Every function exported there needs a case below: one without fails.
+ * Skipped when TEST_DATABASE_URL is unset.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const SALARY = 9_876_543;
+const BONUS = 150_000;
+const NOTE = "quiet-word";
+const REASON = "moved to 98,765.43";
+
+/** Ids and times are random digits, and could spell the amount by chance. */
+const withoutIds = (text: string) =>
+  text.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, "<id>").replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?/g, "<time>").replace(/\bE\d{6}\b/g, "<code>");
+const latinDigits = (text: string) => text.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660));
+const PRIVATE_NAMES = /salary|notes|change_?reason|plan_?private|template_?private/i;
+
+/** Everything in a value, as text: also the hidden parts of an error (cause, detail, stack). */
+const everything = (value: unknown) => (typeof value === "string" ? value : inspect(value, { depth: 20, showHidden: true, maxArrayLength: null, maxStringLength: null, breakLength: Infinity }));
+
+/** The amounts found in a text, however they are written: piastres, pounds, separators, Arabic digits. */
+function amountsIn(value: unknown): string[] {
+  const text = latinDigits(withoutIds(everything(value))).replace(/(?<=\d)[.,٫٬'_\u00a0\u202f ](?=\d)/g, "");
+  return [SALARY, SALARY + BONUS].flatMap((amount) => [String(amount), String(Math.floor(amount / 100))]).filter((amount) => text.includes(amount));
+}
+
+function expectPrivate(value: unknown, what: string) {
+  expect(amountsIn(value), `${what} tells an amount`).toEqual([]);
+  expect(everything(value), what).not.toContain(NOTE);
+  expect(everything(value), what).not.toContain(REASON);
+}
+
+describe("the search itself", () => {
+  it.each([["piastres", 9876543], ["plain", "98765.43"], ["separators", "EGP 98,765.43"], ["Arabic digits", "٩٨٬٧٦٥٫٤٣ ج.م"], ["whole pounds", "98,765"], ["salary plus bonus", { total: 10026543 }], ["the same in Arabic", "١٠٠٬٢٦٥٫٤٣"], ["a hidden cause", new Error("x", { cause: { detail: "(98765.43)" } })]])(
+    "finds the amount as %s",
+    (_, value) => expect(amountsIn(value)).not.toEqual([]),
+  );
+});
+
+describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_000 }, () => {
+  let d: typeof import("@workspace/db");
+  let s: typeof import("./server");
+  let pay: typeof import("./private");
+  const { makeLogin, makeAdmin, track, cleanUp } = salesFixtures(() => d);
+  const printed: unknown[][] = [];
+  let owner: string;
+  let runner: string;
+  const next = nextMonth(cairoMonth(new Date()));
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    d = await import("@workspace/db");
+    s = await import("./server");
+    pay = await import("./private");
+    owner = (await makeAdmin("sales.compensation")).id;
+    runner = (await makeAdmin("sales.manage")).id;
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, method).mockImplementation((...args) => void printed.push(args));
+  }, 120_000);
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await cleanUp();
+  }, 120_000);
+
+  /** A signed-in person whose salary, note and reason are set, and a template with the same salary. */
+  async function paid() {
+    const login = await makeLogin();
+    const made = await s.createMember(runner, {
+      email: login.email,
+      name: "Mona Ali",
+      role: "specialist",
+      employmentType: "part_time",
+      hoursPerDay: 4,
+      joinedOn: cairoDate(new Date()),
+      plan: { rules: { ...PART_TIME_RULES, maxBonus: BONUS } },
+    });
+    if (!made.ok) throw new Error(made.error);
+    track.member(made.memberId);
+    const template = await s.saveTemplate(runner, templateInput());
+    if (!template.ok) throw new Error(template.error);
+    track.template(template.templateId);
+    await d.db.transaction(async (tx) => {
+      await pay.setPay(tx, owner, made.versionId!, { salary: SALARY, notes: NOTE, reason: REASON });
+      await pay.setTemplatePay(tx, owner, template.templateId, SALARY);
+    });
+    return { memberId: made.memberId, versionId: made.versionId!, templateId: template.templateId, userId: login.id, email: login.email };
+  }
+  const templateInput = () => ({ name: "Evenings", role: "specialist" as const, employmentType: "custom" as const, hoursPerDay: 5, rules: PART_TIME_RULES });
+  type Paid = Awaited<ReturnType<typeof paid>>;
+
+  // Each case returns everything the function can answer about a person with a salary.
+  const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
+    SalesError: async () => new s.SalesError("invalid", ["name"]),
+    SalesAccessError: async () => new s.SalesAccessError(),
+    hasGrant: async () => [await s.hasGrant(d.db, runner, "sales.compensation"), await s.hasGrant(d.db, owner, "sales.compensation")],
+    assertSalesAdmin: async () => [await s.assertSalesAdmin(d.db, owner, "sales.compensation"), await s.assertSalesAdmin(d.db, runner, "sales.compensation").catch((error) => error)],
+    getSalesMember: (p) => s.getSalesMember(p.userId),
+    linkSalesMember: async (p) => [await s.linkSalesMember(p.userId, p.email), await s.linkSalesMember(p.userId, p.email)],
+    rulesFor: async (p) => [await s.rulesFor(p.memberId, next), await s.rulesFor("no-id", next).catch((error) => error)],
+    createMember: async (p) => {
+      const input = { email: p.email, name: "Mona", role: "specialist" as const, employmentType: "part_time" as const, hoursPerDay: 4, joinedOn: "2026-12-01" };
+      const made = await s.createMember(owner, { ...input, email: `m-${randomUUID()}@example.test` });
+      if (made.ok) track.member(made.memberId);
+      return [made, await s.createMember(owner, input), await s.createMember(owner, { ...input, salary: SALARY } as never)];
+    },
+    updateMember: async (p) => [
+      await s.updateMember(owner, { memberId: p.memberId, name: "Hoda", hoursPerDay: 6 }),
+      await s.updateMember(runner, { memberId: p.memberId, salary: SALARY } as never),
+    ],
+    setMemberStatus: async (p) => [await s.setMemberStatus(owner, { memberId: p.memberId, status: "paused" }), await s.setMemberStatus(owner, { memberId: p.memberId, status: "ended" })],
+    bringBackMember: async (p) => {
+      await s.setMemberStatus(owner, { memberId: p.memberId, status: "ended" });
+      return s.bringBackMember(owner, { memberId: p.memberId, joinedOn: "2100-01-01" });
+    },
+    savePlan: async (p) => [
+      await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }),
+      await s.savePlan(owner, { memberId: p.memberId, rules: PART_TIME_RULES }),
+      await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES, salary: SALARY } as never),
+    ],
+    saveTemplate: async (p) => [await s.saveTemplate(runner, { ...templateInput(), id: p.templateId, archived: true }), await s.saveTemplate(owner, { ...templateInput(), id: p.templateId })],
+    applyTemplate: async (p) => [
+      await s.applyTemplate(owner, p.templateId, [p.memberId], next, { preview: true }),
+      await s.applyTemplate(runner, p.templateId, [p.memberId], next),
+    ],
+  };
+
+  it("has a case for every function of ./sales/server", () => {
+    const functions = Object.entries(s).filter(([, value]) => typeof value === "function").map(([name]) => name);
+    expect(functions.sort()).toEqual(Object.keys(CASES).sort());
+  });
+
+  it.each(Object.keys(CASES))("%s says nothing about pay", async (name) => {
+    const p = await paid();
+    printed.length = 0;
+    const answer = await CASES[name]!(p);
+    expectPrivate(answer, name);
+    expect(JSON.stringify(answer) ?? "").not.toMatch(PRIVATE_NAMES);
+    expectPrivate(printed, `${name}'s console output`);
+
+    const rows = await d.db.select().from(d.adminAuditLog).where(inArray(d.adminAuditLog.targetId, [p.memberId, p.templateId]));
+    expect(rows.map((row) => row.action)).toEqual(expect.arrayContaining(["sales_member_created", "sales_pay_changed", "sales_template_pay_changed"]));
+    expectPrivate(rows, "the audit log");
+    expect(JSON.stringify(rows.map((row) => [row.before, row.after]))).not.toMatch(PRIVATE_NAMES);
+    // And the salary is still there, untouched.
+    expect(await pay.getPay(owner, p.memberId)).toEqual({ salary: SALARY, notes: NOTE });
+  });
+
+  it("a failing query tells nothing, also when the database names the row", async () => {
+    const p = await paid();
+    printed.length = 0;
+    const undo = new Error("roll back");
+    await d.db
+      .transaction(async (tx) => {
+        await tx.execute(sql`ALTER TABLE sales_plan_private ADD CONSTRAINT no_copy CHECK (monthly_salary IS DISTINCT FROM 98765.43) NOT VALID`);
+        const failure = (run: () => Promise<unknown>) => run().then(() => null, (error: unknown) => error);
+
+        // What the database itself says, so the test is known to look in the right place.
+        const raw = await failure(() => tx.transaction((inner) => inner.insert(d.salesPlanVersions).values({ memberId: p.memberId, effectiveMonth: "2100-01", rules: PART_TIME_RULES })));
+        expect(amountsIn(raw)).not.toEqual([]);
+
+        const failures = {
+          savePlan: await failure(() => s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }, tx)),
+          applyTemplate: await failure(() => s.applyTemplate(runner, p.templateId, [p.memberId], next, {}, tx)),
+          savePlanWithPay: await failure(() => pay.savePlanWithPay(owner, { memberId: p.memberId, rules: PART_TIME_RULES, salary: SALARY, notes: NOTE, reason: REASON }, tx)),
+          setPay: await failure(() => tx.transaction((inner) => pay.setPay(inner, owner, p.versionId, { salary: SALARY, notes: `${NOTE} 2`, reason: REASON }))),
+        };
+        for (const [name, error] of Object.entries(failures)) {
+          expect(error, name).toBeInstanceOf(Error);
+          expect((error as Error).message, name).toContain("23514");
+          expectPrivate(error, `${name}'s error`);
+          expect(everything(error), name).not.toMatch(/salary|sales_plan_private/i);
+        }
+        throw undo;
+      })
+      .catch((error) => {
+        if (error !== undo) throw error;
+      });
+    expectPrivate(printed, "the console");
+  });
+});

@@ -436,6 +436,14 @@
       "types": "./src/sales/index.ts",
       "default": "./src/sales/index.ts"
     },
+    "./sales/server": {
+      "types": "./src/sales/server.ts",
+      "default": "./src/sales/server.ts"
+    },
+    "./sales/private": {
+      "types": "./src/sales/private/index.ts",
+      "default": "./src/sales/private/index.ts"
+    },
     "./referrals": {
       "types": "./src/referrals/index.ts",
       "default": "./src/referrals/index.ts"

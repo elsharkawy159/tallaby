@@ -4,6 +4,7 @@ import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCod
 import { productStoreSplit } from "./schema";
 import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrMessages, hrMessageTemplates, hrMessageTemplateVersions, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
+import { adminGrants, salesMemberPeriods, salesMembers, salesPlanVersions, salesTemplates } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
@@ -2190,4 +2191,26 @@ export const hrNotesRelations = relations(hrNotes, ({one}) => ({
 export const hrEventsRelations = relations(hrEvents, ({one}) => ({
 	application: one(hrApplications, { fields: [hrEvents.applicationId], references: [hrApplications.id] }),
 	job: one(hrJobs, { fields: [hrEvents.jobId], references: [hrJobs.id] }),
+}));
+
+// The two private pay tables have no relation on purpose: a query for a person or a plan can't pull them in (0247).
+export const adminGrantsRelations = relations(adminGrants, ({one}) => ({
+	user: one(users, { fields: [adminGrants.userId], references: [users.id] }),
+}));
+
+export const salesMembersRelations = relations(salesMembers, ({one, many}) => ({
+	user: one(users, { fields: [salesMembers.userId], references: [users.id] }),
+	manager: one(salesMembers, { fields: [salesMembers.managerId], references: [salesMembers.id], relationName: "sales_team" }),
+	team: many(salesMembers, { relationName: "sales_team" }),
+	periods: many(salesMemberPeriods),
+	planVersions: many(salesPlanVersions),
+}));
+
+export const salesMemberPeriodsRelations = relations(salesMemberPeriods, ({one}) => ({
+	member: one(salesMembers, { fields: [salesMemberPeriods.memberId], references: [salesMembers.id] }),
+}));
+
+export const salesPlanVersionsRelations = relations(salesPlanVersions, ({one}) => ({
+	member: one(salesMembers, { fields: [salesPlanVersions.memberId], references: [salesMembers.id] }),
+	template: one(salesTemplates, { fields: [salesPlanVersions.templateId], references: [salesTemplates.id] }),
 }));

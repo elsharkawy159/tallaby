@@ -7568,3 +7568,157 @@ export const hrMessages = pgTable("hr_messages", {
 	check("hr_messages_subject_check", sql`char_length(subject) <= 300`),
 	check("hr_messages_body_check", sql`char_length(body) BETWEEN 1 AND 6000`),
 ]);
+
+/**
+ * Which admins run the sales team and which of them see pay (0247, F-202d).
+ * sales.compensation includes sales.manage. Server-only, as every table below.
+ */
+export const adminGrants = pgTable("admin_grants", {
+	userId: uuid("user_id").notNull(),
+	/** sales.manage | sales.compensation */
+	permission: text().notNull(),
+	grantedBy: uuid("granted_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.userId, table.permission], name: "admin_grants_pkey" }),
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "admin_grants_user_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.grantedBy], foreignColumns: [users.id], name: "admin_grants_granted_by_fkey" }).onDelete("set null"),
+	check("admin_grants_permission_check", sql`permission IN ('sales.manage', 'sales.compensation')`),
+]);
+
+/** What a new employee starts from (0247). Changing one never changes anybody's plan. Its salary is in `sales_template_private`. */
+export const salesTemplates = pgTable("sales_templates", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: text().notNull(),
+	/** specialist | manager */
+	role: text().notNull(),
+	/** full_time | part_time | custom */
+	employmentType: text("employment_type").notNull(),
+	hoursPerDay: numeric("hours_per_day", { precision: 3, scale: 1 }).notNull(),
+	/** PayRules (@workspace/lib/sales), amounts in piastres. */
+	rules: jsonb().notNull(),
+	archivedAt: timestamp("archived_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [
+	check("sales_templates_name_check", sql`char_length(name) BETWEEN 1 AND 80`),
+	check("sales_templates_role_check", sql`role IN ('specialist', 'manager')`),
+	check("sales_templates_employment_type_check", sql`employment_type IN ('full_time', 'part_time', 'custom')`),
+	check("sales_templates_hours_check", sql`hours_per_day > 0 AND hours_per_day <= 24`),
+	check("sales_templates_rules_check", sql`jsonb_typeof(rules) = 'object'`),
+]);
+
+/** PRIVATE (0247): only packages/lib/src/sales/private may use this table. */
+export const salesTemplatePrivate = pgTable("sales_template_private", {
+	templateId: uuid("template_id").primaryKey().notNull(),
+	monthlySalary: numeric("monthly_salary", { precision: 10, scale: 2 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.templateId], foreignColumns: [salesTemplates.id], name: "sales_template_private_template_id_fkey" }).onDelete("cascade"),
+	check("sales_template_private_salary_check", sql`monthly_salary >= 0`),
+]);
+
+/** Tallaby's sales team (0247), one row per person for good. Pay is not here: see `sales_plan_private`. */
+export const salesMembers = pgTable("sales_members", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** Empty until the person first signs in with `email`, confirmed. */
+	userId: uuid("user_id"),
+	email: text().notNull(),
+	name: text().notNull(),
+	phone: text(),
+	avatarUrl: text("avatar_url"),
+	employeeNumber: text("employee_number"),
+	/** specialist | manager */
+	role: text().notNull(),
+	/** invited | active | paused | ended */
+	status: text().default('invited').notNull(),
+	managerId: uuid("manager_id"),
+	/** full_time | part_time | custom */
+	employmentType: text("employment_type").notNull(),
+	hoursPerDay: numeric("hours_per_day", { precision: 3, scale: 1 }).notNull(),
+	/** Cairo days, both worked. `ended_on` is set exactly while the status is `ended`. */
+	joinedOn: date("joined_on").notNull(),
+	endedOn: date("ended_on"),
+	currency: text().default('EGP').notNull(),
+	/** E and six digits, one of them 0 or 1: never the code of a partner. */
+	referralCode: text("referral_code").notNull(),
+	/** ar | en */
+	locale: text().default('ar').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sales_members_user_id_key").on(table.userId),
+	unique("sales_members_employee_number_key").on(table.employeeNumber),
+	unique("sales_members_referral_code_key").on(table.referralCode),
+	uniqueIndex("sales_members_email_key").using("btree", sql`lower(email)`),
+	index("sales_members_manager_idx").using("btree", table.managerId).where(sql`manager_id IS NOT NULL`),
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "sales_members_user_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.managerId], foreignColumns: [table.id], name: "sales_members_manager_id_fkey" }).onDelete("set null"),
+	check("sales_members_email_check", sql`char_length(email) BETWEEN 3 AND 254`),
+	check("sales_members_name_check", sql`char_length(name) BETWEEN 1 AND 100`),
+	check("sales_members_phone_check", sql`phone IS NULL OR char_length(phone) <= 32`),
+	check("sales_members_avatar_url_check", sql`avatar_url IS NULL OR char_length(avatar_url) <= 500`),
+	check("sales_members_employee_number_check", sql`employee_number IS NULL OR char_length(employee_number) BETWEEN 1 AND 32`),
+	check("sales_members_role_check", sql`role IN ('specialist', 'manager')`),
+	check("sales_members_status_check", sql`status IN ('invited', 'active', 'paused', 'ended')`),
+	check("sales_members_manager_check", sql`manager_id <> id`),
+	check("sales_members_employment_type_check", sql`employment_type IN ('full_time', 'part_time', 'custom')`),
+	check("sales_members_hours_check", sql`hours_per_day > 0 AND hours_per_day <= 24`),
+	check("sales_members_dates_check", sql`ended_on >= joined_on`),
+	check("sales_members_ended_check", sql`(status = 'ended') = (ended_on IS NOT NULL)`),
+	check("sales_members_currency_check", sql`currency = 'EGP'`),
+	check("sales_members_referral_code_format", sql`referral_code ~ '^E[0-9]{6}$' AND referral_code ~ '[01]'`),
+	check("sales_members_locale_check", sql`locale IN ('ar', 'en')`),
+]);
+
+/** The earlier times of someone who left and came back (0247). The current one is on `sales_members`. */
+export const salesMemberPeriods = pgTable("sales_member_periods", {
+	memberId: uuid("member_id").notNull(),
+	joinedOn: date("joined_on").notNull(),
+	endedOn: date("ended_on").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.memberId, table.joinedOn], name: "sales_member_periods_pkey" }),
+	foreignKey({ columns: [table.memberId], foreignColumns: [salesMembers.id], name: "sales_member_periods_member_id_fkey" }).onDelete("cascade"),
+	check("sales_member_periods_dates_check", sql`ended_on >= joined_on`),
+]);
+
+/** A person's bonus rules from a month on (0247). A trigger gives a new version the pay of the one before. */
+export const salesPlanVersions = pgTable("sales_plan_versions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	memberId: uuid("member_id").notNull(),
+	/** YYYY-MM, Cairo. */
+	effectiveMonth: text("effective_month").notNull(),
+	/** PayRules (@workspace/lib/sales), amounts in piastres. */
+	rules: jsonb().notNull(),
+	templateId: uuid("template_id"),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sales_plan_versions_member_month_key").on(table.memberId, table.effectiveMonth),
+	foreignKey({ columns: [table.memberId], foreignColumns: [salesMembers.id], name: "sales_plan_versions_member_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.templateId], foreignColumns: [salesTemplates.id], name: "sales_plan_versions_template_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "sales_plan_versions_created_by_fkey" }).onDelete("set null"),
+	check("sales_plan_versions_month_check", sql`effective_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+	check("sales_plan_versions_rules_check", sql`jsonb_typeof(rules) = 'object'`),
+]);
+
+/** PRIVATE (0247): only packages/lib/src/sales/private may use this table. */
+export const salesPlanPrivate = pgTable("sales_plan_private", {
+	versionId: uuid("version_id").primaryKey().notNull(),
+	/** NULL: not set yet, which isn't 0. */
+	monthlySalary: numeric("monthly_salary", { precision: 10, scale: 2 }),
+	notes: text(),
+	changeReason: text("change_reason"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.versionId], foreignColumns: [salesPlanVersions.id], name: "sales_plan_private_version_id_fkey" }).onDelete("cascade"),
+	check("sales_plan_private_salary_check", sql`monthly_salary >= 0`),
+	check("sales_plan_private_notes_check", sql`char_length(notes) <= 2000`),
+	check("sales_plan_private_reason_check", sql`char_length(change_reason) <= 500`),
+]);
