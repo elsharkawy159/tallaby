@@ -415,6 +415,15 @@
       "types": "./src/security/csp.lib.ts",
       "default": "./src/security/csp.lib.ts"
     },
+    "./careers": {
+      "types": "./src/careers/index.ts",
+      "default": "./src/careers/index.ts"
+    },
+    "./careers/files": "./src/careers/files.lib.ts",
+    "./careers/server": {
+      "types": "./src/careers/server.ts",
+      "default": "./src/careers/server.ts"
+    },
     "./partners": {
       "types": "./src/partners/index.ts",
       "default": "./src/partners/index.ts"

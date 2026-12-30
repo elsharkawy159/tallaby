@@ -1,0 +1,61 @@
+# Tallaby Careers (careers.tallaby.com): design
+
+Date: 2026-12-30. Asked by the owner the same day (ROADMAP.md F-203). One app for hiring, later for HR.
+
+## What the analysis found
+
+| Topic | Finding | Decision |
+| --- | --- | --- |
+| App | Talent and Partners are each a small Next.js app over `packages/lib` | `apps/careers`, port 3007, same shell and UI parts as Partners |
+| Names | `talent_jobs` is the freelancer marketplace | Every table here starts with `hr_` |
+| Partner & Sales | `apps/partners` is an affiliate programme. **There are no B2B employees, KPIs, monthly targets or compensation plans anywhere in the code** | Nothing to integrate with yet. Phase 4 needs the owner's decision (below) |
+| Staff sign-in | One Supabase session on `.tallaby.com` | Reused. What a person may do comes from `hr_members`, never from the session |
+| Candidate sign-in | Store affiliates sign in with an emailed code | Same way. Applying makes no Tallaby account |
+| Rich text | `@workspace/tiptap` | Reused for job descriptions, cleaned on the server when saved and when shown |
+| Files | Private buckets with short signed links | Private `careers` bucket, 60-second links after a permission check |
+| Email | The backend's loops with `sendOnce` | Same: rows in `hr_emails`, sent by the backend |
+| Address | `careers` was free for any store to take | Reserved in code and in the database |
+
+## Who may do what
+
+Roles are given in `hr_members`; a person can have several. Being assigned to a job (`hr_job_members`) or an application (`hr_reviewers`) decides which ones they see.
+
+| | Jobs | Applications | Contact details | Salary answers | Internal pay range | Notes | Scores |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| HR manager | all, publishes | all | yes | yes | yes | yes | all |
+| Recruiter | assigned, sends for approval | assigned jobs | yes | yes | no | yes | all, after their own |
+| Hiring manager | reads assigned | reads assigned jobs | no | yes | no | yes | all, after their own |
+| Interviewer | none | only those they review | no | no | no | no | their own |
+| Administrator | none | none | no | no | no | no | none |
+
+An administrator manages the team and departments only, and sees no applicant. A Tallaby admin (`users.role` admin or super_admin) is an administrator here without a row, so the first roles can be given. Every role change is in `hr_events`.
+
+## Forms
+
+- A form is a JSON definition: sections of questions, with stable ids for questions and options. Saving a changed form makes a new `hr_form_versions` row; old rows never change (a trigger refuses it). An application keeps the version it was sent with.
+- Each answer is a row in `hr_answers` with typed columns (text, number, date, yes/no, option ids), so filters are SQL with indexes, never done in the browser.
+- One set of operators serves the conditions in a form, the preferred answers and the filters (`form.lib.ts`, `filters.server.ts`).
+- A condition may only look at an earlier question that still exists.
+
+## Rules worth remembering
+
+- **Nothing decides about a person by itself.** Preferred answers are shown as matches; they never move, reject or rank anyone.
+- Scores: weight × rating ÷ 5, added up. Weights must make 100. A criterion without a rating keeps the evaluation a draft; it is never zero. Only submitted evaluations count.
+- A reviewer who hasn't submitted sees no other scores, in the table and its order too.
+- Applying twice to a job with the same email keeps the first application and shows the same page, so nobody can test who applied.
+- An application never changes the saved details of a candidate: the sender isn't verified. What they typed stays on the application.
+- A job is public when it is published, its start time has come and its deadline hasn't passed. This is checked when read; no clock job.
+- Salary shows on the site only when the job says so.
+- Nothing about applicants is cached or logged.
+
+## Phases
+
+1. **Foundation, careers site, job editor, form builder, applying.**
+2. **Applicant tracking:** table, answer filters, saved views, board, profile, notes, scorecards, comparison. Then templates, interviews, assessments, talent pool.
+3. Offers, contracts, employees, onboarding.
+4. Partner & Sales, compensation, reports, employee pages.
+5. Automation, calendars, self-scheduling, AI, leave.
+
+## Decision for the owner before phase 4
+
+The request describes B2B sales plans (EGP 3,500 or 7,000 a month, KPI bonuses, registered and paying merchant targets, EGP 300 for each five extra) as existing. They don't exist. They must be designed first: who owns the plan, how a merchant is credited to an employee next to the affiliate commission, and who may see it. This is money (CLAUDE.md rule 4).

@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm/relations";
 import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, supplierProducts, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
+import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
@@ -2079,4 +2080,87 @@ export const domainOrdersRelations = relations(domainOrders, ({one}) => ({
 	seller: one(sellers, { fields: [domainOrders.sellerId], references: [sellers.id] }),
 	store: one(stores, { fields: [domainOrders.storeId], references: [stores.id] }),
 	registeredDomain: one(registeredDomains, { fields: [domainOrders.registeredDomainId], references: [registeredDomains.id] }),
+}));
+
+// Tallaby Careers (0244). `users` gets no `many` side.
+export const hrMembersRelations = relations(hrMembers, ({one, many}) => ({
+	user: one(users, { fields: [hrMembers.userId], references: [users.id] }),
+	jobs: many(hrJobMembers),
+}));
+
+export const hrJobsRelations = relations(hrJobs, ({one, many}) => ({
+	department: one(hrDepartments, { fields: [hrJobs.departmentId], references: [hrDepartments.id] }),
+	members: many(hrJobMembers),
+	stages: many(hrJobStages),
+	formVersions: many(hrFormVersions),
+	scorecardVersions: many(hrScorecardVersions),
+	applications: many(hrApplications),
+}));
+
+export const hrDepartmentsRelations = relations(hrDepartments, ({one, many}) => ({
+	parent: one(hrDepartments, { fields: [hrDepartments.parentId], references: [hrDepartments.id] }),
+	jobs: many(hrJobs),
+}));
+
+export const hrJobMembersRelations = relations(hrJobMembers, ({one}) => ({
+	job: one(hrJobs, { fields: [hrJobMembers.jobId], references: [hrJobs.id] }),
+	member: one(hrMembers, { fields: [hrJobMembers.userId], references: [hrMembers.userId] }),
+}));
+
+export const hrJobStagesRelations = relations(hrJobStages, ({one}) => ({
+	job: one(hrJobs, { fields: [hrJobStages.jobId], references: [hrJobs.id] }),
+}));
+
+export const hrFormVersionsRelations = relations(hrFormVersions, ({one}) => ({
+	job: one(hrJobs, { fields: [hrFormVersions.jobId], references: [hrJobs.id] }),
+}));
+
+export const hrScorecardVersionsRelations = relations(hrScorecardVersions, ({one}) => ({
+	job: one(hrJobs, { fields: [hrScorecardVersions.jobId], references: [hrJobs.id] }),
+}));
+
+export const hrCandidatesRelations = relations(hrCandidates, ({many}) => ({
+	applications: many(hrApplications),
+}));
+
+export const hrApplicationsRelations = relations(hrApplications, ({one, many}) => ({
+	job: one(hrJobs, { fields: [hrApplications.jobId], references: [hrJobs.id] }),
+	candidate: one(hrCandidates, { fields: [hrApplications.candidateId], references: [hrCandidates.id] }),
+	formVersion: one(hrFormVersions, { fields: [hrApplications.formVersionId], references: [hrFormVersions.id] }),
+	stage: one(hrJobStages, { fields: [hrApplications.stageId], references: [hrJobStages.id] }),
+	recruiter: one(hrMembers, { fields: [hrApplications.recruiterId], references: [hrMembers.userId] }),
+	answers: many(hrAnswers),
+	files: many(hrFiles),
+	reviewers: many(hrReviewers),
+	evaluations: many(hrEvaluations),
+	notes: many(hrNotes),
+	events: many(hrEvents),
+}));
+
+export const hrAnswersRelations = relations(hrAnswers, ({one}) => ({
+	application: one(hrApplications, { fields: [hrAnswers.applicationId], references: [hrApplications.id] }),
+	file: one(hrFiles, { fields: [hrAnswers.fileId], references: [hrFiles.id] }),
+}));
+
+export const hrFilesRelations = relations(hrFiles, ({one}) => ({
+	application: one(hrApplications, { fields: [hrFiles.applicationId], references: [hrApplications.id] }),
+}));
+
+export const hrReviewersRelations = relations(hrReviewers, ({one}) => ({
+	application: one(hrApplications, { fields: [hrReviewers.applicationId], references: [hrApplications.id] }),
+	member: one(hrMembers, { fields: [hrReviewers.userId], references: [hrMembers.userId] }),
+}));
+
+export const hrEvaluationsRelations = relations(hrEvaluations, ({one}) => ({
+	application: one(hrApplications, { fields: [hrEvaluations.applicationId], references: [hrApplications.id] }),
+	scorecardVersion: one(hrScorecardVersions, { fields: [hrEvaluations.scorecardVersionId], references: [hrScorecardVersions.id] }),
+}));
+
+export const hrNotesRelations = relations(hrNotes, ({one}) => ({
+	application: one(hrApplications, { fields: [hrNotes.applicationId], references: [hrApplications.id] }),
+}));
+
+export const hrEventsRelations = relations(hrEvents, ({one}) => ({
+	application: one(hrApplications, { fields: [hrEvents.applicationId], references: [hrApplications.id] }),
+	job: one(hrJobs, { fields: [hrEvents.jobId], references: [hrJobs.id] }),
 }));

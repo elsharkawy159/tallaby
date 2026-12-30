@@ -35,8 +35,19 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   disallowedTagsMode: "discard",
 }
 
-export function sanitizeRichTextHtml(html: string): string {
-  return sanitizeHtml(html, SANITIZE_OPTIONS)
+/** Tables only where they are asked for (job descriptions): no other text has them. */
+const WITH_TABLES: sanitizeHtml.IOptions = {
+  ...SANITIZE_OPTIONS,
+  allowedTags: [...ALLOWED_TAGS, "table", "tbody", "tr", "th", "td"],
+  allowedAttributes: {
+    ...(SANITIZE_OPTIONS.allowedAttributes || {}),
+    th: ["colspan", "rowspan"],
+    td: ["colspan", "rowspan"],
+  },
+}
+
+export function sanitizeRichTextHtml(html: string, { tables = false }: { tables?: boolean } = {}): string {
+  return sanitizeHtml(html, tables ? WITH_TABLES : SANITIZE_OPTIONS)
 }
 
 const MEDIA_TAG_DETECT_RE = /<(img|hr)\b/i

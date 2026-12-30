@@ -7057,3 +7057,377 @@ export const namecomWebhookEvents = pgTable("namecom_webhook_events", {
 	eventName: text("event_name").notNull(),
 	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
+
+/* Tallaby Careers (0244, F-203): hiring at Tallaby itself, on careers.tallaby.com. Server-only (RLS on, no policies). */
+
+const hrTime = (name: string) => timestamp(name, { withTimezone: true, mode: 'string' });
+
+/** Who works on hiring, and their roles: admin | hr_manager | recruiter | hiring_manager | interviewer. */
+export const hrMembers = pgTable("hr_members", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	name: text().notNull(),
+	roles: text().array().notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+	updatedAt: hrTime("updated_at").defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "hr_members_user_id_fkey" }).onDelete("cascade"),
+	check("hr_members_name_check", sql`char_length(name) BETWEEN 1 AND 100`),
+	check("hr_members_roles_check", sql`roles <@ ARRAY['admin', 'hr_manager', 'recruiter', 'hiring_manager', 'interviewer']`),
+]);
+
+export const hrDepartments = pgTable("hr_departments", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	parentId: uuid("parent_id"),
+	/** Only on the departments that came with 0244. */
+	key: text(),
+	nameAr: text("name_ar").notNull(),
+	nameEn: text("name_en").notNull(),
+	archivedAt: hrTime("archived_at"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_departments_key_key").on(table.key),
+	index("hr_departments_parent_idx").using("btree", table.parentId),
+	foreignKey({ columns: [table.parentId], foreignColumns: [table.id], name: "hr_departments_parent_id_fkey" }).onDelete("set null"),
+	check("hr_departments_name_ar_check", sql`char_length(name_ar) BETWEEN 1 AND 80`),
+	check("hr_departments_name_en_check", sql`char_length(name_en) BETWEEN 1 AND 80`),
+	check("hr_departments_not_own_parent", sql`parent_id IS DISTINCT FROM id`),
+]);
+
+export const hrJobs = pgTable("hr_jobs", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	slug: text().notNull(),
+	departmentId: uuid("department_id"),
+	/** One language is enough; the other falls back to it. */
+	titleAr: text("title_ar").default('').notNull(),
+	titleEn: text("title_en").default('').notNull(),
+	/** Cleaned HTML (@workspace/tiptap/sanitize). */
+	descriptionAr: text("description_ar").default('').notNull(),
+	descriptionEn: text("description_en").default('').notNull(),
+	/** full_time | part_time | contract | freelance | hourly | internship */
+	employmentType: text("employment_type").default('full_time').notNull(),
+	/** remote | hybrid | on_site */
+	workplaceType: text("workplace_type").default('on_site').notNull(),
+	location: text().default('').notNull(),
+	country: text().default('EG').notNull(),
+	vacancies: integer().default(1).notNull(),
+	workingHours: text("working_hours").default('').notNull(),
+	/** Private unless `salaryPublic`: only HR managers see it. */
+	salaryMin: numeric("salary_min", { precision: 10, scale: 2 }),
+	salaryMax: numeric("salary_max", { precision: 10, scale: 2 }),
+	currency: text().default('EGP').notNull(),
+	/** hour | day | month | year | project */
+	salaryPeriod: text("salary_period").default('month').notNull(),
+	salaryPublic: boolean("salary_public").default(false).notNull(),
+	/** draft | pending_approval | published | paused | closed | archived. Public only from `publishAt` until `deadline`. */
+	status: text().default('draft').notNull(),
+	/** Open to whoever has the link, on no list and no search engine. */
+	unlisted: boolean().default(false).notNull(),
+	publishAt: hrTime("publish_at"),
+	deadline: hrTime("deadline"),
+	startsOn: date("starts_on"),
+	/** The form being edited (FormDefinition, @workspace/lib/careers). Applicants get the newest `hr_form_versions`. */
+	form: jsonb().$type<unknown>().notNull(),
+	/** The scorecard being edited (Criterion[]). Reviews get the newest `hr_scorecard_versions`. */
+	scorecard: jsonb().$type<unknown>().default([]).notNull(),
+	/** Goes up with every save, so two people editing at once can't overwrite each other. */
+	revision: integer().default(1).notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+	updatedAt: hrTime("updated_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_jobs_slug_key").on(table.slug),
+	index("hr_jobs_public_idx").using("btree", table.publishAt.desc()).where(sql`status = 'published'`),
+	index("hr_jobs_department_idx").using("btree", table.departmentId),
+	foreignKey({ columns: [table.departmentId], foreignColumns: [hrDepartments.id], name: "hr_jobs_department_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "hr_jobs_created_by_fkey" }).onDelete("set null"),
+	check("hr_jobs_slug_check", sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(slug) <= 80`),
+	check("hr_jobs_title_check", sql`char_length(title_ar) <= 120 AND char_length(title_en) <= 120`),
+	check("hr_jobs_employment_type_check", sql`employment_type IN ('full_time', 'part_time', 'contract', 'freelance', 'hourly', 'internship')`),
+	check("hr_jobs_workplace_type_check", sql`workplace_type IN ('remote', 'hybrid', 'on_site')`),
+	check("hr_jobs_location_check", sql`char_length(location) <= 120`),
+	check("hr_jobs_country_check", sql`country ~ '^[A-Z]{2}$'`),
+	check("hr_jobs_vacancies_check", sql`vacancies BETWEEN 1 AND 999`),
+	check("hr_jobs_working_hours_check", sql`char_length(working_hours) <= 120`),
+	check("hr_jobs_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
+	check("hr_jobs_salary_period_check", sql`salary_period IN ('hour', 'day', 'month', 'year', 'project')`),
+	check("hr_jobs_salary_check", sql`(salary_min IS NULL OR salary_min >= 0) AND (salary_max IS NULL OR salary_max >= coalesce(salary_min, 0))`),
+	check("hr_jobs_status_check", sql`status IN ('draft', 'pending_approval', 'published', 'paused', 'closed', 'archived')`),
+	check("hr_jobs_published_check", sql`status <> 'published' OR publish_at IS NOT NULL`),
+]);
+
+/** Who works on a job: role is recruiter | hiring_manager. */
+export const hrJobMembers = pgTable("hr_job_members", {
+	jobId: uuid("job_id").notNull(),
+	userId: uuid("user_id").notNull(),
+	role: text().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.jobId, table.userId, table.role], name: "hr_job_members_pkey" }),
+	index("hr_job_members_user_idx").using("btree", table.userId, table.role),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_job_members_job_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.userId], foreignColumns: [hrMembers.userId], name: "hr_job_members_user_id_fkey" }).onDelete("cascade"),
+	check("hr_job_members_role_check", sql`role IN ('recruiter', 'hiring_manager')`),
+]);
+
+/** A job's own pipeline. `applied`, `hired`, `rejected` and `withdrawn` exist once in each. */
+export const hrJobStages = pgTable("hr_job_stages", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	/** applied | review | shortlisted | interview | assessment | offer | hired | rejected | withdrawn */
+	kind: text().notNull(),
+	nameAr: text("name_ar").notNull(),
+	nameEn: text("name_en").notNull(),
+	position: integer().notNull(),
+}, (table) => [
+	unique("hr_job_stages_job_id_id_key").on(table.jobId, table.id),
+	index("hr_job_stages_job_idx").using("btree", table.jobId, table.position),
+	uniqueIndex("hr_job_stages_one_of_each_end").using("btree", table.jobId, table.kind).where(sql`kind IN ('applied', 'hired', 'rejected', 'withdrawn')`),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_job_stages_job_id_fkey" }).onDelete("cascade"),
+	check("hr_job_stages_kind_check", sql`kind IN ('applied', 'review', 'shortlisted', 'interview', 'assessment', 'offer', 'hired', 'rejected', 'withdrawn')`),
+	check("hr_job_stages_name_ar_check", sql`char_length(name_ar) BETWEEN 1 AND 60`),
+	check("hr_job_stages_name_en_check", sql`char_length(name_en) BETWEEN 1 AND 60`),
+]);
+
+/** A form as applicants saw it. A trigger refuses any change. */
+export const hrFormVersions = pgTable("hr_form_versions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	version: integer().notNull(),
+	definition: jsonb().$type<unknown>().notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_form_versions_job_version_key").on(table.jobId, table.version),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_form_versions_job_id_fkey" }).onDelete("cascade"),
+]);
+
+/** A scorecard as reviewers saw it. A trigger refuses any change. */
+export const hrScorecardVersions = pgTable("hr_scorecard_versions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	version: integer().notNull(),
+	criteria: jsonb().$type<unknown>().notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_scorecard_versions_job_version_key").on(table.jobId, table.version),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_scorecard_versions_job_id_fkey" }).onDelete("cascade"),
+]);
+
+/** One person, by email. Erasing one clears the email, the name and the phone and keeps the row. */
+export const hrCandidates = pgTable("hr_candidates", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	email: text(),
+	fullName: text("full_name").notNull(),
+	phone: text(),
+	locale: text().default('ar').notNull(),
+	erasedAt: hrTime("erased_at"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_candidates_email_key").on(table.email),
+	check("hr_candidates_full_name_check", sql`char_length(full_name) BETWEEN 1 AND 120`),
+	check("hr_candidates_phone_check", sql`phone IS NULL OR char_length(phone) <= 32`),
+	check("hr_candidates_locale_check", sql`locale IN ('ar', 'en')`),
+	check("hr_candidates_email_check", sql`(email IS NULL) = (erased_at IS NOT NULL) AND (email IS NULL OR (email = lower(email) AND char_length(email) <= 254))`),
+]);
+
+export const hrApplications = pgTable("hr_applications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	candidateId: uuid("candidate_id").notNull(),
+	formVersionId: uuid("form_version_id").notNull(),
+	stageId: uuid("stage_id").notNull(),
+	stageEnteredAt: hrTime("stage_entered_at").defaultNow().notNull(),
+	recruiterId: uuid("recruiter_id"),
+	/** As typed in this application. */
+	fullName: text("full_name").notNull(),
+	phone: text().notNull(),
+	locale: text().default('ar').notNull(),
+	/** From `?source=` in the job's link; `direct` without one. */
+	source: text().default('direct').notNull(),
+	tags: text().array().default(sql`'{}'::text[]`).notNull(),
+	privacyVersion: text("privacy_version").notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_applications_once_per_job").on(table.jobId, table.candidateId),
+	index("hr_applications_job_created_idx").using("btree", table.jobId, table.createdAt.desc(), table.id),
+	index("hr_applications_stage_idx").using("btree", table.jobId, table.stageId, table.stageEnteredAt),
+	index("hr_applications_candidate_idx").using("btree", table.candidateId),
+	index("hr_applications_created_idx").using("btree", table.createdAt.desc(), table.id),
+	index("hr_applications_tags_idx").using("gin", table.tags),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_applications_job_id_fkey" }).onDelete("restrict"),
+	foreignKey({ columns: [table.candidateId], foreignColumns: [hrCandidates.id], name: "hr_applications_candidate_id_fkey" }).onDelete("restrict"),
+	foreignKey({ columns: [table.formVersionId], foreignColumns: [hrFormVersions.id], name: "hr_applications_form_version_id_fkey" }).onDelete("restrict"),
+	foreignKey({ columns: [table.jobId, table.stageId], foreignColumns: [hrJobStages.jobId, hrJobStages.id], name: "hr_applications_stage_fkey" }),
+	foreignKey({ columns: [table.recruiterId], foreignColumns: [hrMembers.userId], name: "hr_applications_recruiter_id_fkey" }).onDelete("set null"),
+	check("hr_applications_source_check", sql`source ~ '^[a-z0-9_-]{1,40}$'`),
+	check("hr_applications_tags_check", sql`cardinality(tags) <= 20`),
+]);
+
+/** Private files in the `careers` bucket. Without an application they are deleted after a day. */
+export const hrFiles = pgTable("hr_files", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	applicationId: uuid("application_id"),
+	jobId: uuid("job_id").notNull(),
+	questionId: uuid("question_id").notNull(),
+	path: text().notNull(),
+	name: text().notNull(),
+	type: text().notNull(),
+	size: integer().notNull(),
+	/** SHA-256 of what the uploader's page holds: only that page can attach the file. */
+	secretHash: text("secret_hash").notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_files_path_key").on(table.path),
+	index("hr_files_application_idx").using("btree", table.applicationId),
+	index("hr_files_loose_idx").using("btree", table.createdAt).where(sql`application_id IS NULL`),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_files_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_files_job_id_fkey" }).onDelete("cascade"),
+]);
+
+/** One row per answered question, in the column of its kind. */
+export const hrAnswers = pgTable("hr_answers", {
+	applicationId: uuid("application_id").notNull(),
+	questionId: uuid("question_id").notNull(),
+	/** The standard field it fills (expected_salary, notice_period, …), the same on every job. */
+	standard: text(),
+	/** Typed text; for a choice, what was written under "Other". */
+	textValue: text("text_value"),
+	numberValue: numeric("number_value", { precision: 14, scale: 2 }),
+	dateValue: date("date_value"),
+	boolValue: boolean("bool_value"),
+	optionIds: uuid("option_ids").array(),
+	fileId: uuid("file_id"),
+}, (table) => [
+	primaryKey({ columns: [table.applicationId, table.questionId], name: "hr_answers_pkey" }),
+	index("hr_answers_number_idx").using("btree", table.questionId, table.numberValue).where(sql`number_value IS NOT NULL`),
+	index("hr_answers_date_idx").using("btree", table.questionId, table.dateValue).where(sql`date_value IS NOT NULL`),
+	index("hr_answers_bool_idx").using("btree", table.questionId, table.boolValue).where(sql`bool_value IS NOT NULL`),
+	index("hr_answers_options_idx").using("gin", table.optionIds).where(sql`option_ids IS NOT NULL`),
+	index("hr_answers_standard_idx").using("btree", table.applicationId, table.standard).where(sql`standard IS NOT NULL`),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_answers_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.fileId], foreignColumns: [hrFiles.id], name: "hr_answers_file_id_fkey" }).onDelete("set null"),
+]);
+
+/** Who was asked to review an application. An interviewer sees only these. */
+export const hrReviewers = pgTable("hr_reviewers", {
+	applicationId: uuid("application_id").notNull(),
+	userId: uuid("user_id").notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.applicationId, table.userId], name: "hr_reviewers_pkey" }),
+	index("hr_reviewers_user_idx").using("btree", table.userId),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_reviewers_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.userId], foreignColumns: [hrMembers.userId], name: "hr_reviewers_user_id_fkey" }).onDelete("cascade"),
+]);
+
+/** One review of an application by one person. A draft has no score; a sent one never changes. */
+export const hrEvaluations = pgTable("hr_evaluations", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	applicationId: uuid("application_id").notNull(),
+	reviewerId: uuid("reviewer_id"),
+	reviewerName: text("reviewer_name").notNull(),
+	scorecardVersionId: uuid("scorecard_version_id").notNull(),
+	/** Criterion id → a rating from 1 to 5 and why. */
+	ratings: jsonb().$type<Record<string, { rating: number | null; note: string }>>().default({}).notNull(),
+	notes: text().default('').notNull(),
+	/** 0 to 100. */
+	score: numeric({ precision: 5, scale: 2 }),
+	submittedAt: hrTime("submitted_at"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+	updatedAt: hrTime("updated_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_evaluations_once").on(table.applicationId, table.reviewerId),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_evaluations_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.reviewerId], foreignColumns: [users.id], name: "hr_evaluations_reviewer_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.scorecardVersionId], foreignColumns: [hrScorecardVersions.id], name: "hr_evaluations_scorecard_version_id_fkey" }).onDelete("restrict"),
+	check("hr_evaluations_notes_check", sql`char_length(notes) <= 4000`),
+	check("hr_evaluations_score_check", sql`(score IS NULL) = (submitted_at IS NULL) AND (score IS NULL OR score BETWEEN 0 AND 100)`),
+]);
+
+/** The team's own notes. Never shown to the candidate. */
+export const hrNotes = pgTable("hr_notes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	applicationId: uuid("application_id").notNull(),
+	authorId: uuid("author_id"),
+	authorName: text("author_name").notNull(),
+	body: text().notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	index("hr_notes_application_idx").using("btree", table.applicationId, table.createdAt.desc()),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_notes_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.authorId], foreignColumns: [users.id], name: "hr_notes_author_id_fkey" }).onDelete("set null"),
+	check("hr_notes_body_check", sql`char_length(body) BETWEEN 1 AND 4000`),
+]);
+
+/** What happened, append-only: the audit trail, and an application's timeline. */
+export const hrEvents = pgTable("hr_events", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	type: text().notNull(),
+	jobId: uuid("job_id"),
+	applicationId: uuid("application_id"),
+	/** NULL: the applicant, or a login that is gone. */
+	actorId: uuid("actor_id"),
+	actorName: text("actor_name"),
+	data: jsonb().$type<Record<string, unknown>>().default({}).notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	index("hr_events_application_idx").using("btree", table.applicationId, table.createdAt.desc()).where(sql`application_id IS NOT NULL`),
+	index("hr_events_job_idx").using("btree", table.jobId, table.createdAt.desc()).where(sql`job_id IS NOT NULL`),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_events_job_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_events_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.actorId], foreignColumns: [users.id], name: "hr_events_actor_id_fkey" }).onDelete("set null"),
+]);
+
+/** A person's own saved filters: the query string of the applications page. */
+export const hrSavedViews = pgTable("hr_saved_views", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	name: text().notNull(),
+	query: text().notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_saved_views_name_key").on(table.userId, table.name),
+	foreignKey({ columns: [table.userId], foreignColumns: [hrMembers.userId], name: "hr_saved_views_user_id_fkey" }).onDelete("cascade"),
+	check("hr_saved_views_name_check", sql`char_length(name) BETWEEN 1 AND 60`),
+	check("hr_saved_views_query_check", sql`char_length(query) <= 4000`),
+]);
+
+/** Emailed codes that let a candidate in. Only the HMAC of a code is kept. */
+export const hrSignInCodes = pgTable("hr_sign_in_codes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	candidateId: uuid("candidate_id").notNull(),
+	codeHash: text("code_hash").notNull(),
+	tries: integer().default(0).notNull(),
+	usedAt: hrTime("used_at"),
+	expiresAt: hrTime("expires_at").notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	index("hr_sign_in_codes_candidate_idx").using("btree", table.candidateId, table.createdAt.desc()),
+	foreignKey({ columns: [table.candidateId], foreignColumns: [hrCandidates.id], name: "hr_sign_in_codes_candidate_id_fkey" }).onDelete("cascade"),
+]);
+
+export const hrCandidateSessions = pgTable("hr_candidate_sessions", {
+	/** SHA-256 of the cookie. */
+	tokenHash: text("token_hash").primaryKey().notNull(),
+	candidateId: uuid("candidate_id").notNull(),
+	expiresAt: hrTime("expires_at").notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	index("hr_candidate_sessions_candidate_idx").using("btree", table.candidateId),
+	foreignKey({ columns: [table.candidateId], foreignColumns: [hrCandidates.id], name: "hr_candidate_sessions_candidate_id_fkey" }).onDelete("cascade"),
+]);
+
+/** Emails the backend sends to applicants, one of each kind per application. */
+export const hrEmails = pgTable("hr_emails", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** application_received */
+	kind: text().notNull(),
+	applicationId: uuid("application_id").notNull(),
+	attempts: integer().default(0).notNull(),
+	nextAttemptAt: hrTime("next_attempt_at").defaultNow().notNull(),
+	sentAt: hrTime("sent_at"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_emails_once").on(table.kind, table.applicationId),
+	index("hr_emails_waiting_idx").using("btree", table.nextAttemptAt).where(sql`sent_at IS NULL`),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_emails_application_id_fkey" }).onDelete("cascade"),
+	check("hr_emails_kind_check", sql`kind IN ('application_received')`),
+]);
