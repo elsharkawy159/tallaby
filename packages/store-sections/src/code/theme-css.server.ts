@@ -25,7 +25,12 @@ function cssSettings(theme: CssTheme, designSystem: SettingsDesign | undefined):
 
 function render(theme: CssTheme, designSystem: SettingsDesign | undefined): { css: string; error?: string } {
   if (!hasLiquid(theme.css)) return { css: theme.css };
-  const { html, error, elements } = renderLiquid(theme.css, { settings: cssSettings(theme, designSystem) } as unknown as LiquidScope, { locale: "ar", currency: "EGP" });
+  const scope = { settings: cssSettings(theme, designSystem) } as unknown as LiquidScope;
+  const run = () => renderLiquid(theme.css, scope, { locale: "ar", currency: "EGP" });
+  let result = run();
+  // The time limit is wall-clock: on a busy server a good stylesheet can pass it once, and the whole store would lose its look.
+  if (result.error?.code === "time_limit") result = run();
+  const { html, error, elements } = result;
   if (error) return { css: "", error: error.message };
   if (elements) return { css: "", error: "store_element doesn't work in theme.css." };
   return { css: plainText(html) };
