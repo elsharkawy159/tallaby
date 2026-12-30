@@ -73,7 +73,8 @@ const copy: Record<
   EmailLocale,
   {
     pill: string;
-    received: { subject: (job: string) => string; heading: string; lead: (job: string) => string; next: string; cta: string; notYou: string };
+    /** A plain letter: no heading, no button. */
+    received: { subject: (job: string) => string; greeting: string; lead: (job: string) => string; next: string; see: string; cta: string; regards: string; team: string; notYou: string };
     code: { subject: string; heading: string; lead: string; valid: (minutes: number) => string; notYou: string };
   }
 > = {
@@ -81,10 +82,13 @@ const copy: Record<
     pill: "وظائف طلبي",
     received: {
       subject: (job) => `وصلنا طلبك لوظيفة ${job}`,
-      heading: "وصلنا طلبك",
-      lead: (job) => `شكرًا لتقديمك على وظيفة ${job} في طلبي. سيقرأ فريقنا طلبك، ونتواصل معك إذا كانت هناك خطوة تالية.`,
-      next: "يمكنك في أي وقت أن ترى ما أرسلته، أو أن تسحب طلبك.",
+      greeting: "تحية طيبة،",
+      lead: (job) => `نشكرك على التقديم لوظيفة ${job} في طلبي. وصلنا طلبك، وسيراجعه فريق التوظيف قريبًا.`,
+      next: "إذا كان طلبك مناسبًا للوظيفة، فسنتواصل معك لنخبرك بالخطوة التالية.",
+      see: "يمكنك في أي وقت أن ترى طلبك أو تسحبه من هنا:",
       cta: "عرض طلبي",
+      regards: "مع خالص التحية،",
+      team: "فريق التوظيف في طلبي",
       notYou: "لم تقدّم على هذه الوظيفة؟ كتب شخص آخر بريدك بالخطأ. افتح الرابط لترى الطلب وتحذفه.",
     },
     code: {
@@ -98,11 +102,14 @@ const copy: Record<
   en: {
     pill: "Tallaby Careers",
     received: {
-      subject: (job) => `We got your application for ${job}`,
-      heading: "We got your application",
-      lead: (job) => `Thank you for applying for ${job} at Tallaby. Our team will read your application, and we'll contact you if there is a next step.`,
-      next: "You can see what you sent, or withdraw it, at any time.",
+      subject: (job) => `We received your application for ${job}`,
+      greeting: "Dear applicant,",
+      lead: (job) => `Thank you for applying for the ${job} position at Tallaby. We have received your application, and our hiring team will review it soon.`,
+      next: "If your application is a good match for the position, we will contact you about the next step.",
+      see: "You can see or withdraw your application at any time here:",
       cta: "See my application",
+      regards: "Kind regards,",
+      team: "The Tallaby hiring team",
       notYou: "Didn't apply for this job? Someone typed your email by mistake. Open the link to see the application and delete it.",
     },
     code: {
@@ -214,42 +221,62 @@ function MessageEmail({ locale, subject, body, url }: MessageEmailProps & { loca
   );
 }
 
+/** A letter, only text: the applicant knows we have it and that people will read it. */
+function ReceivedEmail({ locale, job, url }: { locale: EmailLocale; job: string; url: string }) {
+  const f = emailFrame(PLATFORM_BRAND, locale);
+  const t = copy[locale].received;
+  return (
+    <EmailShell f={f} audience="customer" title={t.subject(job)} preview={t.lead(job)} footer={<SellerHelpLine f={f} />}>
+      <Block f={f} padding="36px 32px 32px" last>
+        <Text f={f}>{t.greeting}</Text>
+        <Text f={f} pad={16}>
+          {t.lead(job)}
+        </Text>
+        <Text f={f} pad={16}>
+          {t.next}
+        </Text>
+        <Text f={f} pad={16}>
+          {t.see}{" "}
+          <InlineLink f={f} href={url}>
+            {t.cta}
+          </InlineLink>
+        </Text>
+        <Text f={f} pad={16}>
+          {t.regards}
+          <br />
+          {t.team}
+        </Text>
+        <Text f={f} pad={24} muted>
+          {t.notYou}
+        </Text>
+      </Block>
+    </EmailShell>
+  );
+}
+
 export function CareersEmail(props: CareersEmailProps) {
   const locale = props.locale ?? "ar";
   if (props.kind === "message") return <MessageEmail {...props} locale={locale} />;
-  if (props.kind !== "application_received" && props.kind !== "sign_in_code") return <InterviewEmail {...props} locale={locale} />;
+  if (props.kind === "application_received") return <ReceivedEmail {...props} locale={locale} />;
+  if (props.kind !== "sign_in_code") return <InterviewEmail {...props} locale={locale} />;
   const f = emailFrame(PLATFORM_BRAND, locale);
   const t = copy[locale];
-  const isCode = props.kind === "sign_in_code";
-  const words = isCode ? t.code : t.received;
-  const lead = props.kind === "sign_in_code" ? t.code.lead : t.received.lead(props.job);
   return (
-    <EmailShell f={f} audience="customer" title={careersEmailSubject(props, locale)} preview={lead} footer={<SellerHelpLine f={f} />}>
+    <EmailShell f={f} audience="customer" title={careersEmailSubject(props, locale)} preview={t.code.lead} footer={<SellerHelpLine f={f} />}>
       <Block f={f} padding="36px 32px 32px" last>
-        <Pill f={f} tone={isCode ? "warning" : "success"}>
+        <Pill f={f} tone="warning">
           {t.pill}
         </Pill>
         <H1 f={f} flush>
-          {words.heading}
+          {t.code.heading}
         </H1>
-        <Lead f={f}>{lead}</Lead>
-        {props.kind === "sign_in_code" ? (
-          <CodeBox f={f}>{props.code}</CodeBox>
-        ) : (
-          <>
-            <Text f={f} pad={8}>
-              {t.received.next}
-            </Text>
-            <Cta f={f} href={props.url} label={t.received.cta} />
-          </>
-        )}
-        {props.kind === "sign_in_code" ? (
-          <Text f={f} pad={16} muted>
-            {t.code.valid(props.minutes)}
-          </Text>
-        ) : null}
+        <Lead f={f}>{t.code.lead}</Lead>
+        <CodeBox f={f}>{props.code}</CodeBox>
+        <Text f={f} pad={16} muted>
+          {t.code.valid(props.minutes)}
+        </Text>
         <Text f={f} pad={8} muted>
-          {words.notYou}
+          {t.code.notYou}
         </Text>
       </Block>
     </EmailShell>
