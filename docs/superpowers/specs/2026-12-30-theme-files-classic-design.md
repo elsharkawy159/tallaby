@@ -61,6 +61,13 @@ Undo: turn the switch off. The column and the wider check can stay.
 the fallback. 4. Classic's files. 5. Migration, saving and publishing.
 6. Editors and ZIP. Steps 1 to 4 need no database change.
 
+All six are built (2026-12-30), not deployed. As built:
+
+- `list-collections`, `login` and `account` are allowed by the database but Classic has no such page.
+- The layout is fixed and not a file. The header and footer stay element trees, so sellers keep their options.
+- Shared files can't be created or deleted in the editor; a ZIP can add them.
+- The AI changes a shared section's settings and texts, not its code.
+
 ## Never
 
 Seller JavaScript, code on checkout, changes to `place-order.ts`, a changed look
