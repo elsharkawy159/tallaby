@@ -1,0 +1,300 @@
+/**
+ * Partner accounts (ROADMAP.md F-202a, 0242): joining, the code a seller shares,
+ * settings and closing. Server-only.
+ *
+ * Every function trusts its first argument: the caller passes the session's id.
+ * Everything else is checked here with zod.
+ */
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { and, db, desc, eq, gt, isNull, lt, ne, or, partnerCloseCodes, partners, sellers, sql } from "@workspace/db";
+import { z } from "zod";
+import { generateReferralCode } from "../referrals/referrals.lib";
+import { isSwitchOn } from "../stores/platform-switches.server";
+import { asciiDigits } from "../tallaby-pay/payouts.lib";
+import { joinSchema, PARTNER_TERMS_VERSION, type PartnerStatus } from "./partners.lib";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Queryable = Tx | typeof db;
+
+const CODE_ATTEMPTS = 5;
+export const PARTNER_CLOSE_CODE_MINUTES = 10;
+const CLOSE_CODE_TRIES = 5;
+const CLOSE_CODES_PER_HOUR = 3;
+
+function pgCode(error: unknown): string | undefined {
+  const e = error as { code?: string; cause?: { code?: string } };
+  return e?.cause?.code ?? e?.code;
+}
+
+export type Partner = {
+  id: string;
+  name: string;
+  phone: string | null;
+  locale: "ar" | "en";
+  status: PartnerStatus;
+  statusReason: string | null;
+  code: string;
+  termsAccepted: boolean;
+  emailMerchants: boolean;
+  emailPayouts: boolean;
+  whatsappPromptSeen: boolean;
+};
+
+export async function getPartner(partnerId: string, q: Queryable = db): Promise<Partner | null> {
+  const [row] = await q.select().from(partners).where(eq(partners.id, partnerId)).limit(1);
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    locale: row.locale as Partner["locale"],
+    status: row.status as PartnerStatus,
+    statusReason: row.statusReason,
+    code: row.referralCode,
+    termsAccepted: row.termsAcceptedAt !== null,
+    emailMerchants: row.emailMerchants,
+    emailPayouts: row.emailPayouts,
+    whatsappPromptSeen: row.whatsappPromptSeenAt !== null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Joining
+// ---------------------------------------------------------------------------
+
+const termsSchema = joinSchema.pick({ acceptTerms: true });
+
+/**
+ * Accepts the terms, and makes the partner row of a person who has none. Someone
+ * with a row or a store may always do it; a new person only while `partners_open`
+ * is on. Never changes a status: only an admin reopens an account.
+ */
+export async function joinPartners(
+  userId: string,
+  input: unknown,
+): Promise<{ success: true; partner: Partner } | { success: false; error: "invalid_input" | "not_open" | "closed" }> {
+  if (!termsSchema.safeParse(input).success) return { success: false, error: "invalid_input" };
+  const [row] = await db
+    .select({ status: partners.status, termsAcceptedAt: partners.termsAcceptedAt, reopenedAt: partners.reopenedAt })
+    .from(partners)
+    .where(eq(partners.id, userId))
+    .limit(1);
+  if (row?.status === "closed") return { success: false, error: "closed" };
+
+  // Closing removed a reopened partner's name and phone. Any other partner accepts only the terms.
+  const needsDetails = !row || (row.reopenedAt !== null && row.termsAcceptedAt === null);
+  let details: { name: string; phone: string } | null = null;
+  if (needsDetails) {
+    const parsed = joinSchema.safeParse(input);
+    if (!parsed.success) return { success: false, error: "invalid_input" };
+    details = { name: parsed.data.name, phone: parsed.data.phone };
+    if (!row && !(await ensureSellerPartner(userId))) {
+      if (!(await isSwitchOn("partners_open"))) return { success: false, error: "not_open" };
+      await insertPartner(userId, details);
+    }
+  }
+
+  // Accepted once per version of the terms: a repeated click keeps the first date.
+  await db
+    .update(partners)
+    .set({ ...details, termsVersion: PARTNER_TERMS_VERSION, termsAcceptedAt: sql`now()`, updatedAt: sql`now()` })
+    .where(
+      and(
+        eq(partners.id, userId),
+        ne(partners.status, "closed"),
+        or(isNull(partners.termsAcceptedAt), sql`${partners.termsVersion} IS DISTINCT FROM ${PARTNER_TERMS_VERSION}`),
+      ),
+    );
+  const partner = await getPartner(userId);
+  if (!partner || partner.status === "closed") return { success: false, error: "closed" };
+  return { success: true, partner };
+}
+
+/** The row of a person with no store. Does nothing when a second click already made it. */
+async function insertPartner(id: string, details: { name: string; phone: string }): Promise<void> {
+  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    // No target: either the row is there already, or another partner has this code.
+    const inserted = await db
+      .insert(partners)
+      .values({ id, ...details, referralCode: generateReferralCode() })
+      .onConflictDoNothing()
+      .returning({ id: partners.id });
+    if (inserted.length || (await getPartner(id))) return;
+  }
+  throw new Error("Could not create a partner code");
+}
+
+/**
+ * The partner row and code of a seller, made on first use; null for a closed
+ * partner and for a person with no store. The code is also written to
+ * `sellers.referral_code`: during the deploy, apps still running the old code
+ * read it there.
+ */
+export async function ensureSellerPartner(sellerId: string, q: Queryable = db): Promise<{ code: string } | null> {
+  const [row] = await q
+    .select({ sellerCode: sellers.referralCode, code: partners.referralCode, status: partners.status })
+    .from(sellers)
+    .leftJoin(partners, eq(partners.id, sellers.id))
+    .where(eq(sellers.id, sellerId))
+    .limit(1);
+  if (!row || row.status === "closed") return null;
+  if (row.code && row.code === row.sellerCode) return { code: row.code };
+
+  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    try {
+      return await q.transaction((tx) => writeSellerPartner(tx, sellerId, attempt === 0));
+    } catch (error) {
+      if (pgCode(error) !== "23505") throw error;
+    }
+  }
+  throw new Error("Could not create a referral code");
+}
+
+/** `keepCode` is false once the seller's own code turned out to be another partner's. */
+async function writeSellerPartner(tx: Tx, sellerId: string, keepCode: boolean): Promise<{ code: string } | null> {
+  const [seller] = await tx.select({ code: sellers.referralCode }).from(sellers).where(eq(sellers.id, sellerId)).for("update");
+  if (!seller) return null;
+  const newCode = (keepCode ? seller.code : null) ?? generateReferralCode();
+  // The name and phone 0242 gives a seller. The partner goes first: its trigger then finds the row.
+  await tx.execute(sql`
+    INSERT INTO partners (id, name, phone, referral_code)
+    SELECT s.id,
+      left(coalesce(nullif(btrim(s.display_name), ''), nullif(btrim(s.business_name), ''), 'Partner'), 100),
+      left(s.support_phone, 32),
+      ${newCode}
+    FROM sellers s WHERE s.id = ${sellerId}
+    ON CONFLICT (id) DO NOTHING
+  `);
+  const [partner] = await tx.select({ code: partners.referralCode, status: partners.status }).from(partners).where(eq(partners.id, sellerId));
+  if (!partner || partner.status === "closed") return null;
+  // A partner who opened a store later keeps the code they already share.
+  if (partner.code !== seller.code) await tx.update(sellers).set({ referralCode: partner.code }).where(eq(sellers.id, sellerId));
+  return { code: partner.code };
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+/** Fields left out keep their value. */
+const settingsSchema = z
+  .object({
+    name: joinSchema.shape.name,
+    phone: joinSchema.shape.phone,
+    locale: z.enum(["ar", "en"]),
+    emailMerchants: z.boolean(),
+    emailPayouts: z.boolean(),
+  })
+  .partial();
+
+export async function updatePartnerSettings(partnerId: string, input: unknown): Promise<{ success: boolean }> {
+  const parsed = settingsSchema.safeParse(input);
+  if (!parsed.success) return { success: false };
+  const saved = await db
+    .update(partners)
+    .set({ ...parsed.data, updatedAt: sql`now()` })
+    .where(and(eq(partners.id, partnerId), ne(partners.status, "closed")))
+    .returning({ id: partners.id });
+  return { success: saved.length > 0 };
+}
+
+export async function markWhatsappPromptSeen(partnerId: string): Promise<void> {
+  await db
+    .update(partners)
+    .set({ whatsappPromptSeenAt: sql`now()` })
+    .where(and(eq(partners.id, partnerId), isNull(partners.whatsappPromptSeenAt)));
+}
+
+// ---------------------------------------------------------------------------
+// Closing
+// ---------------------------------------------------------------------------
+
+const hashCloseCode = (secret: string, id: string, code: string) =>
+  createHmac("sha256", secret).update(`partner-close:${id}:${code}`).digest("hex");
+
+function sameHash(a: string, b: string): boolean {
+  const [x, y] = [Buffer.from(a), Buffer.from(b)];
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+const closeCodeSchema = z
+  .string()
+  .max(40)
+  .transform((code) => asciiDigits(code).trim())
+  .pipe(z.string().regex(/^[0-9]{6}$/));
+
+/** Locks the partner's row; false when there is no open account. Always the first lock, as in close_partner_account. */
+async function lockOpenPartner(tx: Tx, partnerId: string): Promise<boolean> {
+  const [row] = await tx.select({ status: partners.status }).from(partners).where(eq(partners.id, partnerId)).for("update");
+  return row !== undefined && row.status !== "closed";
+}
+
+/** A code to email before closing. Null: no open partner account. Only its HMAC is stored. */
+export async function createCloseCode(partnerId: string, secret: string): Promise<{ id: string; code: string } | "rate_limited" | null> {
+  const id = crypto.randomUUID();
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  return db.transaction(async (tx) => {
+    // The lock also makes the hourly count hold.
+    if (!(await lockOpenPartner(tx, partnerId))) return null;
+    const [recent] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(partnerCloseCodes)
+      .where(and(eq(partnerCloseCodes.partnerId, partnerId), gt(partnerCloseCodes.createdAt, sql`now() - interval '1 hour'`)));
+    if ((recent?.n ?? 0) >= CLOSE_CODES_PER_HOUR) return "rate_limited";
+    // Old codes go as new ones come: no cron for a table this small.
+    await tx.delete(partnerCloseCodes).where(and(eq(partnerCloseCodes.partnerId, partnerId), lt(partnerCloseCodes.createdAt, sql`now() - interval '1 day'`)));
+    await tx.insert(partnerCloseCodes).values({
+      id,
+      partnerId,
+      codeHash: hashCloseCode(secret, id, code),
+      expiresAt: sql`now() + make_interval(mins => ${PARTNER_CLOSE_CODE_MINUTES})` as unknown as string,
+    });
+    return { id, code };
+  });
+}
+
+/** Closes the account with the newest code. The balance not withdrawn is given up; a store on the same login stays. */
+export async function closePartner(
+  partnerId: string,
+  code: string,
+  secret: string,
+): Promise<{ success: true } | { success: false; error: "wrong_code" | "no_code" }> {
+  const typed = closeCodeSchema.safeParse(code);
+  if (!typed.success) return { success: false, error: "wrong_code" };
+  const [row] = await db
+    .select({ id: partnerCloseCodes.id })
+    .from(partnerCloseCodes)
+    .where(eq(partnerCloseCodes.partnerId, partnerId))
+    .orderBy(desc(partnerCloseCodes.createdAt))
+    .limit(1);
+  if (!row) return { success: false, error: "no_code" };
+  // Each try is counted, and committed, before it is compared: tries sent together can't pass the limit.
+  const [tried] = await db
+    .update(partnerCloseCodes)
+    .set({ attempts: sql`${partnerCloseCodes.attempts} + 1` })
+    .where(
+      and(
+        eq(partnerCloseCodes.id, row.id),
+        isNull(partnerCloseCodes.usedAt),
+        gt(partnerCloseCodes.expiresAt, sql`now()`),
+        lt(partnerCloseCodes.attempts, CLOSE_CODE_TRIES),
+      ),
+    )
+    .returning({ codeHash: partnerCloseCodes.codeHash });
+  if (!tried) return { success: false, error: "no_code" };
+  if (!sameHash(tried.codeHash, hashCloseCode(secret, row.id, typed.data))) return { success: false, error: "wrong_code" };
+
+  return db.transaction(async (tx) => {
+    if (!(await lockOpenPartner(tx, partnerId))) return { success: false as const, error: "no_code" as const };
+    // A code closes the account once, even when it is sent twice at once.
+    const used = await tx
+      .update(partnerCloseCodes)
+      .set({ usedAt: sql`now()` })
+      .where(and(eq(partnerCloseCodes.id, row.id), isNull(partnerCloseCodes.usedAt)))
+      .returning({ id: partnerCloseCodes.id });
+    if (!used.length) return { success: false as const, error: "no_code" as const };
+    // Also deletes the account's codes.
+    await tx.execute(sql`SELECT close_partner_account(${partnerId})`);
+    return { success: true as const };
+  });
+}

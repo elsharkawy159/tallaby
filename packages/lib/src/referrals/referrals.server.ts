@@ -10,7 +10,7 @@
  *   from the session (requireSeller), never from the client.
  * - Nothing here touches a wallet table.
  */
-import { and, db, eq, isNull, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
+import { db, eq, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
 import {
   REFERRAL_EARN_MONTHS,
   REFERRAL_PROGRAM,
@@ -18,7 +18,6 @@ import {
   availablePiastres,
   commissionPiastres,
   fromPiastres,
-  generateReferralCode,
   maskDestination,
   normalizeEgyptianPhone,
   normalizeReferralCode,
@@ -31,6 +30,7 @@ import {
   type ReferralProgram,
   type WithdrawBlockReason,
 } from "./referrals.lib";
+import { ensureSellerPartner } from "../partners/partners.server";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -221,22 +221,9 @@ export async function getReferralCounts(q: Queryable, referrerId: string): Promi
 // Seller page (/earn)
 // ---------------------------------------------------------------------------
 
-/** The seller's share code, created on first use (retries a rare collision). */
+/** The seller's share code, created on first use. Null for a closed partner. */
 export async function getOrCreateReferralCode(sellerId: string, q: Queryable = db): Promise<string | null> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const [row] = await q.select({ code: sellers.referralCode }).from(sellers).where(eq(sellers.id, sellerId)).limit(1);
-    if (!row) return null;
-    if (row.code) return row.code;
-    try {
-      await q
-        .update(sellers)
-        .set({ referralCode: generateReferralCode() })
-        .where(and(eq(sellers.id, sellerId), isNull(sellers.referralCode)));
-    } catch (error) {
-      if (pgCode(error) !== "23505") throw error;
-    }
-  }
-  throw new Error("Could not create a referral code");
+  return (await ensureSellerPartner(sellerId, q))?.code ?? null;
 }
 
 export type ReferralRow = {
