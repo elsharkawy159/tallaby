@@ -15,7 +15,7 @@ import type { ProductElementType } from "../elements/product-elements";
 import { isPageElementType, pageElementKinds, type PageElementType, type StoreElementCall, type StoreElementType } from "./store-elements";
 
 export type { CodePiece } from "./code-pieces";
-export { neededPageParts, type PageElementType } from "./store-elements";
+export { isPrivatePageKind, neededPageParts, type PageElementType } from "./store-elements";
 
 type Args = StoreElementCall["args"];
 type NodeOf = (args: Args, id: string) => Pick<ComponentNode, "type" | "props"> & { children?: ComponentNode[] };

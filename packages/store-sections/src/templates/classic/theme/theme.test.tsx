@@ -57,7 +57,7 @@ describe("Tallaby Classic's theme files", () => {
   it("are written once: a page holds only the values of its sections", () => {
     const { theme, pages } = classicThemeConfig();
     expect(JSON.stringify(pages)).not.toContain('"source":"{');
-    expect(Object.keys(theme!.sections).length).toBe(22);
+    expect(Object.keys(theme!.sections).length).toBe(24);
     const used = new Set(JSON.stringify(pages).match(/(?<="file":")[^"]+/g));
     expect(Object.keys(theme!.sections).filter((name) => !used.has(name))).toEqual([]);
   });
@@ -78,8 +78,7 @@ describe("Tallaby Classic's theme files", () => {
       expect(drawn.visible, kind).toBe(true);
       expect(neededPageParts(kind, { hasOptions: true }).filter((part) => !drawn.parts.has(part)), kind).toEqual([]);
     }
-    // No address of its own yet, and the seller's code never draws around a password.
-    expect(TEMPLATE_PAGE_KINDS.filter((kind) => !pageOf(kind))).toEqual(["login", "account"]);
+    expect(TEMPLATE_PAGE_KINDS.filter((kind) => !pageOf(kind))).toEqual([]);
   });
 
   it("ask for the lists their sections show", () => {

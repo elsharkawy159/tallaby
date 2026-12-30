@@ -3,6 +3,7 @@ import { ProfileSidebar } from "./_components/profile.chunks";
 import { DynamicBreadcrumb } from "@/components/layout/dynamic-breadcrumb";
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
+import { StoreAccountPage } from "@/components/storefront/store-account-page";
 import { getAddresses } from "@/actions/customer";
 import { getTranslations } from "next-intl/server";
 import { getProfileContext } from "./_components/profile.server";
@@ -87,13 +88,17 @@ function ProfileLayoutSkeleton() {
 // Main Profile Layout Component
 export default async function ProfileLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
   const t = await getTranslations("profile");
   const tWallet = await getTranslations("wallet");
   const tAffiliate = await getTranslations("affiliate");
   return (
+    <StoreAccountPage kind="account" path="/profile" title={t("myProfile")} locale={locale}>
     <div className="min-h-screen">
       {/* Breadcrumbs */}
       <DynamicBreadcrumb
@@ -114,5 +119,6 @@ export default async function ProfileLayout({
         </Suspense>
       </main>
     </div>
+    </StoreAccountPage>
   );
 }

@@ -8,7 +8,7 @@ import type { EditorPage } from "../state/editor.store";
 
 const PRODUCT_PAGE_CATEGORY = "product-page";
 
-const SHOP_PATHS: Partial<Record<PageKind, string>> = { product: "products/…", collection: "products", "list-collections": "categories", article: "blog/…", "not-found": "404" };
+const SHOP_PATHS: Partial<Record<PageKind, string>> = { product: "products/…", collection: "products", "list-collections": "categories", article: "blog/…", "not-found": "404", login: "auth", account: "profile" };
 
 /** Where a page is on the store, after its first "/". */
 export function pagePath(page: Pick<EditorPage, "isHome" | "kind" | "slug">): string {

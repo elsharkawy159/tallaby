@@ -161,6 +161,15 @@ export function neededPageParts(kind: TemplatePageKind, { hasOptions = false }: 
   return (Object.keys(OTHER_PAGES) as PageElementType[]).filter((type) => OTHER_PAGES[type]!.includes(kind));
 }
 
+/**
+ * Pages with a password, an address or an order on them. Their part is never
+ * drawn inside the theme's code: the section that asks for it only says where
+ * it goes, and shows nothing of its own (the theme's CSS can't reach outside
+ * its own code either).
+ */
+const PRIVATE_KINDS: readonly TemplatePageKind[] = ["login", "account"];
+export const isPrivatePageKind = (kind: TemplatePageKind | undefined): boolean => kind !== undefined && PRIVATE_KINDS.includes(kind);
+
 export type StoreElementType = keyof typeof STORE_ELEMENTS;
 export const STORE_ELEMENT_TYPES = Object.keys(STORE_ELEMENTS) as StoreElementType[];
 /** What a theme's own file may ask for. */

@@ -4,21 +4,27 @@ import type { Metadata } from "next";
 import { SignupFormWrapper } from "@/components/signup/signup-form-wrapper";
 import { Logo } from "@/components/logo";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { getTranslations } from "next-intl/server";
+import { StoreAccountPage } from "@/components/storefront/store-account-page";
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import { getRequestStoreSubdomain } from "@/lib/storefront.server";
 
 export const metadata: Metadata = generateNoIndexMetadata();
 
-export default async function AuthPage() {
+export default async function AuthPage({ params }: { params: Promise<{ locale: string }> }) {
   // A store's website: the store's header and footer frame the form (auth/layout.tsx),
   // with no Tallaby logo or artwork.
   if (await getRequestStoreSubdomain()) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "auth" });
     return (
-      <div className="mx-auto w-full max-w-md px-4 py-10 md:py-16">
-        <Suspense fallback={<div>{/* Loading... */}</div>}>
-          <SignupFormWrapper />
-        </Suspense>
-      </div>
+      <StoreAccountPage kind="login" path="/auth" title={t("signIn")} locale={locale}>
+        <div className="mx-auto w-full max-w-md px-4 py-10 md:py-16">
+          <Suspense fallback={<div>{/* Loading... */}</div>}>
+            <SignupFormWrapper />
+          </Suspense>
+        </div>
+      </StoreAccountPage>
     );
   }
 

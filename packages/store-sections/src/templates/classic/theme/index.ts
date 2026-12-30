@@ -78,6 +78,8 @@ const SHOP_PAGES: readonly { kind: TemplatePageKind; name: Localized; files: rea
   { kind: "blog", name: L("المدونة", "Blog"), files: ["main-blog"] },
   { kind: "article", name: L("المقال", "Post"), files: ["main-article", "more-posts"] },
   { kind: "not-found", name: L("الصفحة غير موجودة", "Page not found"), files: ["main-404"] },
+  { kind: "login", name: L("تسجيل الدخول", "Sign in"), files: ["main-login"] },
+  { kind: "account", name: L("حساب العميل", "Customer account"), files: ["main-account"] },
 ];
 
 const shopPage = ({ kind, name, files }: (typeof SHOP_PAGES)[number], locale: string): SitePage => ({

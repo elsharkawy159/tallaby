@@ -66,7 +66,7 @@ import { StoreWishlistButton } from "./store-wishlist-button.client";
 import { storefrontFont } from "./storefront-font";
 import { PoweredByTallaby } from "./powered-by-tallaby";
 import { storeHidesTallabyCredit } from "@/lib/store-site/remove-branding.server";
-import { neededPageParts } from "@workspace/store-sections/code-elements";
+import { isPrivatePageKind, neededPageParts } from "@workspace/store-sections/code-elements";
 import { SizeFinder } from "@/components/storefront/size-finder.client";
 import type { ProductSizeChart } from "@workspace/lib/size-charts/server";
 import { OfferCountdown } from "@/components/storefront/store-offer.client";
@@ -504,11 +504,19 @@ export async function StoreSitePage({
   // route draws its fixed page. A product page of elements is drawn as ever.
   const kind = template?.kind ?? (product && drawsThemeFiles(sections) ? "product" : undefined);
   const themed: Partial<RenderContext> = kind ? { templatePage: kind, renderPagePart: () => template?.part ?? null, ...(template?.info && { pageInfo: template.info }) } : {};
+  /** Where our own part of a sign-in or account page goes: the section that asks for it. */
+  let partAt = -1;
   if (kind) {
     const drawn = base.codeSections?.snippets && (await isSwitchOn("theme_files")) ? readThemePage(sections, { ...base, ...themed }, site.settings.defaultLocale) : null;
     if (!drawn?.visible || !neededPageParts(kind, { hasOptions: Boolean(product?.variants.length) }).every((part) => drawn.parts.has(part))) {
       console.warn(`[theme-page] fixed page drawn instead store=${store.storeId} kind=${kind}`);
       return null;
+    }
+    if (isPrivatePageKind(kind)) {
+      partAt = sections.findIndex((section) => neededPageParts(kind).every((part) => readThemePage([section], { ...base, ...themed }, site.settings.defaultLocale).parts.has(part)));
+      // Never inside the theme's code, not even for a second section that asks.
+      themed.renderPagePart = () => null;
+      if (partAt < 0) return null;
     }
     if (drawn.parts.has("product_stock_badge")) themed.stockBadgeOnPage = true;
     if (drawn.parts.has("product_offers")) themed.crossSellOnPage = true;
@@ -535,9 +543,12 @@ export async function StoreSitePage({
     <>
       {/* Section, part and element styles from the editor (P4B-01). */}
       <PageStyles sections={sections} extraCss={codePageCss(sections, ctx.codeSections)} />
-      {sections.map((instance, index) => (
-        <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />
-      ))}
+      {sections.map((instance, index) => {
+        if (index === partAt) return <div key={instance.id} data-page-part={kind} className="relative z-10 isolate">{template?.part}</div>;
+        const section = <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />;
+        // Beside a password the theme keeps to its own box: `contain: paint` clips it and holds its fixed elements.
+        return partAt < 0 ? section : <div key={instance.id} className="relative z-0 [contain:paint]">{section}</div>;
+      })}
     </>
   );
 }

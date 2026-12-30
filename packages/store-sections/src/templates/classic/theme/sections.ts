@@ -475,6 +475,10 @@ ${NOTE_CSS}
 @media (min-width: 1024px) { .more-posts__items { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`,
   ),
 
+  // Tallaby draws both, outside the theme's code: these say where on the page they go. What else is on the page is other sections.
+  "main-login": file({ name: L("نموذج تسجيل الدخول", "Sign-in form"), settings: [] }, `{% store_element 'login_form' %}`),
+  "main-account": file({ name: L("حساب العميل", "Customer account"), settings: [] }, `{% store_element 'account' %}`),
+
   "main-404": file(
     {
       name: L("الصفحة غير موجودة", "Page not found"),
