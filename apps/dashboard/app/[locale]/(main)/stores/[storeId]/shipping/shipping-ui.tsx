@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * One numbered step of the shipping page (the design's `.sec` with `.stp`): the circle turns
- * green with a check once the step needs nothing more. Server or client.
+ * green with a check once the step needs nothing more. No `step`: a card with no circle. Server or client.
  */
 export function StepCard({
   step,
@@ -16,7 +16,7 @@ export function StepCard({
   children,
   ...props
 }: Omit<React.ComponentProps<"section">, "title"> & {
-  step: number;
+  step?: number;
   done?: boolean;
   title: React.ReactNode;
   description?: React.ReactNode;
@@ -31,6 +31,7 @@ export function StepCard({
       {...props}
     >
       <div className="flex items-start gap-3.5 max-[720px]:flex-wrap max-[720px]:gap-2.5">
+        {step !== undefined && (
         <span
           className={cn(
             "mt-0.5 grid size-8 shrink-0 place-items-center rounded-full font-montserrat text-[13px] font-bold",
@@ -39,11 +40,12 @@ export function StepCard({
         >
           {done ? <Check className="size-4 stroke-[2.6]" aria-hidden /> : step}
         </span>
+        )}
         <div className="min-w-0 flex-1 basis-48">
           <h2 className="text-(length:--s-fs-head) font-bold leading-normal text-(--s-ink)">{title}</h2>
           {description && <p className="text-pretty text-[13px] text-(--s-subtle)">{description}</p>}
         </div>
-        {action && <div className="mt-0.5 shrink-0 max-[720px]:ms-[42px]">{action}</div>}
+        {action && <div className={cn("mt-0.5 shrink-0", step !== undefined && "max-[720px]:ms-[42px]")}>{action}</div>}
       </div>
       {children}
     </SellerCard>

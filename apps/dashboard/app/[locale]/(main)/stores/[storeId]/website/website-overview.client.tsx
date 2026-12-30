@@ -78,7 +78,7 @@ const LINK_GROUPS: { group: "look" | "reach"; links: ManageLink[] }[] = [
     links: [
       { key: "domain", path: "settings/domain", icon: Globe },
       { key: "seo", path: "settings/seo", icon: SearchCheck },
-      { key: "social", path: "settings/social", icon: Share2 },
+      { key: "social", path: "settings#social", icon: Share2 },
       { key: "blog", path: "website/blog", icon: Newspaper },
       { key: "forms", path: "website/forms", icon: ClipboardList },
     ],

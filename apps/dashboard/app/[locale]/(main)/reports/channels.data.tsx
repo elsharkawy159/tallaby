@@ -42,7 +42,7 @@ export async function ChannelsReport({ context }: { context: ReportContext }) {
             description={t("channels.emptyDescription")}
             action={
               <SellerButton asChild size="sm" variant="outline">
-                <Link href={`/stores/${store.id}/settings/social`}>
+                <Link href={`/stores/${store.id}/settings#social`}>
                   <Link2 aria-hidden />
                   {t("channels.emptyAction")}
                 </Link>

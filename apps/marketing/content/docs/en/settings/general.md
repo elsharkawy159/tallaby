@@ -1,8 +1,8 @@
 ---
 title: General settings
-description: Change your Tallaby store's logo, name, contact details, address, languages and currency, clear its cache, or delete it.
+description: Change your Tallaby store's logo, name, contact details, address, languages, currency and policies, clear its cache, or delete it.
 order: 10
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
@@ -22,6 +22,8 @@ Upload your logo, then enter the **Store name** and description. **How customers
 ## Contact details
 
 Add your phone, WhatsApp, email and social accounts. They show at the bottom of your store, and you can leave a field empty to hide it.
+
+Enter your **Legal business name** as on your commercial register. See [Business and contact](/settings/business-and-contact).
 
 ## Address
 
@@ -51,6 +53,10 @@ Choose where filters show on your products page, or turn them off. See [Products
 Turn on **Show the product code (SKU)** to show each product's code under its price. When a shopper chooses an option with its own code, that code shows instead. Codes Tallaby made because you left the field empty don't show.
 
 Shoppers can search your store by code, even when it's hidden. They type the start of the code, at least 3 characters, with or without dashes and spaces: `BP 12` finds `BP-1234`. A search with no numbers must be the whole code.
+
+## Policies
+
+Write your return, shipping and privacy policies, and they show in all your stores. See [Policies](/settings/policies).
 
 ## Clear store cache
 

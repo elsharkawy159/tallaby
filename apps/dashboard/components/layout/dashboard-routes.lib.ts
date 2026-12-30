@@ -87,8 +87,6 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "sellerCategories"
   | "sellerBrands"
   | "productTrash"
-  // Tallaby Souq listing switch (F-118f)
-  | "tallabySouq"
   | "inventory"
   | "storeAnalytics"
   // Reports pages (F-197)

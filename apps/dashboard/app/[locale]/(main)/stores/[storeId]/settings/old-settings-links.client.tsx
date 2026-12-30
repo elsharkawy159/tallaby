@@ -3,24 +3,22 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 
-/**
- * Sections of the old /settings page and the store settings page each one moved to.
- * Not #contact: General has its own section with that id (the store's phone);
- * #support is the Contact page's (the phone Tallaby uses to reach the seller).
- */
-const OLD_SETTINGS_ANCHORS: Record<string, string> = {
-  policies: "policies",
-  "push-alerts": "notifications",
-  support: "contact",
-};
+/** Sections of the old /settings page and the store settings page each one moved to. */
+const OLD_SETTINGS_ANCHORS: Record<string, string> = { "push-alerts": "notifications" };
 
-/** An old `/settings#…` link lands on General (the /settings redirect keeps the hash): send it on. Render under <Suspense>. */
+/**
+ * General's `#section` links, rendered after its form in the same <Suspense>. The form streams in after
+ * the browser has looked for the section, so scroll to it here. An old `/settings#…` link of a section
+ * that is a page now (the /settings redirect keeps the hash) is sent on.
+ */
 export function OldSettingsLinks() {
   const pathname = usePathname();
   const router = useRouter();
   useEffect(() => {
-    const page = OLD_SETTINGS_ANCHORS[window.location.hash.slice(1)];
+    const section = window.location.hash.slice(1);
+    const page = OLD_SETTINGS_ANCHORS[section];
     if (page) router.replace(`${pathname}/${page}`);
+    else if (section) document.getElementById(section)?.scrollIntoView();
   }, [pathname, router]);
   return null;
 }

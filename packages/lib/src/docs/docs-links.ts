@@ -118,7 +118,6 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/settings/payments": "/payments/payment-methods",
   "/stores/[storeId]/settings/checkout": "/settings/checkout",
   "/stores/[storeId]/settings/protection": "/orders/order-protection",
-  "/stores/[storeId]/settings/souq": "/settings/tallaby-souq",
   "/stores/[storeId]/settings/notifications": "/settings/phone-alerts",
   "/stores/[storeId]/settings/staff": "/settings/staff",
   // A store shared with the user opens here (F-09c).

@@ -12,6 +12,8 @@ import { getTranslations } from "next-intl/server";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { parseStoreLoadingScreen } from "@workspace/lib/stores/loading-screen";
+import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
+import { readStoreBrandColor } from "./top-loader.query";
 import { storeUrl } from "@workspace/lib/storefront";
 import { designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
 import { getDesign } from "@workspace/store-sections/render";
@@ -22,6 +24,7 @@ import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.s
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { storeFontVariables } from "../_components/store-fonts";
 import { DesignSystemEditor } from "./design.client";
+import { TopLoaderSettings } from "./top-loader.client";
 import { findHeroBanners, heroBannerSrcs } from "@workspace/store-sections/hero-banners";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 
@@ -41,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * saved on the store (`stores.settings.heroBanners`, live on the home hero at
  * once, "Design always wins", owner 2026-12-02) and copied to the home page
  * draft so the editor matches; its first photo is also the store's banner.
- * The loading screen (F-96) is `stores.settings.loadingScreen`, saved at once.
+ * The loading screen (F-96) and the top loader are `stores.settings.loadingScreen` and `.topLoader`, saved at once.
  */
 export default function WebsiteDesignPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
@@ -56,10 +59,11 @@ export default function WebsiteDesignPage({ params }: { params: Promise<{ storeI
 async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadWebsiteStorePage(storeId, "website.manage");
-  const [editor, catalog] = await Promise.all([
+  const [editor, catalog, brandColor] = await Promise.all([
     getStoreForEditor(store.sellerId, store.id),
     // What the storefront shows (productInStore, scope shown), as the editor canvas does.
     loadEditorCatalog(store.sellerId, { storeId: store.id, catalogSplit: await isSwitchOn("stores_catalog_split") }),
+    readStoreBrandColor(store),
   ]);
   if (!editor) notFound();
 
@@ -90,6 +94,7 @@ async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId:
           brand: { logoUrl: store.logoUrl ?? "", faviconUrl: store.faviconUrl ?? "", bannerUrl: store.bannerUrl ?? "" },
           loadingScreen: parseStoreLoadingScreen(store.settings),
         }}
+        topLoader={<TopLoaderSettings storeId={store.id} brandColor={brandColor} initial={parseStoreTopLoader(store.settings)} readOnly={store.status !== "active"} />}
         store={{
           name: store.name,
           description: store.description,

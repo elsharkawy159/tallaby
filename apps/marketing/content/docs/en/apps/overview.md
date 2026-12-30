@@ -2,7 +2,7 @@
 title: Install and manage apps
 description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
 order: 10
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -58,7 +58,7 @@ These come with every store, so they aren't in **Apps**:
 
 - **Marketing › Marketing tools:** offers, discounts, pop-ups, the size chart and QR codes.
 - **Marketing › Tracking & pixels:** pixels, Google Analytics, Search Console and product feeds.
-- **Store settings:** payment methods, delivery, round prices, Connect AI and API keys.
+- **Store settings:** payment methods, shipping and delivery, Connect AI and API keys.
 
 ## Where is each guide?
 

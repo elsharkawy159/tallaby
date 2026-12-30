@@ -33,7 +33,7 @@ The top part is about your store:
 | **Reports** | Overview, statistics, products, sales channels, expenses and, if you use Tallaby Pay, its earnings |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Extra features you can add to your store |
-| **Store settings** | Your plan, payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is in the store list at the top of the side menu |
+| **Store settings** | Your plan, payments, checkout, shipping and delivery and the rest of your store's settings. **Delete account** is in the store list at the top of the side menu |
 
 Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby**, **Help & Support** and **Suggest a feature**.
 
@@ -53,7 +53,7 @@ Reports show the selected store only. Pick the last 7, 30 or 90 days, or choose 
 ## Search and notifications
 
 - Type a page name, a product or an order number in search to go straight to it. On a computer, press **Search** at the top or **Ctrl K** (**⌘ K** on a Mac).
-- Press **How to use** at the top of a page to watch its video or read its guide. On a phone it's a round play button.
+- Press **How to use** at the top of a page and choose **Written guide** or **Tutorial video**. On a phone it's a round play button.
 - Orders and alerts reach you in the **Notifications** bell. To get them on your phone, turn on [phone alerts](/settings/phone-alerts).
 
 ## Your menu

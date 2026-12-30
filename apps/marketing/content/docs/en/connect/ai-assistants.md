@@ -3,7 +3,7 @@ title: Connect Claude or ChatGPT
 description: Let Claude, ChatGPT, Cursor, VS Code and other AI tools look after your orders, products and stock. The address, the steps and what to ask.
 order: 2
 group: AI assistants
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/ai-assistants.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/assistant-logos.lib.ts
@@ -17,7 +17,7 @@ Connect the AI assistant you already use to Tallaby, then ask it to sum up your 
 
 ## The connection address
 
-Copy it from **Store settings › Connect AI**. It is the same for every store:
+Copy it from **Store settings › Developers › Connect AI**. It is the same for every store:
 
 ```text
 https://mcp.tallaby.com/mcp
@@ -101,4 +101,4 @@ It can't touch your wallet or payouts, refund or cancel a paid order, publish yo
 
 ## Disconnect
 
-In the dashboard, open **Store settings › Connect AI** and press **Disconnect** next to the assistant. It loses its access at once. Read [access and security](/connect/ai-access-and-security) for what happens to the access after that.
+In the dashboard, open **Store settings › Developers › Connect AI** and press **Disconnect** next to the assistant. It loses its access at once. Read [access and security](/connect/ai-access-and-security) for what happens to the access after that.

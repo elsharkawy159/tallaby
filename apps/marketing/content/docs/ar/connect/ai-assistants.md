@@ -3,7 +3,7 @@ title: اربط Claude أو ChatGPT
 description: اجعل Claude أو ChatGPT أو Cursor أو VS Code أو أداة أخرى تتابع طلباتك ومنتجاتك ومخزونك. رابط الربط والخطوات وما تطلبه.
 order: 2
 group: مساعدو الذكاء الاصطناعي
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/ai-assistants.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/assistant-logos.lib.ts
@@ -17,7 +17,7 @@ sources:
 
 ## رابط الربط
 
-انسخه من **إعدادات المتجر › ربط الذكاء الاصطناعي**. وهو واحد لكل المتاجر:
+انسخه من **إعدادات المتجر › المطورون › ربط الذكاء الاصطناعي**. وهو واحد لكل المتاجر:
 
 ```text
 https://mcp.tallaby.com/mcp
@@ -101,4 +101,4 @@ claude mcp add --transport http tallaby https://mcp.tallaby.com/mcp
 
 ## إلغاء الربط
 
-افتح في لوحة التحكم **إعدادات المتجر › ربط الذكاء الاصطناعي** واضغط **إلغاء الربط** بجانب المساعد. يفقد صلاحيته فورًا. اقرأ [الصلاحيات والأمان](/connect/ai-access-and-security) لتعرف ما يحدث للصلاحية بعدها.
+افتح في لوحة التحكم **إعدادات المتجر › المطورون › ربط الذكاء الاصطناعي** واضغط **إلغاء الربط** بجانب المساعد. يفقد صلاحيته فورًا. اقرأ [الصلاحيات والأمان](/connect/ai-access-and-security) لتعرف ما يحدث للصلاحية بعدها.

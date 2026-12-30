@@ -3,17 +3,16 @@ title: Delivery price rules
 description: Change your Tallaby store's delivery price by the order: items, weight, amount, categories, area or cash on delivery.
 order: 85
 group: Shipping and delivery
-updated: 2026-12-16
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/rules.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/rule-sheet.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/rules-settings.client.tsx
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/try-cart.client.tsx
   - packages/lib/src/shipping/rules.dto.ts
   - packages/lib/src/shipping/store-quote.ts
 ---
 
-Price rules change the delivery price by the order. For example: if items are 5 or more, add EGP 20. Find them in **Store settings › Delivery prices**, in the **Price rules** card under your delivery areas.
+Price rules change the delivery price by the order. For example: if items are 5 or more, add EGP 20. Find them in **Store settings › Shipping & delivery**, in the **Price rules** card under your delivery areas.
 
 Every rule starts from the area's price. With no rules, each area keeps its own price.
 
@@ -59,14 +58,10 @@ After the rules come, in order: your **price limits**, then free delivery over a
 
 If some products have no weight, a message shows how many. Press **Show them** to open the **No weight** tab and set their weight. While you have a weight rule, the product form asks for the weight.
 
-## Try a cart
-
-In **Try a cart**, pick an area, then type the items, weight and amount, or pick products. You see the area price, what each rule does, and what the customer pays.
-
 ## If something goes wrong
 
 - **The rules card doesn't show:** rules work only with your own delivery prices and change your areas' prices. Add a delivery area first.
-- **A rule does nothing:** check it's on, and that a rule above it doesn't stop later rules.
+- **A rule does nothing:** check it's on, and that a rule above it doesn't stop later rules. To see the final price, add a product to the cart on your own store and open checkout.
 
 The limit is 20 rules per store.
 

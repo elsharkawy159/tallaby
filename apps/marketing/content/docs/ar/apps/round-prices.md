@@ -3,7 +3,7 @@ title: تقريب الأسعار
 description: قرّب أسعار منتجاتك تلقائيًا إلى أرقام سهلة عند حفظها، وقرّب أسعارك الحالية بعد مراجعتها.
 order: 80
 group: المنتجات والطلبات
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/price-rounding.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/price-rounding-apply.client.tsx
@@ -14,7 +14,7 @@ sources:
 
 ## شغّل التقريب
 
-1. افتح **إعدادات المتجر › تقريب الأسعار**.
+1. افتح **التطبيقات** واختر **تقريب الأسعار**.
 2. فعّل **قرّب الأسعار تلقائيًا**.
 3. اختر الرقم من **قرّب إلى أقرب**، مثل 5 أو 10 أو 50.
 4. اختر **الاتجاه**: للأعلى، أو للأسفل، أو الأقرب.

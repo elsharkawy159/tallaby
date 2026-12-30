@@ -73,28 +73,30 @@ export function SidebarOfferCard({
       <Link
         href={look.href}
         className={cn(
-          "group relative block overflow-hidden rounded-[18px] p-3.5 no-underline ring-1 transition-shadow duration-200",
+          "group relative block overflow-hidden rounded-2xl p-2.5 no-underline ring-1 transition-shadow duration-200",
           look.card,
           FOCUS,
         )}
       >
         {/* A soft light in the top corner and a faint sheen along the top edge. */}
-        <span aria-hidden className={cn("pointer-events-none absolute -end-12 -top-14 size-40 rounded-full", look.glow)} />
+        <span aria-hidden className={cn("pointer-events-none absolute -end-10 -top-12 size-28 rounded-full", look.glow)} />
         <span
           aria-hidden
           className="pointer-events-none absolute inset-x-4 top-0 h-px bg-linear-to-r from-transparent via-white/45 to-transparent"
         />
-        {/* pe-7 keeps the title clear of the X. */}
-        <span className={cn("relative flex items-center gap-2.5", !topUp && "pe-7")}>
-          <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px] ring-1", look.tile)}>
-            <Icon aria-hidden className="size-4" />
+        {/* pe-6 keeps the title clear of the X. */}
+        <span className={cn("relative flex items-center gap-2", !topUp && "pe-6")}>
+          <span className={cn("grid size-7 shrink-0 place-items-center rounded-[9px] ring-1", look.tile)}>
+            <Icon aria-hidden className="size-3.5" />
           </span>
-          <span className="text-[14px] font-bold leading-snug">{title}</span>
+          <span className="min-w-0">
+            <span className="block text-[12.5px] font-bold leading-snug">{title}</span>
+            <span className={cn("block text-[11px] leading-snug", look.line)}>{trial ?? t("upgradeLine")}</span>
+          </span>
         </span>
-        <span className={cn("relative mt-2.5 block text-[12px] leading-relaxed", look.line)}>{trial ?? t("upgradeLine")}</span>
         <span
           className={cn(
-            "relative mt-3 flex h-(--s-h-sm) items-center justify-center rounded-full text-[12.5px] font-bold shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px",
+            "relative mt-2 flex h-7 items-center justify-center rounded-full text-[12px] font-bold shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px",
             look.cta,
           )}
         >
@@ -109,7 +111,7 @@ export function SidebarOfferCard({
           aria-label={t("upgradeHide")}
           title={t("upgradeHide")}
           className={cn(
-            "absolute end-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/15 hover:text-white",
+            "absolute end-1 top-1 grid size-7 cursor-pointer place-items-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/15 hover:text-white",
             FOCUS,
           )}
         >

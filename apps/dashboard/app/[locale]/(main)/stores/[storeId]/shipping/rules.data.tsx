@@ -19,14 +19,12 @@ export async function ShippingRulesData({
   storeId,
   money,
   zones,
-  storeFreeOver,
   readOnly,
 }: {
   sellerId: string;
   storeId: string;
   money: RulesMoney;
   zones: StoreShippingZone[];
-  storeFreeOver: number | null;
   readOnly: boolean;
 }) {
   const locale = await getLocale();
@@ -85,7 +83,6 @@ export async function ShippingRulesData({
       brands={brandRows.map((b) => ({ id: b.id, name: (ar ? b.nameAr : b.name) || b.name || b.nameAr || "" }))}
       productNames={Object.fromEntries(productRows.map((p) => [p.id, p.title ?? ""]))}
       noWeightCount={noWeightCount}
-      storeFreeOver={storeFreeOver}
       readOnly={readOnly}
     />
   );

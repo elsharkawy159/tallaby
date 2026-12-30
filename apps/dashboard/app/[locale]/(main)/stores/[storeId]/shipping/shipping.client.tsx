@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import Image from "next/image";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { LayoutTemplate, Minus, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { LayoutTemplate, MapPin, Minus, Pencil, Plus, Sparkles, Trash2, Truck } from "lucide-react";
 
 // Tallaby delivery UI is disabled (owner, 2026-10-21); these imports only served it. See SettingsCard.
 // import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
@@ -29,7 +29,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
+import { TabsContent } from "@workspace/ui/components/tabs";
 import { IconButton, Note, OptionCard, OptionCards, SaveBar, SellerButton, Tag, Toggle } from "@/components/seller-ui";
+import { SectionTabs } from "@/components/seller-ui/section-tabs.client";
 import { cn } from "@/lib/utils";
 import { useHashHighlight } from "@/hooks/use-hash-highlight";
 import type { ShippingMode } from "@workspace/lib/shipping/mode";
@@ -60,6 +62,15 @@ const ZONE_COLORS = [
   "var(--tallaby-amber-700)",
 ];
 
+type ShippingTab = "prices" | "companies";
+const TAB_PANEL = "flex min-w-0 flex-col gap-4 data-[state=inactive]:hidden";
+const COMPANY_CARDS = ["#shipping-mode", "#shipping-companies", "#shipping-riders"];
+
+/**
+ * Store settings › Shipping & delivery, in two tabs (owner, 2026-12-30): the prices and their rules,
+ * and who delivers (the shipping companies, or the seller's own riders). A store that has not chosen
+ * how it delivers sees only that choice.
+ */
 export function StoreShippingSettings({
   storeId,
   money,
@@ -106,6 +117,11 @@ export function StoreShippingSettings({
   const [describing, setDescribing] = useState(false);
   const [isPending, startTransition] = useTransition();
   const settingsForm = useSettingsForm(storeId, settings);
+  const [tab, setTab] = useState<ShippingTab>("prices");
+  // A link to a card of the second tab (#shipping-companies) opens that tab.
+  useEffect(() => {
+    if (COMPANY_CARDS.includes(window.location.hash)) setTab("companies");
+  }, []);
   const egyptian = money.currency === DEFAULT_CURRENCY;
   const raw = zones.map((z) => z.zone);
   const disabled = readOnly || isPending;
@@ -174,8 +190,17 @@ export function StoreShippingSettings({
     <>
       {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
 
-      <ShippingModeBar storeId={storeId} mode={mode} readOnly={readOnly} />
-
+      <SectionTabs
+        label={t("pageTitle")}
+        value={tab}
+        onValueChange={setTab}
+        tabs={[
+          { value: "prices", label: t("tabs.prices"), icon: MapPin },
+          { value: "companies", label: t("tabs.companies"), icon: Truck },
+        ]}
+      >
+        {/* Both stay mounted: switching tabs keeps unsaved changes. */}
+        <TabsContent forceMount value="prices" className={TAB_PANEL}>
       <StepCard
         id="shipping-zones"
         step={1}
@@ -230,14 +255,14 @@ export function StoreShippingSettings({
 
       {rules}
 
-      {/* Step 2: the seller's own riders, or the shipping companies. Step 3 is the rules card in both. */}
-      {mode === "self" ? (
-        <RidersCard />
-      ) : (
-        <ShippingCompaniesCard storeId={storeId} bosta={bosta} wassalha={wassalha} readOnly={readOnly} />
-      )}
-
       <SettingsCard storeId={storeId} form={settingsForm} readOnly={readOnly} money={money} />
+        </TabsContent>
+
+        <TabsContent forceMount value="companies" className={TAB_PANEL}>
+          <ShippingModeBar storeId={storeId} mode={mode} readOnly={readOnly} />
+          {mode === "self" ? <RidersCard /> : <ShippingCompaniesCard storeId={storeId} bosta={bosta} wassalha={wassalha} readOnly={readOnly} />}
+        </TabsContent>
+      </SectionTabs>
 
       <SaveBar
         dirty={!readOnly && settingsForm.changed}
@@ -486,7 +511,7 @@ function SettingsCard({ storeId, form, readOnly, money }: { storeId: string; for
     setHandlingDays(String(Math.min(HANDLING_DAYS_MAX, Math.max(0, (Number(handlingDays) || 0) + delta))));
 
   return (
-    <StepCard id="shipping-settings" step={3} title={t("rulesTitle")} description={t("rulesDescription")} className="[animation-delay:.15s]">
+    <StepCard id="shipping-settings" step={2} title={t("rulesTitle")} description={t("rulesDescription")} className="[animation-delay:.15s]">
       {/* Tallaby delivery disabled (owner, 2026-10-21); see the comment above useSettingsForm: the Tallaby/own
           ChoiceGroup, the seller-funded free-over field and Tallaby's read-only rate table were here. The same
           rates are now the "Tallaby's rates" shipping template. */}

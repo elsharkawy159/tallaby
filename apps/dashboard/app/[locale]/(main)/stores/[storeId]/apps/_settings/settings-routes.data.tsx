@@ -16,7 +16,6 @@ import { DOWNSELL_APP } from "@workspace/lib/downsell";
 import { listStoreDownsells } from "@workspace/lib/downsell/server";
 import { listUsableStoreCoupons } from "@workspace/lib/orders/usable-coupons/server";
 import { parseStoreSalesPopup } from "@workspace/lib/stores/sales-popup";
-import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
 import { WHATSAPP_BUTTON_APP, parseStoreWhatsAppButton } from "@workspace/lib/stores/whatsapp-button";
 import { formatPhone } from "@workspace/store-sections/social";
 import { readPriceRoundingSetting } from "@workspace/lib/products/price-rounding";
@@ -52,8 +51,7 @@ import { COUNTDOWN_BAR_APP, parseStoreCountdownBar } from "@workspace/lib/stores
 import { TRUST_BADGES_APP, parseStoreTrustBadges } from "@workspace/lib/stores/trust-badges";
 import { CountdownBarApp } from "./countdown-bar/countdown-bar.client";
 import { TrustBadgesApp } from "./trust-badges/trust-badges.client";
-import { TopLoaderApp } from "./top-loader/top-loader.client";
-import { readStoreBrandColor } from "./top-loader/top-loader.query";
+import { readStoreBrandColor } from "../../website/design/top-loader.query";
 import { WassalhaApp } from "./wassalha/wassalha.client";
 import { OrderEmailsApp } from "./order-messages/order-emails.client";
 import { WhatsAppApp } from "./whatsapp/whatsapp.client";
@@ -117,7 +115,7 @@ async function integration({ store, manifest, state, readOnly, staff = false }: 
 }
 
 /** Routes whose feature has a page of its own elsewhere (app-home.lib.ts), so no screen here. */
-type RouteWithOwnPage = "ai_assistants" | "developer_api" | "feature_page";
+type RouteWithOwnPage = "ai_assistants" | "developer_api" | "top_loader" | "feature_page";
 type SettingsScreenRoute = Exclude<AppSettingsRoute, RouteWithOwnPage>;
 
 export function hasSettingsScreen(route: AppSettingsRoute): route is SettingsScreenRoute {
@@ -214,11 +212,6 @@ export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettings
     );
   },
   qr_codes: async ({ store }) => <StoreQrCodesScreen store={store} />,
-
-  // Top loader (owner, 2026-11-27): on by default, brand colour or a custom one, in stores.settings.topLoader.
-  top_loader: async ({ store, readOnly }) => (
-    <TopLoaderApp storeId={store.id} brandColor={await readStoreBrandColor(store)} initial={parseStoreTopLoader(store.settings)} readOnly={readOnly} />
-  ),
 
   // WhatsApp button (owner, 2026-11-27): install switch and settings in stores.settings.whatsappButton.
   whatsapp_button: async ({ store, state, readOnly }) => {

@@ -7,8 +7,8 @@ import type { AppId, AppManifest } from "./manifest";
  * are the others, by the part of the dashboard they live in.
  */
 export const BUILT_IN_APPS = {
-  /** Store settings. */
-  settings: ["ai_assistants", "developer_api", "price_rounding", "top_loader"],
+  /** Store settings, and Brand & style (top_loader). */
+  settings: ["ai_assistants", "developer_api", "top_loader"],
   /** Marketing › Marketing tools. */
   tools: ["cross_sell", "downsell", "sales_popup", "countdown_bar", "trust_badges", "size_chart", "qr_codes"],
   /** Marketing › Tracking & pixels. */

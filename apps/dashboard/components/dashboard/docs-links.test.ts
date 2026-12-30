@@ -18,7 +18,8 @@ const liveSidebarHrefs = SIDEBAR_CONFIG.flatMap((entry) => {
 const settingsHrefs = [
   "/stores/[storeId]/settings",
   ...readdirSync(SETTINGS)
-    .filter((name) => existsSync(path.join(SETTINGS, name, "page.tsx")))
+    // Tallaby Souq has no page any more (owner, 2026-12-30): its old address only opens General.
+    .filter((name) => name !== "souq" && existsSync(path.join(SETTINGS, name, "page.tsx")))
     .map((name) => `/stores/[storeId]/settings/${name}`),
 ];
 

@@ -14,6 +14,7 @@ import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
+import { getSellerProfile } from "@/lib/sellers/seller-profile.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { ClearStoreCacheCard } from "./store-cache.client";
 import { DeleteStoreCard } from "./delete-store.client";
@@ -45,14 +46,17 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
   const { storeId } = await params;
   const { store, actor } = await loadStoreSettingsPage(storeId, "store.settings");
   const owner = actor.kind === "owner";
-  const [catalog, catalogProducts, locale, customDomain, ownStores] = await Promise.all([
+  const [catalog, catalogProducts, locale, customDomain, ownStores, profile] = await Promise.all([
     getStoreCatalog(store.sellerId, store.id),
     loadCatalogProducts(store.sellerId, store.id),
     getLocale(),
     findCustomDomainForSubdomain(store.subdomain).catch(() => null),
     owner ? getSellerStores() : null,
+    // The session seller's own account: a team member's would be another account, so it is never read for one.
+    owner ? getSellerProfile() : null,
   ]);
   if (!catalog) notFound();
+  if (owner && !profile?.data) throw new Error("Failed to load the seller's account");
   const contact = (store.contact ?? {}) as { phone?: string; whatsapp?: string; email?: string };
   const languages = formLanguages(store.supportedLocales);
   // Extra languages only (no query for an Arabic/English store): are their shared storefront words ready (F-144a)?
@@ -87,6 +91,18 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
         shopFilters={parseShopFiltersSetting(store.settings)}
         showSku={parseShowSku(store.settings)}
         storeId={store.id}
+        account={
+          profile?.data
+            ? {
+                businessName: profile.data.businessName ?? "",
+                policies: {
+                  returnPolicy: profile.data.returnPolicy ?? "",
+                  shippingPolicy: profile.data.shippingPolicy ?? "",
+                  privacyPolicy: profile.data.privacyPolicy ?? "",
+                },
+              }
+            : null
+        }
         initial={initial}
         nicheOptions={nicheChoices(
           STORE_INDUSTRIES.map((industry) => industry.id),

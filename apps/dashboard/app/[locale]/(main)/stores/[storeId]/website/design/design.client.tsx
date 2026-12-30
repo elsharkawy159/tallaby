@@ -77,7 +77,10 @@ export function DesignSystemEditor({
   heroBanners,
   fontClassName,
   translated = false,
+  topLoader,
 }: {
+  /** The top loader's settings (saved at once), under the loading screen's. */
+  topLoader: React.ReactNode;
   storeId: string;
   readOnly: boolean;
   /** `loadingScreen`: Website › Design › Loading screen (F-96), saved at once in the store settings. */
@@ -522,6 +525,7 @@ export function DesignSystemEditor({
 
             {tab === "loading" && <LoadingScreenSettings storeId={storeId} initial={initial.loadingScreen} disabled={readOnly} />}
           </SellerCard>
+          {tab === "loading" && <div className="min-w-0 min-[1181px]:col-start-2">{topLoader}</div>}
         </div>
 
         <aside className="sui-rise flex min-w-0 flex-col gap-2.5 [animation-delay:.1s] min-[1181px]:sticky min-[1181px]:top-6">

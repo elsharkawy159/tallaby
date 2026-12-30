@@ -7,9 +7,9 @@ const OTHER = "44444444-4444-4444-8444-444444444444";
 const BASE = `/stores/${STORE}/settings`;
 
 describe("storeSettingsMenu (the sidebar's settings panel)", () => {
-  it("keeps the five groups and every item in STORE_SETTINGS_MENU order", () => {
+  it("keeps the four groups and every item in STORE_SETTINGS_MENU order", () => {
     const groups = storeSettingsMenu(STORE, { phoneAlerts: true });
-    expect(groups.map((g) => g.key)).toEqual(["store", "selling", "online", "developers", "other"]);
+    expect(groups.map((g) => g.key)).toEqual(["store", "selling", "online", "other"]);
     const keys = groups.flatMap((g) => g.items.map((i) => i.key));
     expect(keys).toEqual(STORE_SETTINGS_MENU.flatMap((g) => g.items.map((i) => i.key)));
     expect(keys).not.toContain("deleteAccount");
@@ -21,9 +21,10 @@ describe("storeSettingsMenu (the sidebar's settings panel)", () => {
     expect(keys(false)).not.toContain("phoneAlerts");
   });
 
-  it("keeps the Languages hash link", () => {
-    const items = storeSettingsMenu(STORE, { phoneAlerts: false }).flatMap((g) => g.items);
-    expect(items.find((i) => i.key === "languages")?.href).toBe(`${BASE}#languages`);
+  it("has one item per page: no section of General, and Domain only in the main menu", () => {
+    const hrefs = storeSettingsMenu(STORE, { phoneAlerts: true }).flatMap((g) => g.items.map((i) => i.href));
+    expect(hrefs.filter((href) => href.includes("#"))).toEqual([]);
+    expect(hrefs).not.toContain(`${BASE}/domain`);
   });
 });
 
@@ -33,11 +34,11 @@ describe("activeStoreSettingsKey", () => {
   it("matches the page whose href is the pathname", () => {
     expect(activeStoreSettingsKey(items, BASE)).toBe("general");
     expect(activeStoreSettingsKey(items, `${BASE}/delivery`)).toBe("delivery");
-    expect(activeStoreSettingsKey(items, `${BASE}/connect-ai`)).toBe("connectAi");
+    expect(activeStoreSettingsKey(items, `${BASE}/connect-ai`)).toBe("developers");
+    expect(activeStoreSettingsKey(items, `${BASE}/api-keys`)).toBe("developers");
   });
 
-  it("never picks a #section item (a pathname has no hash), and nothing outside the menu", () => {
-    expect(activeStoreSettingsKey(items, BASE)).not.toBe("languages");
+  it("picks nothing outside the menu", () => {
     expect(activeStoreSettingsKey(items, `/stores/${STORE}/products`)).toBeUndefined();
   });
 });
@@ -55,6 +56,7 @@ describe("isStoreSettingsPath (which sidebar panel shows)", () => {
 
   it("is false elsewhere, for another store, and with no store", () => {
     expect(isStoreSettingsPath("/", STORE)).toBe(false);
+    expect(isStoreSettingsPath(`${BASE}/domain`, STORE)).toBe(false);
     expect(isStoreSettingsPath("/settings/account/delete", STORE)).toBe(false);
     expect(isStoreSettingsPath(`/stores/${STORE}/settingsx`, STORE)).toBe(false);
     expect(isStoreSettingsPath("/settings/plan", null)).toBe(false);
@@ -66,11 +68,11 @@ describe("isStoreSettingsPath (which sidebar panel shows)", () => {
 describe("storeSettingsMenu in a store shared with the user (F-09d)", () => {
   const keys = (permissions: readonly StaffPermission[] | null) =>
     storeSettingsMenu(STORE, { phoneAlerts: true, staff: permissions ? { permissions } : null }).flatMap((g) => g.items.map((i) => i.key));
-  const OWNER_ONLY = ["plan", "contact", "policies", "staff", "payments", "domain", "phoneAlerts", "connectAi", "apiKeys"];
+  const OWNER_ONLY = ["plan", "billing", "staff", "payments", "phoneAlerts", "developers"];
 
   it("lists the store pages to a manager and never an owner-only one", () => {
     const manager = keys(permissionsFor("manager"));
-    expect(manager).toEqual(["general", "languages", "checkout", "priceRounding", "delivery", "protection", "souq", "seo", "social", "topLoader", "storeApp", "trash"]);
+    expect(manager).toEqual(["general", "checkout", "delivery", "protection", "seo", "storeApp", "trash"]);
     for (const key of OWNER_ONLY) expect(manager).not.toContain(key);
   });
 

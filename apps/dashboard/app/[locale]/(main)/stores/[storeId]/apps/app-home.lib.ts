@@ -1,12 +1,11 @@
 import { builtInArea, type AppId, type AppManifest } from "@workspace/apps";
 import { featurePageHref } from "./_settings/feature-page/feature-page.lib";
 
-/** The settings page of each app that lives in Store settings (`BUILT_IN_APPS.settings`). */
+/** Under the store: the page of each app in `BUILT_IN_APPS.settings`. */
 const SETTINGS_PAGES: Partial<Record<AppId, string>> = {
-  ai_assistants: "connect-ai",
-  developer_api: "api-keys",
-  price_rounding: "price-rounding",
-  top_loader: "top-loader",
+  ai_assistants: "settings/connect-ai",
+  developer_api: "settings/api-keys",
+  top_loader: "website/design#loading",
 };
 
 export const marketingToolsHref = (storeId: string) => `/stores/${storeId}/marketing/tools`;
@@ -21,7 +20,7 @@ export function appHomeHref(storeId: string, app: Pick<AppManifest, "id" | "slug
   if (app.opens) return featurePageHref(app.opens, storeId);
   switch (builtInArea(app.id)) {
     case "settings":
-      return `/stores/${storeId}/settings/${SETTINGS_PAGES[app.id]}`;
+      return `/stores/${storeId}/${SETTINGS_PAGES[app.id]}`;
     case "tools":
       return `${marketingToolsHref(storeId)}/${app.slug}`;
     case "tracking":

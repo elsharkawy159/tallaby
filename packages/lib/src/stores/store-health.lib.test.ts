@@ -114,7 +114,7 @@ describe("buildStoreHealth", () => {
     expect(check(health.checks, "shipping")).toEqual({ key: "shipping", status: "fail", href: `/stores/${STORE}/settings/delivery` });
     expect(check(health.checks, "wallet_negative")).toEqual({ key: "wallet_negative", status: "fail", href: "/wallet" });
     expect(check(health.checks, "contact")).toEqual({ key: "contact", status: "warn", href: `/stores/${STORE}/settings` });
-    expect(check(health.checks, "return_policy")).toEqual({ key: "return_policy", status: "warn", href: `/stores/${STORE}/settings/policies` });
+    expect(check(health.checks, "return_policy")).toEqual({ key: "return_policy", status: "warn", href: `/stores/${STORE}/settings#policies` });
   });
 
   it("sorts fails, then warns, then tips, then ok, keeping the build order inside a group", () => {

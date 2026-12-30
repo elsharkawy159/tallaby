@@ -2,9 +2,9 @@
 title: السياسات
 description: اكتب سياسات الاسترجاع والشحن والخصوصية لمتجرك على طلبي ليعرفها العميل قبل الشراء.
 order: 30
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/policies/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/policies.client.tsx
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/store-policy-page.tsx
 ---
 
@@ -12,9 +12,9 @@ sources:
 
 ## اكتب السياسات
 
-1. افتح **إعدادات المتجر › السياسات**.
+1. افتح **إعدادات المتجر › عام**، وانزل إلى السياسات.
 2. اكتب **سياسة الاسترجاع والاستبدال** و**سياسة الشحن** و**سياسة الخصوصية**.
-3. احفظ.
+3. اضغط **حفظ التغييرات**.
 
 تظهر في الصفحات `/returns` و`/shipping` و`/privacy`. إذا تركت سياسة فارغة، يظهر نص عام باسم متجرك.
 

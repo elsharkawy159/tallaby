@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Store settings › Delivery prices (F-145c; was Store › Shipping at
+ * Store settings › Shipping & delivery (F-145c; was Store › Shipping at
  * /stores/<id>/shipping, which redirects here). The title is in the static
  * shell; the zones and carriers stream. #free-shipping is the free delivery
  * and minimum order card.
@@ -169,7 +169,6 @@ async function StoreShippingContent({ params }: { params: StoreParams }) {
                 storeId={store.id}
                 money={money}
                 zones={shipping.zones}
-                storeFreeOver={shipping.settings.freeShippingOver}
                 readOnly={store.status !== "active"}
               />
             </Suspense>

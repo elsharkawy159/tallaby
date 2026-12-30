@@ -14,11 +14,11 @@ import { saveStoreTopLoader } from "./top-loader.server";
 type ColorMode = "brand" | "custom";
 
 /**
- * Store › Apps › Top loader (owner, 2026-11-27). The thin bar at the top of the
+ * Brand & style › Loading screen › Top loader (owner, 2026-11-27; moved here 2026-12-30). The thin bar at the top of the
  * store website while the next page loads: on/off (saves at once), and its
  * colour, the store's brand colour or a custom one (save bar).
  */
-export function TopLoaderApp({
+export function TopLoaderSettings({
   storeId,
   brandColor,
   initial,

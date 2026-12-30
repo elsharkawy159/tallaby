@@ -3,7 +3,7 @@ title: Your own riders
 description: Add your delivery riders to your Tallaby store and assign them orders they update from their phones.
 order: 90
 group: Shipping and delivery
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/riders/page.tsx
   - apps/dashboard/app/[locale]/(main)/orders/delivery/page.tsx
@@ -13,7 +13,7 @@ If you deliver your store's orders yourself, add your riders to Tallaby and assi
 
 ## Add a rider
 
-1. In **Store settings › Delivery prices**, choose **Ship it yourself**. The riders link then shows in the menu.
+1. In **Store settings › Shipping & delivery**, choose **Ship it yourself**. The riders link then shows in the menu.
 2. Open **Orders › Your own riders** and press **Add rider**.
 3. Enter their name, email and phone number.
 

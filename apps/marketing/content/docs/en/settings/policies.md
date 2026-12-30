@@ -2,9 +2,9 @@
 title: Policies
 description: Write your Tallaby store's return, shipping and privacy policies so customers know them before they buy.
 order: 30
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/policies/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/policies.client.tsx
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/store-policy-page.tsx
 ---
 
@@ -12,9 +12,9 @@ In Tallaby you write your return, shipping and privacy policies once, and they s
 
 ## Write the policies
 
-1. Open **Store settings › Policies**.
+1. Open **Store settings › General** and scroll to the policies.
 2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.
-3. Save.
+3. Press **Save changes**.
 
 They show at `/returns`, `/shipping` and `/privacy`. If you leave one empty, general text with your store's name shows instead.
 

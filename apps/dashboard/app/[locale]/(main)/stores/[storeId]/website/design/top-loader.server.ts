@@ -6,11 +6,11 @@ import { normalizeTopLoaderInput, type StoreTopLoaderSettings } from "@workspace
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
-import { revalidateAppHome } from "../../app-home.server";
+import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 
 /**
- * Store › Apps › Top loader (owner, 2026-11-27). storeId is explicit and
- * re-checked with requireStoreOrStaff (owner, or integrations.manage staff, F-09d); the input is cleaned again on the server and
+ * Brand & style › Loading screen › Top loader (owner, 2026-11-27). storeId is explicit and
+ * re-checked with requireStoreOrStaff (owner, or website.manage staff like the rest of the page, F-09d); the input is cleaned again on the server and
  * saved in `stores.settings.topLoader` (other keys kept). The storefront
  * profile carrying it is cached, so the store's hosts are invalidated.
  */
@@ -23,7 +23,7 @@ export type StoreTopLoaderResult =
 
 export async function saveStoreTopLoader(storeId: string, input: unknown): Promise<StoreTopLoaderResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!saveLimiter.check(`store-top-loader:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const settings = normalizeTopLoaderInput(input);
@@ -35,7 +35,7 @@ export async function saveStoreTopLoader(storeId: string, input: unknown): Promi
       })
       .where(and(eq(stores.id, store.id), eq(stores.sellerId, seller.sellerId)));
 
-    revalidateAppHome(store.id, "top_loader");
+    revalidateDashboardPath(`/stores/${store.id}/website/design`);
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
     return { success: true, settings };
   } catch (error) {

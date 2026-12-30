@@ -74,7 +74,8 @@ All from `@/components/seller-ui`.
 | Part | Usage |
 |---|---|
 | `PageContainer` | `<PageContainer>` wraps every page: padding, 1360px max, section gaps. Never set another width: the title and "How to use" sit in the same place on every page. What is under the header fills the same width, so a page never looks pushed to one side (owner, 2026-12-30). |
-| `PageHeader` | `<PageHeader title="…" description="…" actions={<SellerButton…/>} />` holds the page's `h1`. "How to use" is always its last button; `video="T-09"` makes it play that tutorial. |
+| `PageHeader` | `<PageHeader title="…" description="…" actions={<SellerButton…/>} />` holds the page's `h1`. "How to use" is always its last button: a menu with the page's written guide and, with `video="T-09"`, that tutorial. |
+| `SectionTabs` | Tabs that split one settings page into parts (shadcn Tabs, `seller-ui/section-tabs.client`): `onValueChange` for parts of one page, `href` when each tab is its own page (Developers). |
 | `SellerCard` | `<SellerCard>` is the plain card surface. It renders a `section`; pass `aria-labelledby`. |
 | `SellerCardHeader` | `<SellerCardHeader title="…" description="…" action={…} />` for dashboard-style cards (`.ch`). |
 | `SectionCard` | `<SectionCard icon={Truck} title="…" description="…" action={<Toggle/>}>…</SectionCard>` for settings (`.sec`/`.shd`). |

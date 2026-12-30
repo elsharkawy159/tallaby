@@ -101,7 +101,7 @@ export async function SetupChecklistData() {
               <span>
                 {t("policies.note")}{" "}
                 <Link
-                  href={snapshot.setupStoreId ? `/stores/${encodeURIComponent(snapshot.setupStoreId)}/settings/policies` : "/settings/policies"}
+                  href={snapshot.setupStoreId ? `/stores/${encodeURIComponent(snapshot.setupStoreId)}/settings#policies` : "/settings/policies"}
                   className="font-bold text-accent no-underline hover:underline"
                 >
                   {t("policies.link")}

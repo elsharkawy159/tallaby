@@ -2,20 +2,18 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { EyeOff, X } from "lucide-react";
+import { ArrowUp, Eye, EyeOff, X } from "lucide-react";
 import { SocialIcon } from "@workspace/store-sections/social-icon";
 import { SOCIAL_PLATFORMS, getSocialPlatform, normalizeSocialLink, type SocialPlatformKey } from "@workspace/store-sections/social";
-import { Link } from "@/i18n/navigation";
 import { IconButton, TextInput } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { saveStoreSocial } from "../website/social/social.server";
 import { toSocialPayload, type SocialRow } from "../website/social/social.dto";
 
 /**
- * Settings › General › Contact: the store's social links (owner, 2026-11-27).
- * The same `contact.social` list as Website › Social media, saved through the
- * same action: a platform is on when it has a link. Order and the "show"
- * switch stay as saved there; a newly added platform goes last and is shown.
+ * Settings › General › Contact: the store's social links (owner, 2026-11-27; the only place for them
+ * since 2026-12-30). Saved in `contact.social`: a platform is on when it has a link, can be hidden
+ * and moved up, and a newly added one goes last and is shown.
  */
 
 type Row = SocialRow & { active: boolean };
@@ -50,11 +48,9 @@ export function useStoreSocialLinks(storeId: string, initial: SocialRow[]) {
 }
 
 export function StoreSocialLinksField({
-  storeId,
   social,
   disabled,
 }: {
-  storeId: string;
   social: ReturnType<typeof useStoreSocialLinks>;
   disabled: boolean;
 }) {
@@ -69,6 +65,10 @@ export function StoreSocialLinksField({
 
   const update = (platform: SocialPlatformKey, patch: Partial<Row>) =>
     setRows((prev) => prev.map((row) => (row.platform === platform ? { ...row, ...patch } : row)));
+
+  /** Swaps a link with the one shown before it. */
+  const moveUp = (platform: SocialPlatformKey, before: SocialPlatformKey) =>
+    setRows((prev) => prev.map((row) => prev.find((r) => r.platform === (row.platform === platform ? before : row.platform === before ? platform : row.platform))!));
 
   const activate = (platform: SocialPlatformKey) => {
     const row = byPlatform.get(platform);
@@ -121,13 +121,13 @@ export function StoreSocialLinksField({
 
       {active.length > 0 && (
         <ul className="flex flex-col gap-2.5">
-          {active.map((row) => {
+          {active.map((row, index) => {
             const platform = getSocialPlatform(row.platform)!;
             const hasValue = Boolean(row.value.trim());
             const error = hasValue && !normalizeSocialLink(row.platform, row.value);
             return (
               <li key={row.platform} className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     aria-hidden
                     className="grid size-[42px] shrink-0 place-items-center rounded-full"
@@ -140,7 +140,7 @@ export function StoreSocialLinksField({
                       if (el) inputs.current.set(row.platform, el);
                       else inputs.current.delete(row.platform);
                     }}
-                    className={cn("h-(--s-h-control) min-w-0 flex-1 font-montserrat rtl:text-end", error && "border-destructive")}
+                    className={cn("h-(--s-h-control) min-w-[180px] flex-1 font-montserrat rtl:text-end", error && "border-destructive")}
                     dir="ltr"
                     inputMode={platform.input === "phone" ? "text" : "url"}
                     placeholder={platform.placeholder}
@@ -150,13 +150,30 @@ export function StoreSocialLinksField({
                     aria-invalid={error || undefined}
                     onChange={(e) => update(row.platform, { value: e.target.value })}
                   />
-                  <IconButton
-                    disabled={disabled}
-                    aria-label={t("socialRemove", { platform: platform.label[locale] })}
-                    onClick={() => update(row.platform, { active: false })}
-                  >
-                    <X aria-hidden />
-                  </IconButton>
+                  <span className="ms-auto flex shrink-0 items-center gap-0.5">
+                    <IconButton
+                      disabled={disabled || index === 0}
+                      aria-label={t("socialMoveUp", { platform: platform.label[locale] })}
+                      onClick={() => moveUp(row.platform, active[index - 1]!.platform)}
+                    >
+                      <ArrowUp aria-hidden />
+                    </IconButton>
+                    <IconButton
+                      disabled={disabled}
+                      aria-pressed={row.enabled}
+                      aria-label={t("socialShow", { platform: platform.label[locale] })}
+                      onClick={() => update(row.platform, { enabled: !row.enabled })}
+                    >
+                      {row.enabled ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+                    </IconButton>
+                    <IconButton
+                      disabled={disabled}
+                      aria-label={t("socialRemove", { platform: platform.label[locale] })}
+                      onClick={() => update(row.platform, { active: false })}
+                    >
+                      <X aria-hidden />
+                    </IconButton>
+                  </span>
                 </div>
                 {error ? (
                   <p role="alert" className="text-xs font-semibold text-destructive">
@@ -173,13 +190,6 @@ export function StoreSocialLinksField({
           })}
         </ul>
       )}
-
-      <Link
-        href={`/stores/${storeId}/settings/social`}
-        className="inline-flex min-h-6 items-center self-start text-xs font-semibold text-(--s-link) hover:underline max-[600px]:min-h-10"
-      >
-        {t("socialManage")}
-      </Link>
     </div>
   );
 }

@@ -68,7 +68,7 @@ export function ShippingCompaniesCard({
   const bostaApp = CARRIERS.find((app) => app.key === "bosta");
 
   return (
-    <StepCard id="shipping-companies" step={2} done title={t("whoTitle")} description={t("whoDescription")} className="[animation-delay:.1s]">
+    <StepCard id="shipping-companies" title={t("whoTitle")} description={t("whoDescription")} className="[animation-delay:.1s]">
       <div className="grid grid-cols-2 gap-2.5 max-[720px]:grid-cols-1">
         {live.map((app) => {
           const state = stateOf(app);

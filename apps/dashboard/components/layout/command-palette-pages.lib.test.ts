@@ -33,7 +33,7 @@ describe("buildPalettePages", () => {
     for (const group of storeSettingsMenu(STORE, { phoneAlerts: true })) {
       for (const item of group.items) expect(listed.has(item.href), item.href).toBe(true);
     }
-    for (const path of ["/payments", "/delivery", "/domain", "/seo", "/social", "/price-rounding", "/top-loader", "/app", "/souq", "/trash", "#languages"]) {
+    for (const path of ["/payments", "/delivery", "/domain", "/seo", "/app", "/trash", "/connect-ai", "/api-keys", "#contact", "#social", "#languages", "#policies"]) {
       expect(listed.has(`${S}/settings${path}`), path).toBe(true);
     }
   });
@@ -92,13 +92,15 @@ describe("buildPalettePages", () => {
     expect(keys("هاتف")).toEqual(expect.arrayContaining(["settingsGroup", "contact"]));
     expect(keys("pixel")).toContain("tracking");
     expect(keys("بيكسل")).toContain("tracking");
+    expect(keys("تقريب")).toContain("apps");
+    expect(keys("شريط التحميل")).toContain("designSystem");
   });
 
   it("has a label in both languages for every page and section", () => {
     for (const page of pages) {
       for (const label of [page.label, ...(page.section ? [page.section] : []), ...page.aliases]) {
         for (const [name, messages] of [["en", en], ["ar", ar]] as const) {
-          const ns = messages[label.ns] as Record<string, string>;
+          const ns = messages[label.ns] as Record<string, unknown>;
           expect(ns[label.key], `${name} ${label.ns}.${label.key}`).toBeTruthy();
         }
       }
@@ -109,17 +111,16 @@ describe("buildPalettePages", () => {
 describe("STORE_SETTINGS_MENU", () => {
   it("keeps the approved hub order (docs/dashboard-ux-map.md §9.2)", () => {
     expect(STORE_SETTINGS_MENU.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
-      ["store", ["general", "plan", "billing", "contact", "policies", "languages", "staff"]],
-      ["selling", ["payments", "checkout", "priceRounding", "delivery", "protection", "souq"]],
-      ["online", ["domain", "seo", "social", "topLoader", "storeApp"]],
-      ["developers", ["connectAi", "apiKeys"]],
-      ["other", ["phoneAlerts", "trash"]],
+      ["store", ["general", "plan", "billing", "staff"]],
+      ["selling", ["payments", "checkout", "delivery", "protection"]],
+      ["online", ["seo", "storeApp"]],
+      ["other", ["developers", "phoneAlerts", "trash"]],
     ]);
   });
 
   it("drops Phone alerts while push is off", () => {
     const other = storeSettingsMenu(STORE, { phoneAlerts: false }).find((g) => g.key === "other")!;
-    expect(other.items.map((i) => i.href)).toEqual([`${S}/settings/trash`]);
+    expect(other.items.map((i) => i.href)).toEqual([`${S}/settings/connect-ai`, `${S}/settings/trash`]);
   });
 
 });

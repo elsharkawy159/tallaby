@@ -21,7 +21,7 @@ export async function savePolicies(input: unknown): Promise<SavePoliciesResult> 
     if (!parsed.success) return { success: false, error: "invalidInput" };
     const result = await updateSellerProfile(parsed.data);
     if (!result.success) return { success: false, error: "generic" };
-    revalidateDashboardPath("/stores/[storeId]/settings/policies", "page");
+    revalidateDashboardPath("/stores/[storeId]/settings", "page");
     return { success: true };
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: "forbidden" };

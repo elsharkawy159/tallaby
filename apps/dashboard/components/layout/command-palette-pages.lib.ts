@@ -2,15 +2,20 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   Bike,
+  Bot,
   Boxes,
   ChartLine,
   ClipboardList,
   FileBarChart,
+  FileCheck,
   FolderTree,
   Gift,
   Globe,
   Handshake,
+  Headphones,
   Images,
+  KeyRound,
+  Languages,
   LayoutGrid,
   LayoutTemplate,
   Lightbulb,
@@ -42,8 +47,11 @@ import {
 import { SIDEBAR_CONFIG, resolveSidebar, type NavEntry, type NavFeature } from "@/components/dashboard/sidebar.config";
 import { fillStoreHref, type NavKey } from "./dashboard-routes.lib";
 
+/** Parts of a settings page a seller may search for by name (EXTRA_SETTINGS). */
+type SettingsPartKey = "contact" | "social" | "languages" | "policies" | "connectAi" | "apiKeys";
+
 /** A translated label: a `nav.*` key or a `storeSettingsMenu.*` key. */
-export type PaletteLabel = { ns: "nav"; key: NavKey } | { ns: "storeSettingsMenu"; key: StoreSettingsMenuKey };
+export type PaletteLabel = { ns: "nav"; key: NavKey } | { ns: "storeSettingsMenu"; key: StoreSettingsMenuKey | SettingsPartKey };
 
 export interface PalettePage {
   /** A filled href (never a `[storeId]` pattern). */
@@ -63,7 +71,7 @@ export interface PalettePage {
 export type PaletteFeatures = Partial<Record<NavFeature | "phoneAlerts", boolean>>;
 
 const nav = (key: NavKey): PaletteLabel => ({ ns: "nav", key });
-const settingsLabel = (key: StoreSettingsMenuKey): PaletteLabel => ({ ns: "storeSettingsMenu", key });
+const settingsLabel = (key: StoreSettingsMenuKey | SettingsPartKey): PaletteLabel => ({ ns: "storeSettingsMenu", key });
 
 /** Icons for sidebar group items, which have none in the sidebar (decoration only; the group's icon otherwise). */
 const PAGE_ICONS: Partial<Record<NavKey, LucideIcon>> = {
@@ -130,10 +138,10 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "nav.reportExpenses": ["expenses", "costs", "profit", "مصروفات", "تكاليف", "ربح"],
   "nav.websiteBuilder": ["editor", "design", "drag & drop", "محرر", "تصميم"],
   "nav.templates": ["themes", "theme", "قوالب", "ثيم"],
-  "nav.designSystem": ["colors", "fonts", "brand", "ألوان", "خطوط"],
+  "nav.designSystem": ["colors", "fonts", "brand", "loading screen", "loading bar", "top loader", "ألوان", "خطوط", "شاشة التحميل", "شريط التحميل"],
   "nav.pages": ["pages", "menu", "navbar", "header", "footer", "الصفحات", "القائمة"],
-  "nav.domain": ["domain", "custom domain", "buy domain", "dns", "website address", "دومين", "نطاق", "رابط المتجر"],
-  "nav.apps": ["app center", "integrations", "تطبيقات"],
+  "nav.domain": ["domain", "custom domain", "buy domain", "dns", "website address", "link", "url", "دومين", "نطاق", "رابط المتجر"],
+  "nav.apps": ["app center", "integrations", "round prices", "تطبيقات", "تقريب الأسعار"],
   "nav.settingsGroup": ["settings", "general", "إعدادات"],
   "nav.wallet": ["balance", "top up", "money", "رصيد", "شحن المحفظة"],
   "nav.transactions": ["history", "fees", "حركة", "رسوم"],
@@ -150,17 +158,14 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "settings.languages": ["language", "english", "arabic", "لغة", "إنجليزي", "عربي"],
   "settings.payments": ["payment", "pay", "card", "cash on delivery", "instapay", "paymob", "kashier", "دفع", "بطاقة", "الدفع عند الاستلام"],
   "settings.checkout": ["checkout", "thank you", "order form", "صفحة الشكر", "نموذج الطلب"],
-  "settings.delivery": ["shipping", "delivery", "delivery prices", "zones", "free shipping", "شحن", "توصيل", "أسعار الشحن", "مناطق", "شحن مجاني"],
+  "settings.delivery": ["shipping", "delivery", "delivery prices", "shipping companies", "bosta", "zones", "free shipping", "شحن", "توصيل", "أسعار الشحن", "شركات الشحن", "بوسطة", "مناطق", "شحن مجاني"],
   "settings.protection": ["fake orders", "block", "spam", "حماية", "طلبات وهمية", "حظر"],
-  "settings.souq": ["souq", "marketplace", "سوق"],
-  "settings.domain": ["domain", "link", "url", "دومين", "نطاق", "رابط"],
   "settings.seo": ["seo", "google", "search", "جوجل", "محركات البحث"],
   "settings.social": ["facebook", "instagram", "tiktok", "social", "فيسبوك", "انستجرام", "تيك توك"],
-  "settings.priceRounding": ["round prices", "rounding", "تقريب", "كسور"],
-  "settings.topLoader": ["loading bar", "loader", "شريط", "تحميل"],
   "settings.storeApp": ["app", "android", "تطبيق"],
   "settings.phoneAlerts": ["notifications", "push", "alerts", "إشعارات", "تنبيهات"],
   "settings.trash": ["trash", "deleted", "restore", "محذوفات", "استرجاع"],
+  "settings.developers": ["developers", "مطورون"],
   "settings.connectAi": ["ai", "mcp", "claude", "chatgpt", "cursor", "ذكاء اصطناعي", "كلود", "مساعد"],
   "settings.apiKeys": ["api", "webhook", "developer", "مطور", "مفتاح"],
   "nav.deleteAccount": ["delete account", "close account", "remove account", "حذف الحساب", "إغلاق الحساب"],
@@ -181,6 +186,16 @@ const EXTRA_PAGES: { href: string; key: NavKey; section?: NavKey; icon: LucideIc
   { href: "/stores", key: "myStores", icon: Store },
   // In the account menu; Google Play needs it easy to find in the app (F-140).
   { href: "/settings/account/delete", key: "deleteAccount", icon: UserX },
+];
+
+/** Sections of General and the Developers tabs: not in the menu, but found by their names. */
+const EXTRA_SETTINGS: { key: SettingsPartKey; path: string; icon: LucideIcon }[] = [
+  { key: "contact", path: "#contact", icon: Headphones },
+  { key: "social", path: "#social", icon: Share2 },
+  { key: "languages", path: "#languages", icon: Languages },
+  { key: "policies", path: "#policies", icon: FileCheck },
+  { key: "connectAi", path: "/connect-ai", icon: Bot },
+  { key: "apiKeys", path: "/api-keys", icon: KeyRound },
 ];
 
 /**
@@ -229,6 +244,9 @@ export function buildPalettePages(
           icon: item.icon,
         });
       }
+    }
+    for (const { key, path, icon } of EXTRA_SETTINGS) {
+      add({ href: `/stores/${storeId}/settings${path}`, label: settingsLabel(key), section: nav("settingsGroup"), icon });
     }
   }
 

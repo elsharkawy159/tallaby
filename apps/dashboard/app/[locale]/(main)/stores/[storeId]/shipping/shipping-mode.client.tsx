@@ -136,12 +136,12 @@ export function ShippingModeBar({ storeId, mode, readOnly }: { storeId: string; 
   );
 }
 
-/** Self delivery, step 2: where the seller adds their riders and hands them orders. */
+/** Self delivery: where the seller adds their riders and hands them orders. */
 export function RidersCard() {
   const t = useTranslations("storeShipping.mode.riders");
   const storeHref = useStorePageHref();
   return (
-    <StepCard id="shipping-riders" step={2} title={t("title")} description={t("description")} className="[animation-delay:.1s]">
+    <StepCard id="shipping-riders" title={t("title")} description={t("description")} className="[animation-delay:.1s]">
       <div className="flex flex-wrap gap-2 max-[600px]:flex-col">
         <SellerButton asChild variant="solid" size="sm">
           <Link href={storeHref("/orders/riders")}>{t("manage")}</Link>

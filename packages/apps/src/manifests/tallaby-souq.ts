@@ -1,6 +1,6 @@
 import { defineApp } from "../manifest";
 
-/** Store settings › Tallaby Souq (F-118), listed in the App Center too (owner, 2026-12-13). */
+/** Tallaby Souq (F-118): shown on apps.tallaby.com only. Sellers have no page for it (owner, 2026-12-30). */
 export default defineApp({
   id: "tallaby_souq",
   slug: "tallaby-souq",
@@ -10,11 +10,11 @@ export default defineApp({
   name: { ar: "سوق طلبي", en: "Tallaby Souq" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: { ar: "اعرض منتجاتك على سوق طلبي بجانب متاجر طلبي الأخرى.", en: "Show your products on Tallaby Souq, next to other Tallaby stores." },
-  description: { ar: "سوق طلبي موقع يجمع منتجات متاجر طلبي. ومن يعجبه منتجك يطلبه من متجرك أنت. تظهر منتجاتك تلقائيًا عندما يستوفي متجرك الشروط، ويمكنك أن تخفي أي منتج لا تريده هناك.", en: "Tallaby Souq is a website that brings together products from Tallaby stores. Shoppers who like your product order it from your own store. Your products show by themselves once your store meets the conditions, and you can hide any product you don't want there." },
+  description: { ar: "سوق طلبي موقع يجمع منتجات متاجر طلبي. ومن يعجبه منتجك يطلبه من متجرك أنت. تظهر منتجاتك تلقائيًا عندما يستوفي متجرك الشروط.", en: "Tallaby Souq is a website that brings together products from Tallaby stores. Shoppers who like your product order it from your own store. Your products show by themselves once your store meets the conditions." },
   highlights: [
     { ar: "تظهر منتجاتك تلقائيًا", en: "Your products show by themselves" },
     { ar: "الطلب يصل إلى متجرك", en: "Orders come to your store" },
-    { ar: "اختر المنتجات التي تظهر", en: "Choose which products show" },
+    { ar: "لا يحتاج إلى إعداد", en: "Nothing to set up" },
   ],
   keywords: ["souq", "souk", "marketplace", "tallaby souq", "listing", "souq.tallaby.com"],
   icon: { background: "#E6F4EA", foreground: "#145163" },

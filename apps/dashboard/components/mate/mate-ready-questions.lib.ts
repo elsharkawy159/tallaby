@@ -88,8 +88,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [HOME, DOMAIN],
     question: { ar: "كيف أربط النطاق الخاص بي؟", en: "How do I connect my domain?" },
     answer: {
-      ar: "1. افتح **إعدادات المتجر › النطاق (Domain)**.\n2. في **نطاق خاص** اكتب نطاقك واضغط **ربط النطاق**.\n3. اختر أين تدير إعدادات DNS. لست متأكدًا؟ اختر **آخر**.\n4. أضف السجلات عند الشركة التي اشتريت منها النطاق، وانسخ القيم كما هي.\n5. ارجع واضغط **تحقق الآن**.\n\nيعمل النطاق خلال دقائق أو ساعات، وشهادة الأمان مجانية.",
-      en: "1. Open **Store settings › Domain**.\n2. Under **Custom domain**, type your domain and press **Connect domain**.\n3. Choose where you manage your DNS. Not sure? Choose **Other**.\n4. Add the records at the company you bought the domain from, and copy the values exactly.\n5. Come back and press **Check now**.\n\nIt works within minutes to a few hours, and the security certificate is free.",
+      ar: "1. افتح صفحة **النطاق (Domain)** من القائمة الجانبية.\n2. في **نطاق خاص** اكتب نطاقك واضغط **ربط النطاق**.\n3. اختر أين تدير إعدادات DNS. لست متأكدًا؟ اختر **آخر**.\n4. أضف السجلات عند الشركة التي اشتريت منها النطاق، وانسخ القيم كما هي.\n5. ارجع واضغط **تحقق الآن**.\n\nيعمل النطاق خلال دقائق أو ساعات، وشهادة الأمان مجانية.",
+      en: "1. Open **Domain** in the side menu.\n2. Under **Custom domain**, type your domain and press **Connect domain**.\n3. Choose where you manage your DNS. Not sure? Choose **Other**.\n4. Add the records at the company you bought the domain from, and copy the values exactly.\n5. Come back and press **Check now**.\n\nIt works within minutes to a few hours, and the security certificate is free.",
     },
     docsPath: "/start/custom-domain",
     sourceTitle: { ar: "ربط نطاقك الخاص", en: "Connect your own domain" },
@@ -274,8 +274,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [SHIPPING],
     question: { ar: "كيف أربط متجري بشركة شحن؟", en: "How do I connect a shipping company?" },
     answer: {
-      ar: "يمكنك ربط متجرك بشركات شحن كثيرة.\n\n1. افتح **إعدادات المتجر › أسعار الشحن**.\n2. اختر **مع شركة شحن**.\n3. اضغط زر ربط الشركة التي تتعامل معها، واتبع الخطوات.\n\nتدفع لشركة الشحن مباشرة حسب اتفاقك معها.",
-      en: "You can connect your store with many shipping companies.\n\n1. Open **Store settings › Delivery prices**.\n2. Choose **Use a shipping company**.\n3. Press the connect button of the company you use, and follow the steps.\n\nYou pay the shipping company directly, under your own agreement.",
+      ar: "يمكنك ربط متجرك بشركات شحن كثيرة.\n\n1. افتح **إعدادات المتجر › الشحن والتوصيل**.\n2. اختر **مع شركة شحن**.\n3. افتح تبويب **شركات الشحن**، واضغط زر ربط الشركة التي تتعامل معها، واتبع الخطوات.\n\nتدفع لشركة الشحن مباشرة حسب اتفاقك معها.",
+      en: "You can connect your store with many shipping companies.\n\n1. Open **Store settings › Shipping & delivery**.\n2. Choose **Use a shipping company**.\n3. Open the **Shipping companies** tab, press the connect button of the company you use, and follow the steps.\n\nYou pay the shipping company directly, under your own agreement.",
     },
     docsPath: "/orders/bosta",
     sourceTitle: { ar: "ربط متجرك ببوسطة", en: "Connect Bosta" },
@@ -514,8 +514,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [SETTINGS],
     question: { ar: "أين أكتب سياسة الاسترجاع؟", en: "Where do I write my return policy?" },
     answer: {
-      ar: "1. افتح **إعدادات المتجر › السياسات**.\n2. اكتب **سياسة الاسترجاع والاستبدال** و**سياسة الشحن** و**سياسة الخصوصية**.\n3. احفظ.\n\nتظهر في كل متاجرك.",
-      en: "1. Open **Store settings › Policies**.\n2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.\n3. Save.\n\nThey show in all your stores.",
+      ar: "1. افتح **إعدادات المتجر › عام** وانزل إلى **السياسات**.\n2. اكتب **سياسة الاسترجاع والاستبدال** و**سياسة الشحن** و**سياسة الخصوصية**.\n3. احفظ.\n\nتظهر في كل متاجرك.",
+      en: "1. Open **Store settings › General** and scroll to **Policies**.\n2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.\n3. Save.\n\nThey show in all your stores.",
     },
     docsPath: "/settings/policies",
     sourceTitle: { ar: "السياسات", en: "Policies" },

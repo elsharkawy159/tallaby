@@ -306,3 +306,14 @@ Full check in Arabic and English, phone and computer, light and dark; speed comp
 | Double charge on renewal | Same once-only wallet claims as today, with tests |
 | Old links break | Redirects for every moved page; docs links updated together |
 | Other sessions edit the same files | `git status` before each task; commit only our files, by path |
+
+## Change after Phase 9: a shorter settings menu (owner, 2026-12-30)
+
+Store settings lists 13 items: General, Plan, Billing, Team members · Payments, Checkout, Shipping & delivery, Order protection · SEO, Store app · Developers, Phone alerts, Trash. This replaces the settings menu drawn above.
+
+- **General** also holds the legal business name, social links and policies (`#contact`, `#social`, `#policies`). The business name and policies belong to the account, so only the owner sees them there.
+- **Developers** has two tabs: Connect AI, and API keys & webhooks.
+- **Shipping & delivery** has two tabs: Delivery prices, and Shipping companies. "Try a cart" is gone.
+- **Round prices** is an app again. **Top loader** is in Brand & style › Loading screen. **Domain** is only in the main menu.
+- **Tallaby Souq** has no seller page. Exclusions saved before stay in force, and Admin can still hide a product or a store.
+- Every old address redirects to the new place.

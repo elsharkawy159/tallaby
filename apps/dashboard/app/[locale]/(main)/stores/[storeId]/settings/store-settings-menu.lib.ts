@@ -2,22 +2,13 @@ import type { LucideIcon } from "lucide-react";
 import type { StaffPermission } from "@workspace/lib/staff";
 import {
   Bell,
-  Bot,
-  Calculator,
   ClipboardCheck,
+  CodeXml,
   CreditCard,
-  FileCheck,
   Gem,
-  Globe,
-  Headphones,
-  KeyRound,
-  Languages,
-  LoaderCircle,
   ReceiptText,
   SearchCheck,
-  Share2,
   ShieldCheck,
-  ShoppingBag,
   Smartphone,
   Store,
   Trash2,
@@ -30,24 +21,15 @@ export type StoreSettingsMenuKey =
   | "general"
   | "plan"
   | "billing"
-  | "contact"
-  | "policies"
-  | "languages"
   | "staff"
   | "payments"
   | "checkout"
   | "delivery"
   | "protection"
-  | "souq"
-  | "domain"
   | "seo"
-  | "social"
-  | "priceRounding"
-  | "topLoader"
   | "storeApp"
+  | "developers"
   | "phoneAlerts"
-  | "connectAi"
-  | "apiKeys"
   | "trash";
 
 export type StoreSettingsMenuItem = {
@@ -56,6 +38,8 @@ export type StoreSettingsMenuItem = {
   path: string;
   /** An account page outside the settings frame, used instead of `path` (Plan). */
   href?: string;
+  /** The page's other tabs that have a URL of their own: the item stays the current one there. */
+  tabs?: readonly string[];
   icon: LucideIcon;
   /** Listed only while phone alerts are set up (VAPID keys set). */
   requiresPhoneAlerts?: boolean;
@@ -68,10 +52,12 @@ export type StoreSettingsMenuItem = {
   staff?: StaffPermission;
 };
 
-export type StoreSettingsMenuGroup = { key: "store" | "selling" | "online" | "developers" | "other"; items: StoreSettingsMenuItem[] };
+export type StoreSettingsMenuGroup = { key: "store" | "selling" | "online" | "other"; items: StoreSettingsMenuItem[] };
 
 /**
- * The store settings menu in five groups (ROADMAP.md F-145c, docs/dashboard-ux-map.md §9.2).
+ * The store settings menu in four short groups (ROADMAP.md F-145c, F-191; owner, 2026-12-30). Contact,
+ * social links, languages and policies are sections of General; Domain is in the main menu, Round prices
+ * in Apps and the top loader in Brand & style.
  * One list for the sidebar's settings panel (settings-panel.client.tsx) and the command
  * palette (command-palette-pages.lib.ts), so a new settings page shows up in both.
  */
@@ -84,10 +70,6 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
       { key: "plan", path: "", href: "/settings/plan", icon: Gem },
       // Its invoices and renewal, an account page too (F-195).
       { key: "billing", path: "", href: "/settings/billing", icon: ReceiptText },
-      { key: "contact", path: "/contact", icon: Headphones },
-      { key: "policies", path: "/policies", icon: FileCheck },
-      // A section of General, not a page: the link never shows as the current one.
-      { key: "languages", path: "#languages", icon: Languages, staff: "store.settings" },
       // Owner only: who helps run this store and what each person can do (F-09c).
       { key: "staff", path: "/staff", icon: UserCog },
     ],
@@ -97,35 +79,22 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     items: [
       { key: "payments", path: "/payments", icon: CreditCard },
       { key: "checkout", path: "/checkout", icon: ClipboardCheck, staff: "store.settings" },
-      { key: "priceRounding", path: "/price-rounding", icon: Calculator, staff: "integrations.manage" },
       { key: "delivery", path: "/delivery", icon: Truck, staff: "store.settings" },
       { key: "protection", path: "/protection", icon: ShieldCheck, staff: "store.settings" },
-      // Tallaby Souq: the per-product listing switch (F-118f).
-      { key: "souq", path: "/souq", icon: ShoppingBag, staff: "store.settings" },
     ],
   },
   {
     key: "online",
     items: [
-      { key: "domain", path: "/domain", icon: Globe },
       { key: "seo", path: "/seo", icon: SearchCheck, staff: "store.settings" },
-      { key: "social", path: "/social", icon: Share2, staff: "store.settings" },
-      // An app until F-193, like Round prices.
-      { key: "topLoader", path: "/top-loader", icon: LoaderCircle, staff: "integrations.manage" },
       { key: "storeApp", path: "/app", icon: Smartphone, staff: "store.settings" },
-    ],
-  },
-  {
-    // Owner only: both open the store to other software. Apps until F-192.
-    key: "developers",
-    items: [
-      { key: "connectAi", path: "/connect-ai", icon: Bot },
-      { key: "apiKeys", path: "/api-keys", icon: KeyRound },
     ],
   },
   {
     key: "other",
     items: [
+      // Connect AI, and API keys & webhooks, as tabs (developers-tabs.client.tsx). Owner only: both open the store to other software.
+      { key: "developers", path: "/connect-ai", tabs: ["/api-keys"], icon: CodeXml },
       { key: "phoneAlerts", path: "/notifications", icon: Bell, requiresPhoneAlerts: true },
       // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
       { key: "trash", path: "/trash", icon: Trash2, staff: "products.delete" },
@@ -152,22 +121,25 @@ export function storeSettingsMenu(
   })).filter((group) => group.items.length > 0);
 }
 
-/** The current page's item key: the item whose href is the pathname. A `#section` item (Languages) never matches. */
+/** The current page's item key: the item whose href, or one of its tabs, is the pathname. */
 export function activeStoreSettingsKey(
-  items: { key: StoreSettingsMenuKey; href: string }[],
+  items: { key: StoreSettingsMenuKey; path: string; href: string; tabs?: readonly string[] }[],
   pathname: string,
 ): StoreSettingsMenuKey | undefined {
-  return items.find((item) => item.href === pathname)?.key;
+  return items.find(
+    (item) => item.href === pathname || item.tabs?.some((tab) => item.href.slice(0, item.href.length - item.path.length) + tab === pathname),
+  )?.key;
 }
 
 /**
  * Whether a pathname is a Store settings page of this store: the settings frame
  * (`/stores/<id>/settings/**`) or an item that opens elsewhere (Plan).
- * The sidebar then shows its Store settings panel (F-191).
+ * The sidebar then shows its Store settings panel (F-191). Not Domain: its link is in the main menu.
  */
 export function isStoreSettingsPath(pathname: string, storeId: string | null): boolean {
   if (!storeId) return false;
   const base = `/stores/${storeId}/settings`;
+  if (pathname === `${base}/domain`) return false;
   if (pathname === base || pathname.startsWith(`${base}/`)) return true;
   return STORE_SETTINGS_MENU.some((group) =>
     group.items.some((item) => item.href !== undefined && item.href.split("#")[0] === pathname),

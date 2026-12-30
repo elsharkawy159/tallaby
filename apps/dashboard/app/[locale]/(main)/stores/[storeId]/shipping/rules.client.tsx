@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Calculator, LayoutTemplate, Pencil, Plus, Scale, SlidersHorizontal, Trash2 } from "lucide-react";
+import { LayoutTemplate, Pencil, Plus, Scale, SlidersHorizontal, Trash2 } from "lucide-react";
 import { MAX_SHIPPING_RULES_PER_STORE, type ShippingRule, type ShippingRuleInput, type ShippingRulesSettings } from "@workspace/lib/shipping/rules-dto";
 import {
   AlertDialog,
@@ -31,7 +31,6 @@ import { deleteShippingRule, reorderShippingRules, saveShippingRule } from "./ru
 import { RulesSettingsForm } from "./rules-settings.client";
 import type { RuleOption, RuleZoneOption, RulesMoney } from "./rules.types";
 import type { StoreShippingErrorKey } from "./shipping.dto";
-import { TryCart } from "./try-cart.client";
 
 type Editing = { rule: ShippingRule | null; draft: RuleDraft };
 
@@ -61,7 +60,6 @@ export function ShippingRulesSection({
   brands,
   productNames,
   noWeightCount,
-  storeFreeOver,
   readOnly,
 }: {
   storeId: string;
@@ -74,7 +72,6 @@ export function ShippingRulesSection({
   /** Names of the products the saved rules name. */
   productNames: Record<string, string>;
   noWeightCount: number;
-  storeFreeOver: number | null;
   readOnly: boolean;
 }) {
   const t = useTranslations("storeShippingRules");
@@ -249,19 +246,7 @@ export function ShippingRulesSection({
         )}
       </SectionCard>
 
-      <SectionCard icon={Calculator} title={t("tester.title")} description={t("tester.description")} className="sui-rise [animation-delay:.12s]">
-        <TryCart
-          storeId={storeId}
-          money={money}
-          rules={list}
-          settings={limits}
-          zones={zones}
-          storeFreeOver={storeFreeOver}
-          sentenceOf={sentenceOf}
-        />
-      </SectionCard>
-
-      <SectionCard icon={Scale} title={t("limits.title")} description={t("limits.description")} className="sui-rise [animation-delay:.14s]">
+      <SectionCard icon={Scale} title={t("limits.title")} description={t("limits.description")} className="sui-rise [animation-delay:.12s]">
         <RulesSettingsForm storeId={storeId} money={money} initial={limits} readOnly={readOnly} onSaved={setLimits} key={JSON.stringify(settings)} />
         <NoWeightNotice storeId={storeId} count={noWeightCount} defaultWeightGrams={limits.defaultWeightGrams} />
       </SectionCard>

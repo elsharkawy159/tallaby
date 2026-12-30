@@ -135,6 +135,7 @@ describe("features that were apps (F-192, F-193)", () => {
       "cart_reminders_whatsapp",
       "customer_notifications",
       "google_sheets",
+      "price_rounding",
       "remove_branding",
       "shopify_import",
       "whatsapp",

@@ -2,22 +2,21 @@
 title: Social links
 description: Add your Facebook, Instagram, TikTok, WhatsApp and other accounts so they show as icons on your store.
 order: 40
-updated: 2026-12-13
+updated: 2026-12-30
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/social/social.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/social-links.client.tsx
   - packages/store-sections/src/social/platforms.ts
 ---
 
-To show your social accounts on your Tallaby store, open **Store settings › Social links** and add your links. They show as icons in the header and footer, if their design has them.
+To show your social accounts on your Tallaby store, open **Store settings › General** and add your links under **Contact & address**. They show as icons in the header and footer, if their design has them.
 
 ## Add your accounts
 
-1. Open **Store settings › Social links**.
-2. Write the account's link or username next to its platform.
-3. For WhatsApp, write the number, such as `01012345678`, or press **Use the store's WhatsApp number**. For a number outside Egypt, add the country code.
-4. Turn on **Show** for each account you want on your store.
-5. Order the accounts with the arrows, and check them under **Preview**.
-6. Press **Save links**.
+1. Open **Store settings › General** and scroll to **Social links**.
+2. Press a platform's icon, then write the account's link or username.
+3. For WhatsApp, write the number, such as `01012345678`. For a number outside Egypt, add the country code.
+4. Press the arrow to move an account up, or the eye to hide it from your store without deleting its link.
+5. Press **Save changes**.
 
 The links show on your store as soon as you save, without publishing the website.
 
@@ -39,7 +38,7 @@ They open your account when a visitor presses them, and nothing more. They don't
 
 | Problem | Fix |
 | --- | --- |
-| The icon doesn't show | Turn on **Show** and save, and check that your footer has social icons |
+| The icon doesn't show | Check that the account isn't hidden, save, and check that your footer has social icons |
 | The link is refused | Copy your account's link from the platform itself, and check that it's next to the right platform |
 
 ## What next

@@ -1,30 +1,9 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { getApp } from "@workspace/apps";
-import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
-import { AppScreen } from "../../apps/_settings/app-screen.data";
-import { SettingsHeader } from "../settings-header";
+import { redirectToStorePage } from "@/lib/navigation/legacy-store-redirect.server";
 
-export const instant = true;
+// A redirect only: it has no UI to show first, so navigating here may block on it.
+export const instant = false;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("storeSettingsMenu");
-  return { title: t("topLoader") };
-}
-
-/** Store settings › Loading bar (was an app until F-193). */
-export default function TopLoaderPage({ params }: { params: Promise<{ storeId: string }> }) {
-  return (
-    <>
-      <SettingsHeader page="topLoader" />
-      <Suspense fallback={<FormCardSkeleton rows={3} />}>
-        <TopLoaderPageContent params={params} />
-      </Suspense>
-    </>
-  );
-}
-
-async function TopLoaderPageContent({ params }: { params: Promise<{ storeId: string }> }) {
-  return <AppScreen storeId={(await params).storeId} manifest={getApp("top_loader")!} />;
+/** Old address of the top loader: it is in Brand & style › Loading screen (owner, 2026-12-30). */
+export default async function TopLoaderRedirect({ params }: { params: Promise<{ storeId: string }> }) {
+  return redirectToStorePage(params, undefined, "website/design#loading");
 }

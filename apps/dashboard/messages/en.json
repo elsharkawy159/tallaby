@@ -1,8 +1,8 @@
 {
   "pageHelp": {
     "howToUse": "How to use",
-    "openGuide": "Read the guide",
-    "askMate": "Ask Tallaby Mate about this page"
+    "openGuide": "Written guide",
+    "watchVideo": "Tutorial video"
   },
   "bottomNav": {
     "label": "Main",
@@ -501,7 +501,7 @@
     "allOrders": "All orders",
     "deliveryTracking": "Delivery tracking",
     "riders": "Your own riders",
-    "shippingSettings": "Delivery prices",
+    "shippingSettings": "Shipping & delivery",
     "websiteContent": "Online store",
     "websiteOverview": "Overview",
     "websiteBuilder": "Edit store design",
@@ -563,7 +563,6 @@
     "freeShippingMinOrder": "Free shipping & minimum order",
     "customers": "Customers",
     "productTrash": "Trash",
-    "tallabySouq": "Tallaby Souq",
     "inventory": "Inventory",
     "catalogShare": "Shareable catalog",
     "mainMenu": "Main menu",
@@ -3160,35 +3159,12 @@
       }
     },
     "saveFailed": "Failed to save settings",
-    "autosave": {
-      "idle": "Unsaved changes…",
-      "saving": "Saving…",
-      "saved": "All changes saved",
-      "error": "Could not save"
-    },
     "fields": {
-      "supportEmail": "Support email",
-      "supportPhone": "Phone we use to reach you",
       "businessName": "Legal business name",
       "businessNamePlaceholder": "Registered business name",
       "banner": "Store banner",
-      "businessNameNote": "As on your commercial register"
-    },
-    "messages": {
-      "profileUpdated": "Profile updated",
-      "updateFailed": "Failed to update your profile",
-      "fixErrors": "Please fix the validation errors",
-      "somethingWentWrong": "Something went wrong"
-    },
-    "sections": {
-      "info": {
-        "title": "Business info",
-        "description": "Your business name, as on your commercial register."
-      },
-      "contact": {
-        "title": "Contact & support",
-        "description": "We use these to reach you, and your main store shows them to customers."
-      }
+      "businessNameNote": "As on your commercial register",
+      "businessNameRequired": "Enter your business name."
     },
     "identity": {
       "logo": "Store logo",
@@ -3205,8 +3181,6 @@
       "removeBanner": "Remove banner"
     },
     "account": {
-      "save": "Save",
-      "saved": "Saved",
       "policies": {
         "title": "Return, shipping and privacy policies",
         "description": "This text shows on /returns, /shipping and /privacy in your stores, unless you designed a page with the same link. If you leave it empty, general wording with your store's name shows instead.",
@@ -4432,7 +4406,7 @@
       },
       "delivery": {
         "question": "Who delivers my orders?",
-        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders, or connect your store with many shipping companies from Apps, and set your store's shipping areas and rates in Store settings › Delivery prices."
+        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders, or connect your store with many shipping companies. The companies, your areas and your prices are in Store settings › Shipping & delivery."
       },
       "fulfillment": {
         "question": "Can Tallaby store, pack or handle returns for me?",
@@ -4456,7 +4430,7 @@
       },
       "domain": {
         "question": "Can I use my own domain?",
-        "answer": "Yes. Connect it in Store settings › Domain. Until then, your store works on its free Tallaby address."
+        "answer": "Yes. Connect it on the Domain page in the side menu. Until then, your store works on its free Tallaby address."
       },
       "seo": {
         "question": "How do I show up better on Google?",
@@ -5121,61 +5095,6 @@
     "draft": "Your website isn't published yet: visitors see the \"store unavailable\" page and can't order until you publish.",
     "draftShort": "Not published"
   },
-  "storeSouq": {
-    "title": "Tallaby Souq",
-    "description": "Show your products on Tallaby Souq for free. Buyers order from your own store.",
-    "unavailable": "This feature isn't available yet. Check back soon.",
-    "status": {
-      "listed": "Your store is listed on Tallaby Souq.",
-      "not_activated": "Top up your wallet once to be listed.",
-      "not_published": "Publish your website to be listed.",
-      "store_inactive": "This store isn't active, so it isn't listed.",
-      "seller_pending": "Your store will be listed once your account is approved.",
-      "not_egp": "Souq lists stores that sell in Egyptian pounds only.",
-      "hidden_by_admin": "Tallaby hid this store from Souq. Contact support to learn why.",
-      "adult_content": "Your store isn't listed because most of its products are for adults only."
-    },
-    "action": {
-      "topUp": "Top up wallet",
-      "publish": "Go to website"
-    },
-    "productsTitle": "Products on Souq",
-    "productsHint": "Every active product is listed by default. Turn off any you don't want on Souq.",
-    "summary": "Listed: {listed} of {all}",
-    "searchPlaceholder": "Search by name or SKU",
-    "search": "Search",
-    "clearSearch": "Clear",
-    "selectPage": "Select all ({count})",
-    "selectAllMatching": "Select all {count} matching products",
-    "selectedAllMatching": "All {count} matching products selected",
-    "bulkList": "List on Souq ({count})",
-    "bulkHide": "Hide from Souq ({count})",
-    "select": "Select {title}",
-    "switchLabel": "List {title} on Tallaby Souq",
-    "hiddenByAdmin": "Hidden by Tallaby",
-    "notAllowed": "Not allowed on Tallaby Souq",
-    "gap": {
-      "photo": "Won't show until it has a photo",
-      "category": "Won't show until it has a category"
-    },
-    "untitled": "Untitled product",
-    "saved": "Saved",
-    "emptyTitle": "No active products",
-    "emptyDescription": "Your store's published products show here.",
-    "noResults": "No products match your search.",
-    "pagination": "Product pages",
-    "prev": "Previous",
-    "next": "Next",
-    "pageOf": "Page {page} of {pages}",
-    "errors": {
-      "invalid": "Couldn't save. Try again.",
-      "generic": "Couldn't save. Try again.",
-      "readOnly": "This store is read-only.",
-      "notFound": "We couldn't find this store.",
-      "rateLimited": "Too many changes. Wait a moment and try again.",
-      "unavailable": "This feature isn't available yet. Check back soon."
-    }
-  },
   "staffRoles": {
     "manager": "Store manager",
     "orders": "Orders",
@@ -5277,8 +5196,7 @@
       "store": "Store",
       "selling": "Selling",
       "online": "Online presence",
-      "other": "Other",
-      "developers": "Developers"
+      "other": "Other"
     },
     "general": "General",
     "plan": "Plan & usage",
@@ -5288,9 +5206,8 @@
     "staff": "Team members",
     "payments": "Payment methods",
     "checkout": "Checkout & thank you",
-    "delivery": "Delivery prices",
+    "delivery": "Shipping & delivery",
     "protection": "Order protection",
-    "souq": "Tallaby Souq",
     "domain": "Domain",
     "seo": "SEO",
     "social": "Social links",
@@ -5298,32 +5215,24 @@
     "phoneAlerts": "Phone alerts",
     "trash": "Trash",
     "descriptions": {
-      "general": "Your store's name, contact details, languages and currency.",
-      "contact": "How we reach you, and the business details your customers see.",
-      "policies": "Returns, shipping and privacy. Your customers see them on your store.",
+      "general": "Your store's name, contact details, languages, currency and policies.",
       "staff": "Add people to help run this store, and choose what each one can do.",
       "payments": "Choose how your customers pay you.",
       "checkout": "What customers fill in to order, and what they see after.",
-      "delivery": "Set where you deliver, for how much, and who delivers your orders. Customers see changes at checkout right away.",
+      "delivery": "Set where you deliver, for how much, and who delivers your orders.",
       "protection": "Confirm orders and stop fake ones.",
-      "souq": "Show your products on Tallaby Souq for free. Buyers order from your own store.",
       "domain": "Your store's Tallaby address and your own custom domain.",
       "seo": "How your store looks on Google and when its link is shared. Empty fields use a good default.",
-      "social": "Your accounts, shown as icons in your store's header and footer.",
       "storeApp": "Let customers install your store on their phones.",
       "phoneAlerts": "Get a notification on this phone or computer for every new order and every update, even when the dashboard is closed.",
       "trash": "Deleted products wait here for 30 days. Restore one to bring it back as it was, or delete it for good.",
-      "connectAi": "Run your store by chatting with Claude, ChatGPT, Cursor and other AI tools.",
-      "apiKeys": "Let your own code read and change your store.",
-      "priceRounding": "Round your product prices to easy numbers, like 1,213 to 1,220.",
-      "topLoader": "A thin bar at the top of your store while the next page loads."
+      "developers": "Connect your store to AI tools or your own code."
     },
     "all": "All settings",
     "connectAi": "Connect AI",
     "apiKeys": "API keys & webhooks",
-    "priceRounding": "Round prices",
-    "topLoader": "Top loader",
-    "billing": "Billing"
+    "billing": "Billing",
+    "developers": "Developers"
   },
   "storeSettings": {
     "save": "Save changes",
@@ -5343,8 +5252,9 @@
       "social": "Social links",
       "socialHint": "Tap a platform's icon to turn it on, then add your page link.",
       "socialRemove": "Remove {platform}",
-      "socialHidden": "Hidden from your store. Show it from Store settings › Social links.",
-      "socialManage": "Order or hide accounts in Store settings › Social links"
+      "socialHidden": "Hidden from your store.",
+      "socialMoveUp": "Move {platform} up",
+      "socialShow": "Show {platform} on your store"
     },
     "languages": {
       "title": "Languages",
@@ -6202,28 +6112,6 @@
       "title": "{count, plural, one {# product has no weight} other {# products have no weight}}",
       "body": "They count as {weight} kg each until you add their weight.",
       "link": "Show them"
-    },
-    "tester": {
-      "title": "Try a cart",
-      "description": "See what a customer pays for delivery, with your saved rules.",
-      "zone": "Delivery area",
-      "modeNumbers": "Type numbers",
-      "modeProducts": "Pick products",
-      "items": "Items",
-      "weight": "Total weight (kg)",
-      "amount": "Order amount",
-      "cod": "Cash on delivery",
-      "qty": "Quantity of {name}",
-      "pickHint": "Pick products to fill the cart.",
-      "base": "Area price",
-      "limitMin": "Lowest price limit",
-      "limitMax": "Highest price limit",
-      "freeOver": "Free over {amount}",
-      "total": "Customer pays",
-      "free": "Free",
-      "noRule": "No rule matched this cart.",
-      "noZones": "Add a delivery area to try a cart.",
-      "note": "Coupons and free-delivery products can lower it more."
     }
   },
   "storeShipping": {
@@ -6292,7 +6180,7 @@
     "egp": "{unit} {amount}",
     "free": "Free",
     "zonesTitle": "Delivery areas",
-    "pageTitle": "Delivery prices",
+    "pageTitle": "Shipping & delivery",
     "pageDescription": "Set where you deliver, for how much, and who delivers your orders. Customers see changes at checkout right away.",
     "manageSite": "Manage website",
     "rulesTitle": "Delivery rules",
@@ -6503,6 +6391,10 @@
       "allDescription": "You pay the delivery on every order.",
       "amount": "Free delivery for orders of ({unit}) or more",
       "note": "Applies to your zones. A zone with its own free-delivery amount keeps it, and places your zones don't cover keep the default rates."
+    },
+    "tabs": {
+      "prices": "Delivery prices",
+      "companies": "Shipping companies"
     }
   },
   "qrCodes": {
@@ -7356,7 +7248,7 @@
       "hint": "Meta Business Manager asks you to add a meta tag to the head of your home page. Paste the whole tag, or only the code inside content=\"…\", and we add it to your store for you.",
       "label": "Meta tag from Meta",
       "invalid": "Paste the whole tag or the code inside content=\"…\" (letters and numbers only).",
-      "needsDomain": "Meta verifies your own domain (like mystore.com), so connect your domain first in Store settings › Domain. A mytallaby.com address can’t be verified by you.",
+      "needsDomain": "Meta verifies your own domain (like mystore.com), so connect your domain first on the Domain page in the side menu. A mytallaby.com address can’t be verified by you.",
       "live": "The tag is on your store. Go back to Meta and press Verify.",
       "save": "Save tag",
       "saved": "Verification tag saved",
@@ -8186,25 +8078,10 @@
     "google_pay": "Google Pay"
   },
   "websiteSocial": {
-    "title": "Social links",
-    "description": "Your accounts, shown as icons in your store's header and footer.",
-    "readOnly": "This store is archived, so its links can't be changed.",
-    "saved": "Social links saved. Your store shows them now.",
-    "save": "Save links",
-    "show": "Show",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "useStoreNumber": "Use the store's WhatsApp number",
-    "hint": "Links update on your store right away, without publishing. Change the order with the arrows.",
     "invalid": {
       "url": "Enter a {platform} link, e.g. the address of your page.",
       "handle": "Enter your {platform} username or profile link.",
       "phone": "Enter a mobile number, e.g. 01012345678 (add the country code only for numbers outside Egypt), or a {platform} username like @yourstore."
-    },
-    "preview": {
-      "title": "Preview",
-      "description": "How the icons look in your store footer.",
-      "empty": "No links shown yet."
     },
     "errors": {
       "notFound": "This store wasn't found.",
@@ -8276,11 +8153,6 @@
       "moveTitle": "{count, plural, =1 {Move 1 image} other {Move # images}}",
       "deleteManyTitle": "{count, plural, =1 {Delete 1 image?} other {Delete # images?}}",
       "deleteManyUsed": "{count, plural, =1 {1 of them is used} other {# of them are used}} on this store's website, and an empty image will show in its place."
-    },
-    "social": {
-      "accounts": "Your accounts",
-      "visibleCount": "{count, plural, =0 {None showing} =1 {1 showing} other {# showing}}",
-      "liveNote": "Links update on your store as soon as you save, with no publishing."
     },
     "templates": {
       "currentLabel": "Your current theme",
@@ -11450,7 +11322,7 @@
   },
   "agentConsent": {
     "title": "{client} wants to manage your store",
-    "subtitle": "Signed in as {name}. You can disconnect it at any time from Store settings › Connect AI.",
+    "subtitle": "Signed in as {name}. You can disconnect it at any time from Store settings › Developers › Connect AI.",
     "redirectNote": "After you allow it, you'll go back to {host}.",
     "storesTitle": "Which stores?",
     "allStores": "All my stores (and new ones)",

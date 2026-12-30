@@ -44,7 +44,6 @@ vi.mock("@workspace/cache", () => ({
   invalidateStoreCatalog: vi.fn(),
   invalidateStorefront: vi.fn(),
   invalidateStoreCrossSells: vi.fn(),
-  souqTags: { product: vi.fn(), store: vi.fn(), all: "souq" },
 }));
 vi.mock("@workspace/lib/stores/server", () =>
   recorder([
@@ -65,10 +64,6 @@ vi.mock("@workspace/lib/stores/server", () =>
     "setStoreCodDeposit",
   ]),
 );
-vi.mock("@workspace/lib/souq/seller/server", () => ({
-  getSouqExclusionTables: vi.fn(async () => ({ products: true, stores: true })),
-  setSouqProductsListed: vi.fn(async (...args: unknown[]) => (lib.calls.push({ fn: "setSouqProductsListed", args }), 1)),
-}));
 vi.mock("@workspace/lib/payments/store-gateways/server", () => ({
   ...recorder(["connectStoreGateway", "disableTallabyPay", "disconnectStoreGateway", "enableTallabyPay", "setTallabyPayFeePayer"]),
   getStorefrontGateway: vi.fn(async () => null),
@@ -91,7 +86,6 @@ const { saveStoreMinOrder } = await import("./checkout/min-order.server");
 const { saveStoreOrderCountries } = await import("./protection/order-countries.server");
 const { saveOrderConfirmTemplate } = await import("./protection/protection.server");
 const { saveStoreSalesPopup } = await import("./sales-popup/sales-popup.server");
-const { setSouqListingAction } = await import("./souq/souq.server");
 const { saveStorePriceRounding } = await import("./price-rounding.server");
 const { saveStoreShopFilters } = await import("./shop-filters.server");
 const { saveStoreShowSku } = await import("./show-sku.server");
@@ -118,7 +112,6 @@ const SETTINGS_ACTIONS: [string, (storeId: string) => Promise<Result>][] = [
   ["saveStoreOrderCountries", (s) => saveStoreOrderCountries(s, true)],
   ["saveOrderConfirmTemplate", (s) => saveOrderConfirmTemplate(s, "Please confirm")],
   ["saveStoreSalesPopup", (s) => saveStoreSalesPopup(s, {})],
-  ["setSouqListingAction", (s) => setSouqListingAction(s, { listed: true, target: { all: true } })],
   ["saveStorePriceRounding", (s) => saveStorePriceRounding(s, { mode: "none" })],
   ["saveStoreShopFilters", (s) => saveStoreShopFilters(s, "top")],
   ["saveStoreShowSku", (s) => saveStoreShowSku(s, true)],

@@ -59,6 +59,8 @@ import { StoreAddressFields, type CountryOption } from "./address-fields.client"
 import { CustomerPreview } from "./customer-preview.client";
 import { StoreCatalogSections, useStoreCatalog, type StoreCatalogProps } from "./catalog.client";
 import { saveStoreGeneral } from "./store-settings.server";
+import { BusinessNameField, useBusinessName } from "./business-name.client";
+import { PoliciesCard, usePolicies, type PolicyTexts } from "./policies.client";
 import { StoreSocialLinksField, useStoreSocialLinks } from "./social-links.client";
 import { StoreShopFiltersCard, useStoreShopFilters } from "./shop-filters.client";
 import { StoreShowSkuCard, useStoreShowSku } from "./show-sku.client";
@@ -83,7 +85,10 @@ export function StoreGeneralForm({
   languageStatus,
   shopFilters: shopFiltersInitial,
   showSku: showSkuInitial,
+  account,
 }: {
+  /** The owner's account fields shown here, the same under every store; null for a team member. */
+  account: { businessName: string; policies: PolicyTexts } | null;
   /** Every social platform's row (Website › Social media's list), saved with the same button. */
   social: SocialRow[];
   /** Whether each extra language's shared storefront words are ready (F-144a); missing = getting ready. */
@@ -159,8 +164,10 @@ export function StoreGeneralForm({
   const social = useStoreSocialLinks(storeId, socialInitial);
   const shopFilters = useStoreShopFilters(storeId, shopFiltersInitial);
   const showSku = useStoreShowSku(storeId, showSkuInitial);
+  const businessName = useBusinessName(account?.businessName ?? null);
+  const policies = usePolicies(account?.policies ?? null);
   const disabled = readOnly || isPending;
-  const dirty = form.formState.isDirty || catalog.dirty || social.dirty || shopFilters.dirty || showSku.dirty;
+  const dirty = form.formState.isDirty || businessName.dirty || policies.dirty || catalog.dirty || social.dirty || shopFilters.dirty || showSku.dirty;
   useUnsavedChangesGuard(dirty && !readOnly, tCommon("unsavedChanges"));
 
   // "Same as the phone": the WhatsApp number follows the phone while it is on.
@@ -173,7 +180,7 @@ export function StoreGeneralForm({
 
   const onSubmit = (values: StoreGeneralFormValues) =>
     startTransition(async () => {
-      const catalogInvalid = catalog.validate() ?? social.validate();
+      const catalogInvalid = catalog.validate() ?? social.validate() ?? businessName.validate();
       if (catalogInvalid) {
         toast.error(catalogInvalid);
         return;
@@ -194,7 +201,7 @@ export function StoreGeneralForm({
         }
         form.reset(values);
       }
-      const catalogError = (await catalog.save()) ?? (await shopFilters.save()) ?? (await showSku.save());
+      const catalogError = (await catalog.save()) ?? (await shopFilters.save()) ?? (await showSku.save()) ?? (await businessName.save()) ?? (await policies.save());
       if (catalogError) toast.error(catalogError);
       else if (localeChanged) toast.success(t("savedLocaleChanged"), { duration: 12_000 });
       else toast.success(t("saved"));
@@ -207,6 +214,8 @@ export function StoreGeneralForm({
     social.reset();
     shopFilters.reset();
     showSku.reset();
+    businessName.reset();
+    policies.reset();
     setWhatsappSame(Boolean(initial.phone) && initial.phone === initial.whatsapp);
   };
 
@@ -314,9 +323,10 @@ export function StoreGeneralForm({
           </div>
         </FieldRow>
         <p className="text-pretty text-xs text-(--s-faint)">{t("contact.hint")}</p>
+        <BusinessNameField name={businessName} disabled={disabled} />
         <StoreAddressFields register={form.register} errors={errors.address} countries={countries} disabled={disabled} />
-        <div className="border-t border-(--s-line-soft) pt-4">
-          <StoreSocialLinksField storeId={storeId} social={social} disabled={disabled} />
+        <div id="social" className="scroll-mt-24 border-t border-(--s-line-soft) pt-4">
+          <StoreSocialLinksField social={social} disabled={disabled} />
         </div>
       </SectionCard>
 
@@ -479,6 +489,8 @@ export function StoreGeneralForm({
       <StoreShopFiltersCard filters={shopFilters} disabled={disabled} />
 
       <StoreShowSkuCard showSku={showSku} disabled={disabled} />
+
+      <PoliciesCard policies={policies} disabled={disabled} />
 
       {!readOnly && <SaveBar dirty={dirty} saving={isPending} onDiscard={discard} />}
     </form>

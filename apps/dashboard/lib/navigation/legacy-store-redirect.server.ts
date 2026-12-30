@@ -16,5 +16,7 @@ export async function redirectToStorePage(
 ): Promise<never> {
   const { storeId } = await params;
   const query = searchParamsQuery(searchParams ? await searchParams : undefined);
-  return redirect({ href: `/stores/${encodeURIComponent(storeId)}/${path}${query}`, locale: await getLocale() });
+  // The query goes before a `#section`.
+  const [page, section] = path.split("#");
+  return redirect({ href: `/stores/${encodeURIComponent(storeId)}/${page}${query}${section ? `#${section}` : ""}`, locale: await getLocale() });
 }

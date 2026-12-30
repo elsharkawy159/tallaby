@@ -121,7 +121,7 @@ export function buildStoreHealth(facts: StoreHealthFacts, storeId: string): Stor
 
   checks.push({ key: "shipping", status: facts.setup.shipping ? "ok" : "fail", href: `${store}/settings/delivery` });
   checks.push({ key: "contact", status: facts.hasContact ? "ok" : "warn", href: `${store}/settings` });
-  checks.push({ key: "return_policy", status: facts.hasReturnPolicy ? "ok" : "warn", href: `${store}/settings/policies` });
+  checks.push({ key: "return_policy", status: facts.hasReturnPolicy ? "ok" : "warn", href: `${store}/settings#policies` });
 
   // Orders live under their store (F-145d); `/orders` ignored `?channel=`.
   checks.push(countCheck("orders_waiting", facts.ordersWaiting, `${store}/orders`));

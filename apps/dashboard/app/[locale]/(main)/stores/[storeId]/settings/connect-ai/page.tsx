@@ -6,6 +6,7 @@ import { loadStorePage } from "@/lib/stores/store-page.server";
 import { DEFAULT_MCP_RESOURCE } from "@workspace/lib/agents";
 import { AiAssistantsApp } from "../../apps/_settings/ai-assistants/ai-assistants.client";
 import { ConnectedAssistantsSection } from "../../apps/_settings/ai-assistants/connections.data";
+import { DevelopersTabs } from "../developers-tabs.client";
 import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
@@ -15,20 +16,30 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("connectAi") };
 }
 
-/** Store settings › Connect AI (F-29, was an app until F-192): Claude, ChatGPT, Cursor and others over MCP. Owner only. */
+/** Store settings › Developers › Connect AI (F-29, was an app until F-192): Claude, ChatGPT, Cursor and others over MCP. Owner only. */
 export default function ConnectAiPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
     <>
-      <SettingsHeader page="connectAi" />
+      <SettingsHeader page="developers" />
       <Suspense fallback={<FormCardSkeleton rows={3} />}>
-        <ConnectAiContent params={params} />
+        <ConnectAiTab params={params} />
       </Suspense>
     </>
   );
 }
 
-async function ConnectAiContent({ params }: { params: Promise<{ storeId: string }> }) {
+async function ConnectAiTab({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
+  return (
+    <DevelopersTabs storeId={storeId} tab="connectAi">
+      <Suspense fallback={<FormCardSkeleton rows={3} />}>
+        <ConnectAiContent storeId={storeId} />
+      </Suspense>
+    </DevelopersTabs>
+  );
+}
+
+async function ConnectAiContent({ storeId }: { storeId: string }) {
   const store = await loadStorePage(storeId);
   // The list is the account's: what is connected to every store, and its last actions.
   return (
