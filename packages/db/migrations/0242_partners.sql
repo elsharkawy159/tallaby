@@ -24,9 +24,13 @@
 --   8. Reserves partner.tallaby.com and partners.tallaby.com; stops, changing
 --      nothing, if a store uses one.
 --
--- The code live today keeps working. Idempotent. Run it as ONE transaction, and
--- BEFORE deploying its code: every read of commissions selects the new columns.
--- Compare scripts/check-partners-parity.sql before and after.
+-- The code live today keeps working. Idempotent. Run it BEFORE deploying its
+-- code: every read of commissions selects the new columns. Compare
+-- scripts/check-partners-parity.sql before and after.
+--
+-- Run it as ONE transaction (it refuses anything else, changing nothing):
+--   psql -1 -v ON_ERROR_STOP=1 -f 0242_partners.sql
+-- or as one query in a SQL editor.
 --
 -- It takes every table lock first, all or none, and never waits while holding
 -- one, so it can't deadlock with a payment. If the tables stay busy for 30 s it
@@ -48,8 +52,22 @@
 --   DROP FUNCTION IF EXISTS public.notify_admin_partner_identity_submitted();
 --   ALTER TABLE public.referral_commissions DROP COLUMN merchant_name, DROP COLUMN merchant_account_id;
 
--- Only a backstop: after the block below no statement waits for a table.
-SET lock_timeout = '5s';
+-- Only a backstop: after the lock block below no statement waits for a table.
+SET LOCAL lock_timeout = '5s';
+
+-- All or nothing. Run statement by statement (plain `psql -f`), a stop below
+-- would leave the later statements running, so this ends the connection instead:
+-- an error alone wouldn't stop psql. Inside one transaction the setting is still
+-- there, and Postgres itself refuses everything after a failed statement.
+SET LOCAL tallaby.one_transaction = '0242';
+DO $$
+BEGIN
+  IF current_setting('tallaby.one_transaction', true) IS DISTINCT FROM '0242' THEN
+    RAISE WARNING '0242: not one transaction, nothing was changed; run it with psql -1 -v ON_ERROR_STOP=1 -f <file>';
+    PERFORM pg_terminate_backend(pg_backend_pid());
+    PERFORM pg_sleep(5);
+  END IF;
+END $$;
 
 -- Every table lock of this file, in the strongest mode a later statement needs.
 -- NOWAIT, and a failed try rolls back to the block's start, which releases what

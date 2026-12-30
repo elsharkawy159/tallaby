@@ -389,6 +389,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migrations (integration)", { timeo
           const message = await refusal(tx);
           expect(message).toMatch(/0243: .*no partner/);
           expect(message).toContain(counts);
+          expect(message).toContain(ghost);
           await undo();
         }
         expect(await refusal(tx)).toBe("it ran");
@@ -399,7 +400,9 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migrations (integration)", { timeo
         const code = newCode();
         const seller = await makeSeller(tx, { code });
         await tx`UPDATE partners SET referral_code = ${newCode()} WHERE id = ${seller}`;
-        expect(await refusal(tx)).toMatch(/0243: 1 sellers/);
+        const message = await refusal(tx);
+        expect(message).toMatch(/0243: 1 sellers/);
+        expect(message).toContain(seller);
         // Another partner has the code, so this seller gets no row.
         await tx`DELETE FROM partners WHERE id = ${seller}`;
         await tx`INSERT INTO partners (id, name, referral_code) VALUES (${randomUUID()}, 'Mona', ${code})`;
@@ -749,6 +752,29 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migrations beside live traffic (in
     expect(held.size).toBeGreaterThan(0);
     return raised.sort();
   }
+
+  /** As plain `psql -f` runs a file: each statement commits by itself, and an error doesn't stop the next. */
+  async function statementByStatement(file: string) {
+    const session = connect(copy, 1);
+    const [first, second, guard, ...rest] = file.replace(/^--.*$/gm, "").split(/;\s*\n(?=\s*(?:SET|DO|CREATE|ALTER|UPDATE|INSERT|DROP|SELECT|REVOKE)\b)/);
+    expect(first).toContain("SET LOCAL lock_timeout");
+    expect(rest.length).toBeGreaterThan(5);
+    await session.unsafe(first!);
+    await session.unsafe(second!);
+    const error = await session.unsafe(guard!).then(() => null, (e: Error & { code?: string }) => e);
+    await session.end({ timeout: 1 });
+    return error;
+  }
+
+  it("ends the connection when a file isn't run as one transaction, and runs as one query", async () => {
+    for (const file of [MIGRATION_A, MIGRATION_B]) expect(await statementByStatement(file)).toMatchObject({ code: "57P01" });
+    expect(await client`SELECT to_regclass('public.partners') AS partners`).toEqual([{ partners: null }]);
+    // One multi-statement query, with no BEGIN: how a SQL editor sends it.
+    for (const file of [MIGRATION_A, MIGRATION_B]) await client.unsafe(file);
+    expect(await client`SELECT 1 FROM partners WHERE id = ${ids.referrer}`).toHaveLength(1);
+    const timeouts = await Promise.all([1, 2, 3].map(() => client`SELECT current_setting('lock_timeout') AS t`));
+    expect(timeouts.flat().map((row) => row.t)).toEqual(["0", "0", "0"]);
+  });
 
   it("no statement after the lock block raises a table lock, on a first run or a second", async () => {
     const firstA = await raisedLocks(MIGRATION_A);

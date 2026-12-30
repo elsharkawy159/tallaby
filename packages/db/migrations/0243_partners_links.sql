@@ -18,8 +18,11 @@
 --      the repair of missing commissions starts (partners/money.server.ts). A
 --      second run never moves it.
 --
--- Idempotent. Run it as ONE transaction. Compare
--- scripts/check-partners-parity.sql before and after.
+-- Idempotent. Compare scripts/check-partners-parity.sql before and after.
+--
+-- Run it as ONE transaction (it refuses anything else, changing nothing):
+--   psql -1 -v ON_ERROR_STOP=1 -f 0243_partners_links.sql
+-- or as one query in a SQL editor.
 --
 -- As 0242, it takes every table lock first, all or none, and never waits while
 -- holding one, so it can't deadlock with a payment. If the tables stay busy for
@@ -33,8 +36,22 @@
 --   DELETE FROM public.platform_switches WHERE key = 'partners_commission_repair';
 --   and, before the old code runs again, re-run part 2 of 0242 (the trigger).
 
--- Only a backstop: after the block below no statement waits for a table.
-SET lock_timeout = '5s';
+-- Only a backstop: after the lock block below no statement waits for a table.
+SET LOCAL lock_timeout = '5s';
+
+-- All or nothing. Run statement by statement (plain `psql -f`), a stop below
+-- would leave the later statements running, so this ends the connection instead:
+-- an error alone wouldn't stop psql. Inside one transaction the setting is still
+-- there, and Postgres itself refuses everything after a failed statement.
+SET LOCAL tallaby.one_transaction = '0243';
+DO $$
+BEGIN
+  IF current_setting('tallaby.one_transaction', true) IS DISTINCT FROM '0243' THEN
+    RAISE WARNING '0243: not one transaction, nothing was changed; run it with psql -1 -v ON_ERROR_STOP=1 -f <file>';
+    PERFORM pg_terminate_backend(pg_backend_pid());
+    PERFORM pg_sleep(5);
+  END IF;
+END $$;
 
 -- Every table lock of this file, in the strongest mode a later statement needs
 -- (partners-migration.integration.test.ts checks it; see 0242).
@@ -124,6 +141,8 @@ DECLARE
   commissions int;
   payouts int;
   codes int;
+  -- Up to five, to look them up.
+  ids text;
 BEGIN
   SELECT count(*) INTO referred FROM public.sellers s
    WHERE s.referred_by_seller_id IS NOT NULL
@@ -133,8 +152,17 @@ BEGIN
   SELECT count(*) INTO payouts FROM public.referral_payouts o
    WHERE NOT EXISTS (SELECT 1 FROM public.partners p WHERE p.id = o.referrer_seller_id);
   IF referred + commissions + payouts > 0 THEN
-    RAISE EXCEPTION '0243: % rows have a referrer with no partner row (% referred sellers, % commissions, % withdrawals); nothing was changed',
-      referred + commissions + payouts, referred, commissions, payouts;
+    SELECT string_agg(id::text, ', ') INTO ids FROM (
+      SELECT r.id FROM (
+        SELECT referred_by_seller_id AS id FROM public.sellers WHERE referred_by_seller_id IS NOT NULL
+        UNION SELECT referrer_seller_id FROM public.referral_commissions
+        UNION SELECT referrer_seller_id FROM public.referral_payouts
+      ) r
+       WHERE NOT EXISTS (SELECT 1 FROM public.partners p WHERE p.id = r.id)
+       ORDER BY r.id LIMIT 5
+    ) few;
+    RAISE EXCEPTION '0243: % rows have a referrer with no partner row (% referred sellers, % commissions, % withdrawals); nothing was changed. Referrers, up to 5: %',
+      referred + commissions + payouts, referred, commissions, payouts, ids;
   END IF;
 
   -- Also a seller with a code and no partner row: another partner has that code.
@@ -142,7 +170,13 @@ BEGIN
     LEFT JOIN public.partners p ON p.id = s.id
    WHERE s.referral_code IS NOT NULL AND p.referral_code IS DISTINCT FROM s.referral_code;
   IF codes > 0 THEN
-    RAISE EXCEPTION '0243: % sellers have a referral code that is not their partner row''s; nothing was changed', codes;
+    SELECT string_agg(id::text, ', ') INTO ids FROM (
+      SELECT s.id FROM public.sellers s
+        LEFT JOIN public.partners p ON p.id = s.id
+       WHERE s.referral_code IS NOT NULL AND p.referral_code IS DISTINCT FROM s.referral_code
+       ORDER BY s.id LIMIT 5
+    ) few;
+    RAISE EXCEPTION '0243: % sellers have a referral code that is not their partner row''s; nothing was changed. Sellers, up to 5: %', codes, ids;
   END IF;
 END $$;
 
