@@ -36,6 +36,8 @@ import { ringPartner } from "../partners/bell.server";
 import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
 import { cairoToday } from "../products/preorder.lib";
+import { isEmployedLogin } from "../sales/employment.server";
+import { sideSave } from "../sales/side-save.server";
 import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -77,6 +79,12 @@ export async function resolveReferrerForSignup(
   if (ownPhones.some((own) => own && normalizeTallabyPayPhone(own) === phone)) return null;
   const email = input.email?.trim().toLowerCase();
   if (email && email === referrer.email) return null;
+  // An employee is paid through the team's plan instead (F-202d). If this can't be read, the partner keeps the merchant.
+  try {
+    if (await sideSave(q, (sp) => isEmployedLogin(sp, { userId: referrer.id, email: referrer.email }, cairoToday()))) return null;
+  } catch (error) {
+    logServerError("referrals", "could not check whether the partner works here", { partnerId: referrer.id }, error);
+  }
   return referrer.id;
 }
 

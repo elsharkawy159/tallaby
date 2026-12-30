@@ -6,6 +6,7 @@ import { LOCALE_COOKIE, defaultLocale, resolveLocale } from "@/i18n/config";
 import { routing } from "@/i18n/routing";
 import { englishPreferenceRedirect, LOCALE_PREFERENCE_REDIRECT_HEADERS } from "@/lib/i18n/locale-preference.lib";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
+import { rememberOrigin } from "@workspace/lib/sales/origin";
 import { applyCsp, builderCsp, cspOriginOf, isStoreEditorPath } from "@workspace/lib/security/csp";
 
 /** Arabic unprefixed (rewritten to /ar/...), English under /en; never writes a cookie (i18n/routing.ts). */
@@ -75,6 +76,9 @@ export async function proxy(request: NextRequest) {
   // Affiliate link (F-37): remember ?ref= for 60 days; the first link wins.
   const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
   if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
+
+  // The first page they open, and an employee's ?ref= (F-202d).
+  if (!skipsLocaleRouting(request.nextUrl.pathname)) rememberOrigin(request, response);
 
   // Builder CSP (F-101, lib/security/csp.lib.ts): the editor page only, both locales.
   if (isStoreEditorPath(request.nextUrl.pathname)) applyCsp(response.headers, BUILDER_CSP);

@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { signupEventId } from "@workspace/lib/integrations";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { originMetadata } from "@workspace/lib/sales/origin";
 import { signupInputSchema } from "@workspace/lib/sellers";
 import { parseSellerPhone } from "@workspace/lib/sellers/phone";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
@@ -84,7 +85,10 @@ export async function signUpWithEmail(
 
   const supabase = await createClient();
   // Keeps the affiliate link (F-37) when the email is confirmed in another browser.
-  const ref = normalizeReferralCode((await cookies()).get(REFERRAL_COOKIE)?.value);
+  const cookieStore = await cookies();
+  const ref = normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value);
+  // And where they came from (F-202d).
+  const origin = originMetadata((name) => cookieStore.get(name)?.value);
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -95,6 +99,7 @@ export async function signUpWithEmail(
         signup_subdomain: intent.subdomain,
         phone: intent.phone,
         ...(ref ? { signup_ref: ref } : {}),
+        ...origin,
         // Only a landing hint for the confirmation callback (another browser has no cookie).
         ...(planHint ? { signup_plan: planHint } : {}),
         // Confirmation may happen in another browser, without the cookie.

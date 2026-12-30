@@ -1,5 +1,6 @@
 import { logServerError } from "@workspace/db/log";
 import { repairMissingCommissions } from "@workspace/lib/partners/server";
+import { repairAcquisitions } from "@workspace/lib/sales/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 import { sendCareersEmails } from "../lib/emails/careers-email";
@@ -33,9 +34,9 @@ const SOUQ_LISTING_FIRST_MS = 10_000;
 const PARTNER_EMAILS_MS = 60_000;
 /** Emails of careers.tallaby.com (F-203). Needs 0244 and 0245. */
 const CAREERS_EMAILS_MS = 60_000;
-/** Commissions that failed when a merchant paid. A server that restarts often still checks. */
-const PARTNER_COMMISSIONS_MS = 24 * 60 * 60 * 1000;
-const PARTNER_COMMISSIONS_FIRST_MS = 5 * 60_000;
+/** Commissions that failed when a merchant paid, and origins that failed at sign-up. A server that restarts often still checks. */
+const DAILY_REPAIR_MS = 24 * 60 * 60 * 1000;
+const DAILY_REPAIR_FIRST_MS = 5 * 60_000;
 
 /** Does nothing before 0243. One that was missed means something failed that day, so it is worth a look. */
 async function addMissedCommissions(): Promise<void> {
@@ -45,6 +46,22 @@ async function addMissedCommissions(): Promise<void> {
   } catch (error) {
     logServerError("referrals", "commission check failed", {}, error);
   }
+}
+
+/** Where merchants came from (F-202d), when saving it failed at sign-up. Needs 0248. */
+async function saveMissedOrigins(): Promise<void> {
+  try {
+    const saved = await repairAcquisitions();
+    if (saved > 0) console.warn("[sales] missed merchant origins saved", { saved });
+  } catch (error) {
+    logServerError("sales", "merchant origin check failed", {}, error);
+  }
+}
+
+/** What a payment or a sign-up couldn't save that day. */
+async function repairMissed(): Promise<void> {
+  await addMissedCommissions();
+  await saveMissedOrigins();
 }
 
 export function startBackgroundLoops(): { stop: () => Promise<void> } {
@@ -98,7 +115,7 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
   every(CHAT_EMAILS_MS, sendUnreadChatEmails);
   every(PARTNER_EMAILS_MS, sendPartnerEmails);
   every(CAREERS_EMAILS_MS, sendCareersEmails);
-  every(PARTNER_COMMISSIONS_MS, addMissedCommissions, PARTNER_COMMISSIONS_FIRST_MS);
+  every(DAILY_REPAIR_MS, repairMissed, DAILY_REPAIR_FIRST_MS);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
   for (const timer of timers) timer.unref();
 

@@ -6,6 +6,7 @@ import { sendSignupCapiEvent } from "@workspace/lib/integrations/server";
 import { ensureSellerAccount, type EnsureSellerAccountResult } from "@workspace/lib/sellers/server";
 import { sendStoreCreatedEmail } from "@workspace/lib/orders";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { originForAccount } from "@workspace/lib/sales/origin";
 import { storeUrl } from "@workspace/lib/storefront";
 import { isIntakeId, isIntakeToken } from "@workspace/lib/store-builds";
 import { claimStoreBuildIntake } from "@workspace/lib/store-builds/server";
@@ -26,8 +27,9 @@ export async function completeSignup(
   intent: SignupIntent,
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod; intakeId?: string }> {
   // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email signup.
+  const cookieStore = await cookies();
   const referralCode =
-    normalizeReferralCode((await cookies()).get(REFERRAL_COOKIE)?.value) ??
+    normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value) ??
     normalizeReferralCode((user.user_metadata as Record<string, unknown> | undefined)?.signup_ref);
   const result = await ensureSellerAccount({
     userId: user.id,
@@ -35,6 +37,7 @@ export async function completeSignup(
     subdomain: intent.subdomain,
     phone: intent.phone,
     referralCode,
+    origin: originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value),
   });
   if (!result.success) return result;
 
@@ -51,7 +54,13 @@ export async function completeSignup(
   const supabase = await createClient();
   // The intake token is single-use: drop the copy kept for email confirmation.
   const { error } = await supabase.auth.updateUser({
-    data: { is_seller: true, phone: intent.phone, ...(intent.intakeId ? { store_build_intake: null } : {}) },
+    data: {
+      is_seller: true,
+      phone: intent.phone,
+      ...(intent.intakeId ? { store_build_intake: null } : {}),
+      // With the account now: every session would carry the copy.
+      ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}),
+    },
   });
   if (error) console.error("[marketing signup] failed to update user metadata", error.message);
 

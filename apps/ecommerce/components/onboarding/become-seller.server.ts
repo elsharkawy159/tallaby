@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { REFERRAL_COOKIE } from "@workspace/lib/referrals";
 import { notifyMerchantSignedUp, resolveReferrerForSignup } from "@workspace/lib/referrals/server";
+import { originForAccount } from "@workspace/lib/sales/origin";
+import { recordAcquisition } from "@workspace/lib/sales/server";
 import { createClient } from "@/supabase/server";
 import { db, sellers, users, eq, and, or, isNull, sql } from "@workspace/db";
 import {
@@ -113,7 +115,10 @@ export const submitSellerApplication = async (
 
   try {
     // 5. Seller + role + fulfillment request, atomically.
-    const referralCode = (await cookies()).get(REFERRAL_COOKIE)?.value;
+    const cookieStore = await cookies();
+    const referralCode = cookieStore.get(REFERRAL_COOKIE)?.value;
+    // Where they came from (F-202d): saved with an email sign-up first, then this browser's cookies.
+    const signupOrigin = originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value);
     await db.transaction(async (tx) => {
       // Affiliate attribution (F-37), only at account creation.
       const referrerId = await resolveReferrerForSignup(tx, {
@@ -124,6 +129,7 @@ export const submitSellerApplication = async (
       });
       await tx.insert(sellers).values({
         ...(referrerId ? { referredBySellerId: referrerId, referredAt: now } : {}),
+        signupOrigin,
         id: user.id,
         businessName: business.data.businessName,
         displayName: createDisplayName(business.data.businessName),
@@ -159,6 +165,7 @@ export const submitSellerApplication = async (
         request: fulfillment.data,
         termsAcceptedAt: now,
       });
+      await recordAcquisition(tx, user.id);
     });
   } catch (error) {
     console.error("[onboarding] seller creation failed", error);

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { and, db, eq, sellers, sql, stores } from "@workspace/db";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { originMetadata } from "@workspace/lib/sales/origin";
 import { storeNameSchema } from "@workspace/lib/stores";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { redirect } from "@/i18n/navigation";
@@ -99,8 +100,11 @@ export async function signUpWithEmail(input: EmailSignupInput, next?: string | n
   const { supabase } = await sessionUser();
   const origin = (await headers()).get("origin");
   // Keeps the affiliate link (F-37) when the email is confirmed in another browser.
-  const ref = normalizeReferralCode((await cookies()).get(REFERRAL_COOKIE)?.value);
-  const meta = { ...(prefill ? { signup_subdomain: prefill } : {}), ...(ref ? { signup_ref: ref } : {}) };
+  const cookieStore = await cookies();
+  const ref = normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value);
+  // And where they came from (F-202d).
+  const originMeta = originMetadata((name) => cookieStore.get(name)?.value);
+  const meta = { ...(prefill ? { signup_subdomain: prefill } : {}), ...(ref ? { signup_ref: ref } : {}), ...originMeta };
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,

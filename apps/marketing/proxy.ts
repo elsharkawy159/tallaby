@@ -3,6 +3,7 @@ import createMiddleware from "next-intl/middleware";
 import { isAppsHost, isDocsHost, isThemesHost } from "@workspace/lib/storefront/platform-hosts";
 import { isMarketplaceHost, isPlatformHost, legacyStoreSubdomainFromHost, storeSubdomainFromHost } from "@workspace/lib/storefront";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
+import { rememberOrigin } from "@workspace/lib/sales/origin";
 import { LOCALE_COOKIE, routing } from "@/i18n/routing";
 import { isInternalAppsPath, routeAppsRequest } from "@/lib/apps-site/apps-routing";
 import { docsHostRedirect, isInternalDocsPath, routeDocsRequest } from "@/lib/docs/docs-routing";
@@ -23,6 +24,12 @@ function rememberReferral(request: NextRequest, response: NextResponse): NextRes
   return response;
 }
 
+/** The first page they open on any of our hosts, and an employee's ?ref= (F-202d). */
+function withOrigin(request: NextRequest, response: NextResponse): NextResponse {
+  rememberOrigin(request, response);
+  return response;
+}
+
 /**
  * tallaby.com and www only: the platform-host branch of apps/ecommerce/proxy.ts,
  * unchanged. Seller storefronts ({sub}.tallaby.com and custom domains) are
@@ -37,9 +44,9 @@ export async function proxy(request: NextRequest) {
     // A store host reached this app by mistake: show nothing.
     return new NextResponse(null, { status: 404 });
   }
-  if (isDocsHost(host)) return routeDocsRequest(request);
-  if (isThemesHost(host)) return routeThemesRequest(request);
-  if (isAppsHost(host)) return routeAppsRequest(request);
+  if (isDocsHost(host)) return withOrigin(request, routeDocsRequest(request));
+  if (isThemesHost(host)) return withOrigin(request, routeThemesRequest(request));
+  if (isAppsHost(host)) return withOrigin(request, routeAppsRequest(request));
   if ([isInternalDocsPath, isInternalThemesPath, isInternalAppsPath].some((isInternal) => isInternal(request.nextUrl.pathname))) {
     // The docs, theme store and app store pages only exist on their own hosts.
     return new NextResponse(null, { status: 404 });
@@ -94,7 +101,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const response = rememberReferral(request, handleI18nRouting(request));
+  const response = withOrigin(request, rememberReferral(request, handleI18nRouting(request)));
   const final = await updateSession(request, response);
   // The visitor's country, for scripts on the page. A response header added
   // here per request: the page itself stays static and cached.

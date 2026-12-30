@@ -28,6 +28,13 @@ export const ERRORS: Record<SalesAnswerCode, string> = {
   has_login: "This person can already sign in.",
   not_admin: "This account isn't an active admin any more.",
   last_holder: "This is the last person with pay access. Give it to someone else first.",
+  no_payment: "First payments can't be credited yet.",
+  before_start: "This merchant registered before sources were recorded, so nobody can be credited.",
+  not_employed: "This person didn't work here on the day the merchant registered.",
+  own_shop: "This is the employee's own shop.",
+  partner_earns: "A partner still earns from this merchant. Approve rewarding both, and write why.",
+  credit_exists: "Somebody is already credited for this merchant.",
+  no_change: "This merchant already belongs to this person.",
   changed: "Someone else changed this while you had it open. Nothing was saved. Reload to see it, then make your change again.",
   failed: "This didn't work, and nothing was saved. Try again.",
 };

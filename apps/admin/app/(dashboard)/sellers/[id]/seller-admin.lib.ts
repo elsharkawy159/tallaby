@@ -157,6 +157,7 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   sales_template_pay_changed: "Sales template salary changed",
   sales_access_granted: "Sales access given",
   sales_access_revoked: "Sales access removed",
+  sales_merchant_moved: "Merchant given to an employee",
 };
 
 export function auditActionLabel(action: string): string {

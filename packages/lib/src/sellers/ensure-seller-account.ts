@@ -15,6 +15,8 @@
  */
 import { and, db, eq, isNull, or, sellers, stores, sql, users } from "@workspace/db";
 import { notifyMerchantSignedUp, resolveReferrerForSignup } from "../referrals/referrals.server";
+import { parseSignupOrigin } from "../sales/origin.lib";
+import { recordAcquisition } from "../sales/origin.server";
 import { ensureStoreSiteScaffold, isStoreSubdomainTaken } from "../stores/server";
 import { STORE_CURRENCIES, DEFAULT_CURRENCY } from "../utils/formatPrice";
 import { currencyForSellerPhone } from "./seller-phone.lib";
@@ -41,6 +43,8 @@ export type EnsureSellerAccountInput = {
   category?: { storeCategory: string | null; storeCategoryAr: string | null };
   /** Affiliate code from the tallaby_ref cookie or user_metadata (F-37). Used only when the account is created. */
   referralCode?: string | null;
+  /** Where the visitor came from, from the cookies and user_metadata (F-202d). Anything: it is parsed here, and never stops a sign-up. */
+  origin?: unknown;
 };
 
 export type EnsureSellerAccountError = "invalid_input" | "taken" | "no_user";
@@ -118,6 +122,7 @@ export async function ensureSellerAccount(
           // Ends at the USD switch (F-55b): an explicit true would outlive its new default.
           welcomeGiftEligible: sql`coalesce((SELECT NOT billing_live FROM billing_settings WHERE id), true)`,
           ...(referrerId ? { referredBySellerId: referrerId, referredAt: sql`now()` } : {}),
+          signupOrigin: parseSignupOrigin(input.origin),
         })
         .onConflictDoNothing({ target: sellers.id })
         .returning({ id: sellers.id });
@@ -156,6 +161,7 @@ export async function ensureSellerAccount(
         }
         await ensureStoreSiteScaffold(tx, primary.id);
       }
+      await recordAcquisition(tx, input.userId);
       return { created: true, sellerId: input.userId, storeId: primary?.id ?? null, subdomain };
     });
 

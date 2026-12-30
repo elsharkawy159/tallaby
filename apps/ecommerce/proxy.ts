@@ -12,6 +12,7 @@ import { isAffiliateHost, isSouqAliasHost, isSouqHost, souqOrigin } from "@works
 import { LIVE_VIEW_PARAM, LIVE_VIEW_VALUE, STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
 import { themeDemoGate, themeDemoRequestOf } from "@workspace/lib/store-sites/theme-demo/server";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
+import { rememberOrigin } from "@workspace/lib/sales/origin";
 import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/marketing/site.lib";
 import { accountOwnRoute, markPlatformSite, noStoreResponse, platformSiteOf, platformSiteRedirect, strayPlatformResponse } from "@/lib/platform-site-routing";
@@ -180,7 +181,12 @@ async function routeByHost(request: NextRequest): Promise<NextResponse> {
     const { pathname, search } = request.nextUrl;
     return NextResponse.redirect(`${souqOrigin()}${pathname}${search}`, 308);
   }
-  if (isSouqHost(requestHost)) return routeSouqRequest(request);
+  if (isSouqHost(requestHost)) {
+    const souq = routeSouqRequest(request);
+    // The first page they open on our own hosts, and an employee's ?ref= (F-202d).
+    if (!isCrawlFilePath(request.nextUrl.pathname)) rememberOrigin(request, souq);
+    return souq;
+  }
   // Where a store's affiliates see their earnings (F-199).
   if (isAffiliateHost(requestHost)) return routeAffiliateRequest(request);
   const site = platformSiteOf(requestHost);
@@ -256,6 +262,8 @@ async function routeRequest(request: NextRequest) {
   // Affiliate link on tallaby.com (F-37): remember ?ref= for 60 days; the first link wins.
   const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
   if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
+  // The same for the first page they open and an employee's link (F-202d): never on a store, whose checkout and sign-in also come here.
+  if (isPlatformHost(host) && !storeSubdomain) rememberOrigin(request, response);
   return updateSession(request, response);
 }
 

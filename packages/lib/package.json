@@ -436,6 +436,10 @@
       "types": "./src/sales/index.ts",
       "default": "./src/sales/index.ts"
     },
+    "./sales/origin": {
+      "types": "./src/sales/origin.lib.ts",
+      "default": "./src/sales/origin.lib.ts"
+    },
     "./sales/server": {
       "types": "./src/sales/server.ts",
       "default": "./src/sales/server.ts"

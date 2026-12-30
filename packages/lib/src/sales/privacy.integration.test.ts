@@ -96,6 +96,16 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   const templateInput = () => ({ name: "Evenings", role: "specialist" as const, employmentType: "custom" as const, hoursPerDay: 5, rules: PART_TIME_RULES });
   type Paid = Awaited<ReturnType<typeof paid>>;
 
+  /** Somebody else's shop, opened from the person's link. */
+  async function merchantOf(p: Paid): Promise<string> {
+    const login = await makeLogin();
+    track.merchant(login.id);
+    const [member] = await d.db.select().from(d.salesMembers).where(inArray(d.salesMembers.id, [p.memberId]));
+    const slug = `sp-${login.id.slice(0, 13)}`;
+    await d.db.insert(d.sellers).values({ id: login.id, businessName: slug, displayName: slug, slug, subdomain: slug, supportEmail: login.email, supportPhone: "01012345678", signupOrigin: { emp: member!.referralCode } });
+    return login.id;
+  }
+
   // Each case returns everything the function can answer about a person with a salary.
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
@@ -166,6 +176,28 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       return [await pause(), await pause()];
     },
     listTemplates: async () => [await s.listTemplates(owner, { archived: true }), await s.listTemplates(runner)],
+    recordAcquisition: async (p) => {
+      const merchant = await merchantOf(p);
+      await d.db.transaction((tx) => s.recordAcquisition(tx, merchant));
+      // And what it prints when the save fails on the person's own row.
+      await d.db.transaction(async (tx) => {
+        await tx.execute(sql`DELETE FROM merchant_acquisitions WHERE merchant_account_id = ${merchant}`);
+        await tx.execute(sql`ALTER TABLE sales_credits ADD CONSTRAINT never CHECK (false) NOT VALID`);
+        await tx.execute(sql`DELETE FROM sales_credits WHERE merchant_account_id = ${merchant}`);
+        await s.recordAcquisition(tx, merchant);
+        throw new Error("undo");
+      }).catch(() => undefined);
+      expect(printed.length).toBeGreaterThan(0);
+      return d.db.select().from(d.salesCredits).where(inArray(d.salesCredits.merchantAccountId, [merchant]));
+    },
+    repairAcquisitions: async (p) => {
+      await merchantOf(p);
+      return s.repairAcquisitions();
+    },
+    moveMerchant: async (p) => {
+      const move = { merchantAccountId: await merchantOf(p), memberId: p.memberId, credit: { registered: true, paying: false }, reason: "Brought by phone" };
+      return [await s.moveMerchant(runner, move), await s.moveMerchant(owner, move), await s.moveMerchant(runner, { ...move, salary: SALARY } as never), await s.moveMerchant(runner, { ...move, credit: { registered: true, paying: true } })];
+    },
     listAccess: async () => [await s.listAccess(owner), await s.listAccess(runner)],
     whoGivesAccess: async () => [await s.whoGivesAccess(owner), await s.whoGivesAccess(runner)],
     saveTemplate: async (p) => [await s.saveTemplate(runner, { ...templateInput(), id: p.templateId, archived: true }), await s.saveTemplate(owner, { ...templateInput(), id: p.templateId })],

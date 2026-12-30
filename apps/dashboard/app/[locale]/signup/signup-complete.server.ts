@@ -6,6 +6,7 @@ import { sendSignupCapiEvent } from "@workspace/lib/integrations/server";
 import { ensureSellerAccount, type EnsureSellerAccountResult } from "@workspace/lib/sellers/server";
 import { sendStoreCreatedEmail } from "@workspace/lib/orders";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { originForAccount } from "@workspace/lib/sales/origin";
 import { storeUrl } from "@workspace/lib/storefront";
 import { createClient } from "@/supabase/server";
 import type { SignupIntent } from "./signup-intent.lib";
@@ -24,8 +25,9 @@ export async function completeSignup(
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod }> {
   // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email
   // signup when the link is confirmed in another browser.
+  const cookieStore = await cookies();
   const referralCode =
-    normalizeReferralCode((await cookies()).get(REFERRAL_COOKIE)?.value) ??
+    normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value) ??
     normalizeReferralCode((user.user_metadata as Record<string, unknown> | undefined)?.signup_ref);
   const result = await ensureSellerAccount({
     userId: user.id,
@@ -36,6 +38,7 @@ export async function completeSignup(
     defaultLocale: store.defaultLocale,
     category: store.category,
     referralCode,
+    origin: originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value),
   });
   if (!result.success) return result;
 
@@ -48,7 +51,10 @@ export async function completeSignup(
   // source the handle_user_update trigger copies users.phone from. Nothing
   // authorizes on it, so a failure is logged, not surfaced.
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ data: { is_seller: true, phone: intent.phone } });
+  const { error } = await supabase.auth.updateUser({
+    // The origin is with the account now: every session would carry the copy.
+    data: { is_seller: true, phone: intent.phone, ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}) },
+  });
   if (error) console.error("[signup] failed to update user metadata", error.message);
 
   if (!result.data.created) return { ...result, storeUrl: storeUrl(result.data.subdomain) };

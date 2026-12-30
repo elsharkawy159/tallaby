@@ -40,6 +40,19 @@ export type SalesErrorCode =
   | "has_login"
   | "not_admin"
   | "last_holder"
+  /** First payments aren't recorded yet. */
+  | "no_payment"
+  /** The merchant registered before Tallaby recorded where merchants come from. */
+  | "before_start"
+  /** The employee didn't work here on the day the merchant registered. */
+  | "not_employed"
+  /** The merchant's account is the employee's own: same login, email or phone. */
+  | "own_shop"
+  /** A partner still earns from this merchant, and nobody approved rewarding both. */
+  | "partner_earns"
+  /** Somebody is already credited for this. */
+  | "credit_exists"
+  | "no_change"
   /** Somebody else saved it after this admin opened it. */
   | "changed";
 
