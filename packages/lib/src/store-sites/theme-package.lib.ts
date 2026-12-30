@@ -12,8 +12,8 @@
  *   sections, and each code section's settings, blocks and frame.
  * - `parts/_parts.json`: the same for a header, footer or product card in code.
  *
- * - A theme on shared files (F-148) also has `config/`, `locales/`, `assets/`,
- *   `sections/` and `snippets/`, as the Code Editor shows them.
+ * - A theme on shared files (F-148) is written in the Code Editor's own folders
+ *   instead (`theme-folders.lib.ts`): `templates/` for `pages/`, and no `parts/`.
  *
  * All of them are optional on import: a folder of `.liquid` files is a page, in
  * name order. My Blocks are not part of a package. Nothing here trusts a file:
@@ -45,9 +45,10 @@ import { chromeCodeNode } from "@workspace/store-sections/config";
 import type { CodeIssue } from "@workspace/store-sections/code-issues";
 import { chromeWithCode, codeBytes, codeSection, findCodeCard, instanceFromBlock, productLists, replaceCards, withCodeProps, type ChromePartKey, type CodeProps, type MakeId } from "./blocks.lib";
 import { applyFile, codeNodeOfFile, fileTooLarge, issuesInFile, parseFileId, parseJson, schemaIssues, sectionFileId, siteFiles, snippetFileId, themeIssues, validatorIssues, type CodeFromFile, type SiteDraft, type SiteDraftPage } from "./site-files.lib";
+import { fromThemeFolders, isThemeFolderFile, toThemeFolders } from "./theme-folders.lib";
 
-/** 2: a theme with shared files (F-148) in `config/`, `locales/`, `assets/`, `sections/` and `snippets/`. A theme without them is still 1. */
-export const THEME_PACKAGE_FORMAT = 2;
+/** 3: a theme with shared files (F-148) in the Code Editor's folders; 2 had them beside `pages/` and `parts/`. A theme without them is still 1. All of them open. */
+export const THEME_PACKAGE_FORMAT = 3;
 export const PACKAGE_FILE = "tallaby.json";
 export const PAGE_FILE = "_page.json";
 export const PARTS_FILE = "parts/_parts.json";
@@ -102,7 +103,7 @@ export function themePackageFiles(draft: PackageDraft): Record<string, string> {
     files[`${own.dir}/${PAGE_FILE}`] = toJson({ slug, ...(isHome && { isHome }), ...(kind && { kind }), name, showInNav, sections: own.sections });
   }
   if (Object.keys(parts).length) files[PARTS_FILE] = toJson(parts);
-  return files;
+  return draft.theme ? toThemeFolders(files, draft.defaultLocale) : files;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,7 +116,7 @@ export type SkippedFile = { path: string; reason: SkipReason };
 const SLUG_DIR = "[a-z0-9][a-z0-9-]{0,99}";
 /** The files a theme's pages share: their ids in the Code Editor by path. */
 function sharedFileId(path: string): string | null {
-  const fixed: Record<string, string> = { "config/settings_schema.json": "settings-schema", "config/settings_data.json": "settings-data", "locales/ar.json": "words:ar", "locales/en.json": "words:en", "assets/theme.css": "css" };
+  const fixed: Record<string, string> = { "config/settings_schema.json": "settings-schema", "config/settings_data.json": "settings-data", "locales/ar.json": "words:ar", "locales/en.json": "words:en", "assets/theme.css": "css", "layout/theme.liquid": "layout" };
   if (Object.hasOwn(fixed, path)) return fixed[path]!;
   const [, folder, name] = /^(sections|snippets)\/([^/]+)\.liquid$/.exec(path) ?? [];
   return isThemeFileName(name) ? (folder === "sections" ? sectionFileId(name) : snippetFileId(name)) : null;
@@ -129,13 +130,13 @@ export function packagePaths(names: readonly string[]): Map<string, string> {
   const clean = names.map((name) => [name, name.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")] as const).filter(([, path]) => path && !path.endsWith("/"));
   const known = clean.filter(([, path]) => !SILENT.test(path));
   const top = known[0]?.[1].split("/")[0];
-  const wrapped = top !== undefined && !/^(?:theme|parts|pages|blocks|config|locales|assets|sections|snippets)$/.test(top) && known.every(([, path]) => path.startsWith(`${top}/`));
+  const wrapped = top !== undefined && !/^(?:theme|parts|pages|blocks|config|layout|locales|assets|sections|snippets|templates)$/.test(top) && known.every(([, path]) => path.startsWith(`${top}/`));
   return new Map(clean.map(([name, path]) => [name, wrapped && path.startsWith(`${top}/`) ? path.slice(top.length + 1) : path]));
 }
 
 /** What happens to one path of a package: used, left out with a reason, or left out silently. */
 export function packageFileUse(path: string): "used" | "silent" | SkipReason {
-  if (USED.test(path) || sharedFileId(path) !== null) return "used";
+  if (USED.test(path) || isThemeFolderFile(path) || sharedFileId(path) !== null) return "used";
   if (SILENT.test(path)) return "silent";
   if (/\.(?:m?js|cjs|jsx|tsx?|vue)$/i.test(path)) return "script";
   return /\.(?:png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|mov|mp3|woff2?|ttf|otf|eot)$/i.test(path) ? "media" : "other";
@@ -224,7 +225,22 @@ function nodeIds(instance: SectionInstance): string[] {
  * is new, and a page the package doesn't have stays. With problems nothing may
  * be written.
  */
-export async function planThemeImport(files: ReadonlyMap<string, string>, target: ImportTarget, options: ThemeImportOptions): Promise<{ writes: ThemeImportWrites; summary: ThemeImportSummary }> {
+export async function planThemeImport(zip: ReadonlyMap<string, string>, target: ImportTarget, options: ThemeImportOptions): Promise<{ writes: ThemeImportWrites; summary: ThemeImportSummary }> {
+  const { files, pathOf } = fromThemeFolders(zip);
+  const plan = await planImport(files, target, options);
+  // Problems and left-out files are named as they are in the ZIP. A list that was taken apart has other lines.
+  const problems = new Map<string, CodeIssue[]>();
+  for (const { path, issues } of plan.summary.problems) {
+    const own = pathOf(path);
+    const known = problems.get(own.path) ?? [];
+    problems.set(own.path, [...known, ...(own.sameText ? issues : issues.map(({ line: _line, column: _column, ...issue }) => issue))]);
+  }
+  plan.summary.problems = [...problems].map(([path, issues]) => ({ path, issues }));
+  plan.summary.skipped = plan.summary.skipped.map((file) => ({ ...file, path: pathOf(file.path).path }));
+  return plan;
+}
+
+async function planImport(files: ReadonlyMap<string, string>, target: ImportTarget, options: ThemeImportOptions): Promise<{ writes: ThemeImportWrites; summary: ThemeImportSummary }> {
   const { makeId, pause } = options;
   const writes: ThemeImportWrites = { pages: [] };
   const summary: ThemeImportSummary = { pages: [], theme: false, shared: 0, header: false, footer: false, card: false, skipped: [], problems: [] };
@@ -307,7 +323,7 @@ export async function planThemeImport(files: ReadonlyMap<string, string>, target
     const checked = sound ? options.validate({ sections: [] }, next) : null;
     if (checked?.success) [writes.theme, shared, summary.shared] = [next, next, sharedPaths.length];
     else if (checked) {
-      const pathOf = (issue: SiteConfigIssue) => sharedPaths.find(({ id }) => { const ref = parseFileId(id); return (ref?.type === "section" || ref?.type === "snippet") ? issue.path[1] === `${ref.type}s` && issue.path[2] === ref.name : ref?.type === "css" ? issue.path[1] === "css" : ref?.type === "settings-schema" && issue.path[1] === "settings"; });
+      const pathOf = (issue: SiteConfigIssue) => sharedPaths.find(({ id }) => { const ref = parseFileId(id); return (ref?.type === "section" || ref?.type === "snippet") ? issue.path[1] === `${ref.type}s` && issue.path[2] === ref.name : ref?.type === "css" || ref?.type === "layout" ? issue.path[1] === ref.type : ref?.type === "settings-schema" && issue.path[1] === "settings"; });
       for (const issue of checked.issues) {
         const own = pathOf(issue);
         problem(own?.path ?? PACKAGE_FILE, ...themeIssues(own?.id ?? "", own ? files.get(own.path)! : "", [issue]));

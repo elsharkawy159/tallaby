@@ -65,10 +65,11 @@ export function siteTree(draft: SiteDraft, files: readonly SiteFile[]): TreeFold
     ...folder("assets", themeRows("assets")),
     ...folder("blocks", blocks),
     ...folder("config", [...rowsOf(["theme"]), ...themeRows("config")]),
+    ...folder("layout", themeRows("layout")),
     ...folder("locales", themeRows("locales")),
     ...folder("sections", [header, footer, ...shared.sections, ...sections]),
     ...folder("snippets", [...cards, ...shared.snippets]),
-    { path: "templates", rows: draft.pages.flatMap(({ id, slug, isHome, kind }) => rowsOf([templateFileId(id)]).map((own) => ({ ...own, page: { id, slug, isHome, ...(kind && { kind }) } }))).sort(byName) },
+    { path: "templates", rows: draft.pages.flatMap(({ id, slug, isHome, kind }) => rowsOf([templateFileId(id)]).map((own) => ({ ...own, name: own.file!.path.slice("templates/".length), page: { id, slug, isHome, ...(kind && { kind }) } }))).sort(byName) },
   ];
 }
 

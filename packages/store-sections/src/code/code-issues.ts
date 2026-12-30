@@ -88,6 +88,7 @@ export const CODE_ISSUE_CODES = [
   "render_limit",
   "render_failed",
   "header_no_cart",
+  "layout_markers",
 ] as const;
 
 export type CodeIssueCode = (typeof CODE_ISSUE_CODES)[number];

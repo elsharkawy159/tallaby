@@ -8,13 +8,14 @@
  *   JSON parses and passes the same validation and cleaning a save does.
  *   Until then the saved page stays (`stale`).
  * - A page's list (`templates/`): the page, in the list's order.
+ * - The theme's layout file: the home page inside it.
  * - A theme's shared section or snippet (F-148): the first section of the site
  *   that draws it; its stylesheet: the whole page. Its settings and words show
  *   only once they are saved.
  */
 import { themeFileOf, validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { CHROME_PARTS, chromeCodeNode, chromeDraftOf, chromeFileNode, previewChrome, withOwnDesign } from "@workspace/store-sections/config";
+import { CHROME_PARTS, applyThemeChange, chromeCodeNode, chromeDraftOf, chromeFileNode, previewChrome, withOwnDesign, type ChromeFiles } from "@workspace/store-sections/config";
 import { storeSectionRegistry, withStoreHeroBanners } from "@workspace/store-sections/render";
 import { codeSection, findCodeCard, productLists, type CodeProps } from "@workspace/lib/store-sites/blocks";
 import { applyFile, codeFileText, parseFileId, siteFiles, validatorIssues, withSectionHidden, type SiteDraft, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
@@ -35,6 +36,8 @@ export type PreviewTarget = {
   header: SectionInstance | null;
   footer: SectionInstance | null;
   designSystem: DesignSystem;
+  /** The theme's header, footer and layout files, with the open one's text. */
+  theme: ChromeFiles | null;
   live: LiveCode | null;
   /** One section on its own, or the whole page it is on. */
   alone: boolean;
@@ -85,6 +88,7 @@ export const pageTarget = (draft: SiteDraft, page: SiteDraftPage | null, banners
   header: draft.header,
   footer: draft.footer,
   designSystem: draft.designSystem,
+  theme: draft.theme ?? null,
   live: null,
   alone: false,
   issues: [],
@@ -116,6 +120,11 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
   if (!buffer || !ref) return wholePage(home);
 
   const { theme } = draft;
+  if (theme && ref.type === "layout") {
+    const applied = applyFile(draft, buffer.id, buffer.text);
+    if (applied.success && applied.change.type === "files") return { ...wholePage(home), theme: applyThemeChange(theme, applied.change.files) };
+    return { ...wholePage(home), issues: !applied.success && applied.error === "invalid_content" ? applied.issues : [], stale: true };
+  }
   if (theme && (ref.type === "section" || ref.type === "snippet" || ref.type === "css")) {
     // The home page first: the page a seller knows best.
     const placed = [...(home ? [home] : []), ...draft.pages].flatMap((page) => page.content.sections.flatMap((section) => {

@@ -4,11 +4,12 @@
  *   assets/     theme.css
  *   blocks/     saved blocks
  *   config/     theme.json, and the theme's own settings
- *   locales/    the theme's words, one file per language
+ *   layout/     theme.liquid: what is around every page
+ *   locales/    the theme's words, one file per language; the store's main one is `.default`
  *   sections/   the header, the footer and every page's sections; with a theme's
  *               own header.liquid, header-group.json holds what the seller set in it
  *   snippets/   product-card.liquid, and the theme's small shared parts
- *   templates/  one list per page: its sections, in order
+ *   templates/  one list per page: its sections, in order; customers/ holds sign-in and account
  *
  * With shared theme files (F-148) a section drawn from one has no file of its
  * own: its values are in its page's list, beside the file's name.
@@ -28,7 +29,7 @@ export const templateFileId = (pageId: string) => `${TEMPLATE}${pageId}`;
 export const templatePageId = (fileId: string): string | null => (fileId.startsWith(TEMPLATE) ? fileId.slice(TEMPLATE.length) : null);
 
 /** Files whose names theme developers know under another name than our page kind. */
-const KIND_NAMES: Partial<Record<string, string>> = { "not-found": "404" };
+const KIND_NAMES: Partial<Record<string, string>> = { "not-found": "404", login: "customers/login", account: "customers/account" };
 export const isProductPage = (page: Pick<SiteDraftPage, "slug" | "isHome" | "kind">) => !page.isHome && (page.kind === "product" || page.slug === "product");
 function templateName(page: Pick<SiteDraftPage, "slug" | "isHome" | "kind">): string {
   if (page.isHome) return "index";
@@ -77,6 +78,8 @@ export function ideFiles(draft: SiteDraft): SiteFile[] {
     switch (parseFileId(file.id)?.type) {
       case "theme":
         return { ...file, path: "config/theme.json" };
+      case "words":
+        return file.id === `words:${draft.defaultLocale}` ? { ...file, path: `locales/${draft.defaultLocale}.default.json` } : file;
       case "header":
       case "footer": {
         const inTheme = Object.hasOwn(draft.theme?.sections ?? {}, file.id);

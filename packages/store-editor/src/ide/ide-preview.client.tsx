@@ -279,7 +279,7 @@ export function SiteCanvas({
               sections={target.sections}
               header={target.header}
               footer={target.footer}
-              theme={draft.theme}
+              theme={target.theme}
               designSystem={target.designSystem}
               locale={locale}
               defaultLocale={draft.defaultLocale}
@@ -292,6 +292,7 @@ export function SiteCanvas({
               focusSectionId={target.focusSectionId}
               onDocument={onDocument}
               bottomNav={!target.alone}
+              layout={!target.alone}
               pageKind={target.page?.kind}
             />
           </Scaled>

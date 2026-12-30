@@ -49,6 +49,8 @@ export const themeFilesSchema = z.object({
   words: z.object({ ar: wordsSchema, en: wordsSchema }).default({ ar: {}, en: {} }),
   /** `assets/theme.css`. */
   css: z.string().max(MAX_THEME_CSS_BYTES).default(""),
+  /** `layout/theme.liquid` (`theme-layout.ts`); without it, only the header, the page and the footer. */
+  layout: z.string().max(MAX_FILE).optional(),
 });
 export type ThemeFiles = z.output<typeof themeFilesSchema>;
 
@@ -136,6 +138,7 @@ export const themeChangeSchema = z
     settings: themeFilesSchema.shape.settings.unwrap(),
     words: themeFilesSchema.shape.words.unwrap().partial(),
     css: z.string().max(MAX_THEME_CSS_BYTES),
+    layout: z.string().max(MAX_FILE),
   })
   .partial();
 export type ThemeChange = z.output<typeof themeChangeSchema>;
@@ -143,11 +146,15 @@ export type ThemeChange = z.output<typeof themeChangeSchema>;
 const mergeFiles = <T>(stored: Record<string, T>, change: Record<string, T | null> | undefined): Record<string, T> =>
   Object.fromEntries(Object.entries({ ...stored, ...change }).filter((entry): entry is [string, T] => entry[1] !== null));
 
-export const applyThemeChange = (theme: ThemeFiles, change: ThemeChange): ThemeFiles => ({
-  version: 1,
-  sections: mergeFiles(theme.sections, change.sections),
-  snippets: mergeFiles(theme.snippets, change.snippets),
-  settings: change.settings ?? theme.settings,
-  words: { ...theme.words, ...change.words },
-  css: change.css ?? theme.css,
-});
+export function applyThemeChange(theme: ThemeFiles, change: ThemeChange): ThemeFiles {
+  const layout = change.layout ?? theme.layout;
+  return {
+    version: 1,
+    sections: mergeFiles(theme.sections, change.sections),
+    snippets: mergeFiles(theme.snippets, change.snippets),
+    settings: change.settings ?? theme.settings,
+    words: { ...theme.words, ...change.words },
+    css: change.css ?? theme.css,
+    ...(layout !== undefined && { layout }),
+  };
+}

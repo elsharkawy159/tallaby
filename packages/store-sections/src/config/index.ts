@@ -10,6 +10,7 @@ export { hasDangerousScheme, isHttpOrRelativeUrl } from "./url";
 export * from "./product-page.lib";
 export { siteNavPages, type SiteNavPage } from "./site-nav.lib";
 export * from "./theme-files";
+export * from "./theme-layout";
 export * from "./chrome-file";
 export * from "./seo-keywords";
 export * from "./locale-rebase";

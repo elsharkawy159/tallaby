@@ -1340,7 +1340,8 @@
         "invalid_node": "The section id is invalid.",
         "render_limit": "The section hit a limit while drawing.",
         "render_failed": "The section couldn't be drawn.",
-        "header_no_cart": "Add a link to the cart (routes.cart_url). Without it, the store shows its standard header."
+        "header_no_cart": "Add a link to the cart (routes.cart_url). Without it, the store shows its standard header.",
+        "layout_markers": "Keep these three once each, in this order: {detail}"
       },
       "issueReasons": {
         "snippets": "Snippets aren't available. Put the markup in this section.",
@@ -1785,6 +1786,7 @@
         "files": {
           "section": "Shared section: a change shows on every page that uses it",
           "snippet": "Shared part: a change shows in every section that uses it",
+          "layout": "The frame of every page: above and below the header, the page and the footer",
           "settings-schema": "The theme's settings",
           "settings-data": "The values of the theme's settings",
           "words": "The theme's words",

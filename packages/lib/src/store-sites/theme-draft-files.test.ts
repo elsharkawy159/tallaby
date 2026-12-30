@@ -4,8 +4,9 @@ import { codeSectionNode } from "@workspace/store-sections/agent";
 import { CODE_SERVER_CHECKS, codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
-import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, fileVersion, pageFileId, parseFileId, siteFiles, siteVersions, themeIssues, withSharedFiles, type SiteDraft } from "./site-files.lib";
+import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, fileVersion, pageFileId, parseFileId, siteFiles, siteVersions, themeIssues, isSectionHidden, withSectionHidden, withSharedFiles, type SiteDraft } from "./site-files.lib";
 import { packagePaths, planThemeImport, themePackageFiles, type ImportTarget, type PackageDraft } from "./theme-package.lib";
+import { fromThemeFolders, templateFileName } from "./theme-folders.lib";
 
 /** Tallaby Classic on theme files (ROADMAP F-148) as the Code Editor's files and as a ZIP. */
 let made = 0;
@@ -40,7 +41,7 @@ describe("shared theme files in the Code Editor", () => {
   it("lists each shared file once, however many pages draw it", () => {
     const paths = [...byId.values()].map((file) => file.path);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toEqual(expect.arrayContaining(["config/settings_schema.json", "config/settings_data.json", "locales/ar.json", "locales/en.json", "assets/theme.css", "sections/main-product.liquid", "snippets/price.liquid"]));
+    expect(paths).toEqual(expect.arrayContaining(["config/settings_schema.json", "config/settings_data.json", "locales/ar.json", "locales/en.json", "assets/theme.css", "layout/theme.liquid", "sections/main-product.liquid", "snippets/price.liquid"]));
     for (const file of byId.values()) expect(parseFileId(file.id)).not.toBeNull();
   });
 
@@ -99,6 +100,10 @@ describe("a ZIP of a theme with shared files", () => {
   const plan = (files: Record<string, string>, into = target()) => planThemeImport(new Map(Object.entries(files)), into, { ...options, makeId, validate });
   const packed = themePackageFiles(draft);
 
+  /** Without the elements' ids, which are new, and phone spacing that repeats the usual one. */
+  const drawn = (content: unknown) =>
+    JSON.parse(JSON.stringify(content, (key, value) => (key === "breakpointStyles" && JSON.stringify(value) === '{"mobile":{"paddingTop":0,"paddingBottom":0}}' ? undefined : value && typeof value === "object" && "children" in value ? { ...value, id: "" } : value)));
+
   it("goes back in as it was, into a store that never had one", async () => {
     const { writes, summary } = await plan(packed);
     expect(summary.problems).toEqual([]);
@@ -108,8 +113,55 @@ describe("a ZIP of a theme with shared files", () => {
       const result = validate(content, draft.theme!);
       return result.success ? contentWithoutThemeFiles(result.data) : result.issues;
     };
-    for (const page of draft.pages) expect(writes.pages.find((own) => (page.isHome ? own.targetId === "h" : own.slug === page.slug))?.content).toEqual(saved(page.content));
+    for (const page of draft.pages) expect([writes.pages.find((own) => (page.isHome ? own.targetId === "h" : own.slug === page.slug))?.content].map(drawn)).toEqual([saved(page.content)].map(drawn));
     expect(writes.pages.map((page) => page.kind).filter((kind) => kind !== "page").sort()).toEqual(["account", "article", "blog", "cart", "collection", "list-collections", "login", "not-found", "product", "search"]);
+  });
+
+  it("has the Code Editor's folders", () => {
+    const paths = Object.keys(packed);
+    expect(paths).toEqual(expect.arrayContaining(["layout/theme.liquid", "config/theme.json", "locales/ar.default.json", "locales/en.json", "sections/header-group.json", "templates/index.json", "templates/product.json", "templates/404.json", "templates/list-collections.json", "templates/customers/login.json", "templates/customers/account.json"]));
+    expect(paths.filter((path) => /^(pages|parts|theme)\//.test(path))).toEqual([]);
+    for (const page of draft.pages.filter((own) => own.content.sections.every((section) => themeFileOf(codeOf(section))))) {
+      const list = JSON.parse(packed[`templates/${templateFileName(page)}.json`]!) as { sections: { file: string; section?: unknown }[] };
+      // Nothing but the file and its values: a list a person can read.
+      expect(list.sections.filter((entry) => entry.section)).toEqual([]);
+      expect(list.sections.map((entry) => entry.file)).toEqual(page.content.sections.map((section) => `${themeFileOf(codeOf(section))}.liquid`));
+    }
+  });
+
+  it("still opens as it was packed before, with pages/ and parts/", async () => {
+    const before = Object.fromEntries(fromThemeFolders(new Map(Object.entries(packed))).files);
+    expect(Object.keys(before)).toEqual(expect.arrayContaining(["parts/header.json", "theme/theme.json", "locales/ar.json"]));
+    const [old, now] = [await plan(before), await plan(packed)];
+    expect(old.summary.problems).toEqual([]);
+    const bare = (pages: typeof old.writes.pages) => pages.map(({ content, slug, kind }) => ({ kind, slug, files: content.sections.map((section) => codeOf(section).props) }));
+    expect(bare(old.writes.pages)).toEqual(bare(now.writes.pages));
+    expect(old.writes.theme).toEqual(now.writes.theme);
+  });
+
+  it("names a problem by the ZIP's own file", async () => {
+    const list = JSON.parse(packed["templates/cart.json"]!) as { sections: Record<string, unknown>[] };
+    list.sections[0]!.file = "gone.liquid";
+    expect((await plan({ ...packed, "templates/cart.json": JSON.stringify(list) })).summary.problems).toMatchObject([{ path: "templates/cart.json" }]);
+    expect((await plan({ ...packed, "templates/cart.json": "{" })).summary.problems).toMatchObject([{ path: "templates/cart.json" }]);
+    const skipped = (await plan({ ...packed, "templates/nothing.json": "{}", "assets/app.js": "x" })).summary.skipped.map((file) => file.path);
+    expect(skipped.every((path) => !path.startsWith("pages/"))).toBe(true);
+  });
+
+  it("keeps a hidden section hidden, and one with its own spacing as it was", async () => {
+    const home = draft.pages.find((page) => page.isHome)!;
+    const shared = home.content.sections.findIndex((section) => themeFileOf(codeOf(section)));
+    const sections = home.content.sections.map((section, i) => (i === shared ? { ...withSectionHidden(section, true) } : section));
+    const root = structuredClone(sections[shared]!);
+    root.componentTree![0]!.style = { ...root.componentTree![0]!.style, paddingTop: 24 };
+    for (const section of [sections[shared]!, root]) {
+      const next = { ...draft, pages: draft.pages.map((page) => (page === home ? { ...page, content: { ...page.content, sections: sections.map((own, i) => (i === shared ? section : own)) } } : page)) };
+      const { writes, summary } = await plan(themePackageFiles(next));
+      expect(summary.problems).toEqual([]);
+      const back = writes.pages.find((page) => page.targetId === "h")!.content.sections[shared]!;
+      expect(isSectionHidden(back)).toBe(true);
+      expect(back.componentTree![0]!.style?.paddingTop).toEqual(section.componentTree![0]!.style?.paddingTop);
+    }
   });
 
   it("is refused by a store that can't use shared files, and when a file is missing or broken", async () => {

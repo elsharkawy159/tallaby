@@ -36,10 +36,10 @@ const apply = (value: unknown, pageId = home.id) => applyTemplate(draft, pageId,
 describe("the file list", () => {
   const folders = siteTree(draft, files);
   it("has the folders theme developers know, each shared section once", () => {
-    expect(folders.map((f) => f.path)).toEqual(["assets", "config", "locales", "sections", "snippets", "templates"]);
+    expect(folders.map((f) => f.path)).toEqual(["assets", "config", "layout", "locales", "sections", "snippets", "templates"]);
     const names = folders.flatMap((f) => f.rows.map((row) => `${f.path}/${row.name}`));
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toEqual(expect.arrayContaining(["assets/theme.css", "config/settings_data.json", "config/settings_schema.json", "config/theme.json", "locales/ar.json", "locales/en.json", "templates/index.json", "templates/product.json", "templates/cart.json", "templates/404.json"]));
+    expect(names).toEqual(expect.arrayContaining(["assets/theme.css", "config/settings_data.json", "config/settings_schema.json", "config/theme.json", "layout/theme.liquid", "locales/ar.default.json", "locales/en.json", "templates/customers/login.json", "templates/customers/account.json", "templates/index.json", "templates/product.json", "templates/cart.json", "templates/404.json"]));
   });
   it("offers no menu on shared files", () => {
     for (const { rows } of folders) for (const row of rows) if (/^(section|snippet|words|settings|css)/.test(row.id)) expect(fileActions(row)).toEqual([]);

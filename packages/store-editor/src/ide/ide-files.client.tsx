@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Box, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, Hash, Languages, LayoutTemplate, Palette, PenLine, Plus, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Box, AppWindow, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, Hash, Languages, LayoutTemplate, Palette, PenLine, Plus, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
 import { parseFileId, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
@@ -34,6 +34,7 @@ const FOLDER_MARKS: Record<string, { color: string; icon: LucideIcon }> = {
   assets: { color: "#26a269", icon: Palette },
   blocks: { color: "#8b5cf6", icon: Box },
   config: { color: "#0e9bb5", icon: Settings },
+  layout: { color: "#5c6bc0", icon: AppWindow },
   locales: { color: "#d6498f", icon: Languages },
   sections: { color: "#ef5350", icon: Rows3 },
   snippets: { color: "#e08a00", icon: Code },
@@ -217,7 +218,7 @@ export function IdeFiles({
     if (row.part) return t(`parts.${row.part.key}`);
     if (row.page) return t("tree.page", { name: pageName(row.page) });
     const shared = parseFileId(row.id)?.type;
-    if (shared === "section" || shared === "snippet" || shared === "settings-schema" || shared === "settings-data" || shared === "words" || shared === "css") return t(`tree.files.${shared}`);
+    if (shared === "section" || shared === "snippet" || shared === "settings-schema" || shared === "settings-data" || shared === "words" || shared === "css" || shared === "layout") return t(`tree.files.${shared}`);
     const title = row.file?.title;
     if (!title) return t("tree.theme");
     const name = uiLocale === "en" ? title.en : title.ar;

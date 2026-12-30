@@ -13,6 +13,7 @@ import type { CodeNodeProps } from "../../../code/code-node";
 import { templatePageSlug, type TemplatePageKind } from "../../../config/product-page.lib";
 import type { ComponentNode, PageContent, SectionInstance, SiteConfig, SitePage } from "../../../config/schema";
 import type { ThemeFiles, ThemeSection } from "../../../config/theme-files";
+import { DEFAULT_THEME_LAYOUT } from "../../../config/theme-layout";
 import type { Localized } from "../../../core/types";
 import { L } from "../../../designs/_kit";
 import { classicConfig } from "../index";
@@ -119,6 +120,7 @@ export function classicThemeConfig(base: SiteConfig = classicConfig()): SiteConf
     settings: { schema: structuredClone(CLASSIC_SETTINGS_SCHEMA), values: {} },
     words: { ar: { ...CLASSIC_WORDS.ar, ...CLASSIC_CHROME_WORDS.ar }, en: { ...CLASSIC_WORDS.en, ...CLASSIC_CHROME_WORDS.en } },
     css: CLASSIC_THEME_CSS,
+    layout: DEFAULT_THEME_LAYOUT,
   };
   return { ...base, pages: [...pages, ...SHOP_PAGES.map((page) => shopPage(page, base.settings.defaultLocale))], theme };
 }

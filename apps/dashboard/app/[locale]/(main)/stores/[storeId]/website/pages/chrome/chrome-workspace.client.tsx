@@ -341,6 +341,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
                 translated={translated}
                 pages={navPages}
                 bottomNav={part === "header"}
+                layout={false}
               />
             </Scaled>
           </div>

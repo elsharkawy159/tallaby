@@ -1,5 +1,6 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { CLASSIC_TOKENS, SITE_ROOT_CLASS, SiteTheme, bottomNavOn, chromeHasThemeToggle, designSystemToCss, siteMotionAttrs } from "@workspace/store-sections/render";
+import type { LayoutSlot } from "@workspace/store-sections/config";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime, PopupRuntime } from "@workspace/store-sections/client";
 import { AuthDialogProvider } from "@/components/auth/auth-dialog-provider";
 import { CurrencyLabelProvider } from "@/lib/currency-label.client";
@@ -16,7 +17,7 @@ import { StorefrontTracking } from "./seller-tracking";
 import { StoreViewsTag } from "@/components/storefront/store-views-tag.client";
 import { StoreLoadingScreen } from "@/components/storefront/store-loading-screen";
 import { readStoreViewsGtmId } from "@/lib/store-views.server";
-import { StoreSiteBottomNav, StoreSiteChrome } from "./store-site";
+import { StoreLayoutSlot, StoreSiteBottomNav, StoreSiteChrome } from "./store-site";
 import { StorePreviewBanner } from "./store-preview-banner";
 import { pickStoreCouponOffer } from "@workspace/lib/orders/coupon-popup";
 import { TOP_LOADER_DEFAULTS, topLoaderCss } from "@workspace/lib/stores/top-loader";
@@ -107,6 +108,8 @@ export async function StorefrontShell({
     countdownEndsAt ? storeCountdownBarRuns(store.id, store.storeId, countdownEndsAt) : false,
   ]);
   const offer = popupCoupons ? pickStoreCouponOffer(popupCoupons) : null;
+  // The theme's layout file (F-148) draws nothing on a shared page.
+  const layoutSlot = (slot: LayoutSlot) => site?.theme?.layout && !shared && <StoreLayoutSlot store={store} site={site} locale={locale} slot={slot} />;
 
   return (
     // Links follow the store's default language: on an English store "/x" is English, "/ar/x" Arabic.
@@ -131,9 +134,13 @@ export async function StorefrontShell({
         {countdownEndsAt && countdownRuns && (
           <CountdownBar text={countdownText} endsAt={countdownEndsAt} link={store.countdownBar.link} color={store.countdownBar.color} />
         )}
+        {layoutSlot(0)}
         {site ? <StoreSiteChrome store={store} site={site} locale={locale} part="header" passThrough={shared} /> : <StorefrontHeader store={store} />}
+        {layoutSlot(1)}
         <main className="flex-1">{children}</main>
+        {layoutSlot(2)}
         {site ? <StoreSiteChrome store={store} site={site} locale={locale} part="footer" passThrough={shared} /> : <StorefrontFooter store={store} />}
+        {layoutSlot(3)}
         {/* Phones: the bottom navigation (on by default; its cart badge replaces the floating cart bar). */}
         {site && bottomNavOn(site.header) ? <StoreSiteBottomNav site={site} locale={locale} /> : !shared && <MobileCartBar />}
         {/* The cart opens as a sheet from every cart link and after add-to-cart (not on shared pages: orders, checkout). */}

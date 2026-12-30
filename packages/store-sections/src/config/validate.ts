@@ -19,6 +19,7 @@ import {
 import { MAX_NODES_PER_SECTION } from "../elements/registry";
 import { themeSettingGroups } from "../code/theme-settings";
 import { countNodes } from "../elements/tree";
+import { layoutParts } from "./theme-layout";
 import { MAX_THEME_BYTES, withThemeFiles, withoutThemeFiles, type ThemeFiles } from "./theme-files";
 import type { CodeIssue } from "../code/code-issues";
 import { blockedCodeIssues, normalizeCodeNodeProps, utf8Length, type CodeNodeIssue, type CodeNodeProps } from "../code/code-node";
@@ -235,6 +236,11 @@ export function validateSiteConfig(
     };
     for (const [name, file] of Object.entries(theme.sections)) checkFile(file, ["theme", "sections", name], ["source"]);
     for (const [name, source] of Object.entries(theme.snippets)) checkFile({ source, schema: { name: "Snippet" } }, ["theme", "snippets", name], []);
+    if (theme.layout !== undefined) {
+      const { parts, issue } = layoutParts(theme.layout);
+      if (issue) issues.push({ code: "invalid_code", path: ["theme", "layout"], message: issue.message, detail: issue.code, line: 1, column: 1 });
+      else for (const source of parts) checkFile({ source, schema: { name: "Layout" } }, ["theme", "layout"], []);
+    }
     for (const issue of themeSettingGroups(theme.settings.schema).issues) issues.push({ code: "invalid_code", path: ["theme", "settings"], message: issue.message, detail: issue.code });
     for (const found of (theme.css && serverChecks?.checkThemeCss(theme)) || []) {
       issues.push({ code: "invalid_css", path: ["theme", "css"], message: found.message, detail: "css_invalid", line: found.line, column: found.column });

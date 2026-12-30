@@ -58,12 +58,13 @@ export function chromeRedrawn(before: SectionInstance, after: SectionInstance): 
   return of(before) !== of(after);
 }
 
-/** All that drawing the two parts needs of a theme. */
-export type ChromeFiles = Pick<ThemeFiles, "sections">;
-/** Only the theme's header and footer files, for a browser that needs no other; null without them. */
+/** All that drawing the two parts, and what the layout puts around them, needs of a theme. */
+export type ChromeFiles = Pick<ThemeFiles, "sections" | "layout">;
+/** Only the theme's header, footer and layout files, for a browser that needs no other; null without them. */
 export function chromeFilesOf(theme: ThemeFiles | null | undefined): ChromeFiles | null {
   const own = CHROME_PARTS.filter((part) => theme && Object.hasOwn(theme.sections, part));
-  return own.length ? { sections: Object.fromEntries(own.map((part) => [part, theme!.sections[part]!])) } : null;
+  if (!own.length && theme?.layout === undefined) return null;
+  return { sections: Object.fromEntries(own.map((part) => [part, theme!.sections[part]!])), ...(theme!.layout !== undefined && { layout: theme!.layout }) };
 }
 
 /**

@@ -27,6 +27,8 @@ import { codeSectionNode } from "@workspace/store-sections/agent";
 import {
   MAX_NODES_PER_SECTION,
   applyThemeChange,
+  DEFAULT_THEME_LAYOUT,
+  layoutParts,
   CHROME_FILE_VALUES_PROP,
   chromeCodeNode,
   chromeFileNode,
@@ -149,11 +151,11 @@ export type SiteFileRef =
   | { type: "block"; blockId: string }
   /** The theme's shared files (F-148). They are saved together with the design system, so they share its version. */
   | { type: "section" | "snippet"; name: string }
-  | { type: "settings-schema" | "settings-data" | "css" }
+  | { type: "settings-schema" | "settings-data" | "css" | "layout" }
   | { type: "words"; locale: SiteLocale };
 
 /** The files every theme has, whatever its sections and snippets are. */
-export const THEME_FILE_IDS = ["settings-schema", "settings-data", "words:ar", "words:en", "css"] as const;
+export const THEME_FILE_IDS = ["layout", "settings-schema", "settings-data", "words:ar", "words:en", "css"] as const;
 export const sectionFileId = (name: string) => `section:${name}`;
 export const snippetFileId = (name: string) => `snippet:${name}`;
 
@@ -161,7 +163,7 @@ export const pageFileId = (pageId: string, sectionId: string) => `page:${pageId}
 export const blockFileId = (blockId: string) => `block:${blockId}`;
 
 export function parseFileId(id: string): SiteFileRef | null {
-  if (id === "theme" || id === "header" || id === "footer" || id === "card" || id === "settings-schema" || id === "settings-data" || id === "css") return { type: id };
+  if (id === "theme" || id === "header" || id === "footer" || id === "card" || id === "settings-schema" || id === "settings-data" || id === "css" || id === "layout") return { type: id };
   if (id === "words:ar" || id === "words:en") return { type: "words", locale: id === "words:ar" ? "ar" : "en" };
   const shared = /^(section|snippet):(.+)$/.exec(id);
   if (shared) return isThemeFileName(shared[2]) ? { type: shared[1] as "section" | "snippet", name: shared[2] } : null;
@@ -182,6 +184,7 @@ export function fileVersion(id: string, versions: SiteVersions): number | string
     case "settings-schema":
     case "settings-data":
     case "words":
+    case "layout":
     case "css":
       return versions.designVersion;
     case "header":
@@ -366,6 +369,7 @@ function themeFiles(theme: ThemeFiles): SiteFile[] {
   const byName = <T>(files: Record<string, T>) => Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1));
   // The words by name: the database keeps no order of its own.
   return [
+    file("layout", "layout/theme.liquid", theme.layout ?? DEFAULT_THEME_LAYOUT),
     file("settings-schema", "config/settings_schema.json", toJson(theme.settings.schema)),
     file("settings-data", "config/settings_data.json", toJson(theme.settings.values)),
     file("words:ar", "locales/ar.json", toJson(Object.fromEntries(byName(theme.words.ar)))),
@@ -496,7 +500,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
   const shared = (change: unknown, at: readonly string[]): ApplyFileResult => {
     const checked = themeChangeSchema.safeParse(change);
     if (checked.success) return { success: true, change: { type: "files", files: checked.data } };
-    return invalid(schemaIssues(ref?.type === "snippet" || ref?.type === "css" ? "" : text, checked.error.issues.map((issue) => ({ ...issue, path: issue.path.slice(at.length) }))));
+    return invalid(schemaIssues(ref?.type === "snippet" || ref?.type === "css" || ref?.type === "layout" ? "" : text, checked.error.issues.map((issue) => ({ ...issue, path: issue.path.slice(at.length) }))));
   };
 
   switch (ref?.type) {
@@ -512,6 +516,11 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
     case "snippet":
       if (!theme || !Object.hasOwn(theme.snippets, ref.name)) break;
       return tooLarge ? invalid([tooLarge]) : shared({ snippets: { [ref.name]: text } }, ["snippets", ref.name]);
+    case "layout": {
+      if (!theme) break;
+      const problem = tooLarge ?? layoutParts(text).issue;
+      return problem ? invalid([problem]) : shared({ layout: text }, ["layout"]);
+    }
     case "css":
       if (!theme) break;
       return tooLarge ? invalid([tooLarge]) : shared({ css: text }, ["css"]);
@@ -771,7 +780,7 @@ export function validatorIssues(file: Pick<SiteFile, "kind" | "text">, issues: r
 export function themeIssues(fileId: string, text: string, issues: readonly SiteConfigIssue[]): CodeIssue[] {
   const ref = parseFileId(fileId);
   const at: readonly string[] =
-    ref?.type === "section" ? ["theme", "sections", ref.name] : ref?.type === "snippet" ? ["theme", "snippets", ref.name] : ref?.type === "css" ? ["theme", "css"] : ["theme", "settings"];
+    ref?.type === "section" ? ["theme", "sections", ref.name] : ref?.type === "snippet" ? ["theme", "snippets", ref.name] : ref?.type === "css" || ref?.type === "layout" ? ["theme", ref.type] : ["theme", "settings"];
   const positions = sectionFilePositions(text);
   return limited(issues, (shown) =>
     shown.map(({ code, detail, message, path, line, column = 1 }) => {

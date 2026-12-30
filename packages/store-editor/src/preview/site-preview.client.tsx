@@ -21,7 +21,7 @@ import {
   type RenderContext,
   type StoreProfile,
 } from "@workspace/store-sections/render";
-import { previewChrome, type ChromeFiles } from "@workspace/store-sections/config";
+import { LAYOUT_SLOTS, layoutSection, previewChrome, type ChromeFiles } from "@workspace/store-sections/config";
 import { resolveCanvasCatalog } from "../lib/editor.lib";
 import { useShopPage } from "./page-part.client";
 import type { EditorBrand, EditorCategory, EditorProduct } from "../editor.dto";
@@ -124,6 +124,7 @@ export function SitePreview({
   focusSectionId,
   onDocument,
   bottomNav = true,
+  layout: withLayout = true,
   pageKind,
   theme,
 }: {
@@ -153,6 +154,8 @@ export function SitePreview({
   onDocument?: (doc: Document) => (() => void) | void;
   /** False: no phone bottom navigation (one section on its own). */
   bottomNav?: boolean;
+  /** False: nothing from the theme's layout file (one part on its own). */
+  layout?: boolean;
   /** The kind of the page drawn, for a shop page of a theme (F-148). */
   pageKind?: PageKind;
   /** The theme's files: its header and footer are drawn from them (needs `renderCodeNode`). */
@@ -226,6 +229,10 @@ export function SitePreview({
   const { instance: drawnHeader, above } = useMemo(() => previewChrome("header", header, theme, chromeOpts), [header, theme, chromeOpts]);
   const { instance: drawnFooter } = useMemo(() => previewChrome("footer", footer, theme, chromeOpts), [footer, theme, chromeOpts]);
 
+  // What the theme's layout file puts around the header, the page and the footer; not beside one section on its own.
+  const layout = useMemo(() => LAYOUT_SLOTS.map((slot) => (withLayout ? layoutSection(theme, slot) : null)), [theme, withLayout]);
+  const layoutSlot = (slot: number) => layout[slot] && <SectionRenderer instance={layout[slot]} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />;
+
   return (
     <div className={className}>
       <iframe
@@ -253,8 +260,9 @@ export function SitePreview({
           >
             <SiteTheme designSystem={designSystem} locale={locale} />
             {/* Element styles of tree sections, as on the storefront. */}
-            <PageStyles sections={[above, drawnHeader, ...sections, drawnFooter]} mode="public" />
+            <PageStyles sections={[...layout, above, drawnHeader, ...sections, drawnFooter]} mode="public" />
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
+            {layoutSlot(0)}
             {above && <SectionRenderer instance={above} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />}
             {drawnHeader && (
               // Above the page, so the menu's drop-downs show over it.
@@ -262,12 +270,15 @@ export function SitePreview({
                 <SectionRenderer instance={drawnHeader} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />
               </div>
             )}
+            {layoutSlot(1)}
             <main className="flex-1">
               {sections.map((section, index) => (
                 <SectionRenderer key={section.id} instance={section} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} aboveFold={index === 0} />
               ))}
             </main>
+            {layoutSlot(2)}
             {drawnFooter && <SectionRenderer instance={drawnFooter} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />}
+            {layoutSlot(3)}
             {bottomNav && <SiteBottomNav header={header} ctx={chromeCtx} />}
           </div>,
           body,

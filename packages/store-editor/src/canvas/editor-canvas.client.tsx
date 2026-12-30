@@ -22,7 +22,7 @@ import {
   type BottomNavPage,
   type RenderContext,
 } from "@workspace/store-sections/render";
-import { CHROME_PARTS, chromeFileNodeId, previewChrome } from "@workspace/store-sections/config";
+import { CHROME_PARTS, LAYOUT_SLOTS, chromeFileNodeId, layoutSection, previewChrome } from "@workspace/store-sections/config";
 import { replayReveal, replayScrollEffect } from "@workspace/store-sections/client";
 import { motionSnapshot, replayTargets, scrollReplays, type MotionSnapshot } from "../lib/editor-motion.lib";
 import { cn } from "@workspace/ui/lib/utils";
@@ -323,7 +323,15 @@ export function EditorCanvas({
   const chromeOpts = useMemo(() => ({ translated, hasLogo, logoPlaceholder, locale: ctx.locale, defaultLocale }), [translated, hasLogo, logoPlaceholder, ctx.locale, defaultLocale]);
   const chromeFiles = useStore(store, (s) => s.chromeFiles);
   const { instance: drawnHeader, above } = useMemo(() => previewChrome("header", header, chromeFiles, chromeOpts), [header, chromeFiles, chromeOpts]);
+  // The theme's layout file is edited in the Code Editor only: shown here, never selected.
+  const layout = useMemo(() => LAYOUT_SLOTS.map((slot) => layoutSection(chromeFiles, slot)), [chromeFiles]);
   const { instance: drawnFooter } = useMemo(() => previewChrome("footer", footer, chromeFiles, chromeOpts), [footer, chromeFiles, chromeOpts]);
+  const layoutSlot = (slot: number) =>
+    layout[slot] && (
+      <div inert>
+        <SectionRenderer instance={layout[slot]} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} />
+      </div>
+    );
   // Remount a section after in-place editing so React owns clean DOM again.
   const [nonce, setNonce] = useState<Record<string, number>>({});
   const latest = useRef({ sections, header, footer, onRequestImage, onFrameKeyDown, commands, readOnly });
@@ -901,7 +909,7 @@ export function EditorCanvas({
             <SiteTheme designSystem={designSystem} locale={ctx.locale} />
             {/* Heading font like the storefront (and SitePreview). */}
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
-            <PageStyles sections={[above, drawnHeader, ...sections, drawnFooter]} mode="edit" />
+            <PageStyles sections={[...layout, above, drawnHeader, ...sections, drawnFooter]} mode="edit" />
             <style>{`[data-section-id],[data-part],[data-node-id]{cursor:default}[contenteditable]{cursor:text;caret-color:var(--sf-brand)}`}</style>
             {pickOnly && <style>{`[data-section-id],[data-section-id] *{cursor:pointer}`}</style>}
             {/* The section or element being moved stays in place, faded, until it is dropped. */}
@@ -913,22 +921,26 @@ export function EditorCanvas({
             {canvasDrag?.kind === "move-item" && (
               <style>{`[data-item="${esc(`${instanceIdOf(canvasDrag.ref)}::${canvasDrag.collection}.${canvasDrag.index}`)}"]{opacity:.35}`}</style>
             )}
+            {layoutSlot(0)}
             {header && (
               <div data-editor-chrome="header">
                 {above && <SectionRenderer instance={above} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} />}
                 <SectionRenderer key={`hdr:${nonce.header ?? 0}`} instance={drawnHeader!} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} />
               </div>
             )}
+            {layoutSlot(1)}
             <main className="flex-1">
               {sections.map((instance, index) => (
                 <SectionRenderer key={sectionKey(instance)} instance={instance} registry={storeSectionRegistry} ctx={pageCtx} defaultLocale={defaultLocale} aboveFold={index === 0} />
               ))}
             </main>
+            {layoutSlot(2)}
             {drawnFooter && (
               <div data-editor-chrome="footer">
                 <SectionRenderer key={`ftr:${nonce.footer ?? 0}`} instance={drawnFooter} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} />
               </div>
             )}
+            {layoutSlot(3)}
             {/* The phone bottom navigation; a click selects the header, whose options turn it off. */}
             {header && (
               <div data-editor-chrome="header">

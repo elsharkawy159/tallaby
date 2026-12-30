@@ -1,4 +1,4 @@
-import { chromeFromFile, drawsThemeFiles, isTemplatePage, templatePageOf, withoutTopBars, type TemplatePageKind, type ThemeFiles } from "@workspace/store-sections/config";
+import { chromeFromFile, drawsThemeFiles, isTemplatePage, layoutSection, templatePageOf, type LayoutSlot, withoutTopBars, type TemplatePageKind, type ThemeFiles } from "@workspace/store-sections/config";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
@@ -338,6 +338,25 @@ export async function StoreSiteChrome({
   );
   // Sticky; hides on scroll down and shows on scroll up (docs/section-rules.md §5.6), unless the seller chose otherwise.
   return part === "header" ? <StickyStoreHeader mode={readHeaderDesign(site.header).sticky}>{chrome}</StickyStoreHeader> : chrome;
+}
+
+/**
+ * One part of the theme's `layout/theme.liquid` (F-148): what it puts above or
+ * below the header, the page or the footer. Nothing without such a file, with
+ * the switch off, or when it draws nothing. Never on a shared page (checkout,
+ * orders, account, sign-in): the shell asks only on the store's own pages.
+ */
+export async function StoreLayoutSlot({ store, site, locale, slot }: { store: Storefront; site: SiteConfig; locale: string; slot: LayoutSlot }): Promise<ReactNode> {
+  const instance = layoutSection(site.theme, slot);
+  if (!instance || !(await isSwitchOn("theme_files"))) return null;
+  const ctx = await buildContext(store, site, locale, [instance], undefined, undefined, { pageType: "page", passThrough: false });
+  if (!codeSectionsAllowed(ctx.codeSections)) return null;
+  return (
+    <>
+      <PageStyles sections={[instance]} extraCss={codePageCss([instance], ctx.codeSections)} />
+      <SectionRenderer instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} />
+    </>
+  );
 }
 
 /**
