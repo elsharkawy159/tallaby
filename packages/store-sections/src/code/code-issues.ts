@@ -47,6 +47,11 @@ export const CODE_ISSUE_CODES = [
   "element_place",
   "element_once",
   "element_markup",
+  // snippets (liquid.server.ts)
+  "snippet_name",
+  "snippet_unknown",
+  "snippet_args",
+  "snippet_depth",
   // section-file.ts
   "unclosed_stylesheet",
   "unclosed_schema",

@@ -2,8 +2,10 @@
  * The restricted Liquid engine of code sections (ROADMAP F-101, code-sections
  * design §4.1, §4.6 and §11.4). Server only. One shared liquidjs instance:
  *
- * - No file system: `fs` is a stub that throws, and `include`, `render` and
- *   `layout` are replaced by tags that refuse to parse.
+ * - No file system: `fs` is a stub that throws, and `include` and `layout` are
+ *   replaced by tags that refuse to parse. `render` refuses too, unless the
+ *   caller passes the theme's snippets (F-148): then `{% render 'name' %}`
+ *   draws one of those, in a scope of its own and under the same limits.
  * - `ownPropertyOnly`, so no `constructor` or `__proto__` walking.
  * - `strictFilters`: an unknown filter is a parse error. `strictVariables` off:
  *   a missing field renders empty.
@@ -40,6 +42,7 @@ import {
   type Template,
   type TagToken,
   type TopLevelToken,
+  type Emitter,
 } from "liquidjs";
 import { positionsIn, type CodeIssue, type CodeIssueParams, type CodeIssueReason } from "./code-issues";
 import { FILTER_CONTEXT_REGISTER, registerCodeFilters, type FilterContext } from "./liquid-filters";
@@ -96,6 +99,23 @@ class CodeLimitError extends Error {
     this.name = "CodeLimitError";
   }
 }
+
+/** The theme's snippets by name: the source each `{% render 'name' %}` draws. */
+export type LiquidSnippets = ReadonlyMap<string, string>;
+/** A snippet's name: its file name without `.liquid`. */
+export const SNIPPET_NAME = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+/** How deep snippets may draw other snippets; a snippet that draws itself stops here. */
+export const MAX_SNIPPET_DEPTH = 5;
+
+/** A `{% render %}` that can't work: refused when the section is saved. */
+class SnippetError extends Error {
+  constructor(readonly issue: { code: string; message: string; params?: CodeIssueParams }) {
+    super(issue.message);
+    this.name = "SnippetError";
+  }
+}
+
+const unknownSnippet = (name: string) => new SnippetError({ code: "snippet_unknown", message: `There is no snippet "${name}".`, params: { name } });
 
 function rangeTooLarge(): CodeLimitError {
   return new CodeLimitError({
@@ -395,6 +415,109 @@ class StoreElementTag extends Tag {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Snippets
+// ---------------------------------------------------------------------------
+
+/** What `{% render %}` needs of the render it is in: every snippet, the data all of them read, and how deep this one is. */
+type SnippetRegister = { sources: LiquidSnippets; root: LiquidScope; depth: number };
+const SNIPPETS_REGISTER = "tallaby:snippets";
+/** Shared with a snippet's own context, so its escaping, filters and store elements are the section's. */
+const SHARED_REGISTERS = [FILTER_CONTEXT_REGISTER, ESCAPED_REGISTER, ELEMENTS_REGISTER];
+
+/** `snippets`: the names a save-time check knows, true when they are only known at render, absent where `render` isn't allowed. */
+type SnippetAwareParser = Parser & { snippets?: ReadonlySet<string> | true };
+
+class RuntimeParser extends Parser {
+  constructor(liquid: Liquid, readonly snippets: true | undefined) {
+    super(liquid);
+  }
+}
+
+/**
+ * `{% render 'price', product: item %}`, or `{% render 'card' for list as product %}`.
+ * The name is always a literal, so what a section draws is known when it is
+ * saved. A snippet reads the page's data and what it is given, never the
+ * section's own variables, and what it assigns stays inside it.
+ */
+class RenderSnippetTag extends Tag {
+  private readonly snippet: string;
+  private readonly hash: Hash;
+  private readonly list?: { value: TokenLike; as: string };
+
+  constructor(token: TagToken, remainTokens: TopLevelToken[], liquid: Liquid, parser: SnippetAwareParser) {
+    super(token, remainTokens, liquid);
+    const dropped = DROPPED_TAGS.render!;
+    if (!parser.snippets) throw new TagNotAllowedError("render", dropped.key, dropped.reason);
+    const tokenizer = token.tokenizer;
+    const first = tokenizer.readValue() as { kind?: TokenKind; content?: unknown } | undefined;
+    const name = first?.kind === TokenKind.Quoted ? first.content : undefined;
+    if (typeof name !== "string" || !SNIPPET_NAME.test(name)) {
+      throw new SnippetError({ code: "snippet_name", message: "Write the snippet's name in quotes, like {% render 'price' %}." });
+    }
+    if (parser.snippets !== true && !parser.snippets.has(name)) throw unknownSnippet(name);
+    this.snippet = name;
+    tokenizer.skipBlank();
+    const start = tokenizer.p;
+    const wrong = () => new SnippetError({ code: "snippet_args", message: `The snippet "${name}" can't take "${token.input.slice(tokenizer.p, token.end).replace(/-?%\}$/, "").trim().slice(0, 40)}".`, params: { name } });
+    if (tokenizer.readIdentifier().content === "for" && (tokenizer.skipBlank(), tokenizer.peek() !== ":")) {
+      const value = tokenizer.readValue() as TokenLike | undefined;
+      tokenizer.skipBlank();
+      const as = tokenizer.readIdentifier().content;
+      tokenizer.skipBlank();
+      const item = tokenizer.readIdentifier().content;
+      if (!value || as !== "as" || !item) throw wrong();
+      this.list = { value, as: item };
+    } else {
+      tokenizer.p = start;
+    }
+    this.hash = new Hash(tokenizer);
+    tokenizer.skipBlank();
+    if (!tokenizer.end() || Object.values(this.hash.hash).some((value) => value === undefined)) throw wrong();
+  }
+
+  *render(context: Context, emitter: Emitter): Generator<unknown, void, unknown> {
+    const register = context.getRegister<SnippetRegister | undefined>(SNIPPETS_REGISTER);
+    const source = register?.sources.get(this.snippet);
+    if (!register || source === undefined) throw unknownSnippet(this.snippet);
+    if (register.depth >= MAX_SNIPPET_DEPTH) {
+      throw new CodeLimitError({ code: "snippet_depth", message: `Snippets can draw each other at most ${MAX_SNIPPET_DEPTH} deep.`, params: { max: MAX_SNIPPET_DEPTH } });
+    }
+    const args = (yield this.hash.render(context)) as Record<string, unknown>;
+    if (!this.list) {
+      yield this.draw(context, register, source, args, emitter);
+      return;
+    }
+    const list = toValue(yield evalToken(this.list.value as never, context));
+    capList(list);
+    if (!Array.isArray(list)) return;
+    for (const [index, item] of list.entries()) {
+      const forloop = { index: index + 1, index0: index, rindex: list.length - index, rindex0: list.length - index - 1, first: index === 0, last: index === list.length - 1, length: list.length };
+      yield this.draw(context, register, source, { ...args, [this.list.as]: item, forloop }, emitter);
+    }
+  }
+
+  private *draw(context: Context, register: SnippetRegister, source: string, args: Record<string, unknown>, emitter: Emitter): Generator<unknown, void, unknown> {
+    // `spawn` keeps the time and memory used so far, so a snippet never gets a budget of its own.
+    const own = context.spawn({ ...register.root, ...args });
+    for (const key of SHARED_REGISTERS) own.setRegister(key, context.getRegister(key));
+    own.setRegister(SNIPPETS_REGISTER, { ...register, depth: register.depth + 1 });
+    try {
+      if (source.length > LIQUID_PARSE_LIMIT) throw new CodeLimitError(sourceTooLarge() as CodeLimitError["issue"]);
+      const parsed = parseCached(source, true);
+      if ("error" in parsed) throw parsed.error;
+      yield this.liquid.renderer.renderTemplates(parsed.templates, own, emitter);
+    } catch (error) {
+      // The innermost snippet: the line it names is that file's, not the section's.
+      if (error instanceof Error && !snippetOf.has(error)) snippetOf.set(error, this.snippet);
+      throw error;
+    }
+  }
+}
+
+/** The snippet each error was thrown in. */
+const snippetOf = new WeakMap<object, string>();
+
 function createEngine(): Liquid {
   const engine = new Liquid({
     fs: NO_FS,
@@ -417,6 +540,7 @@ function createEngine(): Liquid {
   for (const [name, { block, key, reason }] of Object.entries(DROPPED_TAGS)) engine.registerTag(name, droppedTag(name, block, key, reason));
   engine.registerTag("for", CappedForTag);
   engine.registerTag("store_element", StoreElementTag);
+  engine.registerTag("render", RenderSnippetTag);
   registerCodeFilters(engine);
   for (const name of ESCAPE_FILTERS) engine.filters[name] = escapeFilter(engine.filters[name]!);
   for (const name of REMOVED_FILTER_NAMES) delete engine.filters[name];
@@ -433,6 +557,9 @@ const MAX_PARSE_ERRORS = 200;
 /** Save-time checks: the same rules, but parse errors are collected (liquidjs's own `catchAllErrors` has no limit). */
 class CheckParser extends Parser {
   readonly errors: unknown[] = [];
+  constructor(liquid: Liquid, readonly snippets?: ReadonlySet<string>) {
+    super(liquid);
+  }
   override parseTokens(tokens: TopLevelToken[]): Template[] {
     const templates: Template[] = [];
     let token: TopLevelToken | undefined;
@@ -454,8 +581,9 @@ class CheckParser extends Parser {
 type Parsed = { templates: Template[] } | { error: unknown };
 const cache = new Map<string, Parsed>();
 
-function parseCached(source: string): Parsed {
-  const key = createHash("sha256").update(source).digest("hex");
+function parseCached(source: string, snippets: boolean): Parsed {
+  // The same text is a parse error where `render` isn't allowed.
+  const key = `${snippets ? "s" : ""}${createHash("sha256").update(source).digest("hex")}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -464,7 +592,7 @@ function parseCached(source: string): Parsed {
   }
   let parsed: Parsed;
   try {
-    const templates = liquidEngine.parse(source);
+    const templates = new RuntimeParser(liquidEngine, snippets || undefined).parse(source);
     eachRange(templates, guardedRange);
     parsed = { templates };
   } catch (error) {
@@ -530,6 +658,24 @@ function sourceTooLarge(at: { line?: number; column?: number } = {}): CodeIssue 
 }
 
 function toIssue(error: unknown): CodeIssue {
+  const snippet = snippetName(error);
+  if (snippet === undefined) return issueOf(error);
+  const { line: _line, column: _column, ...issue } = issueOf(error);
+  return { ...issue, message: `In the snippet "${snippet}": ${issue.message}` };
+}
+
+/** The snippet an error comes from: liquidjs may have wrapped the one that was marked. */
+function snippetName(error: unknown): string | undefined {
+  let e = error as LiquidLikeError | undefined;
+  for (let i = 0; i < 6 && e != null && typeof e === "object"; i++) {
+    const name = snippetOf.get(e);
+    if (name !== undefined) return name;
+    e = e.originalError as LiquidLikeError | undefined;
+  }
+  return undefined;
+}
+
+function issueOf(error: unknown): CodeIssue {
   const e = error as LiquidLikeError;
   const position = e?.token?.getPosition?.();
   const at = position ? { line: position[0], column: position[1] } : {};
@@ -537,7 +683,7 @@ function toIssue(error: unknown): CodeIssue {
   if (root instanceof TagNotAllowedError) {
     return { code: "tag_not_allowed", message: root.message, params: { tag: root.tag, reason: root.reasonKey }, ...at };
   }
-  if (root instanceof CodeLimitError || root instanceof StoreElementError) return { ...root.issue, ...at };
+  if (root instanceof CodeLimitError || root instanceof StoreElementError || root instanceof SnippetError) return { ...root.issue, ...at };
   if (isLimitError(e)) return limitIssue(e, at);
   const message = bareMessage(e);
   const filter = /^undefined filter: (\S+)/.exec(message);
@@ -553,13 +699,16 @@ function toIssue(error: unknown): CodeIssue {
   return { code: "liquid_syntax", message, params: { detail: message }, ...at };
 }
 
-/** Save-time check of a template (`source`, without its stylesheet and schema). */
-export function checkLiquidSource(source: string): CodeIssue[] {
+/**
+ * Save-time check of a template (`source`, without its stylesheet and schema).
+ * `snippets`: the names `{% render %}` may use; without them the tag is refused.
+ */
+export function checkLiquidSource(source: string, snippets?: ReadonlySet<string>): CodeIssue[] {
   if (source.length > LIQUID_PARSE_LIMIT) {
     return [sourceTooLarge()];
   }
   try {
-    const parser = new CheckParser(liquidEngine);
+    const parser = new CheckParser(liquidEngine, snippets);
     const templates = parser.parse(source);
     return parser.errors.length ? parser.errors.map(toIssue) : literalRangeIssues(templates, source);
   } catch (error) {
@@ -580,18 +729,20 @@ export type LiquidRenderContext = FilterContext;
  * `error` says why (the live store drops the node and logs `kind`; the builder
  * shows `message`). `elements`: the store elements whose placeholders are in
  * `html` (`cleanCodeOutput` puts them in place); absent without any.
+ * `snippets`: what `{% render %}` draws; without them the tag is refused.
  */
 export function renderLiquid(
   source: string,
   scope: LiquidScope,
   ctx: LiquidRenderContext,
+  snippets?: LiquidSnippets,
 ): { html: string; error?: LiquidRenderError; elements?: CollectedElements } {
   try {
     if (source.length > LIQUID_PARSE_LIMIT) {
       const issue = sourceTooLarge();
       return { html: "", error: { kind: "limit", message: `The template is longer than ${LIQUID_PARSE_LIMIT / 1024} KB.`, code: issue.code, params: issue.params } };
     }
-    const parsed = parseCached(source);
+    const parsed = parseCached(source, snippets !== undefined);
     if ("error" in parsed) {
       const kind = isLimitError(parsed.error) ? "limit" : "parse";
       return { html: "", error: { kind, ...errorOf(parsed.error) } };
@@ -602,6 +753,7 @@ export function renderLiquid(
     // New for every render, so no text in the template or the store's data can hold a placeholder.
     const elements: CollectedElements = { token: `t${randomBytes(16).toString("hex")}`, calls: [] };
     context.setRegister(ELEMENTS_REGISTER, elements);
+    if (snippets) context.setRegister(SNIPPETS_REGISTER, { sources: snippets, root: scope, depth: 0 } satisfies SnippetRegister);
     const rendered = liquidEngine.renderSync(parsed.templates, context);
     const html = typeof rendered === "string" ? rendered : String(rendered ?? "");
     // Refused before it reaches the cleaner, whose cost grows with tags × depth.
