@@ -22,6 +22,11 @@ export type WebsiteOverviewData = {
   templateChosen: boolean;
   lastPublishedAt: string | null;
   previewEnabled: boolean;
+  /** The published site's address for the preview frame: never a draft, whatever previews this browser opened. */
+  liveViewUrl: string;
+  /** The Edit button's other ways to edit; null: not offered to this store. */
+  editWithAiHref: string | null;
+  editCodeHref: string | null;
   pageCount: number;
   revisions: WebsiteRevision[];
 };

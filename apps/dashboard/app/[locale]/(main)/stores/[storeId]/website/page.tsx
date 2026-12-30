@@ -16,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Website › Overview (PLAN.md P4-12): live address, publish state, Edit ·
- * Preview · Publish, revision history and links to the other Website pages.
+ * Preview · Publish, the draft and published site in tabs, and
+ * revision history.
  * Every button calls the store-scoped editor actions, which re-check the store.
  */
 export default function WebsiteOverviewPage({ params }: { params: Promise<{ storeId: string }> }) {

@@ -1,14 +1,15 @@
 import { notFound } from "next/navigation";
 import { getStoreForEditor, getStoreSiteStatus, listStoreRevisions } from "@workspace/lib/store-sites/server";
 import { ownChromeCode } from "@workspace/lib/store-sites/blocks/server";
-import { storePreviewSecret } from "@workspace/lib/store-sites/preview";
+import { LIVE_VIEW_PARAM, LIVE_VIEW_VALUE, storePreviewSecret } from "@workspace/lib/store-sites/preview";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { codeBlocksEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
+import { aiEditHref, codeEditorHref } from "@/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry.lib";
+import { codeBlocksEnabled, editorAiEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
 import { loadEditorBrands, loadEditorCategories } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
 import { designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
 import type { ChromeInitial } from "./pages/chrome/chrome-workspace.client";
@@ -98,10 +99,12 @@ export async function loadWebsiteOverview(store: StoreRow): Promise<WebsiteOverv
   // First, so a store that never opened the editor gets its draft scaffold
   // before the status compares drafts with the live revision.
   const pages = await loadWebsitePages(store);
-  const [status, revisions, customDomain] = await Promise.all([
+  const [status, revisions, customDomain, aiEnabled, codeEditor] = await Promise.all([
     getStoreSiteStatus(store.sellerId, store.id),
     listStoreRevisions(store.sellerId, store.id, 10),
     findActiveCustomDomainForSubdomain(store.subdomain),
+    editorAiEnabled(),
+    codeBlocksEnabled(),
   ]);
   if (!status || !revisions) notFound();
 
@@ -117,6 +120,9 @@ export async function loadWebsiteOverview(store: StoreRow): Promise<WebsiteOverv
     templateChosen: status.templateChosen,
     lastPublishedAt: toIso(status.lastPublishedAt),
     previewEnabled: storePreviewSecret() !== null,
+    liveViewUrl: `${storeUrl(store.subdomain, customDomain)}/?${LIVE_VIEW_PARAM}=${LIVE_VIEW_VALUE}`,
+    editWithAiHref: aiEditHref(store.id, { aiEnabled }),
+    editCodeHref: codeEditor ? codeEditorHref(store.id) : null,
     pageCount: pages.length,
     revisions: revisions.map((revision) => ({
       id: revision.id,

@@ -2,9 +2,10 @@
 title: النشر واستعادة نسخة
 description: انشر تعديلات موقعك على طلبي أو تجاهلها، واستعد نسخة نشرتها من قبل دون أن يتأثر متجرك.
 order: 100
-updated: 2026-12-16
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/_components/store-frame.client.tsx
   - packages/store-editor/src/shell/version-history-dialog.client.tsx
   - packages/store-editor/src/lib/pre-publish.lib.ts
   - packages/lib/src/store-sites/server.ts
@@ -13,6 +14,8 @@ sources:
 لموقعك على طلبي مسودة تعدّلها ونسخة منشورة يراها الزوار. كل نشر يحفظ نسخة يمكنك الرجوع إليها.
 
 ## انشر التعديلات
+
+تعرض صفحة **المتجر الإلكتروني › نظرة عامة** متجرك في تبويبين عندما تكون لديك تغييرات غير منشورة: **المسودة** فيها تغييراتك، و**المنشورة** ما يراه الزوار.
 
 راجع الموقع من **معاينة على المتجر**، ثم اضغط **نشر التغييرات** في المحرر أو في **المتجر الإلكتروني › نظرة عامة**. يُنشر كل ما في المسودة معًا، ولا يمكن نشر صفحة وحدها.
 

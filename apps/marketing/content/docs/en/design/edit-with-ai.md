@@ -14,7 +14,7 @@ The page has two sides: a chat, and your store. You write what you want, and it 
 
 ## Open it
 
-Open **Online store › Edit store design** and choose **Edit website with AI**.
+Open **Online store › Overview**, press the arrow beside **Edit website**, then **Edit with AI**.
 
 ## Change something
 

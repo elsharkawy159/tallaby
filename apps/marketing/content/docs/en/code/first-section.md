@@ -3,7 +3,7 @@ title: Build your first section
 description: A short tutorial. Build a "How to order" section with settings, repeated steps, a button and a design that fits phones.
 order: 4
 group: Guides
-updated: 2026-12-15
+updated: 2026-12-30
 sources:
   - packages/store-editor/src/code/code-file.lib.ts
   - packages/store-sections/src/code/section-file.ts
@@ -14,7 +14,7 @@ On this page you build a real Tallaby section with code, "How to order", in four
 
 ## Before you start
 
-1. Open the **Code Editor** from **Edit store design**.
+1. Open **Online store › Overview**, press the arrow beside **Edit website**, then **Edit code**.
 2. Press the plus next to `pages/home` and choose **Blank code section**.
 3. Delete everything in the new file.
 

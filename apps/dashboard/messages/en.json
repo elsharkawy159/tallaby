@@ -8105,12 +8105,7 @@
       "share": "Share your store",
       "deviceLabel": "Preview size",
       "deviceDesktop": "Desktop",
-      "deviceMobile": "Mobile",
-      "pagesBody": "Pages, the header menu and the footer",
-      "groups": {
-        "look": "Look and design",
-        "reach": "Content and reach"
-      }
+      "deviceMobile": "Mobile"
     },
     "domain": {
       "title": "Domain",
@@ -8204,6 +8199,9 @@
     "never": "Never",
     "pageCount": "{count, plural, =1 {1 page} other {# pages}}",
     "edit": "Edit website",
+    "editMore": "More ways to edit",
+    "editWithAi": "Edit with AI",
+    "editCode": "Edit code",
     "preview": "Preview on store",
     "previewUnavailable": "Preview on your store isn't set up yet.",
     "publish": "Publish",
@@ -8225,45 +8223,12 @@
     "liveSwitchNeedsTemplate": "Choose your store's theme before going live.",
     "chooseTemplate": "Choose theme",
     "thumbnail": "Your live store",
-    "manage": "Manage your website",
-    "links": {
-      "design": {
-        "title": "Brand & style",
-        "body": "Colors, fonts, logo and buttons"
-      },
-      "pages": {
-        "title": "Header & footer",
-        "body": "Logo, menu, footer and your pages"
-      },
-      "domain": {
-        "title": "Domain",
-        "body": "Your store address and own domain"
-      },
-      "social": {
-        "title": "Social links",
-        "body": "Links shown in your header and footer"
-      },
-      "blog": {
-        "title": "Blog",
-        "body": "Write posts for your store"
-      },
-      "forms": {
-        "title": "Forms",
-        "body": "Contact forms and submissions"
-      },
-      "media": {
-        "title": "Media library",
-        "body": "Your images and files"
-      },
-      "templates": {
-        "title": "Themes",
-        "body": "Start from a ready-made design"
-      },
-      "seo": {
-        "title": "SEO",
-        "body": "Titles, descriptions and keywords for Google"
-      }
-    },
+    "viewLabel": "Version shown",
+    "viewDraft": "Draft",
+    "viewLive": "Published",
+    "draftLoading": "Loading the draft",
+    "draftFailed": "The draft couldn't be shown.",
+    "retry": "Try again",
     "revisions": "Version history",
     "revisionsHint": "Every publish saves a version. Restoring copies it into your drafts; publish to make it live.",
     "noRevisions": "No versions yet. Your first publish creates one.",
@@ -11427,33 +11392,6 @@
   "editorSmallScreen": {
     "message": "Editing is easier on a computer or tablet. You can still continue on your phone.",
     "dismiss": "Dismiss"
-  },
-  "editorEntry": {
-    "back": "Website",
-    "label": "Ways to edit your website",
-    "title": "How do you want to edit your website?",
-    "ways": {
-      "ai": {
-        "title": "Edit website with AI",
-        "body": "Chat on one side, your store on the other. Say what to change and see it change. Visitors see nothing until you publish.",
-        "meta": "The easiest way to start"
-      },
-      "dragDrop": {
-        "title": "Drag & Drop",
-        "body": "Move sections and change every element yourself, with no code.",
-        "meta": "For everyone"
-      },
-      "blocks": {
-        "title": "UI Blocks",
-        "body": "Paste code and it becomes part of your store.",
-        "meta": "If you have ready code"
-      },
-      "code": {
-        "title": "Code Editor",
-        "body": "Open your store as files and edit the code with a live preview.",
-        "meta": "For developers"
-      }
-    }
   },
   "editWithAi": {
     "title": "Edit with AI",

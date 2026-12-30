@@ -9,7 +9,7 @@ import {
   storeSubdomainFromHost,
 } from "@workspace/lib/storefront";
 import { isAffiliateHost, isSouqAliasHost, isSouqHost, souqOrigin } from "@workspace/lib/storefront/platform-hosts";
-import { STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
+import { LIVE_VIEW_PARAM, LIVE_VIEW_VALUE, STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/marketing/site.lib";
@@ -178,7 +178,18 @@ export async function proxy(request: NextRequest) {
   return markPlatformSite(response);
 }
 
+/**
+ * `?tallaby_view=live` (LIVE_VIEW_PARAM): the published site, even in a browser
+ * that holds a preview cookie. The dashboard's Website page shows the draft and
+ * the published site in frames that share one cookie jar. It can only turn a
+ * preview off, never on.
+ */
+function leavePreviewForLiveView(request: NextRequest): void {
+  if (request.nextUrl.searchParams.get(LIVE_VIEW_PARAM) === LIVE_VIEW_VALUE) request.cookies.delete(STORE_PREVIEW_COOKIE);
+}
+
 async function routeRequest(request: NextRequest) {
+  leavePreviewForLiveView(request);
   const host = request.headers.get("host");
 
   // Seller storefronts: {subdomain}.tallaby.com

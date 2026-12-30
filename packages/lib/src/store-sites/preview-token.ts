@@ -19,6 +19,10 @@ export const STORE_PREVIEW_MAX_TTL_SECONDS = 15 * 60;
 /** Name of the httpOnly cookie that carries the token on the store host. */
 export const STORE_PREVIEW_COOKIE = "tallaby_store_preview";
 
+/** `?tallaby_view=live` on a store address: the published site even while the browser holds a preview cookie. */
+export const LIVE_VIEW_PARAM = "tallaby_view";
+export const LIVE_VIEW_VALUE = "live";
+
 /** Shorter secrets are treated as unset (fail closed). */
 export const STORE_PREVIEW_SECRET_MIN_LENGTH = 32;
 

@@ -3,7 +3,7 @@ title: Edit your store with code
 description: Ways to edit one draft. Drag & Drop, with or without AI, and the Code Editor, and when to use each one.
 order: 1
 group: Guides
-updated: 2026-12-25
+updated: 2026-12-30
 sources:
   - docs/superpowers/specs/2026-12-02-code-blocks-design.md
   - packages/store-editor/src/ide/ide.client.tsx
@@ -13,13 +13,13 @@ sources:
 
 A Tallaby store has one draft that you can edit in Drag & Drop or in the Code Editor. A change made in one shows in the other. Visitors see nothing until you press **Publish**.
 
-Open **Online store › Edit store design** and choose **Edit website with AI**, **Drag & Drop** or **Code Editor**. **UI Blocks** is not offered for now.
+Open **Online store › Overview**. **Edit website** opens **Drag & Drop**, and the arrow beside it has **Edit with AI** and **Edit code**. **UI Blocks** is not offered for now.
 
 ## Which way to use
 
 | Way | What you do | Best for |
 | --- | --- | --- |
-| **Edit website with AI** | Write what to change, and the AI changes it beside the chat | The easiest way to start |
+| **Edit with AI** | Write what to change, and the AI changes it beside the chat | The easiest way to start |
 | **Drag & Drop** | Move sections and change every element by hand. **Paste code** turns HTML into sections | Everyday edits, with no code |
 | **Code Editor** | Open the store as files and edit HTML, Liquid and CSS | Developers |
 

@@ -2,7 +2,7 @@
 title: تعديل الموقع بـ Drag & Drop
 description: عدّل صفحات متجرك على طلبي دون كود: اضغط أي جزء لتغييره، واسحبه لتنقله، ثم انشر.
 order: 30
-updated: 2026-12-25
+updated: 2026-12-30
 sources:
   - packages/store-editor/src/editor.client.tsx
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
@@ -12,18 +12,17 @@ sources:
   - packages/store-editor/src/panels/add/liquid-library.client.tsx
   - packages/store-editor/src/panels/layers-panel.client.tsx
   - packages/store-editor/src/inspector/agent-dock.client.tsx
-  - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/_components/edit-website-button.client.tsx
 ---
 
 محرر Drag & Drop في طلبي يعرض صفحة متجرك كما يراها الزائر، وتعدّلها مباشرة دون كود. تُحفظ تعديلاتك كمسودة، ولا يراها أحد قبل النشر.
 
 ## افتح المحرر
 
-افتح **المتجر الإلكتروني › تعديل تصميم المتجر**. إذا سألك كيف تريد تعديل موقعك، فاختر طريقة:
+افتح **المتجر الإلكتروني › نظرة عامة** واضغط **تعديل الموقع**. السهم بجانب الزر فيه طريقتان أخريان:
 
-- **عدّل موقعك بالذكاء الاصطناعي**: محادثة بجانب متجرك. راجع [عدّل موقعك بالذكاء الاصطناعي](/design/edit-with-ai).
-- **Drag & Drop**: تعدّل كل شيء بنفسك.
-- **محرر الكود**: للمطورين. راجع [عدّل متجرك بالكود](/code/overview).
+- **تعديل بالذكاء الاصطناعي**: محادثة بجانب متجرك. راجع [عدّل موقعك بالذكاء الاصطناعي](/design/edit-with-ai).
+- **تعديل الكود**: للمطورين. راجع [عدّل متجرك بالكود](/code/overview).
 
 يعمل على الكمبيوتر والهاتف.
 

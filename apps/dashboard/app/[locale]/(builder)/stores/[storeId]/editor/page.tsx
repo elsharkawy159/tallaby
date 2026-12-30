@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { SellerEditor } from "./seller-editor.client";
 import { SmallScreenNoticeFrame } from "./small-screen-notice.client";
-import { EditorEntryChooser } from "./editor-entry-chooser";
 import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, opensAiChat, resolveEditorEntry } from "./editor-entry.lib";
-import { EditorEntrySkeleton } from "./editor-entry-skeleton";
-import { codeBlocksEnabled, editorAiEnabled } from "./server/editor-entry.data";
+import { editorAiEnabled } from "./server/editor-entry.data";
 import { loadEditorInitial } from "./server/editor-initial.data";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -26,9 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Website editor for one store (PLAN.md P4-06). The store id comes from the
  * URL and is checked by loadStorePageFor (404 for a foreign or missing store;
  * staff of a shared store need website.manage, F-09d);
- * every save goes through the editor actions, which check it again. While AI,
- * or UI Blocks and the Code Editor, are on, a bare /editor first asks how to
- * edit (`resolveEditorEntry`).
+ * every save goes through the editor actions, which check it again. It always
+ * opens Drag & Drop, except `?mode=ai` (`resolveEditorEntry`).
  */
 export default async function StoreEditorPage({
   params,
@@ -37,17 +33,8 @@ export default async function StoreEditorPage({
   params: Promise<{ storeId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ storeId }, query, aiEnabled, codeBlocks] = await Promise.all([params, searchParams, editorAiEnabled(), codeBlocksEnabled()]);
-  // Which way to edit (owner, 2026-11-26 and 2026-12-02). Decided before any editor data loads,
-  // so the choice streams its skeleton at once and reads only the checked store.
-  const entry = resolveEditorEntry(query, { aiEnabled, codeBlocks });
-  if (entry === "choose") {
-    return (
-      <Suspense fallback={<EditorEntrySkeleton />}>
-        <EditorEntryChooser storeId={storeId} aiEnabled={aiEnabled} codeBlocks={codeBlocks} />
-      </Suspense>
-    );
-  }
+  const [{ storeId }, query, aiEnabled] = await Promise.all([params, searchParams, editorAiEnabled()]);
+  const entry = resolveEditorEntry(query, { aiEnabled });
 
   const { store } = await loadStorePageFor(storeId, "website.manage");
   if (!storeBuilderEnabled(store.sellerId)) notFound();

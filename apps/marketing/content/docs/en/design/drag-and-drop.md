@@ -2,7 +2,7 @@
 title: Edit with Drag & Drop
 description: Edit your Tallaby store's pages with no code: press any part to change it, drag it to move it, then publish.
 order: 30
-updated: 2026-12-25
+updated: 2026-12-30
 sources:
   - packages/store-editor/src/editor.client.tsx
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
@@ -12,18 +12,17 @@ sources:
   - packages/store-editor/src/panels/add/liquid-library.client.tsx
   - packages/store-editor/src/panels/layers-panel.client.tsx
   - packages/store-editor/src/inspector/agent-dock.client.tsx
-  - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/_components/edit-website-button.client.tsx
 ---
 
 The Drag & Drop editor in Tallaby shows your store's page as visitors see it, and you edit it directly with no code. Your changes save as a draft, and nobody sees them before you publish.
 
 ## Open the editor
 
-Open **Online store › Edit store design**. If it asks how you want to edit your website, choose one:
+Open **Online store › Overview** and press **Edit website**. The arrow beside the button has two other ways:
 
-- **Edit website with AI**: a chat beside your store. See [Edit your website with AI](/design/edit-with-ai).
-- **Drag & Drop**: you edit everything yourself.
-- **Code Editor**: for developers. See [Edit your store with code](/code/overview).
+- **Edit with AI**: a chat beside your store. See [Edit your website with AI](/design/edit-with-ai).
+- **Edit code**: for developers. See [Edit your store with code](/code/overview).
 
 It works on a computer and on a phone.
 

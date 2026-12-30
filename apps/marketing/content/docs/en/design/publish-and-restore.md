@@ -2,9 +2,10 @@
 title: Publish and restore a version
 description: Publish your Tallaby website changes or discard them, and restore a version you published before without touching your live store.
 order: 100
-updated: 2026-12-16
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/_components/store-frame.client.tsx
   - packages/store-editor/src/shell/version-history-dialog.client.tsx
   - packages/store-editor/src/lib/pre-publish.lib.ts
   - packages/lib/src/store-sites/server.ts
@@ -13,6 +14,8 @@ sources:
 Your Tallaby website has a draft you edit and a published version visitors see. Every publish saves a version you can go back to.
 
 ## Publish your changes
+
+**Online store › Overview** shows your store in two tabs while you have unpublished changes: **Draft** is your changes, and **Published** is what visitors see.
 
 Check the website with **Preview on store**, then press **Publish changes** in the editor or in **Online store › Overview**. Everything in the draft goes live together. You can't publish one page alone.
 

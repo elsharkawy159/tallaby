@@ -3,7 +3,7 @@ title: Download and upload theme files
 description: Take your store's design as a ZIP, edit it on your computer, and upload it to the same store or another one.
 order: 3.5
 group: Guides
-updated: 2026-12-26
+updated: 2026-12-30
 sources:
   - packages/lib/src/store-sites/theme-package.lib.ts
   - packages/lib/src/store-sites/theme-package.server.ts
@@ -15,7 +15,7 @@ In the **Code Editor**, press **Theme files** above the file list. **Download ZI
 
 ## Edit on your computer
 
-1. Open **Online store › Edit store design › Code Editor**.
+1. Open **Online store › Overview**, press the arrow beside **Edit website**, then **Edit code**.
 2. Press **Theme files**, then **Download ZIP**.
 3. Unzip it, and edit the files in any code editor.
 4. Zip the folder again.

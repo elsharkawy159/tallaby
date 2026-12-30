@@ -2836,7 +2836,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Fix the container layout as the container is on right a little (on RTL, and on left a little for LTR) … make container wider to be centered … for new users, the Upgrade to pro that on side bar make it \"جهز متجرك لأول 150 طلب\" Top-up your wallet now, and show the Trial period … for topped-up wallet after 24 hours show Upgrade" | F-191 | **Built** 2026-12-30, not deployed; no migration. Every page fills the 1360px frame (`narrow` is gone). The sidebar card is amber with the first top-up until 24 hours after it, then teal with the paid plans (`sidebar-offer.lib.ts`) |
 | 2026-12-30 | "remove the \"Next step\" … on header, move the search input on desktop to be centered … put the profile avatar or logo and dropdown … remove \"Delete account\", Log out in red, add Sign in to another account, notification settings and profile … show the plan badge Free, Plus, Pro … remove that popover trigger from the sidebar" | F-191 | **Built** 2026-12-30, not deployed; no migration. The header's account menu (`components/layout/account-menu.client.tsx`) replaces the sidebar's store and profile menu, switching stores included. New page `/settings/account` (Profile & account) holds Delete account, which Google Play needs in the app. "Sign in to another account" signs out of this browser only; it doesn't keep two accounts signed in. Changelog entry the day it goes live |
 | 2026-12-30 | "make the card a bit smaller … I need to make the sidebar items less for better UX … merge Connect AI and api keys & webhooks into one nav item called \"Developers\" … Remove \"Tallaby Souq\" tab … Contact, Policies, Languages are already on General … Round Prices … maybe it can be just an app … delivery prices can be Shipping and delivery page … remove \"Try a cart\" … How to use, make it a dropdown … Social links can be on Contact section … Move Top loader to Brand & Style" | F-191 | **Built** 2026-12-30, not deployed; no migration. Owner's choices: Contact and Policies on General, Round prices as an app, Domain only in the main menu. Changelog entry the day it goes live |
-| 2026-12-30 | "make our Store code editor UI/UX to be similar to … VSCode/Cursor UI and behaviour … formatted code and colors, options, same shortcuts … component preview live on side (can be collabsed), interface mode: light, dark, grey"; "Instead of making a separated page called \"Edit Store design\", make the Edit Store button … linked with a side chevron bottom dropdown to give options Edit with AI, Edit Code"; "no need for the section \"إدارة موقعك\""; "on the website preview, add tabs to show Published and Drafted versions … drafted version is the default selected if there's any drafted changes" | F-119 | Design proposed 2026-12-30, waiting for the owner's answer |
+| 2026-12-30 | "make our Store code editor UI/UX to be similar to … VSCode/Cursor UI and behaviour … formatted code and colors, options, same shortcuts … component preview live on side (can be collabsed), interface mode: light, dark, grey"; "Instead of making a separated page called \"Edit Store design\", make the Edit Store button … linked with a side chevron bottom dropdown to give options Edit with AI, Edit Code"; "no need for the section \"إدارة موقعك\""; "on the website preview, add tabs to show Published and Drafted versions … drafted version is the default selected if there's any drafted changes" | F-119 | Approved 2026-12-30 (Monaco; phones keep the old editor). Overview built (F-119i), Code Editor in progress (F-119j) |
 
 ---
 
@@ -3524,6 +3524,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-119f Chooser, top-bar switch and Code Editor (2026-12-02)
 - [x] F-119g UI Blocks (2026-12-02)
 - [ ] F-119h Review and fixes done 2026-12-02; left: one signed-in test on a real store, then the owner turns `code_blocks` on
+- [x] F-119i Website overview: Edit button with a menu, Draft and Published tabs, no chooser page (2026-12-30)
+- [ ] F-119j Code Editor like VS Code, on Monaco
 - [x] F-120a Several pixels per platform (2026-12-02)
 - [x] F-120b Tracking tools sidebar group and pages (2026-12-02)
 - [ ] F-120c Signed-in check with real pixels after the deploy
@@ -3643,6 +3645,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
 
 ## 7. Log
+
+### 2026-12-30 — F-119i Website overview: one Edit button, Draft and Published tabs (owner request; no migration; not deployed)
+
+- **Edit website** opens Drag & Drop; the arrow beside it has Edit with AI and Edit code, each only while it is on. The page that asked how to edit is deleted, and `/editor` always opens Drag & Drop. Design: [`docs/superpowers/specs/2026-12-30-code-editor-and-website-overview-design.md`](docs/superpowers/specs/2026-12-30-code-editor-and-website-overview-design.md).
+- **Preview:** Draft and Published tabs while something is unpublished, Draft first. The Published frame asks for `?tallaby_view=live`, and the storefront's `proxy.ts` drops the preview cookie for it, or both tabs would show the draft. **Deploy the storefront with (or before) the dashboard.**
+- «إدارة موقعك» is gone, and version history has the full width.
+- **Not checked:** the draft inside the frame on a real store. It needs a signed-in seller on production cookies (`SameSite=None; Partitioned`).
 
 ### 2026-12-30 — F-55 Plan renamed: Basic is now Plus (owner request; no migration; not deployed)
 
