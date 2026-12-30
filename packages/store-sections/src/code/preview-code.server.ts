@@ -199,7 +199,10 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
       };
       const cs = { pageType: env.pageType, currency: env.currency, designSystem: designSystemOf(env.designSystem), defaultLocale: env.defaultLocale, theme: env.theme ?? undefined };
       const data = buildCodeScope({ id: nodeId }, code, ctx, cs, scope, { designMode: true });
-      const result = renderLiquid(code.source, data, { locale: env.locale, currency: env.currency, currencyLabel: env.currencyLabel, currencyIcon: env.currencyIcon, words: themeWords(cs, env.locale) }, env.theme ? new Map(Object.entries(env.theme.snippets)) : undefined);
+      const run = () => renderLiquid(code.source, data, { locale: env.locale, currency: env.currency, currencyLabel: env.currencyLabel, currencyIcon: env.currencyIcon, words: themeWords(cs, env.locale) }, env.theme ? new Map(Object.entries(env.theme.snippets)) : undefined);
+      let result = run();
+      // Once more, as the live store does: the first draw after a server start can pass the time limit.
+      if (result.error?.code === "time_limit") result = run();
       if (result.error) {
         // A parse error is already an issue from the check; limits and render errors are new.
         if (result.error.kind !== "parse") {

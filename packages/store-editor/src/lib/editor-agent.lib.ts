@@ -6,10 +6,12 @@
  * before anything changes. Pure.
  */
 import type { PageContent, SectionInstance } from "@workspace/store-sections";
-import { codeNodeName, codeSectionNode } from "@workspace/store-sections/agent";
-import { findPath, storeSectionRegistry } from "@workspace/store-sections/render";
+import { codeSectionNode } from "@workspace/store-sections/agent";
+import { findPath } from "@workspace/store-sections/render";
 import type { SectionRef, Selection } from "../state/editor.store";
-import { nodeLabel, refOf } from "./editor-selection.lib";
+import { refOf, sectionNameOf } from "./editor-selection.lib";
+
+export { sectionNameOf };
 
 export type AgentMention = {
   /** Stable per section, so a dismissed mention stays dismissed until another section is selected. */
@@ -34,8 +36,6 @@ export const AGENT_MAX_HISTORY = 6;
 export const AGENT_MAX_HISTORY_TEXT = 2000;
 const MAX_OUTLINE_NAME = 120;
 
-const pick = (value: { ar: string; en: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
-
 /** One key per section (`page:<id>`, `header`, `footer`). */
 export function sectionKey(ref: SectionRef): string {
   return ref.target === "page" ? `page:${ref.sectionId}` : ref.target;
@@ -44,18 +44,6 @@ export function sectionKey(ref: SectionRef): string {
 /** "tree" for an element tree, "code" for a code section (a tree holding a `code` element). */
 export function sectionKindOf(instance: SectionInstance): AgentSectionKind {
   return codeSectionNode(instance.componentTree) ? "code" : "tree";
-}
-
-/** The section's name: its tree root's name, else its code element's name (the seller's, else its file's), else the section type's name. */
-export function sectionNameOf(instance: SectionInstance, uiLocale: string): string {
-  const root = instance.componentTree?.[0];
-  const rootName = root ? nodeLabel(root, uiLocale).trim() : "";
-  if (rootName) return rootName;
-  const code = codeSectionNode(instance.componentTree);
-  const codeName = code ? codeNodeName(code, uiLocale === "en" ? "en" : "ar") : "";
-  if (codeName) return codeName;
-  const definition = storeSectionRegistry.get(instance.sectionId);
-  return definition ? pick(definition.displayName, uiLocale) : instance.sectionId;
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   type AnySectionDefinition,
   type PropDefinition,
 } from "@workspace/store-sections/render";
+import { codeNodeName, codeSectionNode } from "@workspace/store-sections/agent";
 import { readItemProp, readProp, setItemProp, setSectionProp } from "./editor.lib";
 import type { SectionRef, Selection } from "../state/editor.store";
 
@@ -150,6 +151,18 @@ export function getNode(instance: SectionInstance | null, nodeId: string | undef
   return instance && nodeId ? findNode(instance.componentTree ?? [], nodeId) : null;
 }
 
+/** The section's name: its tree root's name, else its code element's name (the seller's, else its file's), else the section type's name. */
+export function sectionNameOf(instance: SectionInstance, uiLocale: string): string {
+  const root = instance.componentTree?.[0];
+  const rootName = root ? nodeLabel(root, uiLocale).trim() : "";
+  if (rootName) return rootName;
+  const code = codeSectionNode(instance.componentTree);
+  const codeName = code ? codeNodeName(code, uiLocale === "en" ? "en" : "ar") : "";
+  if (codeName) return codeName;
+  const definition = storeSectionRegistry.get(instance.sectionId);
+  return definition ? (uiLocale === "en" ? definition.displayName.en : definition.displayName.ar) || definition.displayName.ar : instance.sectionId;
+}
+
 /** A short label for the selection badge and sidebar header. */
 export function selectionLabel(
   instance: SectionInstance | null,
@@ -159,7 +172,7 @@ export function selectionLabel(
   if (!instance || !selection) return null;
   const pick = (value: { ar: string; en: string }) => (locale === "en" ? value.en : value.ar) || value.ar;
   const definition = storeSectionRegistry.get(instance.sectionId);
-  const sectionName = definition ? pick(definition.displayName) : instance.sectionId;
+  const sectionName = sectionNameOf(instance, locale);
   const node = getNode(instance, selection.nodeId);
   if (node) {
     const elementDef = getElementDefinition(node.type);

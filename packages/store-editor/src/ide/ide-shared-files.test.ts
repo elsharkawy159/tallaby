@@ -4,6 +4,7 @@ import { pageKindField, themeFileOf, type SectionInstance } from "@workspace/sto
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
 import { sectionFileId, siteFiles, snippetFileId, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { selectionLabel } from "../lib/editor-selection.lib";
 import { fakeHost } from "./fake-host.test-utils";
 import { applyTemplate, ideFiles, templateFileId } from "./ide-paths.lib";
 import { formatCode } from "./monaco/format.client";
@@ -107,4 +108,10 @@ it("a saved shared file changes on every page that draws it", async () => {
 it("knows CSS files", async () => {
   expect(fileSymbols(".a {\n  color: red;\n}\n.b > i {\n}\n", "css").map((s) => s.name)).toEqual([".a", ".b > i"]);
   expect(await formatCode(".a{color:red}", "css")).toBe(".a {\n  color: red;\n}\n");
+});
+
+it("a section of a shop page goes by its file's name, not as a custom section", () => {
+  const section = draft.pages.find((p) => p.kind === "cart")!.content.sections[0]!;
+  expect(selectionLabel(section, { target: "page", sectionId: section.id }, "en")).toEqual({ title: "Cart", kind: "section" });
+  expect(selectionLabel(section, { target: "page", sectionId: section.id }, "ar")!.title).toBe("السلة");
 });

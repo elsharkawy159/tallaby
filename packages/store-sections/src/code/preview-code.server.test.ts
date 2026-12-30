@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ThemeFiles } from "../config/theme-files";
 import type { ProductSummary } from "../core/types";
 import { codeArticlesKey, codeProductsKey } from "../elements/data";
 import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderCodePreview, renderPreparedCardPreview, snippetIssues, stylesheetIssues, type CodePreviewEnv } from "./preview-code.server";
+import { liquidEngine } from "./liquid.server";
 import { joinSectionFile } from "./section-file";
 
 const SCHEMA = {
@@ -52,6 +53,19 @@ describe("renderCodePreview", () => {
 
   it("drops settings the schema does not define", () => {
     expect(preview(`{{ section.settings.secret }}`, { secret: "x" }).props.settings).not.toHaveProperty("secret");
+  });
+
+  it("draws once more when only the time limit stopped it, as the live store does", () => {
+    const late = () => {
+      throw new Error("template render limit exceeded");
+    };
+    const render = vi.spyOn(liquidEngine, "renderSync").mockImplementationOnce(late);
+    expect(preview("<p>Hi</p>")).toMatchObject({ html: "<p>Hi</p>", issues: [] });
+    render.mockClear();
+    render.mockImplementation(late);
+    expect(preview("<p>Hi</p>").issues).toMatchObject([{ code: "render_limit", params: { reason: "time" } }]);
+    expect(render).toHaveBeenCalledTimes(2);
+    render.mockRestore();
   });
 
   it("sets request.design_mode", () => {
@@ -154,7 +168,7 @@ describe("renderCodePreview", () => {
 });
 
 describe("a preview with a theme's shared files (F-148)", () => {
-  const theme: ThemeFiles = { sections: {}, snippets: { badge: "<b>{{ settings.word }}</b>" }, settings: { schema: [], values: {} }, words: { ar: {}, en: { hi: "Hello" } }, css: ".x { color: red; }" };
+  const theme: ThemeFiles = { version: 1, sections: {}, snippets: { badge: "<b>{{ settings.word }}</b>" }, settings: { schema: [], values: {} }, words: { ar: {}, en: { hi: "Hello" } }, css: ".x { color: red; }" };
   const draw = (source: string, over: Partial<ThemeFiles> = {}) => {
     const files = { ...theme, ...over };
     return renderCodePreview({ nodeId: "code1", file: file(source, ".x { color: blue; }"), settings: {}, blocks: [], ...env({ theme: files }) });

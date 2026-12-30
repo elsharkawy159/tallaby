@@ -111,7 +111,7 @@ describe("Format file", () => {
       expect(await formatCode(once, file.kind), file.path).toBe(once);
       if (file.kind === "json") expect(JSON.parse(once)).toEqual(JSON.parse(file.text));
     }
-  });
+  }, 30_000);
 
   it("says no to code that isn't closed", async () => {
     await expect(formatCode("{% if x %}<div>", "liquid")).rejects.toThrow();

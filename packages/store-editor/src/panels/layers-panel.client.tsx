@@ -19,7 +19,7 @@ import { ELEMENT_ICONS, SECTION_GROUP_ICONS } from "../lib/editor-icons.lib";
 import { SECTION_GROUPS } from "../lib/editor-palette.lib";
 import { DEVICE_TONE } from "../lib/editor-devices.lib";
 import { hasDeviceOverrides, readOwnStyle, type StyleTarget } from "../lib/editor-style.lib";
-import { nodeLabel, renameNode, sameRef, withTree } from "../lib/editor-selection.lib";
+import { nodeLabel, renameNode, sameRef, sectionNameOf, withTree } from "../lib/editor-selection.lib";
 import { topBarRowIds } from "../lib/top-bar.lib";
 import type { EditorStore, SectionRef, Selection } from "../state/editor.store";
 import { PanelScroll } from "../shell/panel-scroll";
@@ -109,7 +109,7 @@ export function LayersPanel({
         <Row
           depth={0}
           icon={<Icon className="size-3.5" aria-hidden />}
-          label={definition ? pick(definition.displayName, uiLocale) : t(part)}
+          label={definition && instance.sectionId !== "custom-section" ? pick(definition.displayName, uiLocale) : t(part)}
           hint={t("everyPage")}
           active={selection?.target === part && !selection.part && !selection.nodeId}
           expandable={rows.length > 0}
@@ -155,7 +155,6 @@ export function LayersPanel({
         <SortableContext id="layers:sections" items={page.content.sections.map((s) => layerId("section", s.id))} strategy={verticalListSortingStrategy}>
         {page.content.sections.map((instance, index) => {
           const ref: SectionRef = { target: "page", sectionId: instance.id };
-          const definition = storeSectionRegistry.get(instance.sectionId);
           const Icon = sectionIcon(instance.sectionId);
           const tree = instance.componentTree ?? [];
           const open = expanded.has(instance.id);
@@ -165,7 +164,7 @@ export function LayersPanel({
               key={instance.id}
               id={layerId("section", instance.id)}
               payload={{ kind: "layer", container: "sections", ref }}
-              label={definition ? pick(definition.displayName, uiLocale) : instance.sectionId}
+              label={sectionNameOf(instance, uiLocale)}
               ariaExpanded={tree.length ? open : undefined}
               ariaSelected={sameRef(selection, ref) && !selection?.nodeId && !selection?.part}
             >
@@ -175,7 +174,7 @@ export function LayersPanel({
                 handle={handle}
                 depth={0}
                 icon={<Icon className="size-3.5" aria-hidden />}
-                label={definition ? pick(definition.displayName, uiLocale) : instance.sectionId}
+                label={sectionNameOf(instance, uiLocale)}
                 active={sameRef(selection, ref) && !selection?.nodeId && !selection?.part}
                 hidden={isHidden(instance, { kind: "section" })}
                 marks={sectionMarks(instance)}
