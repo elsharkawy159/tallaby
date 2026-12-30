@@ -25,7 +25,7 @@ import { holderMatchesLegalName } from "../tallaby-pay/payouts.lib";
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, type AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
 
-export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login";
+export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login" | "own_account";
 
 export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic", string> = {
   not_admin: "You don't have permission to manage partners.",
@@ -33,6 +33,7 @@ export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic
   not_found: "This record no longer exists.",
   already_reviewed: "This was already handled by someone else.",
   changed: "This ID was already checked, or the partner sent a new one. Nothing was changed. Look at the list again.",
+  own_account: "This is your own partner account. Another admin must decide.",
   no_login: "This partner's login was deleted, so the account can't be opened again.",
   generic: "Something went wrong. Try again.",
 };
@@ -450,6 +451,18 @@ function auditPartner(
   return writeAdminAudit(tx, { ...rest, sellerId: null, targetType: "partner", targetId: partnerId });
 }
 
+/**
+ * Whom a decision is about, by the id in their row and never as the browser sent
+ * it. Nobody decides on their own account; cancelling a commission is no such
+ * decision, since it only takes money away.
+ */
+async function decidablePartner(tx: Tx, actorId: string, id: string): Promise<string> {
+  const [row] = await tx.select({ id: partners.id }).from(partners).where(eq(partners.id, id));
+  if (!row) throw new ReferralAdminFailure("not_found");
+  if (row.id === actorId) throw new ReferralAdminFailure("own_account");
+  return row.id;
+}
+
 // Withdrawals
 
 type PayoutDecision = { status: "paid"; reference: string } | { status: "rejected"; reason: string };
@@ -466,7 +479,7 @@ function decidePayout(actorId: string, payoutId: string, decision: PayoutDecisio
         .from(referralPayouts)
         .where(eq(referralPayouts.id, payoutId));
       if (!request) throw new ReferralAdminFailure("not_found");
-      const { partnerId } = request;
+      const partnerId = await decidablePartner(tx, actorId, request.partnerId);
       // Before the payout: a second admin, or a close at the same moment, waits here and then sees this decision.
       const { status, sellerStatus } = await lockPartner(tx, partnerId, "update");
       const closed = status === "closed";
@@ -550,11 +563,12 @@ function decideIdentity(
   decision: { status: "verified" } | { status: "rejected"; reason: string },
   q: Queryable,
 ) {
-  const { partnerId, submittedAt } = input;
+  const { submittedAt } = input;
   const rejection = decision.status === "rejected" ? decision.reason : null;
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
+      const partnerId = await decidablePartner(tx, actorId, input.partnerId);
       // Before the ID row, as submitIdentity and a close do.
       await lockPartner(tx, partnerId, "update");
       const [row] = await tx
@@ -611,10 +625,11 @@ const statusSchema = z.object({ partnerId: z.uuid(), status: z.enum(["active", "
 export async function setPartnerStatus(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = statusSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
-  const { partnerId, status, reason: why } = parsed.data;
+  const { status, reason: why } = parsed.data;
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
+      const partnerId = await decidablePartner(tx, actorId, parsed.data.partnerId);
       const { status: before } = await lockPartner(tx, partnerId, "update");
       if (!before) throw new ReferralAdminFailure("not_found");
       if (status === "suspended" ? before !== "active" : before === "active") throw new ReferralAdminFailure("already_reviewed");

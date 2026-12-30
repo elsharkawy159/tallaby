@@ -30,7 +30,7 @@ import {
 } from "@/components/admin-ui";
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { IdentityHeader } from "../../_components/entity/identity-header";
-import { PartnerStatusAction, ReverseCommissionAction, ReverseCommissionsAction } from "../referrals.client";
+import { OwnAccountNote, PartnerStatusAction, ReverseCommissionAction, ReverseCommissionsAction } from "../referrals.client";
 
 export const metadata = { title: "Partner" };
 export const instant = true;
@@ -76,7 +76,7 @@ const IDENTITY_LABELS: Record<AdminPartnerDetail["identity"], string> = {
 };
 
 async function PartnerContent({ params }: PageProps) {
-  await getCurrentAdminUser();
+  const { id: adminId } = await getCurrentAdminUser();
   const { partnerId } = await params;
   if (!isUuid(partnerId)) notFound();
   let detail: AdminPartnerDetail | null;
@@ -118,7 +118,15 @@ async function PartnerContent({ params }: PageProps) {
           }
           relations={detail.hasStore ? [{ kind: "person", role: "Seller", name, href: `/sellers/${detail.partnerId}` }] : []}
           // A closed account whose login is gone can't be opened again.
-          actions={canDecide && detail.hasLogin && <PartnerStatusAction partnerId={detail.partnerId} name={name} status={detail.status} />}
+          actions={
+            canDecide &&
+            detail.hasLogin &&
+            (detail.partnerId === adminId ? (
+              <OwnAccountNote />
+            ) : (
+              <PartnerStatusAction partnerId={detail.partnerId} name={name} status={detail.status} />
+            ))
+          }
         />
       }
     >

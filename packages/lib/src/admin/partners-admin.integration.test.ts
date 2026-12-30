@@ -173,6 +173,75 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     expect(await partnerRow(id)).toMatchObject({ status: "active" });
   });
 
+  it("an admin can't decide on their own partner account; another admin can", async () => {
+    const own = { success: false, error: "own_account" };
+    const self = await makeAdmin();
+    await createPartners(self);
+    await openStore(self);
+    // Opening a store made the login an unverified seller.
+    await d.db.update(d.users).set({ role: "admin", isVerified: true }).where(eq(d.users.id, self));
+    await earn(self, "600.00");
+    const payoutId = await requestPayout(self);
+    const { submittedAt } = await sendIdentity(self);
+    // The id as a browser could send it: the row's own id is what counts.
+    const decisions = (partnerId: string) => ({
+      pay: (actor: string) => lib.markReferralPayoutPaid(actor, { payoutId, reference: "TRX-1" }),
+      refuse: (actor: string) => lib.rejectReferralPayout(actor, { payoutId, reason: REASON }),
+      verify: (actor: string) => lib.verifyPartnerIdentity(actor, { partnerId, submittedAt }),
+      reject: (actor: string) => lib.rejectPartnerIdentity(actor, { partnerId, submittedAt, reason: REASON }),
+      suspend: (actor: string) => lib.setPartnerStatus(actor, { partnerId, status: "suspended", reason: REASON }),
+      reopen: (actor: string) => lib.setPartnerStatus(actor, { partnerId, status: "active", reason: REASON }),
+    });
+    const state = async () => ({
+      partner: await partnerRow(self),
+      payout: await payout(payoutId),
+      identity: await identity(self),
+      balance: await partners.getPartnerBalance(d.db, self),
+      audit: await audit(self),
+      bells: [await bells(self), await sellerBells(self)],
+    });
+
+    const before = await state();
+    expect(before.audit).toEqual([]);
+    for (const id of [self, self.toUpperCase()]) {
+      const { reopen, ...rest } = decisions(id);
+      for (const decide of Object.values(rest)) expect(await decide(self)).toEqual(own);
+      expect(await state()).toEqual(before);
+      await setPartner(self, { status: "suspended" });
+      expect(await reopen(self)).toEqual(own);
+      expect(await partnerRow(self)).toMatchObject({ status: "suspended" });
+      await setPartner(self, { status: "active" });
+    }
+    expect(await state()).toEqual(before);
+
+    const { pay, refuse, verify, reject, suspend, reopen } = decisions(self);
+    for (const decide of [reject, refuse, suspend, reopen]) expect(await decide(admin)).toMatchObject({ success: true });
+    const again = await requestPayout(self);
+    const sent = await sendIdentity(self);
+    expect(await lib.verifyPartnerIdentity(admin, { partnerId: self, submittedAt: sent.submittedAt })).toMatchObject({ success: true });
+    expect(await lib.markReferralPayoutPaid(admin, { payoutId: again, reference: "TRX-2" })).toMatchObject({ success: true });
+    // Those of before are decided already.
+    expect(await pay(admin)).toEqual({ success: false, error: "already_reviewed" });
+    expect(await verify(admin)).toEqual({ success: false, error: "changed" });
+    expect(await audit(self)).toHaveLength(6);
+  });
+
+  it("an admin may cancel a commission of their own", async () => {
+    const self = await makeAdmin();
+    await createPartners(self);
+    const merchant = await makeMerchant(self);
+    const [one] = [await earn(self, "100.00", merchant), await earn(self, "40.00", merchant)];
+    expect(await lib.reverseReferralCommission(self, { commissionId: one, reason: REASON })).toMatchObject({ success: true });
+    expect(await lib.reverseReferralCommissions(self, { merchantAccountId: merchant.id, reason: REASON })).toMatchObject({ success: true });
+    expect(await available(self)).toBe("0.00");
+  });
+
+  it("logs the partner by the id of the row, however it was sent", async () => {
+    const id = await makePartner();
+    expect(await lib.setPartnerStatus(admin, { partnerId: id.toUpperCase(), status: "suspended", reason: REASON })).toMatchObject({ success: true });
+    expect(await audit(id)).toHaveLength(1);
+  });
+
   describe("withdrawals", () => {
     it("pays a partner with no store and keeps the record after their login is deleted", async () => {
       const id = await makePartner();

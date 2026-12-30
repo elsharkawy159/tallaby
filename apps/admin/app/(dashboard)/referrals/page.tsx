@@ -35,7 +35,7 @@ import {
 } from "@/components/admin-ui";
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
-import { PartnerIdentityActions, ReferralPayoutActions } from "./referrals.client";
+import { OwnAccountNote, PartnerIdentityActions, ReferralPayoutActions } from "./referrals.client";
 
 export const metadata = pageMetadata("/referrals");
 export const instant = true;
@@ -94,7 +94,7 @@ async function PartnersContent({ searchParams }: PageProps) {
 }
 
 async function PartnersView({ view }: { view: View }) {
-  await getCurrentAdminUser();
+  const { id: adminId } = await getCurrentAdminUser();
   // Full payout accounts and ID numbers: only for who may decide on them.
   if (view !== "partners" && !(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let content: () => ReactNode;
@@ -104,10 +104,10 @@ async function PartnersView({ view }: { view: View }) {
       content = () => <PartnersTable rows={rows} total={total} />;
     } else if (view === "ids") {
       const rows = await listPartnerIdentitiesForAdmin();
-      content = () => <IdentityQueue rows={rows} />;
+      content = () => <IdentityQueue rows={rows} adminId={adminId} />;
     } else {
       const rows = await listReferralPayoutsForAdmin(view === "requests" ? "open" : "done");
-      content = () => (view === "requests" ? <PayoutQueue rows={rows} /> : <PayoutHistory rows={rows} />);
+      content = () => (view === "requests" ? <PayoutQueue rows={rows} adminId={adminId} /> : <PayoutHistory rows={rows} />);
     }
   } catch (error) {
     logServerError("admin", "partners list failed", { view }, error);
@@ -145,7 +145,7 @@ function payoutWarning(row: AdminPayoutRow): string | null {
   return notes.length ? notes.join(" ") : null;
 }
 
-function PayoutQueue({ rows }: { rows: AdminPayoutRow[] }) {
+function PayoutQueue({ rows, adminId }: { rows: AdminPayoutRow[]; adminId: string }) {
   if (rows.length === 0) {
     return (
       <Panel>
@@ -168,12 +168,16 @@ function PayoutQueue({ rows }: { rows: AdminPayoutRow[] }) {
           ]}
           warning={payoutWarning(row)}
           actions={
-            <ReferralPayoutActions
-              payoutId={row.id}
-              amount={row.amount}
-              partnerName={row.partnerName}
-              closed={row.partnerStatus === "closed"}
-            />
+            row.partnerId === adminId ? (
+              <OwnAccountNote />
+            ) : (
+              <ReferralPayoutActions
+                payoutId={row.id}
+                amount={row.amount}
+                partnerName={row.partnerName}
+                closed={row.partnerStatus === "closed"}
+              />
+            )
           }
         />
       ))}
@@ -235,7 +239,7 @@ function PayoutHistory({ rows }: { rows: AdminPayoutRow[] }) {
 
 /* ── ID checks ─────────────────────────────────────────────────────────── */
 
-function IdentityQueue({ rows }: { rows: AdminIdentityRow[] }) {
+function IdentityQueue({ rows, adminId }: { rows: AdminIdentityRow[]; adminId: string }) {
   if (rows.length === 0) {
     return (
       <Panel>
@@ -259,7 +263,13 @@ function IdentityQueue({ rows }: { rows: AdminIdentityRow[] }) {
             row.sameIdPartners > 0 &&
             (row.sameIdPartners === 1 ? "Another partner uses this ID number." : `${number(row.sameIdPartners)} other partners use this ID number.`)
           }
-          actions={<PartnerIdentityActions partnerId={row.partnerId} submittedAt={row.submittedAt} legalName={row.legalName} />}
+          actions={
+            row.partnerId === adminId ? (
+              <OwnAccountNote />
+            ) : (
+              <PartnerIdentityActions partnerId={row.partnerId} submittedAt={row.submittedAt} legalName={row.legalName} />
+            )
+          }
         />
       ))}
     </ReviewGrid>

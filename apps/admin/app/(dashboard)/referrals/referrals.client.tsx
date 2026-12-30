@@ -13,6 +13,9 @@ import {
 
 const Person = ({ children }: { children: string }) => <bdi className="font-medium text-foreground">{children}</bdi>;
 
+/** In place of the buttons on the admin's own account. The server refuses it too (`own_account`). */
+export const OwnAccountNote = () => <p className="text-xs text-muted-foreground">This is your account. Another admin must decide.</p>;
+
 /** Mark paid (transfer reference) and Reject (the partner reads the reason) for one withdrawal request. */
 export function ReferralPayoutActions({
   payoutId,
