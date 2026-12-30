@@ -1,6 +1,6 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { CLASSIC_TOKENS, SITE_ROOT_CLASS, SiteTheme, bottomNavOn, chromeHasThemeToggle, designSystemToCss, siteMotionAttrs } from "@workspace/store-sections/render";
-import type { LayoutSlot } from "@workspace/store-sections/config";
+import { themeFilesDrawSwitch, type LayoutSlot } from "@workspace/store-sections/config";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime, PopupRuntime } from "@workspace/store-sections/client";
 import { AuthDialogProvider } from "@/components/auth/auth-dialog-provider";
 import { CurrencyLabelProvider } from "@/lib/currency-label.client";
@@ -123,7 +123,7 @@ export async function StorefrontShell({
       >
         {/* Loading screen (F-96): first in the HTML so it covers the page at once. Store pages only: not shared pages (checkout, orders, account), not draft previews; the cart is skipped by its script. */}
         {!shared && !preview && <StoreLoadingScreen view={store.loadingScreen} />}
-        {site && <SiteTheme designSystem={site.designSystem} dark={chromeHasThemeToggle(site.header, site.footer)} locale={locale} />}
+        {site && <SiteTheme designSystem={site.designSystem} dark={chromeHasThemeToggle(site.header, site.footer) || themeFilesDrawSwitch(site.theme)} locale={locale} />}
         {/* Dialogs, popovers and toasts render in <body>, outside the site root: give them the store's colors too. */}
         {site && <style dangerouslySetInnerHTML={{ __html: designSystemToCss(site.designSystem, "body", { locale }).replace(/</g, "\\3c ") }} />}
         {/* No design system: the Classic brand, so the top loader (in <body>) still uses the store's colour. */}

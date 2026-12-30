@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { readHeaderDesign, setHeaderDesign, type HeaderDesign } from "../config/chrome-design";
-import { chromeDraftOf, chromeFileNode, chromeFromFile, chromeRedrawn, previewChrome, readChromeFileValues, setChromeFileValues, withOwnDesign } from "../config/chrome-file";
+import { chromeDraftOf, chromeFileNode, chromeFromFile, chromeRedrawn, previewChrome, readChromeFileValues, setChromeFileValues, themeFilesDrawSwitch, withOwnDesign } from "../config/chrome-file";
 import { drawChrome } from "../config/header";
 import type { SectionInstance } from "../config/schema";
 import type { ThemeFiles } from "../config/theme-files";
@@ -34,6 +34,12 @@ const withDesign = (design: Partial<HeaderDesign>) => setHeaderDesign(SITE.heade
 const withSource = (part: "header" | "footer", source: string): ThemeFiles => ({ ...THEME, sections: { ...THEME.sections, [part]: { ...THEME.sections[part]!, source } } });
 
 beforeEach(clearCodeRenderCache);
+
+it("the dark theme is loaded for a file that always draws the switch; one that asks follows the seller's option", () => {
+  expect(themeFilesDrawSwitch(THEME)).toBe(false);
+  expect(themeFilesDrawSwitch(null)).toBe(false);
+  expect(themeFilesDrawSwitch(withSource("footer", "{% store_element 'theme_switch' %}"))).toBe(true);
+});
 
 describe("the theme's header file", () => {
   it("shows what the seller set on the Header & footer page", () => {

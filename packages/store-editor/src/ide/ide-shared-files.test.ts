@@ -98,9 +98,11 @@ describe("what each file previews", () => {
     expect(open("css", ".a{color:red}")).toMatchObject({ alone: false, live: { unsaved: { css: ".a{color:red}" } } });
     expect(open("css").live?.unsaved).toBeUndefined();
   });
-  it("shows settings and words after a save, and their problems at once", () => {
-    expect(open("words:ar")).toMatchObject({ stale: false, afterSave: false, issues: [] });
-    expect(open("words:ar", '{"hello":"أهلا"}')).toMatchObject({ stale: false, afterSave: true });
+  it("draws the page with unsaved settings and words, and says their problems at once", () => {
+    expect(open("words:ar")).toMatchObject({ stale: false, issues: [] });
+    expect(open("words:ar").live?.unsaved).toBeUndefined();
+    expect(open("words:ar", '{"hello":"أهلا"}')).toMatchObject({ stale: false, alone: false, live: { unsaved: { words: { ar: { hello: "أهلا" } } } } });
+    expect(open("settings-data", '{"card_title_lines":"1"}').live?.unsaved).toMatchObject({ settings: { schema: draft.theme!.settings.schema, values: { card_title_lines: "1" } } });
     const broken = open("settings-schema", "{}");
     expect(broken.stale).toBe(true);
     expect(broken.issues.length).toBeGreaterThan(0);

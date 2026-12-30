@@ -86,8 +86,8 @@ type Drawn = { nodeId: string; css: string; code: DrawnCodeView | Record<string,
 type Request = LiveCode & { locale: SiteLocale; pageId?: string; productIds: string[] };
 type Live = { drawn: Drawn | null; loading: boolean; error: EditorErrorKey | null };
 
-/** The text of the open file in a request. */
-const openText = ({ file, unsaved }: LiveCode) => (!unsaved ? file : "css" in unsaved ? unsaved.css : unsaved.snippet.text);
+/** The text of the open file in a request; none for settings and words, which are checked here. */
+const openText = ({ file, unsaved }: LiveCode) => (!unsaved ? file : "css" in unsaved ? unsaved.css : "snippet" in unsaved ? unsaved.snippet.text : "");
 
 const EMPTY: Live = { drawn: null, loading: false, error: null };
 
@@ -422,7 +422,8 @@ export function IdePreview({
   const target = useMemo(() => previewTarget(draft, buffer, view.heroBanners), [draft, buffer, view.heroBanners]);
 
   const id = buffer?.id;
-  const checked = useCallback((text: string, issues: CodeIssueView[]) => id && onChecked(id, text, issues), [id, onChecked]);
+  const isJson = buffer?.kind === "json";
+  const checked = useCallback((text: string, issues: CodeIssueView[]) => id && !isJson && onChecked(id, text, issues), [id, isJson, onChecked]);
   const source = { draft, target, view, adapter, locale };
   const drawn = useSiteDrawings({ ...source, onChecked: checked });
 
@@ -434,7 +435,7 @@ export function IdePreview({
 
   const { live } = drawn;
   const problems = (current?.issues.length ?? 0) > 0;
-  const status = live.loading ? "loading" : live.error ? "error" : target.stale || (target.live && problems) ? "stale" : target.afterSave ? "afterSave" : null;
+  const status = live.loading ? "loading" : live.error ? "error" : target.stale || (target.live && problems) ? "stale" : null;
 
   return (
     <section aria-label={t("label")} className="flex h-full min-h-0 min-w-0 flex-col">

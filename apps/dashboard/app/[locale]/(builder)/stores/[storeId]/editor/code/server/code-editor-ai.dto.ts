@@ -9,7 +9,7 @@ import { CODE_EDITOR_AI_MAX_DRAFT, CODE_EDITOR_AI_MAX_MESSAGE, fixMessage } from
  */
 export const codeEditorAiInputSchema = z
   .object({
-    /** A Code Editor file id; only `page:<pageId>:<sectionId>` (pageFileId / parseFileId in packages/lib/src/store-sites/site-files.lib.ts) is accepted in this batch. */
+    /** A Code Editor file id (`site-files.lib.ts`): a page's code section, or a theme's shared section (`section:<name>`, F-148) except its header and footer. */
     fileId: z.string().min(1).max(200),
     /** Required for `change` and `explain`; optional for `fix`, where the issue is the request. */
     message: z.string().trim().max(CODE_EDITOR_AI_MAX_MESSAGE).default(""),

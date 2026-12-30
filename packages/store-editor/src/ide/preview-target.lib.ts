@@ -10,8 +10,7 @@
  * - A page's list (`templates/`): the page, in the list's order.
  * - The theme's layout file: the home page inside it.
  * - A theme's shared section or snippet (F-148): the first section of the site
- *   that draws it; its stylesheet: the whole page. Its settings and words show
- *   only once they are saved.
+ *   that draws it; its stylesheet, settings and words: the whole page with them.
  */
 import { themeFileOf, validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
@@ -47,8 +46,6 @@ export type PreviewTarget = {
   issues: CodeIssueView[];
   /** The unsaved text can't be drawn, so the saved one is. */
   stale: boolean;
-  /** The unsaved text is fine but shows only once it is saved. */
-  afterSave?: boolean;
 };
 
 const ALLOWED = storeSectionRegistry.allowedSections();
@@ -125,17 +122,26 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
     if (applied.success && applied.change.type === "files") return { ...wholePage(home), theme: applyThemeChange(theme, applied.change.files) };
     return { ...wholePage(home), issues: !applied.success && applied.error === "invalid_content" ? applied.issues : [], stale: true };
   }
-  if (theme && (ref.type === "section" || ref.type === "snippet" || ref.type === "css")) {
+  if (theme && (ref.type === "section" || ref.type === "snippet" || ref.type === "css" || ref.type === "settings-schema" || ref.type === "settings-data" || ref.type === "words")) {
     // The home page first: the page a seller knows best.
     const placed = [...(home ? [home] : []), ...draft.pages].flatMap((page) => page.content.sections.flatMap((section) => {
       const node = codeSectionNode(section.componentTree);
       const name = node && themeFileOf(node);
       return node && name ? [{ page, section, node, name }] : [];
     }));
-    if (ref.type === "css") {
+    if (ref.type !== "section" && ref.type !== "snippet") {
       const first = placed[0];
-      if (!first) return wholePage(home);
-      return { ...wholePage(first.page), live: { ...liveCode(first.node, { ...buffer, text: codeFileText(first.node) }), ...(buffer.text !== theme.css && { unsaved: { css: buffer.text } }) } };
+      const target = wholePage(first?.page ?? home);
+      const saved = siteFiles(draft).find((file) => file.id === buffer.id)?.text === buffer.text;
+      let unsaved: CodePreviewInput["unsaved"];
+      if (ref.type === "css") unsaved = saved ? undefined : { css: buffer.text };
+      else {
+        const applied = applyFile(draft, buffer.id, buffer.text);
+        if (!applied.success) return { ...target, issues: applied.error === "invalid_content" ? applied.issues : [], stale: true };
+        const { settings, words } = applied.change.type === "files" ? applied.change.files : {};
+        if (!saved) unsaved = settings ? { settings } : words && { words };
+      }
+      return first ? { ...target, live: { ...liveCode(first.node, { ...buffer, text: codeFileText(first.node) }), ...(unsaved && { unsaved }) } } : target;
     }
     const { name, type } = ref as Extract<typeof ref, { name: string }>;
     const isSection = type === "section";
@@ -184,9 +190,6 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
   const change = applied.success ? applied.change : null;
   const issues = !applied.success && applied.error === "invalid_content" ? applied.issues : [];
 
-  if (ref.type === "settings-schema" || ref.type === "settings-data" || ref.type === "words") {
-    return { ...wholePage(home), issues, stale: issues.length > 0, afterSave: change !== null && siteFiles(draft).find((file) => file.id === buffer.id)?.text !== buffer.text };
-  }
   if (ref.type === "theme") {
     const target = wholePage(home);
     return change?.type === "theme" ? { ...target, designSystem: change.designSystem } : { ...target, issues, stale: true };

@@ -93,6 +93,16 @@ export function chromeFromFile(part: ChromePart, stored: SectionInstance | null 
   };
 }
 
+/**
+ * Whether a theme's header or footer file draws the light/dark switch whatever
+ * the seller chose. One that asks `header.theme_switch` follows their option.
+ */
+export const themeFilesDrawSwitch = (theme: ChromeFiles | null | undefined): boolean =>
+  CHROME_PARTS.some((part) => {
+    const source = theme && Object.hasOwn(theme.sections, part) ? theme.sections[part]!.source : "";
+    return /\{%-?\s*store_element\s+['"]theme_switch['"]/.test(source) && !source.includes(`${part}.theme_switch`);
+  });
+
 /** The code element of a part drawn from its theme file (`chromeFromFile`). */
 export const chromeFileNode = (instance: SectionInstance | null | undefined): ComponentNode | null => instance?.componentTree?.[0]?.children.find((node) => CHROME_PARTS.some((part) => chromeFileNodeId(part) === node.id)) ?? null;
 

@@ -1,10 +1,12 @@
 import { chargeSiteTurn, createAiMeter, escalatedRunOptions, escalationOffer, runSiteEdit, shouldEscalate, SITE_SURFACES, type Emit } from "@workspace/agent/site";
 import { aiConfigured } from "@workspace/ai";
+import { codeSection } from "@workspace/lib/store-sites/blocks";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
-import { contentWithThemeFiles, validatePageContent, type SiteLocale } from "@workspace/store-sections";
+import { contentWithThemeFiles, validatePageContent, type SectionInstance, type SiteLocale, type ThemeFiles } from "@workspace/store-sections";
 import { codeSectionNode, MAX_CODE_PROMPT_BYTES, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
+import { CHROME_PARTS } from "@workspace/store-sections/config";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { turnText, withTurnLog, type LoggedTurn } from "@/lib/ai-messages/log-turn.server";
@@ -47,6 +49,17 @@ const burstLimiter = createSharedRateLimiter({ name: "ai-code-editor", limit: 10
 
 const CHANGE_OPS: readonly SectionOpName[] = SURFACE.allowedOps ?? [];
 
+/** The id a theme's shared section goes to the model under. */
+const SHARED_FILE = "theme-file";
+/** A theme's shared section (F-148) as a page of its own code, which the model can change like any code section. */
+function sharedFileContent(theme: ThemeFiles | null | undefined, name: string): { sections: SectionInstance[] } | undefined {
+  const file = theme && Object.hasOwn(theme.sections, name) ? theme.sections[name] : undefined;
+  if (!file) return undefined;
+  const props = { apiVersion: 1, name, source: file.source, css: file.css ?? "", schema: file.schema, settings: {}, blocks: [] };
+  let made = 0;
+  return { sections: [{ ...codeSection(props, () => `${SHARED_FILE}-${++made}`), id: SHARED_FILE }] };
+}
+
 const fail = (error: CodeEditorAiError): CodeEditorAiResult => ({ success: false, error });
 
 /** The turn, saved in the AI message log (0225): the reply, then the file it proposed. */
@@ -79,15 +92,17 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
     // The prompt's cap on a code file, so a fix costs no more than its point; the dto caps characters only.
     if (turn.draft !== undefined && Buffer.byteLength(turn.draft, "utf8") > MAX_CODE_PROMPT_BYTES) return fail("invalidInput");
     const ref = parseFileId(turn.fileId);
-    if (ref?.type !== "page") return fail("invalidInput");
-    const { sectionId } = ref;
+    const shared = ref?.type === "section" && !CHROME_PARTS.some((part) => part === ref.name) ? ref.name : null;
+    if (ref?.type !== "page" && shared === null) return fail("invalidInput");
+    const pageId = ref?.type === "page" ? ref.pageId : undefined;
+    const sectionId = ref?.type === "page" ? ref.sectionId : SHARED_FILE;
     emit({ type: "step", key: "reading" });
 
     // The saved draft of the session's store only: another store's page id finds nothing.
-    const [editor, row] = await Promise.all([getStoreForEditor(sellerId, ownStoreId), loadCodePreviewStore(sellerId, ownStoreId, ref.pageId)]);
-    const page = editor?.pages.find((p) => p.id === ref.pageId);
-    if (!editor || !row || !page) return fail("notFound");
-    const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS, ...(editor.theme && { theme: editor.theme }) });
+    const [editor, row] = await Promise.all([getStoreForEditor(sellerId, ownStoreId), loadCodePreviewStore(sellerId, ownStoreId, pageId)]);
+    const draftContent = shared === null ? editor?.pages.find((p) => p.id === pageId)?.draftContent : sharedFileContent(editor?.theme, shared);
+    if (!editor || !row || draftContent === undefined) return fail("notFound");
+    const pageContent = validatePageContent(draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS, ...(editor.theme && { theme: editor.theme }) });
     if (!pageContent.success) return fail("generic");
     const { sections } = contentWithThemeFiles(pageContent.data, editor.theme);
     const section = sections.find((s) => s.id === sectionId) ?? null;

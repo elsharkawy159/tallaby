@@ -64,6 +64,7 @@ describe("the Code Editor's AI", () => {
     expect(aiFileSupported(ide.getState().buffers.theme)).toBe(false);
     expect(aiFileSupported({ id: PROMO, kind: "json" })).toBe(false);
     expect(aiFileSupported(null)).toBe(false);
+    expect(["section:best-sellers", "section:header", "snippet:price"].map((id) => aiFileSupported({ id, kind: "liquid" }))).toEqual([true, false, false]);
   });
 
   it("asks about the open file, in the chosen mode, and keeps its text for Accept", async () => {

@@ -159,6 +159,15 @@ describe("codeEditorAiTurn", () => {
     expect(call.system).not.toContain("remove_section");
   });
 
+  it("changes a theme's shared section, never its header or a file the theme doesn't have (F-148)", async () => {
+    const theme = { version: 1, sections: { sizes: { ...OLD, schema: SCHEMA }, header: { ...OLD, schema: SCHEMA } }, snippets: {}, settings: { schema: [], values: {} }, words: { ar: {}, en: {} }, css: "" };
+    mocks.getStoreForEditor.mockResolvedValue({ ...editorData(), theme });
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "تم", ops: [{ ...UPDATE_OP, sectionId: "theme-file" }] }, cached: false });
+    expect(await codeEditorAiTurn(STORE_ID, input({ fileId: "section:sizes" }))).toMatchObject({ success: true, data: { file: NEW_FILE, previousFile: OLD_FILE, creditsUsed: 1 } });
+    expect(await codeEditorAiTurn(STORE_ID, input({ fileId: "section:gone" }))).toEqual({ success: false, error: "notFound" });
+    expect(await codeEditorAiTurn(STORE_ID, input({ fileId: "section:header" }))).toEqual({ success: false, error: "invalidInput" });
+  });
+
   it("logs the turn once, for the session's seller and store, and returns the row's id", async () => {
     mocks.logAiMessage.mockClear();
     mocks.logAiMessage.mockResolvedValueOnce("row-1");

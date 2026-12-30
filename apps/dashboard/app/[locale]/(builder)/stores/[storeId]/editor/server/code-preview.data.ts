@@ -124,13 +124,15 @@ function imageUrl(path: string): string | null {
 }
 
 /** The theme's files a preview draws with: the stored ones, with one unsaved file in them. Null for a store without a theme. */
-export function previewTheme(row: { theme?: unknown }, unsaved?: { snippet?: { name: string; text: string }; css?: string }): ThemeFiles | null {
+export function previewTheme(row: { theme?: unknown }, unsaved?: { snippet?: { name: string; text: string }; css?: string; settings?: ThemeFiles["settings"]; words?: Partial<ThemeFiles["words"]> }): ThemeFiles | null {
   const theme = storedTheme(row.theme);
-  const { snippet, css } = unsaved ?? {};
+  const { snippet, css, settings, words } = unsaved ?? {};
   return (
     theme && {
       ...theme,
       ...(css !== undefined && { css }),
+      ...(settings && { settings }),
+      ...(words && { words: { ...theme.words, ...words } }),
       // Only a file the theme has: a preview adds none.
       ...(snippet && Object.hasOwn(theme.snippets, snippet.name) && { snippets: { ...theme.snippets, [snippet.name]: snippet.text } }),
     }

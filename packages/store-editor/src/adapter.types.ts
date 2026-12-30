@@ -17,7 +17,7 @@ import type {
   StockPhotoPage,
   StoreRevisionRow,
 } from "./editor.dto";
-import type { SectionInstance, SiteLocale } from "@workspace/store-sections";
+import type { SectionInstance, SiteLocale, ThemeFiles } from "@workspace/store-sections";
 import type { SectionOp } from "@workspace/store-sections/agent";
 import type { ImportErrorCode, ImportNote, ImportedSection } from "@workspace/store-sections/code-import-types";
 import type { SavedBlock } from "@workspace/lib/store-sites/blocks";
@@ -65,6 +65,9 @@ export type DraftVersions = {
 
 type Localized = { ar?: string; en?: string };
 
+/** A theme's settings or words as they are typed (F-148); the editor has checked them. */
+export type UnsavedThemeData = { settings: ThemeFiles["settings"] } | { words: Partial<ThemeFiles["words"]> };
+
 /** What the canvas sends to preview one code node (F-101e). */
 export type CodePreviewInput = {
   nodeId: string;
@@ -79,7 +82,7 @@ export type CodePreviewInput = {
   /** The product page canvas's product, when the node sits on the product page. */
   productId?: string;
   /** The theme's file being typed (F-148): it is drawn in this code, and its problems are the answer's. */
-  unsaved?: { snippet: { name: string; text: string } } | { css: string };
+  unsaved?: { snippet: { name: string; text: string } } | { css: string } | UnsavedThemeData;
   /** The theme's header or footer file (F-148): the draft part its Liquid shows. */
   chrome?: ChromeDraft;
 };

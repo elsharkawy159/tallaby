@@ -1736,8 +1736,7 @@
         "hide": "Hide preview",
         "loading": "Updating…",
         "stale": "Last version that works",
-        "error": "Can't draw the preview",
-        "afterSave": "Shows after you save"
+        "error": "Can't draw the preview"
       },
       "problemsTitle": "Problems",
       "noProblems": "No problems in the open files.",

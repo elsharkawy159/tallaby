@@ -18,9 +18,10 @@ export type IdeAiTurnView = IdeAiView & { turnId: string; fileId: string; baseTe
 const ISSUE_CODE_MAX = 64;
 const ISSUE_MESSAGE_MAX = 500;
 
-/** The AI works on a page section's code file only (`page:<pageId>:<sectionId>`, Liquid). */
+/** The AI works on a page's code section and on a theme's shared section, not its header or footer: those show the store's own menus. */
 export function aiFileSupported(buffer: Pick<IdeBuffer, "id" | "kind"> | null | undefined): boolean {
-  return buffer?.kind === "liquid" && parseFileId(buffer.id)?.type === "page";
+  const ref = buffer?.kind === "liquid" ? parseFileId(buffer.id) : null;
+  return ref?.type === "page" || (ref?.type === "section" && ref.name !== "header" && ref.name !== "footer");
 }
 
 /** The problems a fix can be asked for: real ones, not the "and N more" line. */
