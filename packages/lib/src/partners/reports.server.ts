@@ -1,0 +1,332 @@
+/**
+ * What a partner sees of their merchants and money (ROADMAP.md F-202a). Server-only, never cached.
+ *
+ * The partner id comes from the session and every query filters by it. A merchant's
+ * email, phone, orders, sales and customers are never selected here.
+ */
+import { and, count, db, desc, eq, referralCommissions, sql } from "@workspace/db";
+import { z } from "zod";
+
+import { effectivePlanId } from "../billing/billing.lib";
+import { trialEndSql } from "../billing/order-lock.server";
+import { cairoToday } from "../products/preorder.lib";
+import { fromPiastres, toPiastres } from "../referrals/referrals.lib";
+import { merchantNameSql, toppedUpEgpSql } from "../referrals/referrals.server";
+import { getPartnerBalance } from "./money.server";
+import { earningDaysLeft, merchantStage, needsFollowUp, type MerchantStage } from "./partners.lib";
+
+export const PARTNER_PAGE_SIZE = 25;
+const FOLLOW_UP_SHOWN = 5;
+const MONTHS_SHOWN = 12;
+
+/** Amounts are EGP ("1199.00"), moments are ISO. `name` is "" when the store has none. */
+export type PartnerMerchant = {
+  id: string;
+  name: string;
+  stage: MerchantStage;
+  /** An admin marked the account fake: it is listed and counts in no number. */
+  notCounted: boolean;
+  plan: string;
+  published: boolean;
+  signedUpAt: string;
+  trialEndsAt: string;
+  totalPaid: string;
+  commission: string;
+  earningDaysLeft: number;
+};
+
+/** `merchantName` is "" when it was never saved and the account is gone. */
+export type PartnerCommission = {
+  id: string;
+  createdAt: string;
+  merchantName: string;
+  paid: string;
+  amount: string;
+  kind: "percent" | "signup_bonus";
+  status: "earned" | "reversed";
+  reason: string | null;
+};
+
+/** The merchant a commission is about, also after the account is deleted (`referred_seller_id` is NULL then). */
+const MERCHANT_ID = sql.raw("coalesce(c.merchant_account_id, c.referred_seller_id)");
+const cairoDay = (at: ReturnType<typeof sql>, format: "YYYY-MM-DD" | "YYYY-MM") =>
+  sql`to_char(${at} AT TIME ZONE 'Africa/Cairo', ${sql.raw(`'${format}'`)})`;
+
+type LoadedMerchant = PartnerMerchant & { hasPaid: boolean; signedUpDay: string; followUp: boolean };
+
+/** Every merchant of the partner, newest sign-up first. The stage comes from `merchantStage`, so all of them are read. */
+async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMerchant[]> {
+  const rows = await db.execute<{
+    id: string;
+    name: string | null;
+    plan: string | null;
+    plan_expires_at: string | null;
+    plan_grace_until: string | null;
+    not_counted: boolean;
+    published: boolean;
+    signed_up_at: string;
+    signed_up_day: string;
+    trial_ends_at: string;
+    last_paid_at: string | null;
+    total_paid: string;
+    commission: string;
+  }>(sql`
+    WITH mine AS (
+      SELECT ${MERCHANT_ID} AS merchant_id, sum(c.amount) AS commission
+      FROM referral_commissions c
+      WHERE c.referrer_seller_id = ${partnerId} AND c.status = 'earned'
+      GROUP BY 1
+    )
+    SELECT
+      r.id,
+      btrim(${merchantNameSql("r")}) AS name,
+      r.plan, r.plan_expires_at::text, r.plan_grace_until::text,
+      r.referral_excluded_at IS NOT NULL AS not_counted,
+      EXISTS (SELECT 1 FROM stores p WHERE p.seller_id = r.id AND p.deleted_at IS NULL AND p.site_status = 'published') AS published,
+      coalesce(r.referred_at, r.created_at)::text AS signed_up_at,
+      ${cairoDay(sql`coalesce(r.referred_at, r.created_at)`, "YYYY-MM-DD")} AS signed_up_day,
+      ${trialEndSql(sql`r.created_at`)}::text AS trial_ends_at,
+      (SELECT max(t.created_at) FROM seller_wallet_top_ups t WHERE t.seller_id = r.id AND t.status = 'succeeded')::text AS last_paid_at,
+      ${toppedUpEgpSql("r")}::text AS total_paid,
+      coalesce(mine.commission, 0)::numeric(12,2)::text AS commission
+    FROM sellers r
+    LEFT JOIN mine ON mine.merchant_id = r.id
+    WHERE r.referred_by_seller_id = ${partnerId}
+    ORDER BY coalesce(r.referred_at, r.created_at) DESC, r.id
+  `);
+  return rows.map((row) => {
+    const signedUpAt = new Date(row.signed_up_at);
+    const trialEndsAt = new Date(row.trial_ends_at);
+    const stage = merchantStage({
+      now,
+      trialEndsAt,
+      lastPaidAt: row.last_paid_at ? new Date(row.last_paid_at) : null,
+      plan: row.plan ?? "free",
+      planExpiresAt: row.plan_expires_at ? new Date(row.plan_expires_at) : null,
+    });
+    const daysLeft = earningDaysLeft(signedUpAt, now);
+    return {
+      id: row.id,
+      name: row.name ?? "",
+      stage,
+      notCounted: row.not_counted,
+      plan: effectivePlanId({ plan: row.plan, planExpiresAt: row.plan_expires_at, planGraceUntil: row.plan_grace_until }, now),
+      published: row.published,
+      signedUpAt: signedUpAt.toISOString(),
+      trialEndsAt: trialEndsAt.toISOString(),
+      totalPaid: row.total_paid,
+      commission: row.commission,
+      earningDaysLeft: daysLeft,
+      hasPaid: row.last_paid_at !== null,
+      signedUpDay: row.signed_up_day,
+      followUp: !row.not_counted && needsFollowUp({ stage, trialEndsAt, earningDaysLeft: daysLeft, now }),
+    };
+  });
+}
+
+/** Only the fields a partner may see: what is worked out on the way stays here. */
+const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({
+  id: m.id,
+  name: m.name,
+  stage: m.stage,
+  notCounted: m.notCounted,
+  plan: m.plan,
+  published: m.published,
+  signedUpAt: m.signedUpAt,
+  trialEndsAt: m.trialEndsAt,
+  totalPaid: m.totalPaid,
+  commission: m.commission,
+  earningDaysLeft: m.earningDaysLeft,
+});
+
+/** The `length` Cairo days up to `today` (YYYY-MM-DD), oldest first. */
+function lastDays(today: string, length: number): string[] {
+  const [y, m, d] = today.split("-").map(Number) as [number, number, number];
+  return Array.from({ length }, (_, i) => new Date(Date.UTC(y, m - 1, d - (length - 1 - i))).toISOString().slice(0, 10));
+}
+
+/** The `length` months up to the one of `today` (YYYY-MM), oldest first. */
+function lastMonths(today: string, length: number): string[] {
+  const [y, m] = today.split("-").map(Number) as [number, number];
+  return Array.from({ length }, (_, i) => new Date(Date.UTC(y, m - 1 - (length - 1 - i), 1)).toISOString().slice(0, 7));
+}
+
+/** The merchants to get in touch with first: trials about to end, then those just ended, then quiet ones by days left. */
+const FOLLOW_UP_ORDER: Record<MerchantStage, number> = { on_trial: 0, trial_ended: 1, quiet: 2, active: 3 };
+function followUpFirst(a: LoadedMerchant, b: LoadedMerchant): number {
+  if (a.stage !== b.stage) return FOLLOW_UP_ORDER[a.stage] - FOLLOW_UP_ORDER[b.stage];
+  if (a.stage === "quiet") return a.earningDaysLeft - b.earningDaysLeft;
+  const byTrialEnd = a.trialEndsAt.localeCompare(b.trialEndsAt);
+  return a.stage === "on_trial" ? byTrialEnd : -byTrialEnd;
+}
+
+export type PartnerOverview = {
+  /** No merchant and no commission yet: the page shows how to start. */
+  isNew: boolean;
+  signUps: number;
+  converted: number;
+  activeMerchants: number;
+  earnedAllTime: string;
+  earnedThisMonth: string;
+  available: string;
+  months: { month: string; earned: string }[];
+  days: { day: string; signUps: number; firstPayments: number }[];
+  followUp: PartnerMerchant[];
+};
+
+/** `signUps`, `converted` and `days` are of the last `days` Cairo days, today included; the rest is of all time. */
+export async function getPartnerOverview(partnerId: string, days: 7 | 30): Promise<PartnerOverview> {
+  const now = new Date();
+  const today = cairoToday(now);
+  const dayList = lastDays(today, days);
+  const monthList = lastMonths(today, MONTHS_SHOWN);
+
+  const [merchants, balance, monthRows, firstRows] = await Promise.all([
+    loadMerchants(partnerId, now),
+    getPartnerBalance(db, partnerId),
+    db.execute<{ month: string; earned: string }>(sql`
+      SELECT ${cairoDay(sql`c.created_at`, "YYYY-MM")} AS month, sum(c.amount)::text AS earned
+      FROM referral_commissions c
+      WHERE c.referrer_seller_id = ${partnerId} AND c.status = 'earned'
+        AND c.created_at >= ${`${monthList[0]}-01`}::timestamp AT TIME ZONE 'Africa/Cairo'
+      GROUP BY 1
+    `),
+    // A merchant's first payment is the first that earned a commission, as the bell says. A fake account has none;
+    // once it is deleted, only its cancelled commissions tell.
+    db.execute<{ day: string; counted: boolean }>(sql`
+      SELECT ${cairoDay(sql`min(c.created_at)`, "YYYY-MM-DD")} AS day,
+        CASE WHEN bool_or(m.id IS NOT NULL) THEN bool_and(m.referral_excluded_at IS NULL) ELSE bool_or(c.status = 'earned') END AS counted
+      FROM referral_commissions c
+      LEFT JOIN sellers m ON m.id = c.referred_seller_id
+      WHERE c.referrer_seller_id = ${partnerId}
+      GROUP BY coalesce(c.merchant_account_id, c.referred_seller_id, c.id)
+    `),
+  ]);
+
+  const counted = merchants.filter((m) => !m.notCounted);
+  const inRange = counted.filter((m) => m.signedUpDay >= dayList[0]!);
+  const byDay = new Map(dayList.map((day) => [day, { day, signUps: 0, firstPayments: 0 }]));
+  for (const m of inRange) {
+    const day = byDay.get(m.signedUpDay);
+    if (day) day.signUps++;
+  }
+  for (const row of firstRows) {
+    const day = row.counted ? byDay.get(row.day) : undefined;
+    if (day) day.firstPayments++;
+  }
+  const earnedIn = new Map(monthRows.map((row) => [row.month, toPiastres(row.earned)]));
+  const months = monthList.map((month) => ({ month, earned: fromPiastres(earnedIn.get(month) ?? 0) }));
+
+  return {
+    isNew: merchants.length === 0 && firstRows.length === 0,
+    signUps: inRange.length,
+    converted: inRange.filter((m) => m.hasPaid).length,
+    activeMerchants: counted.filter((m) => m.stage === "active").length,
+    earnedAllTime: fromPiastres(balance.earned),
+    earnedThisMonth: months.at(-1)!.earned,
+    available: fromPiastres(balance.available),
+    months,
+    days: [...byDay.values()],
+    followUp: counted.filter((m) => m.followUp).sort(followUpFirst).slice(0, FOLLOW_UP_SHOWN).map(toPartnerMerchant),
+  };
+}
+
+/** The rows of `page` (from 1); a page past the end is the last one. */
+const pageOffset = (page: number, total: number) => {
+  const last = Math.max(1, Math.ceil(total / PARTNER_PAGE_SIZE));
+  return (Math.min(Math.max(1, Math.trunc(page) || 1), last) - 1) * PARTNER_PAGE_SIZE;
+};
+
+/** `counts` follow the search and leave fake accounts out; `total` is what the chosen stage lists, them included under "all". */
+export async function listPartnerMerchants(
+  partnerId: string,
+  input: { stage?: MerchantStage; search?: string; page: number },
+): Promise<{ rows: PartnerMerchant[]; counts: Record<MerchantStage | "all", number>; total: number }> {
+  const needle = input.search?.trim().toLowerCase() ?? "";
+  // Compared here and not with LIKE, so `%` and `_` are plain characters.
+  const found = (await loadMerchants(partnerId, new Date())).filter((m) => m.name.toLowerCase().includes(needle));
+  const counts: Record<MerchantStage | "all", number> = { all: 0, on_trial: 0, active: 0, quiet: 0, trial_ended: 0 };
+  for (const m of found) {
+    if (m.notCounted) continue;
+    counts.all++;
+    counts[m.stage]++;
+  }
+  const listed = input.stage ? found.filter((m) => m.stage === input.stage && !m.notCounted) : found;
+  const from = pageOffset(input.page, listed.length);
+  return { rows: listed.slice(from, from + PARTNER_PAGE_SIZE).map(toPartnerMerchant), counts, total: listed.length };
+}
+
+const monthSchema = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
+
+/** A filter that isn't a real month or id finds nothing, and so does another partner's merchant. */
+export async function listPartnerCommissions(
+  partnerId: string,
+  input: { month?: string; merchantId?: string; status?: "earned" | "reversed"; page: number },
+): Promise<{ rows: PartnerCommission[]; total: number }> {
+  const { month, merchantId, status } = input;
+  if (month !== undefined && !monthSchema.safeParse(month).success) return { rows: [], total: 0 };
+  if (merchantId !== undefined && !z.uuid().safeParse(merchantId).success) return { rows: [], total: 0 };
+
+  const c = referralCommissions;
+  const where = and(
+    eq(c.referrerSellerId, partnerId),
+    status && eq(c.status, status),
+    merchantId ? sql`coalesce(${c.merchantAccountId}, ${c.referredSellerId}) = ${merchantId}` : undefined,
+    month
+      ? sql`${c.createdAt} >= ${`${month}-01`}::timestamp AT TIME ZONE 'Africa/Cairo'
+          AND ${c.createdAt} < (${`${month}-01`}::timestamp + interval '1 month') AT TIME ZONE 'Africa/Cairo'`
+      : undefined,
+  );
+  const [counted] = await db.select({ total: count() }).from(c).where(where);
+  const total = counted!.total;
+  if (!total) return { rows: [], total };
+
+  const rows = await db
+    .select({
+      id: c.id,
+      createdAt: c.createdAt,
+      // Today's name while the account exists, else the one saved with the commission.
+      merchantName: sql<string>`${sql`btrim(coalesce((SELECT ${merchantNameSql("s")} FROM sellers s WHERE s.id = ${c.referredSellerId}), ${c.merchantName}, ''))`}`,
+      paid: c.topUpAmount,
+      amount: c.amount,
+      kind: c.kind,
+      status: c.status,
+      reason: c.reversalReason,
+    })
+    .from(c)
+    .where(where)
+    .orderBy(desc(c.createdAt), desc(c.id))
+    .limit(PARTNER_PAGE_SIZE)
+    .offset(pageOffset(input.page, total));
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      createdAt: new Date(row.createdAt).toISOString(),
+      kind: row.kind as PartnerCommission["kind"],
+      status: row.status as PartnerCommission["status"],
+    })),
+    total,
+  };
+}
+
+/** What the commission filters offer: the months and merchants the partner has commissions of, newest first. */
+export async function listCommissionChoices(partnerId: string): Promise<{ months: string[]; merchants: { id: string; name: string }[] }> {
+  const [months, merchants] = await Promise.all([
+    db.execute<{ month: string }>(sql`
+      SELECT DISTINCT ${cairoDay(sql`c.created_at`, "YYYY-MM")} AS month
+      FROM referral_commissions c WHERE c.referrer_seller_id = ${partnerId} ORDER BY 1 DESC
+    `),
+    db.execute<{ id: string; name: string }>(sql`
+      SELECT mine.id, btrim(coalesce((SELECT ${merchantNameSql("s")} FROM sellers s WHERE s.id = mine.id), mine.saved_name, '')) AS name
+      FROM (
+        SELECT ${MERCHANT_ID} AS id, max(c.created_at) AS last_at,
+          (array_agg(c.merchant_name ORDER BY c.created_at DESC) FILTER (WHERE c.merchant_name IS NOT NULL))[1] AS saved_name
+        FROM referral_commissions c
+        WHERE c.referrer_seller_id = ${partnerId} AND ${MERCHANT_ID} IS NOT NULL
+        GROUP BY 1
+      ) mine
+      ORDER BY mine.last_at DESC
+    `),
+  ]);
+  return { months: months.map(({ month }) => month), merchants: merchants.map(({ id, name }) => ({ id, name })) };
+}

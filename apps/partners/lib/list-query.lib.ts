@@ -1,0 +1,48 @@
+import { z } from "zod";
+import type { MerchantStage } from "@workspace/lib/partners";
+
+/** What a page gets from its address. Everything in it is typed by whoever opened it. */
+export type AddressParams = Record<string, string | string[] | undefined>;
+
+export const STAGES = ["on_trial", "active", "quiet", "trial_ended"] as const satisfies readonly MerchantStage[];
+export const COMMISSION_STATES = ["earned", "reversed"] as const;
+
+/** The first of a repeated one; anything that doesn't fit reads as not set. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (Array.isArray(value) ? value[0] : value) || undefined, schema.optional()).catch(undefined as never);
+
+const page = optional(z.string().regex(/^[1-9]\d{0,4}$/).transform(Number)).transform((value) => value ?? 1);
+
+const merchantsSchema = z.object({
+  stage: optional(z.enum(STAGES)),
+  search: optional(z.string().transform((text) => text.trim().slice(0, 100) || undefined)),
+  page,
+});
+
+const commissionsSchema = z.object({
+  month: optional(z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)),
+  /** A broken id stays a filter that finds nothing: dropping it would show every merchant's commissions as this one's. */
+  merchantId: optional(z.string().transform((id) => (z.uuid().safeParse(id).success ? id : "unknown"))),
+  status: optional(z.enum(COMMISSION_STATES)),
+  page,
+});
+
+export const merchantsQuery = (params: AddressParams) => merchantsSchema.parse(params);
+export const commissionsQuery = (params: AddressParams) => commissionsSchema.parse(params);
+
+export const overviewDays = ({ days }: AddressParams): 7 | 30 => (days === "7" ? 7 : 30);
+
+/** A list's address with only the filters that are set; the first page has no number. */
+export function listHref(path: string, filters: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    if (value && !(name === "page" && value === 1)) query.set(name, String(value));
+  }
+  return query.size ? `${path}?${query}` : path;
+}
+
+/** Where the reader is: a page past the end is the last one, as the lists read it. */
+export function pageOf(asked: number, total: number, size: number): { page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(total / size));
+  return { page: Math.min(asked, pages), pages };
+}

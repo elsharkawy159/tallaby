@@ -9,6 +9,10 @@ export const formatPercent = (share: number | null, locale: string) => (share ==
 /** "5 Mar" for a calendar day written as YYYY-MM-DD. */
 export const formatDay = (day: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
+/** A month written as YYYY-MM: "Mar", or "March 2026" when `long`. */
+export const formatMonth = (month: string, locale: string, length: "short" | "long" = "short") =>
+  new Intl.DateTimeFormat(intlLocale(locale), { month: length, ...(length === "long" && { year: "numeric" }), timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+
 /** The Cairo date of a moment. */
 export const formatDate = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(at));
 
@@ -16,5 +20,6 @@ export const formatDate = (at: string, locale: string) => new Intl.DateTimeForma
 export function formatEgp(piastres: number, locale: string): string {
   const amount = formatNumber(Math.abs(piastres) / 100, locale, { minimumFractionDigits: piastres % 100 ? 2 : 0 });
   const sign = piastres < 0 ? "-" : "";
-  return locale.startsWith("ar") ? `${sign}${amount} جنيه` : `${sign}EGP ${amount}`;
+  // The mark keeps the minus on the left of the number inside Arabic text.
+  return locale.startsWith("ar") ? `${sign && `\u200e${sign}`}${amount} جنيه` : `${sign}EGP ${amount}`;
 }

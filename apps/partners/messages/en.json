@@ -41,7 +41,10 @@
     "payout_paid": "We sent you {amount}.",
     "payout_paid_plain": "We sent you your withdrawal.",
     "payout_rejected": "We didn't send {amount}. The money is back in your balance.",
-    "payout_rejected_plain": "Your withdrawal didn't go through. The money is back in your balance."
+    "payout_rejected_plain": "Your withdrawal didn't go through. The money is back in your balance.",
+    "all": "All notifications",
+    "pageBody": "The latest from your account.",
+    "pageFailed": "Notifications couldn't refresh. Reload the page."
   },
   "suspended": {
     "title": "Your account is suspended",
@@ -187,5 +190,191 @@
     "notFoundBody": "The link may be old, or what you're looking for was deleted.",
     "errorTitle": "This page couldn't load",
     "errorBody": "Try again. If it keeps happening, contact us."
+  },
+  "stages": {
+    "on_trial": "On trial",
+    "active": "Active",
+    "quiet": "Quiet",
+    "trial_ended": "Trial ended",
+    "not_counted": "Not counted",
+    "unnamed": "Store with no name yet"
+  },
+  "pager": {
+    "label": "List pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}"
+  },
+  "chart": {
+    "table": "Show the numbers in a table",
+    "keys": "Use the arrow keys to move between columns.",
+    "and": ", "
+  },
+  "overview": {
+    "title": "Welcome, <name></name>",
+    "loading": "Loading your numbers...",
+    "period": "Period",
+    "lastDays": "Last {days, plural, one {# day} other {# days}}",
+    "link": {
+      "title": "Your link",
+      "body": "Share it with anyone who wants a store. You earn {rate} of every amount they pay for {months, plural, one {# month} other {# months}} after they sign up.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "copyFailed": "The browser didn't allow copying. Press and hold the link to copy it.",
+      "whatsapp": "WhatsApp",
+      "share": "Share",
+      "message": "Open your online store on Tallaby: {url}"
+    },
+    "steps": {
+      "title": "Start in three steps",
+      "copy": {
+        "title": "Copy your link",
+        "body": "It's at the top of this page, and it's yours alone."
+      },
+      "tell": {
+        "title": "Tell a merchant",
+        "body": "Send it to someone who wants an online store. They show up here once they sign up from it."
+      },
+      "paid": {
+        "title": "Get paid",
+        "body": "You earn {rate} of what they pay. Withdraw once your balance reaches {minimum}."
+      }
+    },
+    "numbers": {
+      "signUps": "Sign-ups",
+      "active": "Active merchants",
+      "earned": "Total earned",
+      "available": "Available balance",
+      "conversion": "Paid after signing up",
+      "inDays": "Last {days, plural, one {# day} other {# days}}",
+      "now": "Right now",
+      "allTime": "All time",
+      "conversionOf": "{converted} of {signUps} who joined in this period",
+      "nobody": "Nobody joined in the last {days, plural, one {# day} other {# days}}"
+    },
+    "earnings": {
+      "title": "Monthly earnings",
+      "body": "In EGP, last {months, plural, one {# month} other {# months}}.",
+      "month": "Month",
+      "series": "Earned",
+      "empty": "No earnings in this period."
+    },
+    "people": {
+      "title": "Sign-ups and first payments",
+      "body": "Each day of the last {days, plural, one {# day} other {# days}}. A first payment is the first one that earned you a commission.",
+      "day": "Day",
+      "signUps": "Sign-ups",
+      "firstPayments": "First payments",
+      "empty": "No sign-ups or first payments in the last {days, plural, one {# day} other {# days}}."
+    },
+    "followUp": {
+      "title": "Needs a follow-up",
+      "body": "A message from you now can help them keep going.",
+      "ending": "Trial ends {date}",
+      "ended": "Trial ended {date}",
+      "quiet": "Stopped paying. {days, plural, one {# day} other {# days}} left to earn from them.",
+      "empty": "Nobody needs a follow-up right now.",
+      "all": "All merchants"
+    },
+    "money": {
+      "title": "Your money",
+      "body": "You can withdraw once your balance reaches {minimum}.",
+      "thisMonth": "Earned this month",
+      "available": "Available balance",
+      "negative": "Your balance is below zero because we cancelled a commission after you withdrew it. Your next earnings cover the difference.",
+      "withdraw": "Go to payouts"
+    },
+    "calculator": {
+      "title": "Work out your earnings",
+      "body": "You earn {rate} of what each merchant pays.",
+      "merchants": "Merchants",
+      "plan": "Each merchant's plan",
+      "planOption": "{plan}, {price} a month",
+      "monthly": "A month",
+      "total": "Over {months, plural, one {# month} other {# months}}",
+      "note": "An estimate for merchants who pay for their plan every month, up to {max, number} merchants."
+    }
+  },
+  "merchants": {
+    "title": "Merchants",
+    "body": "Everyone who signed up to Tallaby from your link.",
+    "loading": "Loading your merchants...",
+    "tabs": "Merchant stages",
+    "all": "All",
+    "search": "Search",
+    "searchPlaceholder": "Search by store name",
+    "published": "Store published",
+    "notPublished": "Store not published yet",
+    "daysLeft": "{days, plural, one {# day} other {# days}}",
+    "yearEnded": "Time ended",
+    "showAll": "Show all merchants",
+    "seeCommissions": "{amount}, your commissions from {merchant}",
+    "notCountedNote": "\"Not counted\" is an account we found isn't a real merchant. It's left out of your numbers and earns you nothing.",
+    "columns": {
+      "name": "Store",
+      "stage": "Stage",
+      "plan": "Plan",
+      "signedUp": "Signed up",
+      "trialEnd": "Trial end",
+      "paid": "Total paid",
+      "commission": "Your commission",
+      "daysLeft": "Left to earn"
+    },
+    "empty": {
+      "title": "No merchants yet",
+      "body": "Share your link, and everyone who signs up from it shows up here.",
+      "action": "Copy your link"
+    },
+    "noMatch": {
+      "title": "No store named \"{search}\"",
+      "body": "Check the name, or show all merchants."
+    },
+    "noneInStage": {
+      "title": "No merchants in this stage",
+      "body": "Merchants move between stages with their trial and payments."
+    }
+  },
+  "commissions": {
+    "title": "Commissions",
+    "body": "You earn {rate} of every amount a merchant pays for {months, plural, one {# month} other {# months}} after they sign up.",
+    "loading": "Loading your commissions...",
+    "filters": "Filter commissions",
+    "month": "Month",
+    "merchant": "Merchant",
+    "state": "State",
+    "allMonths": "All months",
+    "allMerchants": "All merchants",
+    "allStates": "All states",
+    "otherMerchant": "A merchant not on your list",
+    "earned": "Earned",
+    "reversed": "Cancelled",
+    "signupBonus": "Sign-up reward",
+    "nameless": "Merchant with no saved name",
+    "showAll": "Show all commissions",
+    "columns": {
+      "store": "Store",
+      "date": "Date",
+      "paid": "Merchant paid",
+      "share": "Your share",
+      "amount": "Your commission",
+      "state": "State",
+      "reason": "Why it was cancelled"
+    },
+    "empty": {
+      "title": "No commissions yet",
+      "body": "Your first one shows up here when a merchant from your link pays.",
+      "action": "Copy your link"
+    },
+    "noMatch": {
+      "title": "No commissions match these filters",
+      "body": "Change the month, merchant or state."
+    }
+  },
+  "whatsappPrompt": {
+    "title": "Join the partners group",
+    "body": "The Tallaby Affiliate group on WhatsApp has program news and updates. Its link is always in your account menu.",
+    "join": "Join the group",
+    "later": "Not now",
+    "close": "Close"
   }
 }

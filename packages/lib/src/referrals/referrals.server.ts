@@ -80,14 +80,17 @@ export async function resolveReferrerForSignup(
   return referrer.id;
 }
 
-/** The merchant's name as the partner sees it, and as a commission keeps it (0242): the main store's, else the account's. */
-const merchantName = (sellerId: string) => sql<string>`(
-  SELECT coalesce(
-    (SELECT st.name FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL ORDER BY st.is_primary DESC, st.created_at ASC LIMIT 1),
-    nullif(btrim(s.display_name), ''),
-    s.business_name
-  )
-  FROM sellers s WHERE s.id = ${sellerId})`;
+/**
+ * The merchant's name as the partner sees it, and as a commission keeps it (0242): the main store's, else the account's.
+ * `alias` is a fixed sellers alias written in code, never input.
+ */
+export const merchantNameSql = (alias: "r" | "s") =>
+  sql.raw(`coalesce(
+    (SELECT st.name FROM stores st WHERE st.seller_id = ${alias}.id AND st.deleted_at IS NULL ORDER BY st.is_primary DESC, st.created_at ASC LIMIT 1),
+    nullif(btrim(${alias}.display_name), ''),
+    ${alias}.business_name
+  )`);
+const merchantName = (sellerId: string) => sql<string>`(SELECT ${merchantNameSql("s")} FROM sellers s WHERE s.id = ${sellerId})`;
 
 /**
  * Tells a partner that a merchant they brought signed up. Called in the

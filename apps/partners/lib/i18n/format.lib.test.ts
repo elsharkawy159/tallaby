@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatEgp, formatNumber, formatPercent } from "./format.lib";
+import { formatDay, formatEgp, formatMonth, formatNumber, formatPercent } from "./format.lib";
 
 describe("numbers and days", () => {
   it("uses English digits in both languages", () => {
@@ -11,6 +11,10 @@ describe("numbers and days", () => {
   it("shows the day as it is, whatever the time zone", () => {
     expect(formatDay("2026-03-05", "en")).toBe("5 Mar");
   });
+  it("names a month, short for a chart and whole for a list", () => {
+    expect([formatMonth("2026-03", "en"), formatMonth("2026-03", "en", "long")]).toEqual(["Mar", "March 2026"]);
+    expect([formatMonth("2026-12", "ar"), formatMonth("2026-12", "ar", "long")]).toEqual(["ديسمبر", "ديسمبر 2026"]);
+  });
   it("says nothing for a missing rate", () => {
     expect(formatPercent(null, "en")).toBe("—");
   });
@@ -20,6 +24,6 @@ describe("formatEgp", () => {
   it("shows piastres only when there are any", () => {
     expect([formatEgp(119_900, "ar"), formatEgp(119_900, "en")]).toEqual(["1,199 جنيه", "EGP 1,199"]);
     expect([formatEgp(23_980, "ar"), formatEgp(23_980, "en")]).toEqual(["239.80 جنيه", "EGP 239.80"]);
-    expect(formatEgp(-5_050, "en")).toBe("-EGP 50.50");
+    expect([formatEgp(-5_050, "ar"), formatEgp(-5_050, "en")]).toEqual(["\u200e-50.50 جنيه", "-EGP 50.50"]);
   });
 });

@@ -1,0 +1,310 @@
+import { randomUUID } from "node:crypto";
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createAuthUsers, createPartners } from "../../../db/src/testing/auth-users";
+import { cairoToday } from "../products/preorder.lib";
+
+/**
+ * What a partner sees of their merchants and money (F-202a) against a Postgres
+ * with 0242 applied. Skipped when TEST_DATABASE_URL is unset.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+type AppDb = typeof import("@workspace/db");
+type MerchantOptions = {
+  name?: string;
+  signedUpAt?: Date;
+  createdAt?: Date;
+  excluded?: boolean;
+  plan?: string;
+  planExpiresAt?: Date;
+  site?: "draft" | "published";
+};
+
+describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 60_000 }, () => {
+  const tag = randomUUID().slice(0, 6);
+  const people: string[] = [];
+  let d: AppDb;
+  let r: typeof import("./reports.server");
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    d = await import("@workspace/db");
+    r = await import("./reports.server");
+  }, 120_000);
+
+  afterAll(async () => {
+    if (!people.length) return;
+    await d.db.update(d.sellers).set({ referredBySellerId: null }).where(inArray(d.sellers.id, people));
+    await d.db.delete(d.sellerSubdomainRedirects).where(inArray(d.sellerSubdomainRedirects.sellerId, people));
+    await d.db.delete(d.users).where(inArray(d.users.id, people));
+  }, 120_000);
+
+  const DAY = 86_400_000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY);
+  /** The moment a Cairo clock shows `time` on `day`. */
+  const cairo = async (day: string, time: string) => {
+    const [row] = await d.db.execute<{ at: string }>(sql`SELECT to_char((${`${day} ${time}`}::timestamp AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS at`);
+    return new Date(row!.at);
+  };
+
+  async function makePartner() {
+    const id = randomUUID();
+    await createAuthUsers(id);
+    await createPartners(id);
+    return id;
+  }
+
+  async function makeMerchant(partnerId: string, o: MerchantOptions = {}) {
+    const id = randomUUID();
+    await createAuthUsers(id);
+    await d.db.insert(d.users).values({ id, isGuest: false });
+    people.push(id);
+    const sub = `pr-${tag}-${people.length}`;
+    const signedUpAt = o.signedUpAt ?? new Date();
+    await d.db.execute(sql`
+      INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, support_phone, status, referred_by_seller_id, referred_at, created_at, referral_excluded_at, plan, plan_expires_at)
+      VALUES (${id}, ${sub}, ${sub}, ${sub}, ${sub}, ${`${sub}@secret.test`}, '01055554444', 'approved', ${partnerId}, ${signedUpAt.toISOString()}, ${(o.createdAt ?? signedUpAt).toISOString()},
+        ${o.excluded ? new Date().toISOString() : null}, ${o.plan ?? "free"}, ${o.planExpiresAt?.toISOString() ?? null})`);
+    // The database opens the main store with the account.
+    await d.db.update(d.stores).set({ ...(o.name !== undefined && { name: o.name }), siteStatus: o.site ?? "draft" }).where(eq(d.stores.sellerId, id));
+    return id;
+  }
+
+  /** A succeeded top-up and, unless `amount` is null, its commission. */
+  async function pay(partnerId: string, merchantId: string, paid: string, amount: string | null, o: { at?: Date; name?: string; cancelled?: string } = {}) {
+    const at = (o.at ?? new Date()).toISOString();
+    const [topUp] = await d.db.insert(d.sellerWalletTopUps).values({ sellerId: merchantId, amount: paid, provider: "kashier", status: "succeeded", createdAt: at }).returning();
+    if (amount === null) return;
+    await d.db.insert(d.referralCommissions).values({
+      referrerSellerId: partnerId,
+      referredSellerId: merchantId,
+      merchantAccountId: merchantId,
+      merchantName: o.name ?? "Saved name",
+      topUpId: topUp!.id,
+      topUpAmount: paid,
+      amount,
+      createdAt: at,
+      ...(o.cancelled !== undefined && { status: "reversed", reversedAt: at, reversalReason: o.cancelled }),
+    });
+  }
+
+  const everything = async (partnerId: string) => ({
+    overview: await r.getPartnerOverview(partnerId, 30),
+    merchants: await r.listPartnerMerchants(partnerId, { page: 1 }),
+    commissions: await r.listPartnerCommissions(partnerId, { page: 1 }),
+    choices: await r.listCommissionChoices(partnerId),
+  });
+
+  it("partner A never sees partner B's merchants or commissions", async () => {
+    const [a, b] = [await makePartner(), await makePartner()];
+    const mine = await makeMerchant(a, { name: "Mine" });
+    const theirs = await makeMerchant(b, { name: "Theirs" });
+    await pay(a, mine, "500.00", "100.00");
+    await pay(b, theirs, "900.00", "180.00");
+
+    const seen = await everything(a);
+    expect(JSON.stringify(seen)).not.toMatch(/Theirs|180/);
+    expect(JSON.stringify(seen)).not.toContain(theirs);
+    expect(seen.merchants.rows.map(({ id }) => id)).toEqual([mine]);
+    expect(seen.commissions.rows.map(({ merchantName }) => merchantName)).toEqual(["Mine"]);
+    // Asking for the other partner's merchant by id, by an unknown id and by no id at all.
+    for (const merchantId of [theirs, randomUUID(), "' OR 1=1"]) {
+      expect(await r.listPartnerCommissions(a, { merchantId, page: 1 })).toEqual({ rows: [], total: 0 });
+    }
+    expect(await r.listPartnerCommissions(a, { merchantId: mine, page: 1 })).toMatchObject({ total: 1 });
+  });
+
+  it("returns no email or phone", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Glow" });
+    await pay(a, id, "500.00", "100.00");
+    const { merchants, ...rest } = await everything(a);
+    expect(JSON.stringify({ merchants, ...rest })).not.toMatch(/@|secret\.test|01055554444/);
+    expect(Object.keys(merchants.rows[0]!).sort()).toEqual(
+      ["commission", "earningDaysLeft", "id", "name", "notCounted", "plan", "published", "signedUpAt", "stage", "totalPaid", "trialEndsAt"].sort(),
+    );
+  });
+
+  it("counts a sign-up at 00:30 Cairo in that Cairo day", async () => {
+    const a = await makePartner();
+    const today = cairoToday();
+    // Still the day before in UTC.
+    const id = await makeMerchant(a, { name: "Night", signedUpAt: await cairo(today, "00:30") });
+    await pay(a, id, "500.00", "100.00", { at: await cairo(today, "00:40") });
+    const { days, signUps, months, earnedThisMonth } = await r.getPartnerOverview(a, 7);
+    expect(days).toHaveLength(7);
+    expect(days.at(-1)).toEqual({ day: today, signUps: 1, firstPayments: 1 });
+    expect(signUps).toBe(1);
+    expect(months).toHaveLength(12);
+    expect(months.at(-1)).toEqual({ month: today.slice(0, 7), earned: "100.00" });
+    expect(earnedThisMonth).toBe("100.00");
+  });
+
+  it("puts a commission of the first minutes of a Cairo month in that month", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Edge" });
+    const month = `${cairoToday().slice(0, 7)}`;
+    await pay(a, id, "100.00", "20.00", { at: await cairo(`${month}-01`, "00:10") });
+    await pay(a, id, "200.00", "40.00", { at: new Date((await cairo(`${month}-01`, "00:00")).getTime() - 60_000) });
+    const { months } = await r.getPartnerOverview(a, 7);
+    expect(months.slice(-2).map(({ earned }) => earned)).toEqual(["40.00", "20.00"]);
+    const inMonth = await r.listPartnerCommissions(a, { month, page: 1 });
+    expect(inMonth.rows.map(({ amount }) => amount)).toEqual(["20.00"]);
+    expect((await r.listCommissionChoices(a)).months).toEqual(months.slice(-2).map((row) => row.month).reverse());
+  });
+
+  it("keeps a deleted merchant's commission in the list with its name", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Gone" });
+    await pay(a, id, "500.00", "100.00", { name: "Gone store" });
+    await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+    const seen = await everything(a);
+    expect(seen.commissions.rows).toMatchObject([{ merchantName: "Gone store", amount: "100.00", status: "earned" }]);
+    expect(seen.choices.merchants).toEqual([{ id, name: "Gone store" }]);
+    expect((await r.listPartnerCommissions(a, { merchantId: id, page: 1 })).total).toBe(1);
+    expect(seen.merchants).toMatchObject({ rows: [], total: 0 });
+    expect(seen.overview).toMatchObject({ earnedAllTime: "100.00", available: "100.00", isNew: false });
+  });
+
+  it("shows a fake account as not counted and leaves it out of every number", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Fake", excluded: true, signedUpAt: ago(1) });
+    await pay(a, id, "500.00", "100.00", { cancelled: "Same phone" });
+    const { overview, merchants, commissions } = await everything(a);
+    expect(merchants.rows).toMatchObject([{ id, notCounted: true, commission: "0.00" }]);
+    expect(merchants.total).toBe(1);
+    expect(Object.values(merchants.counts)).toEqual([0, 0, 0, 0, 0]);
+    // A stage lists only what its count says.
+    expect(await r.listPartnerMerchants(a, { stage: "active", page: 1 })).toMatchObject({ rows: [], total: 0 });
+    expect(overview).toMatchObject({ signUps: 0, converted: 0, activeMerchants: 0, earnedAllTime: "0.00", available: "0.00", followUp: [], isNew: false });
+    expect(overview.days.every((day) => day.signUps === 0 && day.firstPayments === 0)).toBe(true);
+    expect(commissions.rows).toMatchObject([{ status: "reversed", reason: "Same phone" }]);
+  });
+
+  it("search treats % as a character", async () => {
+    const a = await makePartner();
+    for (const name of ["Sale 50% off", "Under_score", "Back\\slash", "Plain"]) await makeMerchant(a, { name });
+    const found = async (search: string) => (await r.listPartnerMerchants(a, { search, page: 1 })).rows.map(({ name }) => name);
+    expect(await found("%")).toEqual(["Sale 50% off"]);
+    expect(await found("_")).toEqual(["Under_score"]);
+    expect(await found("\\")).toEqual(["Back\\slash"]);
+    expect(await found("  pLAIN ")).toEqual(["Plain"]);
+    expect(await found("nothing")).toEqual([]);
+    expect((await r.listPartnerMerchants(a, { search: "plain", page: 1 })).counts).toMatchObject({ all: 1, on_trial: 1 });
+    expect(await found("")).toHaveLength(4);
+  });
+
+  it("works out each merchant's stage, plan and money", async () => {
+    const a = await makePartner();
+    const trial = await makeMerchant(a, { name: "Trial" });
+    const ended = await makeMerchant(a, { name: "Ended", signedUpAt: ago(20) });
+    const active = await makeMerchant(a, { name: "Active", signedUpAt: ago(100), plan: "pro", planExpiresAt: ago(-10), site: "published" });
+    const quiet = await makeMerchant(a, { name: "Quiet", signedUpAt: ago(400), plan: "basic", planExpiresAt: ago(70) });
+    await pay(a, active, "1199.00", "239.80", { at: ago(90) });
+    await pay(a, active, "300.00", null, { at: ago(80) });
+    await pay(a, quiet, "499.00", "99.80", { at: ago(100) });
+
+    const { rows, counts, total } = await r.listPartnerMerchants(a, { page: 1 });
+    expect(rows.map(({ id, stage }) => [id, stage])).toEqual([[trial, "on_trial"], [ended, "trial_ended"], [active, "active"], [quiet, "quiet"]]);
+    expect(counts).toEqual({ all: 4, on_trial: 1, trial_ended: 1, active: 1, quiet: 1 });
+    expect(total).toBe(4);
+    expect(rows[2]).toMatchObject({ plan: "pro", published: true, totalPaid: "1499.00", commission: "239.80" });
+    // Its plan is over.
+    expect(rows[3]).toMatchObject({ plan: "free", published: false, earningDaysLeft: 0 });
+    expect(await r.listPartnerMerchants(a, { stage: "quiet", page: 1 })).toMatchObject({ total: 1, rows: [{ id: quiet }], counts });
+
+    const overview = await r.getPartnerOverview(a, 30);
+    expect(overview).toMatchObject({ signUps: 2, converted: 0, activeMerchants: 1, isNew: false });
+    expect(overview.followUp.map(({ id }) => id)).toEqual([trial, ended]);
+  });
+
+  it("conversion is of those who signed up in the range", async () => {
+    const a = await makePartner();
+    const now = await makeMerchant(a, { name: "Now", signedUpAt: ago(2) });
+    await makeMerchant(a, { name: "Idle", signedUpAt: ago(10) });
+    const before = await makeMerchant(a, { name: "Before", signedUpAt: ago(50) });
+    await pay(a, now, "300.00", "60.00", { at: ago(1) });
+    await pay(a, before, "300.00", "60.00", { at: ago(40) });
+    await pay(a, before, "300.00", "60.00", { at: ago(1) });
+    expect(await r.getPartnerOverview(a, 7)).toMatchObject({ signUps: 1, converted: 1 });
+    const month = await r.getPartnerOverview(a, 30);
+    expect(month).toMatchObject({ signUps: 2, converted: 1 });
+    // Only a merchant's first commission is a first payment.
+    expect(month.days.reduce((sum, day) => sum + day.firstPayments, 0)).toBe(1);
+    expect(month.days.reduce((sum, day) => sum + day.signUps, 0)).toBe(2);
+  });
+
+  it("a partner with nothing yet is new, with empty lists and full periods", async () => {
+    const a = await makePartner();
+    const { overview, merchants, commissions, choices } = await everything(a);
+    expect(overview).toMatchObject({ isNew: true, signUps: 0, converted: 0, earnedAllTime: "0.00", available: "0.00" });
+    expect([overview.months.length, overview.days.length]).toEqual([12, 30]);
+    expect([merchants.total, commissions.total, choices]).toEqual([0, 0, { months: [], merchants: [] }]);
+  });
+
+  it("shows a balance below zero as it is", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Below" });
+    await pay(a, id, "3000.00", "600.00", { cancelled: "Fake" });
+    await d.db.insert(d.referralPayouts).values({ referrerSellerId: a, amount: "600.00", method: "vodafone_cash", destination: {}, status: "paid", reference: "x", reviewedAt: new Date().toISOString() });
+    expect(await r.getPartnerOverview(a, 7)).toMatchObject({ available: "-600.00", earnedAllTime: "0.00", isNew: false });
+  });
+
+  it("filters commissions by state and keeps a merchant's newest name", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "New name" });
+    await pay(a, id, "100.00", "20.00", { name: "Old name", at: ago(2) });
+    await pay(a, id, "200.00", "40.00", { name: "Old name", cancelled: "Refunded" });
+    const amounts = async (status: "earned" | "reversed") => (await r.listPartnerCommissions(a, { status, page: 1 })).rows.map(({ amount, merchantName }) => [merchantName, amount]);
+    expect(await amounts("earned")).toEqual([["New name", "20.00"]]);
+    expect(await amounts("reversed")).toEqual([["New name", "40.00"]]);
+  });
+
+  it("with 200 merchants: 25 a page, and at most 6 queries for the overview", async () => {
+    const a = await makePartner();
+    await d.db.execute(sql`
+      WITH ids AS (SELECT gen_random_uuid() AS id, n FROM generate_series(1, 200) n),
+      logins AS (INSERT INTO auth.users (id, email, aud, role) SELECT id, 'bulk-' || id || '@example.test', 'authenticated', 'authenticated' FROM ids RETURNING id)
+      SELECT count(*) FROM logins`);
+    const ids = (await d.db.execute<{ id: string }>(sql`SELECT id FROM auth.users WHERE email LIKE 'bulk-%' ORDER BY id`)).map(({ id }) => id);
+    people.push(...ids);
+    try {
+      await d.db.execute(sql`INSERT INTO public.users (id, is_guest) SELECT id, false FROM auth.users WHERE email LIKE 'bulk-%' ON CONFLICT DO NOTHING`);
+      await d.db.execute(sql`
+        INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status, referred_by_seller_id, referred_at, created_at)
+        SELECT id, 'Bulk', 'Bulk', 'b-' || id, 'b' || left(replace(id::text, '-', ''), 20), 'x@secret.test', 'approved', ${a}, now() - n * interval '1 day', now() - n * interval '1 day'
+        FROM (SELECT id, row_number() OVER (ORDER BY id) AS n FROM auth.users WHERE email LIKE 'bulk-%') u`);
+      await pay(a, ids[0]!, "500.00", "100.00");
+
+      const unsafe = vi.spyOn(d.db.$client, "unsafe");
+      const overview = await r.getPartnerOverview(a, 30);
+      const queries = unsafe.mock.calls.length;
+      unsafe.mockRestore();
+      expect(queries).toBeGreaterThan(0);
+      expect(queries).toBeLessThanOrEqual(6);
+      expect(overview.followUp).toHaveLength(5);
+
+      const [first, last, beyond] = await Promise.all([1, 8, 9_999].map((page) => r.listPartnerMerchants(a, { page })));
+      expect([first!.rows.length, first!.total]).toEqual([25, 200]);
+      expect(new Set([...first!.rows, ...last!.rows].map(({ id }) => id)).size).toBe(50);
+      // A page past the end is the last one.
+      expect(beyond!.rows).toEqual(last!.rows);
+    } finally {
+      await d.db.execute(sql`DELETE FROM auth.users WHERE email LIKE 'bulk-%'`);
+    }
+  });
+
+  it("the pages of commissions don't repeat or skip a row", async () => {
+    const a = await makePartner();
+    const id = await makeMerchant(a, { name: "Busy" });
+    const at = ago(1);
+    for (let i = 0; i < 27; i++) await pay(a, id, "100.00", "20.00", { at });
+    const [one, two] = await Promise.all([1, 2].map((page) => r.listPartnerCommissions(a, { page })));
+    expect([one!.rows.length, two!.rows.length, two!.total]).toEqual([25, 2, 27]);
+    expect(new Set([...one!.rows, ...two!.rows].map((row) => row.id)).size).toBe(27);
+    expect((await r.listPartnerCommissions(a, { page: 50 })).rows).toEqual(two!.rows);
+    const rows = await d.db.select().from(d.referralCommissions).where(eq(d.referralCommissions.referrerSellerId, a));
+    expect(rows).toHaveLength(27);
+  });
+});

@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { commissionsQuery, listHref, merchantsQuery, overviewDays, pageOf } from "./list-query.lib";
+
+describe("what the address asks for", () => {
+  it("reads the merchants page", () => {
+    expect(merchantsQuery({ stage: "quiet", search: "  50% ", page: "3" })).toEqual({ stage: "quiet", search: "50%", page: 3 });
+    expect(merchantsQuery({})).toEqual({ stage: undefined, search: undefined, page: 1 });
+  });
+
+  it("falls back to everything for what it doesn't know", () => {
+    expect(merchantsQuery({ stage: "closed", search: "", page: "-2" })).toEqual({ stage: undefined, search: undefined, page: 1 });
+    expect(merchantsQuery({ stage: ["active", "quiet"], page: "1e9" })).toEqual({ stage: "active", search: undefined, page: 1 });
+    expect(merchantsQuery({ search: "x".repeat(500) }).search).toHaveLength(100);
+    expect(commissionsQuery({ month: "2026-13", status: "paid" })).toEqual({ month: undefined, merchantId: undefined, status: undefined, page: 1 });
+  });
+
+  it("keeps an unreadable merchant as one that matches nothing, never as all merchants", () => {
+    const id = "5f0e6f0a-4c86-4a1e-9b0e-0d8c5a2f4b11";
+    expect(commissionsQuery({ merchantId: id, month: "2026-12", status: "reversed", page: "2" })).toEqual({ merchantId: id, month: "2026-12", status: "reversed", page: 2 });
+    expect(commissionsQuery({ merchantId: "' OR 1=1" }).merchantId).toBe("unknown");
+  });
+
+  it("offers 7 and 30 days", () => {
+    expect(["7", "30", "8", undefined].map((days) => overviewDays({ days }))).toEqual([7, 30, 30, 30]);
+  });
+
+  it("writes only what is set", () => {
+    expect(listHref("/merchants", { stage: undefined, search: "a b&c", page: 1 })).toBe("/merchants?search=a+b%26c");
+    expect(listHref("/commissions", { month: "2026-12", page: 2 })).toBe("/commissions?month=2026-12&page=2");
+    expect(listHref("/commissions", {})).toBe("/commissions");
+  });
+
+  it("shows a page past the end as the last one", () => {
+    expect([pageOf(1, 0, 25), pageOf(9, 60, 25), pageOf(2, 60, 25)]).toEqual([
+      { page: 1, pages: 1 },
+      { page: 3, pages: 3 },
+      { page: 2, pages: 3 },
+    ]);
+  });
+});
