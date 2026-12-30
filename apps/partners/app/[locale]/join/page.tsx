@@ -6,6 +6,7 @@ import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { canJoinPartners } from "@workspace/lib/partners/server";
 import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
+import { cn } from "@workspace/ui/lib/utils";
 import { AuthHeading } from "@/components/auth/auth-parts";
 import { SingleFrame } from "@/components/shell/single-frame";
 import { Button, Card } from "@/components/ui";
@@ -29,7 +30,11 @@ export default async function JoinPage() {
   );
 }
 
-const TERMS = ["earn", "once", "payout", "link", "fake", "close"] as const;
+/** What a partner earns, then what can cost them money: that part stands out, as people accept only once. */
+const TERMS = [
+  { key: "earning", items: ["earn", "once", "link"], box: "bg-(--s-tint) marker:text-(--s-faint)" },
+  { key: "payment", items: ["payout", "account", "fake", "close"], box: "bg-accent-soft marker:text-accent-ink" },
+] as const;
 
 async function Join({ details }: { details: boolean }) {
   const [t, locale, requestHeaders] = await Promise.all([getTranslations("join"), getLocale(), headers()]);
@@ -46,11 +51,16 @@ async function Join({ details }: { details: boolean }) {
               <h2 id="join-terms" className="text-(length:--s-fs-md) font-bold text-(--s-text)">
                 {t("termsTitle")}
               </h2>
-              <ul className="flex list-disc flex-col gap-1.5 rounded-(--s-r-field) bg-(--s-tint) py-3 ps-8 pe-4 text-[13px] leading-[1.8] text-pretty text-(--s-body) marker:text-(--s-faint)">
-                {TERMS.map((term) => (
-                  <li key={term}>{t(`terms.${term}`, numbers)}</li>
-                ))}
-              </ul>
+              {TERMS.map(({ key, items, box }) => (
+                <div key={key} className={cn("rounded-(--s-r-field) px-4 py-3 text-[13px] leading-[1.8] text-pretty text-(--s-body)", box)}>
+                  <h3 className="mb-1 font-bold text-(--s-text)">{t(`terms.${key}`)}</h3>
+                  <ul className="flex list-disc flex-col gap-1.5 ps-4">
+                    {items.map((item) => (
+                      <li key={item}>{t(`terms.${item}`, numbers)}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </section>
           }
         />

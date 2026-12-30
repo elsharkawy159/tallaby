@@ -6,12 +6,11 @@ import { useTranslations } from "next-intl";
 import { resendConfirmation, signUp } from "@/actions/auth";
 import { AuthLink } from "@/components/auth/auth-link.client";
 import { AuthErrorNote } from "@/components/auth/auth-message.client";
-import { AUTH_LINK, AuthHeading } from "@/components/auth/auth-parts";
+import { AuthHeading } from "@/components/auth/auth-parts";
 import { GoogleSignIn } from "@/components/auth/google-sign-in.client";
 import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
 import { PasswordInput } from "@/components/ui/password-input.client";
-import { Link } from "@/i18n/navigation";
 import { currentNext } from "@/lib/auth/current-next.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
@@ -31,9 +30,9 @@ export function SignUp({ legal }: { legal: React.ReactNode }) {
       <>
         <AuthHeading icon={MailCheck} tone="success" title={t("signup.sentTitle")} subtitle={t.rich("signup.sent", { email: () => <bdi className="font-semibold text-(--s-text)">{email}</bdi> })} />
         <ResendLink email={email} send={(address) => resendConfirmation(address, currentNext())} />
-        <Link href="/login" className={`${AUTH_LINK} justify-center text-[13.5px]`}>
+        <AuthLink page="/login" className="justify-center text-[13.5px]">
           {t("backToLogin")}
-        </Link>
+        </AuthLink>
       </>
     );
   }

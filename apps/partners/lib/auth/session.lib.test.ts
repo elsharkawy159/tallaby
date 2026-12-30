@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Partner } from "@workspace/lib/partners/server";
+import { signInHref } from "./next-path.lib";
 import { pageRedirect } from "./page-access.lib";
 import { entryFor, joinPageRedirect, partnerPageRedirect, type Entry } from "./session.lib";
 
@@ -39,7 +40,7 @@ function visit(start: string, signedIn: boolean, entry: Entry): string {
   let at = start;
   for (let hops = 0; hops < 5; hops++) {
     const { pathname, searchParams } = new URL(at, "https://partners.test");
-    const next = pageRedirect(pathname, signedIn, searchParams.get("notice")) ?? (pathname === "/join" ? joinPageRedirect(entry) : ["/", "/login", "/signup"].includes(pathname) ? null : partnerPageRedirect(entry));
+    const next = pageRedirect(pathname, signedIn, searchParams.get("notice")) ?? (pathname === "/join" ? joinPageRedirect(entry) : ["/", "/login", "/signup", "/forgot-password"].includes(pathname) ? null : partnerPageRedirect(entry));
     if (!next) return at;
     at = next;
   }
@@ -58,5 +59,15 @@ describe("the proxy and the pages agree", () => {
 
   it("a session the proxy still accepts and the page doesn't ends on the sign-in page, not in a loop", () => {
     for (const start of STARTS) expect(visit(start, true, "signed_out")).toBe("/login?notice=ended");
+  });
+
+  it("from there they can still make an account or reset the password", () => {
+    for (const page of ["/signup", "/forgot-password"] as const) {
+      const link = signInHref(page, null, true);
+      expect(visit(link, true, "signed_out")).toBe(link);
+      expect(visit(signInHref("/login", "/payouts", true), true, "signed_out")).toBe("/login?next=%2Fpayouts&notice=ended");
+    }
+    expect(visit("/?notice=ended", true, "signed_out")).toBe("/login?notice=ended");
+    expect(visit("/overview?notice=ended", true, "signed_out")).toBe("/login?notice=ended");
   });
 });

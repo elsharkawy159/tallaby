@@ -48,7 +48,7 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn("flex h-[58px] flex-col items-center justify-center gap-1 text-[10.5px] font-semibold tracking-tight text-(--s-subtle) no-underline", active && "text-(--s-link)")}
+                className={cn("flex h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-tight max-[340px]:text-[9px] text-(--s-subtle) no-underline", active && "text-(--s-link)")}
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
                 <span className="max-w-full truncate">{t(key)}</span>

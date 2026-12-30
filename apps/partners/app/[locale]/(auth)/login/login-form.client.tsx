@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { logIn, resendConfirmation } from "@/actions/auth";
+import { AuthLink } from "@/components/auth/auth-link.client";
 import { AuthErrorNote } from "@/components/auth/auth-message.client";
-import { AUTH_LINK } from "@/components/auth/auth-parts";
 import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
 import { PasswordInput } from "@/components/ui/password-input.client";
-import { Link } from "@/i18n/navigation";
 import { currentNext } from "@/lib/auth/current-next.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
@@ -34,9 +33,9 @@ export function LoginForm() {
           label={t("password")}
           htmlFor={id("password")}
           hint={
-            <Link href="/forgot-password" className={`${AUTH_LINK} -my-3`}>
+            <AuthLink page="/forgot-password" className="-my-3">
               {t("login.forgot")}
-            </Link>
+            </AuthLink>
           }
         >
           <PasswordInput id={id("password")} name="password" autoComplete="current-password" required />

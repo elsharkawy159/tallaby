@@ -2,27 +2,29 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
-import { nextPath, signInHref } from "@/lib/auth/next-path.lib";
+import { nextPath, signInHref, type SignInPage } from "@/lib/auth/next-path.lib";
 import { AUTH_LINK } from "./auth-parts";
 
-type Props = { page: "/login" | "/signup"; children: React.ReactNode };
+type Props = { page: SignInPage; className?: string; children: React.ReactNode };
 
-function Keeping({ page, children }: Props) {
-  const next = nextPath(useSearchParams().get("next"), "");
+function Keeping({ page, className, children }: Props) {
+  const params = useSearchParams();
+  const next = nextPath(params.get("next"), "");
   return (
-    <Link href={signInHref(page, next || null)} className={AUTH_LINK}>
+    <Link href={signInHref(page, next || null, params.get("notice") === "ended")} className={cn(AUTH_LINK, className)}>
       {children}
     </Link>
   );
 }
 
-/** From sign-in to sign-up and back, without losing where to go next. */
+/** Between the sign-in pages, without losing where to go next or that the session ended. */
 export function AuthLink(props: Props) {
   return (
     <Suspense
       fallback={
-        <Link href={props.page} className={AUTH_LINK}>
+        <Link href={props.page} className={cn(AUTH_LINK, props.className)}>
           {props.children}
         </Link>
       }

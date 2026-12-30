@@ -4,11 +4,11 @@ import { useState } from "react";
 import { MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { sendResetLink } from "@/actions/auth";
+import { AuthLink } from "@/components/auth/auth-link.client";
 import { AuthErrorNote } from "@/components/auth/auth-message.client";
-import { AUTH_LINK, AuthHeading } from "@/components/auth/auth-parts";
+import { AuthHeading } from "@/components/auth/auth-parts";
 import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
@@ -44,9 +44,9 @@ export function ForgotPassword() {
           </form>
         </>
       )}
-      <Link href="/login" className={`${AUTH_LINK} justify-center text-[13.5px]`}>
+      <AuthLink page="/login" className="justify-center text-[13.5px]">
         {t("backToLogin")}
-      </Link>
+      </AuthLink>
     </>
   );
 }

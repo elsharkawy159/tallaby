@@ -9,11 +9,12 @@ export const SESSION_ENDED = "/login?notice=ended";
  *
  * It knows only whether there is a session; what the partner may see is up to the
  * page (`entryFor`). The two can disagree when a session ends in between, so the
- * sign-in page a page sends to (`SESSION_ENDED`) is always shown: no loop.
+ * sign-in pages are always shown with that notice (`SESSION_ENDED`): no loop, and
+ * they can still make an account or reset the password.
  */
 export function pageRedirect(path: string, signedIn: boolean, notice: string | null = null): "/overview" | "/login" | null {
   const signedOutPage = SIGNED_OUT_PAGES.includes(path);
   if (!signedIn) return signedOutPage ? null : "/login";
-  if (path === "/login" && notice === "ended") return null;
+  if (signedOutPage && path !== "/" && notice === "ended") return null;
   return signedOutPage ? "/overview" : null;
 }
