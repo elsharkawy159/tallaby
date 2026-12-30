@@ -44,8 +44,8 @@
     "identity_rejected": "We couldn't confirm your ID. Send your details again.",
     "payout_paid": "We sent you {amount}.",
     "payout_paid_plain": "We sent you your withdrawal.",
-    "payout_rejected": "We didn't send {amount}. The money is back in your balance.",
-    "payout_rejected_plain": "Your withdrawal didn't go through. The money is back in your balance.",
+    "payout_rejected": "We didn't send {amount}. Your payouts page shows your balance now.",
+    "payout_rejected_plain": "Your withdrawal didn't go through. Your payouts page shows your balance now.",
     "all": "Latest notifications",
     "pageBody": "The latest from your account, up to {count, plural, one {# notification} other {# notifications}}.",
     "pageFailed": "Notifications couldn't refresh. Reload the page."

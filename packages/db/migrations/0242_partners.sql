@@ -44,7 +44,8 @@
 --   DROP FUNCTION IF EXISTS public.close_partner_of_deleted_user();
 --   DROP FUNCTION IF EXISTS public.close_partner_account(uuid);
 --   re-run the notify_admin_referral_payout_requested() of 0117, the
---     notify_admin_referral_signup() of 0173 and the DO block of 0226;
+--     notify_admin_referral_signup() of 0173 and the DO block of 0226,
+--     then re-run 0244, if it was applied;
 --   put back the five foreign keys of 0117/0134 and NOT NULL on
 --     referral_commissions.referred_seller_id and top_up_id;
 --   DROP TABLE public.partner_close_codes, public.partner_notifications,

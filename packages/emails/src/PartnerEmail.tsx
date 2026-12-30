@@ -71,7 +71,7 @@ const copy: Record<EmailLocale, Copy> = {
       },
       payout_rejected: {
         subject: "لم يكتمل طلب السحب",
-        lead: ({ amount }) => `لم نحوّل ${amount}، وعاد المبلغ إلى رصيدك. اقرأ السبب قبل أن تطلب السحب مرة أخرى.`,
+        lead: ({ amount }) => `لم نحوّل ${amount}. اقرأ السبب قبل أن تطلب السحب مرة أخرى، وتجد رصيدك الحالي في صفحة السحب.`,
         cta: "افتح صفحة السحب",
       },
     },
@@ -119,7 +119,7 @@ const copy: Record<EmailLocale, Copy> = {
       },
       payout_rejected: {
         subject: "Your withdrawal didn't go through",
-        lead: ({ amount }) => `We didn't send ${amount}, and the money is back in your balance. Read the reason before you ask again.`,
+        lead: ({ amount }) => `We didn't send ${amount}. Read the reason before you ask again. Your payouts page shows your balance now.`,
         cta: "Open payouts",
       },
     },

@@ -13,7 +13,7 @@ const TITLE = /(?<![\p{L}\p{M}\p{N}.@/-])([Dd]r|[Mm]rs?|[Mm]s|[Nn]o|[Ss]t|[Ee]ng
 
 const LINK_OR_EMAIL = /@|:\/\/|www\.|[\p{L}\p{M}\p{N}]\.[\p{L}\p{M}]{2,}/iu;
 /** Seven digits of any script with only signs or spaces between them: a phone, an ID or an account number. */
-const LONG_NUMBER = /\p{Nd}(?:[^\p{L}\p{N}]{0,3}\p{Nd}){6}/u;
+const LONG_NUMBER = /\p{Nd}(?:[^\p{L}\p{N}]{0,6}\p{Nd}){6}/u;
 
 /** `text` as plain text, or null when it holds a link, an email or a long number. */
 export function withoutContacts(text: string): string | null {

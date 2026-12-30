@@ -57,6 +57,14 @@ describe("partner email", () => {
     expect(await notice("payout_rejected", { locale: "ar", amount: "1,250 جنيه" })).toContain("1,250 جنيه");
   });
 
+  it("never says a refused amount is back in the balance: a commission may have been cancelled meanwhile", async () => {
+    expect(await notice("payout_rejected")).toContain("Your payouts page shows your balance now.");
+    expect(await notice("payout_rejected")).not.toContain("back in your balance");
+    const ar = await notice("payout_rejected", { locale: "ar" });
+    expect(ar).toContain("تجد رصيدك الحالي في صفحة السحب");
+    expect(ar).not.toContain("وعاد المبلغ");
+  });
+
   it("shows the admin's reason, escaped, only for a refusal", async () => {
     for (const kind of NOTICES) {
       const out = await notice(kind, { reason: "<i>blurred</i>" });

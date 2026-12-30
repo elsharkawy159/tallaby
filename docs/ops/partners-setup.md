@@ -14,13 +14,14 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** Look at "Not yet on production" in `CLAUDE.md` rule 6 and run every migration marked "before its code" first. On 2026-12-30 these were `0232` to `0240`, `0242`, `0244` and `0245`. `0241` isn't written.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
 
-## 1. Open a terminal for the database
+## 1. Open a terminal, then run `0232` to `0240`
 
-In Git Bash:
+Every database step is done in this one window, in Git Bash. Copy each grey box whole.
 
 ```bash
 cd /c/dev/tallaby/packages/db/migrations
@@ -28,29 +29,66 @@ export PATH="/c/Program Files/PostgreSQL/19/bin:$PATH"
 read -rsp "Database address: " PROD; echo
 ```
 
-Paste the address from Supabase › Connect › **Session pooler** (port 5432), with the password. It isn't shown and isn't saved. Keep this window open until the last step, or do this again.
+Paste the address from Supabase › Connect › **Session pooler** (port 5432), with the password, and press Enter. It isn't shown and isn't saved. If you close the window, do this box again, then the step you were in from its first box.
 
 ```bash
 psql "$PROD" -Atc "SELECT count(*) FROM sellers"
 ```
 
-You see: the number of sellers. **If not:** the address or password is wrong. Run the `read` line again.
+You see: the number of sellers. **If not:** the address or password is wrong. Do the first box again.
+
+Now the older waiting migrations. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. If none is left, go to step 2.
+
+```bash
+EARLIER="0232_order_delivery_method.sql 0233_plan_periods_and_billing_details.sql 0234_staff_switches.sql 0235_store_expenses.sql 0236_email_campaign_design.sql 0237_store_affiliates.sql 0238_theme_files.sql 0239_supplier_products.sql 0240_theme_reviews.sql"
+```
+
+Rehearse them. This runs them all, then undoes them:
+
+```bash
+REHEARSED_EARLIER=no
+if [ -z "$EARLIER" ]; then echo "STOP: do the box above first"
+else
+  (echo "BEGIN;"; sed -E '/^(BEGIN|COMMIT);/d' $EARLIER; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_EARLIER=yes
+  echo "rehearsal ok: $REHEARSED_EARLIER"
+fi
+```
+
+You see: `rehearsal ok: yes`. Lines with `NOTICE` are normal, here and in every step. Then run them:
+
+```bash
+if [ "$REHEARSED_EARLIER" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else for f in $EARLIER; do psql "$PROD" -q -v ON_ERROR_STOP=1 -f "$f" && echo "$f done" || { echo "STOP at $f"; break; }; done; fi
+```
+
+You see: one `done` line for each file. The code live today works with all of them.
+
+**If you see `rehearsal ok: no` or `STOP at`:** with `lock timeout` in the message, paste the same box again; running a file twice is fine. With anything else, send the message to Claude and don't go on.
+
+**Undo:** none needed. The code live today ignores what they add.
 
 ## 2. Rehearse `0242`
 
-Save the sums of today, then run the file and undo it:
+This saves the sums of today, runs the file and undoes it:
 
 ```bash
-psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-before-0242.txt
-psql "$PROD" -v ON_ERROR_STOP=1 -At -c "\timing on" -c "BEGIN" -f 0242_partners.sql \
-  -c "SELECT 'links left: ' || count(*) FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey) WHERE c.contype = 'f' AND c.confrelid = 'public.sellers'::regclass AND a.attname IN ('referrer_seller_id', 'referred_by_seller_id')" \
-  -c "ROLLBACK"; echo "exit $?"
-psql "$PROD" -Atc "SELECT coalesce(to_regclass('public.partners')::text, 'nothing changed')"
+REHEARSED_0242=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.theme_reviews') IS NOT NULL")" != t ]; then echo "STOP: finish step 1 first"
+elif [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partners') IS NULL")" != t ]; then echo "STOP: 0242 is already on this database. Never run it again. Go to 'Then the Careers migrations' in step 3"
+else
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-rehearsal.txt &&
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -c "\timing on" -c "BEGIN" -f 0242_partners.sql \
+    -c "SELECT 'links left: ' || count(*) FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey) WHERE c.contype = 'f' AND c.confrelid = 'public.sellers'::regclass AND a.attname IN ('referrer_seller_id', 'referred_by_seller_id')" \
+    -c "ROLLBACK" &&
+  REHEARSED_0242=yes
+  psql "$PROD" -Atc "SELECT coalesce(to_regclass('public.partners')::text, 'nothing changed')"
+  echo "rehearsal ok: $REHEARSED_0242"
+fi
 ```
 
-You see: `links left: 0`, `ROLLBACK`, `exit 0`, then `nothing changed`. While it runs, payments and sign-ups wait for it, so choose a quiet hour.
+You see: `links left: 0`, `ROLLBACK`, `nothing changed`, and last `rehearsal ok: yes`. While it runs, payments and sign-ups wait for it, so choose a quiet hour.
 
-**If it stops,** nothing was changed. Read the message:
+**If you see `rehearsal ok: no`,** nothing was changed. Read the message above it, and don't go to step 3:
 
 | Message | Do |
 |---|---|
@@ -59,27 +97,66 @@ You see: `links left: 0`, `ROLLBACK`, `exit 0`, then `nothing changed`. While it
 | `reserved subdomain already in use` | A store has the address `partner` or `partners`. Agree a new address with its seller first |
 | `a referrer still links to sellers (…)` | Stop and ask Claude. It names a foreign key this file doesn't know |
 
-## 3. Run `0242`
+## 3. Run `0242`, then the Careers migrations
+
+**Never run `0242` again after `0244`** (Careers). It would put back the shorter list of reserved names, and a store could take the address `careers`. The box below checks this and stops by itself, so don't run the file in any other way.
 
 **Before any deploy of its code:** every read of commissions needs its columns. The code live today keeps working with it.
 
 ```bash
-psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-before-0242.txt
-psql "$PROD" -1 -v ON_ERROR_STOP=1 -f 0242_partners.sql; echo "exit $?"
-psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-after-0242.txt
-diff ~/partners-before-0242.txt ~/partners-after-0242.txt && echo "sums equal"
-psql "$PROD" -Atc "SELECT count(*) || ' partners, name reserved: ' || is_reserved_subdomain('partners') FROM partners"
+if [ "$REHEARSED_0242" != yes ]; then echo "STOP: do step 2 first, in this window"
+elif [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partners') IS NULL")" != t ]; then echo "STOP: 0242 is already on this database. Never run it again. Go to 'Then the Careers migrations'"
+else
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-before-0242.txt &&
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0242_partners.sql && echo "0242 done" &&
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-after-0242.txt &&
+  diff ~/partners-before-0242.txt ~/partners-after-0242.txt && echo "sums equal"
+  psql "$PROD" -Atc "SELECT count(*) || ' partners' FROM partners"
+fi
 ```
 
-You see: `exit 0`, `sums equal`, and one partner for each seller who has a referral code or brought a seller.
+You see: `0242 done`, `sums equal`, and one partner for each seller who has a referral code or brought a seller.
 
-**If `diff` shows a line:** somebody paid or signed up in those seconds, or something is wrong. Look at that one partner in Admin before going on. The columns are partner, sign-ups, earned, cancelled, paid, asked for.
+**If there is no `0242 done`:** nothing was changed. Use the table in step 2.
 
-**Never run `0242` again after `0244`** (Careers). It would put back the shorter list of reserved names, and a store could take the address `careers`. If it happened, run `0244` again: it puts the name back.
+**If there is no `sums equal`:** the lines above it are the partners whose sums differ. Somebody paid or signed up in those seconds, or something is wrong. Look at them in Admin before going on. The columns are partner, sign-ups, earned, cancelled, paid, asked for.
 
-`0244` may run before or after `0243`. Both orders end the same (checked 2026-12-30).
+### Then the Careers migrations
 
-**Undo:** the "Rollback" list at the top of the file, only while the old code runs.
+Right after `0242`, and before the push: `0244` and every later Careers migration listed in `CLAUDE.md` rule 6.
+
+```bash
+CAREERS=$(git ls-files '02*_careers*.sql'); echo "$CAREERS"
+```
+
+You see: their file names, `0244_careers.sql` first. **They must be the same Careers numbers as in the list in `CLAUDE.md`.** If not, stop and ask Claude. Rehearse them, then run them:
+
+```bash
+REHEARSED_CAREERS=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partners') IS NOT NULL")" != t ]; then echo "STOP: run 0242 first"
+elif [ -z "$CAREERS" ]; then echo "STOP: do the box above first"
+else
+  (echo "BEGIN;"; cat $CAREERS; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_CAREERS=yes
+  echo "rehearsal ok: $REHEARSED_CAREERS"
+fi
+```
+
+```bash
+if [ "$REHEARSED_CAREERS" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else for f in $CAREERS; do psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f "$f" && echo "$f done" || { echo "STOP at $f"; break; }; done; fi
+```
+
+You see: `rehearsal ok: yes`, then one `done` line for each file. **If not:** `lock timeout` means paste the same box again. `reserved subdomain already in use` means a store has the address `careers`: agree a new one with its seller first.
+
+Last, check both names:
+
+```bash
+psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners')"
+```
+
+You see: `t|t`. **If you see `f|t`:** `0242` ran after `0244`. Do the three Careers boxes again. **Any other answer:** stop and ask Claude.
+
+**Undo:** the "Rollback" list at the top of `0242_partners.sql`, with Claude, and only while the old code runs.
 
 ## 4. Supabase
 
@@ -88,6 +165,14 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 **Undo:** remove the line.
 
 ## 5. Push
+
+First, in the same window:
+
+```bash
+psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners')"
+```
+
+You see: `t|t`. **If not, don't push.** Go back to the end of step 3.
 
 One push of `main`. The `partners-image` workflow builds `ghcr.io/elsharkawy159/tallaby-partners:main` with the dashboard's three public values, so there are no new ones to add. Its redeploy step is skipped until step 7.
 
@@ -158,13 +243,20 @@ You see: a commit id. It must be the pushed commit, or a later one. Compare with
 
 ## 9. Rehearse `0243`
 
+Only when step 8 is right for every app.
+
 ```bash
-psql "$PROD" -v ON_ERROR_STOP=1 -At -c "\timing on" -c "BEGIN" -f 0243_partners_links.sql -c "ROLLBACK"; echo "exit $?"
+REHEARSED_0243=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partners') IS NOT NULL")" != t ]; then echo "STOP: 0242 isn't on this database. Go back to step 2"
+else
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -c "\timing on" -c "BEGIN" -f 0243_partners_links.sql -c "ROLLBACK" && REHEARSED_0243=yes
+  echo "rehearsal ok: $REHEARSED_0243"
+fi
 ```
 
-You see: `ROLLBACK` and `exit 0`. In our test with 50,000 sellers and 20,000 commissions it took about 1 second. Sellers' pages wait for that long.
+You see: `ROLLBACK`, then `rehearsal ok: yes`. In our test with 50,000 sellers and 20,000 commissions it took about 1 second. Sellers' pages wait for that long.
 
-**If it stops,** nothing was changed:
+**If you see `rehearsal ok: no`,** nothing was changed:
 
 | Message | Do |
 |---|---|
@@ -173,19 +265,22 @@ You see: `ROLLBACK` and `exit 0`. In our test with 50,000 sellers and 20,000 com
 
 ## 10. Run `0243`
 
-Only after step 8, and before `partners_open`.
+After step 9, and before `partners_open`.
 
 ```bash
-psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-before-0243.txt
-psql "$PROD" -1 -v ON_ERROR_STOP=1 -f 0243_partners_links.sql; echo "exit $?"
-psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-after-0243.txt
-diff ~/partners-before-0243.txt ~/partners-after-0243.txt && echo "sums equal"
-psql "$PROD" -Atc "SELECT count(*) || ' new links' FROM pg_constraint WHERE conname LIKE '%\_partner\_fkey'"
+if [ "$REHEARSED_0243" != yes ]; then echo "STOP: do step 9 first, in this window"
+else
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-before-0243.txt &&
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0243_partners_links.sql && echo "0243 done" &&
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-after-0243.txt &&
+  diff ~/partners-before-0243.txt ~/partners-after-0243.txt && echo "sums equal"
+  psql "$PROD" -Atc "SELECT count(*) || ' new links' FROM pg_constraint WHERE conname LIKE '%\_partner\_fkey'"
+fi
 ```
 
-You see: `exit 0`, `sums equal`, `3 new links`. From now on the worker adds missed commissions once a day, for payments made after this moment.
+You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds missed commissions once a day, for payments made after this moment. **If there is no `0243 done`:** nothing was changed; use the table in step 9. **If there is no `sums equal`:** as in step 3.
 
-**From here, never put an older version of any app back.** Fix the problem in new code. If an old version must run again, first do the "Rollback" list at the top of `0243`, part 2 of `0242` included, and only while `partners_open` has never been on.
+**From here, never put an older version of any app back.** Fix the problem in new code. If an old version must run again, ask Claude to do the "Rollback" list at the top of `0243` first, and only while `partners_open` has never been on. It needs one part of `0242`, never the whole file.
 
 ## 11. Test on the real site
 
@@ -196,7 +291,7 @@ You see: `exit 0`, `sums equal`, `3 new links`. From now on the worker adds miss
 3. **Password reset.** The link opens partners.tallaby.com, and the new password works.
 4. **A seller:** open partners.tallaby.com while signed in to the dashboard. Accept the terms. The merchants and earnings match **Affiliate program** in the dashboard.
 5. **The closing code:** with a test seller who earned nothing, Settings › close the account. The code arrives by email. Finish it. In **Admin › Partners**, open that partner and reopen the account.
-6. Try all of it once on a phone, in Arabic and in English.
+6. Try all of it once on a phone, in Arabic and in English. Also with one very long store name: it must not push the page sideways.
 7. **Admin › Partners:** the four tabs open for an admin. A moderator now sees only the list of partners, not withdrawals or ID checks.
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
@@ -221,10 +316,10 @@ Before the switch, **pay or refuse the withdrawals that are already waiting** in
 ## 13. Open it
 
 ```bash
-psql "$PROD" -c "INSERT INTO platform_switches (key, enabled, changed_at) VALUES ('partners_open', true, now()) ON CONFLICT (key) DO UPDATE SET enabled = true, changed_at = now()"
+psql "$PROD" -c "INSERT INTO platform_switches (key, enabled, changed_at) SELECT 'partners_open', true, now() WHERE (SELECT count(*) FROM pg_constraint WHERE conname LIKE '%\_partner\_fkey') = 3 ON CONFLICT (key) DO UPDATE SET enabled = true, changed_at = now()"
 ```
 
-You see: `INSERT 0 1`. Pages can take up to a minute to follow; money actions follow at once.
+You see: `INSERT 0 1`. **If you see `INSERT 0 0`:** nothing was opened, because `0243` isn't there. Go back to step 9. Pages can take up to a minute to follow; money actions follow at once.
 
 - partners.tallaby.com shows "Join", and search engines may list it.
 - **Affiliate program** in the dashboard becomes a short card that leads there.
@@ -244,5 +339,6 @@ Nobody new can join, the dashboard's old page is back, and withdrawals ask for n
 
 - **Never type an ID number or an account number into a refusal reason.** The partner reads that text on the site and by email.
 - **Never reopen a closed partner by hand in SQL.** Use Admin › Partners. It writes the record that later sums need.
+- **A partner who was reopened twice:** before you pay them, compare their balance by hand with their commissions, withdrawals and the amounts they gave up.
 - **Never delete a row from `partners`.** Suspend or close the account.
 - An admin who is also a partner can't decide on their own account. Another admin does it.
