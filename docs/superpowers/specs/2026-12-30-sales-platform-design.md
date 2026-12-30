@@ -39,7 +39,7 @@ partners.tallaby.com becomes the one place where Tallaby gains merchants, throug
 | 3 | 14 days' validation | Kept, as one setting for everybody, not per person. A payment is "pending", then "approved" by a daily job unless rejected |
 | 4 | Affiliate default: EGP 60 for a EGP 300 top-up | That is today's 20 %. The rule stays 20 % of every payment for 12 months |
 | 5 | Administrator sees compensation | All admins are equal today, so salary access is given by name (section 4). At first only the owner has it |
-| 6 | Managers compare employees; nobody sees others' pay | Managers see counts, targets and percentages, never money of others |
+| 6 | Managers compare employees; nobody sees others' pay | Managers see counts, targets and percentages, never money of others. Team pages have their own type without bonus amounts; the calculation's result is never sent to them |
 | 7 | One reward per merchant | A partner's link that came first keeps the merchant. An employee can be added only with an admin's approval |
 | 8 | Create the merchant's account, then activate | No login exists until the merchant opens the invite and picks a password. Nobody ever holds a temporary password |
 
@@ -124,6 +124,7 @@ total       = salary + incentive                                  private code o
 
 - Registered: made with the acquisition, for its owner at that moment, in the Cairo month the `sellers` row was made.
 - Paying: made with the first payment, for the owner at that moment, in the Cairo month the wallet was credited. A transfer sent in January and approved in February is a February payment. Each merchant once, ever.
+- **Only while employed:** a registration or payment counts when it happens between the joining day and the last day, both included (Cairo days). Later payments of a leaver's merchants are credited to the new owner, or to nobody. Otherwise one day's reduced target would meet a whole month's payments.
 - Changing the owner later moves future credits only.
 - No credit for the person's own second account (same login, email or phone).
 - A credit found after its month closed goes to the next open month, with a note.
