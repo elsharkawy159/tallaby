@@ -69,12 +69,16 @@ const termsSchema = joinSchema.pick({ acceptTerms: true });
  * with a row or a store may always do it; a new person only while `partners_open`
  * is on. Never changes a status: only an admin reopens an account.
  */
-export async function joinPartners(
-  userId: string,
-  input: unknown,
-): Promise<{ success: true; partner: Partner } | { success: false; error: "invalid_input" | "not_open" | "closed" }> {
+export async function joinPartners(userId: string, input: unknown): Promise<JoinResult> {
   if (!termsSchema.safeParse(input).success) return { success: false, error: "invalid_input" };
-  const [row] = await db
+  // One transaction: a row saved without the terms would ignore the name and phone of the next try.
+  return db.transaction((tx) => join(tx, userId, input));
+}
+
+type JoinResult = { success: true; partner: Partner } | { success: false; error: "invalid_input" | "not_open" | "closed" };
+
+async function join(tx: Tx, userId: string, input: unknown): Promise<JoinResult> {
+  const [row] = await tx
     .select({ status: partners.status, termsAcceptedAt: partners.termsAcceptedAt, reopenedAt: partners.reopenedAt })
     .from(partners)
     .where(eq(partners.id, userId))
@@ -88,14 +92,14 @@ export async function joinPartners(
     const parsed = joinSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid_input" };
     details = { name: parsed.data.name, phone: parsed.data.phone };
-    if (!row && !(await ensureSellerPartner(userId))) {
-      if (!(await isSwitchOn("partners_open"))) return { success: false, error: "not_open" };
-      await insertPartner(userId, details);
+    if (!row && !(await ensureSellerPartner(userId, tx))) {
+      if (!(await isSwitchOn("partners_open", tx))) return { success: false, error: "not_open" };
+      await insertPartner(tx, userId, details);
     }
   }
 
   // Accepted once per version of the terms: a repeated click keeps the first date.
-  await db
+  await tx
     .update(partners)
     .set({ ...details, termsVersion: PARTNER_TERMS_VERSION, termsAcceptedAt: sql`now()`, updatedAt: sql`now()` })
     .where(
@@ -105,21 +109,21 @@ export async function joinPartners(
         or(isNull(partners.termsAcceptedAt), sql`${partners.termsVersion} IS DISTINCT FROM ${PARTNER_TERMS_VERSION}`),
       ),
     );
-  const partner = await getPartner(userId);
+  const partner = await getPartner(userId, tx);
   if (!partner || partner.status === "closed") return { success: false, error: "closed" };
   return { success: true, partner };
 }
 
 /** The row of a person with no store. Does nothing when a second click already made it. */
-async function insertPartner(id: string, details: { name: string; phone: string }): Promise<void> {
+async function insertPartner(tx: Tx, id: string, details: { name: string; phone: string }): Promise<void> {
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     // No target: either the row is there already, or another partner has this code.
-    const inserted = await db
+    const inserted = await tx
       .insert(partners)
       .values({ id, ...details, referralCode: generateReferralCode() })
       .onConflictDoNothing()
       .returning({ id: partners.id });
-    if (inserted.length || (await getPartner(id))) return;
+    if (inserted.length || (await getPartner(id, tx))) return;
   }
   throw new Error("Could not create a partner code");
 }
@@ -236,18 +240,21 @@ export async function createCloseCode(partnerId: string, secret: string): Promis
   return db.transaction(async (tx) => {
     // The lock also makes the hourly count hold.
     if (!(await lockOpenPartner(tx, partnerId))) return null;
+    // The clock, not the transaction's start: of two requests at once, the one that waited made the newer code.
     const [recent] = await tx
-      .select({ n: sql<number>`count(*)::int` })
+      .select({ n: sql<number>`count(*)::int`, now: sql<string>`clock_timestamp()::text` })
       .from(partnerCloseCodes)
       .where(and(eq(partnerCloseCodes.partnerId, partnerId), gt(partnerCloseCodes.createdAt, sql`now() - interval '1 hour'`)));
-    if ((recent?.n ?? 0) >= CLOSE_CODES_PER_HOUR) return "rate_limited";
+    const { n, now } = recent!;
+    if (n >= CLOSE_CODES_PER_HOUR) return "rate_limited";
     // Old codes go as new ones come: no cron for a table this small.
     await tx.delete(partnerCloseCodes).where(and(eq(partnerCloseCodes.partnerId, partnerId), lt(partnerCloseCodes.createdAt, sql`now() - interval '1 day'`)));
     await tx.insert(partnerCloseCodes).values({
       id,
       partnerId,
       codeHash: hashCloseCode(secret, id, code),
-      expiresAt: sql`now() + make_interval(mins => ${PARTNER_CLOSE_CODE_MINUTES})` as unknown as string,
+      createdAt: now,
+      expiresAt: sql`${now}::timestamptz + make_interval(mins => ${PARTNER_CLOSE_CODE_MINUTES})` as unknown as string,
     });
     return { id, code };
   });

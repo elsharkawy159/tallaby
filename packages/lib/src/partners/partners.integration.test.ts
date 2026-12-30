@@ -53,6 +53,9 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
     if (people.length) {
       await d.db.delete(d.sellerSubdomainRedirects).where(inArray(d.sellerSubdomainRedirects.sellerId, people));
       await d.db.delete(d.users).where(inArray(d.users.id, people));
+      // Both outlive the login (0242).
+      await d.db.delete(d.referralCommissions).where(inArray(d.referralCommissions.referrerSellerId, people));
+      await d.db.delete(d.partners).where(inArray(d.partners.id, people));
     }
   }, 120_000);
 
@@ -187,6 +190,22 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       expect(await p.joinPartners(id, INPUT)).toMatchObject({ success: true });
       expect(nextCodes).toHaveLength(0);
       expect((await partnerRow(id))!.referralCode).not.toBe(taken);
+    });
+
+    it("saves nothing when a step fails, so a second try keeps the name and phone", async () => {
+      const id = await makeSeller();
+      // Refuses only the second step, for this person: accepting the terms.
+      await d.db.execute(sql.raw(`
+        CREATE FUNCTION qa_refuse_terms() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'qa: terms refused'; END $$;
+        CREATE TRIGGER qa_refuse_terms BEFORE UPDATE ON partners FOR EACH ROW WHEN (new.id = '${id}') EXECUTE FUNCTION qa_refuse_terms();
+      `));
+      try {
+        await expect(p.joinPartners(id, INPUT)).rejects.toThrow();
+      } finally {
+        await d.db.execute(sql.raw(`DROP TRIGGER qa_refuse_terms ON partners; DROP FUNCTION qa_refuse_terms();`));
+      }
+      expect(await partnerRow(id)).toBeUndefined();
+      expect(await p.joinPartners(id, INPUT)).toMatchObject({ success: true, partner: { name: INPUT.name, phone: INPUT.phone, termsAccepted: true } });
     });
 
     it("never opens a closed account again", async () => {
@@ -338,6 +357,21 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       expect(row.codeHash).toMatch(/^[0-9a-f]{64}$/);
       expect(Date.parse(row.expiresAt) - Date.parse(row.createdAt)).toBe(10 * 60_000);
       expect(await p.closePartner(id, made.code, "another-secret")).toEqual({ success: false, error: "wrong_code" });
+    });
+
+    it("dates a code when it is made, not when its request started waiting", async () => {
+      const id = await joined();
+      let request!: ReturnType<typeof closeCode>;
+      const released = await d.db.transaction(async (tx) => {
+        await tx.select().from(d.partners).where(eq(d.partners.id, id)).for("update");
+        request = closeCode(id);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const [row] = await tx.execute<{ at: string }>(sql`SELECT clock_timestamp()::text AS at`);
+        return Date.parse(row!.at);
+      });
+      const row = (await codeRow((await request).id))!;
+      expect(Date.parse(row.createdAt)).toBeGreaterThanOrEqual(released);
+      expect(Date.parse(row.expiresAt) - Date.parse(row.createdAt)).toBe(10 * 60_000);
     });
 
     it("a wrong code five times ends the code", async () => {
