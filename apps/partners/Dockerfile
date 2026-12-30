@@ -87,13 +87,19 @@ COPY --from=builder --chown=node:node /repo/apps/partners/public ./apps/partners
 USER node
 EXPOSE 3000
 
-# /robots.txt (app/robots.ts, static) is outside the proxy.ts matcher (no
-# Supabase session call, no locale rewrite), so it only checks the server is up.
+# /robots.txt (app/robots.ts, static) is outside the proxy.ts matcher: it says the
+# server is up. /login is an Arabic page: with HOSTNAME on a loopback address every
+# Arabic page redirects to itself while /robots.txt still answers. Signed out, it
+# needs neither Supabase nor the database, so their outages don't fail this check.
 # Coolify runs the same file (Healthcheck > Container command: node /app/healthcheck.mjs),
 # so a deploy keeps the old container until this one answers (docs/ops/jobs-runbook.md).
 COPY --chown=node:node <<'EOF' /app/healthcheck.mjs
-const response = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/robots.txt`).catch(() => null);
-process.exit(response?.ok ? 0 : 1);
+const answers = await Promise.all(
+  ["/robots.txt", "/login"].map((path) =>
+    fetch(`http://127.0.0.1:${process.env.PORT || 3000}${path}`, { redirect: "manual" }).then((response) => response.status, () => 0),
+  ),
+);
+process.exit(answers.every((status) => status === 200) ? 0 : 1);
 EOF
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["node", "/app/healthcheck.mjs"]
 

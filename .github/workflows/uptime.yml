@@ -39,6 +39,9 @@ jobs:
             "https://mcp.tallaby.com/.well-known/oauth-protected-resource|^200$"
             # Turn this on once the site is live (docs/ops/talent-setup.md).
             # "https://talent.tallaby.com/api/health|^200$"
+            # The same for partners (docs/ops/partners-setup.md): the database, and an Arabic page.
+            # "https://partners.tallaby.com/api/health|^200$"
+            # "https://partners.tallaby.com/login|^200$"
             # The same for careers (docs/ops/careers-setup.md).
             # "https://careers.tallaby.com/api/health|^200$"
             # A real store page (the owner's store): on 2026-12-09 every store

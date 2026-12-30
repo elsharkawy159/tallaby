@@ -1,11 +1,11 @@
-import { forwardRef } from "react";
+import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 
 /**
  * The WhatsApp logo (the simple-icons glyph), for wherever we mean WhatsApp. It takes a Lucide icon's place, and is
  * WhatsApp green unless told otherwise: on a filled button pass `fill="currentColor"`.
  */
-export const WhatsAppIcon: LucideIcon = forwardRef(function WhatsAppIcon(
+export const WhatsAppIcon: LucideIcon = React.forwardRef(function WhatsAppIcon(
   { size = 24, fill = "var(--s-whatsapp, #25D366)", ...props },
   ref,
 ) {

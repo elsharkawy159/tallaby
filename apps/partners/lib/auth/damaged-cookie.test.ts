@@ -25,7 +25,7 @@ const session = (access_token: string) => `base64-${encode(JSON.stringify({ acce
 
 const HEALTHY = session(token(JSON.stringify({ sub: "a", exp: inAnHour })));
 const DAMAGED: [string, string][] = [
-  ["isn't base64", "base64-%%%"],
+  ["isn't base64", "base64-***"],
   ["is cut off", HEALTHY.slice(0, 60)],
   ["holds a token whose payload isn't JSON", session(token("not json"))],
   ["holds a token without exp", session(token('{"sub":"a"}'))],

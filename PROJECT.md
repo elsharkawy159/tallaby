@@ -14,7 +14,7 @@ Tallaby is a store builder for small sellers, Arabic first. A seller signs up, d
 - **Tallaby Souq** (`souq.tallaby.com`): a marketplace of the stores that chose to be listed.
 - **`account.tallaby.com`**: customer pages shared by every store (sign-in, orders, profile).
 - **Tallaby Careers** (`careers.tallaby.com`): open jobs, applying, and the hiring team's own pages. Built, not live yet.
-- **Tallaby Talent**, for freelancers (`talent.tallaby.com`), the **admin panel**, the **riders' app**, and the **API** (REST, webhooks and MCP) at `api.` and `mcp.tallaby.com`.
+- **Tallaby Talent**, for freelancers (`talent.tallaby.com`), **Tallaby Partners**, for people who bring sellers (`partners.tallaby.com`, built, not live yet), the **admin panel**, the **riders' app**, and the **API** (REST, webhooks and MCP) at `api.` and `mcp.tallaby.com`.
 
 `packages/lib/src/storefront/platform-hosts.lib.ts` lists the platform's own addresses.
 
@@ -30,6 +30,7 @@ pnpm workspaces with Turborepo. Node 20 or newer (CI and the images use 24).
 | `apps/admin` | Next.js | Tallaby's own team: sellers, orders, payments, AI, switches |
 | `apps/shipping` | Next.js | Riders and dispatch |
 | `apps/talent` | Next.js | Freelancers' profiles and services |
+| `apps/partners` | Next.js | The affiliate program: joining, earnings, withdrawals and the ID check (rules in `packages/lib/src/partners`) |
 | `apps/careers` | Next.js | Tallaby's open jobs, applications and hiring team (rules in `packages/lib/src/careers`) |
 | `apps/backend` | Hono | Payment webhooks, email sending, REST API, MCP server; `src/worker` is the BullMQ worker, a second container from the same code |
 | `packages/db` | Drizzle | `schema.ts`, `relations.ts`, migrations, connection settings, stock, wallet and outbox primitives |

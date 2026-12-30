@@ -2489,6 +2489,18 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **Rules (owner, 2026-12-28):** an edit never touches a wallet, a ledger, a payment row or Tallaby's fee; on a paid order the seller settles the difference; a deposit paid by card can't change; a deposit asked for later has its own 48 hours (`metadata.depositRequestedAt`). Code: `packages/lib/src/orders/order-edit.{lib,server}.ts`, `apps/dashboard/.../orders/edit/`.
 - **Found in code:** a card payment is accepted only when it equals the order total (or deposit) at that moment, so an edit while a payment link is open makes that payment wait for review; Bosta keeps the cash amount it was given when the shipment was made; the platform fee is one flat amount per order, already taken.
 
+### F-202 Tallaby Partners — P1 · Approved (owner, 2026-12-30)
+
+**Status:** step 1 (F-202a) [Built, not deployed] 2026-12-30. `0242` and `0243` wait for the owner. Until the `partners_open` switch is on, sellers keep today's affiliate page. No changelog and no help page before opening day.
+
+partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): anyone can join the affiliate program, with or without a store, see what they earn, and withdraw it. Design: [`docs/superpowers/specs/2026-12-30-partners-design.md`](docs/superpowers/specs/2026-12-30-partners-design.md). Going live: [`docs/ops/partners-setup.md`](docs/ops/partners-setup.md).
+
+- **F-202a · P1 · deps: F-37i** Accounts and money: the database, sign-in, join, Overview, Merchants, Commissions, Payouts, ID check, Settings, the WhatsApp group, emails, Admin › Partners, the short card in the dashboard.
+- **F-202b · P1 · deps: F-202a** Invites and reports.
+- **F-202c · P1 · deps: F-202b** Launch: landing page, partner kit, redirect from `/affiliates`, help pages, changelog.
+- **F-202d · P1 · deps: F-202a** The sales platform for our own team and partners: [`docs/superpowers/specs/2026-12-30-sales-platform-design.md`](docs/superpowers/specs/2026-12-30-sales-platform-design.md). It takes in the invites, sources and reports of F-202b.
+- **Rules:** money goes only to an account in the partner's own name, after an ID check. An admin can't decide on their own partner account. Closing an account gives up its balance.
+
 ### F-203 Tallaby Careers — P2 · Approved (owner, 2026-12-30)
 
 **Status:** [Built, not deployed] 2026-12-30, steps a to c. `0244` waits for the owner. Tallaby's own hiring, not a seller feature: no docs page and no changelog.
@@ -2504,8 +2516,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; step 1 plan written (`docs/superpowers/plans/2026-12-30-partners-step-1.md`), not built |
-| 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | In the design, `docs/superpowers/specs/2026-12-30-partners-design.md`; approved 2026-12-30, not built |
+| 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
+| 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
+| 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202 | Being designed: `docs/superpowers/specs/2026-12-30-sales-platform-design.md`. Built after F-202a; takes in the invites, sources and reports of the partners design |
+| 2026-12-30 | "refund isn't allowed for sellers so no need for the badge" · "don't translate it as محسوبه, more formal" · "use Whatsapp logo everywhere we use the message icon" | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "work on themes.tallaby.com make the theme page similar to the attached one, no more to open theme in a separated tab … Maximize icon … auto play carousel … Theme price/free/included in plan, theme review, theme screenshots, theme creator" | F-122j, F-122f, F-122k | Page, protection, pictures and moving rows **built** 2026-12-30, not deployed (§7); reviews approved and **built** 2026-12-30, not deployed (§7); creators: design waits for the owner |
 | 2026-12-30 | "Rename the plan name "Basic" to be "Plus"" | F-55 | **Built** 2026-12-30, not deployed; no migration (§7) |
 | 2026-12-29 | «الحد الأدنى لشحن المحفظة يبقى 300 جنيه بدل 200 … Basic 499 … Pro يبقى 1199 جنيه بدل 1,499 … برنامج الإحالة: اللي جاب التاجر ياخد 20% من أي مبلغ التاجر يدفعه … لمدة سنة … بدل المكافأة الثابتة … مرة واحدة على الفلوس اللي التاجر دفعها فعلاً» | F-37i and prices (`docs/plans/egp-pricing.md`) | **Built** 2026-12-29, not deployed; no migration (§7) |
@@ -3666,6 +3680,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188a Bottom popups close when pulled down (2026-12-28; not deployed)
 - [x] F-188b Seller edits an order (2026-12-28; not deployed)
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
+- [x] F-202a Tallaby Partners step 1: accounts and money, migrations 0242 and 0243 (2026-12-30; not deployed)
+- [ ] F-202a go live: `docs/ops/partners-setup.md`, with the owner
+- [ ] F-202b Invites and reports
+- [ ] F-202c Launch: landing page, partner kit, help pages, changelog
+- [ ] F-202d Sales platform
 - [x] F-203a Database, roles and rules, migration 0244 (2026-12-30; not deployed)
 - [x] F-203b Careers site, job editor, form builder, applying, applicants' own pages, emails (2026-12-30; not deployed)
 - [x] F-203c Applications table, answer filters, saved views, board, profile, scorecards, comparison, export (2026-12-30; not deployed)
@@ -3676,6 +3695,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-203h Automation, calendars, self-scheduling, AI, leave
 
 ## 7. Log
+
+### 2026-12-30 — F-202a Tallaby Partners, step 1: accounts and money (migrations `0242`, `0243`; not deployed; no changelog yet)
+
+- **Built:** `apps/partners` (sign-in, join, Overview, Merchants, Commissions, Payouts, ID check, Settings, closing an account, the WhatsApp group), `packages/lib/src/partners`, Admin › Partners, seven emails and a daily check for missed commissions in the worker, and a short card on the dashboard's affiliate page once `partners_open` is on.
+- **Money:** the same 20 % for one year. Its records now belong to a partner instead of a seller. A withdrawal needs a checked ID and an account in the same name, once `partners_open` is on.
+- **Changed for Admin:** withdrawals and ID checks need `canManageUsers`, and nobody can decide on their own account.
+- **At deploy:** `0242` first, then every app, the worker included, then `0243`, then the switch. The steps are in `docs/ops/partners-setup.md`. The 20 % program (F-37i) goes live with the same push.
+- **Checks:** PLAN.md §23, 2026-12-30.
+- **Not tested:** Google sign-in, real emails, the Docker image itself. They can only be tried on the real site.
+- **Left:** F-202b to d. The final deletion of a closed seller account isn't built; it must delete the `public.users` row for the partner account to close with it.
 
 ### 2026-12-30 — F-203 Tallaby Careers, steps a to c (migration `0244`; not deployed; no changelog)
 
