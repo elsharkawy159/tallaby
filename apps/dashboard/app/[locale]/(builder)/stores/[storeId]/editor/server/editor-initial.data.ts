@@ -13,6 +13,7 @@ import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
 import { contentWithThemeFiles, designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
+import { chromeFilesOf } from "@workspace/store-sections/config";
 import { getLibraryEntry, libraryCards } from "@workspace/store-sections/liquid-library";
 import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
@@ -121,6 +122,7 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     })),
     header: header.success ? header.data : null,
     footer: footer.success ? footer.data : null,
+    chromeFiles: chromeFilesOf(editor.theme),
     designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
     designVersion: editor.designSystem.version,
     chromeVersion: editor.store.chromeVersion,

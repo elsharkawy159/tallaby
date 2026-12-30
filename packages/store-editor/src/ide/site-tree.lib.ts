@@ -2,7 +2,7 @@
  * The Code Editor's file list and what can be done with each file (ROADMAP
  * F-119f, code-blocks design §7.2; folders: F-119j). Pure.
  */
-import { chromeCodeNode } from "@workspace/store-sections/config";
+import { chromeCodeNode, chromeFromFile } from "@workspace/store-sections/config";
 import { findCodeCard } from "@workspace/lib/store-sites/blocks";
 import { THEME_FILE_IDS, blockFileId, pageFileId, sectionFileId, snippetFileId, type SiteDraft, type SiteDraftPage, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import type { IdePart, IdePartState } from "./ide-adapter.types";
@@ -14,7 +14,7 @@ export type TreeRow = {
   name: string;
   file: SiteFile | null;
   hidden: boolean;
-  /** Header, footer and product card only. */
+  /** Header, footer and product card only; not a header or footer drawn from the theme's file, which is edited there. */
   part?: { key: IdePart; state: IdePartState };
   /** Page sections only: its place on the page. */
   place?: { pageId: string; sectionId: string; index: number; count: number };
@@ -46,7 +46,8 @@ export function siteTree(draft: SiteDraft, files: readonly SiteFile[]): TreeFold
 
   const [header, footer, card] = PARTS.map((key): TreeRow => {
     const file = byId.get(key) ?? null;
-    return { id: key, name: file ? baseName(file.path) : PART_NAMES[key], file, hidden: false, part: { key, state: partState(draft, key) } };
+    const fromTheme = key !== "card" && chromeFromFile(key, draft[key], draft.theme) !== null;
+    return { id: key, name: file ? baseName(file.path) : PART_NAMES[key], file, hidden: false, ...(!fromTheme && { part: { key, state: partState(draft, key) } }) };
   }) as [TreeRow, TreeRow, TreeRow];
   const sections = draft.pages.flatMap(({ id: pageId, content }) =>
     content.sections.flatMap(({ id: sectionId }, index) => rowsOf([pageFileId(pageId, sectionId)]).map((own) => ({ ...own, place: { pageId, sectionId, index, count: content.sections.length } }))),

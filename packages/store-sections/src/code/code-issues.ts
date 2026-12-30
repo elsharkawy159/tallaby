@@ -87,6 +87,7 @@ export const CODE_ISSUE_CODES = [
   "invalid_node",
   "render_limit",
   "render_failed",
+  "header_no_cart",
 ] as const;
 
 export type CodeIssueCode = (typeof CODE_ISSUE_CODES)[number];

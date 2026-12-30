@@ -19,13 +19,19 @@ import { DEMO_PRODUCT } from "../core/demo-product";
 import { SITE_ROOT_CLASS } from "../core/theme";
 import { nodeCodeCatalogQueries, nodeCodeContentQueries, type DataRecord } from "../elements/data";
 import { codeKeyframePrefix } from "../elements/style";
+import { chromeFileNodeId } from "../config/chrome-file";
+import { drawChrome } from "../config/header";
+import type { SectionInstance } from "../config/schema";
+import { collectCatalogQueries } from "../core/registry";
+import { storeSectionRegistry } from "../sections";
+import type { ChromeSource } from "./chrome-liquid";
 import type { CodeIssue, CodeIssueParams, CodeIssueReason } from "./code-issues";
 import { cleanCodeOutput, type CodeOutput } from "./code-output";
 import type { CodeNodeIssue, CodeNodeProps } from "./code-node";
 import { CODE_SERVER_CHECKS, codeNodeFromFile } from "./code-node.server";
 import { readCodeProps } from "./code-props";
 import { renderLiquid, type LiquidRenderError } from "./liquid.server";
-import { buildCodeScope, themeWords, type CodeScopeContext } from "./render-code.server";
+import { buildCodeScope, linksToCart, themeWords, type CodeScopeContext } from "./render-code.server";
 import { scopeCss } from "./scope-css";
 import { sectionFilePositions } from "./section-file";
 
@@ -74,6 +80,8 @@ export type CodePreviewEnv = {
   pageInfo?: TemplatePageInfo;
   /** The product page canvas's product; on the product page without one, the demo product (as the canvas draws). */
   product?: ProductDetail | null;
+  /** The header or footer this code draws (`previewChromeSource`): Liquid's `header` and `footer`. */
+  chrome?: ChromeSource | null;
   /** A stored image path or URL to a URL. */
   imageUrl: (path: string) => string | null;
 };
@@ -128,6 +136,14 @@ export function codePreviewQueries(prepared: PreparedCodePreview, product?: Prod
   if (!NODE_ID.test(prepared.nodeId)) return {};
   return nodeCodeCatalogQueries({ id: prepared.nodeId, type: "code", props: prepared.props, children: [] }, product ? { product } : undefined);
 }
+
+/** The draft header or footer a theme file is drawn with, as the store would draw it without the file; null when the code is no such file. */
+export function previewChromeSource(nodeId: string, stored: SectionInstance | null, part: ChromeSource["part"], opts: Parameters<typeof drawChrome>[2]): ChromeSource | null {
+  const drawn = nodeId === chromeFileNodeId(part) && stored ? drawChrome(stored, part, opts) : null;
+  return stored && drawn ? { part, stored, drawn, defaultLocale: opts?.defaultLocale } : null;
+}
+/** What its menu lists: the store's categories and brands. */
+export const chromePreviewQueries = (chrome: ChromeSource | null): Record<string, CatalogQuery> => (chrome ? collectCatalogQueries([chrome.drawn], storeSectionRegistry) : {});
 
 /** The blog posts the prepared node's lists show, keyed the same way. */
 export function codePreviewContentQueries(prepared: PreparedCodePreview): Record<string, ContentQuery> {
@@ -196,6 +212,7 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         formatDate: (iso) => previewDate(iso, env.locale),
         ...(env.templatePage && { templatePage: env.templatePage }),
         ...(env.pageInfo && { pageInfo: env.pageInfo }),
+        ...(env.chrome && { chrome: env.chrome }),
       };
       const cs = { pageType: env.pageType, currency: env.currency, designSystem: designSystemOf(env.designSystem), defaultLocale: env.defaultLocale, theme: env.theme ?? undefined };
       const data = buildCodeScope({ id: nodeId }, code, ctx, cs, scope, { designMode: true });
@@ -215,6 +232,8 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         const cleaned = cleanCodeOutput(result, nodeId, undefined, code);
         output = cleaned.output;
         if (cleaned.issue) issues.push(cleaned.issue);
+        // The store draws its standard header in place of one with no way to the cart (`chromeFileDraws`).
+        else if (env.chrome?.part === "header" && !linksToCart(output)) issues.push({ code: "header_no_cart", message: "Add a link to the cart ({{ routes.cart_url }}). Without it the store shows its standard header." });
       }
     }
     const scoped = (css: string | undefined, keyframePrefix: string) => {

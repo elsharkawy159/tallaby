@@ -11,6 +11,7 @@
 import { createStore } from "zustand/vanilla";
 import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
+import { chromeDraftOf } from "@workspace/store-sections/config";
 import type { CodeIssueView, CodePreviewInput, CodePreviewView, DrawnCodeView } from "../adapter.types";
 import type { EditorErrorKey, EditorResult } from "../editor.dto";
 import { codeFileOf, readBlocks, readSettings } from "./code-file.lib";
@@ -57,6 +58,7 @@ export type CodePreviewTarget = { locale: SiteLocale; pageId?: string; productId
 
 /** What the canvas sends for a code node as it is stored now. */
 export function codePreviewInput(node: ComponentNode, target: CodePreviewTarget): CodePreviewInput {
+  const chrome = chromeDraftOf(node);
   return {
     nodeId: node.id,
     file: codeFileOf(node.props),
@@ -66,12 +68,13 @@ export function codePreviewInput(node: ComponentNode, target: CodePreviewTarget)
     ...(target.pageId && { pageId: target.pageId }),
     ...(target.productId && { productId: target.productId }),
     ...(target.unsaved && { unsaved: target.unsaved }),
+    ...(chrome && { chrome }),
   };
 }
 
 /** Two inputs with the same key render the same preview. */
 export function previewKey(input: CodePreviewInput): string {
-  return JSON.stringify([input.nodeId, input.file, input.settings, input.blocks, input.locale, input.pageId ?? null, input.productId ?? null, input.unsaved ?? null]);
+  return JSON.stringify([input.nodeId, input.file, input.settings, input.blocks, input.locale, input.pageId ?? null, input.productId ?? null, input.unsaved ?? null, ...(input.chrome ? [input.chrome] : [])]);
 }
 
 const NOTHING: DrawnCodeView = { html: "" };

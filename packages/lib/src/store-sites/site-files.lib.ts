@@ -27,7 +27,12 @@ import { codeSectionNode } from "@workspace/store-sections/agent";
 import {
   MAX_NODES_PER_SECTION,
   applyThemeChange,
+  CHROME_FILE_VALUES_PROP,
   chromeCodeNode,
+  chromeFileNode,
+  chromeFromFile,
+  readChromeFileValues,
+  setChromeFileValues,
   designSystemSchema,
   isThemeFileName,
   sectionInstanceSchema,
@@ -574,7 +579,7 @@ export function codeNodeOfFile(draft: SiteDraft, fileId: string): ComponentNode 
   switch (ref?.type) {
     case "header":
     case "footer":
-      return chromeCodeNode(draft[ref.type]);
+      return chromeFileNode(chromeFromFile(ref.type, draft[ref.type], draft.theme)) ?? chromeCodeNode(draft[ref.type]);
     case "card":
       return findCodeCard(draft.pages).node;
     case "page":
@@ -596,8 +601,12 @@ export function applyCodeValues(draft: SiteDraft, fileId: string, values: CodeVa
   const code: CodeProps = { ...node.props, settings: values.settings, blocks: values.blocks };
   switch (ref.type) {
     case "header":
-    case "footer":
-      return { type: "chrome", part: ref.type, instance: withCodeProps(draft[ref.type]!, code)! };
+    case "footer": {
+      const part = draft[ref.type]!;
+      // A theme's file keeps only its values on the part.
+      const instance = chromeFromFile(ref.type, part, draft.theme) ? setChromeFileValues(part, readChromeFileValues({ props: { [CHROME_FILE_VALUES_PROP]: values } })) : withCodeProps(part, code)!;
+      return { type: "chrome", part: ref.type, instance };
+    }
     case "card":
       return { type: "card", code };
     case "page": {

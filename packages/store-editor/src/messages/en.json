@@ -492,6 +492,8 @@
         "footer": "Footer options",
         "openDesign": "Online store › Brand & style",
         "moreOptions": "Menu, columns, colours and announcement bar are in:",
+        "ownDesign": "You chose your own design here instead of the theme's.",
+        "useThemeDesign": "Use the theme's design",
         "openHeaderFooter": "Store design › Header & footer",
         "addLanguage": "Add a second language",
         "logoSize": {
@@ -1337,7 +1339,8 @@
         "css_invalid": "There's a problem in the CSS.",
         "invalid_node": "The section id is invalid.",
         "render_limit": "The section hit a limit while drawing.",
-        "render_failed": "The section couldn't be drawn."
+        "render_failed": "The section couldn't be drawn.",
+        "header_no_cart": "Add a link to the cart (routes.cart_url). Without it, the store shows its standard header."
       },
       "issueReasons": {
         "snippets": "Snippets aren't available. Put the markup in this section.",

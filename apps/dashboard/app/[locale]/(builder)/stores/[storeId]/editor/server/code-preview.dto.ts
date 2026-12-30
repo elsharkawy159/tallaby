@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_THEME_CSS_BYTES, isThemeFileName } from "@workspace/store-sections";
+import { MAX_THEME_CSS_BYTES, isThemeFileName, sectionInstanceSchema } from "@workspace/store-sections";
 import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
 
 /** Cap on the values sent for one preview (ROADMAP F-101e); the file's is the one it is saved with. */
@@ -37,7 +37,10 @@ export const codePreviewInputSchema = z
         z.object({ css: z.string().max(MAX_THEME_CSS_BYTES * 2) }).strict(),
       ])
       .optional(),
+    /** The draft header or footer a theme file shows (F-148), checked as it is when it is saved. */
+    chrome: z.object({ part: z.enum(["header", "footer"]), instance: sectionInstanceSchema }).strict().optional(),
   })
-  .refine((input) => jsonBytes([input.settings, input.blocks]) <= CODE_PREVIEW_MAX_VALUES_BYTES);
+  .refine((input) => jsonBytes([input.settings, input.blocks]) <= CODE_PREVIEW_MAX_VALUES_BYTES)
+  .refine((input) => !input.chrome || jsonBytes(input.chrome) <= CODE_PREVIEW_MAX_VALUES_BYTES);
 
 export type CodePreviewActionInput = z.infer<typeof codePreviewInputSchema>;

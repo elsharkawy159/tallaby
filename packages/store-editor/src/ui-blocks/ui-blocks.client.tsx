@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useStore } from "zustand";
 import type { SiteLocale } from "@workspace/store-sections";
 import { instanceFromBlock, type CodeProps, type SavedBlock } from "@workspace/lib/store-sites/blocks";
+import { partState } from "../ide/site-tree.lib";
 import { blockFileId, codeNodeOfFile, pageFileId, parseFileId, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
@@ -185,7 +186,9 @@ function UiBlocks({ initial, adapter, editor }: { initial: UiBlocksInitial; adap
   };
   /** A store part changed, with the way back to what it was. */
   const changePart = (part: IdePart, run: () => Promise<ActionOutcome>) => {
-    const before = codeNodeOfFile(ide.getState().site.draft, part)?.props;
+    const { draft: now } = ide.getState().site;
+    // A part drawn from the theme's file has no code of its own to put back.
+    const before = partState(now, part) === "code" ? codeNodeOfFile(now, part)?.props : undefined;
     const undo = () => (before ? ide.actions.replacePart(part, before as CodeProps) : ide.actions.restorePart(part));
     return async (): Promise<ActionOutcome> => {
       const outcome = await run();

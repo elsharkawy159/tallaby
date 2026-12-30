@@ -14,7 +14,7 @@
  */
 import { themeFileOf, validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { chromeCodeNode } from "@workspace/store-sections/config";
+import { CHROME_PARTS, chromeCodeNode, chromeDraftOf, chromeFileNode, previewChrome, withOwnDesign } from "@workspace/store-sections/config";
 import { storeSectionRegistry, withStoreHeroBanners } from "@workspace/store-sections/render";
 import { codeSection, findCodeCard, productLists, type CodeProps } from "@workspace/lib/store-sites/blocks";
 import { applyFile, codeFileText, parseFileId, siteFiles, validatorIssues, withSectionHidden, type SiteDraft, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
@@ -26,7 +26,7 @@ import type { IdeBuffer } from "./ide-sync.lib";
 export type PreviewFile = Pick<IdeBuffer, "id" | "kind" | "text">;
 
 /** The code element whose unsaved text the host draws. */
-export type LiveCode = { kind: "node" | "card"; nodeId: string; file: string; settings: unknown; blocks: unknown; /** The open file, when it is not this code but one it is drawn with. */ unsaved?: CodePreviewInput["unsaved"] };
+export type LiveCode = { kind: "node" | "card"; nodeId: string; file: string; settings: unknown; blocks: unknown; /** The open file, when it is not this code but one it is drawn with. */ unsaved?: CodePreviewInput["unsaved"]; /** The header or footer a theme file draws. */ chrome?: CodePreviewInput["chrome"] };
 
 export type PreviewTarget = {
   /** The page drawn or the page the section is on; null for a saved block. */
@@ -130,6 +130,16 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
     }
     const { name, type } = ref as Extract<typeof ref, { name: string }>;
     const isSection = type === "section";
+    // The header or footer, or one of its snippets: drawn with what the seller set in it.
+    for (const part of CHROME_PARTS) {
+      // Also while the store shows a design of its own: this is the file being worked on.
+      const stored = draft[part] && withOwnDesign(draft[part], false);
+      const node = chromeFileNode(previewChrome(part, stored, theme, { translated: false, hasLogo: false }).instance);
+      const chrome = node && chromeDraftOf(node);
+      if (!node || !chrome || (isSection ? name !== part : placed.some((at) => drawsSnippet(String(at.node.props.source ?? ""), name, theme.snippets)) || !drawsSnippet(theme.sections[part]!.source, name, theme.snippets))) continue;
+      const code = isSection ? liveCode(node, buffer) : { ...liveCode(node, { ...buffer, text: codeFileText(node) }), unsaved: { snippet: { name, text: buffer.text } } };
+      return { ...alone([], { ...code, chrome }, home), [part]: stored };
+    }
     const found = placed.find((at) => (isSection ? at.name === name : drawsSnippet(String(at.node.props.source ?? ""), name, theme.snippets)));
     const own = isSection ? theme.sections[name] : undefined;
     if (isSection && !own) return wholePage(home);

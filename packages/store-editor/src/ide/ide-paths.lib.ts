@@ -5,7 +5,8 @@
  *   blocks/     saved blocks
  *   config/     theme.json, and the theme's own settings
  *   locales/    the theme's words, one file per language
- *   sections/   the header, the footer and every page's sections
+ *   sections/   the header, the footer and every page's sections; with a theme's
+ *               own header.liquid, header-group.json holds what the seller set in it
  *   snippets/   product-card.liquid, and the theme's small shared parts
  *   templates/  one list per page: its sections, in order
  *
@@ -49,7 +50,7 @@ function sharedFile(section: SectionInstance) {
  * a section never renames a file.
  */
 function sectionNames(draft: SiteDraft): Map<string, string> {
-  const used = new Set(["header", "footer", ...Object.keys(draft.theme?.sections ?? {})]);
+  const used = new Set(["header", "footer", "header-group", "footer-group", "own-header", "own-footer", ...Object.keys(draft.theme?.sections ?? {})]);
   const names = new Map<string, string>();
   for (const page of draft.pages) {
     const sections = [...page.content.sections].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -77,8 +78,10 @@ export function ideFiles(draft: SiteDraft): SiteFile[] {
       case "theme":
         return { ...file, path: "config/theme.json" };
       case "header":
-      case "footer":
-        return { ...file, path: `sections/${baseOf(file.path)}` };
+      case "footer": {
+        const inTheme = Object.hasOwn(draft.theme?.sections ?? {}, file.id);
+        return { ...file, path: !inTheme ? `sections/${baseOf(file.path)}` : file.kind === "json" ? `sections/${file.id}-group.json` : `sections/own-${file.id}.liquid` };
+      }
       case "card":
         // A theme may have a product card of its own.
         return { ...file, path: `snippets/${draft.theme?.snippets["product-card"] === undefined ? "" : "drag-drop-"}${baseOf(file.path)}` };

@@ -15,6 +15,7 @@ import { parseStoreLoadingScreen } from "@workspace/lib/stores/loading-screen";
 import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
 import { readStoreBrandColor } from "./top-loader.query";
 import { storeUrl } from "@workspace/lib/storefront";
+import { chromeFilesOf } from "@workspace/store-sections/config";
 import { contentWithThemeFiles, designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
 import { getDesign } from "@workspace/store-sections/render";
 import { PageContainer } from "@/components/seller-ui";
@@ -114,6 +115,7 @@ async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId:
           sections: homeSections,
           header: header.success ? header.data : null,
           footer: footer.success ? footer.data : null,
+          theme: chromeFilesOf(editor.theme),
         }}
         heroBanners={
           hero && home

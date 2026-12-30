@@ -51,3 +51,13 @@ describe("codePreviewInputSchema", () => {
     expect(ok({ settings: cyclic })).toBe(false);
   });
 });
+
+describe("the draft header or footer of a theme file", () => {
+  const instance = { id: "h", sectionId: "custom-section", version: 1, props: {}, componentTree: [] };
+  it("is checked like a saved one, and capped", () => {
+    expect(ok({ chrome: { part: "header", instance } })).toBe(true);
+    expect(ok({ chrome: { part: "card", instance } })).toBe(false);
+    expect(ok({ chrome: { part: "header", instance: { id: "h" } } })).toBe(false);
+    expect(ok({ chrome: { part: "header", instance: { ...instance, props: { x: "a".repeat(CODE_PREVIEW_MAX_VALUES_BYTES) } } } })).toBe(false);
+  });
+});

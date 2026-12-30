@@ -1,5 +1,6 @@
 "use client";
 
+import type { ChromeFiles } from "@workspace/store-sections/config";
 import { isTemplatePage } from "@workspace/store-sections";
 import "./editor-chrome.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -121,6 +122,8 @@ export type EditorInitial = {
   liquidLibrary?: readonly EditorLibraryCard[];
   /** Industry id for photo slots; found from `category` when unset. */
   industry?: string;
+  /** The theme's header and footer files (F-148), when it has them (`chromeFilesOf`). */
+  chromeFiles?: ChromeFiles | null;
   /** Most sections the page may hold (section editing: 1). */
   maxSections?: number;
   /** Top-bar label when editing a template or a section. */
@@ -168,6 +171,7 @@ function EditorRoot({ initial, assistant }: { initial: EditorInitial; assistant?
       storeName: initial.store.name,
       presets: initial.presets,
       liquidLibrary: initial.liquidLibrary,
+      chromeFiles: initial.chromeFiles,
       maxSections: initial.maxSections,
     });
     if (clean.dropped) store.setState({ dirtyPages: clean.dirtyPages, dirtyChrome: clean.dirtyChrome, saveStatus: "unsaved" });

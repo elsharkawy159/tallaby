@@ -16,6 +16,7 @@ import {
   findFontPairing,
   storeFontFamily,
 } from "@workspace/store-sections/fonts";
+import type { ChromeFiles } from "@workspace/store-sections/config";
 import type { StoreProfile } from "@workspace/store-sections/render";
 import { ChoiceCheck, IconButton, Note, PageHeader, PageTabs, SectionSelect, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
@@ -89,7 +90,7 @@ export function DesignSystemEditor({
   defaultLocale: SiteLocale;
   catalog: PreviewCatalog;
   /** The store's draft home page, header and footer. */
-  preview: { sections: SectionInstance[]; header: SectionInstance | null; footer: SectionInstance | null };
+  preview: { sections: SectionInstance[]; header: SectionInstance | null; footer: SectionInstance | null; theme: ChromeFiles | null };
   heroBanners: HeroBannersDraft | null;
   fontClassName: string;
   /** The store has more than one language (the preview header shows its language switcher). */
@@ -556,6 +557,7 @@ export function DesignSystemEditor({
             sections={previewSections}
             header={preview.header}
             footer={preview.footer}
+            theme={preview.theme}
             designSystem={ds}
             locale={previewLocale}
             defaultLocale={previewLocale}

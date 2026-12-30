@@ -14,7 +14,7 @@ import type { CodePreviewEnv } from "@workspace/store-sections/code-preview";
 import { siteNavPages } from "@workspace/store-sections/config";
 import type { CatalogQuery, ContentQuery, RenderContext } from "@workspace/store-sections/render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { loadEditorCatalog, loadEditorPosts } from "./editor.data";
+import { loadEditorBrands, loadEditorCatalog, loadEditorPosts } from "./editor.data";
 
 /**
  * Data of the code-section preview (ROADMAP F-101e). The store must already be
@@ -31,6 +31,7 @@ export async function loadCodePreviewStore(sellerId: string, storeId: string, pa
       contact: stores.contact,
       logoUrl: stores.logoUrl,
       defaultLocale: stores.defaultLocale,
+      supportedLocales: stores.supportedLocales,
       settings: stores.settings,
       colors: storeDesignSystems.colors,
       typography: storeDesignSystems.typography,
@@ -109,8 +110,10 @@ export async function loadCodePreviewCatalog(
   const productIds = [...new Set(list.flatMap((q) => (q.kind === "products" && q.source === "selected" ? (q.productIds ?? []) : [])))];
   const scope: StoreCatalogScope = { storeId, catalogSplit: await isSwitchOn("stores_catalog_split") };
   const loaded = await loadEditorCatalog(sellerId, scope, needsList ? (ranked ? { salesStoreId: storeId } : {}) : { productIds });
-  const resolved = resolveCanvasCatalog(queries, loaded, locale);
-  return { products: resolved.products, categories: resolved.categories, ...(articles && { articles }) };
+  // Only a header or footer menu lists the brands.
+  const brands = list.some((q) => q.kind === "brands") ? await loadEditorBrands(sellerId, scope) : undefined;
+  const resolved = resolveCanvasCatalog(queries, { ...loaded, brands }, locale);
+  return { products: resolved.products, categories: resolved.categories, ...(resolved.brands && { brands: resolved.brands }), ...(articles && { articles }) };
 }
 
 /** Stored image path or URL to a URL, as the editor canvas resolves it. */

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { readHeaderDesign, setHeaderDesign, type HeaderDesign } from "../config/chrome-design";
-import { chromeFromFile, readChromeFileValues, setChromeFileValues } from "../config/chrome-file";
+import { chromeDraftOf, chromeFileNode, chromeFromFile, chromeRedrawn, previewChrome, readChromeFileValues, setChromeFileValues, withOwnDesign } from "../config/chrome-file";
 import { drawChrome } from "../config/header";
 import type { SectionInstance } from "../config/schema";
 import type { ThemeFiles } from "../config/theme-files";
@@ -9,6 +9,7 @@ import type { RenderContext } from "../core/types";
 import { SectionRenderer, storeSectionRegistry } from "../render";
 import { classicThemeConfig } from "../templates/classic/theme";
 import { storeContext } from "./from-tree/store.test-lib";
+import { previewChromeSource, prepareCodePreview, renderPreparedCodePreview, type CodePreviewEnv } from "./preview-code.server";
 import { chromeFileDraws, clearCodeRenderCache, renderCodeNode } from "./render-code.server";
 
 /** The theme's header and footer files (F-148): what they show, and when the stored part is drawn instead. */
@@ -100,5 +101,52 @@ describe("which header is drawn", () => {
     expect(html("header", set)).not.toContain("site-header__line");
     expect(setChromeFileValues(set, { settings: {}, blocks: [] })).toEqual(SITE.header);
     expect(readChromeFileValues({ props: { fileValues: { settings: [1], blocks: ["x", { type: "a" }] } } })).toEqual({ settings: {}, blocks: [{ type: "a" }] });
+  });
+});
+
+describe("in the editors", () => {
+  const preview = (source?: string) => {
+    const theme = source === undefined ? THEME : withSource("header", source);
+    const node = chromeFileNode(previewChrome("header", SITE.header!, theme, OPTS).instance)!;
+    const draft = chromeDraftOf(node)!;
+    const chrome = previewChromeSource(node.id, draft.instance, draft.part, OPTS);
+    const file = `${theme.sections.header!.source}\n{% schema %}\n${JSON.stringify(theme.sections.header!.schema ?? {})}\n{% endschema %}`;
+    const base = storeContext("en", "full");
+    const prepared = prepareCodePreview({ nodeId: node.id, file, settings: {}, blocks: [], theme } as Parameters<typeof prepareCodePreview>[0]);
+    return renderPreparedCodePreview(prepared, file, { ...base, catalog: { products: {}, categories: [] }, pageType: "home", theme, chrome, currency: "EGP", defaultLocale: "ar", designSystem: null } as unknown as CodePreviewEnv);
+  };
+
+  it("a preview draws the header with what the seller set in it", () => {
+    const { html: out, tree, issues } = preview();
+    expect(issues).toEqual([]);
+    expect(out + JSON.stringify(tree ?? "")).toContain("/cart");
+  });
+
+  it("a header with no way to the cart says the store shows its standard one", () => {
+    expect(preview("<p>hello</p>").issues.map((issue) => issue.code)).toEqual(["header_no_cart"]);
+  });
+
+  it("only a theme's own header or footer code gets the seller's draft", () => {
+    expect(previewChromeSource("some-section", SITE.header!, "header", OPTS)).toBeNull();
+    expect(chromeDraftOf({ id: "some-section", props: { storedPart: SITE.header } })).toBeNull();
+    // Never into what is saved.
+    expect(JSON.stringify(chromeFromFile("header", SITE.header, THEME))).not.toContain("storedPart");
+  });
+
+  it("a design the seller picked is drawn instead, until they go back to the theme's", () => {
+    const own = withOwnDesign(SITE.header!);
+    expect(chromeFromFile("header", own, THEME)).toBeNull();
+    expect(chromeFileNode(previewChrome("header", own, THEME, OPTS).instance)).toBeNull();
+    expect(withOwnDesign(own, false)).toEqual(SITE.header);
+  });
+
+  it("knows a new look from new words and links", () => {
+    const before = SITE.header!;
+    const edit = (change: (node: NonNullable<SectionInstance["componentTree"]>[number]) => object) => ({ ...before, componentTree: before.componentTree!.map((node) => ({ ...node, ...change(node) })) });
+    expect(chromeRedrawn(before, structuredClone(before))).toBe(false);
+    expect(chromeRedrawn(before, edit((node) => ({ props: { ...node.props, text: "New" } })))).toBe(false);
+    expect(chromeRedrawn(before, edit((node) => ({ children: [...node.children, { id: "l", type: "textLink", props: {}, children: [] }] })))).toBe(false);
+    expect(chromeRedrawn(before, edit(() => ({ style: { background: "#000000" } })))).toBe(true);
+    expect(chromeRedrawn(before, edit((node) => ({ children: [...node.children, { id: "p", type: "paragraph", props: {}, children: [] }] })))).toBe(true);
   });
 });

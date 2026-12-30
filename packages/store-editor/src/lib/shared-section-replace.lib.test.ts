@@ -142,13 +142,13 @@ describe("Header and footer designs in Add > Sections", () => {
   it("keeps the seller's header options and the instance id", () => {
     const { store, commands } = setup();
     commands.addLibraryPreset(preset(HEADER));
-    expect(store.getState().header!.props).toEqual({ languageSwitcher: false, account: true });
+    expect(store.getState().header!.props).toEqual({ languageSwitcher: false, account: true, ownDesign: true });
     expect(store.getState().header!.id).toBe("hdr-old");
   });
 
   it("does not carry the old design's other props over", () => {
     const next = chromeFromPreset(currentChrome("h", "x", { stale: 1, logo: false }), preset(HEADER), "hdr");
-    expect(next!.props).toEqual({ logo: false });
+    expect(next!.props).toEqual({ logo: false, ownDesign: true });
   });
 
   it("uses the store's name and default language, never the design's placeholder", () => {

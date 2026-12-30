@@ -11,6 +11,7 @@ import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.s
 import { aiEditHref, codeEditorHref } from "@/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry.lib";
 import { codeBlocksEnabled, editorAiEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
 import { loadEditorBrands, loadEditorCategories } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
+import { chromeFilesOf } from "@workspace/store-sections/config";
 import { contentWithThemeFiles, designSystemSchema, sectionInstanceSchema, type SectionInstance, pageKindField } from "@workspace/store-sections";
 import type { ChromeInitial } from "./pages/chrome/chrome-workspace.client";
 import type { WebsiteOverviewData, WebsitePageRow } from "./website.types";
@@ -83,6 +84,7 @@ export async function loadHeaderFooterScreen(store: StoreRow): Promise<{ pages: 
       header: section(editor.store.sharedHeader),
       footer: section(editor.store.sharedFooter),
       version: editor.store.chromeVersion,
+      theme: chromeFilesOf(editor.theme),
       designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
       top: top.flatMap((value) => section(value) ?? []),
       categories: groups,

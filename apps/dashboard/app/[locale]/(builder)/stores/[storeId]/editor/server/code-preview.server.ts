@@ -3,7 +3,7 @@
 import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-product";
 import type { CodePreviewView, EditorAdapter } from "@workspace/store-editor";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
-import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview, snippetIssues, stylesheetIssues } from "@workspace/store-sections/code-preview";
+import { chromePreviewQueries, codePreviewContentQueries, codePreviewQueries, prepareCodePreview, previewChromeSource, renderPreparedCodePreview, snippetIssues, stylesheetIssues } from "@workspace/store-sections/code-preview";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -32,7 +32,7 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     if (!codePreviewLimiter.check(`code:${seller.sellerId}`)) return fail("rateLimited");
     const parsed = codePreviewInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
-    const { nodeId, file, settings, blocks, locale, pageId, productId, unsaved } = parsed.data;
+    const { nodeId, file, settings, blocks, locale, pageId, productId, unsaved, chrome: draft } = parsed.data;
 
     const row = await loadCodePreviewStore(seller.sellerId, store.id, pageId);
     if (!row) return fail("notFound");
@@ -48,8 +48,11 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     }
     // The product page canvas's product, through the same store-checked path as `previewProduct`. First: a list of related products asks with it.
     const product = pageType === "product" ? await getStorePreviewProduct(seller.sellerId, store.id, productId, { locale }).catch(() => null) : null;
-    const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, codePreviewQueries(prepared, product), locale, codePreviewContentQueries(prepared), theme);
-    const result = renderPreparedCodePreview(prepared, file, { ...env, pageType, product });
+    const chrome = draft
+      ? previewChromeSource(nodeId, draft.instance, draft.part, { translated: new Set(row.supportedLocales).size > 1, hasLogo: Boolean(row.logoUrl), locale, defaultLocale: row.defaultLocale ?? "ar" })
+      : null;
+    const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, { ...codePreviewQueries(prepared, product), ...chromePreviewQueries(chrome) }, locale, codePreviewContentQueries(prepared), theme);
+    const result = renderPreparedCodePreview(prepared, file, { ...env, pageType, product, chrome });
     return { success: true, data: { props: result.props, issues: result.issues, html: result.html, ...(result.tree && { tree: result.tree }), css: result.css } };
   } catch (error) {
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");

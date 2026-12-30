@@ -6,6 +6,7 @@ import { FileText, MousePointerClick, Paintbrush, PenLine, Plus } from "lucide-r
 import { useStore } from "zustand";
 import type { ComponentNode } from "@workspace/store-sections";
 import { getElementDefinition, storeSectionRegistry, updateNode } from "@workspace/store-sections/render";
+import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { ChromeOptions } from "./chrome-options.client";
 import { styleTargetOf, type EditorCommands } from "../lib/editor-commands.lib";
@@ -28,6 +29,8 @@ import { useEditorAdapter } from "../adapter.client";
 import { PanelScroll } from "../shell/panel-scroll";
 import { CodeNodeInspector, LiquidSectionInspector } from "../code/code-inspector.client";
 import { codeSectionNode } from "@workspace/store-sections/agent";
+import { CHROME_FILE_VALUES_PROP, chromeFileNode, chromeFromFile, hasOwnDesign, readChromeFileValues, setChromeFileValues, withOwnDesign } from "@workspace/store-sections/config";
+import { readCodeSchema } from "../code/code-file.lib";
 import { isSectionOnly } from "../lib/section-only.lib";
 import { canSwitchLook, lookOptions, switchLook } from "../lib/switch-look.lib";
 import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
@@ -92,6 +95,7 @@ export function EditorSidebar({
   // With the Liquid library on, a tree section says it is an older one (F-146c); it still edits as before.
   const libraryCards = useStore(store, (s) => s.liquidLibrary);
   const liquidLibrary = Boolean(libraryCards);
+  const chromeFiles = useStore(store, (s) => s.chromeFiles);
   // Code nodes are edited only when the host previews them (F-101e); otherwise they are style-only boxes.
   const codeEditing = Boolean(useEditorAdapter().code);
   const page = pages.find((p) => p.id === activePageId) ?? pages[0]!;
@@ -157,8 +161,10 @@ export function EditorSidebar({
   const styleOnly = Boolean(node) && getElementDefinition(node!.type)?.fields.length === 0 && !(codeEditing && node!.type === "code");
   // A Liquid section is edited whole, by its settings (F-146c): one panel, no Style tab.
   const liquidNode = isSectionOnly(instance) ? codeSectionNode(instance.componentTree) : null;
+  // Drawn from the theme's file (F-148): no styles of its own to edit, only its options, words and the file's settings.
+  const chromeFile = ref.target === "page" ? null : chromeFileNode(chromeFromFile(ref.target, instance, chromeFiles));
   const olderSection = liquidLibrary && ref.target === "page" && !liquidNode;
-  const tab = liquidNode ? "content" : styleOnly && contentFor !== selectionKey ? "style" : preferredTab;
+  const tab = liquidNode || chromeFile ? "content" : styleOnly && contentFor !== selectionKey ? "style" : preferredTab;
   const openTab = (key: "content" | "style") => {
     setContentFor(styleOnly && key === "content" ? selectionKey : null);
     if (!styleOnly || key === "content") state.setInspectorTab(key);
@@ -212,7 +218,7 @@ export function EditorSidebar({
         readOnly={readOnly}
         device={device}
       />
-      {!liquidNode && (
+      {!liquidNode && !chromeFile && (
         <div role="tablist" className="mx-3.5 mt-3 grid grid-cols-2 gap-0.5 rounded-xl bg-(--s-fill) p-[3px]">
           {(["content", "style"] as const).map((key) => {
             const TabIcon = key === "content" ? PenLine : Paintbrush;
@@ -258,6 +264,38 @@ export function EditorSidebar({
               locale={locale}
               focus={chromeFocus}
             />
+          )}
+          {ref.target !== "page" && hasOwnDesign(instance) && chromeFromFile(ref.target, withOwnDesign(instance, false), chromeFiles) && (
+            <div className="mb-4 space-y-2 rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">{t("chrome.ownDesign")}</p>
+              <Button variant="outline" size="sm" disabled={readOnly} onClick={() => state.editSection(ref, (i) => withOwnDesign(i, false))}>
+                {t("chrome.useThemeDesign")}
+              </Button>
+            </div>
+          )}
+          {chromeFile && (readCodeSchema(chromeFile.props.schema).settings.length > 0 || readCodeSchema(chromeFile.props.schema).blocks.length > 0) && (
+            <div className="mb-4">
+              <LiquidSectionInspector
+                node={chromeFile}
+                onEdit={(update, key) =>
+                  state.editSection(
+                    ref,
+                    (i) => {
+                      const now = chromeFileNode(chromeFromFile(ref.target as "header" | "footer", i, chromeFiles));
+                      return now ? setChromeFileValues(i, readChromeFileValues({ props: { [CHROME_FILE_VALUES_PROP]: update(now).props } })) : i;
+                    },
+                    `content:${selectionKey}:file:${key}`,
+                  )
+                }
+                codeEditing={false}
+                locale={locale}
+                defaultLocale={defaultLocale}
+                uiLocale={uiLocale}
+                catalog={catalog}
+                storeId={storeId}
+                readOnly={readOnly}
+              />
+            </div>
           )}
           {tab === "content" ? (
             liquidNode ? (

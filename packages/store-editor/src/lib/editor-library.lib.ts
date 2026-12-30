@@ -25,6 +25,7 @@ import {
   type PropDefinition,
   type SectionPreset,
 } from "@workspace/store-sections/render";
+import { CHROME_FILE_VALUES_PROP, withOwnDesign } from "@workspace/store-sections/config";
 
 /** Props a design change may overwrite. Data (`group: "data"`) and content props never are. */
 export function isDesignProp(definition: PropDefinition): boolean {
@@ -181,7 +182,7 @@ export function presetChromePart(preset: Pick<SectionPreset, "category">): "head
 }
 
 /** The seller's settings of a header or footer, which a new design keeps. (The phone menu's list follows the old design's links.) */
-const KEPT_CHROME_PROPS = [...CHROME_OPTIONS, BOTTOM_NAV_ITEMS_PROP, LOGO_HEIGHT_PROP, LOGO_HEIGHT_MOBILE_PROP, CHROME_DESIGN_PROP];
+const KEPT_CHROME_PROPS = [...CHROME_OPTIONS, BOTTOM_NAV_ITEMS_PROP, LOGO_HEIGHT_PROP, LOGO_HEIGHT_MOBILE_PROP, CHROME_DESIGN_PROP, CHROME_FILE_VALUES_PROP];
 
 /** The library designs' placeholder store name, in both languages. */
 const PLACEHOLDER_STORE_NAMES = ["اسم متجرك", "Your store"];
@@ -212,16 +213,17 @@ export function chromeFromPreset(
   id: string,
   store: { defaultLocale?: SiteLocale; industry?: string; storeName?: string } = {},
 ): SectionInstance | null {
-  if (current && current.sectionId === preset.sectionId && !preset.designId && !preset.tree) return applyPresetDesign(current, preset);
+  if (current && current.sectionId === preset.sectionId && !preset.designId && !preset.tree) return withOwnDesign(applyPresetDesign(current, preset));
   const next = presetInstance(preset, current?.id ?? id, store.defaultLocale, store.industry);
   if (!next) return null;
   const options = Object.fromEntries(KEPT_CHROME_PROPS.filter((option) => current && option in current.props).map((option) => [option, current!.props[option]]));
   const name = store.storeName?.trim().slice(0, 80);
-  return {
+  // Drawn itself, not the theme's file.
+  return withOwnDesign({
     ...next,
     props: { ...next.props, ...options },
     ...(name && next.componentTree && { componentTree: withStoreName(next.componentTree, name) }),
-  };
+  });
 }
 
 /** Whether a card preset can restyle this instance (its section has the card prop). */

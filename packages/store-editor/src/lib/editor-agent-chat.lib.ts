@@ -13,6 +13,7 @@
 import { createStore } from "zustand/vanilla";
 import type { ComponentNode, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import { applySectionOps, type AgentTarget, type AppliedOp } from "@workspace/store-sections/agent";
+import { chromeFromFile, chromeRedrawn, withOwnDesign } from "@workspace/store-sections/config";
 import { findNode, updateNode } from "@workspace/store-sections/render";
 import type { EditorAdapter, EditorAgentTurnExtra, EditorAgentTurnInput, EditorAgentTurnView } from "../adapter.types";
 import { createAiChatStore } from "../ai-chat/ai-chat.store";
@@ -268,8 +269,12 @@ export function applyAgentTurn(
   if (!result.applied.length) return { applied: [], undoMarker: null, stale: true };
   const sections = withPreviewProps(before, result.content.sections, result.applied, view.previews);
 
-  if (chrome) s.editChrome(chrome, sections[0] ?? null);
-  else s.editPage(request.pageId, (content) => ({ ...content, sections }));
+  if (chrome) {
+    const next = sections[0] ?? null;
+    // A new look can't show through the theme's file: the redrawn design takes its place.
+    s.editChrome(chrome, next && chromeFromFile(chrome, before[0]!, s.chromeFiles) && chromeRedrawn(before[0]!, next) ? withOwnDesign(next) : next);
+  }
+  if (!chrome) s.editPage(request.pageId, (content) => ({ ...content, sections }));
   const after = editor.getState();
   const undoMarker = (after.past.at(-1) as object | undefined) ?? null;
 

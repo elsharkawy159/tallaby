@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { pageKindField, themeFileOf, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
-import { sectionFileId, siteFiles, snippetFileId, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, sectionFileId, siteFiles, snippetFileId, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { readChromeFileValues, withOwnDesign } from "@workspace/store-sections/config";
 import { selectionLabel } from "../lib/editor-selection.lib";
 import { fakeHost } from "./fake-host.test-utils";
 import { applyTemplate, ideFiles, templateFileId } from "./ide-paths.lib";
@@ -114,4 +115,47 @@ it("a section of a shop page goes by its file's name, not as a custom section", 
   const section = draft.pages.find((p) => p.kind === "cart")!.content.sections[0]!;
   expect(selectionLabel(section, { target: "page", sectionId: section.id }, "en")).toEqual({ title: "Cart", kind: "section" });
   expect(selectionLabel(section, { target: "page", sectionId: section.id }, "ar")!.title).toBe("السلة");
+});
+
+describe("the theme's header and footer", () => {
+  const paths = (of: SiteDraft) => Object.fromEntries(ideFiles(of).map((f) => [f.id, f.path]));
+  const row = (of: SiteDraft, id: string) => siteTree(of, ideFiles(of)).flatMap((f) => f.rows).find((r) => r.id === id)!;
+
+  it("are one Liquid file each, with a group file for what the seller set", () => {
+    for (const part of ["header", "footer"] as const) {
+      expect([paths(draft)[sectionFileId(part)], paths(draft)[part]]).toEqual([`sections/${part}.liquid`, `sections/${part}-group.json`]);
+      expect([row(draft, part).part, fileActions(row(draft, part))]).toEqual([undefined, []]);
+    }
+  });
+
+  it("the seller's own code keeps a file of its own beside the theme's", () => {
+    const code = { id: "c", type: "code" as const, props: { source: "x" }, children: [] };
+    const own = { ...draft, header: { id: "h", sectionId: "custom-section", version: 1, props: { codePart: true }, componentTree: [{ id: "r", type: "section" as const, props: {}, children: [code] }] } } as SiteDraft;
+    expect(paths(own).header).toBe("sections/own-header.liquid");
+    expect(row(own, "header").part?.state).toBe("code");
+    expect(new Set(ideFiles(own).map((f) => f.path)).size).toBe(ideFiles(own).length);
+  });
+
+  it("the open file is drawn with the seller's draft of that part", () => {
+    for (const from of [draft, { ...draft, header: withOwnDesign(draft.header!) }]) {
+      const target = previewTarget(from, { id: sectionFileId("header"), kind: "liquid", text: "<p>new</p>" });
+      expect([target.sections, target.footer, target.live?.nodeId, target.live?.file, target.live?.chrome?.part]).toEqual([[], null, "theme-header", "<p>new</p>", "header"]);
+      expect(target.header).toEqual(draft.header);
+    }
+  });
+
+  it("the file's settings are saved on the part, not into the theme's code", () => {
+    expect(codeNodeOfFile(draft, "header")?.id).toBe("theme-header");
+    const change = applyCodeValues(draft, "header", { settings: { line: false }, blocks: [] })!;
+    const next = draftWithChange(draft, change, () => "n");
+    expect(readChromeFileValues(next.header)).toEqual({ settings: { line: false }, blocks: [] });
+    expect(next.header!.componentTree).toEqual(draft.header!.componentTree);
+    expect(next.theme).toEqual(draft.theme);
+  });
+
+  it("the group file saves as it is, and shows in the page's preview", () => {
+    const text = JSON.stringify({ ...JSON.parse(file("header").text), props: { ...draft.header!.props, account: false } });
+    expect(applyFile(draft, "header", text)).toMatchObject({ success: true, change: { type: "chrome", part: "header" } });
+    expect(previewTarget(draft, { id: "header", kind: "json", text }).header?.props.account).toBe(false);
+  });
 });

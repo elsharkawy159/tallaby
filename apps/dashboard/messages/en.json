@@ -8324,6 +8324,7 @@
     "start": {
       "header": "Header design",
       "footer": "Footer design",
+      "useTheme": "Use the theme's design",
       "body": "Pick a ready-made design, then change anything in the settings."
     },
     "code": {

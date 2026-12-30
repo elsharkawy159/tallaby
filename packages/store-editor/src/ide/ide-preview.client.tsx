@@ -279,6 +279,7 @@ export function SiteCanvas({
               sections={target.sections}
               header={target.header}
               footer={target.footer}
+              theme={draft.theme}
               designSystem={target.designSystem}
               locale={locale}
               defaultLocale={draft.defaultLocale}

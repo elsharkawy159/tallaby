@@ -1,5 +1,6 @@
 "use client";
 
+import type { ChromeFiles } from "@workspace/store-sections/config";
 import { createStore } from "zustand/vanilla";
 import type { DesignSystem, PageContent, SectionInstance, SiteLocale, TemplatePageKind } from "@workspace/store-sections";
 import type { SectionPreset } from "@workspace/store-sections/render";
@@ -77,6 +78,8 @@ export type EditorState = {
   presets?: readonly SectionPreset[];
   /** Add › Sections with the Liquid library (F-146b): its cards; unset = the switch is off (presets as before). */
   liquidLibrary?: readonly EditorLibraryCard[];
+  /** The theme's header and footer files (F-148): what draws them, unless the seller chose a design of their own. */
+  chromeFiles?: ChromeFiles | null;
   /** Most sections the page may hold (the section editor: 1); MAX_SECTIONS_PER_PAGE when unset. */
   maxSections?: number;
   device: Device;
@@ -189,7 +192,7 @@ function restore(state: EditorState, snap: Snapshot): Partial<EditorState> {
   };
 }
 
-export function createEditorStore(initial: Pick<EditorState, "pages" | "header" | "footer" | "designSystem" | "designVersion" | "chromeVersion" | "defaultLocale" | "industry" | "storeName" | "presets" | "liquidLibrary" | "maxSections">) {
+export function createEditorStore(initial: Pick<EditorState, "pages" | "header" | "footer" | "designSystem" | "designVersion" | "chromeVersion" | "defaultLocale" | "industry" | "storeName" | "presets" | "liquidLibrary" | "chromeFiles" | "maxSections">) {
   const home = initial.pages.find((p) => p.isHome) ?? initial.pages[0]!;
   return createStore<EditorState & EditorActions>()((set, get) => {
     /** Applies an undoable change; the same `coalesceKey` in quick succession reuses the last undo step. */

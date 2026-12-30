@@ -26,6 +26,8 @@ import {
   type NavPage,
   type StoreProfile,
 } from "@workspace/store-sections/render";
+import { chromeFromFile, hasOwnDesign, withOwnDesign, type ChromeFiles } from "@workspace/store-sections/config";
+import { sectionFileId } from "@workspace/lib/store-sites/site-files";
 import { Scaled } from "@workspace/store-editor/ide/ide-preview.client";
 import type { EditorBrand, EditorCategory, EditorErrorKey } from "@workspace/store-editor/editor.dto";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -54,6 +56,8 @@ export type ChromeInitial = {
   footer: SectionInstance | null;
   /** `stores.chrome_version`: both parts are saved against it. */
   version: number;
+  /** The theme's header and footer files, which draw both parts unless the seller chose a design of their own. */
+  theme: ChromeFiles | null;
   designSystem: DesignSystem;
   /** The top of the home page, under the header in its preview. */
   top: SectionInstance[];
@@ -188,7 +192,9 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
 
   /** The editors read the saved draft, so unsaved work is saved first. */
   const openEditor = (href: string) => (dirty && !readOnly ? save(() => router.push(href)) : router.push(href));
-  const codeHref = codeFileHref(storeId, part, { convert: !code });
+  const fromTheme = chromeFromFile(part, current, initial.theme) !== null;
+  const replacedTheme = current !== null && hasOwnDesign(current) && chromeFromFile(part, withOwnDesign(current, false), initial.theme) !== null;
+  const codeHref = fromTheme ? codeFileHref(storeId, sectionFileId(part)) : codeFileHref(storeId, part, { convert: !code });
   const logoUpload = <LogoField value={logoUrl} onChange={(next) => void changeLogo(next)} name={store.name} disabled={disabled} websiteStoreId={storeId} />;
 
   return (
@@ -234,6 +240,12 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
                     </SellerButton>
                   )}
                 </>
+              )}
+              {replacedTheme && (
+                <SellerButton variant="outline" size="sm" disabled={disabled} onClick={() => changePart(part)((now) => withOwnDesign(now, false))}>
+                  <RotateCcw aria-hidden />
+                  {t("start.useTheme")}
+                </SellerButton>
               )}
               {!code && current && JSON.stringify(asTheme(current).props) !== JSON.stringify(parts[part]?.props) && (
                 <SellerButton variant="outline" size="sm" disabled={disabled} onClick={() => setDialog("reset")}>
@@ -320,6 +332,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
                 sections={part === "header" ? initial.top : NO_SECTIONS}
                 header={part === "header" ? parts.header : null}
                 footer={part === "footer" ? parts.footer : null}
+                theme={initial.theme}
                 designSystem={initial.designSystem}
                 locale={locale}
                 defaultLocale={initial.defaultLocale}

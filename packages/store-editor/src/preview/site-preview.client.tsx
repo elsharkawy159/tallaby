@@ -16,13 +16,12 @@ import {
   siteMotionAttrs,
   collectCatalogQueries,
   designSystemToTokens,
-  drawChrome,
-  flushHeaderOnMobile,
   storeSectionRegistry,
   type ProductDetail,
   type RenderContext,
   type StoreProfile,
 } from "@workspace/store-sections/render";
+import { previewChrome, type ChromeFiles } from "@workspace/store-sections/config";
 import { resolveCanvasCatalog } from "../lib/editor.lib";
 import { useShopPage } from "./page-part.client";
 import type { EditorBrand, EditorCategory, EditorProduct } from "../editor.dto";
@@ -126,6 +125,7 @@ export function SitePreview({
   onDocument,
   bottomNav = true,
   pageKind,
+  theme,
 }: {
   /** The store has more than one language: the header shows its language switcher (unless hidden). */
   translated?: boolean;
@@ -155,6 +155,8 @@ export function SitePreview({
   bottomNav?: boolean;
   /** The kind of the page drawn, for a shop page of a theme (F-148). */
   pageKind?: PageKind;
+  /** The theme's files: its header and footer are drawn from them (needs `renderCodeNode`). */
+  theme?: ChromeFiles | null;
 }) {
   const t = useTranslations("storeEditor.canvas");
   const frame = useRef<HTMLIFrameElement>(null);
@@ -220,8 +222,9 @@ export function SitePreview({
   const chromeCtx = useMemo(() => ({ ...ctx, reveal: false, kitGutter: false }), [ctx]);
   // The header and footer as the storefront draws them: the store's logo and the tools the seller turned on.
   const hasLogo = Boolean(store.logoUrl);
-  const drawnHeader = useMemo(() => drawChrome(flushHeaderOnMobile(header), "header", { translated, hasLogo, locale }), [header, translated, hasLogo, locale]);
-  const drawnFooter = useMemo(() => drawChrome(footer, "footer", { translated, hasLogo, locale }), [footer, translated, hasLogo, locale]);
+  const chromeOpts = useMemo(() => ({ translated, hasLogo, locale, defaultLocale }), [translated, hasLogo, locale, defaultLocale]);
+  const { instance: drawnHeader, above } = useMemo(() => previewChrome("header", header, theme, chromeOpts), [header, theme, chromeOpts]);
+  const { instance: drawnFooter } = useMemo(() => previewChrome("footer", footer, theme, chromeOpts), [footer, theme, chromeOpts]);
 
   return (
     <div className={className}>
@@ -250,8 +253,9 @@ export function SitePreview({
           >
             <SiteTheme designSystem={designSystem} locale={locale} />
             {/* Element styles of tree sections, as on the storefront. */}
-            <PageStyles sections={[drawnHeader, ...sections, drawnFooter]} mode="public" />
+            <PageStyles sections={[above, drawnHeader, ...sections, drawnFooter]} mode="public" />
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
+            {above && <SectionRenderer instance={above} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />}
             {drawnHeader && (
               // Above the page, so the menu's drop-downs show over it.
               <div className="relative z-40">

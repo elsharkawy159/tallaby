@@ -1,3 +1,4 @@
+import type { ChromeDraft } from "@workspace/store-sections/config";
 import type { CodePiece } from "@workspace/store-sections/code-elements";
 import type {
   AiTranslateSummary,
@@ -79,6 +80,8 @@ export type CodePreviewInput = {
   productId?: string;
   /** The theme's file being typed (F-148): it is drawn in this code, and its problems are the answer's. */
   unsaved?: { snippet: { name: string; text: string } } | { css: string };
+  /** The theme's header or footer file (F-148): the draft part its Liquid shows. */
+  chrome?: ChromeDraft;
 };
 
 /**

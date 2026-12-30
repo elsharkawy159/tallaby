@@ -8,8 +8,9 @@
  * The file's own section settings are kept beside them, on the same instance
  * (`props.fileValues`), a draft until Publish like every header option.
  */
-import { CODE_PART_PROP, isCodePart, type ChromePart } from "./header";
+import { CODE_PART_PROP, drawChrome, flushHeaderOnMobile, headerTopBars, isCodePart, withoutTopBars, type ChromePart } from "./header";
 import { CHROME_DESIGN_PROP } from "./chrome-design";
+import { MENU_LINK_TYPES } from "./chrome-tree";
 import type { ComponentNode, SectionInstance } from "./schema";
 import type { ThemeFiles } from "./theme-files";
 
@@ -38,15 +39,42 @@ export function setChromeFileValues(instance: SectionInstance, { settings, block
 /** The code node a theme's header or footer is drawn with. */
 export const chromeFileNodeId = (part: ChromePart) => `theme-${part}`;
 
+/** Marks a header or footer whose own design is drawn, not the theme's file: a ready-made design the seller picked, or one the AI redrew. */
+export const OWN_DESIGN_PROP = "ownDesign";
+export const hasOwnDesign = (instance: SectionInstance | null | undefined): boolean => instance?.props[OWN_DESIGN_PROP] === true;
+export function withOwnDesign(instance: SectionInstance, own = true): SectionInstance {
+  const { [OWN_DESIGN_PROP]: _, ...props } = instance.props;
+  return { ...instance, props: own ? { ...props, [OWN_DESIGN_PROP]: true } : props };
+}
+
+/**
+ * Whether an edit changed the part's look itself, which a theme file never
+ * shows: its elements or their styles. Words and menu links are not a look:
+ * the file reads those.
+ */
+export function chromeRedrawn(before: SectionInstance, after: SectionInstance): boolean {
+  const look = (nodes: readonly ComponentNode[]): unknown[] => nodes.filter((node) => !MENU_LINK_TYPES.has(node.type)).map(({ children, props: _, ...node }) => [node, look(children)]);
+  const of = ({ componentTree, customCss }: SectionInstance) => JSON.stringify([look(componentTree ?? []), customCss ?? ""]);
+  return of(before) !== of(after);
+}
+
+/** All that drawing the two parts needs of a theme. */
+export type ChromeFiles = Pick<ThemeFiles, "sections">;
+/** Only the theme's header and footer files, for a browser that needs no other; null without them. */
+export function chromeFilesOf(theme: ThemeFiles | null | undefined): ChromeFiles | null {
+  const own = CHROME_PARTS.filter((part) => theme && Object.hasOwn(theme.sections, part));
+  return own.length ? { sections: Object.fromEntries(own.map((part) => [part, theme!.sections[part]!])) } : null;
+}
+
 /**
  * The part as its theme file draws it; null when the theme has no such file, or
- * the seller replaced the part with code of their own (F-119), which wins.
+ * the seller replaced the part with code (F-119) or a design of their own, which wins.
  * Marked as code, so `drawChrome` adds to it only what it adds to any code
  * footer: the Tallaby credit and the app button.
  */
-export function chromeFromFile(part: ChromePart, stored: SectionInstance | null | undefined, theme: ThemeFiles | null | undefined): SectionInstance | null {
+export function chromeFromFile(part: ChromePart, stored: SectionInstance | null | undefined, theme: ChromeFiles | null | undefined): SectionInstance | null {
   const file = theme && Object.hasOwn(theme.sections, part) ? theme.sections[part] : undefined;
-  if (!file || !stored || isCodePart(stored)) return null;
+  if (!file || !stored || isCodePart(stored) || hasOwnDesign(stored)) return null;
   const { source, css, schema } = file;
   const code: ComponentNode = {
     id: chromeFileNodeId(part),
@@ -62,4 +90,31 @@ export function chromeFromFile(part: ChromePart, stored: SectionInstance | null 
     props: { [CODE_PART_PROP]: true, ...(part === "footer" && stored.props[CHROME_DESIGN_PROP] !== undefined && { [CHROME_DESIGN_PROP]: stored.props[CHROME_DESIGN_PROP] }) },
     componentTree: [{ id: `${code.id}-section`, type: "section", props: {}, style: { paddingTop: 0, paddingBottom: 0 }, children: [code] }],
   };
+}
+
+/** The code element of a part drawn from its theme file (`chromeFromFile`). */
+export const chromeFileNode = (instance: SectionInstance | null | undefined): ComponentNode | null => instance?.componentTree?.[0]?.children.find((node) => CHROME_PARTS.some((part) => chromeFileNodeId(part) === node.id)) ?? null;
+
+/** On a preview's code element only: the stored part its Liquid reads as `header` or `footer`. Never saved. */
+const STORED_PART = "storedPart";
+export type ChromeDraft = { part: ChromePart; instance: SectionInstance };
+/** What a preview of this element must send with it; null for any other element. */
+export function chromeDraftOf(node: Pick<ComponentNode, "id" | "props">): ChromeDraft | null {
+  const part = CHROME_PARTS.find((key) => chromeFileNodeId(key) === node.id);
+  return part && isRecord(node.props[STORED_PART]) ? { part, instance: node.props[STORED_PART] as SectionInstance } : null;
+}
+
+/**
+ * The header or footer as an editor or a preview draws it: the theme's file
+ * when it has one, else the stored part. `above`: page sections the seller
+ * moved above a header that is drawn from its file.
+ */
+export function previewChrome(part: ChromePart, stored: SectionInstance | null, files: ChromeFiles | null | undefined, opts: Parameters<typeof drawChrome>[2]): { instance: SectionInstance | null; above: SectionInstance | null } {
+  const current = (part === "header" ? flushHeaderOnMobile(stored) : stored) ?? null;
+  const own = current && (part === "header" ? withoutTopBars(current) : current);
+  const file = chromeFromFile(part, own, files);
+  const root = file?.componentTree?.[0];
+  if (!file || !root) return { instance: drawChrome(current, part, opts) ?? null, above: null };
+  const children = root.children.map((node) => ({ ...node, props: { ...node.props, [STORED_PART]: own } }));
+  return { instance: drawChrome({ ...file, componentTree: [{ ...root, children }] }, part, opts) ?? null, above: part === "header" ? headerTopBars(current!) : null };
 }

@@ -590,10 +590,11 @@ export function chromeFileDraws(instance: SectionInstance, ctx: RenderContext): 
   const code = ctx.chrome && findFirst(instance.componentTree ?? [], ({ id }) => id === chromeFileNodeId(ctx.chrome!.part));
   if (!code || !ctx.chrome) return false;
   const output = renderCodeOutput(code, ctx);
-  const html = output.tree ? treeHtml(output.tree) : output.html;
   if (!output.tree && !showsSomething(output)) return false;
-  return ctx.chrome.part === "footer" || CART_LINK.test(html);
+  return ctx.chrome.part === "footer" || linksToCart(output);
 }
+
+export const linksToCart = (output: CodeOutput): boolean => CART_LINK.test(output.tree ? treeHtml(output.tree) : output.html);
 
 /** The tags and texts of a tree, only to look for a link in it. */
 const treeHtml = (pieces: readonly CodePiece[]): string =>

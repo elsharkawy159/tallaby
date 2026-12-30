@@ -17,13 +17,12 @@ import {
   SiteBottomNav,
   SiteTheme,
   designSystemToTokens,
-  flushHeaderOnMobile,
-  drawChrome,
   siteMotionAttrs,
   storeSectionRegistry,
   type BottomNavPage,
   type RenderContext,
 } from "@workspace/store-sections/render";
+import { CHROME_PARTS, chromeFileNodeId, previewChrome } from "@workspace/store-sections/config";
 import { replayReveal, replayScrollEffect } from "@workspace/store-sections/client";
 import { motionSnapshot, replayTargets, scrollReplays, type MotionSnapshot } from "../lib/editor-motion.lib";
 import { cn } from "@workspace/ui/lib/utils";
@@ -63,6 +62,9 @@ export function hitTest(element: Element | null): { selection: NonNullable<Selec
   const chromeEl = element.closest<HTMLElement>("[data-editor-chrome]");
   const sectionEl = element.closest<HTMLElement>("[data-section-id]");
   if (!sectionEl) return null;
+  // A header or footer drawn from the theme's file is one part: its settings are edited, not its elements.
+  if (chromeEl && CHROME_PARTS.some((part) => nodeEl?.dataset.nodeId === chromeFileNodeId(part) || element.closest(`[data-node-id="${chromeFileNodeId(part)}"]`)))
+    return { selection: { target: chromeEl.dataset.editorChrome as "header" | "footer" }, element: chromeEl };
   const base: NonNullable<Selection> = chromeEl
     ? { target: chromeEl.dataset.editorChrome as "header" | "footer" }
     : { target: "page", sectionId: sectionEl.dataset.sectionId! };
@@ -318,9 +320,10 @@ export function EditorCanvas({
   // Without a logo, the host's uploader takes the logo's place (when it can save one).
   const hasLogo = Boolean(ctx.store.logoUrl);
   const logoPlaceholder = Boolean(ctx.renderLogoUploader);
-  const chromeOpts = useMemo(() => ({ translated, hasLogo, logoPlaceholder, locale: ctx.locale }), [translated, hasLogo, logoPlaceholder, ctx.locale]);
-  const drawnHeader = useMemo(() => drawChrome(flushHeaderOnMobile(header), "header", chromeOpts), [header, chromeOpts]);
-  const drawnFooter = useMemo(() => drawChrome(footer, "footer", chromeOpts), [footer, chromeOpts]);
+  const chromeOpts = useMemo(() => ({ translated, hasLogo, logoPlaceholder, locale: ctx.locale, defaultLocale }), [translated, hasLogo, logoPlaceholder, ctx.locale, defaultLocale]);
+  const chromeFiles = useStore(store, (s) => s.chromeFiles);
+  const { instance: drawnHeader, above } = useMemo(() => previewChrome("header", header, chromeFiles, chromeOpts), [header, chromeFiles, chromeOpts]);
+  const { instance: drawnFooter } = useMemo(() => previewChrome("footer", footer, chromeFiles, chromeOpts), [footer, chromeFiles, chromeOpts]);
   // Remount a section after in-place editing so React owns clean DOM again.
   const [nonce, setNonce] = useState<Record<string, number>>({});
   const latest = useRef({ sections, header, footer, onRequestImage, onFrameKeyDown, commands, readOnly });
@@ -898,7 +901,7 @@ export function EditorCanvas({
             <SiteTheme designSystem={designSystem} locale={ctx.locale} />
             {/* Heading font like the storefront (and SitePreview). */}
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
-            <PageStyles sections={[drawnHeader, ...sections, drawnFooter]} mode="edit" />
+            <PageStyles sections={[above, drawnHeader, ...sections, drawnFooter]} mode="edit" />
             <style>{`[data-section-id],[data-part],[data-node-id]{cursor:default}[contenteditable]{cursor:text;caret-color:var(--sf-brand)}`}</style>
             {pickOnly && <style>{`[data-section-id],[data-section-id] *{cursor:pointer}`}</style>}
             {/* The section or element being moved stays in place, faded, until it is dropped. */}
@@ -912,6 +915,7 @@ export function EditorCanvas({
             )}
             {header && (
               <div data-editor-chrome="header">
+                {above && <SectionRenderer instance={above} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} />}
                 <SectionRenderer key={`hdr:${nonce.header ?? 0}`} instance={drawnHeader!} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} />
               </div>
             )}
