@@ -3,14 +3,14 @@ title: Google Sheets
 description: صدّر طلبات متجرك إلى جدول Google بضغطة، واعرف ما في كل عمود، وكيف تبني عليه تقاريرك.
 order: 6
 group: بياناتك
-updated: 2026-12-25
+updated: 2026-12-31
 sources:
   - packages/lib/src/integrations/google-sheets.lib.ts
   - packages/lib/src/integrations/google-sheets.server.ts
   - apps/dashboard/messages/en.json
 ---
 
-اربط Google Sheets بطلبي لتذهب طلبات متجرك إلى جدول بيانات، لكل طلب صف. يتحدّث الجدول عندما تضغط **تصدير الطلبات**.
+اربط Google Sheets بطلبي لتذهب طلبات متجرك إلى جدول بيانات، لكل طلب صف. يتحدّث الجدول عندما تضغط **تصدير الطلبات**. يحتاج إلى [باقة Plus أو Pro](/payments/plans). والجدول الذي ربطته قبل هذه القاعدة يستمر في العمل.
 
 ## الربط
 

@@ -32,6 +32,7 @@ const ERRORS: Record<string, StoreAppsErrorKey> = {
   auth: "googleFailed",
   failed: "googleFailed",
   no_sheet: "noSheet",
+  plan_required: "planRequired",
 };
 
 async function sheetHeaders(): Promise<string[]> {

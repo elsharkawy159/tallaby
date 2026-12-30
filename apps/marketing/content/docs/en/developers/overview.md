@@ -3,7 +3,7 @@ title: Get started with the Tallaby API
 description: Read and change your Tallaby store from your own code. Send your first request in two minutes, and see what the API can and can't do.
 order: 1
 group: Start here
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts
@@ -11,7 +11,7 @@ sources:
   - docs/superpowers/specs/2026-12-03-public-api-design.md
 ---
 
-The Tallaby API lets your own code work with one Tallaby store: read and change its products, stock, orders and coupons, and read its customers. With webhooks, Tallaby tells your server when something changes. It works on every plan.
+The Tallaby API lets your own code work with one Tallaby store: read and change its products, stock, orders and coupons, and read its customers. With webhooks, Tallaby tells your server when something changes. It needs the [Pro plan](/payments/plans). [AI assistants](/connect/ai-assistants) connect on every plan.
 
 ## Send your first request
 

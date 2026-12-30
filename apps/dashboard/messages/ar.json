@@ -5569,6 +5569,9 @@
         "emails": "رسائل الحملات شهريًا",
         "tallabyPay": "طلبي باي",
         "affiliates": "التسويق بالعمولة",
+        "sheets": "Google Sheets",
+        "advancedReports": "تقارير المنتجات وقنوات البيع",
+        "developerApi": "مفاتيح API وWebhooks",
         "setup": "تجهيز متجرك مجانًا",
         "unlimited": "منتجات وطلبات بلا حد",
         "domain": "نطاقك الخاص",
@@ -7198,7 +7201,8 @@
       "alreadyInstalled": "هذا التطبيق مثبّت بالفعل على هذا المتجر.",
       "notInstalled": "هذا التطبيق غير مثبّت على هذا المتجر.",
       "insufficientBalance": "رصيد محفظتك لا يكفي. اشحنها وحاول مرة أخرى.",
-      "walletInactive": "محفظتك موقوفة حاليًا، لذا لا يمكن الخصم منها."
+      "walletInactive": "محفظتك موقوفة حاليًا، لذا لا يمكن الخصم منها.",
+      "planRequired": "Google Sheets متاح في باقتي Plus وPro."
     },
     "views": {
       "installed": "مثبّتة",
@@ -7346,7 +7350,8 @@
         "cancelled": "تم إلغاء الربط مع Google.",
         "failed": "تعذّر ربط Google Sheets. حاول مرة أخرى.",
         "invalid": "انتهت صلاحية رابط الربط مع Google أو لم يكن لهذا الحساب. ابدأ من جديد من صفحة تطبيقات المتجر.",
-        "rateLimited": "محاولات كثيرة. حاول مرة أخرى بعد بضع دقائق."
+        "rateLimited": "محاولات كثيرة. حاول مرة أخرى بعد بضع دقائق.",
+        "needsPlan": "Google Sheets متاح في باقتي Plus وPro."
       },
       "columns": {
         "orderId": "رقم الطلب (ID)",
@@ -12243,7 +12248,8 @@
       "redirect": "العنوان يحوّل إلى عنوان آخر. استخدم العنوان النهائي.",
       "http_error": "رد برنامجك بالخطأ {status}.",
       "webhook_off": "كان الـ Webhook متوقفًا.",
-      "other": "حدثت مشكلة أثناء الإرسال."
+      "other": "حدثت مشكلة أثناء الإرسال.",
+      "plan_required": "هذا متاح في باقة Pro."
     },
     "urlProblems": {
       "invalid": "اكتب العنوان كاملًا، مثل ⁦https://example.com/tallaby⁩",
@@ -12264,7 +12270,8 @@
       "testLimit": "تجارب كثيرة. انتظر دقيقة ثم حاول مرة أخرى.",
       "webhookOff": "شغّل الـ Webhook أولًا.",
       "inProgress": "الرسالة تُرسل الآن.",
-      "generic": "حدث خطأ. حاول مرة أخرى."
+      "generic": "حدث خطأ. حاول مرة أخرى.",
+      "planRequired": "هذا متاح في باقة Pro."
     }
   },
   "agentConnections": {
@@ -12913,6 +12920,28 @@
       "paid": "مدفوعة من محفظة طلبي.",
       "refunded": "أُعيد المبلغ إلى محفظة طلبي.",
       "notTax": "هذا المستند إثبات دفع، وليس فاتورة ضريبية."
+    }
+  },
+  "planLock": {
+    "cta": "شاهد الباقات",
+    "askOwner": "اطلب من صاحب المتجر ترقية الباقة.",
+    "included": {
+      "basic": "متاح في باقتي Plus وPro، من {price} شهريًا.",
+      "pro": "متاح في باقة Pro، بسعر {price} شهريًا."
+    },
+    "developerApi": {
+      "title": "مفاتيح API وWebhooks",
+      "description": "اربط متجرك ببرامجك الخاصة.",
+      "paused": "توقفت المفاتيح أو Webhooks التي أنشأتها على باقة Pro. تعمل من جديد عند الترقية."
+    },
+    "googleSheets": {
+      "title": "Google Sheets",
+      "description": "صدّر طلباتك إلى جدول بيانات بضغطة واحدة.",
+      "paused": "توقف التصدير. جدولك محفوظ في حسابك على Google، ويعود التصدير عند الترقية."
+    },
+    "advancedReports": {
+      "title": "تقارير المنتجات وقنوات البيع",
+      "description": "اعرف ما يُباع في متجرك ومن أين تأتي طلباتك."
     }
   }
 }

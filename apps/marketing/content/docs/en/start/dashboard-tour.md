@@ -2,7 +2,7 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
@@ -45,8 +45,8 @@ Reports show the selected store only. Pick the last 7, 30 or 90 days, or choose 
 
 - **Overview**: sales, orders, visits and conversion rate compared with the period before, payment methods, and refused orders by governorate.
 - **Statistics**: one number day by day, such as sales or visits. You can download it as a CSV file.
-- **Products**: your best and weakest sellers.
-- **Sales channels**: where your orders come from, such as social media, ads and manual orders.
+- **Products** ([Plus and Pro](/payments/plans)): your best and weakest sellers.
+- **Sales channels** ([Plus and Pro](/payments/plans)): where your orders come from, such as social media, ads and manual orders.
 - **Expenses**: add what you spend on ads, salaries and more. **Net profit** = sales − product costs − expenses, and a product with no cost isn't counted. Only the store owner sees expenses and net profit.
 - Your wallet balance is on **Wallet**, and its full history on **Wallet activity**.
 

@@ -7,7 +7,7 @@ import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { isIntegrationProvider } from "@workspace/lib/integrations";
 import { cartReminderChannelOf } from "@workspace/lib/cart-reminders";
 import { CART_REMINDER_RESULTS_DAYS, getCartReminderResults, getCartReminderSettings } from "@workspace/lib/cart-reminders/server";
-import { getBostaOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
+import { canUseGoogleSheets, getBostaOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import { easykashCallbackUrl } from "@workspace/lib/payments/store-gateways";
 import { getStoreGatewayOverview } from "@workspace/lib/payments/store-gateways/server";
 import { TALLABY_PAY_DEFAULT_SETTINGS } from "@workspace/lib/tallaby-pay";
@@ -92,10 +92,11 @@ async function integration({ store, manifest, state, readOnly, staff = false }: 
   const provider = manifest.internal.provider;
   if (!provider || !isIntegrationProvider(provider)) return null;
   const needsCategories = provider === "shopify_import";
-  const [customDomain, tree, locale] = await Promise.all([
+  const [customDomain, tree, locale, sheetsAllowed] = await Promise.all([
     provider === "meta_pixel" ? findActiveCustomDomainForSubdomain(store.subdomain) : Promise.resolve(null),
     needsCategories ? getAllCategories() : Promise.resolve(null),
     getLocale(),
+    provider === "google_sheets" ? canUseGoogleSheets(store.sellerId, store.id) : Promise.resolve(true),
   ]);
   // F-108e: Shopify products are physical, so only physical categories are offered.
   const categories = tree?.success ? categoryOptions(filterCategoryTreeByKind(tree.data ?? [], "physical") as CategoryNode[], locale) : [];
@@ -109,6 +110,7 @@ async function integration({ store, manifest, state, readOnly, staff = false }: 
       readOnly={readOnly}
       googleSheetsEnabled={state.googleSheetsEnabled}
       canConnect={!staff || staffMayConnectProvider(provider)}
+      sheetsLocked={!sheetsAllowed}
       detailHref={builtInArea(manifest.id) === "tracking" ? trackingHref(store.id) : appPaths.detail(store.id, manifest)}
     />
   );

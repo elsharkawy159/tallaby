@@ -7,7 +7,7 @@
  * rates in 1/10000 of an EGP, so no float ever touches a balance.
  */
 
-import { resolvePlanId, type PlanId } from "../plans";
+import { hasFeature, resolvePlanId, type PlanFeatures, type PlanId } from "../plans";
 import { intervalMonths, type PlanInterval } from "./plan-prices.lib";
 
 export {
@@ -258,6 +258,27 @@ export function effectivePlanId(seller: PlanDates & { plan?: string | null }, at
     .map((value) => new Date(value as string | Date).getTime());
   if (ends.length === 0) return plan;
   return Math.max(...ends) > at.getTime() ? plan : "free";
+}
+
+/**
+ * When the plan locks of F-204 start. A key, webhook or Google Sheets connection
+ * made before this keeps working on any plan. It must be ON OR AFTER the day the
+ * locks are deployed: an earlier date stops what sellers made until the deploy.
+ */
+export const PLAN_LOCKS_FROM = "2027-02-01T00:00:00+02:00";
+
+/**
+ * Whether the seller may use a feature right now. `createdAt`: the age of the
+ * thing being used, for what is kept from before the locks; leave it out when
+ * something new is made. Pass the store OWNER's plan, never a staff member's.
+ */
+export function planAllows(
+  seller: PlanDates | null | undefined,
+  feature: keyof PlanFeatures,
+  { createdAt, at = new Date() }: { createdAt?: string | Date | null; at?: Date } = {},
+): boolean {
+  if (createdAt != null && new Date(createdAt).getTime() < Date.parse(PLAN_LOCKS_FROM)) return true;
+  return seller ? hasFeature(effectivePlanId(seller, at), feature) : false;
 }
 
 /** Whether a paid plan (Basic or Pro) applies right now. */

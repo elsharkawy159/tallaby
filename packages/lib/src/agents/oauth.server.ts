@@ -32,6 +32,7 @@ import {
   stores,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
+import { planAllows } from "../billing/billing.lib";
 import { AGENT_ALLOWED_SELLER_STATUSES, type AgentActor } from "./actor.lib";
 import { purgeInBatches } from "./calls.server";
 import { CIMD_CACHE_SECONDS, type ClientMetadata, isCimdClientId, parseCimdDocument } from "./clients.lib";
@@ -502,6 +503,10 @@ export async function resolveAgentActor(
       storeIds: agentGrants.storeIds,
       clientDisabledAt: oauthClients.disabledAt,
       sellerStatus: sellers.status,
+      tokenCreatedAt: agentTokens.createdAt,
+      plan: sellers.plan,
+      planExpiresAt: sellers.planExpiresAt,
+      planGraceUntil: sellers.planGraceUntil,
     })
     .from(agentTokens)
     .innerJoin(agentGrants, eq(agentGrants.id, agentTokens.grantId))
@@ -547,6 +552,7 @@ export async function resolveAgentActor(
     scopes: normalizeScopes(row.scopes),
     allStores: row.allStores,
     storeIds,
+    planHasApi: planAllows(row, "developerApi", { createdAt: row.tokenCreatedAt, at: now }),
   };
 }
 

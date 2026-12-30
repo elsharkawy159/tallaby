@@ -25,7 +25,7 @@ export class RestError extends Error {
 export const COMMON_ERRORS: Record<400 | 401 | 403 | 404 | 409 | 422 | 429 | 500, string> = {
   400: "The request can't be read: broken JSON, a wrong content type, a body over 1 MB or a bad Idempotency-Key.",
   401: "The key is missing, wrong, expired or revoked, or the account is blocked.",
-  403: "The key doesn't have the permission this needs, or the store can't be changed.",
+  403: "The key doesn't have the permission this needs, the store's plan doesn't have the API, or the store can't be changed.",
   404: "There is no such route, or no such item in this store.",
   409: "The request is fine, but not for the item as it is now; or the Idempotency-Key is in use.",
   422: "A field is wrong. `details.issues` says which and why.",

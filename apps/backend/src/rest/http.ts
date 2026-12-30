@@ -125,6 +125,10 @@ async function handle(route: RouteSpec, request: Request, id: string): Promise<R
     "ratelimit-remaining": String(rate.remaining),
     "ratelimit-reset": String(rate.resetSeconds),
   };
+  if (!actor.planHasApi) {
+    await log("denied", "plan_required");
+    return errorResponse(new RestError(403, "plan_required", "The API is in the Pro plan. This key works again when the store's owner upgrades."), headers);
+  }
   if (!allowed) {
     await log("denied", "scope_missing");
     return errorResponse(

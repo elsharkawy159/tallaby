@@ -19,6 +19,11 @@ export type AgentActor = {
   allStores: boolean;
   /** Live, owned, not-deleted stores the grant covers right now. */
   storeIds: string[];
+  /**
+   * The owner's plan has the store API, or the token is from before the locks
+   * (F-204). Only apps/backend/src/rest refuses on it: assistants work on every plan.
+   */
+  planHasApi: boolean;
 };
 
 /** Seller statuses that keep dashboard access (same rule as the dashboard's checkSellerAccess). */

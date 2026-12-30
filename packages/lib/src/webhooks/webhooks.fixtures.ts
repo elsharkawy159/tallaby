@@ -1,6 +1,6 @@
 /**
  * Test-only rows for the public API and webhook suites (ROADMAP.md F-17a,
- * F-17c): a seller with one store, a product, an order and its customer. Never
+ * F-17c): a seller on Pro (F-204) with one store, a product, an order and its customer. Never
  * imported by app code. Deleting the auth users (createAuthUsers' afterAll)
  * cascades everything.
  */
@@ -74,7 +74,7 @@ export async function createApiTenant(label: string): Promise<ApiTenant> {
     { id: sellerId, isGuest: false, role: "seller" },
     { id: buyerId, isGuest: false, role: "customer", fullName: buyerName },
   ]);
-  await db.insert(s.sellers).values({ id: sellerId, businessName: slug, displayName: slug, slug, subdomain: slug, supportEmail: "api@example.com", status: "approved" });
+  await db.insert(s.sellers).values({ id: sellerId, businessName: slug, displayName: slug, slug, subdomain: slug, supportEmail: "api@example.com", status: "approved", plan: "pro" });
   const [store] = await db
     .update(s.stores)
     .set({ settings: { currency: "SAR", currencyLabel: "SAR" } })

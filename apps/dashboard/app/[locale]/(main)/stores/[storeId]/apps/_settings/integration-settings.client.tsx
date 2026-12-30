@@ -33,7 +33,7 @@ import { ShopifyImportPanel } from "../shopify-import.client";
 const STEP_KEYS = ["step1", "step2", "step3"] as const;
 
 /** Result of the Google OAuth round-trip, passed back as `?google=…` (P7-06). */
-const GOOGLE_RESULTS = new Set(["connected", "cancelled", "failed", "invalid", "rateLimited"]);
+const GOOGLE_RESULTS = new Set(["connected", "cancelled", "failed", "invalid", "rateLimited", "needsPlan"]);
 
 export type IntegrationStoreInfo = {
   /** An active custom domain: Meta can only verify a domain the seller owns. */
@@ -51,6 +51,7 @@ export function IntegrationSettings({
   readOnly,
   googleSheetsEnabled,
   canConnect = true,
+  sheetsLocked = false,
   detailHref,
 }: {
   storeId: string;
@@ -63,6 +64,8 @@ export function IntegrationSettings({
   googleSheetsEnabled: boolean;
   /** False for staff on an app only the owner connects (Google Sheets, app-staff.lib.ts). */
   canConnect?: boolean;
+  /** Google Sheets isn't in the owner's plan (F-204). */
+  sheetsLocked?: boolean;
   /** The app's overview: where Cancel goes. No Cancel without it (Tracking tools pages, F-120). */
   detailHref?: string;
 }) {
@@ -118,6 +121,7 @@ export function IntegrationSettings({
             current={current}
             readOnly={readOnly}
             canConnect={canConnect}
+            locked={sheetsLocked}
             onRemoved={onRemoved}
             onClose={onClose}
           />

@@ -24,11 +24,14 @@ export function ApiKeysCard({
   storeName,
   keys,
   readOnly,
+  canAdd,
 }: {
   storeId: string;
   storeName: string;
   keys: ApiKeySummary[] | null;
   readOnly: boolean;
+  /** False on a plan without the API (F-204): the keys can only be stopped. */
+  canAdd: boolean;
 }) {
   const t = useTranslations("developerApi.keys");
   const tErr = useTranslations("developerApi.errors");
@@ -66,11 +69,11 @@ export function ApiKeysCard({
   );
 
   return (
-    <SectionCard icon={KeyRound} title={t("title")} description={t("description", { store: storeName })} action={keys?.length ? newKey : undefined}>
+    <SectionCard icon={KeyRound} title={t("title")} description={t("description", { store: storeName })} action={canAdd && keys?.length ? newKey : undefined}>
       {keys === null ? (
         <LoadError message={t("loadError")} />
       ) : keys.length === 0 ? (
-        <EmptyState icon={KeyRound} title={t("empty.title")} description={t("empty.body")} action={newKey} className="py-2" />
+        <EmptyState icon={KeyRound} title={t("empty.title")} description={t("empty.body")} action={canAdd ? newKey : undefined} className="py-2" />
       ) : (
         <ul className="flex flex-col divide-y divide-(--s-line-soft) overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           {keys.map((key) => (

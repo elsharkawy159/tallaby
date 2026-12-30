@@ -264,6 +264,43 @@ describe.skipIf(!TEST_DATABASE_URL)("store webhooks (integration)", { timeout: 6
     expect(receiver.requests).toHaveLength(0);
   });
 
+  it("needs Pro (F-204): on a lower plan nothing new, sent or turned on, but it can be turned off and deleted", async () => {
+    const setPlan = (values: Partial<typeof s.sellers.$inferInsert>) => db.update(s.sellers).set(values).where(eq(s.sellers.id, a.sellerId));
+    const { webhook } = await add(a);
+    const refused = { success: false, error: "plan_required" };
+    const made = (createdAt: string) => db.update(s.storeWebhooks).set({ createdAt }).where(eq(s.storeWebhooks.id, webhook.id));
+    await made("2027-03-01T00:00:00Z");
+    try {
+      // The plan ended and so did its grace days.
+      await setPlan({ planExpiresAt: "2020-01-01T00:00:00Z", planGraceUntil: "2020-01-08T00:00:00Z" });
+      await fixtures.insertOrder(a);
+      expect(await dispatch()).toMatchObject({ skipped: 1, delivered: 0 });
+      const [event] = await eventsOf(webhook.id);
+      expect(event).toMatchObject({ status: "skipped", error: "plan_required" });
+      expect(await hooks.testWebhook(owner(a), webhook.id, receiver.transport)).toEqual(refused);
+      expect(await hooks.resendWebhookDelivery(owner(a), webhook.id, event!.id)).toEqual(refused);
+      expect(await hooks.createWebhook({ ...owner(a), userId: a.sellerId }, { url: "https://hooks.example.com/2", events: ["order.created"] }, receiver.transport)).toEqual(refused);
+      expect((await hooks.setWebhookEnabled(owner(a), webhook.id, false)).success).toBe(true);
+      expect(await hooks.setWebhookEnabled(owner(a), webhook.id, true)).toEqual(refused);
+      expect((await hooks.listWebhooks(owner(a))).success).toBe(true);
+      expect(receiver.requests).toHaveLength(0);
+
+      // One seller's plan never opens another's store.
+      expect(await add(b)).toBeTruthy();
+
+      // From before the locks: it works on any plan, but a new one still doesn't.
+      await setPlan({ plan: "free" });
+      await made("2026-12-01T00:00:00Z");
+      expect((await hooks.setWebhookEnabled(owner(a), webhook.id, true)).success).toBe(true);
+      await fixtures.insertOrder(a);
+      expect(await dispatch()).toMatchObject({ delivered: 1 });
+      expect(await hooks.createWebhook({ ...owner(a), userId: a.sellerId }, { url: "https://hooks.example.com/2", events: ["order.created"] }, receiver.transport)).toEqual(refused);
+      expect((await hooks.deleteWebhook(owner(a), webhook.id)).success).toBe(true);
+    } finally {
+      await setPlan({ plan: "pro", planExpiresAt: null, planGraceUntil: null });
+    }
+  });
+
   it("keeps stores apart: another store can't read, test, change or delete a webhook", async () => {
     const { webhook } = await add(a);
     const crossed = [

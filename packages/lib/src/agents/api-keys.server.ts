@@ -16,6 +16,7 @@ import {
   type CreateApiKeyInput,
   MAX_API_KEYS_PER_STORE,
 } from "./api-keys.lib";
+import { sellerPlanAllows } from "../billing/plan-access.server";
 import { agentTokenPepper, isUuid } from "./oauth.server";
 import { generateToken, hashToken } from "./tokens.lib";
 
@@ -24,7 +25,7 @@ export type StoreOwner = { sellerId: string; storeId: string };
 export type CreateApiKeyResult =
   /** `token` is shown once: only its hash is stored. */
   | { success: true; data: { key: ApiKeySummary; token: string } }
-  | { success: false; error: "invalid_input" | "store_not_found" | "limit_reached" };
+  | { success: false; error: "invalid_input" | "store_not_found" | "limit_reached" | "plan_required" };
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -64,7 +65,7 @@ async function apiKeysClientId(tx: Tx): Promise<string> {
   return row!.id;
 }
 
-/** A new key for one store. At most 10 active keys (not revoked, not expired) per store. */
+/** A new key for one store, on a plan with the store API (F-204). At most 10 active keys (not revoked, not expired) per store. */
 export async function createApiKey(owner: StoreOwner & { userId: string }, rawInput: CreateApiKeyInput, now = new Date()): Promise<CreateApiKeyResult> {
   const parsed = createApiKeySchema.safeParse(rawInput);
   if (!parsed.success) return { success: false, error: "invalid_input" };
@@ -83,6 +84,7 @@ export async function createApiKey(owner: StoreOwner & { userId: string }, rawIn
       .where(and(eq(stores.id, owner.storeId), eq(stores.sellerId, owner.sellerId), isNull(stores.deletedAt)))
       .limit(1);
     if (!store) return { success: false, error: "store_not_found" };
+    if (!(await sellerPlanAllows(tx, owner.sellerId, "developerApi"))) return { success: false, error: "plan_required" };
 
     const [active] = await tx
       .select({ n: sql<number>`count(*)::int` })

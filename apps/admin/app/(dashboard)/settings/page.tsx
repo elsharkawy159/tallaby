@@ -54,6 +54,10 @@ const FEATURE_LABELS: Record<string, string> = {
   advancedSettings: "Advanced settings",
   removeTallabyBadge: "Remove Tallaby badge",
   tallabyPay: "Tallaby Pay",
+  affiliates: "Affiliates",
+  developerApi: "API keys and webhooks",
+  googleSheets: "Google Sheets",
+  advancedReports: "Product and channel reports",
 };
 
 /**

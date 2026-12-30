@@ -27,11 +27,14 @@ export function WebhooksCard({
   webhooks,
   docsHref,
   readOnly,
+  canAdd,
 }: {
   storeId: string;
   webhooks: DeveloperApiScreen["webhooks"];
   docsHref: string;
   readOnly: boolean;
+  /** False on a plan without webhooks (F-204). */
+  canAdd: boolean;
 }) {
   const t = useTranslations("developerApi.webhooks");
   const router = useRouter();
@@ -52,7 +55,7 @@ export function WebhooksCard({
   );
 
   return (
-    <SectionCard icon={Webhook} title={t("title")} description={t("description")} action={list.length > 0 ? add : undefined}>
+    <SectionCard icon={Webhook} title={t("title")} description={t("description")} action={canAdd && list.length > 0 ? add : undefined}>
       {webhooks.state === "not_available" && (
         <Note icon={Clock}>
           <b className="block font-bold text-(--s-text)">{t("notAvailable.title")}</b>
@@ -61,7 +64,7 @@ export function WebhooksCard({
       )}
       {webhooks.state === "error" && <LoadError message={t("loadError")} />}
       {webhooks.state === "ready" && list.length === 0 && (
-        <EmptyState icon={Webhook} title={t("empty.title")} description={t("empty.body")} action={add} className="py-2" />
+        <EmptyState icon={Webhook} title={t("empty.title")} description={t("empty.body")} action={canAdd ? add : undefined} className="py-2" />
       )}
       {list.length > 0 && (
         <ul className="flex flex-col gap-3">

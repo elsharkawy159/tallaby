@@ -18,6 +18,15 @@ export type PlanFeatures = {
   tallabyPay: boolean;
   /** The store's own affiliates (ROADMAP.md F-199, owner 2026-12-29): paid plans only. */
   affiliates: boolean;
+  /**
+   * ROADMAP.md F-204 (owner, 2026-12-31): only what loads the servers is locked.
+   * Check them with `planAllows` (billing), which also keeps what a seller set up
+   * before the locks started. API keys and webhooks; never the AI assistants (MCP).
+   */
+  developerApi: boolean;
+  googleSheets: boolean;
+  /** Reports › Products and Reports › Channels. */
+  advancedReports: boolean;
 };
 
 export type PlanLimits = PlanFeatures & {
@@ -56,6 +65,9 @@ export const PLANS = {
     removeTallabyBadge: false,
     tallabyPay: false,
     affiliates: false,
+    developerApi: false,
+    googleSheets: false,
+    advancedReports: false,
   },
   // Between Free and Pro (owner, 2026-12-19): no order fee.
   basic: {
@@ -70,10 +82,13 @@ export const PLANS = {
     removeTallabyBadge: false,
     tallabyPay: true,
     affiliates: true,
+    developerApi: false,
+    googleSheets: true,
+    advancedReports: true,
   },
-  // Owner: credits, campaign emails, the order fee, the store limit
-  // (10 stores, owner 2026-11-18) and languages per store (unlimited,
-  // owner 2026-12-13) are the only differences.
+  // More than Plus in: credits, campaign emails, staff seats, the store limit
+  // (10 stores, owner 2026-11-18), languages per store (unlimited,
+  // owner 2026-12-13) and the store API with webhooks (F-204).
   pro: {
     maxStores: 10,
     aiCreditsWeekly: 500,
@@ -83,9 +98,13 @@ export const PLANS = {
     ai: true,
     advancedSettings: false,
     customDomain: true,
-    removeTallabyBadge: false,
+    // The "Remove Tallaby badge" app is free with Pro (F-110).
+    removeTallabyBadge: true,
     tallabyPay: true,
     affiliates: true,
+    developerApi: true,
+    googleSheets: true,
+    advancedReports: true,
   },
 } as const satisfies Record<string, PlanLimits>;
 
@@ -121,6 +140,11 @@ export function getPlanLimits(plan: string | null | undefined): PlanLimits {
 
 export function hasFeature(plan: string | null | undefined, feature: keyof PlanFeatures): boolean {
   return getPlanLimits(plan)[feature];
+}
+
+/** The cheapest plan that has a feature, for "Included in …" texts. */
+export function cheapestPlanWith(feature: keyof PlanFeatures): PlanId {
+  return (Object.keys(PLANS) as PlanId[]).find((plan) => PLANS[plan][feature]) ?? "pro";
 }
 
 export type StoreLimitOptions = {

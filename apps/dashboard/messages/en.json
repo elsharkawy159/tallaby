@@ -5569,6 +5569,9 @@
         "emails": "Campaign emails a month",
         "tallabyPay": "Tallaby Pay",
         "affiliates": "Affiliates",
+        "sheets": "Google Sheets",
+        "advancedReports": "Product and channel reports",
+        "developerApi": "API keys and webhooks",
         "setup": "Free store setup help",
         "unlimited": "Unlimited products and orders",
         "domain": "Your own domain",
@@ -7198,7 +7201,8 @@
       "alreadyInstalled": "This app is already installed on this store.",
       "notInstalled": "This app isn't installed on this store.",
       "insufficientBalance": "Your wallet doesn't have enough. Top up and try again.",
-      "walletInactive": "Your wallet is on hold, so nothing can be charged to it."
+      "walletInactive": "Your wallet is on hold, so nothing can be charged to it.",
+      "planRequired": "Google Sheets is in the Plus and Pro plans."
     },
     "views": {
       "installed": "Installed",
@@ -7346,7 +7350,8 @@
         "cancelled": "Google connection cancelled.",
         "failed": "Couldn't connect Google Sheets. Try again.",
         "invalid": "That Google connection link expired or wasn't for this account. Start again from the store's Apps page.",
-        "rateLimited": "Too many attempts. Try again in a few minutes."
+        "rateLimited": "Too many attempts. Try again in a few minutes.",
+        "needsPlan": "Google Sheets is in the Plus and Pro plans."
       },
       "columns": {
         "orderId": "Order ID",
@@ -12243,7 +12248,8 @@
       "redirect": "The address redirects to another one. Use the final address.",
       "http_error": "Your program answered with error {status}.",
       "webhook_off": "The webhook was off.",
-      "other": "Something went wrong while sending."
+      "other": "Something went wrong while sending.",
+      "plan_required": "This is in the Pro plan."
     },
     "urlProblems": {
       "invalid": "Enter the full address, such as https://example.com/tallaby",
@@ -12264,7 +12270,8 @@
       "testLimit": "Too many tests. Wait a minute, then try again.",
       "webhookOff": "Turn the webhook on first.",
       "inProgress": "That message is being sent now.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "planRequired": "This is in the Pro plan."
     }
   },
   "agentConnections": {
@@ -12913,6 +12920,28 @@
       "paid": "Paid from the Tallaby wallet.",
       "refunded": "Refunded to the Tallaby wallet.",
       "notTax": "This is proof of payment, not a tax invoice."
+    }
+  },
+  "planLock": {
+    "cta": "See plans",
+    "askOwner": "Ask the store owner to upgrade.",
+    "included": {
+      "basic": "Included in Plus and Pro, from {price} a month.",
+      "pro": "Included in Pro, {price} a month."
+    },
+    "developerApi": {
+      "title": "API keys and webhooks",
+      "description": "Connect your store to your own systems.",
+      "paused": "Keys or webhooks you made on Pro are paused. They work again when you upgrade."
+    },
+    "googleSheets": {
+      "title": "Google Sheets",
+      "description": "Export your orders to a spreadsheet in one click.",
+      "paused": "Exporting is paused. Your spreadsheet is safe in your Google account, and exporting works again when you upgrade."
+    },
+    "advancedReports": {
+      "title": "Product and channel reports",
+      "description": "See what sells in your store and where your orders come from."
     }
   }
 }

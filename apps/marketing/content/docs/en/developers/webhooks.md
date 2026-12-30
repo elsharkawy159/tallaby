@@ -3,7 +3,7 @@ title: Webhooks
 description: Get new orders and product changes from your Tallaby store on your own server at once, and check that they really came from Tallaby.
 order: 10
 group: Webhooks and guides
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - apps/backend/src/rest/routes/webhooks.ts
   - packages/lib/src/webhooks/webhooks.lib.ts
@@ -17,6 +17,8 @@ sources:
 A webhook is an address on your server. When an order or a product changes in your Tallaby store, Tallaby sends it there as JSON, usually within seconds, so you don't have to keep asking.
 
 Add one in **Store settings › Developers › API keys & webhooks**, or with [the API](#add-a-webhook). Tallaby shows its signing secret once. Save it on your server.
+
+Webhooks need the [Pro plan](/payments/plans). When it ends, nothing is sent until you renew. Webhooks made before this rule keep working.
 
 ## Events
 

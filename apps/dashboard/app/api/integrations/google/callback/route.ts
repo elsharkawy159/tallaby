@@ -2,7 +2,7 @@ import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.se
 import { type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { exchangeGoogleCode } from "@workspace/lib/integrations";
-import { nonceMatches, saveGoogleSheetsConnection, verifyOAuthState } from "@workspace/lib/integrations/server";
+import { canUseGoogleSheets, nonceMatches, saveGoogleSheetsConnection, verifyOAuthState } from "@workspace/lib/integrations/server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import {
   GOOGLE_OAUTH_COOKIE_PATH,
@@ -47,6 +47,9 @@ export async function GET(request: NextRequest) {
     const code = params.get("code");
     // Denied consent (error=access_denied) or a missing code.
     if (!code || params.get("error") || code.length > 2048) return finish(`${appsPath}?google=cancelled`);
+
+    // The plan can end between start and here: the code is left to expire, no token is made (F-204).
+    if (!(await canUseGoogleSheets(seller.sellerId, store.id))) return finish(`${appsPath}?google=needsPlan`);
 
     const grant = await exchangeGoogleCode(client, code);
     if (!grant.ok) return finish(`${appsPath}?google=failed`);

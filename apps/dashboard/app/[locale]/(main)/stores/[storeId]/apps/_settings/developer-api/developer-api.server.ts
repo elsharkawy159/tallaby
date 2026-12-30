@@ -41,9 +41,10 @@ const WEBHOOK_ERRORS: Record<WebhookErrorCode, DeveloperApiError> = {
   rate_limited: "testLimit",
   webhook_off: "webhookOff",
   in_progress: "inProgress",
+  plan_required: "planRequired",
 };
 
-const KEY_ERRORS = { invalid_input: "invalidInput", store_not_found: "notFound", limit_reached: "limitReached" } as const;
+const KEY_ERRORS = { invalid_input: "invalidInput", store_not_found: "notFound", limit_reached: "limitReached", plan_required: "planRequired" } as const;
 
 const fail = (error: DeveloperApiError) => ({ success: false as const, error });
 

@@ -316,6 +316,32 @@ describe.skipIf(!TEST_DATABASE_URL)("public API (integration)", { timeout: 60_00
     expect(await agents.listApiKeys(ownerOf(a))).toEqual([]);
   });
 
+  it("needs Pro (F-204): a new key is refused on Free, a newer one stops, an older one works and can be revoked", async () => {
+    const setPlan = (plan: string) => db.update(s.sellers).set({ plan }).where(eq(s.sellers.id, a.sellerId));
+    const { key, token } = await keyOf(a);
+    const other = await keyOf(b);
+    const made = (createdAt: string) => db.update(s.agentTokens).set({ createdAt }).where(eq(s.agentTokens.grantId, key.id));
+    try {
+      for (const plan of ["free", "basic"]) {
+        await setPlan(plan);
+        await made("2027-03-01T00:00:00Z");
+        expect(await agents.createApiKey(ownerOf(a), { name: "New", scopes: ALL })).toEqual({ success: false, error: "plan_required" });
+        const refused = await call(token, "/store");
+        expect([refused.status, refused.json.error.code]).toEqual([403, "plan_required"]);
+        // The same check the assistants' server uses still knows who it is.
+        expect(await agents.resolveAgentActor(token)).toMatchObject({ sellerId: a.sellerId, planHasApi: false });
+        expect((await call(other.token, "/store")).status).toBe(200);
+        await made("2026-12-01T00:00:00Z");
+        expect((await call(token, "/store")).status).toBe(200);
+        const webhook = await call(token, "/webhooks", { method: "POST", body: { url: "https://example.com/in", events: ["order.created"] } });
+        expect([webhook.status, webhook.json.error.code]).toEqual([403, "plan_required"]);
+      }
+      expect(await agents.revokeApiKey(ownerOf(a), key.id)).toMatchObject({ success: true });
+    } finally {
+      await setPlan("pro");
+    }
+  });
+
   it("a stopped key takes its webhooks with it, and only those", async () => {
     const hooks = await import("@workspace/lib/webhooks/server");
     const transport = { resolve: async () => [{ address: "93.184.215.14", family: 4 }] };

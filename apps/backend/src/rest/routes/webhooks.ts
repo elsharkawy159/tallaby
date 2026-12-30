@@ -21,6 +21,7 @@ const ERRORS: Record<Failure["error"], [RestStatus, string]> = {
   rate_limited: [429, "Wait a minute before sending another test."],
   webhook_off: [409, "The webhook is off."],
   in_progress: [409, "It is being sent now."],
+  plan_required: [403, "Webhooks are in the Pro plan."],
 };
 
 function dataOrThrow<T>(result: WebhookResult<T>): T {

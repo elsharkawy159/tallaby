@@ -119,6 +119,7 @@ const actor = (values: Partial<AgentActor> = {}): AgentActor => ({
   scopes: ALL,
   allStores: false,
   storeIds: [STORE],
+  planHasApi: true,
   ...values,
 });
 
@@ -224,6 +225,19 @@ describe("the key", () => {
       expect((await json(response)).error.code).toBe("store_unavailable");
     }
     expect(h.calls).toEqual([]);
+  });
+});
+
+describe("the plan (F-204)", () => {
+  it.each(routes.map((route) => [`${route.method} ${route.path}`, route] as const))("without the API refuses %s before anything runs", async (_name, route) => {
+    h.actor = actor({ planHasApi: false });
+    const response = await request(route);
+    expect(response.status).toBe(403);
+    expect((await json(response)).error.code).toBe("plan_required");
+    expect(h.logs.at(-1)).toMatchObject({ status: "denied", errorCode: "plan_required", source: "api" });
+    expect(h.calls).toEqual([]);
+    // It counts, so a refused key can't be used to flood us.
+    expect(h.buckets).toHaveLength(1);
   });
 });
 

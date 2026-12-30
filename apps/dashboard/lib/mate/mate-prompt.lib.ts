@@ -67,6 +67,7 @@ export function planFactsText(): string {
     `Free plan: no monthly price; ${egpText(FREE_ORDER_FEE_PIASTRES)} per order from the store wallet; ${storesText(PLANS.free.maxStores)}; ${pointsText("free")}; ${AI_CREDITS_WEEKLY_NOT_ACTIVATED} a week before the first wallet top-up.`,
     `Plus plan: ${paidPriceText("basic")}; no order fee; ${storesText(PLANS.basic.maxStores)}; ${pointsText("basic")}.`,
     `Pro plan: ${paidPriceText("pro")}; no order fee; ${storesText(PLANS.pro.maxStores)}; ${pointsText("pro")}.`,
+    "Google Sheets, the product and channel reports and Affiliates need Plus or Pro; API keys and webhooks need Pro. AI assistants (MCP) and the other reports are on every plan.",
     "AI points renew every week, on Saturday at 00:00 Cairo time; unused weekly points don't carry over. A bigger plan starts now at its full price; the same plan for longer, or Renew now, is added after the days already paid; a smaller plan or a cancel starts at the end of the paid period, with no refund.",
     `Extra AI points: ${CREDIT_PACK_CREDITS} for ${egpText(CREDIT_PACK_PIASTRES)} from the wallet. 1 AI point per AI action; a Tallaby Mate answer by AI costs 1 point.`,
   ].join("\n");

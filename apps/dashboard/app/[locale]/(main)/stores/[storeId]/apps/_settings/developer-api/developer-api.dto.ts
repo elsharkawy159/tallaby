@@ -28,6 +28,7 @@ export type DeveloperApiError =
   | "testLimit"
   | "webhookOff"
   | "inProgress"
+  | "planRequired"
   | "generic";
 
 export type DeveloperApiResult<T> =
@@ -43,5 +44,7 @@ export type DeveloperApiScreen = {
   /** null: the list couldn't be read. */
   keys: ApiKeySummary[] | null;
   webhooks: { state: "ready"; list: WebhookSummary[] } | { state: "not_available" } | { state: "error" };
+  /** The plan has no API and webhooks (F-204). `paused`: a key or webhook made on Pro stopped with it. */
+  locked: false | { paused: boolean };
   docs: { api: string; webhooks: string };
 };

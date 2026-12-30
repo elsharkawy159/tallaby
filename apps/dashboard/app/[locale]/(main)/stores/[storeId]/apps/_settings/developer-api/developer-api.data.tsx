@@ -2,9 +2,11 @@ import { getLocale } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { AGENT_RATE_LIMITS } from "@workspace/lib/agents";
 import { listApiKeys } from "@workspace/lib/agents/server";
+import { planAllows } from "@workspace/lib/billing";
 import { docsUrl } from "@workspace/lib/docs/docs-links";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { listWebhooks } from "@workspace/lib/webhooks/server";
+import { loadSeller } from "@/lib/auth/require-seller.server";
 import { DeveloperApiApp } from "./developer-api.client";
 import type { DeveloperApiScreen } from "./developer-api.dto";
 
@@ -41,7 +43,8 @@ async function loadWebhooks(owner: Owner): Promise<DeveloperApiScreen["webhooks"
  */
 export async function DeveloperApiSettings({ store, readOnly }: { store: StoreRow; readOnly: boolean }) {
   const owner = { sellerId: store.sellerId, storeId: store.id };
-  const [locale, keys, webhooks] = await Promise.all([getLocale(), loadKeys(owner), loadWebhooks(owner)]);
+  const [locale, account, keys, webhooks] = await Promise.all([getLocale(), loadSeller(store.sellerId), loadKeys(owner), loadWebhooks(owner)]);
+  const existing = [...(keys ?? []), ...(webhooks.state === "ready" ? webhooks.list : [])];
   return (
     <DeveloperApiApp
       storeId={store.id}
@@ -55,6 +58,9 @@ export async function DeveloperApiSettings({ store, readOnly }: { store: StoreRo
         },
         keys,
         webhooks,
+        locked: planAllows(account, "developerApi")
+          ? false
+          : { paused: existing.some(({ createdAt }) => !planAllows(account, "developerApi", { createdAt })) },
         docs: { api: docsUrl("/developers/overview", locale), webhooks: docsUrl("/developers/webhooks", locale) },
       }}
     />

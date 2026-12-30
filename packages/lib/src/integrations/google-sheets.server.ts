@@ -5,12 +5,15 @@ import {
   eq,
   orderItems,
   orders,
+  sellers,
   sql,
   storeIntegrations,
   stores,
   userAddresses,
   users,
 } from "@workspace/db";
+import { planAllows } from "../billing/billing.lib";
+import { sellerPlanAllows } from "../billing/plan-access.server";
 import { decryptCredentials, encryptCredentials } from "./crypto.server";
 import {
   createSpreadsheet,
@@ -46,6 +49,23 @@ const PROVIDER = "google_sheets" as const;
 export type GoogleClientCreds = { clientId: string; clientSecret: string };
 export type GoogleCallOptions = { fetchImpl?: typeof fetch; timeoutMs?: number };
 
+/**
+ * Whether this store may use Google Sheets (ROADMAP.md F-204): the owner's plan has
+ * it, or the store connected it before the locks started, which also lets it
+ * reconnect. Disconnecting is never refused.
+ */
+export async function canUseGoogleSheets(sellerId: string, storeId: string, q: Queryable = db): Promise<boolean> {
+  if (!UUID_RE.test(storeId)) return false;
+  const [row] = await q
+    .select({ createdAt: storeIntegrations.createdAt })
+    .from(storeIntegrations)
+    .where(
+      and(eq(storeIntegrations.storeId, storeId), eq(storeIntegrations.sellerId, sellerId), eq(storeIntegrations.provider, PROVIDER)),
+    )
+    .limit(1);
+  return sellerPlanAllows(q, sellerId, "googleSheets", row?.createdAt);
+}
+
 /** Saves the grant after a verified OAuth callback. Keeps a previously created sheet. */
 export async function saveGoogleSheetsConnection(
   sellerId: string,
@@ -53,7 +73,7 @@ export async function saveGoogleSheetsConnection(
   storeId: string,
   grant: { refreshToken: string; scopes: string[] },
   q: Queryable = db,
-): Promise<IntegrationResult<StoreIntegrationSummary, "not_found" | "store_read_only" | "not_available">> {
+): Promise<IntegrationResult<StoreIntegrationSummary, "not_found" | "store_read_only" | "not_available" | "plan_required">> {
   if (!UUID_RE.test(storeId)) return { success: false, error: "not_found" };
   if (INTEGRATIONS[PROVIDER].availability !== "available") return { success: false, error: "not_available" };
   const secret: GoogleSheetsSecret = { refreshToken: grant.refreshToken };
@@ -64,6 +84,7 @@ export async function saveGoogleSheetsConnection(
     const store = await ownStoreStatus(tx, sellerId, storeId, true);
     if (!store) return { success: false, error: "not_found" } as const;
     if (store.status !== "active") return { success: false, error: "store_read_only" } as const;
+    if (!(await canUseGoogleSheets(sellerId, storeId, tx))) return { success: false, error: "plan_required" } as const;
     const [row] = await tx
       .insert(storeIntegrations)
       .values({
@@ -138,7 +159,7 @@ async function recordGoogle(
     .where(and(eq(storeIntegrations.storeId, storeId), eq(storeIntegrations.sellerId, sellerId), eq(storeIntegrations.provider, PROVIDER)));
 }
 
-export type GoogleSheetsError = "not_connected" | "store_read_only" | "auth" | "no_sheet" | "failed";
+export type GoogleSheetsError = "plan_required" | "not_connected" | "store_read_only" | "auth" | "no_sheet" | "failed";
 
 async function accessToken(
   client: GoogleClientCreds,
@@ -165,6 +186,7 @@ export async function createStoreSpreadsheet(
   const loaded = await loadGoogle(q, sellerId, storeId);
   if (!loaded) return { success: false, error: "not_connected" };
   if (loaded.storeStatus !== "active") return { success: false, error: "store_read_only" };
+  if (!(await canUseGoogleSheets(sellerId, storeId, q))) return { success: false, error: "plan_required" };
 
   const token = await accessToken(client, loaded, callOptions);
   if (!token.ok) {
@@ -231,6 +253,7 @@ export async function exportStoreOrdersToSheet(
   const { q = db, ...callOptions } = options;
   const loaded = await loadGoogle(q, sellerId, storeId);
   if (!loaded) return { success: false, error: "not_connected" };
+  if (!(await canUseGoogleSheets(sellerId, storeId, q))) return { success: false, error: "plan_required" };
   const spreadsheetId = loaded.config.spreadsheetId;
   if (!isValidSpreadsheetId(spreadsheetId)) return { success: false, error: "no_sheet" };
 
@@ -296,12 +319,22 @@ export async function disconnectGoogleSheets(
  * connection made by the store's owner (or before staff existed: no
  * connected_by), or by a staff member still active in that store: a removed
  * or departed member's Google account gets no more customer data (F-09d).
+ * A store whose plan has no Google Sheets is left out (F-204, canUseGoogleSheets).
  */
 export async function listStoresForDailySheetExport(q: Queryable = db): Promise<Array<{ sellerId: string; storeId: string }>> {
   const rows = await q
-    .select({ sellerId: storeIntegrations.sellerId, storeId: storeIntegrations.storeId, config: storeIntegrations.config })
+    .select({
+      sellerId: storeIntegrations.sellerId,
+      storeId: storeIntegrations.storeId,
+      config: storeIntegrations.config,
+      createdAt: storeIntegrations.createdAt,
+      plan: sellers.plan,
+      planExpiresAt: sellers.planExpiresAt,
+      planGraceUntil: sellers.planGraceUntil,
+    })
     .from(storeIntegrations)
     .innerJoin(stores, eq(stores.id, storeIntegrations.storeId))
+    .innerJoin(sellers, eq(sellers.id, storeIntegrations.sellerId))
     .where(
       and(
         eq(storeIntegrations.provider, PROVIDER),
@@ -320,6 +353,6 @@ export async function listStoresForDailySheetExport(q: Queryable = db): Promise<
       ),
     );
   return rows
-    .filter((r) => isValidSpreadsheetId((r.config as Record<string, unknown> | null)?.spreadsheetId))
+    .filter((r) => isValidSpreadsheetId((r.config as Record<string, unknown> | null)?.spreadsheetId) && planAllows(r, "googleSheets", { createdAt: r.createdAt }))
     .map(({ sellerId, storeId }) => ({ sellerId, storeId }));
 }

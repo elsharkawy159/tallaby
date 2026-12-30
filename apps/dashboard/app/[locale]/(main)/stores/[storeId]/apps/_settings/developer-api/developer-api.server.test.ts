@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   log: vi.fn(),
   revalidate: vi.fn(),
   allowSave: true,
+  plan: "pro",
 }));
 
 class FakeAccessError extends Error {
@@ -41,6 +42,7 @@ vi.mock("@workspace/lib/agents/server", () => mocks.agents);
 vi.mock("@workspace/lib/webhooks/server", () => mocks.webhooks);
 vi.mock("@/lib/auth/require-seller.server", () => ({
   requireStore: mocks.requireStore,
+  loadSeller: async () => ({ plan: mocks.plan, planExpiresAt: null, planGraceUntil: null }),
   isAccessError: (error: unknown) => error instanceof FakeAccessError,
 }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: mocks.revalidate }));
@@ -225,6 +227,26 @@ describe("the screen's data", () => {
   it("shows webhooks as not available before migration 0198, with the keys working", async () => {
     mocks.webhooks.listWebhooks.mockResolvedValue({ success: false, error: "not_available" });
     expect(await load()).toMatchObject({ keys: [KEY], webhooks: { state: "not_available" }, limits: { perMinute: 120, perDay: 20_000, changesPerMinute: 30 } });
+  });
+
+  it("locks adding on a plan without the API, and says when something stopped (F-204)", async () => {
+    expect(await load()).toMatchObject({ locked: false });
+    for (const plan of ["free", "basic"]) {
+      mocks.plan = plan;
+      try {
+        // From before the locks: still listed and working.
+        expect(await load()).toMatchObject({ keys: [KEY], locked: { paused: false } });
+        mocks.agents.listApiKeys.mockResolvedValue([{ ...KEY, createdAt: "2027-03-01T00:00:00.000Z" }]);
+        expect(await load()).toMatchObject({ locked: { paused: true } });
+        mocks.agents.listApiKeys.mockResolvedValue([KEY]);
+      } finally {
+        mocks.plan = "pro";
+      }
+    }
+    mocks.agents.createApiKey.mockResolvedValue({ success: false, error: "plan_required" });
+    expect(await CALLS.createKey!(STORE)).toEqual({ success: false, error: "planRequired" });
+    mocks.webhooks.createWebhook.mockResolvedValue({ success: false, error: "plan_required" });
+    expect(await CALLS.createWebhook!(STORE)).toEqual({ success: false, error: "planRequired" });
   });
 
   it("keeps one list when the other can't be read", async () => {

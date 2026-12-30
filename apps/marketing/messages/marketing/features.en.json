@@ -445,7 +445,7 @@
     "explainerTitle": "Which features does your online store need?",
     "explainer": "An online store in Egypt needs more than product pages: cash on delivery with protection from refused orders, shipping for each governorate, follow-up for people who didn't finish ordering, and clear product copy in both languages. Every one of these features is on every plan, and each page here explains what the feature does today, with no promises about what isn't built yet. Shipping, payment and tracking integrations have their own page.",
     "closingTitle": "Try every feature in your store",
-    "closingBody": "Every feature is on the Starter plan, with no monthly fee."
+    "closingBody": "Start on the Starter plan, with no monthly fee."
   },
   "productPages": {
     "shared": {
@@ -1201,7 +1201,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. Starter has no monthly fee and charges {orderFee} per order; Plus is {basic} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost, and exporting to Google Sheets needs Plus or Pro. Starter has no monthly fee and charges {orderFee} per order; Plus is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Run your orders from one screen",
@@ -1837,7 +1837,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. Starter has no monthly fee and charges {orderFee} per order; Plus is {basic} and Pro {pro} a month, with no order fee."
+          "a": "The main reports are on every plan at no extra cost. Product and channel reports and Google Sheets need Plus or Pro. Starter has no monthly fee and charges {orderFee} per order; Plus is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Know your store's numbers from the first order",

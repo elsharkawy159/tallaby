@@ -72,13 +72,14 @@
     "compare": {
       "kicker": "Compare plans",
       "title": "Every feature, side by side",
-      "desc": "Every feature below is on every plan. What changes is the price and the limits: stores, store languages, team members, AI credits and campaign emails.",
+      "desc": "Most features are on every plan. The price and the limits change, and a few features need Plus or Pro.",
       "jump": "Compare all features",
       "count": "{count} features in {groups} groups",
       "openAll": "Open all groups",
       "closeAll": "Close all groups",
       "featureCol": "Feature",
       "included": "Included",
+      "notIncluded": "Not included",
       "groupCount": "{count} features",
       "headFree": "{orderFee} per order",
       "headBasic": "{basic} a month",
@@ -401,6 +402,8 @@
           "label": "Google Analytics and Tag Manager",
           "desc": "Connect GA4 and GTM by pasting your ID."
         },
+        "advancedReports": { "label": "Product and channel reports", "desc": "What sells in your store, and where your orders come from." },
+        "developerApi": { "label": "API keys and webhooks", "desc": "Connect your store to your own systems." },
         "sheets": {
           "label": "Google Sheets",
           "desc": "Send your orders to a Google Sheet."
@@ -427,7 +430,7 @@
         },
         "reports": {
           "label": "Sales reports",
-          "desc": "Your order funnel, traffic sources, refusals by governorate, and best and weakest products."
+          "desc": "Your sales, visits, payment methods and refusals by governorate."
         },
         "productViews": {
           "label": "Views per product",
@@ -500,7 +503,7 @@
         },
         {
           "q": "Do all plans have the same features?",
-          "a": "Every plan has the same tools for your store, products, orders, shipping and marketing. Plus and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails.{tallabyPayNote}"
+          "a": "Almost. Every plan has the tools to run your store, sell, ship and market. Plus and Pro have no order fee, higher limits, Google Sheets, and product and channel reports. Pro also has API keys and webhooks.{tallabyPayNote}"
         },
         {
           "q": "Is the free plan completely free?",

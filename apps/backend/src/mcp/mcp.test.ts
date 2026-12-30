@@ -167,6 +167,8 @@ const actor = (values: Partial<AgentActor> = {}): AgentActor => ({
   scopes: [...AGENT_SCOPES],
   allStores: false,
   storeIds: [STORE, STORE_B],
+  // Assistants work on every plan (F-204), so every test here runs without the API plan.
+  planHasApi: false,
   ...values,
 });
 

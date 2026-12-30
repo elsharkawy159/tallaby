@@ -25,6 +25,8 @@ export type StoreAppsErrorKey =
   // Google Sheets (P7-06)
   | "googleFailed"
   | "noSheet"
+  // Not in the owner's plan (F-204)
+  | "planRequired"
   // Bosta (BS-06)
   | "bostaInvalidKey"
   | "bostaKeyRequired"

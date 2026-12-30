@@ -52,7 +52,7 @@ describe("developer api helpers", () => {
       expect(Object.keys(m.webhooks.states).sort()).toEqual(Object.keys(WEBHOOK_STATE_TONES).sort());
       expect(Object.keys(m.deliveries.statuses).sort()).toEqual([...WEBHOOK_DELIVERY_STATUSES].sort());
       expect(Object.keys(m.urlProblems).sort()).toEqual([...WEBHOOK_URL_PROBLEMS].sort());
-      expect(Object.keys(m.sendErrors).sort()).toEqual([...WEBHOOK_SEND_ERRORS, "webhook_off", "other"].sort());
+      expect(Object.keys(m.sendErrors).sort()).toEqual([...WEBHOOK_SEND_ERRORS, "webhook_off", "plan_required", "other"].sort());
     }
   });
 });

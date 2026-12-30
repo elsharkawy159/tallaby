@@ -11,8 +11,7 @@ import {
   Receipt,
   Sparkles,
   Truck,
-  UserRound,
-} from "lucide-react";
+  UserRound, Minus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
@@ -60,6 +59,14 @@ export async function ComparePlans() {
         <>
           <Check className="mx-auto size-[18px] text-[#16a34a]" aria-hidden />
           <span className="sr-only">{t("compare.included")}</span>
+        </>
+      );
+    }
+    if (value.kind === "no") {
+      return (
+        <>
+          <Minus className="mx-auto size-[18px] text-ink-500" aria-hidden />
+          <span className="sr-only">{t("compare.notIncluded")}</span>
         </>
       );
     }

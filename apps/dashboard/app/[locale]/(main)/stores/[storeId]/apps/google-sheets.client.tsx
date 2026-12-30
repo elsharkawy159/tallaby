@@ -9,6 +9,7 @@ import { ExternalLink, LoaderCircle } from "lucide-react";
 import { isValidSpreadsheetId, spreadsheetUrl } from "@workspace/lib/integrations";
 import type { StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import { SheetFooter } from "@workspace/ui/components/sheet";
+import { PlanLockCard } from "@/components/dashboard/plan-lock-card";
 import { Note, SellerButton } from "@/components/seller-ui";
 import { APP_DRAWER_FOOTER_CLASS } from "./app-drawer.lib";
 import { disconnectStoreApp } from "./apps.server";
@@ -25,6 +26,7 @@ export function GoogleSheetsPanel({
   current,
   readOnly,
   canConnect = true,
+  locked = false,
   onRemoved,
   onClose,
 }: {
@@ -33,6 +35,8 @@ export function GoogleSheetsPanel({
   readOnly: boolean;
   /** False for staff: only the store owner connects Google (F-09d). */
   canConnect?: boolean;
+  /** The owner's plan has no Google Sheets (F-204): only opening the sheet and disconnecting are left. */
+  locked?: boolean;
   onRemoved: () => void;
   onClose: () => void;
 }) {
@@ -85,6 +89,7 @@ export function GoogleSheetsPanel({
   return (
     <>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[18px]">
+        {locked && <PlanLockCard feature="googleSheets" isOwner={canConnect} paused={connected} />}
         <p className="text-[13px] text-(--s-muted)">{t("googleSheets.scopeNote")}</p>
         {connected && sheetId && (
           <a
@@ -112,11 +117,11 @@ export function GoogleSheetsPanel({
             </span>
           </Note>
         )}
-        {connected && <p className="text-xs text-(--s-faint)">{t("googleSheets.dailyNote")}</p>}
-        {!connected && !canConnect && <Note tone="amber">{t("googleSheets.ownerOnlyConnect")}</Note>}
+        {connected && !locked && <p className="text-xs text-(--s-faint)">{t("googleSheets.dailyNote")}</p>}
+        {!connected && !canConnect && !locked && <Note tone="amber">{t("googleSheets.ownerOnlyConnect")}</Note>}
       </div>
       <SheetFooter className={APP_DRAWER_FOOTER_CLASS}>
-        {!connected ? (
+        {locked ? null : !connected ? (
           readOnly || !canConnect ? (
             <SellerButton disabled>{t("googleSheets.connect")}</SellerButton>
           ) : (

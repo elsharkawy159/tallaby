@@ -21,6 +21,7 @@
 import { and, db, eq, sql, storeWebhookEvents, storeWebhooks } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { AGENT_ALLOWED_SELLER_STATUSES } from "../agents/actor.lib";
+import { planAllows } from "../billing/billing.lib";
 import { buildWebhookData } from "./payload.server";
 import type { WebhookSendResult, WebhookTransport } from "./send.server";
 import {
@@ -67,6 +68,10 @@ export type ClaimedWebhookEvent = {
   include_customer: boolean;
   store_deleted: boolean;
   seller_status: string | null;
+  webhook_created_at: string;
+  plan: string | null;
+  plan_expires_at: string | null;
+  plan_grace_until: string | null;
 };
 
 const rowsOf = <T>(result: unknown): T[] => [...(result as Iterable<T>)];
@@ -117,7 +122,8 @@ export async function claimWebhookEvents(limit = WEBHOOK_BATCH): Promise<Claimed
          AND w.id = e.webhook_id AND s.id = w.store_id AND se.id = w.seller_id
       RETURNING e.id, e.webhook_id, e.seller_id, e.store_id, e.type, e.resource_id, e.data, e.attempts, e.created_at,
                 w.url, w.secret_encrypted, w.include_customer,
-                s.deleted_at IS NOT NULL AS store_deleted, se.status AS seller_status
+                s.deleted_at IS NOT NULL AS store_deleted, se.status AS seller_status,
+                w.created_at AS webhook_created_at, se.plan, se.plan_expires_at, se.plan_grace_until
     `),
   );
 }
@@ -199,6 +205,11 @@ type Gate = ReturnType<typeof createGate>;
 async function sendOne(row: ClaimedWebhookEvent, transport: WebhookTransport, database: Gate): Promise<Outcome> {
   if (row.store_deleted || !AGENT_ALLOWED_SELLER_STATUSES.has(row.seller_status ?? "pending")) {
     return database(() => markSkipped(row, "store_unavailable"));
+  }
+  // The plan with webhooks ended (F-204): dropped, not saved for later.
+  const plan = { plan: row.plan, planExpiresAt: row.plan_expires_at, planGraceUntil: row.plan_grace_until };
+  if (!planAllows(plan, "developerApi", { createdAt: row.webhook_created_at })) {
+    return database(() => markSkipped(row, "plan_required"));
   }
 
   let result: WebhookSendResult;

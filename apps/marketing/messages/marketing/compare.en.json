@@ -823,7 +823,7 @@
     },
     "expandcart": {
       "name": "ExpandCart",
-      "intro": "ExpandCart sells monthly plans priced in Egyptian pounds and unlocks features by plan. Tallaby starts with no monthly fee, with the same tools on every plan. Here is how they compare, with a source for every ExpandCart fact.",
+      "intro": "ExpandCart sells monthly plans priced in Egyptian pounds and unlocks features by plan. Tallaby starts with no monthly fee, with most tools on every plan. Here is how they compare, with a source for every ExpandCart fact.",
       "priceNote": "ExpandCart's plans run from {ecStandard} a month (Standard: up to 100 products and 1 template) to {ecUltimate} a month (Ultimate), as listed on its pricing page, with a yearly discount and no sales commission.",
       "cost": "ExpandCart: {ecStandard} a month on Standard, with no fee per order and no sales commission. A bigger catalog needs a higher plan.",
       "verdictTallaby": [

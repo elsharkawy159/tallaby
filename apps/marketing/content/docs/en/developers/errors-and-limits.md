@@ -3,7 +3,7 @@ title: API errors and limits
 description: What every Tallaby API error code means and what to do, with rate limits, pages, safe retries, dates and money.
 order: 3
 group: Start here
-updated: 2026-12-03
+updated: 2026-12-31
 sources:
   - apps/backend/src/rest/errors.ts
   - apps/backend/src/rest/http.ts
@@ -41,6 +41,7 @@ Let your code check the status and `code`. The `message` is in English, for deve
 | 400 | `body_too_large` | Send less than 1 MB, for example fewer lines in a request |
 | 400 | `invalid_idempotency_key` | Use 1 to 200 English letters, digits or signs, with no spaces |
 | 401 | `unauthorized` | Check the `Authorization` header. The key may be stopped or expired |
+| 403 | `plan_required` | The store's plan has no API. Upgrade to [Pro](/payments/plans) |
 | 403 | `scope_missing` | Make a key that has the permission in `details.scope` |
 | 403 | `store_read_only` | The store is archived or suspended. You can read it, not change it |
 | 403 | `store_unavailable` | The key's store was deleted. Use a key of another store |

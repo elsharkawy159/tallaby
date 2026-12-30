@@ -2,7 +2,7 @@
 title: Starter, Plus and Pro plans
 description: Compare Tallaby's three plans: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.
 order: 50
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -30,6 +30,9 @@ Tallaby has three plans: Starter, which is free, with no subscription and a smal
 | Campaign emails a month | 500 | 3,000 | 10,000 |
 | Tallaby Pay | No | Yes | Yes |
 | [Affiliates](/marketing/affiliates) | No | Yes | Yes |
+| [Google Sheets](/connect/google-sheets) | No | Yes | Yes |
+| [Product and channel reports](/start/dashboard-tour#reports) | No | Yes | Yes |
+| [API keys and webhooks](/developers/overview) | No | No | Yes |
 
 On Starter, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.
 
@@ -86,6 +89,8 @@ The invoices are proof of payment, not tax invoices. Order fees are in [your wal
 Cancel from **Plans** in the wallet or on **Plan & usage**. You keep your plan until the end of the period you paid for, with no refund.
 
 On Starter you keep the stores you already have, but you can't add more than 1.
+
+Features of the plan stop when it ends, and nothing is deleted. Your API keys, webhooks and Google Sheets connection are kept, and work again when you upgrade. If you made them before these features needed a paid plan, they keep working.
 
 ## What next
 

@@ -3,7 +3,7 @@ title: اربط متجرك بأدوات أخرى
 description: ما يمكنك ربطه بمتجرك في طلبي، من مساعدي الذكاء الاصطناعي والإعلانات إلى الكود الخاص بك، وأي طريقة تناسبك.
 order: 1
 group: ابدأ هنا
-updated: 2026-12-29
+updated: 2026-12-31
 sources:
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/agents/oauth.lib.ts
@@ -27,7 +27,7 @@ sources:
 
 ## هل يوجد API؟
 
-نعم. مع [API طلبي](/developers/overview) يقرأ الكود الخاص بك المنتجات والمخزون والطلبات والكوبونات ويغيّرها، ويقرأ العملاء، وتخبر [Webhooks](/developers/webhooks) الخادم الخاص بك عندما يتغير شيء. تنشئ المفتاح من **إعدادات المتجر › مفاتيح API و Webhooks**.
+نعم. مع [API طلبي](/developers/overview) يقرأ الكود الخاص بك المنتجات والمخزون والطلبات والكوبونات ويغيّرها، ويقرأ العملاء، وتخبر [Webhooks](/developers/webhooks) الخادم الخاص بك عندما يتغير شيء. تنشئ المفتاح من **إعدادات المتجر › مفاتيح API و Webhooks**، في [باقة Pro](/payments/plans).
 
 وكثيرًا لا تحتاج إلى كتابة كود. اختر أبسط طريقة تؤدي الغرض:
 

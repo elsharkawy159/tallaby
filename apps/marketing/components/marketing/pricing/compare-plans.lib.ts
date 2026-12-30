@@ -7,17 +7,17 @@ import { PLAN_PRICES, formatNumber } from "@/lib/marketing/pricing.lib";
  * every task `[x]`) belong here; nothing "soon". The labels live in
  * `pricing.compare.rows.<id>` ({ label, desc }) and the values in
  * `pricing.compare.values.<key>`. Numbers come from the plans module, never
- * the copy: on these rows the plans differ only by price and limits (stores,
- * store languages, team members, AI credits, campaign emails;
- * `@workspace/lib/plans`). Tallaby Pay, on Basic and Pro only, is in the page's
+ * the copy: the plans differ by price, by limits (stores, store languages,
+ * team members, AI credits, campaign emails) and by the three features of
+ * ROADMAP.md F-204 (`@workspace/lib/plans`). Tallaby Pay, on Basic and Pro only, is in the page's
  * questions, not here: it is named only while its switch is on.
  */
 
 /**
- * "yes": included (a check). "text": a value key, with ICU values (`{count}`,
+ * "yes": included (a check). "no": not in this plan (a dash). "text": a value key, with ICU values (`{count}`,
  * shown; `{n}`, the number for plural forms) or price tokens (`{pro}`).
  */
-export type CompareCell = { kind: "yes" } | { kind: "text"; key: string; values?: Record<string, string | number> };
+export type CompareCell = { kind: "yes" } | { kind: "no" } | { kind: "text"; key: string; values?: Record<string, string | number> };
 
 export type CompareRow = { id: string; free: CompareCell; basic: CompareCell; pro: CompareCell };
 
@@ -26,11 +26,14 @@ export type CompareGroupId = "plan" | "website" | "products" | "orders" | "payme
 export type CompareGroup = { id: CompareGroupId; rows: CompareRow[] };
 
 const yes: CompareCell = { kind: "yes" };
+const no: CompareCell = { kind: "no" };
 const both = (id: string): CompareRow => ({ id, free: yes, basic: yes, pro: yes });
 const text = (key: string, values?: Record<string, string | number>): CompareCell => ({ kind: "text", key, values });
 const same = (id: string, cell: CompareCell): CompareRow => ({ id, free: cell, basic: cell, pro: cell });
 /** One row whose cell comes from each plan's own numbers. */
 const perPlan = (id: string, cell: (plan: PlanId) => CompareCell): CompareRow => ({ id, free: cell("free"), basic: cell("basic"), pro: cell("pro") });
+/** A feature only some plans have, from the plans module. */
+const feature = (id: string, key: "googleSheets" | "advancedReports" | "developerApi"): CompareRow => perPlan(id, (plan) => (PLANS[plan][key] ? yes : no));
 const counted = (key: string, n: number): CompareCell => text(key, { count: formatNumber(n), n });
 
 export const COMPARE_GROUPS: readonly CompareGroup[] = [
@@ -131,7 +134,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
       both("audiences"),
       both("metaPixel"),
       both("googleTags"),
-      both("sheets"),
+      feature("sheets", "googleSheets"),
     ],
   },
   {
@@ -146,11 +149,11 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
   },
   {
     id: "analytics",
-    rows: [both("reports"), both("productViews"), both("crossSellReport"), both("statements")],
+    rows: [both("reports"), feature("advancedReports", "advancedReports"), both("productViews"), both("crossSellReport"), both("statements")],
   },
   {
     id: "account",
-    rows: [both("arabicDashboard"), both("dashboardApp"), both("notifications"), both("signup"), both("support"), both("roadmap"), both("referral")],
+    rows: [both("arabicDashboard"), both("dashboardApp"), both("notifications"), both("signup"), both("support"), both("roadmap"), both("referral"), feature("developerApi", "developerApi")],
   },
 ];
 

@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { agentGrants, and, db, desc, eq, isNull, sql, stores, storeWebhookEvents, storeWebhooks } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { isUuid } from "../agents/oauth.server";
+import { sellerPlanAllows } from "../billing/plan-access.server";
 import { decryptCredentials, encryptCredentials, IntegrationCryptoError } from "../integrations/crypto.server";
 import type { IntegrationProvider } from "../integrations/registry";
 import { checkWebhookUrl, postWebhook, type WebhookSendResult, type WebhookTransport } from "./send.server";
@@ -42,7 +43,9 @@ export type WebhookErrorCode =
   /** "Send again" on a webhook that is off. */
   | "webhook_off"
   /** "Send again" while it is being sent. */
-  | "in_progress";
+  | "in_progress"
+  /** The owner's plan has no webhooks (F-204). Listing, turning off and deleting work on every plan. */
+  | "plan_required";
 
 export type WebhookResult<T> =
   | { success: true; data: T }
@@ -158,6 +161,7 @@ export async function createWebhook(
   const input = parsed.data;
 
   return available(async () => {
+    if (!(await sellerPlanAllows(db, owner.sellerId, "developerApi"))) return fail("plan_required");
     // Before DNS, so a full or unavailable store answers at once.
     const [existing] = await db.select({ n: sql<number>`count(*)::int` }).from(storeWebhooks).where(ownedBy(owner));
     if ((existing?.n ?? 0) >= MAX_WEBHOOKS_PER_STORE) return fail("limit_reached");
@@ -227,12 +231,13 @@ export async function setWebhookEnabled(owner: WebhookOwner, webhookId: string, 
     const now = new Date().toISOString();
     return db.transaction(async (tx): Promise<WebhookResult<WebhookSummary>> => {
       const [before] = await tx
-        .select({ disabledAt: storeWebhooks.disabledAt })
+        .select({ disabledAt: storeWebhooks.disabledAt, createdAt: storeWebhooks.createdAt })
         .from(storeWebhooks)
         .where(and(ownedBy(owner), eq(storeWebhooks.id, webhookId)))
         .limit(1)
         .for("no key update");
       if (!before) return fail("not_found");
+      if (enabled && !(await sellerPlanAllows(tx, owner.sellerId, "developerApi", before.createdAt))) return fail("plan_required");
       const [row] = await tx
         .update(storeWebhooks)
         .set(
@@ -327,6 +332,7 @@ export async function resendWebhookDelivery(owner: WebhookOwner, webhookId: stri
     // A test is sent again with a new test.
     if (!current || current.type === WEBHOOK_TEST_EVENT) return fail("not_found");
     if (!webhook.data.enabled) return fail("webhook_off");
+    if (!(await sellerPlanAllows(db, owner.sellerId, "developerApi", webhook.data.createdAt))) return fail("plan_required");
     const [row] = await db
       .update(storeWebhookEvents)
       .set({ status: "pending", attempts: 0, nextAttemptAt: sql`now()`, claimedAt: null, deliveredAt: null, error: null })
@@ -368,11 +374,12 @@ export async function testWebhook(owner: WebhookOwner, webhookId: string, transp
   if (!validOwner(owner) || !isUuid(webhookId)) return fail("not_found");
   return available(async () => {
     const [webhook] = await db
-      .select({ id: storeWebhooks.id, storeId: storeWebhooks.storeId, url: storeWebhooks.url, secretEncrypted: storeWebhooks.secretEncrypted })
+      .select({ id: storeWebhooks.id, storeId: storeWebhooks.storeId, url: storeWebhooks.url, secretEncrypted: storeWebhooks.secretEncrypted, createdAt: storeWebhooks.createdAt })
       .from(storeWebhooks)
       .where(and(ownedBy(owner), eq(storeWebhooks.id, webhookId)))
       .limit(1);
     if (!webhook) return fail("not_found");
+    if (!(await sellerPlanAllows(db, owner.sellerId, "developerApi", webhook.createdAt))) return fail("plan_required");
 
     const id = randomUUID();
     const createdAt = new Date().toISOString();

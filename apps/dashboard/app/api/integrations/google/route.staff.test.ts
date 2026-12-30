@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   signed: [] as unknown[],
   state: null as null | { sellerId: string; storeId: string; nonce: string; userId: string },
   save: vi.fn(async () => ({ success: true })),
+  allowed: vi.fn(async () => true),
   exchange: vi.fn(async () => ({ ok: true, data: { refreshToken: "r", scopes: [] } })),
 }));
 
@@ -31,6 +32,7 @@ vi.mock("@workspace/lib/integrations/server", () => ({
   verifyOAuthState: () => h.state,
   nonceMatches: (a: string, b: string) => a === b,
   saveGoogleSheetsConnection: h.save,
+  canUseGoogleSheets: h.allowed,
 }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: vi.fn() }));
 
@@ -65,6 +67,23 @@ describe("Google OAuth start", () => {
       expect((await start.GET(startReq())).status).toBe(404);
     }
     expect(h.signed).toEqual([]);
+  });
+});
+
+describe("the plan (F-204)", () => {
+  it("without Google Sheets never reaches Google, at the start or on the way back", async () => {
+    h.allowed.mockResolvedValue(false);
+    try {
+      expect(location(await start.GET(startReq()))).toContain("google=needsPlan");
+      expect(h.signed).toEqual([]);
+      h.state = { sellerId: OWNER, storeId: STORE, nonce: "n0nce", userId: OWNER };
+      expect(location(await callback.GET(callbackReq()))).toContain("google=needsPlan");
+      expect(h.exchange).not.toHaveBeenCalled();
+      expect(h.save).not.toHaveBeenCalled();
+      expect(h.allowed).toHaveBeenCalledWith(OWNER, STORE);
+    } finally {
+      h.allowed.mockResolvedValue(true);
+    }
   });
 });
 

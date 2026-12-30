@@ -3,7 +3,7 @@ title: Connect your store to other tools
 description: What you can connect to a Tallaby store, from AI assistants and ads to your own code, and which way fits what you need.
 order: 1
 group: Start here
-updated: 2026-12-29
+updated: 2026-12-31
 sources:
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/agents/oauth.lib.ts
@@ -27,7 +27,7 @@ You can connect a Tallaby store to AI assistants, ad platforms, Google tools and
 
 ## Is there an API?
 
-Yes. With the [Tallaby API](/developers/overview) your own code reads and changes products, stock, orders and coupons, reads customers, and [webhooks](/developers/webhooks) tell your server when something changes. You make a key in **Store settings › API keys & webhooks**.
+Yes. With the [Tallaby API](/developers/overview) your own code reads and changes products, stock, orders and coupons, reads customers, and [webhooks](/developers/webhooks) tell your server when something changes. You make a key in **Store settings › API keys & webhooks**, on the [Pro plan](/payments/plans).
 
 Often you don't need to write code. Choose the simplest way that does the job:
 

@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { planAllows } from "@workspace/lib/billing";
+import { PlanLockCard } from "@/components/dashboard/plan-lock-card";
 import { MoneyText } from "@/components/money";
 import { OrdersLocked, StaffOrdersLocked } from "@/components/orders/orders-locked";
 import { PageContainer, PageHeader, SellerCard, SellerCardHeader } from "@/components/seller-ui";
-import { loadOrderLock, type SellerContext, type StoreContext } from "@/lib/auth/require-seller.server";
+import { loadOrderLock, loadSeller, type SellerContext, type StoreContext } from "@/lib/auth/require-seller.server";
 import { formatNumber, moneyUnitMarked, moneyUnitText } from "@/lib/i18n/format";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { loadStorePageAccess, loadStorePageAccessFor } from "@/lib/stores/store-page.server";
@@ -24,6 +26,9 @@ import type { ReportPeriod } from "./reports.server";
 export type ReportQuery = Record<string, string | string[] | undefined>;
 export type ReportPageProps = { params: Promise<{ storeId: string }>; searchParams: Promise<ReportQuery> };
 export type ReportName = "overview" | "statistics" | "products" | "channels" | "expenses";
+
+/** The reports with the heavy queries: on Plus and Pro only (ROADMAP.md F-204). */
+const PAID_REPORTS: ReadonlySet<ReportName> = new Set(["products", "channels"]);
 
 export type ReportContext = {
   store: StoreContext;
@@ -108,6 +113,17 @@ export async function ReportPageContent({ name, params, searchParams, ownerOnly 
   // Sales wait for activation like the orders behind them (F-68): the store OWNER's lock.
   const lock = await loadOrderLock(seller.sellerId);
   if (lock.ordersLocked && !opensLocked) return staff ? <StaffOrdersLocked /> : <OrdersLocked lock={lock} />;
+
+  // The store OWNER's plan, also for staff, before any report is read.
+  if (PAID_REPORTS.has(name) && !planAllows(await loadSeller(seller.sellerId), "advancedReports")) {
+    const t = await getTranslations("reports");
+    return (
+      <PageContainer>
+        <PageHeader title={t(`pages.${name}.title`)} description={t(`pages.${name}.description`)} />
+        <PlanLockCard feature="advancedReports" isOwner={!staff} />
+      </PageContainer>
+    );
+  }
 
   const [query, t, { currency, format }] = await Promise.all([searchParams, getTranslations("reports"), reportFormat(seller.sellerId, store.id)]);
   const range = parseHomeRange(query.range);

@@ -66,6 +66,10 @@ const claimed = (values: object = {}) => ({
   include_customer: false,
   store_deleted: false,
   seller_status: "approved",
+  webhook_created_at: "2027-03-01 09:00:00+00",
+  plan: "pro",
+  plan_expires_at: null,
+  plan_grace_until: null,
   ...values,
 });
 
@@ -155,6 +159,19 @@ describe("sending", () => {
     }
     state.data = null;
     expect((await run({})).pass.skipped).toBe(1);
+  });
+
+  it("drops the events of a plan without webhooks (F-204), but not of a webhook from before the locks", async () => {
+    const receiver = fakeReceiver();
+    const ended = { plan: "pro", plan_expires_at: "2020-01-01 00:00:00+00", plan_grace_until: "2020-01-08 00:00:00+00" };
+    for (const plan of [{ plan: "free" }, { plan: "basic" }, ended]) {
+      state.execute = [[], [claimed(plan)]];
+      expect(await dispatchWebhookEvents(receiver.transport)).toMatchObject({ skipped: 1, delivered: 0 });
+      expect(state.updates.at(-1)).toMatchObject({ status: "skipped", error: "plan_required" });
+    }
+    expect(receiver.requests).toHaveLength(0);
+    state.execute = [[], [claimed({ plan: "free", webhook_created_at: "2026-12-01 09:00:00+00" })]];
+    expect(await dispatchWebhookEvents(receiver.transport)).toMatchObject({ delivered: 1 });
   });
 
   it("retries a failed answer, and fails for good after the 7th try", async () => {

@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
 import { createIsolationWorld, type IsolationWorld } from "../stores/isolation.fixtures";
@@ -12,6 +12,7 @@ import {
   listStoreIntegrations,
   savePixelIds,
 } from "./store-integrations.server";
+import { canUseGoogleSheets, createStoreSpreadsheet, disconnectGoogleSheets, exportStoreOrdersToSheet, listStoresForDailySheetExport, saveGoogleSheetsConnection } from "./google-sheets.server";
 
 /**
  * Store apps (PLAN.md §9.1, P7-02) and tenant isolation test 6 (§17): a
@@ -59,6 +60,54 @@ describe.skipIf(!TEST_DATABASE_URL)("store integrations (integration)", { timeou
     expect(await getStorefrontTracking(w.a.a2, db)).toEqual(none);
     expect(await getStorefrontTracking(w.b.b1, db)).toEqual(none);
     expect(await getStorefrontTracking("not-a-uuid", db)).toEqual(none);
+  });
+
+  it("Google Sheets needs Plus or Pro (F-204), except a connection from before the locks", async () => {
+    process.env.INTEGRATIONS_ENCRYPTION_KEY ??= "ab".repeat(32);
+    const { sellerId, a1 } = w.a;
+    const setPlan = (seller: string, values: Partial<typeof DB_SCHEMA.sellers.$inferInsert>) => db.update(DB_SCHEMA.sellers).set(values).where(eq(DB_SCHEMA.sellers.id, seller));
+    const mine = and(eq(DB_SCHEMA.storeIntegrations.storeId, a1), eq(DB_SCHEMA.storeIntegrations.provider, "google_sheets"));
+    const made = (createdAt: string) => db.update(DB_SCHEMA.storeIntegrations).set({ createdAt, config: { spreadsheetId: "s".repeat(44) } }).where(mine);
+    const save = () => saveGoogleSheetsConnection(sellerId, sellerId, a1, { refreshToken: "r", scopes: [] }, db);
+    const listed = async () => (await listStoresForDailySheetExport(db)).some((row) => row.storeId === a1);
+    const google = { clientId: "c", clientSecret: "s" };
+    const calls: string[] = [];
+    // Google is never asked when the plan refuses; when it is, it says no and nothing leaves the process.
+    const fetchImpl = (async (url: unknown) => (calls.push(String(url)), new Response("{}", { status: 400 }))) as unknown as typeof fetch;
+    const refused = { success: false, error: "plan_required" };
+
+    // Another seller's paid plan opens nothing here.
+    await setPlan(w.b.sellerId, { plan: "pro" });
+    await setPlan(sellerId, { plan: "free" });
+    expect(await save()).toEqual(refused);
+    expect(await db.select().from(DB_SCHEMA.storeIntegrations).where(mine)).toEqual([]);
+
+    await setPlan(sellerId, { plan: "basic", planExpiresAt: null, planGraceUntil: null });
+    expect(await save()).toMatchObject({ success: true });
+    await made("2027-03-01T00:00:00Z");
+    expect(await listed()).toBe(true);
+
+    // The plan ended, grace days too.
+    await setPlan(sellerId, { planExpiresAt: "2020-01-01T00:00:00Z", planGraceUntil: "2020-01-08T00:00:00Z" });
+    expect(await canUseGoogleSheets(sellerId, a1, db)).toBe(false);
+    expect(await listed()).toBe(false);
+    expect(await save()).toEqual(refused);
+    expect(await createStoreSpreadsheet(sellerId, a1, { title: "t", headers: [] }, google, { q: db, fetchImpl })).toEqual(refused);
+    expect(await exportStoreOrdersToSheet(sellerId, a1, google, { q: db, fetchImpl })).toEqual(refused);
+    expect(calls).toEqual([]);
+
+    // From before the locks: exports and reconnects on Free.
+    await setPlan(sellerId, { plan: "free" });
+    await made("2026-12-01T00:00:00Z");
+    expect(await listed()).toBe(true);
+    expect(await save()).toMatchObject({ success: true });
+    expect(await exportStoreOrdersToSheet(sellerId, a1, google, { q: db, fetchImpl })).not.toEqual(refused);
+    expect(calls.length).toBeGreaterThan(0);
+
+    // Disconnecting works on every plan, and connecting again is then new.
+    await made("2027-03-01T00:00:00Z");
+    expect(await disconnectGoogleSheets(sellerId, a1, { q: db, fetchImpl })).toEqual({ success: true, data: null });
+    expect(await save()).toEqual(refused);
   });
 
   it("updates in place instead of adding a second row", async () => {

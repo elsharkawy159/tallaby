@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { buildGoogleAuthUrl } from "@workspace/lib/integrations";
-import { newOAuthNonce, OAUTH_STATE_TTL_MS, signOAuthState } from "@workspace/lib/integrations/server";
+import { canUseGoogleSheets, newOAuthNonce, OAUTH_STATE_TTL_MS, signOAuthState } from "@workspace/lib/integrations/server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import {
@@ -31,10 +31,13 @@ export async function GET(request: NextRequest) {
   try {
     // The owner only (requireStore: the session seller's own store); the state binds who started it.
     const { seller, store } = await requireStore(storeId, { forWrite: true });
-    if (!(await limiter.consume(`google-start:${seller.sellerId}`)).ok) {
-      const settings = `/stores/${store.id}/apps/google-sheets/settings?google=rateLimited`;
-      return NextResponse.redirect(new URL(savedLocaleHref(settings, request.cookies.get(LOCALE_COOKIE)?.value), requestOrigin(request)));
-    }
+    const backWith = (result: string) =>
+      NextResponse.redirect(
+        new URL(savedLocaleHref(`/stores/${store.id}/apps/google-sheets/settings?google=${result}`, request.cookies.get(LOCALE_COOKIE)?.value), requestOrigin(request)),
+      );
+    if (!(await limiter.consume(`google-start:${seller.sellerId}`)).ok) return backWith("rateLimited");
+    // Before Google asks for access we wouldn't keep (F-204).
+    if (!(await canUseGoogleSheets(seller.sellerId, store.id))) return backWith("needsPlan");
     const nonce = newOAuthNonce();
     const state = signOAuthState({ sellerId: seller.sellerId, storeId: store.id, nonce, userId: seller.userId });
     const response = NextResponse.redirect(buildGoogleAuthUrl(client, state));

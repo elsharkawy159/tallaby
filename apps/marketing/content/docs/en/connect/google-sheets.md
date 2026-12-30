@@ -3,14 +3,14 @@ title: Google Sheets
 description: Export your store's orders to a Google spreadsheet in one click, what each column holds, and how to build reports on it.
 order: 6
 group: Your data
-updated: 2026-12-25
+updated: 2026-12-31
 sources:
   - packages/lib/src/integrations/google-sheets.lib.ts
   - packages/lib/src/integrations/google-sheets.server.ts
   - apps/dashboard/messages/en.json
 ---
 
-Connect Google Sheets to Tallaby and your store's orders go to a spreadsheet, one row for each order. The sheet updates when you press **Export orders**.
+Connect Google Sheets to Tallaby and your store's orders go to a spreadsheet, one row for each order. The sheet updates when you press **Export orders**. It needs the [Plus or Pro plan](/payments/plans). A sheet you connected before that rule keeps working.
 
 ## Connect
 

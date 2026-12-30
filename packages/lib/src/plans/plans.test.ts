@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown, canCreateStore, canUseStoreLanguages, getMaxStoreLanguages, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
-import { effectivePlanId } from "../billing/billing.lib";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown, canCreateStore, canUseStoreLanguages, cheapestPlanWith, getMaxStoreLanguages, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
+import { effectivePlanId, PLAN_LOCKS_FROM, planAllows } from "../billing/billing.lib";
 
 describe("getPlanLimits", () => {
   it("gives the Free plan a limit of 1 store", () => {
@@ -20,6 +20,9 @@ describe("getPlanLimits", () => {
       removeTallabyBadge: false,
       tallabyPay: true,
       affiliates: true,
+      developerApi: false,
+      googleSheets: true,
+      advancedReports: true,
     });
   });
 
@@ -100,7 +103,8 @@ describe("hasFeature", () => {
     expect(AI_CREDITS_WEEKLY_NOT_ACTIVATED).toBe(3);
     expect(getPlanLimits("free").emailsMonthly).toBe(500);
     expect(getPlanLimits("pro").emailsMonthly).toBe(10000);
-    expect(hasFeature("pro", "removeTallabyBadge")).toBe(false);
+    expect(hasFeature("basic", "removeTallabyBadge")).toBe(false);
+    expect(hasFeature("pro", "removeTallabyBadge")).toBe(true);
   });
 
   it("keeps custom domains on for Free (today's behaviour)", () => {
@@ -117,6 +121,40 @@ describe("hasFeature", () => {
   it("uses Free features for an unknown plan", () => {
     expect(hasFeature("unknown", "customDomain")).toBe(true);
     expect(hasFeature("unknown", "advancedSettings")).toBe(false);
+  });
+});
+
+describe("features by plan (F-204, owner 2026-12-31)", () => {
+  const LOCKS = Date.parse(PLAN_LOCKS_FROM);
+  const after = (ms: number) => new Date(LOCKS + ms);
+  const HOUR = 3_600_000;
+
+  it.each([
+    ["developerApi", false, false, true, "pro"],
+    ["googleSheets", false, true, true, "basic"],
+    ["advancedReports", false, true, true, "basic"],
+    ["tallabyPay", false, true, true, "basic"],
+    ["affiliates", false, true, true, "basic"],
+  ] as const)("%s: Free %s, Plus %s, Pro %s", (feature, free, plus, pro, cheapest) => {
+    expect([planAllows({ plan: "free" }, feature), planAllows({ plan: "basic" }, feature), planAllows({ plan: "pro" }, feature)]).toEqual([free, plus, pro]);
+    expect(cheapestPlanWith(feature)).toBe(cheapest);
+    expect(planAllows({ plan: "unknown" }, feature)).toBe(false);
+    expect(planAllows(null, feature)).toBe(false);
+  });
+
+  it("counts the grace days, and stops after them", () => {
+    const seller = { plan: "pro", planExpiresAt: after(HOUR), planGraceUntil: after(3 * HOUR) };
+    expect(planAllows(seller, "developerApi", { at: after(2 * HOUR) })).toBe(true);
+    expect(planAllows(seller, "developerApi", { at: after(4 * HOUR) })).toBe(false);
+  });
+
+  it("keeps what was made before the locks started, on any plan, and nothing newer", () => {
+    for (const plan of ["free", "basic"]) {
+      expect(planAllows({ plan }, "developerApi", { createdAt: after(-1) })).toBe(true);
+      expect(planAllows({ plan }, "developerApi", { createdAt: after(0).toISOString() })).toBe(false);
+      // Making something new has no age.
+      expect(planAllows({ plan }, "developerApi", { createdAt: null })).toBe(false);
+    }
   });
 });
 

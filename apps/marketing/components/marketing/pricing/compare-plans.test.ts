@@ -96,9 +96,17 @@ describe("COMPARE_GROUPS", () => {
     }
   });
 
-  it("only differs where the plans module differs: price, limits, AI credits and campaign emails", () => {
+  it("only differs where the plans module differs: price, limits, AI credits, campaign emails and the features of F-204", () => {
     const differing = rows.filter(rowDiffers).map((row) => row.id).sort();
-    expect(differing).toEqual(["aiCredits", "emailCampaigns", "monthlyFee", "orderFee", "staff", "storeLanguages", "stores"]);
+    expect(differing).toEqual(["advancedReports", "aiCredits", "developerApi", "emailCampaigns", "monthlyFee", "orderFee", "sheets", "staff", "storeLanguages", "stores"]);
+  });
+
+  it("shows Google Sheets and the two reports from Plus, and the API on Pro only", () => {
+    const kinds = (id: string) => [find(id).free.kind, find(id).basic.kind, find(id).pro.kind];
+    expect(kinds("sheets")).toEqual(["no", "yes", "yes"]);
+    expect(kinds("advancedReports")).toEqual(["no", "yes", "yes"]);
+    expect(kinds("developerApi")).toEqual(["no", "no", "yes"]);
+    expect(kinds("mcp")).toEqual(["yes", "yes", "yes"]);
   });
 
   it("counts a row as different when only Basic differs", () => {

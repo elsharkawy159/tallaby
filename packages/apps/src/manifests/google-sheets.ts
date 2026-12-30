@@ -22,7 +22,7 @@ export default defineApp({
   icon: { background: "#0F9D58", foreground: "#FFFFFF" },
   screenshots: [],
   pricing: { model: "free" },
-  plans: ["free", "pro"],
+  plans: ["basic", "pro"],
   developer: "tallaby",
   status: "live",
   installMode: "connect",

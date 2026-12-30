@@ -3,7 +3,7 @@ title: أخطاء API وحدوده
 description: معنى كل رمز خطأ في API طلبي وماذا تفعل، مع حدود الاستخدام والصفحات والإعادة الآمنة والتواريخ والمبالغ.
 order: 3
 group: ابدأ هنا
-updated: 2026-12-03
+updated: 2026-12-31
 sources:
   - apps/backend/src/rest/errors.ts
   - apps/backend/src/rest/http.ts
@@ -41,6 +41,7 @@ sources:
 | 400 | `body_too_large` | أرسل أقل من 1 ميجابايت، مثلًا سطورًا أقل في الطلب |
 | 400 | `invalid_idempotency_key` | استخدم من 1 إلى 200 حرف إنجليزي أو رقم أو علامة، دون مسافات |
 | 401 | `unauthorized` | راجع ترويسة `Authorization`. ربما أُوقف المفتاح أو انتهى تاريخه |
+| 403 | `plan_required` | باقة المتجر لا تشمل API. رقِّ إلى [Pro](/payments/plans) |
 | 403 | `scope_missing` | أنشئ مفتاحًا فيه الصلاحية المكتوبة في `details.scope` |
 | 403 | `store_read_only` | المتجر مؤرشف أو موقوف. يمكنك قراءته لا تغييره |
 | 403 | `store_unavailable` | حُذف متجر هذا المفتاح. استخدم مفتاح متجر آخر |

@@ -8,6 +8,7 @@ import { BookOpen, Check, Link2, Rocket } from "lucide-react";
 import { APP_DEVELOPERS, APPS, appPaths, getApp, getAppBySlug, localize } from "@workspace/apps";
 import { getStoreApp } from "@workspace/lib/integrations";
 import { Note, SellerCard } from "@/components/seller-ui";
+import { PLAN_NAMES } from "@workspace/lib/plans";
 import { AppActions, AppPrice, PackPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
@@ -194,7 +195,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
                 <PackPrice piastres={manifest.orderStatusPiastres} />
               </Row>
             )}
-            <Row label={t("detail.plans")}>{everyPlan ? t("detail.allPlans") : manifest.plans.map((plan) => plan.charAt(0).toUpperCase() + plan.slice(1)).join(", ")}</Row>
+            <Row label={t("detail.plans")}>{everyPlan ? t("detail.allPlans") : manifest.plans.map((plan) => PLAN_NAMES[plan]).join(", ")}</Row>
             <Row label={t("detail.category")}>{tApps(`groups.${manifest.category}`)}</Row>
             <Row label={t("detail.developer")}>{localize(APP_DEVELOPERS[manifest.developer].name, locale)}</Row>
           </dl>

@@ -3,7 +3,7 @@ title: API keys and permissions
 description: Make a Tallaby API key, give it only the permissions it needs, keep it safe on your server, and stop it when you no longer use it.
 order: 2
 group: Start here
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - packages/lib/src/agents/api-keys.lib.ts
   - packages/lib/src/agents/api-keys.server.ts
@@ -12,7 +12,7 @@ sources:
   - apps/backend/src/rest/http.ts
 ---
 
-A Tallaby API key opens one store to your code. It can do only what its permissions allow, and you can stop it at any moment.
+A Tallaby API key opens one store to your code. It can do only what its permissions allow, and you can stop it at any moment. Keys need the [Pro plan](/payments/plans).
 
 ## Make a key
 
@@ -55,6 +55,9 @@ A key's permissions don't change. To give it more or less, make a new key.
 | You stopped the key, or it expired | `401` `unauthorized` |
 | The seller's account is blocked | `401` `unauthorized` |
 | The store was deleted | `403` `store_unavailable` |
+| The Pro plan ended | `403` `plan_required`. The key works again when you renew |
+
+Keys made before the API needed Pro keep working on any plan.
 
 To stop a key, press **Stop** next to it. It can't be turned on again. The webhooks it added through the API go off with it. If you still need one of them, turn it on again in the dashboard.
 

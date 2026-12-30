@@ -57,7 +57,7 @@ export const DELIVERY_TONES: Record<WebhookDeliveryStatus, BadgeTone> = {
   skipped: "muted",
 };
 
-const KNOWN_ERRORS = new Set<string>([...WEBHOOK_SEND_ERRORS, "webhook_off"]);
+const KNOWN_ERRORS = new Set<string>([...WEBHOOK_SEND_ERRORS, "webhook_off", "plan_required"]);
 
 /** The `developerApi.sendErrors` key for a stored error; null when there is nothing to explain. */
 export function sendErrorKey(error: string | null): string | null {
