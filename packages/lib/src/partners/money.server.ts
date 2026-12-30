@@ -23,6 +23,7 @@ import {
   sql,
   walletTransactions,
 } from "@workspace/db";
+import { logServerError } from "@workspace/db/log";
 import { REFERRAL_PROGRAM, availablePiastres, fromPiastres, payoutRequestSchema, toPiastres } from "../referrals/referrals.lib";
 import { paidInEarningYear, postReferralCommission } from "../referrals/referrals.server";
 import { topUpCommissionBase, topUpCredit } from "../store-wallet/top-up.lib";
@@ -144,12 +145,17 @@ export async function repairMissingCommissions(q: Queryable = db): Promise<{ pos
 
   let posted = 0;
   for (const topUp of missing) {
-    const result = await q.transaction(async (tx) => {
-      // The merchant first, for update: a payment of theirs that rang the bell may still lock the seller, to start a plan.
-      await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, topUp.sellerId)).for("update");
-      return postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit: topUpCredit(topUp) });
-    });
-    if (result.posted) posted++;
+    try {
+      const result = await q.transaction(async (tx) => {
+        // The merchant first, for update: a payment of theirs that rang the bell may still lock the seller, to start a plan.
+        await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, topUp.sellerId)).for("update");
+        return postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit: topUpCredit(topUp) });
+      });
+      if (result.posted) posted++;
+    } catch (error) {
+      // The next run tries this one again; the others don't wait for it.
+      logServerError("referrals", "commission repair failed", { topUpId: topUp.id }, error);
+    }
   }
   return { posted };
 }

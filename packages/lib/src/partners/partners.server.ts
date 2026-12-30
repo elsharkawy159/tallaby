@@ -69,6 +69,10 @@ export async function getPartner(partnerId: string, q: Queryable = db): Promise<
  * it deletes the seller, then closes the partner. An admin decision locks its
  * payout row, then the seller; nobody above waits for a payout row that is being
  * decided. A decision that also writes `partners` must call this first.
+ *
+ * One exception, older than partners: deleting a merchant's login locks their
+ * `sellers` row and then, by cascade, their top-ups; a payment locks the top-up
+ * first. The two can deadlock, and Postgres then cancels one of them.
  */
 export async function lockPartner(
   tx: Tx,

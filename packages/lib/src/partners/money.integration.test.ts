@@ -172,6 +172,20 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       expect(await resolve(referralCode)).toBe(id);
     });
 
+    it("goes by the store's phone alone for a seller who never joined", async () => {
+      const id = await makePartner();
+      await openStore(id);
+      await setPartner(id, { phone: "01011112222" });
+      await d.db.update(d.sellers).set({ supportPhone: "01033334444" }).where(eq(d.sellers.id, id));
+      const { referralCode } = await partnerRow(id);
+      expect(await resolve(referralCode, { phone: "01011112222" })).toBe(id);
+      expect(await resolve(referralCode, { phone: "01033334444" })).toBeNull();
+      // Once they join, the phone they gave is theirs too.
+      await setPartner(id, { termsAcceptedAt: new Date().toISOString() });
+      expect(await resolve(referralCode, { phone: "01011112222" })).toBeNull();
+      expect(await resolve(referralCode, { phone: "01033334444" })).toBeNull();
+    });
+
     it("the sign-up passes the email on", async () => {
       const partner = await makePartner();
       const { referralCode } = await partnerRow(partner);
@@ -322,6 +336,21 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       await missed(merchant, "500.00", { creditedAt: start });
       expect(await money.repairMissingCommissions()).toEqual({ posted: 1 });
       expect((await commissions(id)).map((c) => c.amount)).toEqual(["100.00"]);
+    });
+
+    it("goes on after a top-up that fails, and counts only what it posted", async () => {
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      const id = await makePartner();
+      const merchant = await makeMerchant(id);
+      await startRepairAt(ago(60_000));
+      const failing = await missed(merchant, "300.00", { creditedAt: ago(30_000) });
+      await missed(merchant, "500.00");
+      vi.spyOn(d.db, "transaction").mockRejectedValueOnce(new Error("qa: no transaction"));
+      expect(await money.repairMissingCommissions()).toEqual({ posted: 1 });
+      expect((await commissions(id)).map((c) => c.amount)).toEqual(["100.00"]);
+      expect(errors).toHaveBeenCalledExactlyOnceWith("[referrals] commission repair failed", expect.objectContaining({ topUpId: failing }));
+      expect(await money.repairMissingCommissions()).toEqual({ posted: 1 });
+      expect(await commissions(id)).toHaveLength(2);
     });
 
     it("does nothing without the start row, or without its time", async () => {

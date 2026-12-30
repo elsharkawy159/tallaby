@@ -59,6 +59,8 @@ export async function resolveReferrerForSignup(
       id: partners.id,
       status: partners.status,
       phone: partners.phone,
+      joinedAt: partners.termsAcceptedAt,
+      sellerId: sellers.id,
       storePhone: sellers.supportPhone,
       email: sql<string | null>`(SELECT lower(au.email) FROM auth.users au WHERE au.id = ${partners.id})`,
     })
@@ -68,7 +70,9 @@ export async function resolveReferrerForSignup(
     .limit(1);
   if (!referrer || referrer.status === "closed" || referrer.id === input.userId) return null;
   const phone = normalizeTallabyPayPhone(input.phone);
-  if ([referrer.phone, referrer.storePhone].some((own) => own && normalizeTallabyPayPhone(own) === phone)) return null;
+  // A seller who never joined didn't give `partners.phone`: it is an old copy of the store's.
+  const ownPhones = referrer.sellerId && !referrer.joinedAt ? [referrer.storePhone] : [referrer.phone, referrer.storePhone];
+  if (ownPhones.some((own) => own && normalizeTallabyPayPhone(own) === phone)) return null;
   const email = input.email?.trim().toLowerCase();
   if (email && email === referrer.email) return null;
   return referrer.id;

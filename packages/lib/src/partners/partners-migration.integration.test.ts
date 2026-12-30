@@ -9,7 +9,7 @@ import { RESERVED_SUBDOMAINS } from "../storefront";
  * Partner accounts (F-202a): migration A (0242), from the database the old code
  * knows to the one it leaves behind. Every test runs in a transaction that rolls
  * back, so it can take out what a later migration adds and nothing stays; the
- * locking tests commit, in a copy of the database.
+ * tests of the second group commit, in a copy of the database.
  * Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -186,34 +186,6 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { time
         paid: "0.00",
         requested: "500.00",
       });
-    }));
-
-  it("deleting a merchant keeps the commission", () =>
-    rolledBack(async (tx) => {
-      await beforeA(tx);
-      const referrer = await makeSeller(tx, { code: newCode() });
-      const merchant = await makeSeller(tx, { name: "Merchant account", referrer });
-      await tx`UPDATE stores SET name = 'Noon' WHERE seller_id = ${merchant}`;
-      const commission = await makeCommission(tx, referrer, merchant, "100.00");
-      const noStore = await makeSeller(tx, { name: "No store", referrer });
-      await tx`UPDATE stores SET deleted_at = now() WHERE seller_id = ${noStore}`;
-      const second = await makeCommission(tx, referrer, noStore, "20.00");
-
-      await tx.unsafe(MIGRATION_A);
-      await deleteLogin(tx, merchant);
-
-      const [row] = await tx`SELECT * FROM referral_commissions WHERE id = ${commission}`;
-      expect(row).toMatchObject({
-        referrer_seller_id: referrer,
-        referred_seller_id: null,
-        top_up_id: null,
-        merchant_name: "Noon",
-        merchant_account_id: merchant,
-        amount: "100.00",
-        status: "earned",
-      });
-      const [other] = await tx`SELECT merchant_name FROM referral_commissions WHERE id = ${second}`;
-      expect(other!.merchant_name).toBe("No store");
     }));
 
   it("deleting a partner's login closes the partner and keeps the money", () =>
@@ -469,6 +441,44 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migration A beside live traffic (i
     expect(await client`SELECT 1 FROM seller_wallet_top_ups WHERE id = ${ids.topUp} AND status = 'succeeded'`).toHaveLength(1);
     expect(await client`SELECT 1 FROM partners WHERE id = ${ids.referrer}`).toHaveLength(1);
   }, 20_000);
+
+  // The rows, the migration and the delete each commit, as in production. In one transaction Postgres checks
+  // the rows it just wrote again, in an order that changes once the database's OIDs pass 99999.
+  it("deleting a merchant keeps the commission", async () => {
+    const { referrer, merchant, topUp } = ids;
+    const noStore = randomUUID();
+    await client.begin(async (tx) => {
+      await tx`UPDATE stores SET name = 'Noon' WHERE seller_id = ${merchant}`;
+      await tx`INSERT INTO auth.users (id, email, aud, role) VALUES (${noStore}, ${`qa-${noStore}@example.test`}, 'authenticated', 'authenticated')`;
+      const sub = `pl-${noStore.slice(0, 13)}`;
+      await tx`
+        INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status, referred_by_seller_id)
+        VALUES (${noStore}, 'No store', 'No store', ${sub}, ${sub}, ${`${sub}@example.test`}, 'approved', ${referrer})`;
+      await tx`UPDATE stores SET deleted_at = now() WHERE seller_id = ${noStore}`;
+      await tx`
+        WITH paid AS (INSERT INTO seller_wallet_top_ups (seller_id, amount, provider, status) VALUES (${noStore}, 500, 'kashier', 'succeeded') RETURNING id)
+        INSERT INTO referral_commissions (referrer_seller_id, referred_seller_id, top_up_id, top_up_amount, amount)
+        SELECT ${referrer}, ${noStore}, id, 500, 20 FROM paid`;
+    });
+    await client.begin((tx) => tx.unsafe(MIGRATION_A));
+    const [before] = await client`SELECT * FROM referral_commissions WHERE top_up_id = ${topUp}`;
+
+    await client`DELETE FROM auth.users WHERE id = ${merchant}`;
+
+    expect(await client`SELECT 1 FROM sellers WHERE id = ${merchant}`).toHaveLength(0);
+    const [row] = await client`SELECT * FROM referral_commissions WHERE id = ${before!.id}`;
+    expect(row).toMatchObject({
+      referrer_seller_id: referrer,
+      referred_seller_id: null,
+      top_up_id: null,
+      merchant_name: "Noon",
+      merchant_account_id: merchant,
+      amount: "100.00",
+      status: "earned",
+    });
+    const [other] = await client`SELECT merchant_name FROM referral_commissions WHERE referred_seller_id = ${noStore}`;
+    expect(other!.merchant_name).toBe("No store");
+  });
 
   /** The tables a later statement locks harder than the lock block did, or that it left out. */
   async function raisedLocks() {
