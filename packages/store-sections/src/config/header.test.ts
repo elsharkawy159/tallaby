@@ -466,6 +466,12 @@ describe("header and footer options (drawChrome)", () => {
       expect(band("/* the band */ .ft { background-color: #101010; color: #fafafa }")).toMatchObject({ background: "#101010", color: "#fafafa" });
     });
 
+    it("reads the plain rule before one that takes the seller's own colours", () => {
+      const css = ".ft { background: var(--sf-brand); color: var(--sf-brand-ink, #fff); }\n.ft { background: var(--footer-paper, var(--sf-brand)); color: var(--footer-ink, var(--sf-brand-ink, #fff)); }";
+      expect(band(css)).toMatchObject({ background: "primary", color: "primaryInk" });
+      expect(band(css, '<footer class="ft{% if footer.space %} ft--{{ footer.space }}{% endif %}"><p>x</p></footer>')).toMatchObject({ background: "primary", color: "primaryInk" });
+    });
+
     it("keeps the page's colours unless it can read both, and skips the rules of other parts and screens", () => {
       for (const css of [".ft { background: url(x.png); color: #fff; }", ".ft { background: #101010; }", ".ft__in { background: #101010; color: #fff; }", "@media print { .ft { background: #101010; color: #fff; } }"]) {
         expect(band(css).background, css).toBeUndefined();

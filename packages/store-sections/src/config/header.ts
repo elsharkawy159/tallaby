@@ -730,7 +730,7 @@ function codeColor(value: string | undefined): string | undefined {
 function codeFooterColors(code: Node): { background: string; color: string } | null {
   const { source, css } = code.props;
   if (typeof source !== "string" || typeof css !== "string") return null;
-  const classes = new Set(/<footer\b[^>]*\bclass="([^"]*)"/.exec(source)?.[1]?.split(/\s+/).filter(Boolean));
+  const classes = new Set(/<footer\b[^>]*\bclass="([^"]*)"/.exec(source)?.[1]?.replace(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g, " ").split(/\s+/).filter(Boolean));
   let background: string | undefined;
   let color: string | undefined;
   let depth = 0;
@@ -742,6 +742,8 @@ function codeFooterColors(code: Node): { background: string; color: string } | n
     }
     if (depth === -1) {
       for (const [, name, value] of text.matchAll(/(?:^|;)\s*(background(?:-color)?|color)\s*:\s*([^;]+)/g)) {
+        // A later rule that lets the seller's own colour win (`var(--footer-paper, …)`) keeps the plain one before it.
+        if (/^var\(\s*--(?!sf-)/.test(value!.trim())) continue;
         if (name === "color") color = codeColor(value!.trim());
         else background = codeColor(value!.trim());
       }
@@ -750,6 +752,8 @@ function codeFooterColors(code: Node): { background: string; color: string } | n
   }
   return background && color ? { background, color } : null;
 }
+
+const withThemeIds = (node: Node): Node => ({ ...node, id: `theme-${node.id}`, children: node.children.map(withThemeIds) });
 
 /**
  * The rows drawn after a code footer (its tools, the Tallaby credit): they stay
@@ -763,11 +767,13 @@ function withCodeFooterRows(tree: Node[], code: Node, design?: { background?: st
   const at = rows.findIndex((node) => node.id === code.id);
   if (at < 0 || at === rows.length - 1) return tree;
   // A theme's footer file takes the seller's own colours (F-148).
-  const own = code.props.file === "footer" ? design : undefined;
+  const ofTheme = code.props.file === "footer";
+  const own = ofTheme ? design : undefined;
   const read = codeFooterColors(code);
   const colors = own && (own.background || own.text) ? { ...read, ...(own.background && { background: own.background }), ...(own.text && { color: own.text }) } : read;
+  // An id of their own: a page the shopper left stays in the document with its styles, and checkout draws the stored footer's rows.
   const dressed = rows.map((node, i) =>
-    i <= at ? node : { ...node, style: { ...node.style, ...colors, justifyContent: "center", marginTop: 0, paddingTop: i === at + 1 ? 8 : 0, paddingBottom: i === rows.length - 1 ? 28 : 12 } },
+    i <= at ? node : { ...(ofTheme ? withThemeIds(node) : node), style: { ...node.style, ...colors, justifyContent: "center", marginTop: 0, paddingTop: i === at + 1 ? 8 : 0, paddingBottom: i === rows.length - 1 ? 28 : 12 } },
   );
   return inside ? [{ ...root, children: dressed }, ...others] : dressed;
 }

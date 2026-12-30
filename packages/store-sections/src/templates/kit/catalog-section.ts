@@ -13,6 +13,7 @@ import { MAX_CODE_CSS_BYTES, utf8Length } from "../../code/code-node";
 import { LIQUID_API_VERSION } from "../../code/liquid-objects";
 import { normalizeSettings } from "../../code/section-schema";
 import type { ComponentNode, SectionInstance, SitePage } from "../../config/schema";
+import type { ThemeFiles } from "../../config/theme-files";
 import { CATALOG_LIST_ID, CATALOG_ROWS_SOURCE, MAX_LIST_LIMIT, isRowList, productCatalogSection, walkNodes } from "../../elements/data";
 import { isLiquidConfig } from "../_liquid";
 import { kitSections } from "./compose";
@@ -118,16 +119,59 @@ export function liquidCatalogSection(pages: readonly SitePage[], opts: { columns
   };
 }
 
+/** The snippet a theme draws every product card with. */
+const CARD_SNIPPET = "product-card";
+
+/** The products of a page in the theme's own card, `snippets/product-card.liquid` (F-148): what a developer changes there shows on the shop pages too. */
+function themeCatalogSection(columns: CatalogColumns): SectionInstance {
+  const schema = {
+    name: { ar: "المنتجات", en: "Products" },
+    settings: [
+      { type: "product_list" as const, id: "items", label: { ar: "المنتجات", en: "Products" }, limit: MAX_LIST_LIMIT },
+      { type: "text" as const, id: "add_to_cart", label: { ar: "نص زر السلة", en: "Cart button text" }, default: { ar: "أضف إلى السلة", en: "Add to Cart" } },
+    ],
+    blocks: [],
+  };
+  const source = `<div class="shop-cards">{% for product in section.settings.items %}{% render '${CARD_SNIPPET}', product: product, step: 0, add_label: section.settings.add_to_cart %}{% endfor %}</div>`;
+  const css = `.shop-cards { display: grid; min-width: 0; gap: 28px; grid-template-columns: repeat(${columns}, minmax(0, 1fr)); }
+@media (max-width: 1023px) { .shop-cards { gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .shop-cards { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); } }`;
+  return {
+    id: "products-catalog",
+    sectionId: "custom-section",
+    version: 1,
+    props: {},
+    componentTree: [
+      {
+        id: "products-catalog-root",
+        type: "section",
+        props: {},
+        style: { paddingTop: 0, paddingBottom: 0 },
+        children: [
+          {
+            id: CATALOG_LIST_ID,
+            type: "code",
+            props: { apiVersion: LIQUID_API_VERSION, source, css, schema, settings: { items: CATALOG_ROWS_SOURCE, columns }, blocks: [] },
+            children: [],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 /**
- * The site's own product card for the /products page: the first product list
+ * The site's own product card for the /products page: the card snippet of a
+ * theme made of files (`theme`, given while theme files are on), else the first product list
  * of the home page wins, a tree list or a kit grid. Other Liquid lists (hand
  * written, a panel) are skipped: their card can't be reused. With neither, a
  * Liquid site gets the kit's plain grid. `code`: whether code sections are
  * on; off, only a tree card can draw. Null: the site has no card of its own.
  */
-export function catalogSection(pages: readonly SitePage[], opts: { columns: CatalogColumns; code: boolean }): SectionInstance | null {
+export function catalogSection(pages: readonly SitePage[], opts: { columns: CatalogColumns; code: boolean; theme?: ThemeFiles | null }): SectionInstance | null {
   const tree = () => productCatalogSection(pages, opts);
   if (!opts.code) return tree();
+  if (opts.theme && Object.hasOwn(opts.theme.snippets, CARD_SNIPPET)) return themeCatalogSection(opts.columns);
   const lists = homeNodes(pages).filter((node) => (node.type === "productList" ? node.children.length > 0 : kitGrid(node) !== null));
   // A one-column row list is a last resort, as for tree sites.
   const first = lists.find((node) => !isRowList(node)) ?? lists[0];

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readCodeProps } from "../../code/code-props";
 import { clearCodeRenderCache, codePageCss, renderCodeNode } from "../../code/render-code.server";
 import type { ComponentNode, SitePage } from "../../config/schema";
+import type { ThemeFiles } from "../../config/theme-files";
 import { collectCatalogQueries } from "../../core/registry";
 import type { CodeSectionsContext, ProductSummary, RenderContext } from "../../core/types";
 import { CATALOG_LIST_ID, MAX_LIST_LIMIT, catalogRows, codeNodesSection, productCatalogSection } from "../../elements/data";
@@ -41,6 +42,29 @@ const draw = (section: Section, records: ProductSummary[], locale: "ar" | "en" =
 };
 
 beforeEach(() => clearCodeRenderCache());
+
+describe("a theme made of files", () => {
+  const theme = (card: string) => ({ version: 1, sections: {}, snippets: { "product-card": card }, settings: { schema: [], values: {} }, words: { ar: {}, en: {} }, css: "" }) as unknown as ThemeFiles;
+  const drawTheme = (files: ThemeFiles) => {
+    const section = catalogSection(pagesOf("pure"), { columns: 4, code: true, theme: files });
+    const ctx = { mode: "public", locale: "en", dir: "ltr", store: { name: "Store", url: "https://x.tallaby.com" }, pages: [], catalog: { products: catalogRows(rows(3)), categories: [] }, Link: () => null, imageUrl: (src: string) => src, formatPrice: String, codeSections: { ...cs, snippets: new Map(Object.entries(files.snippets)), theme: files }, renderCodeNode } as unknown as RenderContext;
+    return renderToStaticMarkup(createElement(SectionRenderer, { instance: section!, registry: storeSectionRegistry, ctx }));
+  };
+
+  it("draws the shop pages with its own card file, every product once", () => {
+    const html = drawTheme(theme('<b class="mine">{{ product.title }} {{ add_label }}</b>'));
+    expect(html.match(/<b class="mine">/g)).toHaveLength(3);
+    expect(html).toContain("Row 2 Add to Cart");
+    expect(html).toContain('class="shop-cards"');
+  });
+
+  it("keeps the home page's card without that file, or with code off", () => {
+    const files = { ...theme(""), snippets: {} } as ThemeFiles;
+    const plain = catalogSection(pagesOf("pure"), { columns: 4, code: true });
+    expect(catalogSection(pagesOf("pure"), { columns: 4, code: true, theme: files })).toEqual(plain);
+    expect(catalogSection(home(treeList()), { columns: 4, code: false, theme: theme("x") })).toEqual(productCatalogSection(home(treeList()), { columns: 4 }));
+  });
+});
 
 describe("liquidCatalogSection", () => {
   it("reuses pure's home products grid, with its card and none of its heading, links or records", () => {

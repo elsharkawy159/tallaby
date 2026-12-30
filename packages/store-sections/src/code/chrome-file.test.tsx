@@ -41,6 +41,15 @@ it("the dark theme is loaded for a file that always draws the switch; one that a
   expect(themeFilesDrawSwitch(withSource("footer", "{% store_element 'theme_switch' %}"))).toBe(true);
 });
 
+it("no part of a drawn file shares an id, so a style, with the stored footer checkout draws", () => {
+  const ids = (instance: SectionInstance) => [...JSON.stringify(instance.componentTree).matchAll(/"id":"([^"]+)","type":"(?:hFlex|vFlex|section|container|code)"/g)].map((match) => match[1]);
+  const opts = { ...OPTS, appInstall: true };
+  const file = ids(drawChrome(chromeFromFile("footer", SITE.footer!, THEME), "footer", opts)!);
+  const stored = new Set(ids(drawChrome(SITE.footer!, "footer", opts)!));
+  expect(file.length).toBeGreaterThan(2);
+  expect(file.filter((id) => stored.has(id!))).toEqual([]);
+});
+
 describe("the theme's header file", () => {
   it("shows what the seller set on the Header & footer page", () => {
     const out = html(

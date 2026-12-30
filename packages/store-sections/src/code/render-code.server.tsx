@@ -192,6 +192,7 @@ function detailInput(p: ProductDetail, prefix: string): LiquidProductInput {
     brandName: p.brand,
     categoryName: p.category?.name ?? null,
     reviewCount: p.reviewCount,
+    questionCount: p.questionCount,
     variants: p.variants.map((v) => ({ id: v.id, title: v.label, price: v.price ?? p.price ?? 0, available: v.quantity > 0 })),
     hasOptions: p.hasOptions === true || p.variants.length > 0,
   };

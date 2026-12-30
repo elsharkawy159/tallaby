@@ -3,7 +3,7 @@ title: Objects
 description: Every object and field Liquid can read in a section, with its type. Products, categories, posts, store, menu and theme.
 order: 13
 group: Reference
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - packages/store-sections/src/code/liquid-objects.ts
   - packages/store-sections/src/code/liquid-vocabulary.ts
@@ -65,6 +65,7 @@ Objects are your Tallaby store's data in Liquid. They hold only what a visitor c
 | `product.discount_percent` | whole number or nothing | The discount, for example `25` |
 | `product.rating` | number or nothing | The average rating |
 | `product.review_count` | whole number | The number of reviews. Only on the product page, `0` elsewhere |
+| `product.question_count` | whole number | The number of public questions. Only on the product page, `0` elsewhere |
 | `product.has_options` | true or false | The shopper has to open its page to buy it: it has variants, a minimum above 1 or a required field |
 | `product.trending`, `product.seasonal` | true or false | The seller's marks |
 
@@ -217,6 +218,7 @@ Each item of `menu.links`:
 | `routes.collections_url` | text | The products page |
 | `routes.cart_url` | text | The cart |
 | `routes.search_url` | text | The products page, which has the search |
+| `routes.blog_url` | text | The blog |
 
 They follow the page's language, so use them instead of writing `/products` yourself.
 

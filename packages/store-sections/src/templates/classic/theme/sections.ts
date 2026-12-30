@@ -114,7 +114,7 @@ export const CLASSIC_SECTIONS = {
         {% render 'view-all', label: s.link_label, url: collection.url %}
       </div>
     {% endfor %}
-    <div class="category-row__rail" data-rail-wrap>
+    <div class="category-row__rail{% if s.products.size <= 3 %} category-row__rail--three{% elsif s.products.size == 4 %} category-row__rail--four{% endif %}" data-rail-wrap>
       <div class="category-row__items" data-rail data-sf-rail>
         {% for product in s.products %}
           {% render 'product-card', product: product, step: forloop.index0, add_label: s.add_to_cart, wishlist: s.wishlist %}
@@ -136,6 +136,9 @@ export const CLASSIC_SECTIONS = {
 .category-row__items::-webkit-scrollbar { display: none; }
 .category-row__items > * { flex-shrink: 0; flex-basis: calc((100% - 72px) / 4); scroll-snap-align: start; }
 .category-row__arrow { position: absolute; top: 34%; z-index: 10; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; translate: 0 -50%; border: 1px solid var(--sf-line); border-radius: 999px; background: var(--sf-paper); color: var(--sf-ink); box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); transition: background-color .15s; }
+/* No arrows where every card is already in view. */
+.category-row__rail--three .category-row__arrow { display: none; }
+@media (min-width: 1024px) { .category-row__rail--four .category-row__arrow { display: none; } }
 .category-row__arrow:hover { background: var(--sf-shelf); }
 .category-row__arrow--previous { inset-inline-start: -1.25rem; }
 .category-row__arrow--next { inset-inline-end: -1.25rem; }
@@ -287,12 +290,15 @@ export const CLASSIC_SECTIONS = {
       ],
     },
     `
+{% comment %} Nothing for a product without a review or a question; the editor always shows it. {% endcomment %}
+{% if product.review_count > 0 or product.question_count > 0 or request.design_mode %}
 <div class="product-reviews ${COLORS_CLASS}">
   <div class="container product-reviews__width">
     {% render 'section-heading', eyebrow: section.settings.eyebrow, title: section.settings.title %}
     {% store_element 'product_reviews', class: 'product-reviews__list' %}
   </div>
-</div>`,
+</div>
+{% endif %}`,
     `
 .product-reviews { margin-block-start: 72px; padding-block: ${y(1)}; background: var(--sf-surface, #ffffff); }
 .product-reviews__width { max-width: 960px; }

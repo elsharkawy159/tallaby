@@ -3,7 +3,7 @@ title: الكائنات
 description: كل كائن وكل خانة يقرؤها Liquid في القسم ونوعها. المنتجات والفئات والمقالات والمتجر والقائمة والثيم.
 order: 13
 group: المرجع
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - packages/store-sections/src/code/liquid-objects.ts
   - packages/store-sections/src/code/liquid-vocabulary.ts
@@ -65,6 +65,7 @@ sources:
 | `product.discount_percent` | رقم صحيح أو لا شيء | نسبة الخصم، مثل `25` |
 | `product.rating` | رقم أو لا شيء | متوسط التقييم |
 | `product.review_count` | رقم صحيح | عدد التقييمات. في صفحة المنتج فقط، وفي غيرها `0` |
+| `product.question_count` | رقم صحيح | عدد الأسئلة المنشورة. في صفحة المنتج فقط، وفي غيرها `0` |
 | `product.has_options` | صح أو خطأ | على المتسوق أن يفتح صفحته ليشتريه: له خيارات، أو حد أدنى أكبر من 1، أو خانة مطلوبة |
 | `product.trending`، `product.seasonal` | صح أو خطأ | علامات التاجر |
 
@@ -217,6 +218,7 @@ sources:
 | `routes.collections_url` | نص | صفحة المنتجات |
 | `routes.cart_url` | نص | السلة |
 | `routes.search_url` | نص | صفحة المنتجات، وفيها البحث |
+| `routes.blog_url` | نص | المدونة |
 
 تتبع هذه الروابط لغة الصفحة، فاستخدمها بدل كتابة `/products` بنفسك.
 

@@ -3,7 +3,7 @@ title: Write a section with AI
 description: A ready prompt for ChatGPT or Claude that carries Tallaby's rules, how to bring the result back, and how to fix common problems.
 order: 5
 group: Guides
-updated: 2026-12-15
+updated: 2026-12-30
 sources:
   - packages/store-sections/src/agent/prompt.lib.ts
   - packages/store-sections/src/code/code-issues.ts
@@ -39,7 +39,7 @@ NOT ALLOWED (the file is refused or the part is removed)
 LIQUID YOU CAN USE
 - Tags: if, elsif, else, unless, case, when, for, break, continue, assign, capture, comment, raw, cycle, increment, decrement, liquid, echo, store_element.
 - section.settings.ID and section.blocks (each block: id, type, settings, attributes). Put {{ block.attributes }} on each block's outer tag.
-- product: id, title, handle, url, price, compare_at_price, price_min, price_max, available, featured_image, images, variants, vendor, type, on_sale, discount_percent, rating, review_count, has_options, trending, seasonal.
+- product: id, title, handle, url, price, compare_at_price, price_min, price_max, available, featured_image, images, variants, vendor, type, on_sale, discount_percent, rating, review_count, question_count, has_options, trending, seasonal.
 - collection (a product category): id, title, handle, url, image, products, products_count.
 - article (a blog post): id, title, url, excerpt, image, published_at, date, author, tags.
 - shop: name, url, logo, currency, locale, dir, description, phone, email, whatsapp, phone_url, email_url, whatsapp_url, whatsapp_number, social, payment_methods.

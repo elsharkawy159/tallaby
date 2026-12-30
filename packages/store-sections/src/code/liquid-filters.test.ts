@@ -193,6 +193,7 @@ describe("product DTO", () => {
       discount_percent: 40,
       rating: 4.5,
       review_count: 3,
+      question_count: 0,
       has_options: true,
       trending: false,
       seasonal: false,

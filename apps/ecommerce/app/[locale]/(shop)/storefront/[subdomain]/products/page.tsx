@@ -130,9 +130,9 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
     );
   }
 
-  // Products in the template's own card: that of the home page's first product list, tree or Liquid.
-  const code = await readRenderSwitch("code_sections");
-  const card = (columns: CatalogColumnCount) => catalogSection(site.pages, { columns, code });
+  // Products in the template's own card: the theme's card file, else that of the home page's first product list, tree or Liquid.
+  const [code, themeFiles] = await Promise.all([readRenderSwitch("code_sections"), readRenderSwitch("theme_files")]);
+  const card = (columns: CatalogColumnCount) => catalogSection(site.pages, { columns, code, theme: themeFiles ? site.theme : null });
   const list = card(4)?.componentTree?.[0]?.children[0];
 
   const catalog = (

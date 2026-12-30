@@ -58,6 +58,8 @@ export type LiquidProduct = {
   discount_percent: number | null;
   rating: number | null;
   review_count: number;
+  /** Public questions, on the product page only. */
+  question_count: number;
   /** It is bought on its own page: it has options, a minimum above 1 or a required field. */
   has_options: boolean;
   /** The seller's Trending and Seasonal marks. */
@@ -213,6 +215,7 @@ export interface LiquidProductInput {
   categoryName?: string | null;
   rating?: number | null;
   reviewCount?: number | null;
+  questionCount?: number | null;
   variants?: readonly { id: string; title: string; price: number; available: boolean }[];
   hasOptions?: boolean;
   trending?: boolean;
@@ -275,6 +278,7 @@ export function toLiquidProduct(row: LiquidProductInput): LiquidProduct {
     discount_percent: (onSale && Math.round((1 - price / compare) * 100)) || null,
     rating: row.rating ?? null,
     review_count: row.reviewCount ?? 0,
+    question_count: row.questionCount ?? 0,
     has_options: row.hasOptions ?? variants.length > 0,
     trending: row.trending === true,
     seasonal: row.seasonal === true,

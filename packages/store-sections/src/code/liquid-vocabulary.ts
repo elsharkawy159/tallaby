@@ -42,7 +42,7 @@ export const LIQUID_OBJECT_FIELDS = {
   block: ["id", "type", "settings", "attributes"],
   product: [
     "id", "title", "handle", "url", "price", "compare_at_price", "price_min", "price_max", "available",
-    "featured_image", "images", "variants", "vendor", "type", "on_sale", "rating", "review_count",
+    "featured_image", "images", "variants", "vendor", "type", "on_sale", "rating", "review_count", "question_count",
     "discount_percent", "has_options", "trending", "seasonal",
   ],
   "product.variants[]": ["id", "title", "price", "available"],
