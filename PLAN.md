@@ -5079,7 +5079,7 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 
 ### 2026-12-30 — Tallaby Partners, step 1: every check before going live (ROADMAP.md F-202a; not deployed)
 
-On `e2f32c32c` plus this commit. Types, unit tests and builds ran in a clean copy with no `.env` file, database tests on three private local databases.
+On `e2f32c32c` plus this commit. Builds ran in a clean copy with no `.env` file, and so did every type and unit check that failed at first, because another session was editing the same checkout. Database tests ran on three private local databases.
 
 | Check | Result |
 | --- | --- |
