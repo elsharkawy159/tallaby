@@ -7,6 +7,8 @@ description: Source of truth for Tallaby (طلبي) storefront templates and sec
 
 A **template** is a whole starting site (header, footer, home, about, contact, FAQ and the product page) that a seller picks in the gallery.
 
+**Start at the themes studio: [`docs/themes/README.md`](../../../docs/themes/README.md)** (plan, roster, briefs, identity gate, release checklist). Every new or redesigned theme needs a brief there first.
+
 **New themes are flagship themes (owner, 2026-12-26, ROADMAP F-179): fewer, premium, each with its own Liquid sections built on one real place of its trade. Read [references/flagship-themes.md](references/flagship-themes.md) before anything else; where it differs from the rules below (home order, "never by forking", the library products grid), it wins for those themes.**
 
 **Every section is a Liquid kit section (owner, 2026-12-15, ROADMAP F-146, `CLAUDE.md` rule 17).** Every website section is a Liquid kit section (`templates/kit`, library entries in `templates/kit/library`); element trees stay only to render and edit sections stores already have and templates not yet converted (F-143l). Never add a new `defineDesign`. The Add panel's sections are **library entries**: presets (settings + blocks) of one kit section, with ids pinned in `EXPECTED_ENTRIES` (`templates/kit/library/library.test.ts`) and never renamed. See the "Library" section of `templates/kit/README.md`.
@@ -34,6 +36,7 @@ Ready templates with no card screenshot yet: `furniture-luxe`, `mafrash`, `rokn`
 
 - **Code only since 2026-10-27.** `CODE_TEMPLATES` and `DESIGNS` are the single source; the `templates`, `template_versions` and `library_sections` tables were dropped (0109). A template or design change ships with a deploy, never a migration.
 - **Stores keep their own copies.** Applying a template copies it into the store's drafts; a code change never alters an existing store's draft or live site. Never write code or SQL that "updates" stores to a new template version.
+- **Close trades may share one strong theme, and retired themes live in `templates/retired/`** (2026-12-30, `docs/themes/roster.md`). This relaxes the next rule.
 - **One template per niche** (2026-11-11/12, `docs/systems/one-template-per-niche.md`). Each niche has exactly one template; no template serves two niches; each has its own home order, designs, palette and type, not just other photos. Templates that served no niche were deleted (116 → 84). **Except high-demand niches (2026-12-16):** a niche in `HIGH_DEMAND_NICHES` may also show up to 3 native alternates (`NICHE_ALTERNATES`), listed after its primary; see references/niches.md "Adding an alternate".
 - **Editions.** A *look* is a template whose sections read copy and photos from a content object; an *edition* (pack) is one niche's data (catalog, photos, copy). `applyEdition(look, edition)` builds the look with the pack. Its default content must build byte-for-byte what it built before.
 - **Tallaby Classic** (`tallaby-classic`, `DEFAULT_TEMPLATE`) is the default starting site, not a niche template. Changing its design needs the owner's approval (`CLAUDE.md` rule 12).

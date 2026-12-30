@@ -13,6 +13,7 @@ Check, in both languages and both widths:
 - **First second:** is the trade obvious, is the product the hero, are the heading and the button on the first screen of a phone?
 - **Appetite:** would a seller of this trade pick it over a paid theme? Which band is empty, grey, sparse or cramped?
 - **Pictures:** right for their names, whole, not repeated, no text, logo or person, clean cut-out edges, white boxes gone on coloured cards.
+- **Identity gate** (`docs/themes/identity-gate.md`): run `theme-identity.mjs` with its neighbours; name the three differences, or fail it.
 - **Sameness:** two sections with the same card; a section that looks like one in another flagship theme.
 - **Type:** Arabic with room above and below its letters, no clipped dots, no lonely last word in a big heading, buttons on one line.
 - **Copy:** `template-copywriter` rules; both languages complete and natural.

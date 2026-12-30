@@ -1,5 +1,7 @@
 # Section system and template system: audit and plan (Phase 0)
 
+> **History (2026-12-30).** The current plan is [`docs/themes/plan.md`](../themes/plan.md).
+
 **Status (2026-11-11): the look-first pilot in §10 is being built on the owner's go-ahead (L1 to L8 done except the L3 token layer; stopped for owner review, see `ROADMAP.md` §7 and `pilot/compare.html`). Phases 1 to 4 are not started.** Branch `feat/section-system`, cut from `feat/motion-v2` (`62bb38b4`).
 
 The goal is a section library with no duplicates, templates composed from sections by rules, an AI store builder that picks from metadata, and section improvements that reach every template that uses the section.

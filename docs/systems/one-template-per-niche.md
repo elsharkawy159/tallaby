@@ -1,5 +1,7 @@
 # One template per niche
 
+> **History (2026-12-30).** The current plan is [`docs/themes/plan.md`](../themes/plan.md).
+
 ROADMAP F-90. Owner, 2026-11-11: "Work on niches per industry, remove the not niche templates, make each niche template unique, no duplicated templates … less templates but unique, per niche, high quality and good UI/UX, good photos selected to look premium and professional."
 
 Owner decisions (2026-11-11):

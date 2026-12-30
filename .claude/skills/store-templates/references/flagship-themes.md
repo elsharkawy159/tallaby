@@ -17,7 +17,7 @@ Compared by eye on 2026-12-26: our 103 themes, 8 EasyOrders demos, the best-sell
 
 ## The concept comes first
 
-Write these six lines before any code. If a line fits another theme too, it is not done.
+Fill the brief (`docs/themes/briefs/_template.md`) and pass the identity gate (`docs/themes/identity-gate.md`) before any code. Its heart is these six lines. If a line fits another theme too, it is not done.
 
 1. **Place.** The real thing the page is: a menu board, a supermarket aisle, a pharmacy counter, a cake window, a race pit. Not a mood ("modern", "elegant").
 2. **Colour world.** Five colours from that place. The page colour is rarely white. State the contrast of each text pair (4.5:1; 3:1 for headings).

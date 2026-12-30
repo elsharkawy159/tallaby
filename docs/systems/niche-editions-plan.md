@@ -1,5 +1,7 @@
 # Niche editions: plan (Phase 0)
 
+> **History (2026-12-30).** The current plan is [`docs/themes/plan.md`](../themes/plan.md).
+
 **Status: for owner approval (2026-11-11). Nothing in this plan is built.**
 
 > **Update 2026-11-15:** most of this plan is built and parts are superseded. There are 83 niches (not 82: `slippers-clogs` was added), one template per niche replaced the two-or-three looks per niche in §2.2 (`docs/systems/one-template-per-niche.md`), many looks named below were deleted, and photos come only from `docs/systems/editions-photos.md` (generated; no new Pexels, so §3.2 is history). The editions live in `library-media/editions/<niche>/`. Current guide: the `store-templates` skill (`.claude/skills/store-templates/`). Branch `feat/section-system` (the owner asked to stay on it). ROADMAP F-90.

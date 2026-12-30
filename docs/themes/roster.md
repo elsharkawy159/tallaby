@@ -1,14 +1,15 @@
-# Themes to keep or retire
+# Theme roster
 
-**Status:** approved by the owner on 2026-12-30, including one flagship for close trades. Converted: Classic, `shoala`, `khizana`, `minaa` (steps: `.claude/skills/store-templates/references/theme-files.md`). Nothing is retired yet.
+**Status:** approved by the owner on 2026-12-30, including one flagship for close trades. Converted: Classic, `shoala`, `khizana`, `minaa` (steps: `.claude/skills/store-templates/references/theme-files.md`). **11 retired the same day** (below); the other 52 leave when their flagship is in the gallery.
 
 Basis: every theme's home code, its picture, `FLAGSHIP_THEMES`, and the published stores per `template_key` on 2026-12-30. A retired theme leaves the gallery; stores that use it keep their own copy.
 
 | | Themes |
 |---|---|
-| In the gallery today | 121 |
+| In the gallery before | 121 |
+| **In the gallery now** | **110** |
 | Keep | 58 |
-| Retire | 63 |
+| Retire | 63 (11 done, 52 wait) |
 | Built, not released (38 flagships, 10 digital) | 48 |
 | After the release | 106 |
 
@@ -21,11 +22,27 @@ Basis: every theme's home code, its picture, `FLAGSHIP_THEMES`, and the publishe
 - **37 that are the only main theme of their niche, with fitting pictures** (shared sections, so later candidates for a flagship): `vella`, `fashion-bold`, `sports-luxe`, `mawja`, `shanta`, `ghorza`, `tasfya`, `kasr`, `karat`, `fadda`, `saat`, `kholkhal`, `jewelry-luxe`, `jewelry-warm`, `pure`, `barber`, `arena`, `zaki`, `volt`, `kabl`, `loaf`, `khodar`, `lahma`, `atara`, `tabkha`, `sufra`, `matbakh`, `qahwa`, `safi`, `tanzim`, `mafrash`, `rokn`, `sakina`, `idda`, `nazafa`, `khayt`, `alwan`.
 - **13 second choices:** fashion `tiraz`, `hindam`, `liwan`, `sibgha`, `hibr`, `burum`, `mahd`, `riwaq`, `duha`, `siyyan`, `khuzama`, `haffa`; skincare `ghasool`.
 
-## Retire
+## Retired (2026-12-30)
 
-- **33 when their flagship is released:** the `replaces` keys of `FLAGSHIP_THEMES`.
-- **9 second choices, when the flagships are released:** `khusla`, `mirah`, `ishara`, `buqja`, `sinnara`, `anbar`, `razaz`, `wamda`, `ghilaf`.
-- **21 weak ones with stock pictures and no flagship.** Each niche would open a close flagship instead. This changes the "one template per niche" rule, so it needs the owner's yes.
+Their trade already had a better theme. The code is in `templates/retired/` for the stores that use them; old theme pages redirect.
+
+| Retired | Its trade opens now | Flagship later |
+|---|---|---|
+| `sitara` | `riwaq` | `mashrabiya` |
+| `fashion-warm` | `burum` | `dabdoub` |
+| `khusla` | `botanica` | `jadila` |
+| `mirah` | `beauty-bold` | `hamra` |
+| `ishara` | `techhub` | `shabaka` |
+| `wamda` | `kabl` | |
+| `ghilaf` | `volt` | |
+| `buqja` | `gifts-warm` | `hadiyya` |
+| `sinnara` | `tawla` | `souf` |
+| `anbar`, `razaz` | `perfumes-bold` | `misk` |
+
+## Retire next, with the flagships
+
+- **31 when their flagship is released:** the `replaces` keys of `FLAGSHIP_THEMES`.
+- **21 weak ones with stock pictures and no flagship.** Each niche would open a close flagship instead. The owner agreed to share one flagship between close trades.
 
 | Retire | Niche opens |
 |---|---|

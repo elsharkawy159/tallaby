@@ -8,7 +8,7 @@ You build one flagship theme for Tallaby. The owner's bar: a seller would pay fo
 
 ## Read first
 
-1. `.claude/skills/store-templates/references/flagship-themes.md` (the method; follow it exactly) and `.claude/skills/template-copywriter/SKILL.md`.
+1. The theme's brief, `docs/themes/briefs/<key>.md` (none: stop and say so), then `.claude/skills/store-templates/references/flagship-themes.md` (the method; follow it exactly) and `.claude/skills/template-copywriter/SKILL.md`.
 2. `packages/store-sections/src/templates/_flagship.ts`, then two finished themes in full: `templates/shoala/` and `templates/rashfa/`. Learn the plumbing from them. **Never reuse their layouts, class names or colours.**
 3. The pictures you were given: open every one.
 

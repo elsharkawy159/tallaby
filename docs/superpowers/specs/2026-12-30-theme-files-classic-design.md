@@ -2,7 +2,7 @@
 
 Approved by the owner 2026-12-30: "Build folders, missing pages and product page
 on Classic; other themes wait". Comparison and target tree:
-[`docs/plans/theme-structure.md`](../../plans/theme-structure.md). It follows L1 to
+[`docs/themes/file-structure.md`](../../themes/file-structure.md). It follows L1 to
 L10 of [the premium themes plan](2026-12-16-premium-themes-and-motion-plan.md).
 
 ## Goal
