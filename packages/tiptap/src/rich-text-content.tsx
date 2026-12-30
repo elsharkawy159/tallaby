@@ -9,13 +9,15 @@ import {
 interface RichTextContentProps {
   html: string | null | undefined
   className?: string
-  dir?: "ltr" | "rtl"
+  dir?: "ltr" | "rtl" | "auto"
+  /** Keeps tables. For text written with the editor's `tables`. */
+  tables?: boolean
 }
 
-export function RichTextContent({ html, className, dir }: RichTextContentProps) {
+export function RichTextContent({ html, className, dir, tables = false }: RichTextContentProps) {
   if (isRichTextEmpty(html)) return null
 
-  const sanitized = sanitizeRichTextHtml(html ?? "")
+  const sanitized = sanitizeRichTextHtml(html ?? "", { tables })
 
   return (
     <div

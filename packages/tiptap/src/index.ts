@@ -1,4 +1,4 @@
-export { RichTextEditor } from "./rich-text-editor"
+export { RichTextEditor, type RichTextEditorLabels } from "./rich-text-editor"
 export {
   RichTextContent,
   isRichTextEmpty,

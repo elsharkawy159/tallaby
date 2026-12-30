@@ -50,12 +50,14 @@ An administrator manages the team and departments only, and sees no applicant. A
 
 ## Phases
 
-1. **Foundation, careers site, job editor, form builder, applying.**
-2. **Applicant tracking:** table, answer filters, saved views, board, profile, notes, scorecards, comparison. Then templates, interviews, assessments, talent pool.
-3. Offers, contracts, employees, onboarding.
-4. Partner & Sales, compensation, reports, employee pages.
+1. **Foundation, careers site, job editor, form builder, applying.** Built 2026-12-30.
+2. **Applicant tracking.** Built 2026-12-30: table, answer filters, saved views, board, profile, notes, scorecards, comparison, export. Left: message templates and sending email from the site, interviews and calendar, assessments, talent pool, how long applications are kept, a split view.
+3. Hiring requests, offers, contracts, employees, onboarding.
+4. Sales platform, reports, employee pages.
 5. Automation, calendars, self-scheduling, AI, leave.
 
-## Decision for the owner before phase 4
+## Phase 4 and the sales platform
 
-The request describes B2B sales plans (EGP 3,500 or 7,000 a month, KPI bonuses, registered and paying merchant targets, EGP 300 for each five extra) as existing. They don't exist. They must be designed first: who owns the plan, how a merchant is credited to an employee next to the affiliate commission, and who may see it. This is money (CLAUDE.md rule 4).
+The request describes B2B sales plans (EGP 3,500 or 7,000 a month, targets, bonuses) as existing. They didn't exist on 2026-12-30. The same day they were designed as part of F-202d (`2026-12-30-sales-platform-design.md`): people, pay plans, targets and private salaries live there, in `sales_*` tables.
+
+So Careers never stores a sales person's pay. When someone is hired for sales, a person confirms it and Careers makes the invited `sales_members` row from a template there. This waits for F-202d to be built. It touches pay, so it needs the owner's OK (CLAUDE.md rule 4).

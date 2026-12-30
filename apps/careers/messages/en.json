@@ -1,0 +1,996 @@
+{
+  "meta": {
+    "title": "Tallaby Careers",
+    "description": "Open jobs at Tallaby, and how to apply."
+  },
+  "common": {
+    "brand": "Tallaby",
+    "home": "Home page",
+    "retry": "Try again",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode",
+    "contact": "Contact us on WhatsApp",
+    "signOut": "Sign out",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved"
+  },
+  "fields": {
+    "phoneCountry": "Country code",
+    "phonePlaceholder": "01012345678"
+  },
+  "errorPages": {
+    "notFoundTitle": "This page doesn't exist",
+    "notFoundBody": "The link may be old, or the job is gone.",
+    "errorTitle": "This page couldn't load",
+    "errorBody": "Try again. If it keeps happening, contact us."
+  },
+  "site": {
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "careers": "Careers",
+    "jobs": "Open jobs",
+    "myApplications": "My applications",
+    "privacy": "Applicant privacy",
+    "tallaby": "tallaby.com",
+    "team": "Hiring team sign-in"
+  },
+  "terms": {
+    "employment": {
+      "full_time": "Full-time",
+      "part_time": "Part-time",
+      "contract": "Contract",
+      "freelance": "Freelance",
+      "hourly": "Hourly",
+      "internship": "Internship"
+    },
+    "workplace": {
+      "remote": "Remote",
+      "hybrid": "Hybrid",
+      "on_site": "On-site"
+    },
+    "period": {
+      "hour": "an hour",
+      "day": "a day",
+      "month": "a month",
+      "year": "a year",
+      "project": "for the project"
+    },
+    "currency": {
+      "EGP": "EGP",
+      "USD": "USD",
+      "SAR": "SAR",
+      "AED": "AED"
+    },
+    "range": "{min} to {max}",
+    "from": "from {amount}",
+    "upTo": "up to {amount}",
+    "pay": "{range} {currency} {period}"
+  },
+  "answer": {
+    "yes": "Yes",
+    "no": "No",
+    "other": "Other",
+    "comma": ", "
+  },
+  "home": {
+    "metaTitle": "Tallaby Careers: join our team",
+    "metaDescription": "Open jobs at Tallaby, the online store builder. Apply in minutes, no account needed.",
+    "title": "Help Egyptian stores sell online",
+    "lead": "We're a small team in Cairo building the tools that put local brands online. Everyone here talks directly to sellers and works close to the product.",
+    "seeJobs": "{count, plural, one {See the open job} other {See # open jobs}}",
+    "jobs": "Jobs",
+    "buildTitle": "What we build",
+    "buildBody": "Tallaby lets anyone build an online store under their own brand, with no code: their own link, look and customers.",
+    "buildWhy": "Most Egyptian brands start on Instagram and WhatsApp, with orders in messages and stock in a notebook. We're building them a home of their own.",
+    "beliefs": {
+      "brand": {
+        "title": "The store belongs to the seller",
+        "body": "It carries their name, colors and link. Tallaby stays in the background."
+      },
+      "local": {
+        "title": "Made for Egypt",
+        "body": "Arabic first, mobile first, with local payments and shipping."
+      },
+      "simple": {
+        "title": "Simple beats clever",
+        "body": "If a feature needs a tutorial, we redesign it."
+      }
+    },
+    "reasonsTitle": "Working here",
+    "reasons": {
+      "sellers": {
+        "title": "You talk to sellers every week",
+        "body": "Everyone, engineers included, spends time with sellers. It's how we decide what to build."
+      },
+      "hybrid": {
+        "title": "Office and home",
+        "body": "Office days in Cairo, the rest from wherever you work best."
+      },
+      "health": {
+        "title": "Medical cover",
+        "body": "Private medical cover from day one."
+      },
+      "learning": {
+        "title": "Learning",
+        "body": "Courses, books and conferences you choose."
+      },
+      "setup": {
+        "title": "Your setup",
+        "body": "A laptop and gear that fit your role."
+      }
+    },
+    "openTitle": "Open jobs",
+    "all": "All jobs",
+    "teams": "Teams",
+    "stepsTitle": "How hiring works",
+    "steps": {
+      "apply": {
+        "title": "Apply",
+        "body": "Send your CV and answer a few short questions."
+      },
+      "call": {
+        "title": "Intro call",
+        "body": "30 minutes with the hiring manager."
+      },
+      "sample": {
+        "title": "Work sample",
+        "body": "A short, paid task close to the real job."
+      },
+      "team": {
+        "title": "Meet the team",
+        "body": "Meet the people you'll work with, then an offer."
+      }
+    },
+    "stepsNote": "The steps can differ a little from job to job.",
+    "faqTitle": "Common questions",
+    "faq": {
+      "account": {
+        "q": "Do I need an account to apply?",
+        "a": "No. Fill in the form and send it. To see your application later, we email you a code."
+      },
+      "several": {
+        "q": "Can I apply for more than one job?",
+        "a": "Yes. Apply for each job that fits you, with the same email."
+      },
+      "after": {
+        "q": "What happens after I send it?",
+        "a": "You get a confirmation email, then someone from the team reads your application. Nothing accepts or rejects people automatically."
+      },
+      "data": {
+        "q": "Can I delete my data?",
+        "a": "Yes. In My applications you can withdraw, or delete everything you sent."
+      }
+    }
+  },
+  "jobs": {
+    "title": "Open jobs",
+    "description": "Every job open at Tallaby right now. Apply in minutes, no account needed.",
+    "lead": "Pick a job and apply in minutes.",
+    "search": "Search",
+    "searchPlaceholder": "For example: sales",
+    "any": "Any",
+    "show": "Show",
+    "clear": "Clear filters",
+    "filters": {
+      "department": "Team",
+      "employment": "Job type",
+      "workplace": "Workplace",
+      "location": "City"
+    },
+    "count": "{count, plural, =0 {No jobs} one {# job} other {# jobs}}",
+    "noneTitle": "No open jobs right now",
+    "noneBody": "We always want to hear from people who care about Egyptian brands. Send us your CV or portfolio.",
+    "write": "Write to us",
+    "mailSubject": "Careers",
+    "noMatchTitle": "No job matches",
+    "noMatchBody": "Try another word, or clear the filters."
+  },
+  "job": {
+    "metaTitle": "{job}",
+    "all": "All jobs",
+    "back": "Back to the job",
+    "apply": "Apply now",
+    "share": "Share",
+    "copied": "Link copied",
+    "department": "Team",
+    "employment": "Job type",
+    "place": "Workplace",
+    "pay": "Pay",
+    "hours": "Hours",
+    "starts": "Starts",
+    "vacancies": "Openings",
+    "deadline": "Apply by",
+    "closed": "This job is closed. It no longer takes applications.",
+    "related": "Other jobs"
+  },
+  "apply": {
+    "title": "Apply for {job}",
+    "you": "Your details",
+    "step": "Step {step} of {steps}",
+    "progress": "Form progress",
+    "name": "Full name",
+    "nameError": "Enter your full name.",
+    "email": "Email",
+    "emailNote": "We'll send your confirmation here.",
+    "emailError": "Enter a valid email.",
+    "phone": "Phone number",
+    "phoneError": "Enter a valid phone number.",
+    "optional": "optional",
+    "choose": "Choose",
+    "yes": "Yes",
+    "no": "No",
+    "other": "Other",
+    "otherText": "Type your answer",
+    "comma": " or ",
+    "chooseFile": "Choose a file",
+    "fileRules": "{kinds}, up to {mb} MB",
+    "kinds": {
+      "pdf": "PDF",
+      "word": "Word",
+      "image": "picture"
+    },
+    "uploading": "Uploading…",
+    "removeFile": "Remove {name}",
+    "upload": {
+      "empty": "This file is empty. Choose another one.",
+      "too_big": "The file is over {mb} MB.",
+      "wrong_type": "This type of file isn't accepted here.",
+      "closed": "This job is closed.",
+      "failed": "The file didn't upload. Try again.",
+      "rate_limited": "Too many uploads. Wait a little, then try again."
+    },
+    "problems": {
+      "required": "This question needs an answer.",
+      "invalid": "Check this answer.",
+      "too_short": "Write at least {min} characters.",
+      "too_long": "This answer is too long. Make it shorter.",
+      "too_low": "The lowest value is {min}.",
+      "too_high": "The highest value is {max}.",
+      "other_text": "Type your other answer."
+    },
+    "agree": "I agree that Tallaby uses my data for hiring, as described in <privacy>Applicant privacy</privacy>.",
+    "agreeError": "We need your agreement to take your application.",
+    "check": "{count, plural, one {Check the marked field.} other {Check the marked fields.}}",
+    "previous": "Back",
+    "next": "Next",
+    "send": "Send application",
+    "sending": "Sending…",
+    "reload": "Reload the page",
+    "failed": {
+      "closed": "This job closed before your application arrived.",
+      "form_changed": "The form has changed. Reload the page, then finish it.",
+      "files_gone": "The files you uploaded expired. Choose them again.",
+      "invalid": "We couldn't read the application. Reload the page and try again.",
+      "rate_limited": "Too many applications were sent. Wait a little, then try again.",
+      "generic": "Your application wasn't sent. What you typed is still here, so try again."
+    }
+  },
+  "applied": {
+    "title": "We got your application",
+    "body": "Our team will read it, and we'll contact you if there is a next step. A confirmation email is on its way.",
+    "jobs": "Other jobs",
+    "mine": "My applications"
+  },
+  "own": {
+    "title": "My applications",
+    "lead": "Enter the email you applied with, and we'll send you a code.",
+    "email": "Email",
+    "sendCode": "Send the code",
+    "codeSent": "If we have an application from <email></email>, a code will arrive in a few minutes.",
+    "code": "6-digit code",
+    "open": "Continue",
+    "otherEmail": "Another email",
+    "sendAgain": "Send a new code",
+    "none": "No applications",
+    "jobs": "Open jobs",
+    "sentOn": "Sent on {date}",
+    "sent": "Sent",
+    "withdrawn": "Withdrawn",
+    "name": "Name",
+    "phone": "Phone",
+    "withdraw": "Withdraw",
+    "withdrawAsk": "Withdraw this application?",
+    "withdrawAskBody": "We won't take it any further, and you can't apply for the same job again with this email.",
+    "eraseTitle": "Delete my data",
+    "eraseBody": "We delete your name, email, phone, answers and files from every application. This can't be undone.",
+    "erase": "Delete all my data",
+    "eraseAsk": "Delete everything you sent?",
+    "eraseAskBody": "All your applications will stop, and we can't bring anything back.",
+    "erased": "We deleted all your data.",
+    "errors": {
+      "email": "Enter a valid email.",
+      "wrong_code": "The code is wrong or has expired. Ask for a new one.",
+      "rate_limited": "Too many tries. Wait a little, then try again.",
+      "signed_out": "Your session ended. Reload the page and sign in again.",
+      "hired": "You were hired for one of these jobs. Talk to the hiring team instead.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "privacy": {
+    "title": "Applicant privacy",
+    "description": "How Tallaby uses the data of people who apply for its jobs.",
+    "updated": "Last updated: {date}",
+    "what": {
+      "title": "What we collect",
+      "body": "What you type and upload in the form: your name, email, phone, CV and answers. We also keep when you applied and which link brought you."
+    },
+    "why": {
+      "title": "Why",
+      "body": "Only to review your application and contact you about working at Tallaby. We don't sell your data or use it for ads."
+    },
+    "who": {
+      "title": "Who sees it",
+      "body": "The hiring team members on that job, and HR managers. A person always decides; no system accepts or rejects you automatically."
+    },
+    "where": {
+      "title": "How we protect it",
+      "body": "Your files are in private storage that only authorized people can open, and we record who opens them. Companies that provide our hosting and email process the data for us."
+    },
+    "keep": {
+      "title": "How long we keep it",
+      "body": "We keep your application until you delete it or ask us to."
+    },
+    "rights": {
+      "title": "Your choices",
+      "body": "In <mine>My applications</mine> you can see what you sent, withdraw, and delete your data. For any question, write to <mail></mail>."
+    }
+  },
+  "auth": {
+    "title": "Hiring team sign-in",
+    "subtitle": "Use your Tallaby account.",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgot": "Forgot it, or use Google?",
+    "submit": "Sign in",
+    "ended": "Your session ended. Sign in again.",
+    "applicant": "Applied for a job?",
+    "applicantLink": "My applications",
+    "errors": {
+      "invalid_email": "Enter a valid email.",
+      "wrong_login": "The email or password is wrong.",
+      "not_confirmed": "You haven't confirmed your email yet. Open the link we sent you.",
+      "rate_limited": "Too many tries. Wait a little, then try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "noAccess": {
+    "title": "You're not on the hiring team",
+    "body": "Ask the team's administrator to add your email.",
+    "jobs": "Open jobs"
+  },
+  "team": {
+    "loading": "Loading…",
+    "words": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "nav": {
+      "label": "Menu",
+      "account": "Your account",
+      "overview": "Home",
+      "jobs": "Jobs",
+      "applications": "Applicants",
+      "board": "Stages",
+      "settings": "Settings"
+    },
+    "overview": {
+      "hello": "Hello, {name}",
+      "newJob": "New job",
+      "waiting": "Waiting for a first look",
+      "week": "Applied this week",
+      "openJobs": "Open jobs",
+      "toReview": "Waiting for your review",
+      "toApprove": "Jobs to approve",
+      "teamTitle": "Hiring team",
+      "teamBody": "Add who hires with you and choose what they see.",
+      "teamAction": "Manage team"
+    },
+    "jobState": {
+      "draft": "Draft",
+      "pending_approval": "Waiting for approval",
+      "published": "Published",
+      "scheduled": "Scheduled",
+      "paused": "Paused",
+      "expired": "Deadline passed",
+      "closed": "Closed",
+      "archived": "Archived"
+    },
+    "jobs": {
+      "title": "Jobs",
+      "job": "Job",
+      "status": "Status",
+      "applications": "Applicants",
+      "fresh": "New",
+      "hired": "Hired",
+      "updated": "Last change",
+      "ofVacancies": "{hired} of {vacancies}",
+      "unlisted": "Link only",
+      "search": "Search by job name",
+      "allStatuses": "All statuses",
+      "show": "Search",
+      "none": "No jobs yet",
+      "noneBody": "Add your first job and start hiring.",
+      "noMatch": "No jobs match",
+      "new": "New job",
+      "newBody": "Write the job's name. You add the rest next.",
+      "nameAr": "Name in Arabic",
+      "nameEn": "Name in English",
+      "nameNote": "One language is enough.",
+      "create": "Start"
+    },
+    "editor": {
+      "back": "Jobs",
+      "untitled": "Untitled job",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "unsaved": "Changes not saved",
+      "half": {
+        "title": "Add the job's name to save",
+        "slug": "The link isn't complete",
+        "stages": "Name every stage to save",
+        "scorecard": "Name every scorecard item to save"
+      },
+      "preview": "Preview",
+      "save": "Save",
+      "reload": "Open the new version",
+      "sections": "Job sections",
+      "tabs": {
+        "details": "Job details",
+        "form": "Application form",
+        "settings": "Settings & publishing"
+      },
+      "to": {
+        "published": "Publish",
+        "pending_approval": "Ask for approval",
+        "draft": "Back to draft",
+        "paused": "Pause",
+        "closed": "Close",
+        "archived": "Archive"
+      },
+      "moved": {
+        "published": "Job published",
+        "pending_approval": "Sent for approval",
+        "draft": "Back to draft",
+        "paused": "Job paused",
+        "closed": "Job closed",
+        "archived": "Job archived"
+      },
+      "ask": {
+        "closed": {
+          "title": "Close this job?",
+          "body": "No one can apply any more. Applicants stay, and you can open it again."
+        },
+        "archived": {
+          "title": "Archive this job?",
+          "body": "It leaves the lists. You can bring it back any time."
+        }
+      },
+      "archivedNote": "This job is archived. Bring it back to draft to edit it.",
+      "approvedNote": "Only an HR manager edits it now. You can edit it while it is a draft.",
+      "copied": "Link copied",
+      "copyLink": "Copy link",
+      "applications": "{count, plural, one {# applicant} other {# applicants}}",
+      "duplicate": "Duplicate",
+      "duplicated": "This is a copy of the job",
+      "backToEditor": "Back to editing",
+      "previewNote": "This is the last saved version, as applicants see it."
+    },
+    "richText": {
+      "heading1": "Large heading",
+      "heading2": "Heading",
+      "heading3": "Small heading",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "highlight": "Highlight",
+      "bulletList": "Bullet list",
+      "numberedList": "Numbered list",
+      "quote": "Quote",
+      "link": "Link",
+      "image": "Image",
+      "alignLeft": "Align left",
+      "alignCenter": "Align center",
+      "alignRight": "Align right",
+      "primaryColor": "Tallaby color",
+      "undo": "Undo",
+      "redo": "Redo",
+      "linkUrl": "Type the link",
+      "imageUrl": "Image link",
+      "table": "Table",
+      "addRow": "Add row",
+      "addColumn": "Add column",
+      "deleteRow": "Delete row",
+      "deleteColumn": "Delete column",
+      "deleteTable": "Delete table"
+    },
+    "details": {
+      "title": "The basics",
+      "name": "Job name",
+      "department": "Department",
+      "noDepartment": "No department",
+      "employment": "Employment type",
+      "workplace": "Workplace",
+      "country": "Country",
+      "city": "City",
+      "optional": "optional",
+      "vacancies": "How many people",
+      "slug": "Job link",
+      "description": "Job description",
+      "descriptionNote": "Tasks, requirements and benefits, all in one place.",
+      "descriptionPlaceholder": "What will they do? Who are you looking for?",
+      "language": "Description language"
+    },
+    "form": {
+      "title": "Application form",
+      "body": "Name, email and phone are always asked. Add the rest here.",
+      "steps": "Show each section as a step",
+      "edit": "Edit",
+      "preview": "Try the form",
+      "copyFrom": "Copy from another job",
+      "copy": "Copy",
+      "copyAsk": "Copy this form?",
+      "copyBody": "It replaces the questions here.",
+      "copied": "Form copied",
+      "liveNote": "This form is live. Answers already sent stay as they are, whatever you change.",
+      "section": "Section {number}",
+      "up": "Move up",
+      "down": "Move down",
+      "addSection": "Add section",
+      "removeSection": "Delete section",
+      "removeSectionAsk": "Delete this section?",
+      "removeSectionBody": "{count, plural, =0 {It has no questions.} one {Its question goes too.} other {Its # questions go too.}}",
+      "empty": "No questions here yet.",
+      "drag": "Drag {name}",
+      "unnamed": "Question with no text",
+      "required": "Required",
+      "conditional": "Shown on a condition",
+      "duplicate": "Duplicate {name}",
+      "remove": "Delete {name}",
+      "types": {
+        "short_text": "Short text",
+        "long_text": "Long text",
+        "single_choice": "Single choice",
+        "multiple_choice": "Multiple choice",
+        "dropdown": "Dropdown",
+        "yes_no": "Yes or no",
+        "checkbox": "Checkbox",
+        "number": "Number",
+        "salary": "Salary",
+        "date": "Date",
+        "email": "Email",
+        "phone": "Phone",
+        "url": "Link",
+        "rating": "Rating scale",
+        "file": "File",
+        "info": "Heading or note"
+      },
+      "problems": {
+        "no_label": "Write the question.",
+        "no_options": "Add a choice.",
+        "option_label": "Write every choice.",
+        "limits": "The minimum is above the maximum.",
+        "condition": "The condition isn't complete, or is about a later question.",
+        "preferred": "The preferred answer isn't complete.",
+        "duplicate": "This question is here twice.",
+        "type_changed": "Applicants have answered it, so its type stays. Add a new question.",
+        "too_many": "Too many questions.",
+        "file_kinds": "Choose a file type."
+      },
+      "add": {
+        "new": "New question",
+        "standard": "Common details",
+        "ready": "Ready questions"
+      },
+      "addHint": {
+        "new": "Choose a type",
+        "standard": "The same on every job",
+        "ready": "Add one, then edit it"
+      },
+      "label": "Question",
+      "heading": "Heading",
+      "type": "Type",
+      "typeLocked": "Applicants have answered it, so its type stays.",
+      "inSection": "Section",
+      "requiredToggle": "Must be answered",
+      "options": "Choices",
+      "option": "Choice {number}",
+      "removeOption": "Delete choice {number}",
+      "addOption": "Add choice",
+      "allowOther": "Allow “Other”",
+      "min": {
+        "characters": "Fewest characters",
+        "numbers": "Lowest number"
+      },
+      "max": {
+        "characters": "Most characters",
+        "numbers": "Highest number"
+      },
+      "top": "Top of the scale",
+      "fileKinds": "File types",
+      "maxMb": "Largest size (MB)",
+      "help": "Help text and example",
+      "description": "Text under the question",
+      "placeholder": "Example inside the box",
+      "showIf": "When is it shown?",
+      "showIfNone": "Always shown. To set a condition, add a question before it.",
+      "match": "How conditions combine",
+      "matchAll": "All conditions",
+      "matchAny": "Any condition",
+      "ruleQuestion": "Question of condition {number}",
+      "pickQuestion": "Choose a question",
+      "removeRule": "Delete condition {number}",
+      "addRule": "Add condition",
+      "preferred": "Preferred answer",
+      "preferredNote": "For the team only. It shows beside the answer and never rejects anyone.",
+      "preferredToggle": "Set a preferred answer",
+      "previewNote": "Try it as an applicant. Nothing is sent.",
+      "check": "Check answers",
+      "checked": "{count, plural, =0 {All good.} one {# answer needs a fix.} other {# answers need a fix.}}"
+    },
+    "ops": {
+      "how": "comparison",
+      "from": "from",
+      "to": "to",
+      "and": "and",
+      "equals": "is",
+      "not_equals": "is not",
+      "contains": "contains",
+      "not_contains": "doesn't contain",
+      "any": "is any of",
+      "all": "has all of",
+      "gt": "is more than",
+      "gte": "is at least",
+      "lt": "is less than",
+      "lte": "is at most",
+      "between": "is between",
+      "answered": "is answered",
+      "unanswered": "isn't answered"
+    },
+    "settingsTab": {
+      "publishing": "Publishing and dates",
+      "publishAt": "Publish at",
+      "publishNote": "Leave empty to publish at once.",
+      "deadline": "Application deadline",
+      "deadlineNote": "It stops taking applications by itself.",
+      "startsOn": "Expected start date",
+      "hours": "Working hours",
+      "hoursNote": "Example: 9 to 5, Sunday to Thursday",
+      "unlisted": "Link only, not listed on the site",
+      "pay": "Pay",
+      "payNote": "Only HR sees it, unless you show it.",
+      "payMin": "From",
+      "payMax": "To",
+      "currency": "Currency",
+      "period": "Per",
+      "payPublic": "Show pay to applicants",
+      "people": "Who works on this job",
+      "peopleNote": "They see this job's applicants.",
+      "recruiters": "Recruiters",
+      "managers": "Hiring managers",
+      "no_recruiters": "No recruiters on the team yet.",
+      "no_managers": "No hiring managers on the team yet.",
+      "stages": "Hiring stages",
+      "stagesNote": "For the team only. Applicants never see them.",
+      "dragStage": "Drag {name}",
+      "stage": "Stage {number}",
+      "removeStage": "Delete stage {number}",
+      "stageKind": "Kind of stage",
+      "addStage": "Add stage",
+      "scorecard": "Scorecard",
+      "scorecardNote": "What reviewers rate from 1 to 5, and how much each counts.",
+      "ready": {
+        "sales": "Start with sales",
+        "engineering": "Start with engineering"
+      },
+      "criterion": "Item {number}",
+      "criterionPlaceholder": "What do you rate?",
+      "criterionAbout": "About item {number}",
+      "aboutPlaceholder": "What does good look like?",
+      "weight": "Weight of item {number}",
+      "explain": "Needs a reason",
+      "removeCriterion": "Delete item {number}",
+      "addCriterion": "Add item",
+      "total": "Total {total}%",
+      "totalNote": "The total must be 100% before you publish."
+    },
+    "stageKinds": {
+      "applied": "Applied",
+      "review": "Review",
+      "shortlisted": "Shortlist",
+      "interview": "Interview",
+      "assessment": "Assessment",
+      "offer": "Offer",
+      "hired": "Hired",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "source": {
+      "direct": "Direct",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google"
+    },
+    "columns": {
+      "name": "Name",
+      "job": "Job",
+      "stage": "Stage",
+      "matches": "Preferred answers",
+      "score": "Team score",
+      "applied": "Applied",
+      "stage_time": "Time in stage",
+      "recruiter": "Recruiter",
+      "email": "Email",
+      "phone": "Phone",
+      "source": "Source",
+      "tags": "Tags"
+    },
+    "matches": {
+      "count": "{yes} of {all}",
+      "summary": "{yes} of {all} preferred",
+      "yes": "Preferred",
+      "no": "Different",
+      "unknown": "No answer"
+    },
+    "applications": {
+      "title": "Applicants",
+      "count": "{count, plural, =0 {No one} one {# applicant} other {# applicants}}",
+      "board": "Stage view",
+      "none": "No applicants yet",
+      "noneBody": "Publish a job and share its link.",
+      "noMatch": "No one matches",
+      "clear": "Clear filters",
+      "search": "Name, email or phone",
+      "searchName": "Search by name",
+      "searchAction": "Search",
+      "job": "Job",
+      "allJobs": "All jobs",
+      "stage": "Stage",
+      "allStages": "All stages",
+      "recruiter": "Recruiter",
+      "allRecruiters": "All recruiters",
+      "noRecruiter": "No recruiter",
+      "tag": "Tag",
+      "allTags": "All tags",
+      "fromSource": "From {source}",
+      "filters": "Answer filters",
+      "match": "How filters combine",
+      "matchAll": "All of these",
+      "matchAny": "Any of these",
+      "filterField": "Question of filter {number}",
+      "removeFilter": "Remove filter {number}",
+      "byAnswers": "Filter by answers",
+      "addFilter": "Add filter",
+      "apply": "Apply",
+      "pickJob": "Choose a job to use its questions.",
+      "saveView": "Save this search",
+      "viewName": "Search name",
+      "viewSaved": "Search saved",
+      "deleteView": "Delete the search {name}",
+      "save": "Save",
+      "export": "Download CSV",
+      "name": "Name",
+      "openFile": "Open",
+      "days": "{count, plural, =0 {Under a day} one {# day} other {# days}}",
+      "sortHint": "Click to sort. Hold Shift to sort by more than one.",
+      "pick": "Select {name}",
+      "pickAll": "Select all",
+      "picked": "{count} selected",
+      "dense": "Compact rows",
+      "roomy": "Roomy rows",
+      "columns": "Columns",
+      "columnsHint": "Drag to reorder. Uncheck to hide.",
+      "dragColumn": "Drag {name}",
+      "moveTo": "Move to stage",
+      "move": "Move",
+      "moveAsk": "Move {count, plural, one {# applicant} other {# applicants}} to “{stage}”?",
+      "moveBody": "No message is sent. Tell them yourself.",
+      "moved": "Moved",
+      "moveOneJob": "Choose a job to change stages.",
+      "assign": "Assign recruiter",
+      "assigned": "Recruiter changed",
+      "addTag": "Add",
+      "removeTag": "Remove",
+      "tagged": "Tags changed",
+      "compare": "Compare",
+      "pages": "Pages",
+      "size": "Rows",
+      "perPage": "{size} a page",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "{page} of {pages}"
+    },
+    "board": {
+      "title": "Hiring stages",
+      "table": "Table view",
+      "job": "Job",
+      "none": "No jobs yet",
+      "empty": "No one here",
+      "all": "Show all ({count})",
+      "moved": "{name}: {stage}",
+      "since": "Since {date}",
+      "score": "Score {score}%",
+      "stageOf": "Stage of {name}"
+    },
+    "application": {
+      "back": "Applicants",
+      "sentOn": "Applied {date}",
+      "previous": "Previous",
+      "next": "Next",
+      "greeting": "Hello {name}, this is {me} from Tallaby. I'm writing about the {job} job.",
+      "mailSubject": "The {job} job at Tallaby",
+      "answers": "Answers and CV",
+      "noAnswers": "This form had no questions.",
+      "notAnswered": "No answer",
+      "matchesNote": "Answers you prefer. The decision is yours.",
+      "contact": "Contact",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "copyEmail": "Copy email",
+      "copyPhone": "Copy phone",
+      "copied": "Copied",
+      "contactNote": "The message opens on your side and you send it. We don't record it as delivered.",
+      "where": "Where they are",
+      "stage": "Stage",
+      "since": "Since {date}",
+      "move": "Move",
+      "moveAsk": "Move to “{stage}”?",
+      "moveBody": "The applicant gets no message. Tell them yourself.",
+      "moved": "Moved",
+      "recruiter": "Recruiter",
+      "noRecruiter": "No recruiter",
+      "assigned": "Recruiter changed",
+      "tags": "Tags",
+      "newTag": "New tag",
+      "removeTag": "Remove {tag}",
+      "add": "Add",
+      "saved": "Saved",
+      "reviewers": "Reviewers",
+      "reviewersNote": "Each reviews alone first, then sees the others.",
+      "askReview": "Ask for a review from",
+      "saveReviewers": "Save",
+      "sent": "Sent",
+      "waiting": "Not yet",
+      "reviews": "Team reviews",
+      "average": "Average {score}%",
+      "hidden": "{count, plural, one {There is # review} other {There are # reviews}}. You see them after you send yours.",
+      "notes": "Team notes",
+      "notesNote": "Applicants never see these.",
+      "newNote": "Write a note",
+      "addNote": "Add note",
+      "noteAdded": "Note added",
+      "others": "Their other applications",
+      "erase": "Erase their data",
+      "eraseAsk": "Erase everything about {name}?",
+      "eraseBody": "Their name, contacts, answers, files and the team's notes are deleted. This can't be undone.",
+      "erased": "Data erased"
+    },
+    "events": {
+      "title": "Activity",
+      "none": "Nothing yet",
+      "applied": "Applied",
+      "stage": "From “{from}” to “{to}”",
+      "recruiter": "Recruiter changed",
+      "tagAdded": "Tag added: {tag}",
+      "tagRemoved": "Tag removed: {tag}",
+      "reviewers": "Reviewers changed",
+      "review_sent": "Review sent",
+      "file_opened": "File opened",
+      "withdrawn": "Withdrew the application"
+    },
+    "review": {
+      "title": "Your review",
+      "body": "Rate each item from 1 to 5, only on what the applicant said or wrote.",
+      "sentNote": "You sent your review. It can't change now.",
+      "noScorecard": "This job has no scorecard yet.",
+      "scale": {
+        "1": "Poor",
+        "2": "Below",
+        "3": "Meets",
+        "4": "Very good",
+        "5": "Excellent"
+      },
+      "why": "Why?",
+      "whyRequired": "Why? (needed)",
+      "notes": "Your view in two lines",
+      "open": "{count, plural, one {# item} other {# items}} left to rate.",
+      "score": "Your score: {score}%",
+      "send": "Send review",
+      "sendAsk": "Send your review?",
+      "sendBody": "You can't change it afterwards.",
+      "save": "Save draft",
+      "sent": "Review sent",
+      "saved": "Draft saved"
+    },
+    "compare": {
+      "title": "Compare",
+      "back": "Applicants"
+    },
+    "roles": {
+      "hr_manager": {
+        "name": "HR manager",
+        "can": "Sees every job and applicant, publishes and approves."
+      },
+      "recruiter": {
+        "name": "Recruiter",
+        "can": "Writes jobs and handles applicants of their jobs."
+      },
+      "hiring_manager": {
+        "name": "Hiring manager",
+        "can": "Sees and reviews applicants of their jobs."
+      },
+      "interviewer": {
+        "name": "Interviewer",
+        "can": "Sees only people they are asked to review, without contact details."
+      },
+      "admin": {
+        "name": "Administrator",
+        "can": "Manages the team and departments. Doesn't see applicants."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "team": "Hiring team",
+      "teamNote": "Who comes in, and what they see.",
+      "addMember": "Add person",
+      "name": "Name",
+      "email": "Email",
+      "emailNote": "They need a Tallaby account with this email.",
+      "roles": "Role",
+      "save": "Save",
+      "cancel": "Cancel",
+      "comma": ", ",
+      "memberSaved": "Saved",
+      "memberRemoved": "Removed from the team",
+      "noMembers": "No one on the team yet.",
+      "edit": "Edit {name}",
+      "remove": "Remove {name}",
+      "removeAsk": "Remove {name} from the team?",
+      "removeBody": "They can't come in any more. Their notes and reviews stay.",
+      "removeAction": "Remove",
+      "departments": "Departments",
+      "departmentsNote": "Shown on the site and on each job.",
+      "addDepartment": "Add department",
+      "nameAr": "Name in Arabic",
+      "nameEn": "Name in English",
+      "inside": "Inside",
+      "top": "Top level",
+      "departmentSaved": "Saved",
+      "departmentRemoved": "Department removed",
+      "jobs": "{count, plural, =0 {no jobs} one {# job} other {# jobs}}",
+      "removeDepartmentAsk": "Remove {name}?",
+      "removeDepartmentBody": "It leaves the lists. A department with jobs can't be removed."
+    },
+    "errors": {
+      "not_allowed": "You aren't allowed to do this.",
+      "not_found": "Not found, or you can't open it any more.",
+      "invalid": "Check what you entered and try again.",
+      "stale": "Someone else changed it first. Open the new version, then make your change again.",
+      "slug_taken": "Another job uses this link.",
+      "stage_in_use": "A stage you deleted still has applicants. Move them first.",
+      "form_incomplete": "A question in the form needs a fix.",
+      "scorecard_incomplete": "The scorecard's weights must add up to 100%.",
+      "title_missing": "Add the job's name.",
+      "description_missing": "Add the job description.",
+      "location_missing": "Add the city.",
+      "salary_missing": "Add the pay, or don't show it to applicants.",
+      "deadline_past": "The deadline has passed. Change it first.",
+      "already_sent": "You already sent your review.",
+      "no_scorecard": "This job has no scorecard.",
+      "unrated": "Rate every item, and add the reason where it is needed.",
+      "no_account": "No confirmed Tallaby account has this email.",
+      "name_taken": "This name is taken.",
+      "in_use": "It is still in use.",
+      "hired": "They were hired, so their data can't be erased here.",
+      "too_many": "You reached the limit.",
+      "last_admin": "There must be at least one administrator.",
+      "signed_out": "Your session ended. Log in again.",
+      "rate_limited": "Too many tries. Wait a little.",
+      "generic": "That didn't work. Try again."
+    }
+  }
+}

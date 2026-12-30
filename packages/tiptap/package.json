@@ -13,6 +13,7 @@
     "@tiptap/extension-image": "^3.30.6",
     "@tiptap/extension-link": "^3.6.2",
     "@tiptap/extension-placeholder": "^3.6.2",
+    "@tiptap/extension-table": "3.30.5",
     "@tiptap/extension-text-align": "^3.6.2",
     "@tiptap/extension-text-style": "^3.6.2",
     "@tiptap/extension-underline": "^3.6.2",

@@ -6,11 +6,13 @@ import TextAlign from "@tiptap/extension-text-align"
 import { TextStyle } from "@tiptap/extension-text-style"
 import { Color } from "@tiptap/extension-color"
 import Highlight from "@tiptap/extension-highlight"
+import { TableKit } from "@tiptap/extension-table"
 import Placeholder from "@tiptap/extension-placeholder"
 import type { Extensions } from "@tiptap/react"
 
 export function createRichTextExtensions(options?: {
   placeholder?: string
+  tables?: boolean
 }): Extensions {
   return [
     StarterKit.configure({
@@ -42,6 +44,7 @@ export function createRichTextExtensions(options?: {
     Highlight.configure({
       multicolor: true,
     }),
+    ...(options?.tables ? [TableKit.configure({ table: { resizable: false } })] : []),
     Placeholder.configure({
       placeholder: options?.placeholder ?? "Write product content...",
     }),

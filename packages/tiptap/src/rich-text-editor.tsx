@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
-import { EditorContent, useEditor } from "@tiptap/react"
+import { EditorContent, useEditor, type ChainedCommands, type Editor } from "@tiptap/react"
 
 import {
 
@@ -14,6 +14,8 @@ import {
 
   AlignRight,
 
+  BetweenHorizontalStart,
+  BetweenVerticalStart,
   Bold,
 
   Heading1,
@@ -40,6 +42,10 @@ import {
 
   Underline as UnderlineIcon,
 
+  Table2,
+  TableColumnsSplit,
+  TableRowsSplit,
+  Trash2,
   Undo2,
 
 } from "lucide-react"
@@ -49,6 +55,68 @@ import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
 import { createRichTextExtensions } from "./editor-extensions"
+
+
+
+const LABELS = {
+
+  heading1: "Heading 1",
+
+  heading2: "Heading 2",
+
+  heading3: "Heading 3",
+
+  bold: "Bold",
+
+  italic: "Italic",
+
+  underline: "Underline",
+
+  highlight: "Highlight",
+
+  bulletList: "Bullet list",
+
+  numberedList: "Numbered list",
+
+  quote: "Quote",
+
+  link: "Link",
+
+  image: "Image",
+
+  alignLeft: "Align left",
+
+  alignCenter: "Align center",
+
+  alignRight: "Align right",
+
+  primaryColor: "Primary color",
+
+  undo: "Undo",
+
+  redo: "Redo",
+
+  linkUrl: "Link URL",
+
+  imageUrl: "Image URL",
+
+  table: "Table",
+
+  addRow: "Add row",
+
+  addColumn: "Add column",
+
+  deleteRow: "Delete row",
+
+  deleteColumn: "Delete column",
+
+  deleteTable: "Delete table",
+
+}
+
+/** The toolbar's words; apps pass their translation. */
+
+export type RichTextEditorLabels = typeof LABELS
 
 
 
@@ -71,6 +139,21 @@ interface RichTextEditorProps {
   /** The image picker's `accept` list (default JPEG and PNG). */
 
   imageAccept?: string
+
+  labels?: RichTextEditorLabels
+
+  /** Adds tables. Show and save the text with `tables` too, or they are cleaned away. */
+
+  tables?: boolean
+
+  /** False leaves the image button out. */
+
+  images?: boolean
+
+  /** Screen-reader name of the text box. */
+
+  ariaLabel?: string
+
 
 }
 
@@ -136,6 +219,72 @@ function ToolbarButton({
 
 
 
+/** Insert a table, or change the one the cursor is in. */
+
+function TableButtons({ editor, text, disabled }: { editor: Editor; text: RichTextEditorLabels; disabled: boolean }) {
+
+  const inTable = editor.isActive("table")
+
+  const run = (change: (chain: ChainedCommands) => ChainedCommands) => () => change(editor.chain().focus()).run()
+
+  return (
+
+    <>
+
+      {inTable ? (
+
+        <>
+
+          <ToolbarButton label={text.addRow} disabled={disabled} onClick={run((chain) => chain.addRowAfter())}>
+
+            <BetweenHorizontalStart className="h-4 w-4" />
+
+          </ToolbarButton>
+
+          <ToolbarButton label={text.addColumn} disabled={disabled} onClick={run((chain) => chain.addColumnAfter())}>
+
+            <BetweenVerticalStart className="h-4 w-4" />
+
+          </ToolbarButton>
+
+          <ToolbarButton label={text.deleteRow} disabled={disabled} onClick={run((chain) => chain.deleteRow())}>
+
+            <TableRowsSplit className="h-4 w-4" />
+
+          </ToolbarButton>
+
+          <ToolbarButton label={text.deleteColumn} disabled={disabled} onClick={run((chain) => chain.deleteColumn())}>
+
+            <TableColumnsSplit className="h-4 w-4" />
+
+          </ToolbarButton>
+
+          <ToolbarButton label={text.deleteTable} disabled={disabled} onClick={run((chain) => chain.deleteTable())}>
+
+            <Trash2 className="h-4 w-4" />
+
+          </ToolbarButton>
+
+        </>
+
+      ) : (
+
+        <ToolbarButton label={text.table} disabled={disabled} onClick={run((chain) => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))}>
+
+          <Table2 className="h-4 w-4" />
+
+        </ToolbarButton>
+
+      )}
+
+    </>
+
+  )
+
+}
+
+
+
 export function RichTextEditor({
 
   value = "",
@@ -154,6 +303,15 @@ export function RichTextEditor({
 
   imageAccept = "image/jpeg,image/png",
 
+  labels: text = LABELS,
+
+  tables = false,
+
+  images = true,
+
+  ariaLabel,
+
+
 }: RichTextEditorProps) {
 
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -166,7 +324,7 @@ export function RichTextEditor({
 
     immediatelyRender: false,
 
-    extensions: createRichTextExtensions({ placeholder }),
+    extensions: createRichTextExtensions({ placeholder, tables }),
 
     content: value,
 
@@ -179,6 +337,8 @@ export function RichTextEditor({
         class: "rich-text-editor-content",
 
         dir,
+
+        ...(ariaLabel ? { role: "textbox", "aria-multiline": "true", "aria-label": ariaLabel } : {}),
 
       },
 
@@ -226,7 +386,7 @@ export function RichTextEditor({
 
     const previousUrl = editor.getAttributes("link").href as string | undefined
 
-    const url = window.prompt("Link URL", previousUrl ?? "https://")
+    const url = window.prompt(text.linkUrl, previousUrl ?? "https://")
 
     if (url === null) return
 
@@ -258,7 +418,7 @@ export function RichTextEditor({
 
     if (!editor) return
 
-    const url = window.prompt("Image URL", "https://")
+    const url = window.prompt(text.imageUrl, "https://")
 
     if (!url?.trim()) return
 
@@ -362,7 +522,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Heading 1"
+          label={text.heading1}
 
           active={editor.isActive("heading", { level: 1 })}
 
@@ -382,7 +542,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Heading 2"
+          label={text.heading2}
 
           active={editor.isActive("heading", { level: 2 })}
 
@@ -402,7 +562,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Heading 3"
+          label={text.heading3}
 
           active={editor.isActive("heading", { level: 3 })}
 
@@ -428,7 +588,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Bold"
+          label={text.bold}
 
           active={editor.isActive("bold")}
 
@@ -444,7 +604,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Italic"
+          label={text.italic}
 
           active={editor.isActive("italic")}
 
@@ -460,7 +620,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Underline"
+          label={text.underline}
 
           active={editor.isActive("underline")}
 
@@ -476,7 +636,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Highlight"
+          label={text.highlight}
 
           active={editor.isActive("highlight")}
 
@@ -498,7 +658,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Bullet list"
+          label={text.bulletList}
 
           active={editor.isActive("bulletList")}
 
@@ -514,7 +674,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Numbered list"
+          label={text.numberedList}
 
           active={editor.isActive("orderedList")}
 
@@ -530,7 +690,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Quote"
+          label={text.quote}
 
           active={editor.isActive("blockquote")}
 
@@ -546,7 +706,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Link"
+          label={text.link}
 
           active={editor.isActive("link")}
 
@@ -560,9 +720,10 @@ export function RichTextEditor({
 
         </ToolbarButton>
 
-        <ToolbarButton
+        {images && (
+<ToolbarButton
 
-          label="Image"
+          label={text.image}
 
           disabled={disabled || isUploadingImage}
 
@@ -573,16 +734,18 @@ export function RichTextEditor({
           <ImageIcon className="h-4 w-4" />
 
         </ToolbarButton>
+)}
 
 
 
+        {tables && <TableButtons editor={editor} text={text} disabled={disabled} />}
         <div className="mx-1 h-6 w-px bg-border" />
 
 
 
         <ToolbarButton
 
-          label="Align left"
+          label={text.alignLeft}
 
           active={editor.isActive({ textAlign: "left" })}
 
@@ -598,7 +761,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Align center"
+          label={text.alignCenter}
 
           active={editor.isActive({ textAlign: "center" })}
 
@@ -614,7 +777,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Align right"
+          label={text.alignRight}
 
           active={editor.isActive({ textAlign: "right" })}
 
@@ -632,7 +795,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Primary color"
+          label={text.primaryColor}
 
           disabled={disabled}
 
@@ -656,7 +819,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Undo"
+          label={text.undo}
 
           disabled={disabled || !editor.can().undo()}
 
@@ -670,7 +833,7 @@ export function RichTextEditor({
 
         <ToolbarButton
 
-          label="Redo"
+          label={text.redo}
 
           disabled={disabled || !editor.can().redo()}
 

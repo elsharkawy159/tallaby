@@ -118,4 +118,28 @@
   .rich-text-content [style*="text-align: left"] {
     @apply text-start;
   }
+
+  .rich-text-editor .ProseMirror table,
+  .rich-text-content table {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .rich-text-content table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .rich-text-editor .ProseMirror :is(th, td),
+  .rich-text-content :is(th, td) {
+    @apply min-w-24 border border-border px-3 py-2 text-start align-top;
+  }
+
+  .rich-text-editor .ProseMirror th,
+  .rich-text-content th {
+    @apply bg-muted font-semibold;
+  }
+
+  .rich-text-editor .ProseMirror .selectedCell {
+    @apply bg-primary/10;
+  }
 }
