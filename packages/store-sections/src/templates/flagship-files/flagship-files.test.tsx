@@ -80,6 +80,12 @@ describe.each(FLAGSHIP_FILE_THEMES)("%s as theme files", (key) => {
     expect(checkCss(css)).toEqual([]);
   });
 
+  it("draws the theme's own card on every page: an outline button where its related products had one", () => {
+    const outline = JSON.stringify(base.pages.find((page) => page.kind === "product")).includes('"look":"outline"');
+    expect(theme.settings.values).toEqual(outline ? { card_look: "outline" } : {});
+    expect(renderThemeCss({ css: theme.css, settings: theme.settings }).includes("1.5px solid var(--sf-brand)")).toBe(outline);
+  });
+
   it("draws every shop page with what a shopper needs there", () => {
     expect(TEMPLATE_PAGE_KINDS.filter((kind) => !pageOf(kind))).toEqual([]);
     for (const kind of TEMPLATE_PAGE_KINDS) {

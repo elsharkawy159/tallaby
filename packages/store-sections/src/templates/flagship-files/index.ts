@@ -24,7 +24,7 @@ import { FLAGSHIP_SECTIONS } from "./sections";
 import { FLAGSHIP_THEME_CSS } from "./theme-css";
 
 /** The flagships that are theme files. Add a key once `compare-code.mjs --theme-pages <key>` shows no difference. */
-export const FLAGSHIP_FILE_THEMES: readonly string[] = ["shoala", "khizana", "minaa"];
+export const FLAGSHIP_FILE_THEMES: readonly string[] = ["shoala", "khizana", "minaa", "rashfa", "mazag", "bakkal", "balsam", "taaqa"];
 
 type Settings = Record<string, unknown>;
 type SharedFile = keyof typeof FLAGSHIP_SECTIONS;
@@ -69,13 +69,22 @@ const TREES: Readonly<Record<string, { file: SharedFile; settings?: (section: Se
 /** The shop pages a flagship takes from Classic: all but the product page, which is its own. */
 const OTHER_SHOP_PAGES = SHOP_PAGES.filter((page) => page.kind !== "product");
 
-/** Classic's settings without its header's, and with the line around the card instead of the photo. */
+/** The look of the product card on every page that uses the shared one. */
+const CARD_LOOK = {
+  type: "select",
+  id: "card_look",
+  label: L("شكل البطاقة", "Card look"),
+  options: [{ value: "framed", label: L("بطاقة وزر ملوّن", "Card with a filled button") }, { value: "outline", label: L("بدون بطاقة، وزر بإطار", "No card, outline button") }],
+  default: "framed",
+};
+
+/** Classic's settings without its header's, with the card's look, and with the line around the card instead of the photo. */
 const SETTINGS_SCHEMA = CLASSIC_SETTINGS_SCHEMA.filter((group) => !group.settings.some((def) => def.id.startsWith("header_"))).map((group) => ({
   ...group,
-  settings: group.settings.map((def) =>
-    def.id === "card_about" ? { ...def, content: L("للمنتجات المشابهة وصفحات الأقسام والبحث.", "For related products, category pages and search.") }
-    : def.id === "card_photo_border" ? { ...def, label: L("إطار حول البطاقة", "Line around the card") }
-    : def,
+  settings: group.settings.flatMap((def): object[] =>
+    def.id === "card_about" ? [{ ...def, content: L("للمنتجات المشابهة وصفحات الأقسام والبحث.", "For related products, category pages and search.") }, CARD_LOOK]
+    : def.id === "card_photo_border" ? [{ ...def, label: L("إطار حول البطاقة", "Line around the card") }]
+    : [def],
   ),
 }));
 
@@ -112,11 +121,14 @@ export function flagshipThemeConfig(key: string, base: SiteConfig): SiteConfig {
 
   const [header, footer] = [chrome("header"), chrome("footer")];
   const pages: SitePage[] = base.pages.map((page) => ({ ...page, content: { ...page.content, sections: page.content.sections.map(convert) } }));
+  // The theme's card style (`designs/products/card-styles.ts`), read from its related products.
+  const related = base.pages.flatMap((page) => page.content.sections).find((section) => section.id === `${key}-product-related`);
+  const outline = related && byType(related, "addToCart")?.props.look === "outline";
   const theme: ThemeFiles = {
     version: 1,
     sections,
     snippets: { ...CLASSIC_SNIPPETS },
-    settings: { schema: structuredClone(SETTINGS_SCHEMA), values: {} },
+    settings: { schema: structuredClone(SETTINGS_SCHEMA), values: outline ? { card_look: "outline" } : {} },
     words: { ar: { ...CLASSIC_WORDS.ar }, en: { ...CLASSIC_WORDS.en } },
     css: FLAGSHIP_THEME_CSS,
     layout: DEFAULT_THEME_LAYOUT,

@@ -1,7 +1,7 @@
 /**
  * The flagships' stylesheet (`assets/theme.css`, ROADMAP F-148): Classic's
  * shared parts with the flagships' own product card, a paper card with a line
- * around it and a full-width button. A flagship's header is styled by its own file.
+ * around it and a full-width button, or with `card_look` set to `outline` no card and an outline button. A flagship's header is styled by its own file.
  */
 import { themeCss } from "../classic/theme/theme-css";
 
@@ -37,6 +37,11 @@ const CARD = `/* Product card */
 
 `;
 const BORDER = `{% unless settings.card_photo_border %}.product-card { border-color: transparent; }{% endunless %}
+{% if settings.card_look == "outline" %}.product-card { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.product-card__photo, .product-card__image { border-radius: ${corner(16)}; }
+.product-card__title { font-weight: 600; }
+.product-card .card-cart__button { border: 1.5px solid var(--sf-brand); background: transparent; color: var(--sf-brand); }
+.product-card .card-cart__button:hover { background: color-mix(in srgb, var(--sf-brand) 8%, transparent); }{% endif %}
 `;
 
 export const FLAGSHIP_THEME_CSS = themeCss({ card: CARD, border: BORDER });
