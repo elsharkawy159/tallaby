@@ -655,6 +655,8 @@ export type TemplatePageInfo = {
   href?: string | null;
   category?: { name: string; href: string } | null;
   readingMinutes?: number | null;
+  /** The page listing the categories: every category of the store, main and sub. */
+  categories?: readonly CategorySummary[];
 };
 
 export type CodeSectionsContext = {

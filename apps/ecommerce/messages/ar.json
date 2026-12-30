@@ -2173,6 +2173,8 @@
     "brandMetaDescription": "تسوّق منتجات {brand} من {store} واطلب أونلاين بخطوات بسيطة.",
     "brandFilterLabel": "الماركة:",
     "brandFilterClear": "إلغاء فلتر {brand}",
+    "categoriesHeading": "الأقسام",
+    "categoriesMetaDescription": "تصفّح أقسام {store} وتسوّق منتجات كل قسم.",
     "brandsHeading": "الماركات",
     "brandsEmpty": "لا توجد ماركات لعرضها بعد.",
     "brandsMetaDescription": "تصفّح الماركات التي يبيعها {store} وتسوّق منتجات كل ماركة.",

@@ -109,7 +109,7 @@ describe("a ZIP of a theme with shared files", () => {
       return result.success ? contentWithoutThemeFiles(result.data) : result.issues;
     };
     for (const page of draft.pages) expect(writes.pages.find((own) => (page.isHome ? own.targetId === "h" : own.slug === page.slug))?.content).toEqual(saved(page.content));
-    expect(writes.pages.map((page) => page.kind).filter((kind) => kind !== "page").sort()).toEqual(["article", "blog", "cart", "collection", "not-found", "product", "search"]);
+    expect(writes.pages.map((page) => page.kind).filter((kind) => kind !== "page").sort()).toEqual(["article", "blog", "cart", "collection", "list-collections", "not-found", "product", "search"]);
   });
 
   it("is refused by a store that can't use shared files, and when a file is missing or broken", async () => {

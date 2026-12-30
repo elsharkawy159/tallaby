@@ -147,7 +147,8 @@ export async function loadCodePreviewEnv(
 ): Promise<Omit<CodePreviewEnv, "pageType" | "product">> {
   const kind = pageKindOf(row.pageKind);
   const [catalog, customDomain, pages, gateway, post] = await Promise.all([
-    loadCodePreviewCatalog(sellerId, storeId, queries, locale, content),
+    // The page of all categories lists them itself, so no section asks for them.
+    loadCodePreviewCatalog(sellerId, storeId, kind === "list-collections" ? { ...queries, "page-categories": { kind: "categories", limit: 1000 } } : queries, locale, content),
     findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
     loadCodePreviewPages(sellerId, storeId, locale),
     getStorefrontGateway(storeId, sellerId).catch(() => null),
@@ -170,7 +171,7 @@ export async function loadCodePreviewEnv(
     // A shop page is about nothing yet here: the newest post, or the page's own name.
     ...(kind !== "page" && {
       templatePage: kind,
-      pageInfo: { title: post?.title ?? (locale === "en" ? names.en || names.ar : names.ar || names.en) ?? "", description: post?.excerpt, image: post?.image, publishedAt: post?.publishedAt, tags: post?.tags, href: post?.href },
+      pageInfo: { title: post?.title ?? (locale === "en" ? names.en || names.ar : names.ar || names.en) ?? "", description: post?.excerpt, image: post?.image, publishedAt: post?.publishedAt, tags: post?.tags, href: post?.href, ...(kind === "list-collections" && { categories: catalog.categories }) },
     }),
     catalog,
     imageUrl,

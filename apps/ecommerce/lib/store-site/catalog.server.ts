@@ -145,6 +145,11 @@ function sortSummaries(list: ProductSummary[], sort: ProductSort | undefined): P
  * sellers, and every list, category, review and brand read is that store's,
  * cached per store and catalog mode (F-87c).
  */
+/** Every category of the store, main and sub, in its order: the page of all categories (F-148). */
+export async function resolveStoreCategories(sellerId: string, storeId: string, locale: string, storeDefault?: string): Promise<CategorySummary[]> {
+  return (await getStorefrontCategories(sellerId, storeId)).map((c) => categorySummary(c, locale, storeDefault));
+}
+
 export async function resolveStoreCatalog(
   sellerId: string,
   storeId: string,

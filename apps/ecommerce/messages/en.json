@@ -2173,6 +2173,8 @@
     "brandMetaDescription": "Shop {brand} products from {store} and order online in a few simple steps.",
     "brandFilterLabel": "Brand:",
     "brandFilterClear": "Remove the {brand} filter",
+    "categoriesHeading": "Categories",
+    "categoriesMetaDescription": "Browse the categories of {store} and shop each one.",
     "brandsHeading": "Brands",
     "brandsEmpty": "No brands to show yet.",
     "brandsMetaDescription": "Browse the brands {store} sells and shop each one's products.",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { isTemplatePage } from "@workspace/store-sections/config";
+import { isTemplatePage, templatePageOf } from "@workspace/store-sections/config";
 import { storeLocalePrefix } from "@workspace/lib/storefront";
 import { getTranslations } from "next-intl/server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
@@ -14,8 +14,13 @@ import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { StorePolicyPage } from "../../_components/store-policy-page";
 import { StoreBrandsPage } from "../../_components/store-brands-page";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
+import { readRenderSwitch } from "@/lib/platform-switches.server";
+import { resolveStoreCategories } from "@/lib/store-site/catalog.server";
 import { STORE_BRANDS_SLUG } from "@/lib/store-site/store-brands.lib";
-import { StoreSitePage } from "../../_components/store-site";
+import { StoreSitePage, StoreTemplatePage } from "../../_components/store-site";
+
+/** The theme's page listing every category (F-148). A seller's own page with this slug wins. */
+const STORE_CATEGORIES_SLUG = "categories";
 
 type StorePageProps = {
   params: Promise<{ locale: string; subdomain: string; pageSlug: string }>;
@@ -43,6 +48,10 @@ async function resolvePage(locale: string, subdomain: string, pageSlug: string) 
     if (pageSlug === STORE_BRANDS_SLUG) {
       if (!site) redirect(prefix || "/");
       return { store, brands: true, preview, policy: null } as const;
+    }
+    // Known before anything streams, so a store without it answers a real 404.
+    if (pageSlug === STORE_CATEGORIES_SLUG && site?.theme && templatePageOf(site, "list-collections") && (await readRenderSwitch("theme_files"))) {
+      return { store, site, categories: true, preview, policy: null } as const;
     }
     const fallback = storePageFallback(pageSlug);
     if (fallback === "home") redirect(prefix || "/");
@@ -82,6 +91,15 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
       noindex: Boolean(preview) || brands.length === 0,
     });
   }
+  if ("categories" in resolved) {
+    const t = await getTranslations({ locale, namespace: "storefront" });
+    return storePageMetadata(await withSeoLanguages(store), locale, {
+      paths,
+      title: t("categoriesHeading"),
+      description: t("categoriesMetaDescription", { store: store.displayName }),
+      noindex: Boolean(preview),
+    });
+  }
   const { page } = resolved;
   return storePageMetadata(await withSeoLanguages(store), locale, {
     paths,
@@ -108,6 +126,12 @@ export default async function StoreBuilderPage({ params, searchParams }: StorePa
   if ("brands" in resolved) {
     const brands = await getStorefrontBrands(resolved.store.id, resolved.store.storeId);
     return <StoreBrandsPage brands={brands} locale={locale} storeDefault={resolved.store.defaultLocale} />;
+  }
+  if ("categories" in resolved) {
+    const { store, site } = resolved;
+    const [t, categories] = await Promise.all([getTranslations({ locale, namespace: "storefront" }), resolveStoreCategories(store.id, store.storeId, locale, store.defaultLocale)]);
+    const themed = await StoreTemplatePage({ store, site, locale, kind: "list-collections", path: `/${STORE_CATEGORIES_SLUG}`, info: { title: t("categoriesHeading"), categories } });
+    return themed ?? notFound();
   }
   const { store, site, page } = resolved;
   if (!page) notFound();

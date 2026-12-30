@@ -1770,6 +1770,7 @@
         "kinds": {
           "product": "Product page",
           "collection": "All products",
+          "list-collections": "All categories",
           "search": "Search results",
           "cart": "Cart",
           "blog": "Blog",

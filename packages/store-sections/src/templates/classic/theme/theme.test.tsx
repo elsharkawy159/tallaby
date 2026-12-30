@@ -57,7 +57,7 @@ describe("Tallaby Classic's theme files", () => {
   it("are written once: a page holds only the values of its sections", () => {
     const { theme, pages } = classicThemeConfig();
     expect(JSON.stringify(pages)).not.toContain('"source":"{');
-    expect(Object.keys(theme!.sections).length).toBe(21);
+    expect(Object.keys(theme!.sections).length).toBe(22);
     const used = new Set(JSON.stringify(pages).match(/(?<="file":")[^"]+/g));
     expect(Object.keys(theme!.sections).filter((name) => !used.has(name))).toEqual([]);
   });
@@ -79,7 +79,7 @@ describe("Tallaby Classic's theme files", () => {
       expect(neededPageParts(kind, { hasOptions: true }).filter((part) => !drawn.parts.has(part)), kind).toEqual([]);
     }
     // No address of its own yet, and the seller's code never draws around a password.
-    expect(TEMPLATE_PAGE_KINDS.filter((kind) => !pageOf(kind))).toEqual(["list-collections", "login", "account"]);
+    expect(TEMPLATE_PAGE_KINDS.filter((kind) => !pageOf(kind))).toEqual(["login", "account"]);
   });
 
   it("ask for the lists their sections show", () => {
@@ -148,6 +148,15 @@ describe("Tallaby Classic's theme files", () => {
     expect(html).toContain('href="/en/blog?tag=skin+care"');
     expect(html).toContain("<b>article</b>");
     expect(html).not.toContain("more-posts__title");
+  });
+
+  it("list every category, however many, main ones first", () => {
+    const categories = Array.from({ length: 60 }, (_, i) => ({ id: `c${i}`, key: `c${i}`, name: `Cat ${i}`, href: `/products?category=c${i}`, image: null, parentKey: i >= 40 ? "c0" : null }));
+    const html = draw("list-collections", { pageInfo: { title: "Categories", categories } });
+    expect(html).toContain("Categories</h1>");
+    expect(html.match(/main-categories__name/g)).toHaveLength(40);
+    expect(html).toContain('href="/en/products?category=c39"');
+    expect(draw("list-collections", { pageInfo: { title: "Categories", categories: [] } })).toContain("No categories yet.");
   });
 
   it("say a missing page in the store's words", () => {

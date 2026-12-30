@@ -1770,6 +1770,7 @@
         "kinds": {
           "product": "صفحة المنتج",
           "collection": "كل المنتجات",
+          "list-collections": "كل الأقسام",
           "search": "نتائج البحث",
           "cart": "السلة",
           "blog": "المدونة",

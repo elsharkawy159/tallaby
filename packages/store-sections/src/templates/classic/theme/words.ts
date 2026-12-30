@@ -2,6 +2,9 @@
 export const CLASSIC_WORDS = {
   ar: {
     "product.sale": "خصم [percent]%",
+    "categories.count": "المنتجات: [count]",
+    "categories.empty": "لا توجد أقسام بعد.",
+    "categories.all_products": "كل المنتجات",
     "blog.back": "العودة إلى المدونة",
     "blog.by": "بقلم [author]",
     "blog.minutes": "[minutes] دقائق قراءة",
@@ -9,6 +12,9 @@ export const CLASSIC_WORDS = {
   },
   en: {
     "product.sale": "[percent]% Off",
+    "categories.count": "Products: [count]",
+    "categories.empty": "No categories yet.",
+    "categories.all_products": "All products",
     "blog.back": "Back to the blog",
     "blog.by": "By [author]",
     "blog.minutes": "[minutes] min read",

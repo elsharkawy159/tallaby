@@ -299,6 +299,68 @@ export const CLASSIC_SECTIONS = {
     NOTE_CSS,
   ),
 
+  "main-list-collections": file(
+    {
+      name: L("كل الأقسام", "All categories"),
+      settings: [
+        text("title", L("العنوان", "Title"), undefined, TITLE_INFO),
+        NOTE,
+        choice("level", L("الأقسام", "Categories"), [["main", L("الرئيسية فقط", "Main ones only")], ["all", L("كل الأقسام", "All, with sub-categories")]]),
+        choice("shape", L("شكل الصورة", "Photo shape"), [["square", L("مربع", "Square")], ["portrait", L("طولي", "Portrait")], ["round", L("دائري", "Round")]]),
+        choice("columns", L("الأعمدة على الكمبيوتر", "Columns on computers"), [["4", L("٤", "4")], ["3", L("٣", "3")], ["5", L("٥", "5")]]),
+        check("show_count", L("عدد المنتجات", "Number of products"), false),
+        SPACE,
+      ],
+    },
+    `
+{% assign s = section.settings %}
+{% assign categories = page.collections %}
+{% if s.level == "all" %}{% assign categories = page.all_collections %}{% endif %}
+<div class="page-width ${SPACE_CLASS}">
+  <h1 class="main-categories__title">{% if s.title != blank %}{{ s.title }}{% else %}{{ page.title }}{% endif %}</h1>
+  ${NOTE_LINE}
+  {% if categories.size > 0 %}
+    <ul class="main-categories main-categories--{{ s.columns }} main-categories--{{ s.shape }}">
+      {% for collection in categories %}
+        <li>
+          <a class="main-categories__link" href="{{ collection.url }}">
+            <span class="main-categories__photo sf-zoom">
+              {% if collection.image %}<img src="{{ collection.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 1024px) 25vw, 50vw">{% else %}{% render 'icon-grid', class: 'main-categories__icon' %}{% endif %}
+            </span>
+            <span class="main-categories__name">{{ collection.title }}</span>
+            {% if s.show_count %}<span class="main-categories__count">{{ 'categories.count' | t | replace: '[count]', collection.products_count }}</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="main-categories__empty">{{ 'categories.empty' | t }}</p>
+    {% assign all_products = 'categories.all_products' | t %}
+    {% render 'view-all', label: all_products, url: routes.collections_url %}
+  {% endif %}
+</div>`,
+    `
+${NOTE_CSS}
+.main-categories__title { margin-block-end: 24px; font-size: 1.875rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.main-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.main-categories__link { display: flex; min-width: 0; flex-direction: column; gap: 10px; color: var(--sf-ink); }
+.main-categories__photo { display: grid; place-items: center; overflow: hidden; aspect-ratio: 1; border-radius: var(--sf-radius, 12px); background: var(--sf-shelf); }
+.main-categories--portrait .main-categories__photo { aspect-ratio: 3 / 4; }
+.main-categories--round .main-categories__photo { border-radius: 999px; }
+.main-categories--round .main-categories__link { text-align: center; }
+.main-categories__photo img { width: 100%; height: 100%; object-fit: cover; }
+.main-categories__icon { width: 2rem; height: 2rem; color: var(--sf-muted); }
+.main-categories__name { font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.main-categories__link:hover .main-categories__name { color: var(--sf-brand); }
+.main-categories__count { margin-block-start: -6px; font-size: 0.8125rem; color: var(--sf-muted); }
+.main-categories__empty { margin-block-end: 16px; color: var(--sf-muted); }
+@media (min-width: 768px) { .main-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } .main-categories__title { font-size: 2.25rem; } }
+@media (min-width: 1024px) {
+  .main-categories--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .main-categories--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}`,
+  ),
+
   "main-cart": file(
     {
       name: L("السلة", "Cart"),

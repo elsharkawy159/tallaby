@@ -72,6 +72,7 @@ const codeOf = (section: SectionInstance): ComponentNode | undefined => section.
 const SHOP_PAGES: readonly { kind: TemplatePageKind; name: Localized; files: readonly FileName[] }[] = [
   { kind: "product", name: L("صفحة المنتج", "Product page"), files: ["main-product", "product-content", "product-reviews", "related-products"] },
   { kind: "collection", name: L("صفحة القسم", "Category page"), files: ["main-collection"] },
+  { kind: "list-collections", name: L("كل الأقسام", "All categories"), files: ["main-list-collections"] },
   { kind: "search", name: L("نتائج البحث", "Search results"), files: ["main-collection"] },
   { kind: "cart", name: L("السلة", "Cart"), files: ["main-cart"] },
   { kind: "blog", name: L("المدونة", "Blog"), files: ["main-blog"] },

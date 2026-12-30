@@ -366,7 +366,8 @@ export function themeWords(cs: Pick<CodeSectionsContext, "theme" | "defaultLocal
 const textOrNull = (value: string | null | undefined): string | null => value?.trim() || null;
 
 /** `page`: a shop page's own title, text and photo; a post's date, author and tags too. */
-function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext, path: (p: string) => string) {
+function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext, path: (p: string) => string, prefix: string) {
+  const collections = (list: readonly CategorySummary[] = []) => list.map((category) => toLiquidCollection(category, prefix, []));
   return {
     title: info.title,
     description: textOrNull(info.description),
@@ -378,6 +379,8 @@ function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext, path: (p: str
     url: info.href ? path(info.href) : null,
     category: info.category ? { title: info.category.name, url: path(info.category.href) } : null,
     reading_minutes: info.readingMinutes ?? null,
+    collections: collections(info.categories?.filter((category) => !category.parentKey)),
+    all_collections: collections(info.categories),
   };
 }
 
@@ -440,7 +443,7 @@ export function buildCodeScope(
     shop,
     store: shop,
     menu: storeMenu(ctx.pages, path),
-    ...(ctx.pageInfo && { page: liquidPage(ctx.pageInfo, ctx, path) }),
+    ...(ctx.pageInfo && { page: liquidPage(ctx.pageInfo, ctx, path, prefix) }),
     request: { locale: ctx.locale, page_type: ctx.templatePage ?? cs.pageType, design_mode: options.designMode === true },
     routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products"), blog_url: path("/blog") },
     settings: { ...(cs.theme && themeSettings(cs.theme, ctx, lookup)), ...designSettings(cs.designSystem, ctx.locale) },
