@@ -26,8 +26,12 @@
 --
 -- The code live today keeps working. Idempotent. Run it as ONE transaction, and
 -- BEFORE deploying its code: every read of commissions selects the new columns.
--- Compare scripts/check-partners-parity.sql before and after. 5 s lock timeout:
--- if it gives up behind a slow read, run it again.
+-- Compare scripts/check-partners-parity.sql before and after.
+--
+-- It takes every table lock first, all or none, and never waits while holding
+-- one, so it can't deadlock with a payment. If the tables stay busy for 30 s it
+-- stops, changing nothing: run it again. It also stops if a referrer still links
+-- to `sellers` under a name this file doesn't know.
 --
 -- Rollback (only while no partner without a store and no deleted merchant exists):
 --   DROP TRIGGER IF EXISTS sellers_mirror_partner ON public.sellers;
@@ -44,16 +48,39 @@
 --   DROP FUNCTION IF EXISTS public.notify_admin_partner_identity_submitted();
 --   ALTER TABLE public.referral_commissions DROP COLUMN merchant_name, DROP COLUMN merchant_account_id;
 
+-- Only a backstop: after the block below no statement waits for a table.
 SET lock_timeout = '5s';
 
--- Everything this file locks, at once and in the order a sign-up and a top-up
--- write, so it can't meet either of them halfway.
+-- Every table lock of this file, in the strongest mode a later statement needs.
+-- NOWAIT, and a failed try rolls back to the block's start, which releases what
+-- it got: live code never waits for a migration that is itself waiting. A
+-- statement added below that locks another table, or harder, belongs here too
+-- (partners-migration.integration.test.ts checks it).
 DO $$
+DECLARE
+  give_up timestamptz := clock_timestamp() + interval '30 seconds';
+  item text;
 BEGIN
-  LOCK TABLE public.users IN SHARE ROW EXCLUSIVE MODE;
-  LOCK TABLE public.sellers IN ACCESS EXCLUSIVE MODE;
-  LOCK TABLE public.stores, public.seller_subdomain_redirects, public.seller_wallet_top_ups IN SHARE ROW EXCLUSIVE MODE;
-  LOCK TABLE public.referral_commissions, public.referral_payouts IN ACCESS EXCLUSIVE MODE;
+  LOOP
+    BEGIN
+      LOCK TABLE public.sellers, public.seller_wallet_top_ups, public.referral_commissions,
+        public.referral_payouts, public.admin_notifications IN ACCESS EXCLUSIVE MODE NOWAIT;
+      LOCK TABLE public.users, public.stores, public.seller_subdomain_redirects
+        IN SHARE ROW EXCLUSIVE MODE NOWAIT;
+      -- On a second run.
+      FOREACH item IN ARRAY ARRAY['partners', 'partner_identities', 'partner_notifications', 'partner_close_codes'] LOOP
+        IF to_regclass('public.' || item) IS NOT NULL THEN
+          EXECUTE format('LOCK TABLE public.%I IN ACCESS EXCLUSIVE MODE NOWAIT', item);
+        END IF;
+      END LOOP;
+      EXIT;
+    EXCEPTION WHEN lock_not_available THEN
+      IF clock_timestamp() > give_up THEN
+        RAISE EXCEPTION '0242: the tables stayed busy for 30 seconds; nothing was changed, run it again';
+      END IF;
+    END;
+    PERFORM pg_sleep(0.1);
+  END LOOP;
 END $$;
 
 -- ── 1. Tables ────────────────────────────────────────────────────────────
@@ -285,6 +312,25 @@ ALTER TABLE public.sellers DROP CONSTRAINT IF EXISTS sellers_referred_by_seller_
 ALTER TABLE public.referral_commissions DROP CONSTRAINT IF EXISTS referral_commissions_referrer_seller_id_fkey;
 ALTER TABLE public.referral_payouts DROP CONSTRAINT IF EXISTS referral_payouts_referrer_seller_id_fkey;
 
+-- One under another name would stay, and refuse every partner with no store.
+DO $$
+DECLARE
+  left_over text;
+BEGIN
+  SELECT string_agg(c.conrelid::regclass::text || '.' || c.conname, ', ' ORDER BY c.conname) INTO left_over
+    FROM pg_constraint c
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+   WHERE c.contype = 'f' AND c.confrelid = 'public.sellers'::regclass
+     AND (c.conrelid, a.attname) IN (
+       ('public.sellers'::regclass, 'referred_by_seller_id'),
+       ('public.referral_commissions'::regclass, 'referrer_seller_id'),
+       ('public.referral_payouts'::regclass, 'referrer_seller_id')
+     );
+  IF left_over IS NOT NULL THEN
+    RAISE EXCEPTION '0242: a referrer still links to sellers (%); drop that foreign key first', left_over;
+  END IF;
+END $$;
+
 -- ── 6. Closing a partner account ─────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.close_partner_account(p_id uuid)
 RETURNS void
@@ -310,6 +356,7 @@ BEGIN
 
   UPDATE public.partners
      SET status = 'closed',
+         status_reason = NULL,
          closed_at = now(),
          updated_at = now(),
          forfeited = forfeited + greatest(balance, 0),
@@ -322,6 +369,13 @@ BEGIN
   DELETE FROM public.partner_identities WHERE partner_id = p_id;
   DELETE FROM public.partner_notifications WHERE partner_id = p_id;
   DELETE FROM public.partner_close_codes WHERE partner_id = p_id;
+  -- Bells stay, without the name. One of a seller who is being deleted goes by
+  -- cascade, and must not be written on the way.
+  UPDATE public.admin_notifications n
+     SET data = n.data - CASE n.type WHEN 'referral_signup' THEN 'referrerName' ELSE 'partnerName' END
+   WHERE ((n.type IN ('partner_identity_submitted', 'referral_payout_requested') AND n.data->>'partnerId' = p_id::text)
+       OR (n.type = 'referral_signup' AND n.data->>'referrerId' = p_id::text))
+     AND (n.seller_id IS NULL OR EXISTS (SELECT 1 FROM public.sellers s WHERE s.id = n.seller_id));
   -- An open request keeps where to send the money until an admin decides.
   UPDATE public.referral_payouts SET destination = '{}'::jsonb
    WHERE referrer_seller_id = p_id AND status <> 'requested' AND destination <> '{}'::jsonb;
@@ -344,8 +398,8 @@ $fn$;
 
 REVOKE ALL ON FUNCTION public.close_partner_of_deleted_user() FROM PUBLIC, anon, authenticated;
 
-DROP TRIGGER IF EXISTS users_close_partner ON public.users;
-CREATE TRIGGER users_close_partner
+-- Not DROP and CREATE: a second run would lock `users` against reads.
+CREATE OR REPLACE TRIGGER users_close_partner
   AFTER DELETE ON public.users
   FOR EACH ROW EXECUTE FUNCTION public.close_partner_of_deleted_user();
 
@@ -379,6 +433,7 @@ BEGIN
       jsonb_build_object(
         'amount', new.amount::text,
         'payoutId', new.id,
+        'partnerId', new.referrer_seller_id,
         'partnerName', (SELECT p.name FROM public.partners p WHERE p.id = new.referrer_seller_id),
         'storeName', (
           SELECT s.name FROM public.stores s
@@ -479,9 +534,6 @@ DO $migration$
 DECLARE
   hits text;
 BEGIN
-  LOCK TABLE public.sellers, public.stores, public.seller_subdomain_redirects
-    IN SHARE ROW EXCLUSIVE MODE;
-
   SELECT string_agg(src || ': ' || subdomain, ', ' ORDER BY src, subdomain)
     INTO hits
   FROM (
