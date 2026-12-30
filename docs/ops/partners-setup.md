@@ -194,7 +194,7 @@ It must report 1 row: `INSERT 0 1`. **If you see `INSERT 0 0`:** nobody got acce
 psql "$PROD" -Atc "SELECT u.email, g.permission FROM public.admin_grants g JOIN public.users u ON u.id = g.user_id"
 ```
 
-You see: one line, the owner's email and `sales.compensation`. **Any other email there:** stop and ask Claude. Everybody after the first gets access in Admin, never in SQL.
+You see: one line, the owner's email and `sales.compensation`. **No line at all:** nobody has access. Do the box above again with the right email. **Any other email there:** stop and ask Claude. Everybody after the first gets access in Admin, never in SQL.
 
 **Undo of `0247`:** the "Rollback" list at its top, with Claude, only before the push and before anybody was added to the team.
 

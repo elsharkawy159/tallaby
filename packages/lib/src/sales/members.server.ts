@@ -311,21 +311,28 @@ function lastDay(joinedOn: string, given: string | undefined): string {
   return given;
 }
 
-const lastDaySchema = z.strictObject({
-  memberId: z.uuid(),
-  endedOn: z.iso.date(),
-  /** Every admin can read it in the audit log. */
-  reason: z.string().trim().min(3).max(500),
-});
+const lastDaySchema = z
+  .strictObject({
+    memberId: z.uuid(),
+    /** The right last day, or `neverStarted`: exactly one of them. */
+    endedOn: z.iso.date().optional(),
+    neverStarted: z.literal(true).optional(),
+    /** Every admin can read it in the audit log. */
+    reason: z.string().trim().min(3).max(500),
+  })
+  .refine(({ endedOn, neverStarted }) => (endedOn === undefined) === (neverStarted === true), { path: ["endedOn"] });
 
-/** Corrects the last day of somebody who left. They stay out, and a final month keeps its days. */
+/**
+ * Corrects the last day of somebody who left, or says they never worked a day. They stay
+ * out, and a final month keeps its days.
+ */
 export async function correctLastDay(actorId: string, input: z.input<typeof lastDaySchema>, q: Queryable = db): Promise<Result> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { memberId, reason, ...wanted } = parseInput(lastDaySchema, input);
     const row = await lockMember(tx, memberId);
     await assertNotOwn(tx, actorId, row);
     if (row.status !== "ended" || row.endedOn === null) throw new SalesError("not_ended");
-    const endedOn = lastDay(row.joinedOn, wanted.endedOn);
+    const endedOn = wanted.neverStarted ? addCalendarDays(row.joinedOn, -1) : lastDay(row.joinedOn, wanted.endedOn);
     if (endedOn === row.endedOn) return {};
 
     // The days that start or stop counting: after the earlier of the two, up to the later.
@@ -334,7 +341,7 @@ export async function correctLastDay(actorId: string, input: z.input<typeof last
     for (const month of await closedMonths(tx, memberId)) if (month >= from && month <= to) throw new SalesError("month_closed");
 
     await tx.update(salesMembers).set({ endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
-    await audit(tx, actorId, memberId, "sales_member_last_day_set", reason, { endedOn: row.endedOn }, { endedOn });
+    await audit(tx, actorId, memberId, "sales_member_last_day_set", reason, { endedOn: row.endedOn }, { endedOn, ...(wanted.neverStarted && { neverStarted: true }) });
     return {};
   });
 }

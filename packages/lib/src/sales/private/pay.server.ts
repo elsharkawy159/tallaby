@@ -124,6 +124,11 @@ async function carrySalary(
  * The salary, not the notes, goes on to the later versions that still had the old one.
  */
 export async function setPay(tx: Tx, actorId: string, versionId: string, input: PayInput): Promise<SalaryChange> {
+  return savePay(tx, actorId, versionId, input);
+}
+
+/** `setPay`. `auditAs` gives fixed words for the audit row, written then even when nothing changes. */
+async function savePay(tx: Tx, actorId: string, versionId: string, input: PayInput, auditAs?: string): Promise<SalaryChange> {
   return guarded(async () => {
     await lockTeam(tx);
     await assertSalesAdmin(tx, actorId, "sales.compensation");
@@ -147,13 +152,16 @@ export async function setPay(tx: Tx, actorId: string, versionId: string, input: 
       if (version.month === running && reason === null) throw new SalesError("reason_missing");
     }
     const newNotes = notes !== (saved?.notes ?? null);
-    if (!newSalary && !newNotes && reason === null) return { salaryMonths: [] };
+    const changes = newSalary || newNotes || reason !== null;
+    if (!changes && auditAs === undefined) return { salaryMonths: [] };
 
-    const values = { monthlySalary: toDecimal(salary), notes, ...(reason !== null && { changeReason: reason }) };
-    await tx
-      .insert(salesPlanPrivate)
-      .values({ versionId, ...values })
-      .onConflictDoUpdate({ target: salesPlanPrivate.versionId, set: { ...values, updatedAt: sql`now()` } });
+    if (changes) {
+      const values = { monthlySalary: toDecimal(salary), notes, ...(reason !== null && { changeReason: reason }) };
+      await tx
+        .insert(salesPlanPrivate)
+        .values({ versionId, ...values })
+        .onConflictDoUpdate({ target: salesPlanPrivate.versionId, set: { ...values, updatedAt: sql`now()` } });
+    }
     const salaryMonths = newSalary ? [version.month, ...(await carrySalary(tx, version, { before, salary, closed }))] : [];
     await writeAdminAudit(tx, {
       actorId,
@@ -162,8 +170,10 @@ export async function setPay(tx: Tx, actorId: string, versionId: string, input: 
       targetId: version.memberId,
       action: "sales_pay_changed",
       before: {},
-      after: { months: newSalary ? salaryMonths : [version.month] },
-      reason: newSalary ? "Salary changed" : newNotes ? "Private notes changed" : "Private reason saved",
+      // Not `salaryMonths`: every admin reads this, and a list that ends before a later
+      // plan would say that plan has another salary.
+      after: { month: version.month },
+      reason: auditAs ?? (newSalary ? "Salary changed" : newNotes ? "Private notes changed" : "Private reason saved"),
     });
     return { salaryMonths };
   });
@@ -245,7 +255,11 @@ export async function applyTemplatePay(tx: Tx, actorId: string, templateId: stri
       .where(inArray(salesPlanVersions.id, versionIds));
     if (versions.length !== new Set(versionIds).size || versions.some((version) => version.templateId !== templateId)) throw new SalesError("not_found");
     const changes = [];
-    for (const version of versions) changes.push({ versionId: version.id, ...(await setPay(tx, actorId, version.id, { salary, notes: version.notes, reason: null })) });
+    for (const version of versions) {
+      // The same row for everybody, or the log would show who had this salary already.
+      const change = await savePay(tx, actorId, version.id, { salary, notes: version.notes, reason: null }, "Template salary applied");
+      changes.push({ versionId: version.id, ...change });
+    }
     return changes;
   });
 }

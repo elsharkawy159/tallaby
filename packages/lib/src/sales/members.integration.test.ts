@@ -420,6 +420,41 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       expect(await versions(id)).toHaveLength(1);
     });
 
+    it("corrects an ended person to never started: a wrong correction, or somebody who never came", async () => {
+      const { id } = await addLinked();
+      const never = (actor = runner, reason = "Never came to work") => s.correctLastDay(actor, { memberId: id, neverStarted: true, reason });
+      const joinedOn = `${lastMonth}-01`;
+      expect(await never()).toEqual(refused("not_ended"));
+      await s.setMemberStatus(runner, { memberId: id, status: "ended", endedOn: `${lastMonth}-20` });
+      expect(await never((await makeAdmin()).id)).toEqual(refused("not_allowed"));
+      expect(await never(runner, "")).toEqual({ ok: false, error: "invalid", fields: ["reason"] });
+      // One of the two, said plainly.
+      for (const both of [{ endedOn: `${lastMonth}-10`, neverStarted: true as const }, {}]) {
+        expect(await s.correctLastDay(runner, { memberId: id, reason: "Unclear", ...both })).toEqual({ ok: false, error: "invalid", fields: ["endedOn"] });
+      }
+      closed.add(lastMonth);
+      try {
+        expect(await never()).toEqual(refused("month_closed"));
+      } finally {
+        closed.clear();
+      }
+
+      expect(await never()).toEqual({ ok: true });
+      const { endedOn } = await row(id);
+      expect(endedOn).toBe(addCalendarDays(joinedOn, -1));
+      expect(monthShare(lastMonth, joinedOn, endedOn).days).toBe(0);
+      expect((await audits(id))[0]).toMatchObject({
+        action: "sales_member_last_day_set",
+        before: { endedOn: `${lastMonth}-20` },
+        after: { endedOn, neverStarted: true },
+        reason: "Never came to work",
+      });
+      // To a worked day and back again.
+      expect(await s.correctLastDay(runner, { memberId: id, endedOn: `${lastMonth}-05`, reason: "By mistake" })).toEqual({ ok: true });
+      expect(await never()).toEqual({ ok: true });
+      expect((await row(id)).endedOn).toBe(endedOn);
+    });
+
     it("a deleted login frees the record for nobody until an admin invites again", async () => {
       const { id, userId, email } = await addLinked();
       await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${userId}`);
@@ -574,6 +609,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       await s.setMemberStatus(runner, { memberId: id, status: "ended" });
       expect(await s.bringBackMember(admin.id, { memberId: id, joinedOn: addCalendarDays(today, 1) })).toEqual(refused("own_account"));
       expect(await s.correctLastDay(admin.id, { memberId: id, endedOn: `${lastMonth}-20`, reason: "My own day" })).toEqual(refused("own_account"));
+      expect(await s.correctLastDay(admin.id, { memberId: id, neverStarted: true, reason: "My own day" })).toEqual(refused("own_account"));
 
       // Nor add themselves, or take over somebody's waiting record.
       const other = await makeAdmin("sales.manage");
@@ -622,7 +658,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
         expect(await pay.getPay(owner, id, m2)).toEqual({ salary: 700_000, notes: "first" });
         expect(await s.rulesFor(id, m2)).toEqual(FULL_TIME_RULES);
         // Saved in one transaction with the plan, so at the same time.
-        expect(await audits(id)).toContainEqual(expect.objectContaining({ action: "sales_pay_changed", after: { months: [m1, m2] } }));
+        expect(await audits(id)).toContainEqual(expect.objectContaining({ action: "sales_pay_changed", after: { month: m1 } }));
       });
 
       it("setPay: a salary set on purpose stays, and so does everything after it", async () => {
@@ -636,6 +672,40 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
         const raise = await setPay(owner, versionId, 700_000, { reason: "raise" });
         expect(await salaries(id, [m0, m1, m2, m3])).toEqual([700_000, 700_000, 600_000, 500_000]);
         expect(raise).toEqual({ salaryMonths: [m0, m1] });
+      });
+
+      it("the audit log is the same whether a later month has the old salary or another one", async () => {
+        const rows = [];
+        for (const laterSalary of [500_000, 600_000]) {
+          const { id, versionId } = await add();
+          await setPay(owner, versionId, 500_000);
+          const saved = await later(id, m1);
+          await setPay(owner, saved.versionId, laterSalary, { notes: "a note" });
+          const known = new Set((await audits(id)).map((row) => row.id));
+          await setPay(owner, versionId, 700_000, { reason: "raise" });
+          rows.push((await audits(id)).filter((row) => !known.has(row.id)).map(({ action, before, after, reason }) => ({ action, before, after, reason })));
+        }
+        expect(rows[0]).toEqual([{ action: "sales_pay_changed", before: {}, after: { month: m0 }, reason: "Salary changed" }]);
+        expect(rows[1]).toEqual(rows[0]);
+      });
+
+      it("the audit log doesn't show who already had the template's salary", async () => {
+        const templateId = await newTemplate(RULES);
+        await d.db.transaction((tx) => pay.setTemplatePay(tx, owner, templateId, 700_000));
+        const rows = [];
+        for (const salary of [null, 500_000, 700_000]) {
+          const { id, versionId } = await add();
+          if (salary !== null) await setPay(owner, versionId, salary);
+          const known = new Set((await audits(id)).map((row) => row.id));
+          await d.db.transaction(async (tx) => {
+            const [effect] = await unwrap(s.applyTemplate(owner, templateId, [id], m1, {}, tx));
+            await pay.applyTemplatePay(tx, owner, templateId, [effect!.versionId!]);
+          });
+          rows.push((await audits(id)).filter((row) => !known.has(row.id)).map(({ action, after, reason }) => ({ action, after, reason })).sort((a, b) => a.action.localeCompare(b.action)));
+        }
+        expect(rows[2]).toEqual(rows[1]);
+        expect(rows[0]).toEqual(rows[1]);
+        expect(rows[1]![0]).toEqual({ action: "sales_pay_changed", after: { month: m1 }, reason: "Template salary applied" });
       });
 
       it("setPay: a missing salary also fills the empty ones copied from it", async () => {

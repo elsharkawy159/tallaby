@@ -126,6 +126,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       return [
         await s.correctLastDay(runner, { memberId: p.memberId, endedOn: "2026-11-20", reason: "Wrong day" }),
         await s.correctLastDay(runner, { memberId: p.memberId, endedOn: "2026-10-20", reason: "Wrong day" }),
+        await s.correctLastDay(runner, { memberId: p.memberId, neverStarted: true, reason: "Never came" }),
       ];
     },
     inviteMemberAgain: async (p) => {
