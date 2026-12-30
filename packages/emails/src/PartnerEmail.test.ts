@@ -36,7 +36,7 @@ describe("partner email", () => {
   it("names the store, and says which first payment it was", async () => {
     expect(await notice("merchant_signed_up")).toContain("Lotus Store");
     expect(await notice("first_payment")).toContain("first payment that earned you a commission");
-    expect(await notice("first_payment", { locale: "ar" })).toContain("أول دفعة منه تكسب منها عمولة");
+    expect(await notice("first_payment", { locale: "ar" })).toContain("أول دفعة تستحق عنها عمولة");
   });
 
   it.each(["shop.example.com", "me@example.com", "٠١٠/١٢٣٤_٥٦٧٨"])("leaves out a store name with a link, an email or a phone: %s", async (merchantName) => {

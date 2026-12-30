@@ -306,11 +306,11 @@ export async function listPartnerCommissions(
 }
 
 /** What the commission filters offer: the months and merchants the partner has commissions of, newest first. */
-export async function listCommissionChoices(partnerId: string): Promise<{ months: string[]; merchants: { id: string; name: string }[] }> {
+export async function listCommissionChoices(partnerId: string): Promise<{ months: string[]; merchants: { id: string; name: string }[]; cancelled: boolean }> {
   const [months, merchants] = await Promise.all([
-    db.execute<{ month: string }>(sql`
-      SELECT DISTINCT ${cairoDay(sql`c.created_at`, "YYYY-MM")} AS month
-      FROM referral_commissions c WHERE c.referrer_seller_id = ${partnerId} ORDER BY 1 DESC
+    db.execute<{ month: string; cancelled: boolean }>(sql`
+      SELECT ${cairoDay(sql`c.created_at`, "YYYY-MM")} AS month, bool_or(c.status = 'reversed') AS cancelled
+      FROM referral_commissions c WHERE c.referrer_seller_id = ${partnerId} GROUP BY 1 ORDER BY 1 DESC
     `),
     db.execute<{ id: string; name: string }>(sql`
       SELECT mine.id, btrim(coalesce((SELECT ${merchantNameSql("s")} FROM sellers s WHERE s.id = mine.id), mine.saved_name, '')) AS name
@@ -324,5 +324,5 @@ export async function listCommissionChoices(partnerId: string): Promise<{ months
       ORDER BY mine.last_at DESC
     `),
   ]);
-  return { months: months.map(({ month }) => month), merchants: merchants.map(({ id, name }) => ({ id, name })) };
+  return { months: months.map(({ month }) => month), merchants: merchants.map(({ id, name }) => ({ id, name })), cancelled: months.some(({ cancelled }) => cancelled) };
 }

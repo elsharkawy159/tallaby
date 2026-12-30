@@ -102,6 +102,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     const theirs = await makeMerchant(b, { name: "Theirs" });
     await pay(a, mine, "500.00", "100.00");
     await pay(b, theirs, "900.00", "180.00");
+    await pay(b, theirs, "300.00", "60.00", { cancelled: "Not a real merchant" });
 
     const seen = await everything(a);
     expect(JSON.stringify(seen)).not.toContain(theirs);
@@ -109,6 +110,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     expect(seen.merchants).toMatchObject({ total: 1, found: 1, counts: { all: 1, active: 1 } });
     expect(seen.commissions.rows.map(({ merchantName, paid, amount }) => [merchantName, paid, amount])).toEqual([["Mine", "500.00", "100.00"]]);
     expect(seen.choices.merchants).toEqual([{ id: mine, name: "Mine" }]);
+    // Theirs is cancelled, mine is not.
+    expect(seen.choices.cancelled).toBe(false);
     expect(seen.overview).toMatchObject({ signUps: 1, converted: 1, activeMerchants: 1, earnedAllTime: "100.00", earnedThisMonth: "100.00", available: "100.00", followUp: [] });
     expect(seen.overview.days.at(-1)).toMatchObject({ signUps: 1, firstPayments: 1 });
     // Asking for the other partner's merchant by id, by an unknown id and by no id at all.
@@ -276,7 +279,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     const { overview, merchants, commissions, choices } = await everything(a);
     expect(overview).toMatchObject({ isNew: true, signUps: 0, converted: 0, earnedAllTime: "0.00", available: "0.00" });
     expect([overview.months.length, overview.days.length]).toEqual([12, 30]);
-    expect([merchants.total, commissions.total, choices]).toEqual([0, 0, { months: [], merchants: [] }]);
+    expect([merchants.total, commissions.total, choices]).toEqual([0, 0, { months: [], merchants: [], cancelled: false }]);
   });
 
   it("shows a balance below zero as it is", async () => {
@@ -291,7 +294,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     const a = await makePartner();
     const id = await makeMerchant(a, { name: "New name" });
     await pay(a, id, "100.00", "20.00", { name: "Old name", at: ago(2) });
-    await pay(a, id, "200.00", "40.00", { name: "Old name", cancelled: "Refunded" });
+    await pay(a, id, "200.00", "40.00", { name: "Old name", cancelled: "Not a real merchant" });
+    expect((await r.listCommissionChoices(a)).cancelled).toBe(true);
     const amounts = async (status: "earned" | "reversed") => (await r.listPartnerCommissions(a, { status, page: 1 })).rows.map(({ amount, merchantName }) => [merchantName, amount]);
     expect(await amounts("earned")).toEqual([["New name", "20.00"]]);
     expect(await amounts("reversed")).toEqual([["New name", "40.00"]]);

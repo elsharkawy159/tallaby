@@ -2,6 +2,7 @@ import { Percent, SearchX } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { listCommissionChoices, listPartnerCommissions, PARTNER_PAGE_SIZE, type PartnerCommission } from "@workspace/lib/partners/server";
 import { toPiastres } from "@workspace/lib/referrals";
+import { cn } from "@workspace/ui/lib/utils";
 import { FilterForm } from "@/components/filter-form.client";
 import { MerchantName } from "@/components/merchant-parts";
 import { Pager } from "@/components/pager";
@@ -43,6 +44,15 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
 
   const egp = (amount: string) => formatEgp(toPiastres(amount), locale);
   const { rate } = programNumbers(locale);
+  // Most partners never have a cancelled commission: nothing about it until there is one.
+  const states = choices.cancelled || Boolean(status);
+  const reasonColumn: Column<PartnerCommission> = {
+    key: "reason",
+    header: t("columns.reason"),
+    phone: "wide",
+    className: "[overflow-wrap:anywhere] min-[721px]:min-w-40",
+    cell: (row) => (row.status === "reversed" && row.reason ? <bdi>{row.reason}</bdi> : null),
+  };
   const columns: Column<PartnerCommission>[] = [
     { key: "store", header: t("columns.store"), phone: "title", cell: (row) => (row.merchantName ? <MerchantName name={row.merchantName} /> : <span className="font-semibold text-(--s-muted)">{t("nameless")}</span>) },
     { key: "date", header: t("columns.date"), phone: "half", className: "whitespace-nowrap", cell: (row) => formatDate(row.createdAt, locale) },
@@ -55,18 +65,12 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
       phone: "end",
       cell: (row) => <StatusBadge tone={row.status === "earned" ? "success" : "danger"}>{t(row.status)}</StatusBadge>,
     },
-    {
-      key: "reason",
-      header: t("columns.reason"),
-      phone: "wide",
-      className: "[overflow-wrap:anywhere] min-[721px]:min-w-40",
-      cell: (row) => (row.status === "reversed" && row.reason ? <bdi>{row.reason}</bdi> : null),
-    },
+    ...(rows.some((row) => row.status === "reversed") ? [reasonColumn] : []),
   ];
 
   return (
     <Card>
-      <FilterForm path={PATH} values={{ month, merchantId, status }} aria-label={t("filters")} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-3 p-(--s-pad-card) max-[720px]:grid-cols-1 max-[600px]:p-3.5">
+      <FilterForm path={PATH} values={{ month, merchantId, status }} aria-label={t("filters")} className={cn("grid items-end gap-3 p-(--s-pad-card) max-[720px]:grid-cols-1 max-[600px]:p-3.5", states ? "grid-cols-[1fr_1fr_1fr_auto]" : "grid-cols-[1fr_1fr_auto]")}>
         <Field label={t("month")} htmlFor="filter-month">
           <SelectInput id="filter-month" name="month" defaultValue={month ?? ""}>
             <option value="">{t("allMonths")}</option>
@@ -89,16 +93,18 @@ export async function CommissionsData({ partnerId, query }: { partnerId: string;
             ))}
           </SelectInput>
         </Field>
-        <Field label={t("state")} htmlFor="filter-state">
-          <SelectInput id="filter-state" name="status" defaultValue={status ?? ""}>
-            <option value="">{t("allStates")}</option>
-            {COMMISSION_STATES.map((value) => (
-              <option key={value} value={value}>
-                {t(value)}
-              </option>
-            ))}
-          </SelectInput>
-        </Field>
+        {states && (
+          <Field label={t("state")} htmlFor="filter-state">
+            <SelectInput id="filter-state" name="status" defaultValue={status ?? ""}>
+              <option value="">{t("allStates")}</option>
+              {COMMISSION_STATES.map((value) => (
+                <option key={value} value={value}>
+                  {t(value)}
+                </option>
+              ))}
+            </SelectInput>
+          </Field>
+        )}
         <Button type="submit" variant="outline" className="h-(--s-h-field)">
           {t("apply")}
         </Button>

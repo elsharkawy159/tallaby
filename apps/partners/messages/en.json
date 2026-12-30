@@ -375,7 +375,7 @@
     },
     "noMatch": {
       "title": "No commissions match these filters",
-      "body": "Change the month, merchant or state."
+      "body": "Try other filters."
     }
   },
   "whatsappPrompt": {
