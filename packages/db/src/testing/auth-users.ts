@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import postgres from "postgres";
 import { afterAll } from "vitest";
 
@@ -8,7 +9,8 @@ import { afterAll } from "vitest";
  * Import this file statically at the top of a test file: it registers a
  * file-level afterAll that runs after every describe, even when a beforeAll or
  * another cleanup step failed. Deleting the auth row cascades everything the
- * user owns, and only the ids created here are ever deleted.
+ * user owns, and only the ids created here are ever deleted. Partner rows (0242)
+ * outlive their login, so they go last, with their commissions and payouts.
  */
 const created = new Set<string>();
 let client: ReturnType<typeof postgres> | undefined;
@@ -33,10 +35,26 @@ export async function createAuthUsers(...ids: string[]): Promise<void> {
   }
 }
 
+/** Partner rows for users made here: a test that names a referrer needs one (0242). */
+export async function createPartners(...ids: string[]): Promise<void> {
+  const sql = connection();
+  for (const id of ids) {
+    created.add(id);
+    const code = Array.from({ length: 7 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");
+    await sql`INSERT INTO partners (id, name, referral_code) VALUES (${id}, 'QA partner', ${code})`;
+  }
+}
+
 afterAll(async () => {
   if (!client) return;
   try {
-    if (created.size > 0) await client`DELETE FROM auth.users WHERE id = ANY(${[...created]}::uuid[])`;
+    if (created.size > 0) {
+      const ids = [...created];
+      await client`DELETE FROM auth.users WHERE id = ANY(${ids}::uuid[])`;
+      await client`DELETE FROM referral_payouts WHERE referrer_seller_id = ANY(${ids}::uuid[])`;
+      await client`DELETE FROM referral_commissions WHERE referrer_seller_id = ANY(${ids}::uuid[])`;
+      await client`DELETE FROM partners WHERE id = ANY(${ids}::uuid[])`;
+    }
   } finally {
     await client.end();
   }

@@ -497,7 +497,7 @@ export const sellers = pgTable("sellers", {
 	adminContactedBy: uuid("admin_contacted_by"),
 	/** Affiliate program (0117, F-37): this seller's share code, created on first visit to /earn. */
 	referralCode: text("referral_code"),
-	/** The seller whose link this account signed up through; set once at account creation. */
+	/** The partner whose link this account signed up through (`partners.id`, a login id, since 0242); set once at account creation. */
 	referredBySellerId: uuid("referred_by_seller_id"),
 	referredAt: timestamp("referred_at", { withTimezone: true, mode: 'string' }),
 	/** Set once the seller reaches 10 successful referrals and 10 stores; only an admin re-lock clears it. */
@@ -532,9 +532,9 @@ export const sellers = pgTable("sellers", {
 	index("sellers_referred_by_idx").using("btree", table.referredBySellerId).where(sql`referred_by_seller_id IS NOT NULL`),
 	foreignKey({
 			columns: [table.referredBySellerId],
-			foreignColumns: [table.id],
-			name: "sellers_referred_by_seller_id_fkey"
-		}).onDelete("set null"),
+			foreignColumns: [partners.id],
+			name: "sellers_referred_by_seller_id_partner_fkey"
+		}).onDelete("restrict"),
 	check("sellers_referral_code_format", sql`referral_code IS NULL OR referral_code ~ '^[A-HJ-NP-Z2-9]{7}$'`),
 	check("sellers_not_self_referred", sql`referred_by_seller_id IS NULL OR referred_by_seller_id <> id`),
 	unique("sellers_slug_unique").on(table.slug),
@@ -4568,7 +4568,7 @@ export const adminNotifications = pgTable("admin_notifications", {
 			foreignColumns: [users.id],
 			name: "admin_notifications_read_by_fkey"
 		}).onDelete("set null"),
-	check("admin_notifications_type_check", sql`type IN ('seller_created', 'store_created', 'store_published', 'top_up_requested', 'feature_request_created', 'product_created', 'first_order_received', 'integration_connected', 'store_unpublished', 'store_deleted', 'referral_payout_requested', 'top_up_paid', 'referral_signup')`),
+	check("admin_notifications_type_check", sql`type IN ('seller_created', 'store_created', 'store_published', 'top_up_requested', 'feature_request_created', 'product_created', 'first_order_received', 'integration_connected', 'store_unpublished', 'store_deleted', 'referral_payout_requested', 'top_up_paid', 'referral_signup', 'partner_identity_submitted')`),
 ]);
 
 /**
@@ -4749,13 +4749,20 @@ export const featureRequestVotes = pgTable("feature_request_votes", {
  * Affiliate program commissions (0117, F-37): a share of each succeeded store-wallet
  * top-up of a referred seller (kind 'percent', one row per top-up), or since 0168
  * the EGP 100 sign-up bonus (kind 'signup_bonus', one per referred seller). Its own ledger; paid in cash
- * through referral_payouts. Server-only (RLS on, no policies).
+ * through referral_payouts. Kept when the merchant's account is deleted (0242).
+ * Server-only (RLS on, no policies).
  */
 export const referralCommissions = pgTable("referral_commissions", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** `partners.id`: the referrer's login id, seller or not (0242). */
 	referrerSellerId: uuid("referrer_seller_id").notNull(),
-	referredSellerId: uuid("referred_seller_id").notNull(),
-	topUpId: uuid("top_up_id").notNull(),
+	/** NULL once the merchant's account is deleted; `merchantAccountId` keeps the id. */
+	referredSellerId: uuid("referred_seller_id"),
+	topUpId: uuid("top_up_id"),
+	/** The merchant's store name when the commission was earned (0242). */
+	merchantName: text("merchant_name"),
+	/** The merchant's login id (0242). No foreign key: it outlives the account. */
+	merchantAccountId: uuid("merchant_account_id"),
 	topUpAmount: numeric("top_up_amount", { precision: 10, scale: 2 }).notNull(),
 	amount: numeric({ precision: 10, scale: 2 }).notNull(),
 	/** earned | reversed */
@@ -4771,9 +4778,9 @@ export const referralCommissions = pgTable("referral_commissions", {
 	index("referral_commissions_referrer_idx").using("btree", table.referrerSellerId, table.createdAt.desc()),
 	index("referral_commissions_referred_idx").using("btree", table.referredSellerId),
 	uniqueIndex("referral_commissions_one_signup_bonus").using("btree", table.referredSellerId).where(sql`kind = 'signup_bonus'`),
-	foreignKey({ columns: [table.referrerSellerId], foreignColumns: [sellers.id], name: "referral_commissions_referrer_seller_id_fkey" }).onDelete("cascade"),
-	foreignKey({ columns: [table.referredSellerId], foreignColumns: [sellers.id], name: "referral_commissions_referred_seller_id_fkey" }).onDelete("cascade"),
-	foreignKey({ columns: [table.topUpId], foreignColumns: [sellerWalletTopUps.id], name: "referral_commissions_top_up_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.referrerSellerId], foreignColumns: [partners.id], name: "referral_commissions_referrer_seller_id_partner_fkey" }).onDelete("restrict"),
+	foreignKey({ columns: [table.referredSellerId], foreignColumns: [sellers.id], name: "referral_commissions_referred_seller_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.topUpId], foreignColumns: [sellerWalletTopUps.id], name: "referral_commissions_top_up_id_fkey" }).onDelete("set null"),
 	foreignKey({ columns: [table.reversedBy], foreignColumns: [users.id], name: "referral_commissions_reversed_by_fkey" }).onDelete("set null"),
 	check("referral_commissions_status_check", sql`status IN ('earned', 'reversed')`),
 	check("referral_commissions_amount_check", sql`amount >= 0 AND top_up_amount > 0`),
@@ -4866,11 +4873,12 @@ export const sellerWelcomeGifts = pgTable("seller_welcome_gifts", {
  */
 export const referralPayouts = pgTable("referral_payouts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** `partners.id`: the referrer's login id, seller or not (0242). */
 	referrerSellerId: uuid("referrer_seller_id").notNull(),
 	amount: numeric({ precision: 10, scale: 2 }).notNull(),
 	/** bank | vodafone_cash */
 	method: text().notNull(),
-	/** Full PayoutDestination (@workspace/lib/referrals). Never sent to the client unmasked. */
+	/** Full PayoutDestination (@workspace/lib/referrals), `{}` once its partner closed the account. Never sent to the client unmasked. */
 	destination: jsonb().$type<Record<string, unknown>>().notNull(),
 	/** requested | paid | rejected */
 	status: text().default('requested').notNull(),
@@ -4883,13 +4891,120 @@ export const referralPayouts = pgTable("referral_payouts", {
 	uniqueIndex("referral_payouts_one_open").using("btree", table.referrerSellerId).where(sql`status = 'requested'`),
 	index("referral_payouts_referrer_idx").using("btree", table.referrerSellerId, table.createdAt.desc()),
 	index("referral_payouts_status_idx").using("btree", table.status, table.createdAt.desc()),
-	foreignKey({ columns: [table.referrerSellerId], foreignColumns: [sellers.id], name: "referral_payouts_referrer_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.referrerSellerId], foreignColumns: [partners.id], name: "referral_payouts_referrer_seller_id_partner_fkey" }).onDelete("restrict"),
 	foreignKey({ columns: [table.reviewedBy], foreignColumns: [users.id], name: "referral_payouts_reviewed_by_fkey" }).onDelete("set null"),
 	check("referral_payouts_amount_check", sql`amount >= 500`),
 	check("referral_payouts_method_check", sql`method IN ('bank', 'vodafone_cash')`),
 	check("referral_payouts_status_check", sql`status IN ('requested', 'paid', 'rejected')`),
 	check("referral_payouts_paid_check", sql`status <> 'paid' OR (reference IS NOT NULL AND reviewed_at IS NOT NULL)`),
 	check("referral_payouts_rejected_check", sql`status <> 'rejected' OR (rejection_reason IS NOT NULL AND reviewed_at IS NOT NULL)`),
+]);
+
+/**
+ * Tallaby Partners (0242, F-202a): who refers merchants, seller or not. Closed,
+ * never deleted: `close_partner_account` clears the personal data and the money
+ * rows stay. Server-only (RLS on, no policies).
+ */
+export const partners = pgTable("partners", {
+	/** The login id. No foreign key: the row outlives the login. */
+	id: uuid().primaryKey().notNull(),
+	name: text().notNull(),
+	phone: text(),
+	/** ar | en */
+	locale: text().default('ar').notNull(),
+	/** active | suspended | closed */
+	status: text().default('active').notNull(),
+	statusReason: text("status_reason"),
+	/** The code in tallaby.com/?ref=<code>. A seller's is the same as `sellers.referral_code`. */
+	referralCode: text("referral_code").notNull(),
+	termsVersion: text("terms_version"),
+	/** NULL: a seller who never joined Tallaby Partners, or a closed account. */
+	termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true, mode: 'string' }),
+	emailMerchants: boolean("email_merchants").default(true).notNull(),
+	emailPayouts: boolean("email_payouts").default(true).notNull(),
+	/** Full PayoutDestination (@workspace/lib/referrals). Never sent to the client unmasked. */
+	payoutDestination: jsonb("payout_destination").$type<Record<string, unknown>>(),
+	/** The balance given up each time the account was closed, EGP. */
+	forfeited: numeric({ precision: 10, scale: 2 }).default('0').notNull(),
+	whatsappPromptSeenAt: timestamp("whatsapp_prompt_seen_at", { withTimezone: true, mode: 'string' }),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+	reopenedAt: timestamp("reopened_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("partners_referral_code_key").on(table.referralCode),
+	check("partners_name_check", sql`char_length(name) BETWEEN 1 AND 100`),
+	check("partners_phone_check", sql`phone IS NULL OR char_length(phone) <= 32`),
+	check("partners_locale_check", sql`locale IN ('ar', 'en')`),
+	check("partners_status_check", sql`status IN ('active', 'suspended', 'closed')`),
+	check("partners_status_reason_check", sql`status_reason IS NULL OR char_length(status_reason) <= 500`),
+	check("partners_referral_code_format", sql`referral_code ~ '^[A-HJ-NP-Z2-9]{7}$'`),
+	check("partners_forfeited_check", sql`forfeited >= 0`),
+]);
+
+/**
+ * A partner's ID check (0242), one row per partner, deleted when the account
+ * closes. The number never leaves the server unmasked, except in Admin.
+ */
+export const partnerIdentities = pgTable("partner_identities", {
+	partnerId: uuid("partner_id").primaryKey().notNull(),
+	legalName: text("legal_name").notNull(),
+	/** national_id | passport */
+	idType: text("id_type").notNull(),
+	idNumber: text("id_number").notNull(),
+	/** submitted | verified | rejected */
+	status: text().default('submitted').notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }),
+	reviewedBy: uuid("reviewed_by"),
+	rejectionReason: text("rejection_reason"),
+}, (table) => [
+	index("partner_identities_submitted_idx").using("btree", table.submittedAt).where(sql`status = 'submitted'`),
+	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_identities_partner_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.reviewedBy], foreignColumns: [users.id], name: "partner_identities_reviewed_by_fkey" }).onDelete("set null"),
+	check("partner_identities_legal_name_check", sql`char_length(legal_name) BETWEEN 2 AND 200`),
+	check("partner_identities_id_type_check", sql`id_type IN ('national_id', 'passport')`),
+	check("partner_identities_id_number_check", sql`(id_type = 'national_id' AND id_number ~ '^[0-9]{14}$') OR (id_type = 'passport' AND id_number ~ '^[A-Z0-9]{6,20}$')`),
+	check("partner_identities_status_check", sql`status IN ('submitted', 'verified', 'rejected')`),
+]);
+
+/** The partner's bell (0242), one row per (partner_id, dedupe_key), and when it was emailed. */
+export const partnerNotifications = pgTable("partner_notifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	partnerId: uuid("partner_id").notNull(),
+	storeId: uuid("store_id"),
+	/** merchant_signed_up | first_payment | commission_earned | identity_verified | identity_rejected | payout_paid | payout_rejected */
+	type: text().notNull(),
+	data: jsonb().$type<Record<string, unknown>>().default({}).notNull(),
+	dedupeKey: text("dedupe_key").notNull(),
+	readAt: timestamp("read_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	pushedAt: timestamp("pushed_at", { withTimezone: true, mode: 'string' }),
+	emailedAt: timestamp("emailed_at", { withTimezone: true, mode: 'string' }),
+	emailAttempts: smallint("email_attempts").default(0).notNull(),
+}, (table) => [
+	unique("partner_notifications_dedupe_key").on(table.partnerId, table.dedupeKey),
+	index("partner_notifications_partner_created_idx").using("btree", table.partnerId, table.createdAt.desc()),
+	index("partner_notifications_partner_unread_idx").using("btree", table.partnerId).where(sql`read_at IS NULL`),
+	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_notifications_partner_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "partner_notifications_store_id_fkey" }).onDelete("set null"),
+	check("partner_notifications_type_check", sql`type IN ('merchant_signed_up', 'first_payment', 'commission_earned', 'identity_verified', 'identity_rejected', 'payout_paid', 'payout_rejected')`),
+]);
+
+/** The codes that confirm closing a partner account (0242), as `sellerAccountDeletionCodes`. */
+export const partnerCloseCodes = pgTable("partner_close_codes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	partnerId: uuid("partner_id").notNull(),
+	codeHash: text("code_hash").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	attempts: smallint().default(0).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("partner_close_codes_partner_idx").using("btree", table.partnerId, table.createdAt.desc()),
+	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_close_codes_partner_id_fkey" }).onDelete("cascade"),
+	check("partner_close_codes_attempts_check", sql`attempts BETWEEN 0 AND 100`),
+	check("partner_close_codes_hash_length", sql`char_length(code_hash) BETWEEN 1 AND 200`),
 ]);
 
 /**

@@ -15,7 +15,7 @@ FROM (VALUES
   ('coupons_seller_id_sellers_id_fk',              'CASCADE'),
   ('affiliates_coupon_id_coupons_id_fk',           'CASCADE'),
   ('order_items_product_id_products_id_fk',        'CASCADE'),
-  ('referral_commissions_referred_seller_id_fkey', 'CASCADE'),
+  ('referral_commissions_referred_seller_id_fkey', 'SET NULL'), -- CASCADE before 0242
   ('shipments_rider_id_users_id_fk',               'SET NULL')
 ) AS e(conname, expected)
 LEFT JOIN pg_constraint c ON c.conname = e.conname

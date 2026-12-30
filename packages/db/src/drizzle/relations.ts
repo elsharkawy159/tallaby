@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm/relations";
 import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
+import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
@@ -1480,18 +1481,16 @@ export const featureRequestVotesRelations = relations(featureRequestVotes, ({one
 	}),
 }));
 
-// Affiliate program (0117). One-sided: referrer and referred both point at
-// sellers, so they carry relation names and sellers gets no `many` side.
+// Affiliate program (0117). One-sided: sellers and partners get no `many` side.
+// The referrer is a partner since 0242.
 export const referralCommissionsRelations = relations(referralCommissions, ({one}) => ({
-	referrer: one(sellers, {
+	referrer: one(partners, {
 		fields: [referralCommissions.referrerSellerId],
-		references: [sellers.id],
-		relationName: "referralCommissions_referrer"
+		references: [partners.id]
 	}),
 	referred: one(sellers, {
 		fields: [referralCommissions.referredSellerId],
-		references: [sellers.id],
-		relationName: "referralCommissions_referred"
+		references: [sellers.id]
 	}),
 	topUp: one(sellerWalletTopUps, {
 		fields: [referralCommissions.topUpId],
@@ -1500,9 +1499,44 @@ export const referralCommissionsRelations = relations(referralCommissions, ({one
 }));
 
 export const referralPayoutsRelations = relations(referralPayouts, ({one}) => ({
-	referrer: one(sellers, {
+	referrer: one(partners, {
 		fields: [referralPayouts.referrerSellerId],
-		references: [sellers.id]
+		references: [partners.id]
+	}),
+}));
+
+// Tallaby Partners (0242).
+export const partnersRelations = relations(partners, ({one, many}) => ({
+	identity: one(partnerIdentities),
+	notifications: many(partnerNotifications),
+}));
+
+export const partnerIdentitiesRelations = relations(partnerIdentities, ({one}) => ({
+	partner: one(partners, {
+		fields: [partnerIdentities.partnerId],
+		references: [partners.id]
+	}),
+	reviewer: one(users, {
+		fields: [partnerIdentities.reviewedBy],
+		references: [users.id]
+	}),
+}));
+
+export const partnerNotificationsRelations = relations(partnerNotifications, ({one}) => ({
+	partner: one(partners, {
+		fields: [partnerNotifications.partnerId],
+		references: [partners.id]
+	}),
+	store: one(stores, {
+		fields: [partnerNotifications.storeId],
+		references: [stores.id]
+	}),
+}));
+
+export const partnerCloseCodesRelations = relations(partnerCloseCodes, ({one}) => ({
+	partner: one(partners, {
+		fields: [partnerCloseCodes.partnerId],
+		references: [partners.id]
 	}),
 }));
 

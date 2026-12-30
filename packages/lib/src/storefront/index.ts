@@ -23,9 +23,11 @@ export const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
  * `souq` and `souk`: reserved for Tallaby Souq.
  * `themes` and `theme`: reserved for the theme store.
  * `talent`: Tallaby Talent (F-189). `freelancers` and `freelancer`: its first name, never live (F-182).
+ * `partners` and `partner`: Tallaby Partners (F-202, reserved in the database by 0242).
  */
 export const RESERVED_SUBDOMAINS = new Set([
   "glow", "souq", "souk", "theme", "themes", "apps", "freelancer", "freelancers", "talent",
+  "partner", "partners",
   "www", "api", "app", "admin", "dashboard", "seller", "sellers", "shipping",
   "driver", "drivers", "store", "stores", "shop", "shops", "mail", "email",
   "smtp", "imap", "pop", "ftp", "cdn", "static", "assets", "media", "img",

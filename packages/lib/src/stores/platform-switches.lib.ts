@@ -62,6 +62,9 @@ export const PLATFORM_SWITCHES = [
   // Supplier apps (F-99): connecting a supplier, adding its products, sending it orders. Off until the first supplier is
   // tested. The rules that keep supplier orders from other couriers don't depend on it. A missing row reads as off.
   "supplier_apps",
+  // Joining Tallaby Partners at partners.tallaby.com (F-202a). Off until every app runs its code and 0243 is applied: the
+  // older sign-up code looks for a referral code only among sellers. A missing row reads as off.
+  "partners_open",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

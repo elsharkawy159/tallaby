@@ -3,11 +3,11 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createAuthUsers } from "../../../db/src/testing/auth-users";
+import { createAuthUsers, createPartners } from "../../../db/src/testing/auth-users";
 import * as DB_SCHEMA from "@workspace/db/schema";
 
 /**
- * Affiliate program (F-37) against a Postgres with 0117 and 0168 applied.
+ * Affiliate program (F-37) against a Postgres with 0117, 0168 and 0242 applied.
  * Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -50,6 +50,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
         ${`${sub}@example.com`}, ${phone}, ${opts.status ?? "approved"}, ${opts.referrer ?? null},
         ${opts.referrer ? (opts.signedUpAt ?? new Date()).toISOString() : null})
     `);
+    await createPartners(id);
     return id;
   }
 

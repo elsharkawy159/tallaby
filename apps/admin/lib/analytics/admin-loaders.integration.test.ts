@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { TODO_TYPES, todoTotal, type TodoType } from "@workspace/lib/admin";
-import { createAuthUsers } from "../../../../packages/db/src/testing/auth-users";
+import { createAuthUsers, createPartners } from "../../../../packages/db/src/testing/auth-users";
 import type { OverviewPeriod } from "./overview.types";
 
 /**
@@ -213,6 +213,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     ids.pay_refund = [...refund, ...twice].map((row) => row.id);
     await d.db.insert(d.tallabyPayKyc).values({ sellerId: seller, legalName: "Loader Seller", idType: "national_id", idNumber: "29001010100011" });
     ids.pay_kyc = [seller];
+    await createPartners(seller);
     await one(
       "referral_payout",
       d.db

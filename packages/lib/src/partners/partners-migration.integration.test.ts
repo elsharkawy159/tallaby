@@ -1,0 +1,348 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import postgres from "postgres";
+import { afterAll, describe, expect, it } from "vitest";
+import { RESERVED_SUBDOMAINS } from "../storefront";
+
+/**
+ * Partner accounts (F-202a): migration A (0242), from the database the old code
+ * knows to the one it leaves behind. Every test runs in a transaction that rolls
+ * back, so it can take out what a later migration adds and nothing stays.
+ * Skipped when TEST_DATABASE_URL is unset.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const MIGRATION_A = readFileSync(path.resolve(__dirname, "../../../db/migrations/0242_partners.sql"), "utf8");
+const PARITY = readFileSync(path.resolve(__dirname, "../../../db/scripts/check-partners-parity.sql"), "utf8");
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const DESTINATION = { method: "vodafone_cash", holderName: "Mona Ali", phone: "01012345678" };
+
+type Tx = postgres.TransactionSql;
+
+describe.skipIf(!TEST_DATABASE_URL)("partners migration A (integration)", { timeout: 60_000 }, () => {
+  const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 2, onnotice: () => {} });
+  afterAll(() => client.end());
+
+  async function rolledBack(run: (tx: Tx) => Promise<void>) {
+    const done = new Error("roll back");
+    await client
+      .begin(async (tx) => {
+        await run(tx);
+        throw done;
+      })
+      .catch((error) => {
+        if (error !== done) throw error;
+      });
+  }
+
+  /**
+   * The database before A: referrers and merchants link to `sellers`, and nothing
+   * fills `partners`. NOT VALID: other suites may have left rows.
+   */
+  async function beforeA(tx: Tx) {
+    await tx`ALTER TABLE sellers DROP CONSTRAINT IF EXISTS sellers_referred_by_seller_id_partner_fkey`;
+    await tx`ALTER TABLE referral_commissions DROP CONSTRAINT IF EXISTS referral_commissions_referrer_seller_id_partner_fkey`;
+    await tx`ALTER TABLE referral_payouts DROP CONSTRAINT IF EXISTS referral_payouts_referrer_seller_id_partner_fkey`;
+    await tx`DROP TRIGGER IF EXISTS sellers_mirror_partner ON sellers`;
+    for (const [table, column, parent] of [
+      ["sellers", "referred_by_seller_id", "sellers"],
+      ["referral_commissions", "referrer_seller_id", "sellers"],
+      ["referral_payouts", "referrer_seller_id", "sellers"],
+      ["referral_commissions", "referred_seller_id", "sellers"],
+      ["referral_commissions", "top_up_id", "seller_wallet_top_ups"],
+    ]) {
+      const name = `${table}_${column}_fkey`;
+      await tx.unsafe(`ALTER TABLE ${table} DROP CONSTRAINT IF EXISTS ${name}`);
+      await tx.unsafe(`ALTER TABLE ${table} ADD CONSTRAINT ${name} FOREIGN KEY (${column}) REFERENCES ${parent}(id) ON DELETE CASCADE NOT VALID`);
+    }
+  }
+
+  /** The database between A and B, with whatever `old` wrote before A. */
+  const afterA = (run: (tx: Tx) => Promise<void>) =>
+    rolledBack(async (tx) => {
+      await beforeA(tx);
+      await tx.unsafe(MIGRATION_A);
+      await run(tx);
+    });
+
+  const newCode = () => Array.from({ length: 7 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+
+  async function makeLogin(tx: Tx) {
+    const id = randomUUID();
+    await tx`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${`qa-${id}@example.test`}, 'authenticated', 'authenticated')`;
+    return id;
+  }
+
+  async function makeSeller(tx: Tx, opts: { name?: string; code?: string; referrer?: string } = {}) {
+    const id = await makeLogin(tx);
+    const sub = `pm-${id.slice(0, 13)}`;
+    await tx`
+      INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, support_phone, status,
+        referral_code, referred_by_seller_id, referred_at)
+      VALUES (${id}, ${opts.name ?? sub}, ${opts.name ?? sub}, ${sub}, ${sub}, ${`${sub}@example.test`}, '01012345678', 'approved',
+        ${opts.code ?? null}, ${opts.referrer ?? null}, ${opts.referrer ? tx`now()` : null})`;
+    return id;
+  }
+
+  /** A commission as the old code writes it: no merchant name or id. */
+  async function makeCommission(tx: Tx, referrer: string, merchant: string, amount: string) {
+    const [topUp] = await tx`
+      INSERT INTO seller_wallet_top_ups (seller_id, amount, provider, status) VALUES (${merchant}, 500, 'kashier', 'succeeded') RETURNING id`;
+    const [row] = await tx`
+      INSERT INTO referral_commissions (referrer_seller_id, referred_seller_id, top_up_id, top_up_amount, amount)
+      VALUES (${referrer}, ${merchant}, ${topUp!.id}, 500, ${amount}) RETURNING id`;
+    return row!.id as string;
+  }
+
+  async function makePayout(tx: Tx, partner: string, status: "requested" | "paid" | "rejected" = "requested") {
+    const [row] = await tx`
+      INSERT INTO referral_payouts (referrer_seller_id, amount, method, destination, status, reference, rejection_reason, reviewed_at)
+      VALUES (${partner}, 500, 'vodafone_cash', ${tx.json(DESTINATION)}, ${status}, ${status === "paid" ? "REF-1" : null},
+        ${status === "rejected" ? "Wrong number" : null}, ${status === "requested" ? null : tx`now()`})
+      RETURNING id`;
+    return row!.id as string;
+  }
+
+  const partnerOf = async (tx: Tx, id: string) => (await tx`SELECT * FROM partners WHERE id = ${id}`)[0];
+  const deleteLogin = (tx: Tx, id: string) => tx`DELETE FROM auth.users WHERE id = ${id}`;
+
+  it("gives every referrer a partner row with their own code", () =>
+    rolledBack(async (tx) => {
+      await beforeA(tx);
+      const code = newCode();
+      const withCode = await makeSeller(tx, { name: "Mona Store", code });
+      const withoutCode = await makeSeller(tx);
+      const merchant = await makeSeller(tx, { referrer: withoutCode });
+      expect(await partnerOf(tx, withCode)).toBeUndefined();
+
+      await tx.unsafe(MIGRATION_A);
+
+      expect(await partnerOf(tx, withCode)).toMatchObject({
+        referral_code: code,
+        name: "Mona Store",
+        phone: "01012345678",
+        locale: "ar",
+        status: "active",
+        terms_accepted_at: null,
+        forfeited: "0.00",
+      });
+      const [seller] = await tx`SELECT referral_code FROM sellers WHERE id = ${withoutCode}`;
+      expect(seller!.referral_code).toMatch(/^[A-HJ-NP-Z2-9]{7}$/);
+      expect((await partnerOf(tx, withoutCode))!.referral_code).toBe(seller!.referral_code);
+      expect(await partnerOf(tx, merchant)).toBeUndefined();
+    }));
+
+  it("old code that sets a seller's code gets a partner row", () =>
+    afterA(async (tx) => {
+      const seller = await makeSeller(tx, { name: "Late" });
+      expect(await partnerOf(tx, seller)).toBeUndefined();
+      const code = newCode();
+      await tx`UPDATE sellers SET referral_code = ${code} WHERE id = ${seller}`;
+      expect(await partnerOf(tx, seller)).toMatchObject({ referral_code: code, name: "Late", status: "active" });
+      const inserted = await makeSeller(tx, { code: newCode() });
+      expect(await partnerOf(tx, inserted)).toBeDefined();
+    }));
+
+  it("a partner row that can't be made never blocks the seller", () =>
+    afterA(async (tx) => {
+      const seller = await makeSeller(tx);
+      await tx`ALTER TABLE partners ADD CONSTRAINT test_refuses CHECK (id <> ${tx.unsafe(`'${seller}'`)})`;
+      await tx`UPDATE sellers SET referral_code = ${newCode()} WHERE id = ${seller}`;
+      expect(await partnerOf(tx, seller)).toBeUndefined();
+    }));
+
+  it("a second run changes nothing", () =>
+    rolledBack(async (tx) => {
+      await beforeA(tx);
+      const referrer = await makeSeller(tx);
+      const merchant = await makeSeller(tx, { referrer });
+      await makeCommission(tx, referrer, merchant, "100.00");
+      await makePayout(tx, referrer);
+      const state = async () => ({
+        partners: [...(await tx`SELECT * FROM partners ORDER BY id`)],
+        sellers: [...(await tx`SELECT id, referral_code, referred_by_seller_id, updated_at FROM sellers ORDER BY id`)],
+        commissions: [...(await tx`SELECT * FROM referral_commissions ORDER BY id`)],
+        payouts: [...(await tx`SELECT * FROM referral_payouts ORDER BY id`)],
+        bells: [...(await tx`SELECT * FROM admin_notifications ORDER BY id`)],
+        constraints: [
+          ...(await tx`
+            SELECT conrelid::regclass::text AS on_table, conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
+             WHERE connamespace = 'public'::regnamespace ORDER BY 1, 2`),
+        ],
+      });
+      const parity = async () => [...(await tx.unsafe(PARITY))];
+      const sumsBefore = await parity();
+      await tx.unsafe(MIGRATION_A);
+      const first = await state();
+      await tx.unsafe(MIGRATION_A);
+      expect(await state()).toEqual(first);
+      expect(await parity()).toEqual(sumsBefore);
+      expect(sumsBefore).toContainEqual({
+        referrer_id: referrer,
+        referrals: 1,
+        earned: "100.00",
+        reversed: "0.00",
+        paid: "0.00",
+        requested: "500.00",
+      });
+    }));
+
+  it("deleting a merchant keeps the commission", () =>
+    rolledBack(async (tx) => {
+      await beforeA(tx);
+      const referrer = await makeSeller(tx, { code: newCode() });
+      const merchant = await makeSeller(tx, { name: "Merchant account", referrer });
+      await tx`UPDATE stores SET name = 'Noon' WHERE seller_id = ${merchant}`;
+      const commission = await makeCommission(tx, referrer, merchant, "100.00");
+      const noStore = await makeSeller(tx, { name: "No store", referrer });
+      await tx`UPDATE stores SET deleted_at = now() WHERE seller_id = ${noStore}`;
+      const second = await makeCommission(tx, referrer, noStore, "20.00");
+
+      await tx.unsafe(MIGRATION_A);
+      await deleteLogin(tx, merchant);
+
+      const [row] = await tx`SELECT * FROM referral_commissions WHERE id = ${commission}`;
+      expect(row).toMatchObject({
+        referrer_seller_id: referrer,
+        referred_seller_id: null,
+        top_up_id: null,
+        merchant_name: "Noon",
+        merchant_account_id: merchant,
+        amount: "100.00",
+        status: "earned",
+      });
+      const [other] = await tx`SELECT merchant_name FROM referral_commissions WHERE id = ${second}`;
+      expect(other!.merchant_name).toBe("No store");
+    }));
+
+  it("deleting a partner's login closes the partner and keeps the money", () =>
+    afterA(async (tx) => {
+      const partner = await makeSeller(tx, { name: "Mona", code: newCode() });
+      const merchant = await makeSeller(tx, { referrer: partner });
+      const commission = await makeCommission(tx, partner, merchant, "700.00");
+      const open = await makePayout(tx, partner);
+      const refused = await makePayout(tx, partner, "rejected");
+      await tx`UPDATE partners SET terms_accepted_at = now(), payout_destination = ${tx.json(DESTINATION)} WHERE id = ${partner}`;
+      await tx`INSERT INTO partner_identities (partner_id, legal_name, id_type, id_number) VALUES (${partner}, 'Mona Ali', 'national_id', '29001010100011')`;
+      await tx`INSERT INTO partner_notifications (partner_id, type, dedupe_key) VALUES (${partner}, 'commission_earned', 'x')`;
+      await tx`INSERT INTO partner_close_codes (partner_id, code_hash, expires_at) VALUES (${partner}, 'hash', now())`;
+
+      await deleteLogin(tx, partner);
+
+      expect(await tx`SELECT 1 FROM sellers WHERE id = ${partner}`).toHaveLength(0);
+      const closed = await partnerOf(tx, partner);
+      expect(closed).toMatchObject({
+        status: "closed",
+        forfeited: "200.00",
+        name: "Closed partner",
+        phone: null,
+        payout_destination: null,
+        terms_accepted_at: null,
+      });
+      expect(closed!.closed_at).not.toBeNull();
+      expect(await tx`SELECT 1 FROM referral_commissions WHERE id = ${commission} AND amount = 700`).toHaveLength(1);
+      const payouts = await tx`SELECT id, status, destination FROM referral_payouts WHERE referrer_seller_id = ${partner}`;
+      expect(payouts.find((p) => p.id === open)).toMatchObject({ status: "requested", destination: DESTINATION });
+      expect(payouts.find((p) => p.id === refused)).toMatchObject({ status: "rejected", destination: {} });
+      expect(await tx`SELECT 1 FROM partner_identities WHERE partner_id = ${partner}`).toHaveLength(0);
+      expect(await tx`SELECT 1 FROM partner_notifications WHERE partner_id = ${partner}`).toHaveLength(0);
+      expect(await tx`SELECT 1 FROM partner_close_codes WHERE partner_id = ${partner}`).toHaveLength(0);
+
+      // Closed again: left as it is.
+      await tx`SELECT close_partner_account(${partner})`;
+      expect(await partnerOf(tx, partner)).toEqual(closed);
+    }));
+
+  it("closing a partner who was paid more than they earned gives up nothing", () =>
+    afterA(async (tx) => {
+      const partner = await makeSeller(tx, { code: newCode() });
+      await makePayout(tx, partner, "paid");
+      await tx`SELECT close_partner_account(${partner})`;
+      expect(await partnerOf(tx, partner)).toMatchObject({ status: "closed", forfeited: "0.00" });
+    }));
+
+  /** A partner who never opened a store. */
+  async function makePartner(tx: Tx, name: string) {
+    const id = await makeLogin(tx);
+    await tx`INSERT INTO partners (id, name, referral_code) VALUES (${id}, ${name}, ${newCode()})`;
+    return id;
+  }
+  const bell = async (tx: Tx, dedupePrefix: string) =>
+    await tx`SELECT type, seller_id, data FROM admin_notifications WHERE dedupe_key LIKE ${`${dedupePrefix}%`} ORDER BY dedupe_key`;
+
+  it("a withdrawal by a partner with no store rings the Admin bell", () =>
+    afterA(async (tx) => {
+      const partner = await makePartner(tx, "Mona");
+      const payout = await makePayout(tx, partner);
+      expect(await bell(tx, `referral_payout_requested:${payout}`)).toEqual([
+        {
+          type: "referral_payout_requested",
+          seller_id: null,
+          data: { amount: "500.00", payoutId: payout, partnerName: "Mona", storeName: null },
+        },
+      ]);
+    }));
+
+  it("a withdrawal by a seller still names the seller and the store", () =>
+    afterA(async (tx) => {
+      const seller = await makeSeller(tx, { name: "Noon", code: newCode() });
+      const payout = await makePayout(tx, seller);
+      const [row] = await bell(tx, `referral_payout_requested:${payout}`);
+      expect(row).toMatchObject({ seller_id: seller, data: { storeName: "Noon", partnerName: "Noon" } });
+    }));
+
+  it("a sign-up through a partner with no store names the partner", () =>
+    afterA(async (tx) => {
+      const partner = await makePartner(tx, "Mona");
+      const merchant = await makeSeller(tx, { name: "New shop", referrer: partner });
+      const [row] = await bell(tx, `referral_signup:${merchant}`);
+      expect(row).toMatchObject({ seller_id: merchant, data: { sellerName: "New shop", referrerId: partner, referrerName: "Mona" } });
+    }));
+
+  it("an ID sent, then sent again, rings the Admin bell each time, without the ID", () =>
+    afterA(async (tx) => {
+      const partner = await makePartner(tx, "Mona");
+      await tx`INSERT INTO partner_identities (partner_id, legal_name, id_type, id_number) VALUES (${partner}, 'Mona Ali', 'national_id', '29001010100011')`;
+      await tx`UPDATE partner_identities SET status = 'rejected', reviewed_at = now() WHERE partner_id = ${partner}`;
+      await tx`UPDATE partner_identities SET status = 'submitted', submitted_at = now() + interval '1 minute' WHERE partner_id = ${partner}`;
+      const rows = await bell(tx, `partner_identity_submitted:${partner}`);
+      expect(rows).toHaveLength(2);
+      for (const row of rows) expect(row).toMatchObject({ seller_id: null, data: { partnerId: partner, partnerName: "Mona" } });
+      expect(JSON.stringify(rows)).not.toContain("29001010100011");
+    }));
+
+  it("keeps the new tables and functions on the server", () =>
+    afterA(async (tx) => {
+      const tables = await tx`
+        SELECT c.relname, c.relrowsecurity, (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
+          FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+           AND c.relname IN ('partners', 'partner_identities', 'partner_notifications', 'partner_close_codes')`;
+      expect(tables).toHaveLength(4);
+      for (const table of tables) expect(table).toMatchObject({ relrowsecurity: true, policies: 0 });
+      const open = await tx`
+        SELECT p.proname, r.rolname FROM pg_proc p CROSS JOIN pg_roles r
+         WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN
+           ('close_partner_account', 'close_partner_of_deleted_user', 'mirror_seller_partner', 'notify_admin_partner_identity_submitted')
+           AND r.rolname IN ('anon', 'authenticated') AND has_function_privilege(r.oid, p.oid, 'EXECUTE')`;
+      expect([...open]).toEqual([]);
+    }));
+
+  it("reserves partner and partners, and the database and the code agree on the list", () =>
+    afterA(async (tx) => {
+      const names = [...RESERVED_SUBDOMAINS];
+      expect(names).toEqual(expect.arrayContaining(["partner", "partners"]));
+      const [row] = await tx`SELECT prosrc FROM pg_proc WHERE proname = 'is_reserved_subdomain'`;
+      const inDatabase = [...(row!.prosrc as string).matchAll(/'([^']+)'/g)].map((match) => match[1]);
+      expect(inDatabase.sort()).toEqual(names.sort());
+    }));
+
+  it("stops when a store already uses the address", () =>
+    rolledBack(async (tx) => {
+      await beforeA(tx);
+      const seller = await makeSeller(tx);
+      // As before A, when the name was free.
+      await tx`CREATE OR REPLACE FUNCTION is_reserved_subdomain(sub text) RETURNS boolean LANGUAGE sql IMMUTABLE AS 'SELECT false'`;
+      await tx`UPDATE stores SET subdomain = 'partners' WHERE seller_id = ${seller}`;
+      await expect(tx.savepoint((sp) => sp.unsafe(MIGRATION_A))).rejects.toThrow(/0242: reserved subdomain already in use/);
+    }));
+});
