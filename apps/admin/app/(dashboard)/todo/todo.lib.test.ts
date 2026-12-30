@@ -46,6 +46,8 @@ describe("describeTodo", () => {
     expect(describeTodo(item("top_up", { amount: "250.00", method: "instapay" }))).toBe("250 EGP by InstaPay");
     expect(describeTodo(item("pay_refund", { amount: "99.50", orderNumber: "ORD1", paidTwice: true }))).toBe("99.50 EGP to refund for order ORD1 (paid twice)");
     expect(describeTodo(item("pay_refund", { amount: "10.00", orderNumber: null }))).toBe("10 EGP to refund");
+    expect(describeTodo(item("referral_payout", { amount: "600.00", partner: "Mona" }))).toBe("600 EGP to pay out");
+    expect(describeTodo(item("partner_identity", { partner: "Mona" }))).toBe("Legal name and ID to check");
     expect(describeTodo(item("fulfillment", { services: 1 }))).toBe("1 service asked for");
     expect(describeTodo(item("freelancer_service", { title: "Meta ads", edit: false }))).toBe("New service: Meta ads");
     expect(describeTodo(item("freelancer_service", { title: "Meta ads", edit: true }))).toBe("Edited service: Meta ads");

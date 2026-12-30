@@ -41,8 +41,13 @@ const SOURCES: Record<TodoType, SQL> = {
     FROM tallaby_pay_kyc WHERE ${TALLABY_PAY_WAITING.kyc}`,
   referral_payout: sql`
     SELECT id::text AS id, referrer_seller_id AS seller_id, NULL::uuid AS store_id, created_at AS since,
-      jsonb_build_object('amount', amount::text) AS data
+      jsonb_build_object('amount', amount::text, 'partner', (SELECT p.name FROM partners p WHERE p.id = referrer_seller_id)) AS data
     FROM referral_payouts WHERE status = 'requested'`,
+  // Never the legal name or the number.
+  partner_identity: sql`
+    SELECT partner_id::text AS id, partner_id AS seller_id, NULL::uuid AS store_id, submitted_at AS since,
+      jsonb_build_object('partner', (SELECT p.name FROM partners p WHERE p.id = partner_id)) AS data
+    FROM partner_identities WHERE status = 'submitted'`,
   account_deletion: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, requested_at AS since,
       jsonb_build_object('purgeAfter', purge_after, 'email', email) AS data

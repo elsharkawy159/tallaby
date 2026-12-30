@@ -14,6 +14,8 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "pay_payout",
   "pay_refund",
   "pay_kyc",
+  "referral_payout",
+  "partner_identity",
   "theme_request",
   "theme_review",
   "app_request",
@@ -28,7 +30,7 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
 export const TODO_TABS = [
   { key: "top-ups", label: "Top-ups", types: ["top_up"] },
   { key: "tallaby-pay", label: "Tallaby Pay", types: ["pay_payout", "pay_refund", "pay_kyc"] },
-  { key: "referrals", label: "Referral withdrawals", types: ["referral_payout"] },
+  { key: "referrals", label: "Partners", types: ["referral_payout", "partner_identity"] },
   { key: "account-deletions", label: "Account deletions", types: ["account_deletion"] },
   { key: "domains", label: "Domains", types: ["domain"] },
   { key: "integrations", label: "Integrations", types: ["integration"] },
@@ -49,7 +51,8 @@ export const TODO_LABELS: Record<TodoType, string> = {
   pay_payout: "Withdrawal",
   pay_refund: "Refund",
   pay_kyc: "Identity check",
-  referral_payout: "Referral withdrawal",
+  referral_payout: "Partner withdrawal",
+  partner_identity: "Partner ID check",
   account_deletion: "Account deletion",
   theme_request: "Theme request",
   theme_review: "Theme review",
@@ -85,6 +88,7 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
     case "pay_refund":
       return [amount, "to refund", order && `for ${order}`, data.paidTwice === true && "(paid twice)"].filter(Boolean).join(" ");
     case "pay_kyc":
+    case "partner_identity":
       return "Legal name and ID to check";
     case "account_deletion":
       return `Delete the account after ${date(text(data.purgeAfter))}`;
@@ -132,6 +136,8 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return "/tallaby-pay/kyc";
     case "referral_payout":
       return "/referrals";
+    case "partner_identity":
+      return "/referrals?view=ids";
     case "account_deletion":
       return "/account-deletions";
     case "theme_request":

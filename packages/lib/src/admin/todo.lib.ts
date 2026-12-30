@@ -9,6 +9,7 @@ export const TODO_TYPES = [
   "pay_refund",
   "pay_kyc",
   "referral_payout",
+  "partner_identity",
   "account_deletion",
   "theme_request",
   "theme_review",

@@ -136,6 +136,10 @@ function auditRow(row: AuditList["rows"][number], link: AuditLink): AdminTableRo
             </Link>
           )}
         </div>
+      ) : row.targetType === "partner" && row.targetId ? (
+        <Link href={`/referrals/${row.targetId}`} className="hover:underline">
+          Partner
+        </Link>
       ) : (
         <span className="block max-w-[180px] whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
           {row.targetType ?? "platform"}: {row.targetId ?? "—"}

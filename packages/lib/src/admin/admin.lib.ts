@@ -64,6 +64,12 @@ export const ADMIN_AUDIT_ACTIONS = [
   "referral_payout_rejected",
   "referral_commissions_reversed",
   "referral_relocked",
+  // Tallaby Partners (0242, F-202a; the action check is a pattern, no migration)
+  "referral_commission_reversed",
+  "partner_identity_verified",
+  "partner_identity_rejected",
+  "partner_suspended",
+  "partner_reopened",
   // Admin website builder (store sites)
   "open_store_editor",
   "publish_store_site",

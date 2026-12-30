@@ -1,17 +1,31 @@
 "use client";
 
-import { ADMIN_DEFAULT_REASON } from "@workspace/lib/admin";
 import { FormAction, money } from "@/components/admin-ui";
 import {
   markReferralPayoutPaidAction,
+  rejectPartnerIdentityAction,
   rejectReferralPayoutAction,
+  reverseReferralCommissionAction,
   reverseReferralCommissionsAction,
+  setPartnerStatusAction,
+  verifyPartnerIdentityAction,
 } from "./referrals.server";
 
 const Person = ({ children }: { children: string }) => <bdi className="font-medium text-foreground">{children}</bdi>;
 
-/** Mark paid (transfer reference) and Reject (the seller reads the reason) for one withdrawal request. */
-export function ReferralPayoutActions({ payoutId, amount, sellerName }: { payoutId: string; amount: string; sellerName: string }) {
+/** Mark paid (transfer reference) and Reject (the partner reads the reason) for one withdrawal request. */
+export function ReferralPayoutActions({
+  payoutId,
+  amount,
+  partnerName,
+  closed,
+}: {
+  payoutId: string;
+  amount: string;
+  partnerName: string;
+  /** The account is closed: nobody is told, and a refused amount is given up. */
+  closed: boolean;
+}) {
   return (
     <>
       <FormAction
@@ -21,7 +35,8 @@ export function ReferralPayoutActions({ payoutId, amount, sellerName }: { payout
         title={`Mark ${money(amount)} as paid?`}
         description={
           <>
-            Only after you sent {money(amount)} to <Person>{sellerName}</Person>. The seller is notified.
+            Only after you sent {money(amount)} to <Person>{partnerName}</Person>.{" "}
+            {closed ? "Their account is closed, so the payment details are deleted. Save them first if you need them." : "They are notified."}
           </>
         }
         fields={[{ name: "reference", label: "Transfer reference", min: 2, placeholder: "The bank or wallet transaction number" }]}
@@ -33,9 +48,16 @@ export function ReferralPayoutActions({ payoutId, amount, sellerName }: { payout
         className="flex-1"
         title={`Reject this ${money(amount)} withdrawal?`}
         description={
-          <>
-            {money(amount)} goes back to the balance of <Person>{sellerName}</Person>. The seller sees the reason.
-          </>
+          closed ? (
+            <>
+              <Person>{partnerName}</Person> closed their account, so {money(amount)} is given up and the payment details are deleted. This can&apos;t be
+              undone.
+            </>
+          ) : (
+            <>
+              {money(amount)} goes back to the balance of <Person>{partnerName}</Person>. They see the reason.
+            </>
+          )
         }
         fields={[{ name: "reason", label: "Reason", multiline: true, placeholder: "For example: the account name isn't yours" }]}
         confirmLabel="Reject"
@@ -46,8 +68,90 @@ export function ReferralPayoutActions({ payoutId, amount, sellerName }: { payout
   );
 }
 
-/** "Reverse" on a referred seller: a fake account, its commissions are cancelled. */
-export function ReverseCommissionsAction({ referredSellerId, name, commission }: { referredSellerId: string; name: string; commission: string }) {
+/** Verify and Reject for one waiting ID. `submittedAt` names the ID on the card: a newer one is never decided by mistake. */
+export function PartnerIdentityActions({ partnerId, submittedAt, legalName }: { partnerId: string; submittedAt: string; legalName: string }) {
+  return (
+    <>
+      <FormAction
+        label="Verify"
+        variant="default"
+        className="flex-1"
+        title="Verify this ID?"
+        description={
+          <>
+            <Person>{legalName}</Person> can then withdraw, only to an account in this name. They are notified.
+          </>
+        }
+        confirmLabel="Verify"
+        run={() => verifyPartnerIdentityAction({ partnerId, submittedAt })}
+      />
+      <FormAction
+        label="Reject"
+        className="flex-1"
+        title="Reject this ID?"
+        description="They see the reason and can send the ID again."
+        fields={[{ name: "reason", label: "Reason", multiline: true, placeholder: "For example: the name doesn't match the ID" }]}
+        confirmLabel="Reject"
+        destructive
+        run={(values) => rejectPartnerIdentityAction({ partnerId, submittedAt, reason: values.reason ?? "" })}
+      />
+    </>
+  );
+}
+
+/** Suspend an active partner, or open a suspended or closed account again. */
+export function PartnerStatusAction({ partnerId, name, status }: { partnerId: string; name: string; status: "active" | "suspended" | "closed" }) {
+  if (status === "active") {
+    return (
+      <FormAction
+        label="Suspend"
+        title={
+          <>
+            Suspend <bdi>{name}</bdi>?
+          </>
+        }
+        description="They can't withdraw, and they see the reason. Their merchants still earn them commission."
+        fields={[{ name: "reason", label: "Reason", multiline: true, placeholder: "For example: we are checking the stores you brought" }]}
+        confirmLabel="Suspend"
+        destructive
+        run={(values) => setPartnerStatusAction({ partnerId, status: "suspended", reason: values.reason ?? "" })}
+      />
+    );
+  }
+  return (
+    <FormAction
+      label="Reopen"
+      title={
+        <>
+          Reopen the account of <bdi>{name}</bdi>?
+        </>
+      }
+      description={
+        status === "closed"
+          ? "They join again with their name and phone. The balance they gave up stays given up."
+          : "They can withdraw again."
+      }
+      fields={[{ name: "reason", label: "Reason, for the audit log", multiline: true }]}
+      confirmLabel="Reopen"
+      run={(values) => setPartnerStatusAction({ partnerId, status: "active", reason: values.reason ?? "" })}
+    />
+  );
+}
+
+const REVERSE_REASON = [{ name: "reason", label: "Reason", multiline: true, placeholder: "For example: a fake store" }];
+
+/** "Reverse" on a merchant: a fake account, all its commissions are cancelled. */
+export function ReverseCommissionsAction({
+  merchantAccountId,
+  name,
+  commission,
+  deleted,
+}: {
+  merchantAccountId: string;
+  name: string;
+  commission: string;
+  deleted: boolean;
+}) {
   return (
     <FormAction
       label="Reverse"
@@ -58,13 +162,29 @@ export function ReverseCommissionsAction({ referredSellerId, name, commission }:
       }
       description={
         <>
-          Cancels every commission and sign-up bonus this seller earned their referrer (now {money(commission)}), and they can never earn
-          the bonus again. Use it for fake or duplicate accounts.
+          Cancels every commission this merchant earned the partner (now {money(commission)}).
+          {!deleted && " They never earn the partner anything again."} Use it for fake or duplicate accounts.
         </>
       }
+      fields={REVERSE_REASON}
       confirmLabel="Reverse commissions"
       destructive
-      run={() => reverseReferralCommissionsAction({ referredSellerId, reason: ADMIN_DEFAULT_REASON })}
+      run={(values) => reverseReferralCommissionsAction({ merchantAccountId, reason: values.reason ?? "" })}
+    />
+  );
+}
+
+/** "Reverse" on one commission. */
+export function ReverseCommissionAction({ commissionId, amount }: { commissionId: string; amount: string }) {
+  return (
+    <FormAction
+      label="Reverse"
+      title={`Reverse this ${money(amount)} commission?`}
+      description="Only this one is cancelled. The merchant's next payments still earn commission."
+      fields={REVERSE_REASON}
+      confirmLabel="Reverse commission"
+      destructive
+      run={(values) => reverseReferralCommissionAction({ commissionId, reason: values.reason ?? "" })}
     />
   );
 }

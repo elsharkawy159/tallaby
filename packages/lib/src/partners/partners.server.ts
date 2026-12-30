@@ -66,9 +66,8 @@ export async function getPartner(partnerId: string, q: Queryable = db): Promise<
  *   the merchant's `seller_wallet_top_ups` and `sellers` rows (a payment, the repair)
  *   → the partner's own `sellers` row → `partners` → `referral_payouts`, bells.
  * The seller row comes before the partner because deleting a login goes that way:
- * it deletes the seller, then closes the partner. An admin decision locks its
- * payout row, then the seller; nobody above waits for a payout row that is being
- * decided. A decision that also writes `partners` must call this first.
+ * it deletes the seller, then closes the partner. An admin decision calls this
+ * before it touches the payout, the ID or the commissions.
  *
  * One exception, older than partners: deleting a merchant's login locks their
  * `sellers` row and then, by cascade, their top-ups; a payment locks the top-up

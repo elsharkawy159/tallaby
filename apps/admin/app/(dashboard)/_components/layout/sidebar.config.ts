@@ -145,10 +145,15 @@ export const sidebarSections: SidebarSection[] = [
       { key: "billing", title: "Billing", icon: Coins, pages: [{ href: "/billing", title: "Billing", keywords: "plans prices exchange rate" }] },
       {
         key: "referrals",
-        title: "Referrals",
+        title: "Partners",
         icon: HandCoins,
         pages: [
-          { href: "/referrals", title: "Referrals", todo: ["referral_payout"], keywords: "withdrawals commission" },
+          {
+            href: "/referrals",
+            title: "Partners",
+            todo: ["referral_payout", "partner_identity"],
+            keywords: "referrals withdrawals commission identity id check",
+          },
           { href: "/affiliate", title: "Affiliates" },
         ],
       },

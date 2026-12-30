@@ -27,6 +27,20 @@ describe('describeAdminNotification (0173)', () => {
     )
   })
 
+  it('names the partner, who may have no store', () => {
+    expect(
+      describeAdminNotification({ type: 'referral_payout_requested', data: { amount: '600.00', partnerName: 'Mona', storeName: null } })
+    ).toEqual({ title: 'Partner withdrawal requested', body: 'Mona · EGP 600.00' })
+    expect(describeAdminNotification({ type: 'referral_payout_requested', data: { amount: '600.00', storeName: 'Nour Shop' } }).body).toBe(
+      'Nour Shop · EGP 600.00'
+    )
+    expect(describeAdminNotification({ type: 'partner_identity_submitted', data: { partnerName: 'Mona' } })).toEqual({
+      title: 'Partner ID to check',
+      body: 'Mona',
+    })
+    expect(describeAdminNotification({ type: 'partner_identity_submitted', data: {} }).body).toBe('A partner sent an ID to check.')
+  })
+
   it('shows an unknown type as a plain notification', () => {
     expect(describeAdminNotification({ type: 'something_new', data: {} })).toEqual({ title: 'Notification', body: '' })
   })

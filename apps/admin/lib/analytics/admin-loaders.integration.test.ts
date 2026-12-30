@@ -221,6 +221,8 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
         .values({ referrerSellerId: seller, amount: "500.00", method: "vodafone_cash", destination: { phone: "01000000000" } })
         .returning({ id: d.referralPayouts.id }),
     );
+    await d.db.insert(d.partnerIdentities).values({ partnerId: seller, legalName: "Loader Seller", idType: "passport", idNumber: "A1234567" });
+    ids.partner_identity = [seller];
     await one(
       "account_deletion",
       d.db

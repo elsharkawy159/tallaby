@@ -181,11 +181,18 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
       }
     case 'referral_payout_requested': {
       const amount = notificationText(n.data, 'amount')
+      // Bells from before 0242 have no partner name.
+      const partner = notificationText(n.data, 'partnerName') || store
       return {
-        title: 'Affiliate withdrawal requested',
-        body: [store, amount && `EGP ${amount}`].filter(Boolean).join(' · ') || 'A referrer asked to withdraw their commission.',
+        title: 'Partner withdrawal requested',
+        body: [partner, amount && `EGP ${amount}`].filter(Boolean).join(' · ') || 'A partner asked to withdraw their commission.',
       }
     }
+    case 'partner_identity_submitted':
+      return {
+        title: 'Partner ID to check',
+        body: notificationText(n.data, 'partnerName') || 'A partner sent an ID to check.',
+      }
     case 'tallaby_pay_payout_requested': {
       const amount = notificationText(n.data, 'amount')
       return {

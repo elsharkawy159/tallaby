@@ -1,26 +1,39 @@
 /**
- * Admin › Referrals (ROADMAP.md F-37, 0117). Server-only.
+ * Admin › Partners (ROADMAP.md F-37 and F-202a, 0117 and 0242). Server-only.
  *
- * Admins see every referrer, pay or reject withdrawal requests (with the
- * transfer reference or a reason), reverse a fake referred account's
- * commissions (an older EGP 100 sign-up bonus too, 0168) and re-lock a referrer
- * (dormant: withdrawals need no unlock since 2026-11-12). Each change is status-guarded, runs in
- * one transaction and writes admin_audit_log. No wallet is touched.
+ * Admins check partners' IDs, pay or reject withdrawal requests (with the
+ * transfer reference or a reason), suspend and reopen partners, and cancel the
+ * commissions of a fake merchant or one of them (an older EGP 100 sign-up bonus
+ * too, 0168). `relockReferrer` is dormant: withdrawals need no unlock since
+ * 2026-11-12. No wallet is touched.
+ *
+ * Each change checks the admin and is guarded by the state it expects, in one
+ * transaction with its admin_audit_log row. That row names the partner and no
+ * seller: a row with a seller is deleted with that seller.
  */
-import { and, db, eq, inArray, referralCommissions, referralPayouts, sellers, sql } from "@workspace/db";
+import { and, asc, db, desc, eq, inArray, or, partnerIdentities, partners, referralCommissions, referralPayouts, sellers, sql, users } from "@workspace/db";
+import type { SQL } from "drizzle-orm";
 import { z } from "zod";
+import { ringPartner } from "../partners/bell.server";
+import { getIdentityState } from "../partners/identity.server";
+import { getPartnerBalance } from "../partners/money.server";
+import type { IdentityState, PartnerStatus } from "../partners/partners.lib";
+import { lockPartner } from "../partners/partners.server";
 import { fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
 import { getReferralCounts, notifyPayoutDecision } from "../referrals/referrals.server";
+import { holderMatchesLegalName } from "../tallaby-pay/payouts.lib";
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, type AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
 
-export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed";
+export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login";
 
 export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic", string> = {
-  not_admin: "You don't have permission to manage referrals.",
+  not_admin: "You don't have permission to manage partners.",
   invalid_input: "Check the form: a reference or a reason (at least 3 characters) is required.",
   not_found: "This record no longer exists.",
   already_reviewed: "This was already handled by someone else.",
+  changed: "This ID was already checked, or the partner sent a new one. Nothing was changed. Look at the list again.",
+  no_login: "This partner's login was deleted, so the account can't be opened again.",
   generic: "Something went wrong. Try again.",
 };
 
@@ -29,6 +42,8 @@ class ReferralAdminFailure extends Error {
     super(code);
   }
 }
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function run<T>(fn: () => Promise<T>): Promise<AdminResult<T, ReferralAdminError>> {
   try {
@@ -46,73 +61,126 @@ const reason = z.string().trim().min(ADMIN_REASON_MIN).max(ADMIN_REASON_MAX);
 // Reads
 // ---------------------------------------------------------------------------
 
-export type AdminReferrerRow = {
-  sellerId: string;
+/** The last 10 digits of a phone, to compare numbers written in different ways. Null when there is none. */
+const phoneKey = (phone: SQL) => sql`nullif(right(regexp_replace(coalesce(${phone}, ''), '\\D', '', 'g'), 10), '')`;
+
+/**
+ * Every ID number a partner gave us, here or for Tallaby Pay, whatever was
+ * decided about it. Only for comparing: never select the number from it.
+ */
+const PARTNER_IDS = sql`(
+  SELECT partner_id, id_type, id_number FROM partner_identities
+  UNION
+  SELECT k.seller_id, k.id_type, k.id_number FROM tallaby_pay_kyc k JOIN partners p ON p.id = k.seller_id WHERE k.id_type = 'national_id'
+)`;
+
+/** Other partners who gave the same ID number as partner `id`. */
+const sameIdCount = (id: SQL) => sql<number>`(
+  SELECT count(DISTINCT other.partner_id)::int FROM ${PARTNER_IDS} mine
+  JOIN ${PARTNER_IDS} other ON other.id_type = mine.id_type AND other.id_number = mine.id_number AND other.partner_id <> mine.partner_id
+  WHERE mine.partner_id = ${id}
+)`;
+
+/** The merchants each partner brought, with a flag for a phone that is the partner's own or another merchant's. */
+const merchantsWithPhones = (where: SQL) => sql`
+  SELECT m.*, coalesce(m.phone_key IN (m.partner_phone, m.store_phone) OR count(m.phone_key) OVER (PARTITION BY m.partner_id, m.phone_key) > 1, false) AS same_phone
+  FROM (
+    SELECT r.*, r.referred_by_seller_id AS partner_id, ${phoneKey(sql`r.support_phone`)} AS phone_key,
+      coalesce(${phoneKey(sql`p.phone`)}, '') AS partner_phone, coalesce(${phoneKey(sql`own.support_phone`)}, '') AS store_phone
+    FROM sellers r
+    JOIN partners p ON p.id = r.referred_by_seller_id
+    LEFT JOIN sellers own ON own.id = p.id
+    WHERE ${where}
+  ) m`;
+
+const egp = (value: unknown) => fromPiastres(toPiastres(String(value)));
+
+export type AdminPartnerRow = {
+  partnerId: string;
   name: string;
-  code: string | null;
-  status: string | null;
-  referred: number;
-  successfulReferrals: number;
-  stores: number;
+  code: string;
+  status: PartnerStatus;
+  /** When they accepted the terms. Null: a seller who brought merchants and never joined, or a closed account. */
+  joinedAt: string | null;
+  merchants: number;
+  /** Merchants with a succeeded top-up. */
+  paying: number;
   earned: string;
   paid: string;
+  /** What they can still withdraw. */
   balance: string;
-  unlockedAt: string | null;
-  suspicious: number;
+  samePhone: number;
+  sameId: number;
 };
 
-/** Every seller who referred at least one account, with totals. */
-export async function listReferrersForAdmin(q: Queryable = db): Promise<AdminReferrerRow[]> {
-  const rows = (await q.execute(sql`
-    SELECT
-      ref.id AS seller_id,
-      coalesce(ref.display_name, ref.business_name) AS name,
-      ref.referral_code AS code,
-      ref.status::text AS status,
-      ref.referral_unlocked_at::text AS unlocked_at,
-      (SELECT count(*)::int FROM sellers r WHERE r.referred_by_seller_id = ref.id) AS referred,
-      (SELECT count(*)::int FROM sellers r WHERE r.referred_by_seller_id = ref.id AND r.referral_excluded_at IS NULL
-        AND EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = r.id AND t.status = 'succeeded')) AS successful,
-      (SELECT count(*)::int FROM stores st JOIN sellers r ON r.id = st.seller_id
-        WHERE r.referred_by_seller_id = ref.id AND r.referral_excluded_at IS NULL AND st.deleted_at IS NULL) AS stores,
-      coalesce((SELECT sum(amount) FROM referral_commissions c WHERE c.referrer_seller_id = ref.id AND c.status = 'earned'), 0)::text AS earned,
-      coalesce((SELECT sum(amount) FROM referral_payouts p WHERE p.referrer_seller_id = ref.id AND p.status = 'paid'), 0)::text AS paid,
-      coalesce((SELECT sum(amount) FROM referral_payouts p WHERE p.referrer_seller_id = ref.id AND p.status IN ('paid', 'requested')), 0)::text AS out,
-      (SELECT count(*)::int FROM sellers r WHERE r.referred_by_seller_id = ref.id AND r.referral_excluded_at IS NULL
-        AND r.support_phone IS NOT NULL AND (
-          right(regexp_replace(r.support_phone, '\\D', '', 'g'), 10) = right(regexp_replace(coalesce(ref.support_phone, ''), '\\D', '', 'g'), 10)
-          OR EXISTS (SELECT 1 FROM sellers o WHERE o.referred_by_seller_id = ref.id AND o.id <> r.id
-            AND right(regexp_replace(coalesce(o.support_phone, ''), '\\D', '', 'g'), 10) = right(regexp_replace(r.support_phone, '\\D', '', 'g'), 10))
-        )) AS suspicious
-    FROM sellers ref
-    WHERE EXISTS (SELECT 1 FROM sellers r WHERE r.referred_by_seller_id = ref.id)
-    ORDER BY referred DESC
+/** Everyone who joined, brought a merchant, or was suspended or closed. Not every seller with a code. */
+export async function listPartnersForAdmin(q: Queryable = db): Promise<AdminPartnerRow[]> {
+  const rows = await q.execute<Record<string, string | number | null>>(sql`
+    WITH merchants AS (
+      SELECT m.partner_id, count(*)::int AS merchants,
+        (count(*) FILTER (WHERE m.referral_excluded_at IS NULL
+          AND EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = m.id AND t.status = 'succeeded')))::int AS paying,
+        (count(*) FILTER (WHERE m.referral_excluded_at IS NULL AND m.same_phone))::int AS same_phone
+      FROM (${merchantsWithPhones(sql`r.referred_by_seller_id IS NOT NULL`)}) m
+      GROUP BY m.partner_id
+    ), commissions AS (
+      SELECT referrer_seller_id AS partner_id, coalesce(sum(amount) FILTER (WHERE status = 'earned'), 0) AS earned
+      FROM referral_commissions GROUP BY 1
+    ), payouts AS (
+      SELECT referrer_seller_id AS partner_id, coalesce(sum(amount) FILTER (WHERE status = 'paid'), 0) AS paid,
+        coalesce(sum(amount) FILTER (WHERE status IN ('paid', 'requested')), 0) AS out
+      FROM referral_payouts GROUP BY 1
+    ), shared_ids AS (
+      SELECT a.partner_id, count(DISTINCT b.partner_id)::int AS same_id
+      FROM ${PARTNER_IDS} a
+      JOIN ${PARTNER_IDS} b ON b.id_type = a.id_type AND b.id_number = a.id_number AND b.partner_id <> a.partner_id
+      GROUP BY a.partner_id
+    )
+    SELECT p.id, p.name, p.referral_code AS code, p.status, p.terms_accepted_at::text AS joined_at,
+      coalesce(m.merchants, 0) AS merchants, coalesce(m.paying, 0) AS paying, coalesce(m.same_phone, 0) AS same_phone,
+      coalesce(i.same_id, 0) AS same_id,
+      coalesce(c.earned, 0)::text AS earned, coalesce(o.paid, 0)::text AS paid,
+      (coalesce(c.earned, 0) - coalesce(o.out, 0) - p.forfeited)::text AS balance
+    FROM partners p
+    LEFT JOIN merchants m ON m.partner_id = p.id
+    LEFT JOIN commissions c ON c.partner_id = p.id
+    LEFT JOIN payouts o ON o.partner_id = p.id
+    LEFT JOIN shared_ids i ON i.partner_id = p.id
+    WHERE p.terms_accepted_at IS NOT NULL OR p.status <> 'active' OR m.partner_id IS NOT NULL OR c.partner_id IS NOT NULL OR o.partner_id IS NOT NULL
+    ORDER BY coalesce(c.earned, 0) DESC, coalesce(m.merchants, 0) DESC, p.created_at DESC
     LIMIT 500
-  `)) as unknown as Record<string, string | number | null>[];
+  `);
   return rows.map((r) => ({
-    sellerId: String(r.seller_id),
-    name: String(r.name ?? ""),
-    code: (r.code as string | null) ?? null,
-    status: (r.status as string | null) ?? null,
-    referred: Number(r.referred),
-    successfulReferrals: Number(r.successful),
-    stores: Number(r.stores),
-    earned: fromPiastres(toPiastres(String(r.earned))),
-    paid: fromPiastres(toPiastres(String(r.paid))),
-    balance: fromPiastres(toPiastres(String(r.earned)) - toPiastres(String(r.out))),
-    unlockedAt: (r.unlocked_at as string | null) ?? null,
-    suspicious: Number(r.suspicious),
-  })).sort((a, b) => toPiastres(b.earned) - toPiastres(a.earned) || b.referred - a.referred);
+    partnerId: String(r.id),
+    name: String(r.name),
+    code: String(r.code),
+    status: r.status as PartnerStatus,
+    joinedAt: r.joined_at as string | null,
+    merchants: Number(r.merchants),
+    paying: Number(r.paying),
+    earned: egp(r.earned),
+    paid: egp(r.paid),
+    balance: egp(r.balance),
+    samePhone: Number(r.same_phone),
+    sameId: Number(r.same_id),
+  }));
 }
 
 export type AdminPayoutRow = {
   id: string;
-  sellerId: string;
-  sellerName: string;
-  sellerPhone: string | null;
+  partnerId: string;
+  partnerName: string;
+  partnerPhone: string | null;
+  partnerStatus: PartnerStatus;
   amount: string;
   method: string;
   destination: PayoutDestination | null;
+  /** The account was closed and the request decided, so where the money went is gone on purpose. */
+  destinationRemoved: boolean;
+  /** The name on the checked ID. Null: no ID was checked, so compare the holder by hand. */
+  checkedName: string | null;
+  /** Whether the holder is the checked name. Null when either is missing. */
+  nameMatches: boolean | null;
   status: string;
   reference: string | null;
   rejectionReason: string | null;
@@ -120,7 +188,7 @@ export type AdminPayoutRow = {
   reviewedAt: string | null;
 };
 
-/** Withdrawal requests, open ones first. Full destination: admins pay from it. */
+/** Withdrawal requests, open ones first. Full destination, so only for `canManageUsers`: admins pay from it. */
 export async function listReferralPayoutsForAdmin(
   view: "open" | "done" = "open",
   q: Queryable = db,
@@ -128,24 +196,36 @@ export async function listReferralPayoutsForAdmin(
   const rows = await q
     .select({
       payout: referralPayouts,
-      sellerName: sql<string>`coalesce(${sellers.displayName}, ${sellers.businessName})`,
-      sellerPhone: sellers.supportPhone,
+      partnerName: partners.name,
+      partnerPhone: sql<string | null>`coalesce(${partners.phone}, ${sellers.supportPhone})`,
+      partnerStatus: partners.status,
+      // As getIdentityState decides it, for all rows at once.
+      checkedName: sql<string | null>`coalesce(
+        (SELECT i.legal_name FROM partner_identities i WHERE i.partner_id = ${partners.id} AND i.status = 'verified'),
+        (SELECT k.legal_name FROM tallaby_pay_kyc k WHERE k.seller_id = ${partners.id} AND k.status = 'verified' AND k.id_type = 'national_id')
+      )`,
     })
     .from(referralPayouts)
-    .innerJoin(sellers, eq(sellers.id, referralPayouts.referrerSellerId))
+    .innerJoin(partners, eq(partners.id, referralPayouts.referrerSellerId))
+    .leftJoin(sellers, eq(sellers.id, referralPayouts.referrerSellerId))
     .where(view === "open" ? eq(referralPayouts.status, "requested") : inArray(referralPayouts.status, ["paid", "rejected"]))
-    .orderBy(view === "open" ? sql`${referralPayouts.createdAt} ASC` : sql`${referralPayouts.reviewedAt} DESC`)
+    .orderBy(view === "open" ? asc(referralPayouts.createdAt) : desc(referralPayouts.reviewedAt))
     .limit(200);
-  return rows.map(({ payout, sellerName, sellerPhone }) => {
+  return rows.map(({ payout, partnerName, partnerPhone, partnerStatus, checkedName }) => {
     const parsed = payoutRequestSchema.safeParse(payout.destination);
+    const destination = parsed.success ? parsed.data : null;
     return {
       id: payout.id,
-      sellerId: payout.referrerSellerId,
-      sellerName,
-      sellerPhone,
+      partnerId: payout.referrerSellerId,
+      partnerName,
+      partnerPhone,
+      partnerStatus: partnerStatus as PartnerStatus,
       amount: payout.amount,
       method: payout.method,
-      destination: parsed.success ? parsed.data : null,
+      destination,
+      destinationRemoved: Object.keys(payout.destination).length === 0,
+      checkedName,
+      nameMatches: checkedName !== null && destination ? holderMatchesLegalName(destination.holderName, checkedName) : null,
       status: payout.status,
       reference: payout.reference,
       rejectionReason: payout.rejectionReason,
@@ -155,83 +235,190 @@ export async function listReferralPayoutsForAdmin(
   });
 }
 
-export type AdminReferredRow = {
-  sellerId: string;
+/** `submitted_at` to the microsecond: it names one submission, so an admin decides only on the ID they saw. */
+const submission = sql<string>`to_char(${partnerIdentities.submittedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+export type AdminIdentityRow = {
+  partnerId: string;
+  partnerName: string;
+  legalName: string;
+  idType: "national_id" | "passport";
+  /** In full: only for the ID checks tab, behind `canManageUsers`. */
+  idNumber: string;
+  /** Hand it back with the decision. */
+  submittedAt: string;
+  /** Other partners who gave the same number. */
+  sameIdPartners: number;
+};
+
+/** IDs waiting for a check, oldest first. */
+export async function listPartnerIdentitiesForAdmin(q: Queryable = db): Promise<AdminIdentityRow[]> {
+  const rows = await q
+    .select({
+      partnerId: partnerIdentities.partnerId,
+      partnerName: partners.name,
+      legalName: partnerIdentities.legalName,
+      idType: partnerIdentities.idType,
+      idNumber: partnerIdentities.idNumber,
+      submittedAt: submission,
+      sameIdPartners: sameIdCount(sql`${partnerIdentities.partnerId}`),
+    })
+    .from(partnerIdentities)
+    .innerJoin(partners, eq(partners.id, partnerIdentities.partnerId))
+    .where(eq(partnerIdentities.status, "submitted"))
+    .orderBy(asc(partnerIdentities.submittedAt))
+    .limit(200);
+  return rows.map((row) => ({ ...row, idType: row.idType as AdminIdentityRow["idType"] }));
+}
+
+export type AdminMerchantRow = {
+  merchantAccountId: string;
   name: string;
   phone: string | null;
   signedUpAt: string | null;
   stores: number;
-  toppedUp: string;
+  /** Null once the account is deleted: its top-ups went with it. */
+  toppedUp: string | null;
   commission: string;
   reversed: string;
   excludedAt: string | null;
   samePhone: boolean;
+  /** Their account is gone; the commissions they brought stay. */
+  deleted: boolean;
 };
 
-export type AdminReferrerDetail = {
-  sellerId: string;
+export type AdminCommissionRow = {
+  id: string;
+  merchantName: string | null;
+  amount: string;
+  topUpAmount: string;
+  kind: string;
+  status: string;
+  reversalReason: string | null;
+  createdAt: string;
+};
+
+export type AdminPartnerDetail = {
+  partnerId: string;
   name: string;
   phone: string | null;
-  code: string | null;
-  unlockedAt: string | null;
+  code: string;
+  status: PartnerStatus;
+  statusReason: string | null;
+  joinedAt: string | null;
+  hasStore: boolean;
+  /** False: the login was deleted, so a closed account can't be opened again. */
+  hasLogin: boolean;
+  identity: IdentityState;
+  sameId: number;
+  balance: { earned: string; paid: string; requested: string; forfeited: string; available: string };
   counts: { referred: number; qualified: number };
-  referred: AdminReferredRow[];
+  merchants: AdminMerchantRow[];
+  /** The latest `ADMIN_COMMISSIONS_SHOWN`. */
+  commissions: AdminCommissionRow[];
 };
 
-export async function getReferrerDetailForAdmin(sellerId: string, q: Queryable = db): Promise<AdminReferrerDetail | null> {
-  const [seller] = await q
+export const ADMIN_COMMISSIONS_SHOWN = 200;
+
+export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable = db): Promise<AdminPartnerDetail | null> {
+  const [partner] = await q
     .select({
-      name: sql<string>`coalesce(${sellers.displayName}, ${sellers.businessName})`,
-      phone: sellers.supportPhone,
-      code: sellers.referralCode,
-      unlockedAt: sellers.referralUnlockedAt,
+      name: partners.name,
+      phone: sql<string | null>`coalesce(${partners.phone}, ${sellers.supportPhone})`,
+      code: partners.referralCode,
+      status: partners.status,
+      statusReason: partners.statusReason,
+      joinedAt: partners.termsAcceptedAt,
+      sellerId: sellers.id,
+      loginId: users.id,
+      sameId: sameIdCount(sql`${partners.id}`),
     })
-    .from(sellers)
-    .where(eq(sellers.id, sellerId))
+    .from(partners)
+    .leftJoin(sellers, eq(sellers.id, partners.id))
+    .leftJoin(users, eq(users.id, partners.id))
+    .where(eq(partners.id, partnerId))
     .limit(1);
-  if (!seller) return null;
-  const [counts, rows] = await Promise.all([
-    getReferralCounts(q, sellerId),
-    q.execute(sql`
+  if (!partner) return null;
+  const [counts, balance, identity, merchants, commissions] = await Promise.all([
+    getReferralCounts(q, partnerId),
+    getPartnerBalance(q, partnerId),
+    getIdentityState(q, partnerId),
+    q.execute<Record<string, string | number | boolean | null>>(sql`
+      WITH earned AS (
+        SELECT coalesce(merchant_account_id, referred_seller_id) AS merchant_id, max(merchant_name) AS merchant_name,
+          coalesce(sum(amount) FILTER (WHERE status = 'earned'), 0) AS commission,
+          coalesce(sum(amount) FILTER (WHERE status = 'reversed'), 0) AS reversed,
+          max(created_at) AS last_at
+        FROM referral_commissions
+        WHERE referrer_seller_id = ${partnerId} AND coalesce(merchant_account_id, referred_seller_id) IS NOT NULL
+        GROUP BY 1
+      ), alive AS (${merchantsWithPhones(sql`r.referred_by_seller_id = ${partnerId}`)})
       SELECT
-        r.id AS seller_id,
-        coalesce(r.display_name, r.business_name) AS name,
-        r.support_phone AS phone,
-        coalesce(r.referred_at, r.created_at)::text AS signed_up_at,
-        r.referral_excluded_at::text AS excluded_at,
-        (SELECT count(*)::int FROM stores st WHERE st.seller_id = r.id AND st.deleted_at IS NULL) AS stores,
-        coalesce((SELECT sum(t.amount) FROM seller_wallet_top_ups t WHERE t.seller_id = r.id AND t.status = 'succeeded'), 0)::text AS topped_up,
-        coalesce((SELECT sum(c.amount) FROM referral_commissions c WHERE c.referred_seller_id = r.id AND c.status = 'earned'), 0)::text AS commission,
-        coalesce((SELECT sum(c.amount) FROM referral_commissions c WHERE c.referred_seller_id = r.id AND c.status = 'reversed'), 0)::text AS reversed,
-        (r.support_phone IS NOT NULL AND (
-          right(regexp_replace(r.support_phone, '\\D', '', 'g'), 10) = right(regexp_replace(coalesce(${seller.phone ?? ""}, ''), '\\D', '', 'g'), 10)
-          OR EXISTS (SELECT 1 FROM sellers o WHERE o.referred_by_seller_id = ${sellerId} AND o.id <> r.id
-            AND right(regexp_replace(coalesce(o.support_phone, ''), '\\D', '', 'g'), 10) = right(regexp_replace(r.support_phone, '\\D', '', 'g'), 10))
-        )) AS same_phone
-      FROM sellers r
-      WHERE r.referred_by_seller_id = ${sellerId}
-      ORDER BY coalesce(r.referred_at, r.created_at) DESC
+        coalesce(m.id, e.merchant_id) AS merchant_account_id,
+        coalesce(nullif(m.display_name, ''), m.business_name, e.merchant_name, '') AS name,
+        m.support_phone AS phone,
+        coalesce(m.referred_at, m.created_at)::text AS signed_up_at,
+        m.referral_excluded_at::text AS excluded_at,
+        (SELECT count(*)::int FROM stores st WHERE st.seller_id = m.id AND st.deleted_at IS NULL) AS stores,
+        CASE WHEN m.id IS NOT NULL THEN coalesce((SELECT sum(t.amount) FROM seller_wallet_top_ups t WHERE t.seller_id = m.id AND t.status = 'succeeded'), 0)::text END AS topped_up,
+        coalesce(e.commission, 0)::text AS commission,
+        coalesce(e.reversed, 0)::text AS reversed,
+        coalesce(m.same_phone, false) AS same_phone,
+        m.id IS NULL AS deleted
+      FROM alive m
+      FULL JOIN earned e ON e.merchant_id = m.id
+      ORDER BY coalesce(m.referred_at, m.created_at, e.last_at) DESC
       LIMIT 500
     `),
+    q
+      .select()
+      .from(referralCommissions)
+      .where(eq(referralCommissions.referrerSellerId, partnerId))
+      .orderBy(desc(referralCommissions.createdAt))
+      .limit(ADMIN_COMMISSIONS_SHOWN),
   ]);
   return {
-    sellerId,
-    name: seller.name,
-    phone: seller.phone,
-    code: seller.code,
-    unlockedAt: seller.unlockedAt,
+    partnerId,
+    name: partner.name,
+    phone: partner.phone,
+    code: partner.code,
+    status: partner.status as PartnerStatus,
+    statusReason: partner.statusReason,
+    joinedAt: partner.joinedAt,
+    hasStore: partner.sellerId !== null,
+    hasLogin: partner.loginId !== null,
+    identity: identity.state,
+    sameId: partner.sameId,
+    balance: {
+      earned: fromPiastres(balance.earned),
+      paid: fromPiastres(balance.paid),
+      requested: fromPiastres(balance.requested),
+      forfeited: fromPiastres(balance.forfeited),
+      available: fromPiastres(balance.available),
+    },
     counts,
-    referred: (rows as unknown as Record<string, string | number | boolean | null>[]).map((r) => ({
-      sellerId: String(r.seller_id),
-      name: String(r.name ?? ""),
-      phone: (r.phone as string | null) ?? null,
-      signedUpAt: (r.signed_up_at as string | null) ?? null,
+    merchants: merchants.map((r) => ({
+      merchantAccountId: String(r.merchant_account_id),
+      name: String(r.name),
+      phone: r.phone as string | null,
+      signedUpAt: r.signed_up_at as string | null,
       stores: Number(r.stores),
-      toppedUp: fromPiastres(toPiastres(String(r.topped_up))),
-      commission: fromPiastres(toPiastres(String(r.commission))),
-      reversed: fromPiastres(toPiastres(String(r.reversed))),
-      excludedAt: (r.excluded_at as string | null) ?? null,
+      toppedUp: r.topped_up === null ? null : egp(r.topped_up),
+      commission: egp(r.commission),
+      reversed: egp(r.reversed),
+      excludedAt: r.excluded_at as string | null,
       samePhone: Boolean(r.same_phone),
+      deleted: Boolean(r.deleted),
+    })),
+    commissions: commissions.map((row) => ({
+      id: row.id,
+      merchantName: row.merchantName,
+      amount: row.amount,
+      topUpAmount: row.topUpAmount,
+      kind: row.kind,
+      status: row.status,
+      reversalReason: row.reversalReason,
+      createdAt: row.createdAt,
     })),
   };
 }
@@ -240,110 +427,309 @@ export async function getReferrerDetailForAdmin(sellerId: string, q: Queryable =
 // Writes
 // ---------------------------------------------------------------------------
 
-const markPaidSchema = z.object({ payoutId: z.uuid(), reference: z.string().trim().min(2).max(120) });
+/** An audit row about a partner, never about their seller account. */
+function auditPartner(
+  tx: Tx,
+  entry: Pick<Parameters<typeof writeAdminAudit>[1], "actorId" | "action" | "before" | "after" | "reason"> & { partnerId: string },
+) {
+  const { partnerId, ...rest } = entry;
+  return writeAdminAudit(tx, { ...rest, sellerId: null, targetType: "partner", targetId: partnerId });
+}
 
-/** Records that the team sent the money. Only a `requested` payout can be paid. */
-export async function markReferralPayoutPaid(actorId: string, input: unknown, q: Queryable = db) {
-  const parsed = markPaidSchema.safeParse(input);
-  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+// Withdrawals
+
+type PayoutDecision = { status: "paid"; reference: string } | { status: "rejected"; reason: string };
+
+function decidePayout(actorId: string, payoutId: string, decision: PayoutDecision, q: Queryable) {
+  const paid = decision.status === "paid";
+  // What the partner is told, and what the log keeps.
+  const note = paid ? { reference: decision.reference } : { reason: decision.reason };
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
-      const [row] = await tx
+      const [request] = await tx
+        .select({ partnerId: referralPayouts.referrerSellerId })
+        .from(referralPayouts)
+        .where(eq(referralPayouts.id, payoutId));
+      if (!request) throw new ReferralAdminFailure("not_found");
+      const { partnerId } = request;
+      // Before the payout: a second admin, or a close at the same moment, waits here and then sees this decision.
+      const { status, sellerStatus } = await lockPartner(tx, partnerId, "update");
+      const closed = status === "closed";
+      const [payout] = await tx
         .update(referralPayouts)
-        .set({ status: "paid", reference: parsed.data.reference, reviewedBy: actorId, reviewedAt: sql`now()` })
-        .where(and(eq(referralPayouts.id, parsed.data.payoutId), eq(referralPayouts.status, "requested")))
-        .returning();
-      if (!row) throw new ReferralAdminFailure(await payoutMissingOrDone(tx, parsed.data.payoutId));
-      await writeAdminAudit(tx, {
+        .set({
+          status: decision.status,
+          ...(paid ? { reference: decision.reference } : { rejectionReason: decision.reason }),
+          // A closed account keeps no payment details once nothing is left to send.
+          ...(closed && { destination: {} }),
+          reviewedBy: actorId,
+          reviewedAt: sql`now()`,
+        })
+        .where(and(eq(referralPayouts.id, payoutId), eq(referralPayouts.status, "requested")))
+        .returning({ amount: referralPayouts.amount });
+      if (!payout) throw new ReferralAdminFailure("already_reviewed");
+      const { amount } = payout;
+
+      if (closed && !paid) {
+        // The amount is back in the balance, and a closed account gives its balance up. A commission cancelled
+        // while the request waited is not in the balance any more, so it isn't given up either.
+        const { available } = await getPartnerBalance(tx, partnerId);
+        const givenUp = Math.min(toPiastres(amount), Math.max(available, 0));
+        await tx
+          .update(partners)
+          .set({ forfeited: sql`${partners.forfeited} + ${fromPiastres(givenUp)}::numeric`, updatedAt: sql`now()` })
+          .where(eq(partners.id, partnerId));
+      }
+
+      await auditPartner(tx, {
         actorId,
-        sellerId: row.referrerSellerId,
-        action: "referral_payout_paid",
-        before: { status: "requested", amount: row.amount },
-        after: { status: "paid", payoutId: row.id, reference: row.reference },
-        reason: `Paid, reference ${parsed.data.reference}`,
+        partnerId,
+        action: `referral_payout_${decision.status}`,
+        before: { status: "requested", amount },
+        after: { status: decision.status, payoutId, ...(paid && note) },
+        reason: paid ? `Paid, reference ${decision.reference}` : decision.reason,
       });
-      await notifyPayoutDecision(tx, { sellerId: row.referrerSellerId, payoutId: row.id, decision: "paid", amount: row.amount });
-      return { payoutId: row.id };
+      await ringPartner(tx, {
+        partnerId,
+        type: `payout_${decision.status}`,
+        data: { amount, payoutId, ...note },
+        dedupeKey: `payout_${decision.status}:${payoutId}`,
+      });
+      // The seller bell needs a seller row.
+      if (sellerStatus !== null) {
+        await notifyPayoutDecision(tx, { sellerId: partnerId, payoutId, decision: decision.status, amount, reason: paid ? null : decision.reason });
+      }
+      return { payoutId };
     }),
   );
+}
+
+const markPaidSchema = z.object({ payoutId: z.uuid(), reference: z.string().trim().min(2).max(120) });
+
+/** The admin sent the money: records the transfer reference. */
+export async function markReferralPayoutPaid(actorId: string, input: unknown, q: Queryable = db) {
+  const parsed = markPaidSchema.safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  return decidePayout(actorId, parsed.data.payoutId, { status: "paid", reference: parsed.data.reference }, q);
 }
 
 const rejectSchema = z.object({ payoutId: z.uuid(), reason });
 
-/** Declines a request; its amount returns to the referrer's balance. */
+/** Declines a request; its amount returns to the partner's balance, or is given up when the account is closed. */
 export async function rejectReferralPayout(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = rejectSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  return decidePayout(actorId, parsed.data.payoutId, { status: "rejected", reason: parsed.data.reason }, q);
+}
+
+// ID checks
+
+const decideIdentitySchema = z.object({ partnerId: z.uuid(), submittedAt: z.string().min(1).max(40) });
+const rejectIdentitySchema = decideIdentitySchema.extend({ reason });
+
+/** Decides on exactly the ID the admin saw: one already decided, or sent again since, changes nothing. */
+function decideIdentity(
+  actorId: string,
+  input: z.output<typeof decideIdentitySchema>,
+  decision: { status: "verified" } | { status: "rejected"; reason: string },
+  q: Queryable,
+) {
+  const { partnerId, submittedAt } = input;
+  const rejection = decision.status === "rejected" ? decision.reason : null;
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
+      // Before the ID row, as submitIdentity and a close do.
+      await lockPartner(tx, partnerId, "update");
       const [row] = await tx
-        .update(referralPayouts)
-        .set({ status: "rejected", rejectionReason: parsed.data.reason, reviewedBy: actorId, reviewedAt: sql`now()` })
-        .where(and(eq(referralPayouts.id, parsed.data.payoutId), eq(referralPayouts.status, "requested")))
-        .returning();
-      if (!row) throw new ReferralAdminFailure(await payoutMissingOrDone(tx, parsed.data.payoutId));
-      await writeAdminAudit(tx, {
+        .update(partnerIdentities)
+        .set({ status: decision.status, rejectionReason: rejection, reviewedBy: actorId, reviewedAt: sql`now()` })
+        .where(and(eq(partnerIdentities.partnerId, partnerId), eq(partnerIdentities.status, "submitted"), sql`${submission} = ${submittedAt}`))
+        .returning({ idType: partnerIdentities.idType });
+      if (!row) throw new ReferralAdminFailure("changed");
+      // Never the name or the number: the log outlives them.
+      await auditPartner(tx, {
         actorId,
-        sellerId: row.referrerSellerId,
-        action: "referral_payout_rejected",
-        before: { status: "requested", amount: row.amount },
-        after: { status: "rejected", payoutId: row.id },
-        reason: parsed.data.reason,
+        partnerId,
+        action: `partner_identity_${decision.status}`,
+        before: { status: "submitted" },
+        after: { status: decision.status, idType: row.idType, submittedAt },
+        reason: rejection ?? "ID checked",
       });
-      await notifyPayoutDecision(tx, {
-        sellerId: row.referrerSellerId,
-        payoutId: row.id,
-        decision: "rejected",
-        amount: row.amount,
-        reason: parsed.data.reason,
+      await ringPartner(tx, {
+        partnerId,
+        type: `identity_${decision.status}`,
+        data: rejection ? { reason: rejection } : {},
+        // A refused partner can send another one, which gets its own bell.
+        dedupeKey: `identity_${decision.status}:${submittedAt}`,
       });
-      return { payoutId: row.id };
+      return { partnerId };
     }),
   );
 }
 
-async function payoutMissingOrDone(q: Queryable, payoutId: string): Promise<ReferralAdminError> {
-  const [row] = await q.select({ id: referralPayouts.id }).from(referralPayouts).where(eq(referralPayouts.id, payoutId)).limit(1);
-  return row ? "already_reviewed" : "not_found";
+/** The ID is right: the partner can withdraw. */
+export async function verifyPartnerIdentity(actorId: string, input: unknown, q: Queryable = db) {
+  const parsed = decideIdentitySchema.safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  return decideIdentity(actorId, parsed.data, { status: "verified" }, q);
 }
 
-const reverseSchema = z.object({ referredSellerId: z.uuid(), reason });
+/** The partner reads the reason and can send another ID. */
+export async function rejectPartnerIdentity(actorId: string, input: unknown, q: Queryable = db) {
+  const parsed = rejectIdentitySchema.safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  return decideIdentity(actorId, parsed.data, { status: "rejected", reason: parsed.data.reason }, q);
+}
+
+// Suspend and reopen
+
+const statusSchema = z.object({ partnerId: z.uuid(), status: z.enum(["active", "suspended"]), reason });
 
 /**
- * A referred account is fake: reverses all its earned commissions and marks it
- * excluded, so it stops counting for its referrer (and earns that referrer nothing more).
+ * Suspends an active partner, who reads the reason, still earns and can't
+ * withdraw; or opens a suspended or closed account again. A closed one starts
+ * over: they accept the terms and give their name again, and the balance they
+ * gave up stays given up.
+ */
+export async function setPartnerStatus(actorId: string, input: unknown, q: Queryable = db) {
+  const parsed = statusSchema.safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  const { partnerId, status, reason: why } = parsed.data;
+  return run(() =>
+    q.transaction(async (tx) => {
+      await assertAdminActor(tx, actorId);
+      const { status: before } = await lockPartner(tx, partnerId, "update");
+      if (!before) throw new ReferralAdminFailure("not_found");
+      if (status === "suspended" ? before !== "active" : before === "active") throw new ReferralAdminFailure("already_reviewed");
+      if (before === "closed") {
+        const [login] = await tx.select({ id: users.id }).from(users).where(eq(users.id, partnerId));
+        if (!login) throw new ReferralAdminFailure("no_login");
+      }
+      await tx
+        .update(partners)
+        .set({
+          status,
+          statusReason: status === "suspended" ? why : null,
+          // The commission repair starts from here: what merchants paid while the account was closed never earns.
+          ...(status === "active" && { reopenedAt: sql`now()` }),
+          updatedAt: sql`now()`,
+        })
+        .where(eq(partners.id, partnerId));
+      await auditPartner(tx, {
+        actorId,
+        partnerId,
+        action: status === "suspended" ? "partner_suspended" : "partner_reopened",
+        before: { status: before },
+        after: { status },
+        reason: why,
+      });
+      return { partnerId };
+    }),
+  );
+}
+
+// Cancelled commissions
+
+/**
+ * Cancels the earned commissions of one partner that match `which`, and returns
+ * their sum in piastres. What was earned before the account was closed was given
+ * up then, so that much comes off `forfeited`: a reopened partner would pay for
+ * it twice.
+ */
+async function cancelCommissions(tx: Tx, input: { actorId: string; partnerId: string; reason: string; which: SQL }) {
+  const { actorId, partnerId } = input;
+  const { status } = await lockPartner(tx, partnerId, "update");
+  const cancelled = await tx
+    .update(referralCommissions)
+    .set({ status: "reversed", reversedAt: sql`now()`, reversedBy: actorId, reversalReason: input.reason })
+    .where(and(eq(referralCommissions.referrerSellerId, partnerId), eq(referralCommissions.status, "earned"), input.which))
+    .returning({
+      amount: referralCommissions.amount,
+      beforeClose: sql<boolean>`coalesce(${referralCommissions.createdAt} <= (SELECT p.closed_at FROM partners p WHERE p.id = ${partnerId}), false)`,
+    });
+  const sum = (rows: typeof cancelled) => rows.reduce((total, row) => total + toPiastres(row.amount), 0);
+  const givenUp = sum(cancelled.filter((row) => status === "closed" || row.beforeClose));
+  if (givenUp > 0) {
+    await tx
+      .update(partners)
+      .set({ forfeited: sql`greatest(${partners.forfeited} - ${fromPiastres(givenUp)}::numeric, 0)`, updatedAt: sql`now()` })
+      .where(eq(partners.id, partnerId));
+  }
+  return { count: cancelled.length, total: fromPiastres(sum(cancelled)) };
+}
+
+const reverseSchema = z.object({ merchantAccountId: z.uuid(), reason });
+
+/**
+ * A merchant is fake: cancels all the commissions they brought and, while their
+ * account exists, marks it excluded, so it stops counting for the partner and
+ * earns them nothing more. A deleted account is found by its commissions.
  */
 export async function reverseReferralCommissions(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = reverseSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  const { merchantAccountId, reason: why } = parsed.data;
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
-      const [referred] = await tx
-        .select({ referrerId: sellers.referredBySellerId, excludedAt: sellers.referralExcludedAt })
+      // The merchant before the partner, as a payment of theirs does.
+      const [merchant] = await tx
+        .select({ partnerId: sellers.referredBySellerId, excludedAt: sellers.referralExcludedAt })
         .from(sellers)
-        .where(eq(sellers.id, parsed.data.referredSellerId))
+        .where(eq(sellers.id, merchantAccountId))
         .for("update");
-      if (!referred?.referrerId) throw new ReferralAdminFailure("not_found");
-      const reversed = await tx
-        .update(referralCommissions)
-        .set({ status: "reversed", reversedAt: sql`now()`, reversedBy: actorId, reversalReason: parsed.data.reason })
-        .where(and(eq(referralCommissions.referredSellerId, parsed.data.referredSellerId), eq(referralCommissions.status, "earned")))
-        .returning({ amount: referralCommissions.amount });
-      if (!reversed.length && referred.excludedAt) throw new ReferralAdminFailure("already_reviewed");
-      await tx.update(sellers).set({ referralExcludedAt: sql`now()` }).where(eq(sellers.id, parsed.data.referredSellerId));
-      const total = fromPiastres(reversed.reduce((sum, r) => sum + toPiastres(r.amount), 0));
-      await writeAdminAudit(tx, {
+      const theirs = or(eq(referralCommissions.merchantAccountId, merchantAccountId), eq(referralCommissions.referredSellerId, merchantAccountId))!;
+      let partnerId = merchant?.partnerId;
+      if (!merchant) {
+        const [row] = await tx.select({ partnerId: referralCommissions.referrerSellerId }).from(referralCommissions).where(theirs).limit(1);
+        partnerId = row?.partnerId;
+      }
+      if (!partnerId) throw new ReferralAdminFailure("not_found");
+
+      const cancelled = await cancelCommissions(tx, { actorId, partnerId, reason: why, which: theirs });
+      if (!cancelled.count && (!merchant || merchant.excludedAt)) throw new ReferralAdminFailure("already_reviewed");
+      if (merchant) await tx.update(sellers).set({ referralExcludedAt: sql`now()` }).where(eq(sellers.id, merchantAccountId));
+      await auditPartner(tx, {
         actorId,
-        sellerId: referred.referrerId,
+        partnerId,
         action: "referral_commissions_reversed",
-        before: { referredSellerId: parsed.data.referredSellerId, excluded: Boolean(referred.excludedAt) },
-        after: { referredSellerId: parsed.data.referredSellerId, excluded: true, reversedCount: reversed.length, reversedAmount: total },
-        reason: parsed.data.reason,
+        before: { merchantAccountId, excluded: Boolean(merchant?.excludedAt) },
+        after: { merchantAccountId, excluded: Boolean(merchant), reversedCount: cancelled.count, reversedAmount: cancelled.total },
+        reason: why,
       });
-      return { reversedCount: reversed.length, reversedAmount: total };
+      return { reversedCount: cancelled.count, reversedAmount: cancelled.total };
+    }),
+  );
+}
+
+const reverseOneSchema = z.object({ commissionId: z.uuid(), reason });
+
+/** Cancels one commission. The merchant's other ones stay, and later payments still earn. */
+export async function reverseReferralCommission(actorId: string, input: unknown, q: Queryable = db) {
+  const parsed = reverseOneSchema.safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  const { commissionId, reason: why } = parsed.data;
+  return run(() =>
+    q.transaction(async (tx) => {
+      await assertAdminActor(tx, actorId);
+      const [row] = await tx
+        .select({ partnerId: referralCommissions.referrerSellerId, merchantAccountId: referralCommissions.merchantAccountId })
+        .from(referralCommissions)
+        .where(eq(referralCommissions.id, commissionId));
+      if (!row) throw new ReferralAdminFailure("not_found");
+      const cancelled = await cancelCommissions(tx, { actorId, partnerId: row.partnerId, reason: why, which: eq(referralCommissions.id, commissionId) });
+      if (!cancelled.count) throw new ReferralAdminFailure("already_reviewed");
+      await auditPartner(tx, {
+        actorId,
+        partnerId: row.partnerId,
+        action: "referral_commission_reversed",
+        before: { commissionId, status: "earned" },
+        after: { commissionId, status: "reversed", merchantAccountId: row.merchantAccountId, reversedAmount: cancelled.total },
+        reason: why,
+      });
+      return { reversedAmount: cancelled.total };
     }),
   );
 }
@@ -363,9 +749,9 @@ export async function relockReferrer(actorId: string, input: unknown, q: Queryab
         .where(and(eq(sellers.id, parsed.data.sellerId), sql`${sellers.referralUnlockedAt} IS NOT NULL`))
         .returning({ id: sellers.id });
       if (!row) throw new ReferralAdminFailure("already_reviewed");
-      await writeAdminAudit(tx, {
+      await auditPartner(tx, {
         actorId,
-        sellerId: parsed.data.sellerId,
+        partnerId: parsed.data.sellerId,
         action: "referral_relocked",
         before: { unlocked: true },
         after: { unlocked: false },

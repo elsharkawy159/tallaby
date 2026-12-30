@@ -21,6 +21,8 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "store_deleted",
   // A referrer asked for an affiliate withdrawal (0117, F-37)
   "referral_payout_requested",
+  // A partner sent an ID to check (0242, F-202a; written by a trigger): `data` = { partnerId, partnerName }
+  "partner_identity_submitted",
   // A seller asked for an app that isn't open yet (0143, F-62)
   "app_requested",
   // A seller asked for a theme from Website › Templates (0156, F-77)
@@ -208,6 +210,8 @@ export function adminNotificationHref(
       return "/roadmap";
     case "referral_payout_requested":
       return "/referrals";
+    case "partner_identity_submitted":
+      return "/referrals?view=ids";
     case "app_requested":
       return "/app-requests";
     case "theme_requested": {
