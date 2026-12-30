@@ -68,6 +68,12 @@ export const EMAIL_RULES = {
   // Tallaby Careers (F-203, 0244): "we got your application", and the code that opens the applicant's own page
   careers_application_received: "keep",
   careers_sign_in_code: "keep",
+  // An interview's time, its changes and one reminder, to the applicant and the interviewers (0245)
+  careers_interview_scheduled: "keep",
+  careers_interview_changed: "keep",
+  careers_interview_cancelled: "keep",
+  careers_interview_reminder: "keep",
+  careers_interview_change_asked: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

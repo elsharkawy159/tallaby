@@ -14,6 +14,11 @@ describe("email policy", () => {
     expect(ofRule("keep").sort()).toEqual([
       "affiliate_sign_in_code",
       "careers_application_received",
+      "careers_interview_cancelled",
+      "careers_interview_change_asked",
+      "careers_interview_changed",
+      "careers_interview_reminder",
+      "careers_interview_scheduled",
       "careers_sign_in_code",
       "digital_delivery",
       "freelancer_service_reviewed",

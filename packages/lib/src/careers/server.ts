@@ -5,6 +5,7 @@ export * from "./apply.server";
 export * from "./candidates.server";
 export * from "./files.server";
 export * from "./jobs.server";
+export * from "./interviews.server";
 export * from "./public.server";
 export * from "./reviews.server";
 export * from "./team.server";

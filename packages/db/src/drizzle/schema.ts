@@ -7415,19 +7415,79 @@ export const hrCandidateSessions = pgTable("hr_candidate_sessions", {
 	foreignKey({ columns: [table.candidateId], foreignColumns: [hrCandidates.id], name: "hr_candidate_sessions_candidate_id_fkey" }).onDelete("cascade"),
 ]);
 
-/** Emails the backend sends to applicants, one of each kind per application. */
+/** Interviews with an applicant (0245). */
+export const hrInterviews = pgTable("hr_interviews", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	applicationId: uuid("application_id").notNull(),
+	/** hr, technical, manager, final, other */
+	kind: text().notNull(),
+	/** online, in_person, phone */
+	mode: text().notNull(),
+	startsAt: hrTime("starts_at").notNull(),
+	minutes: integer().notNull(),
+	/** The time zone the applicant reads the time in. */
+	timezone: text().notNull(),
+	/** The meeting link, or the address. */
+	place: text().default('').notNull(),
+	instructions: text().default('').notNull(),
+	/** scheduled, cancelled, done, no_show */
+	status: text().default('scheduled').notNull(),
+	/** Goes up with every change, so calendars know which copy is newer. */
+	sequence: integer().default(0).notNull(),
+	/** What the applicant answered to this time: confirmed, change */
+	reply: text(),
+	replyNote: text("reply_note").default('').notNull(),
+	repliedAt: hrTime("replied_at"),
+	createdBy: uuid("created_by"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+	updatedAt: hrTime("updated_at").defaultNow().notNull(),
+}, (table) => [
+	index("hr_interviews_application_idx").using("btree", table.applicationId, table.startsAt),
+	index("hr_interviews_time_idx").using("btree", table.startsAt),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_interviews_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "hr_interviews_created_by_fkey" }).onDelete("set null"),
+	check("hr_interviews_kind_check", sql`kind IN ('hr', 'technical', 'manager', 'final', 'other')`),
+	check("hr_interviews_mode_check", sql`mode IN ('online', 'in_person', 'phone')`),
+	check("hr_interviews_minutes_check", sql`minutes BETWEEN 10 AND 480`),
+	check("hr_interviews_place_check", sql`char_length(place) <= 500`),
+	check("hr_interviews_instructions_check", sql`char_length(instructions) <= 2000`),
+	check("hr_interviews_status_check", sql`status IN ('scheduled', 'cancelled', 'done', 'no_show')`),
+	check("hr_interviews_reply_check", sql`reply IN ('confirmed', 'change')`),
+	check("hr_interviews_reply_note_check", sql`char_length(reply_note) <= 500`),
+	check("hr_interviews_replied_check", sql`(reply IS NULL) = (replied_at IS NULL)`),
+]);
+
+export const hrInterviewers = pgTable("hr_interviewers", {
+	interviewId: uuid("interview_id").notNull(),
+	userId: uuid("user_id").notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.interviewId, table.userId], name: "hr_interviewers_pkey" }),
+	index("hr_interviewers_user_idx").using("btree", table.userId),
+	foreignKey({ columns: [table.interviewId], foreignColumns: [hrInterviews.id], name: "hr_interviewers_interview_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.userId], foreignColumns: [hrMembers.userId], name: "hr_interviewers_user_id_fkey" }).onDelete("cascade"),
+]);
+
+/** Emails the backend sends for careers.tallaby.com, to applicants and to the team. */
 export const hrEmails = pgTable("hr_emails", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	/** application_received */
+	/** application_received, interview_* */
 	kind: text().notNull(),
 	applicationId: uuid("application_id").notNull(),
+	interviewId: uuid("interview_id"),
+	/** Someone of the team. Null: the applicant. */
+	memberId: uuid("member_id"),
+	/** When it should go; it is given up a day later. */
+	dueAt: hrTime("due_at").defaultNow().notNull(),
 	attempts: integer().default(0).notNull(),
 	nextAttemptAt: hrTime("next_attempt_at").defaultNow().notNull(),
 	sentAt: hrTime("sent_at"),
 	createdAt: hrTime("created_at").defaultNow().notNull(),
 }, (table) => [
-	unique("hr_emails_once").on(table.kind, table.applicationId),
+	uniqueIndex("hr_emails_received_once").using("btree", table.applicationId).where(sql`kind = 'application_received'`),
+	index("hr_emails_interview_idx").using("btree", table.interviewId).where(sql`interview_id IS NOT NULL`),
 	index("hr_emails_waiting_idx").using("btree", table.nextAttemptAt).where(sql`sent_at IS NULL`),
 	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_emails_application_id_fkey" }).onDelete("cascade"),
-	check("hr_emails_kind_check", sql`kind IN ('application_received')`),
+	foreignKey({ columns: [table.interviewId], foreignColumns: [hrInterviews.id], name: "hr_emails_interview_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.memberId], foreignColumns: [hrMembers.userId], name: "hr_emails_member_id_fkey" }).onDelete("cascade"),
+	check("hr_emails_kind_check", sql`kind IN ('application_received', 'interview_scheduled', 'interview_changed', 'interview_cancelled', 'interview_reminder', 'interview_change_asked')`),
 ]);

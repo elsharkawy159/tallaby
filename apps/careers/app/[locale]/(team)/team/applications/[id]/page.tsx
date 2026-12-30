@@ -3,9 +3,10 @@ import { ArrowLeft, ArrowRight, ClipboardList, FileText, History, Layers, ListCh
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { mayErase, mayHire, readApplicationsQuery, say, writeApplicationsQuery, type Access } from "@workspace/lib/careers";
-import { getApplication, getOwnReview, listTags, neighbours, type ApplicationDetail } from "@workspace/lib/careers/server";
+import { END_STAGES, interviewTime, mayErase, mayHire, readApplicationsQuery, say, TEAM_ZONE, writeApplicationsQuery, type Access } from "@workspace/lib/careers";
+import { getApplication, getOwnReview, interviewsOf, listTags, neighbours, type ApplicationDetail } from "@workspace/lib/careers/server";
 import { buildMailtoUrl, buildWhatsAppUrl } from "@workspace/ui/lib/contact";
+import { Interviews } from "@/components/team/interviews";
 import { MatchCount, MatchIcon } from "@/components/team/matches";
 import { IconButton, PageContainer, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -36,7 +37,7 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
   if (!application) notFound();
   const { rights } = application;
   const query = readApplicationsQuery(toUrlParams(address));
-  const [t, tAnswer, locale, around, review, tags, people, reviewers] = await Promise.all([
+  const [t, tAnswer, locale, around, review, tags, people, reviewers, interviews] = await Promise.all([
     getTranslations("team.application"),
     getTranslations("answer"),
     getLocale(),
@@ -45,6 +46,7 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
     rights.manage ? listTags(access) : [],
     rights.manage ? recruitersFor(access) : [],
     rights.manage ? listReviewers(access) : [],
+    interviewsOf(access, id),
   ]);
   const back = writeApplicationsQuery(query).toString();
   const words = { yes: tAnswer("yes"), no: tAnswer("no"), other: tAnswer("other"), comma: tAnswer("comma") };
@@ -121,6 +123,7 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
               })}
             </dl>
           </SectionCard>
+          <Interviews applicationId={id} interviews={interviews} mayAdd={rights.manage && !END_STAGES.includes(application.stage.kind)} people={reviewers} />
           {review && <ReviewForm key={`${id}${review.sent}`} id={id} review={review} />}
           <Reviews application={application} />
           {rights.notes && <Notes id={id} notes={application.notes.map((note) => ({ ...note, date: formatDate(note.createdAt, locale) }))} />}
@@ -228,6 +231,10 @@ async function Events({ application }: { application: ApplicationDetail }) {
   const line = ({ type, data }: ApplicationDetail["events"][number]): string => {
     if (type === "stage") return t("stage", { from: wordsIn(data.from, locale), to: wordsIn(data.to, locale) });
     if (type === "tags") return data.added ? t("tagAdded", { tag: String(data.added) }) : t("tagRemoved", { tag: String(data.removed) });
+    if (type.startsWith("interview") && typeof data.at === "string") {
+      const { day, time } = interviewTime(data.at, TEAM_ZONE, locale);
+      return t(type as "interview", { when: `${day} · ${time}` });
+    }
     return t.has(type as "applied") ? t(type as "applied") : type;
   };
   return (

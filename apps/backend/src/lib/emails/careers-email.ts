@@ -2,16 +2,55 @@ import { createElement } from "react";
 import { and, db, eq, gt, hrCandidates, hrSignInCodes, isNull, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { CareersEmail, careersEmailSubject, emailPathPrefix, resolveEmailLocale } from "@workspace/emails";
-import { say } from "@workspace/lib/careers";
+import { calendarFile, interviewEvent, interviewTime, say, TEAM_ZONE, zoneCity } from "@workspace/lib/careers";
 import { CAREERS_CODE_MINUTES, finishCareersMail, takeCareersMail, type CareersMail } from "@workspace/lib/careers/server";
 import { careersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { EMAIL_TYPES } from "../email-delivery";
+import { defaultSender } from "../resend";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
-/** True once the email is with the provider, now or from an earlier try. */
-async function sendOne({ id, email, locale, job, applicationId }: CareersMail): Promise<boolean> {
+const INTERVIEW_TYPES = {
+  interview_scheduled: EMAIL_TYPES.careersInterviewScheduled,
+  interview_changed: EMAIL_TYPES.careersInterviewChanged,
+  interview_cancelled: EMAIL_TYPES.careersInterviewCancelled,
+  interview_reminder: EMAIL_TYPES.careersInterviewReminder,
+  interview_change_asked: EMAIL_TYPES.careersInterviewChangeAsked,
+} as const;
+
+/** About an interview, with its calendar file when the time is news. Neither names the applicant: a calendar can't be erased from here. */
+function sendInterview({ id, email, kind, toTeam, job, applicationId, interview, ...mail }: Extract<CareersMail, { interview: unknown }>): Promise<SendOnceResult> {
+  const locale = resolveEmailLocale(mail.locale);
   const title = say(job, locale);
-  const result = await sendOnce({
+  const zone = toTeam ? TEAM_ZONE : interview.timezone;
+  const url = `${careersOrigin()}${emailPathPrefix(locale)}/${toTeam ? "team/applications" : "my-applications"}/${applicationId}`;
+  const about = { kind, job: title, toTeam };
+  return sendOnce({
+    emailType: INTERVIEW_TYPES[kind],
+    referenceId: id,
+    recipient: email,
+    subject: careersEmailSubject(about, locale),
+    content: createElement(CareersEmail, { ...about, locale, url, ...interviewTime(interview.startsAt, zone, locale), city: say(zoneCity(zone), locale), minutes: interview.minutes, mode: interview.mode, place: interview.place, instructions: interview.instructions }),
+    ...(kind !== "interview_reminder" && kind !== "interview_change_asked" && {
+      attachments: [
+        {
+          filename: "interview.ics",
+          contentType: `text/calendar; charset=utf-8; method=${kind === "interview_cancelled" ? "CANCEL" : "REQUEST"}`,
+          content: calendarFile(interviewEvent(interview, title, url, locale, { cancelled: kind === "interview_cancelled", invite: { organizer: defaultSender(), attendee: email } }), Date.now()),
+        },
+      ],
+    }),
+  });
+}
+
+/** True once the email is with the provider, now or from an earlier try. */
+async function sendOne(mail: CareersMail): Promise<boolean> {
+  const result = "interview" in mail ? await sendInterview(mail) : await sendReceived(mail);
+  return result.status === "sent" || (result.status === "duplicate" && !result.inProgress);
+}
+
+function sendReceived({ id, email, locale, job, applicationId }: Extract<CareersMail, { kind: "application_received" }>): Promise<SendOnceResult> {
+  const title = say(job, locale);
+  return sendOnce({
     emailType: EMAIL_TYPES.careersApplicationReceived,
     // Also the provider's idempotency key: a try after a crash can't mail twice.
     referenceId: id,
@@ -19,10 +58,9 @@ async function sendOne({ id, email, locale, job, applicationId }: CareersMail): 
     subject: careersEmailSubject({ kind: "application_received", job: title }, locale),
     content: createElement(CareersEmail, { kind: "application_received", locale, job: title, url: `${careersOrigin()}${emailPathPrefix(locale)}/my-applications/${applicationId}` }),
   });
-  return result.status === "sent" || (result.status === "duplicate" && !result.inProgress);
 }
 
-/** The emails of careers.tallaby.com (ROADMAP.md F-203, 0244). Never throws; one that fails doesn't stop the others. */
+/** The emails of careers.tallaby.com (ROADMAP.md F-203, 0244 and 0245). Never throws; one that fails doesn't stop the others. */
 export async function sendCareersEmails(): Promise<void> {
   try {
     for (const mail of await takeCareersMail()) {

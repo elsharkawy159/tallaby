@@ -13,10 +13,10 @@ it("lights the page and the pages under it, never a look-alike", () => {
 
 it("shows only what a role has a use for", () => {
   expect(navFor(access("admin"))).toEqual(["overview", "settings"]);
-  expect(navFor(access("interviewer"))).toEqual(["overview", "applications", "board"]);
+  expect(navFor(access("interviewer"))).toEqual(["overview", "applications", "board", "interviews"]);
   expect(navFor(access("hr_manager"))).toContain("jobs");
 });
 
 it("someone sent to sign in from a menu page comes back to it", () => {
-  for (const { href } of navItems(["overview", "jobs", "applications", "board", "settings"])) expect(nextPath(href)).toBe(href);
+  for (const { href } of navItems(["overview", "jobs", "applications", "board", "interviews", "settings"])) expect(nextPath(href)).toBe(href);
 });

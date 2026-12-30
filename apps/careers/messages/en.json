@@ -4,6 +4,7 @@
     "description": "Open jobs at Tallaby, and how to apply."
   },
   "common": {
+    "optional": "optional",
     "brand": "Tallaby",
     "home": "Home page",
     "retry": "Try again",
@@ -299,7 +300,32 @@
     "eraseAsk": "Delete everything you sent?",
     "eraseAskBody": "All your applications will stop, and we can't bring anything back.",
     "erased": "We deleted all your data.",
+    "interview": {
+      "title": "Interviews",
+      "clock": "{time}, {city} time",
+      "count": "{count, plural, one {# minute} other {# minutes}}",
+      "modes": {
+        "online": "Video call",
+        "in_person": "In person",
+        "phone": "Phone call"
+      },
+      "state": {
+        "waiting": "Waiting for you to confirm",
+        "confirmed": "You confirmed",
+        "change": "You asked for another time",
+        "past": "Past",
+        "cancelled": "Cancelled"
+      },
+      "confirm": "I'll be there",
+      "ask": "I need another time",
+      "which": "Which times suit you?",
+      "sendAsk": "Send",
+      "back": "Back",
+      "asked": "The team got your request. This time stays until we send you a new one.",
+      "calendar": "Add to calendar"
+    },
     "errors": {
+      "changed": "The interview has changed. Check the new details.",
       "email": "Enter a valid email.",
       "wrong_code": "The code is wrong or has expired. Ask for a new one.",
       "rate_limited": "Too many tries. Wait a little, then try again.",
@@ -314,7 +340,7 @@
     "updated": "Last updated: {date}",
     "what": {
       "title": "What we collect",
-      "body": "What you type and upload in the form: your name, email, phone, CV and answers. We also keep when you applied and which link brought you."
+      "body": "What you type and upload in the form: your name, email, phone, CV and answers. We also keep when you applied, which link brought you, and your interviews."
     },
     "why": {
       "title": "Why",
@@ -375,6 +401,7 @@
       "jobs": "Jobs",
       "applications": "Applicants",
       "board": "Stages",
+      "interviews": "Interviews",
       "settings": "Settings"
     },
     "overview": {
@@ -384,6 +411,7 @@
       "week": "Applied this week",
       "openJobs": "Open jobs",
       "toReview": "Waiting for your review",
+      "interviews": "Interviews in the next 7 days",
       "toApprove": "Jobs to approve",
       "teamTitle": "Hiring team",
       "teamBody": "Add who hires with you and choose what they see.",
@@ -869,8 +897,83 @@
       "eraseBody": "Their name, contacts, answers, files and the team's notes are deleted. This can't be undone.",
       "erased": "Data erased"
     },
+    "interviews": {
+      "title": "Interviews",
+      "none": "No interviews yet.",
+      "new": "New interview",
+      "newBody": "We email the time to the applicant and the interviewers, with a calendar file.",
+      "edit": "Change the interview",
+      "editBody": "We email the new details to everyone the change concerns.",
+      "kind": "Type",
+      "kinds": {
+        "hr": "HR interview",
+        "technical": "Technical interview",
+        "manager": "Manager interview",
+        "final": "Final interview",
+        "other": "Interview"
+      },
+      "mode": "How",
+      "modes": {
+        "online": "Video call",
+        "in_person": "In person",
+        "phone": "Phone call"
+      },
+      "at": "Day and time",
+      "minutes": "Length",
+      "count": "{count, plural, one {# minute} other {# minutes}}",
+      "timezone": "In the time of",
+      "timezoneNote": "Pick the applicant's city if they are outside Egypt. You see times in Cairo time.",
+      "place": {
+        "online": "Link to the call",
+        "in_person": "Address",
+        "phone": "About the call"
+      },
+      "linkNote": "Create the call in Google Meet, Zoom or another app, then paste its link.",
+      "instructions": "Notes for the applicant",
+      "instructionsNote": "The applicant and the interviewers see this.",
+      "interviewers": "Interviewers",
+      "sendNote": "People you pick can see this application and are asked to review it, without contact details.",
+      "send": "Send the invitation",
+      "save": "Save and tell them",
+      "scheduled": "Interview set. Invitations are on their way",
+      "changed": "Interview changed",
+      "change": "Change",
+      "cancel": "Call it off",
+      "cancelAsk": "Call off this interview?",
+      "cancelBody": "We tell everyone who got the invitation.",
+      "cancelled": "Interview called off",
+      "calendar": "Add to calendar",
+      "done": "It took place",
+      "noShow": "Didn't come",
+      "saved": "Saved",
+      "theirTime": "For the applicant: {day} · {time}, {city} time",
+      "theyWrote": "They wrote:",
+      "state": {
+        "waiting": "Not confirmed yet",
+        "confirmed": "Confirmed",
+        "change": "Asks for another time",
+        "record": "Did it take place?",
+        "done": "Took place",
+        "no_show": "Didn't come",
+        "cancelled": "Called off"
+      },
+      "week": "{from} to {to}, Cairo time",
+      "emptyWeek": "No interviews this week",
+      "thisWeek": "This week",
+      "previous": "Previous week",
+      "next": "Next week",
+      "mine": "Only mine",
+      "all": "All interviews"
+    },
     "events": {
       "title": "Activity",
+      "interview": "Interview set: {when}",
+      "interview_changed": "Interview changed: {when}",
+      "interview_cancelled": "Interview called off: {when}",
+      "interview_done": "Interview took place: {when}",
+      "interview_no_show": "Didn't come to the interview: {when}",
+      "interview_confirmed": "The applicant confirmed: {when}",
+      "interview_change_asked": "The applicant asked for another time than: {when}",
       "none": "Nothing yet",
       "applied": "Applied",
       "stage": "From “{from}” to “{to}”",
@@ -988,6 +1091,11 @@
       "hired": "They were hired, so their data can't be erased here.",
       "too_many": "You reached the limit.",
       "last_admin": "There must be at least one administrator.",
+      "time_past": "This time has passed.",
+      "busy": "The applicant or an interviewer has another interview at this time.",
+      "ended": "This application has ended, so it can't have an interview.",
+      "interview_open": "There is an interview coming up. Call it off or change it first.",
+      "not_yet": "The interview hasn't started yet.",
       "signed_out": "Your session ended. Log in again.",
       "rate_limited": "Too many tries. Wait a little.",
       "generic": "That didn't work. Try again."

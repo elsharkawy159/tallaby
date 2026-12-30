@@ -48,6 +48,17 @@ An administrator manages the team and departments only, and sees no applicant. A
 - Salary shows on the site only when the job says so.
 - Nothing about applicants is cached or logged.
 
+## Interviews (0245)
+
+- Whoever manages the application arranges them. Interviewers become its reviewers, so they can open it, still without contact details, salary or notes.
+- A time is typed on the clock of the applicant's city and stored in universal time. The team sees Cairo time.
+- Nobody can be in two interviews at once; the check holds the people's rows, so two at the same moment can't both pass.
+- `hr_emails` is the only list of who was told. A change before the first email went out replaces it; only people who were told hear of a cancellation.
+- Emails and calendar files never name the applicant: a calendar can't be erased from here.
+- The applicant confirms or asks for another time on their own page. That moves nothing by itself.
+- An application with an interview ahead can't be ended until someone calls it off. Withdrawing or erasing calls it off.
+- An interviewer's rating is the same review as any reviewer's. A separate interview score isn't built.
+
 ## Phases
 
 1. **Foundation, careers site, job editor, form builder, applying.** Built 2026-12-30.

@@ -2,12 +2,13 @@ import { and, asc, db, desc, eq, hrAnswers, hrApplications, hrCandidates, hrEval
 import type { SQL } from "drizzle-orm";
 import { applicationRights, isHr, jobRights, mayExport, mayHire, mayReadScores, type Access, type ApplicationRights } from "./access.lib";
 import { inIds, isMember, logEvent, refuse, type Result, type Tx } from "./access.server";
-import { isUuid, type StageKind, type Words } from "./careers.lib";
+import { END_STAGES, isUuid, type StageKind, type Words } from "./careers.lib";
 import { isStandardField, readTag, type ApplicationsQuery, type Filter } from "./filters.lib";
 import {
   comparisonFits, isChoice, isContactQuestion, isNumeric, isSalaryQuestion, preferredMatches, questionsOf, standardType,
   type Answer, type FormDefinition, type Matches, type Question, type StandardField,
 } from "./form.lib";
+import { hasUpcoming } from "./interviews.server";
 import { jobQuestions, listStages } from "./jobs.server";
 
 /**
@@ -25,7 +26,7 @@ const askedToReview = (access: Access) => sql`EXISTS (SELECT 1 FROM hr_reviewers
 const jobsWhere = (access: Access, may: (rights: ReturnType<typeof applicationRights>) => boolean) => [...new Set([...access.recruits, ...access.manages])].filter((id) => may(applicationRights(access, id, false)));
 /** Applications in jobs where they hold this right. */
 const inJobsWith = (access: Access, may: (rights: ApplicationRights) => boolean): SQL => (isHr(access) ? sql`true` : inIds(hrApplications.jobId, jobsWhere(access, may)));
-const seesApplication = (access: Access): SQL => (mayHire(access) ? sql`(${inJobsWith(access, ({ see }) => see)} OR ${askedToReview(access)})` : sql`false`);
+export const seesApplication = (access: Access): SQL => (mayHire(access) ? sql`(${inJobsWith(access, ({ see }) => see)} OR ${askedToReview(access)})` : sql`false`);
 
 /** Someone erased leaves a nameless row, so a job's totals stay true. Nobody has work to do on it. */
 const notErased = sql`NOT EXISTS (SELECT 1 FROM hr_candidates gone WHERE gone.id = ${hrApplications.candidateId} AND gone.erased_at IS NOT NULL)`;
@@ -401,6 +402,8 @@ export async function moveApplications(access: Access, input: unknown, stageId: 
     if (!to || rows.some(({ jobId }) => jobId !== to.jobId)) return refuse("invalid");
     const moving = rows.filter((row) => row.stageId !== stageId);
     if (moving.length === 0) return { ok: true, moved: 0 };
+    // They would get no word of it here, and the interviewers would wait: it is called off first, by a person.
+    if (END_STAGES.includes(to.kind as StageKind) && (await hasUpcoming(tx, moving.map(({ id }) => id)))) return refuse("interview_open");
     await tx.update(hrApplications).set({ stageId, stageEnteredAt: sql`now()` as unknown as string }).where(inIds(hrApplications.id, moving.map(({ id }) => id)));
     const name = (stage: typeof to | undefined) => stage && { ar: stage.nameAr, en: stage.nameEn, kind: stage.kind };
     await tx.insert(hrEvents).values(moving.map((row) => ({ type: "stage", actorId: access.userId, actorName: access.name, jobId: row.jobId, applicationId: row.id, data: { from: name(stages.get(row.stageId)), to: name(to) } })));
@@ -468,7 +471,7 @@ export async function exportApplications(access: Access, query: ApplicationsQuer
 
 /* ── Home ──────────────────────────────────────────────────────────────── */
 
-export type Overview = { openJobs: number; week: number; waiting: number; toReview: number; toApprove: number };
+export type Overview = { openJobs: number; week: number; waiting: number; toReview: number; toApprove: number; interviews: number };
 export async function getOverview(access: Access): Promise<Overview> {
   const sees = seesApplication(access);
   const ids = [...access.recruits, ...access.manages].filter((id) => jobRights(access, id).see);
@@ -480,7 +483,8 @@ export async function getOverview(access: Access): Promise<Overview> {
              (SELECT count(*)::int FROM ${hrApplications} JOIN ${hrJobStages} ON ${hrJobStages.id} = ${hrApplications.stageId} WHERE ${sees} AND ${notErased} AND ${hrJobStages.kind} = 'applied') AS waiting,
              (SELECT count(*)::int FROM hr_reviewers r WHERE r.user_id = ${access.userId} AND ${mayHire(access) ? sql`true` : sql`false`}
                 AND NOT EXISTS (SELECT 1 FROM hr_evaluations e WHERE e.application_id = r.application_id AND e.reviewer_id = r.user_id AND e.submitted_at IS NOT NULL)) AS "toReview",
-             (SELECT count(*)::int FROM hr_jobs j WHERE ${isHr(access) ? sql`true` : sql`false`} AND j.status = 'pending_approval') AS "toApprove"`)),
+             (SELECT count(*)::int FROM hr_jobs j WHERE ${isHr(access) ? sql`true` : sql`false`} AND j.status = 'pending_approval') AS "toApprove",
+             (SELECT count(*)::int FROM hr_interviews i JOIN ${hrApplications} ON ${hrApplications.id} = i.application_id WHERE ${sees} AND i.status = 'scheduled' AND i.starts_at > now() AND i.starts_at < now() + interval '7 days') AS interviews`)),
   ];
   return row!;
 }

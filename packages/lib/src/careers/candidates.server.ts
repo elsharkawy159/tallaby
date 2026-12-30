@@ -1,9 +1,10 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, db, desc, eq, gt, hrAnswers, hrApplications, hrCandidates, hrCandidateSessions, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrJobs, hrJobStages, hrNotes, hrReviewers, hrSignInCodes, isNull, lt, sql } from "@workspace/db";
+import { and, db, desc, eq, gt, hrAnswers, hrApplications, hrCandidates, hrCandidateSessions, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviews, hrJobs, hrJobStages, hrNotes, hrReviewers, hrSignInCodes, isNull, lt, sql } from "@workspace/db";
 import { mayErase, type Access } from "./access.lib";
 import { inIds, logEvent, refuse, type Result } from "./access.server";
 import { isUuid, type Words } from "./careers.lib";
 import { removeStored } from "./files.server";
+import { cancelUpcoming } from "./interviews.server";
 import type { Answer, FormDefinition } from "./form.lib";
 import { withoutPreferred } from "./public.server";
 
@@ -137,6 +138,7 @@ export async function withdrawApplication(candidateId: string, id: string): Prom
     const [from, to] = [stages.find((stage) => stage.id === row.stageId)!, stages.find(({ kind }) => kind === "withdrawn")!];
     if (from.id === to.id) return { ok: true };
     if (from.kind === "hired") return refuse("hired");
+    await cancelUpcoming(tx, [id], true);
     await tx.update(hrApplications).set({ stageId: to.id, stageEnteredAt: sql`now()` as unknown as string }).where(eq(hrApplications.id, id));
     await logEvent(tx, "withdrawn_by_candidate", null, { jobId: row.jobId, applicationId: id }, { from: { ar: from.nameAr, en: from.nameEn, kind: from.kind } });
     return { ok: true };
@@ -164,7 +166,12 @@ async function erase(candidateId: string, actor: Access | null): Promise<Result>
     await tx.delete(hrReviewers).where(inIds(hrReviewers.applicationId, ids));
     // Tags were free text about a person.
     await tx.update(hrEvents).set({ data: {} }).where(and(inIds(hrEvents.applicationId, ids), eq(hrEvents.type, "tags")));
-    await tx.execute(sql`DELETE FROM hr_emails WHERE ${inIds(sql`application_id`, ids)}`);
+    // The sending log keeps that an email went out, not to whom.
+    await tx.execute(sql`UPDATE email_deliveries SET recipient = 'erased' WHERE email_type LIKE 'careers\\_%' AND lower(recipient) = (SELECT lower(email) FROM hr_candidates WHERE id = ${candidateId})`);
+    // The interviewers still hear that it is off; that email then has no name to show.
+    await cancelUpcoming(tx, ids, false);
+    await tx.update(hrInterviews).set({ place: "", instructions: "", replyNote: "" }).where(inIds(hrInterviews.applicationId, ids));
+    await tx.execute(sql`DELETE FROM hr_emails WHERE (member_id IS NULL OR kind <> 'interview_cancelled') AND ${inIds(sql`application_id`, ids)}`);
     await tx.update(hrApplications).set({ fullName: "—", phone: "", tags: [] }).where(inIds(hrApplications.id, ids));
     await tx.delete(hrSignInCodes).where(eq(hrSignInCodes.candidateId, candidateId));
     await tx.delete(hrCandidateSessions).where(eq(hrCandidateSessions.candidateId, candidateId));

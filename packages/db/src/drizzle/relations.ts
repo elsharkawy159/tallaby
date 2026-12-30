@@ -2,7 +2,7 @@ import { relations } from "drizzle-orm/relations";
 import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, supplierProducts, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
-import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
+import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
@@ -2132,6 +2132,7 @@ export const hrApplicationsRelations = relations(hrApplications, ({one, many}) =
 	answers: many(hrAnswers),
 	files: many(hrFiles),
 	reviewers: many(hrReviewers),
+	interviews: many(hrInterviews),
 	evaluations: many(hrEvaluations),
 	notes: many(hrNotes),
 	events: many(hrEvents),
@@ -2144,6 +2145,16 @@ export const hrAnswersRelations = relations(hrAnswers, ({one}) => ({
 
 export const hrFilesRelations = relations(hrFiles, ({one}) => ({
 	application: one(hrApplications, { fields: [hrFiles.applicationId], references: [hrApplications.id] }),
+}));
+
+export const hrInterviewsRelations = relations(hrInterviews, ({one, many}) => ({
+	application: one(hrApplications, { fields: [hrInterviews.applicationId], references: [hrApplications.id] }),
+	interviewers: many(hrInterviewers),
+}));
+
+export const hrInterviewersRelations = relations(hrInterviewers, ({one}) => ({
+	interview: one(hrInterviews, { fields: [hrInterviewers.interviewId], references: [hrInterviews.id] }),
+	member: one(hrMembers, { fields: [hrInterviewers.userId], references: [hrMembers.userId] }),
 }));
 
 export const hrReviewersRelations = relations(hrReviewers, ({one}) => ({

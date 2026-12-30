@@ -31,7 +31,7 @@ const SOUQ_LISTING_MS = 5 * 60_000;
 const SOUQ_LISTING_FIRST_MS = 10_000;
 /** Emails of partners.tallaby.com (F-202a). */
 const PARTNER_EMAILS_MS = 60_000;
-/** Emails of careers.tallaby.com (F-203). Needs 0244. */
+/** Emails of careers.tallaby.com (F-203). Needs 0244 and 0245. */
 const CAREERS_EMAILS_MS = 60_000;
 /** Commissions that failed when a merchant paid. A server that restarts often still checks. */
 const PARTNER_COMMISSIONS_MS = 24 * 60 * 60 * 1000;

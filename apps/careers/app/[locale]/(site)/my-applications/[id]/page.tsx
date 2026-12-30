@@ -3,13 +3,14 @@ import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { questionsOf, say } from "@workspace/lib/careers";
-import { getOwnApplication } from "@workspace/lib/careers/server";
+import { getOwnApplication, listOwnInterviews } from "@workspace/lib/careers/server";
 import { Card, StatusBadge } from "@/components/ui";
 import { Link, redirect } from "@/i18n/navigation";
 import { currentCandidate } from "@/lib/auth/session.server";
 import { answerText } from "@/lib/i18n/answer.lib";
 import { formatDate } from "@/lib/i18n/format.lib";
 import { WithdrawButton } from "../own-actions.client";
+import { OwnInterviews } from "./own-interviews";
 
 /** Waits for the session: nothing of an applicant's is shown before it is known. */
 export const instant = false;
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MyApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, candidate, t, tAnswer, locale] = await Promise.all([params, currentCandidate(), getTranslations("own"), getTranslations("answer"), getLocale()]);
   if (!candidate) return redirect({ href: "/my-applications", locale });
-  const application = await getOwnApplication(candidate.id, id);
+  const [application, interviews] = await Promise.all([getOwnApplication(candidate.id, id), listOwnInterviews(candidate.id, id)]);
   if (!application) notFound();
   const words = { yes: tAnswer("yes"), no: tAnswer("no"), other: tAnswer("other"), comma: tAnswer("comma") };
   const rows = questionsOf(application.form).flatMap((question) => {
@@ -44,6 +45,7 @@ export default async function MyApplicationPage({ params }: { params: Promise<{ 
         </div>
         <p className="text-sm text-(--s-muted)">{t("sentOn", { date: formatDate(application.createdAt, locale) })}</p>
       </header>
+      <OwnInterviews interviews={interviews} />
       <Card className="p-5 max-[600px]:p-4">
         <dl className="flex flex-col divide-y divide-(--s-line-soft) text-sm [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
           <Row label={t("name")}>{application.name}</Row>

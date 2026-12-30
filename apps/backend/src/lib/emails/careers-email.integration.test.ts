@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { db, emailDeliveries, eq, hrApplications, hrCandidates, hrEmails, hrFormVersions, hrJobs, hrJobStages, inArray, sql } from "@workspace/db";
+import { db, emailDeliveries, eq, hrApplications, hrCandidates, hrEmails, hrFormVersions, hrInterviewers, hrInterviews, hrJobs, hrJobStages, hrMembers, inArray, sql, users } from "@workspace/db";
 import { createCandidateCode } from "@workspace/lib/careers/server";
 
 // Only the provider is faked.
-type Mail = { to: string; subject: string; idempotencyKey: string; content: { props: Record<string, unknown> } };
+type Mail = { to: string; subject: string; idempotencyKey: string; content: { props: Record<string, unknown> }; attachments?: { filename: string; content: string; contentType: string }[] };
 const box = vi.hoisted(() => ({ mails: [] as unknown[], fail: false }));
 vi.mock("../resend", () => ({
+  defaultSender: () => ({ name: "Tallaby", email: "sender@example.test" }),
   sendEmail: async (mail: Mail) => {
     if (box.fail) throw new Error("mail service down");
     box.mails.push(mail);
@@ -52,6 +53,63 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("careers emails (database)", { t
     expect(mine()).toHaveLength(1);
     expect(mine()[0]).toMatchObject({ subject: "We got your application for Designer", idempotencyKey: `careers_application_received:${mailId}` });
     expect(mine()[0]!.content.props.url).toContain(`/en/my-applications/${applicationId}`);
+  });
+
+  describe("about an interview", () => {
+    const [memberId, teamEmail] = [randomUUID(), `qa-${randomUUID()}@example.test`];
+    const team = () => (box.mails as Mail[]).filter(({ to }) => to === teamEmail);
+    let interviewId: string;
+    const queue = (kind: string, to: string | null = null, over: object = {}) => db.insert(hrEmails).values({ kind, applicationId, interviewId, memberId: to, ...over });
+    beforeAll(async () => {
+      await db.execute(sql`INSERT INTO auth.users (id, email) VALUES (${memberId}, ${teamEmail})`);
+      await db.insert(users).values({ id: memberId, isGuest: false, email: teamEmail, preferredLanguage: "ar" }).onConflictDoUpdate({ target: users.id, set: { preferredLanguage: "ar" } });
+      await db.insert(hrMembers).values({ userId: memberId, name: "QA", roles: ["interviewer"] });
+      [{ id: interviewId }] = (await db.insert(hrInterviews).values({ applicationId, kind: "hr", mode: "online", startsAt: "2030-01-05T12:30:00Z", minutes: 45, timezone: "Asia/Dubai", place: "https://meet.example/a", instructions: "Smile" }).returning({ id: hrInterviews.id })) as [{ id: string }];
+      await db.insert(hrInterviewers).values({ interviewId, userId: memberId });
+    });
+    beforeEach(() => db.delete(hrEmails).where(eq(hrEmails.interviewId, interviewId)));
+    afterAll(async () => {
+      await db.delete(emailDeliveries).where(eq(emailDeliveries.recipient, teamEmail));
+      await db.execute(sql`DELETE FROM auth.users WHERE id = ${memberId}`);
+    });
+
+    it("tells each their own time, with a file for their calendar and no name", async () => {
+      await queue("interview_scheduled");
+      await queue("interview_scheduled", memberId);
+      await sendCareersEmails();
+      await sendCareersEmails();
+      expect([mine().length, team().length]).toEqual([1, 1]);
+      expect(mine()[0]).toMatchObject({ subject: "Your interview for Designer", content: { props: { time: "4:30 pm", city: "Dubai", place: "https://meet.example/a" } } });
+      expect(team()[0]).toMatchObject({ subject: "لديك مقابلة لوظيفة مصمم", content: { props: { city: "القاهرة" } } });
+      expect(team()[0]!.content.props.url).toContain(`/team/applications/${applicationId}`);
+      const [file] = mine()[0]!.attachments!;
+      expect(file).toMatchObject({ filename: "interview.ics", contentType: "text/calendar; charset=utf-8; method=REQUEST" });
+      expect(file!.content).toContain("DTSTART:20300105T123000Z");
+      expect(file!.content.replace(/\r\n /g, "")).toContain(`mailto:${email}`);
+      expect(JSON.stringify([...mine(), ...team()])).not.toContain("01012345678");
+    });
+
+    it("takes it out of the calendar when it is off, and a reminder brings no file", async () => {
+      await queue("interview_cancelled");
+      await queue("interview_reminder", memberId);
+      await sendCareersEmails();
+      expect(mine()[0]!.attachments![0]!.contentType).toContain("method=CANCEL");
+      expect(team()[0]!.attachments).toBeUndefined();
+    });
+
+    it("waits for its time, and says nothing too late or to someone who left hiring", async () => {
+      const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+      await queue("interview_reminder", null, { nextAttemptAt: "2030-01-04T12:30:00Z", dueAt: "2030-01-04T12:30:00Z" });
+      await queue("interview_changed", null, { nextAttemptAt: ago(30), dueAt: ago(30) });
+      await db.update(hrMembers).set({ roles: ["admin"] }).where(eq(hrMembers.userId, memberId));
+      await queue("interview_changed", memberId);
+      await sendCareersEmails();
+      expect([...mine(), ...team()]).toEqual([]);
+      await db.update(hrMembers).set({ roles: ["interviewer"] }).where(eq(hrMembers.userId, memberId));
+      await db.update(hrInterviews).set({ startsAt: ago(1) }).where(eq(hrInterviews.id, interviewId));
+      await sendCareersEmails();
+      expect([...mine(), ...team()]).toEqual([]);
+    });
   });
 
   it("mails a code to the candidate's own address, once, and only while it is open", async () => {

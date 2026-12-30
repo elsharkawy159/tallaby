@@ -13,24 +13,9 @@ import { Button, Field, IconButton, SectionCard, SelectInput, StatusBadge, TextA
 import { Confirm } from "@/components/ui/confirm.client";
 import { CheckList } from "@/components/ui/inputs.client";
 import { useRouter } from "@/i18n/navigation";
-import type { TeamResult } from "@/lib/team-action.server";
 import type { Person } from "@/lib/team/people.server";
+import { useChange } from "@/lib/team/use-change.client";
 import { onSubmitFields } from "@/lib/use-server-action.client";
-
-/** Runs one change, says how it went and shows the page as it is now. */
-function useChange() {
-  const router = useRouter();
-  const answer = useTeamToast();
-  const [pending, start] = useTransition();
-  const run = (work: () => Promise<TeamResult>, done: string, after?: () => void) =>
-    start(async () => {
-      const result = await work().catch(() => ({ ok: false, error: "generic" }) as const);
-      if (!answer(result, done)) return;
-      after?.();
-      router.refresh();
-    });
-  return { pending, run };
-}
 
 export function Contact({ email, phone, mailto, whatsapp }: { email: string; phone: string; mailto: string | null; whatsapp: string | null }) {
   const t = useTranslations("team.application");

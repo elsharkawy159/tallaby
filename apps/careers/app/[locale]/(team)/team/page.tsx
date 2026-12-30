@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, ClipboardCheck, ClipboardList, Inbox, Star, UsersRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, ClipboardCheck, ClipboardList, Inbox, Star, UsersRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { mayCreateJobs, mayHire, mayManageTeam, mayOpenJobs } from "@workspace/lib/careers";
 import { getOverview } from "@workspace/lib/careers/server";
@@ -23,6 +23,7 @@ export default async function OverviewPage() {
     { key: "week", icon: UsersRound, href: "/team/applications", shown: jobs },
     { key: "openJobs", icon: ClipboardList, href: "/team/jobs?status=published", shown: jobs },
     { key: "toReview", icon: Star, href: "/team/applications", shown: mayHire(access) },
+    { key: "interviews", icon: CalendarDays, href: "/team/interviews", shown: mayHire(access) },
     { key: "toApprove", icon: ClipboardCheck, href: "/team/jobs?status=pending_approval", shown: counts.toApprove > 0 },
   ] as const;
   return (

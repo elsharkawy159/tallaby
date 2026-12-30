@@ -1,7 +1,7 @@
-import { ClipboardList, Columns3, House, Settings, UsersRound, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, Columns3, House, Settings, UsersRound, type LucideIcon } from "lucide-react";
 import { mayManageDepartments, mayManageTeam, mayOpenJobs, type Access } from "@workspace/lib/careers";
 
-export type NavKey = "overview" | "jobs" | "applications" | "board" | "settings";
+export type NavKey = "overview" | "jobs" | "applications" | "board" | "interviews" | "settings";
 type Item = { key: NavKey; href: string; icon: LucideIcon; shown: (access: Access) => boolean };
 
 const NAV: Item[] = [
@@ -9,6 +9,7 @@ const NAV: Item[] = [
   { key: "jobs", href: "/team/jobs", icon: ClipboardList, shown: mayOpenJobs },
   { key: "applications", href: "/team/applications", icon: UsersRound, shown: ({ roles }) => roles.some((role) => role !== "admin") },
   { key: "board", href: "/team/board", icon: Columns3, shown: ({ roles }) => roles.some((role) => role !== "admin") },
+  { key: "interviews", href: "/team/interviews", icon: CalendarDays, shown: ({ roles }) => roles.some((role) => role !== "admin") },
   { key: "settings", href: "/team/settings", icon: Settings, shown: (access) => mayManageTeam(access) || mayManageDepartments(access) },
 ];
 

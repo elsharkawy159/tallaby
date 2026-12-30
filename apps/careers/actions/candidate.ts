@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { latinDigits } from "@workspace/lib/careers";
-import { CANDIDATE_SESSION_DAYS, createCandidateCode, endCandidateSession, eraseOwnData, signInCandidate, withdrawApplication } from "@workspace/lib/careers/server";
+import { answerInterview as saveInterviewAnswer, CANDIDATE_SESSION_DAYS, createCandidateCode, endCandidateSession, eraseOwnData, signInCandidate, withdrawApplication } from "@workspace/lib/careers/server";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { sendCareersSignInCodeEmail } from "@workspace/lib/orders";
 import { createSharedRateLimiter } from "@workspace/redis";
@@ -19,12 +19,13 @@ import { CANDIDATE_COOKIE, currentCandidate } from "@/lib/auth/session.server";
  * an email has applied: the code is made and sent after the response, and every
  * code that doesn't open reads the same.
  */
-export type CandidateError = "email" | "wrong_code" | "rate_limited" | "signed_out" | "hired" | "generic";
+export type CandidateError = "email" | "wrong_code" | "rate_limited" | "signed_out" | "hired" | "changed" | "generic";
 export type CandidateResult = { error: CandidateError | null };
 
 const QUARTER = 15 * 60_000;
 const sends = createSharedRateLimiter({ name: "careers-code-send", limit: 10, windowMs: QUARTER });
 const checks = createSharedRateLimiter({ name: "careers-code-check", limit: 20, windowMs: QUARTER });
+const answers = createSharedRateLimiter({ name: "careers-interview-answer", limit: 20, windowMs: QUARTER });
 
 function codeSecret(): string {
   const secret = process.env.INTERNAL_API_SECRET;
@@ -91,6 +92,15 @@ export const withdraw = async (id: string) =>
     if (!candidate) return { error: "signed_out" };
     const result = await withdrawApplication(candidate.id, id);
     return { error: result.ok ? null : result.error === "hired" ? "hired" : "generic" };
+  });
+
+export const answerInterview = async (input: { id: string; sequence: number; reply: "confirmed" | "change"; note: string }) =>
+  answer("interview answer", async () => {
+    const candidate = await currentCandidate();
+    if (!candidate) return { error: "signed_out" };
+    if (!(await answers.consume(candidate.id)).ok) return { error: "rate_limited" };
+    const result = await saveInterviewAnswer(candidate.id, input?.id, input);
+    return { error: result.ok ? null : result.error === "stale" ? "changed" : "generic" };
   });
 
 /** Everything they sent, for good. */

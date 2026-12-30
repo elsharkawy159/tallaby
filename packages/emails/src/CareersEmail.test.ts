@@ -21,4 +21,22 @@ describe("careers email", () => {
     expect(out).toMatch(/15/);
     expect(careersEmailSubject({ kind: "sign_in_code" }, locale)).not.toContain("048213");
   });
+
+  const interview = { job: "Designer", url: URL, day: "Tuesday 5 January 2027", time: "2:30 pm", city: "Cairo", minutes: 45, mode: "online" as const, place: "https://meet.example/abc", instructions: "Bring <b>nothing</b>\nSmile" };
+  const kinds = ["interview_scheduled", "interview_changed", "interview_cancelled", "interview_reminder", "interview_change_asked"] as const;
+  it.each(kinds.flatMap((kind) => [["ar", kind], ["en", kind]] as const))("%s: %s says when, and names the job", async (locale, kind) => {
+    for (const toTeam of [true, false]) {
+      const out = await render(createElement(CareersEmail, { kind, toTeam, locale, ...interview }));
+      expect(out).toContain("2:30 pm");
+      expect(out).not.toMatch(/undefined|null|\[object|<b>nothing/);
+      // Nobody should follow the link to a call that is off.
+      expect(out.includes(`href="${interview.place}"`)).toBe(kind !== "interview_cancelled");
+      expect(careersEmailSubject({ kind, toTeam, job: "Designer" }, locale)).toContain("Designer");
+    }
+  });
+
+  it("links only web addresses", async () => {
+    const out = await render(createElement(CareersEmail, { kind: "interview_scheduled", toTeam: false, locale: "en", ...interview, place: "javascript:alert(1)" }));
+    expect(out).not.toContain('href="javascript');
+  });
 });

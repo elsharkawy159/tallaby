@@ -10,7 +10,8 @@ export type Queryable = Tx | typeof db;
 export type CareersError =
   | "not_allowed" | "not_found" | "invalid" | "stale" | "slug_taken" | "stage_in_use" | "form_incomplete" | "scorecard_incomplete"
   | "title_missing" | "description_missing" | "location_missing" | "salary_missing" | "deadline_past" | "already_sent" | "no_scorecard" | "unrated"
-  | "no_account" | "name_taken" | "in_use" | "hired" | "too_many" | "last_admin";
+  | "no_account" | "name_taken" | "in_use" | "hired" | "too_many" | "last_admin"
+  | "time_past" | "busy" | "ended" | "interview_open" | "not_yet";
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: CareersError };
 export const refuse = (error: CareersError) => ({ ok: false, error }) as const;
 
@@ -44,7 +45,8 @@ export async function getAccess(userId: string): Promise<Access | null> {
 
 export type CareersEvent =
   | "job_created" | "job_status" | "job_people" | "applied" | "stage" | "recruiter" | "tags" | "reviewers" | "note" | "review_sent"
-  | "withdrawn_by_candidate" | "exported" | "erased" | "file_opened" | "member_saved" | "member_removed" | "department_saved";
+  | "withdrawn_by_candidate" | "exported" | "erased" | "file_opened" | "member_saved" | "member_removed" | "department_saved"
+  | "interview" | "interview_changed" | "interview_cancelled" | "interview_done" | "interview_no_show" | "interview_confirmed" | "interview_change_asked";
 
 /** One row of history. Never put an applicant's details in `data`: it outlives them. */
 export async function logEvent(q: Queryable, type: CareersEvent, actor: Pick<Access, "userId" | "name"> | null, at: { jobId?: string; applicationId?: string } = {}, data: Record<string, unknown> = {}): Promise<void> {

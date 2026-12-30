@@ -17,11 +17,19 @@ const DEFAULT_FROM_ADDRESS = "info@tallaby.com";
 export const ORDERS_FROM_ADDRESS =
   process.env.EMAIL_FROM_ORDERS || "orders@tallaby.com";
 
+/** Who an email is from when nothing else is asked. */
+export const defaultSender = () => ({ name: process.env.EMAIL_FROM_NAME || DEFAULT_FROM_NAME, email: process.env.EMAIL_FROM || DEFAULT_FROM_ADDRESS });
+
 function buildFrom(address?: string, name?: string): string {
-  const fromAddress = address || process.env.EMAIL_FROM || DEFAULT_FROM_ADDRESS;
-  const fromName =
-    name || process.env.EMAIL_FROM_NAME || DEFAULT_FROM_NAME;
-  return `${fromName} <${fromAddress}>`;
+  const sender = defaultSender();
+  return `${name || sender.name} <${address || sender.email}>`;
+}
+
+/** A small file made here, such as a calendar invitation. */
+export interface EmailAttachment {
+  filename: string;
+  content: string;
+  contentType: string;
 }
 
 function getResendClient() {
@@ -54,6 +62,7 @@ export interface SendEmailParams {
   idempotencyKey?: string;
   /** Extra headers, e.g. `List-Unsubscribe` / `List-Unsubscribe-Post` (RFC 8058). */
   headers?: Record<string, string>;
+  attachments?: EmailAttachment[];
 }
 
 export interface SendEmailResult {
@@ -70,6 +79,7 @@ export async function sendEmail({
   replyTo,
   idempotencyKey,
   headers,
+  attachments,
 }: SendEmailParams): Promise<SendEmailResult> {
   const resend = getResendClient();
   const html = await render(content);
@@ -84,6 +94,7 @@ export async function sendEmail({
       text,
       ...(replyTo ? { replyTo } : {}),
       ...(headers && Object.keys(headers).length ? { headers } : {}),
+      ...(attachments?.length ? { attachments: attachments.map(({ content: file, ...attachment }) => ({ ...attachment, content: Buffer.from(file, "utf8") })) } : {}),
     },
     idempotencyKey ? { idempotencyKey } : undefined
   );

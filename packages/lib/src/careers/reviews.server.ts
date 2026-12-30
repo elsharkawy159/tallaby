@@ -1,4 +1,4 @@
-import { and, db, eq, hrApplications, hrEvaluations, hrMembers, hrReviewers, hrScorecardVersions, sql } from "@workspace/db";
+import { and, db, eq, hrApplications, hrEvaluations, hrInterviewers, hrInterviews, hrMembers, hrReviewers, hrScorecardVersions, sql } from "@workspace/db";
 import { z } from "zod";
 import { mayHire, type Access, type CareersRole } from "./access.lib";
 import { inIds, logEvent, refuse, type Result } from "./access.server";
@@ -64,6 +64,9 @@ export async function setReviewers(access: Access, applicationId: string, input:
     if (members.length !== wanted.length || !members.every(mayHire)) return refuse("invalid");
     const before = (await tx.select({ userId: hrReviewers.userId }).from(hrReviewers).where(eq(hrReviewers.applicationId, applicationId))).map(({ userId }) => userId);
     if ([...before].sort().join() === [...wanted].sort().join()) return { ok: true };
+    // An interviewer needs the application open until the interview is over.
+    const [expected] = await tx.select({ id: hrInterviews.id }).from(hrInterviews).innerJoin(hrInterviewers, eq(hrInterviewers.interviewId, hrInterviews.id)).where(and(eq(hrInterviews.applicationId, applicationId), eq(hrInterviews.status, "scheduled"), sql`${hrInterviews.startsAt} > now() AND NOT ${inIds(hrInterviewers.userId, wanted)}`)).limit(1);
+    if (expected) return refuse("interview_open");
     await tx.delete(hrReviewers).where(and(eq(hrReviewers.applicationId, applicationId), sql`NOT ${inIds(hrReviewers.userId, wanted)}`));
     if (wanted.length > 0) await tx.insert(hrReviewers).values(wanted.map((userId) => ({ applicationId, userId }))).onConflictDoNothing();
     await logEvent(tx, "reviewers", access, { jobId: found.jobId, applicationId }, { before, after: wanted });

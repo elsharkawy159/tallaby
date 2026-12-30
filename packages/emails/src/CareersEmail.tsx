@@ -1,15 +1,72 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
-import { Block, CodeBox, Cta, emailFrame, EmailShell, H1, Lead, Pill, SellerHelpLine, Text } from "./kit/components.js";
+import { Block, Callout, CodeBox, Cta, emailFrame, EmailShell, H1, InlineLink, Lead, MetaGrid, Pill, SellerHelpLine, Text } from "./kit/components.js";
 
 /*
  * Tallaby Careers, careers.tallaby.com (ROADMAP.md F-203): "we received your
  * application", and the code that opens the applicant's own page. The address was
  * typed by whoever applied, so no email repeats a name or an answer from the form:
- * nobody can use this to send their own words to someone else.
+ * nobody can use this to send their own words to someone else. An interview's
+ * place and instructions are the hiring team's words, shown as plain text.
  */
 
-export type CareersEmailKind = "application_received" | "sign_in_code";
+export type CareersInterviewEmailKind = "interview_scheduled" | "interview_changed" | "interview_cancelled" | "interview_reminder" | "interview_change_asked";
+export type CareersEmailKind = "application_received" | "sign_in_code" | CareersInterviewEmailKind;
+
+/** One about an interview: to the applicant, or to someone of the hiring team. */
+type InterviewWords = { subject: (job: string) => string; heading: string; lead: (job: string) => string; next?: string };
+type InterviewCopy = Record<Exclude<CareersInterviewEmailKind, "interview_change_asked">, InterviewWords>;
+
+const interviews: Record<
+  EmailLocale,
+  { applicant: InterviewCopy; team: InterviewCopy & { interview_change_asked: InterviewWords }; day: string; time: string; long: string; clock: (time: string, city: string) => string; minutes: (count: number) => string; mode: Record<InterviewMode, string>; place: { online: string; in_person: string; phone: string }; notes: string; cta: { applicant: string; team: string } }
+> = {
+  ar: {
+    applicant: {
+      interview_scheduled: { subject: (job) => `موعد مقابلتك لوظيفة ${job}`, heading: "حددنا موعد مقابلتك", lead: (job) => `نود أن نقابلك بخصوص وظيفة ${job} في طلبي.`, next: "أكد حضورك أو اطلب موعدًا آخر من صفحة طلبك. وتجد مع الرسالة ملفًا يضيف الموعد إلى تقويمك." },
+      interview_changed: { subject: (job) => `تغيّرت تفاصيل مقابلتك لوظيفة ${job}`, heading: "تغيّرت تفاصيل مقابلتك", lead: (job) => `هذه التفاصيل الجديدة لمقابلة وظيفة ${job}.`, next: "إذا تغيّر الموعد، فأكد حضورك من جديد من صفحة طلبك." },
+      interview_cancelled: { subject: (job) => `أُلغيت مقابلتك لوظيفة ${job}`, heading: "أُلغيت المقابلة", lead: (job) => `لن تُعقد مقابلة وظيفة ${job} في هذا الموعد.` },
+      interview_reminder: { subject: (job) => `تذكير بمقابلتك لوظيفة ${job}`, heading: "مقابلتك اقتربت", lead: (job) => `نذكّرك بموعد مقابلة وظيفة ${job}.` },
+    },
+    team: {
+      interview_scheduled: { subject: (job) => `لديك مقابلة لوظيفة ${job}`, heading: "لديك مقابلة جديدة", lead: (job) => `ستقابل متقدمًا لوظيفة ${job}.`, next: "اقرأ الطلب قبل المقابلة. وتجد مع الرسالة ملفًا يضيف الموعد إلى تقويمك." },
+      interview_changed: { subject: (job) => `تغيّرت مقابلة وظيفة ${job}`, heading: "تغيّرت تفاصيل المقابلة", lead: (job) => `هذه التفاصيل الجديدة لمقابلة وظيفة ${job}.` },
+      interview_cancelled: { subject: (job) => `أُلغيت مقابلة وظيفة ${job}`, heading: "أُلغيت المقابلة", lead: (job) => `لا تنتظر مقابلة وظيفة ${job} في هذا الموعد.` },
+      interview_reminder: { subject: (job) => `تذكير بمقابلة وظيفة ${job}`, heading: "لديك مقابلة قريبًا", lead: (job) => `نذكّرك بموعد مقابلة وظيفة ${job}.` },
+      interview_change_asked: { subject: (job) => `طلب موعد آخر لمقابلة وظيفة ${job}`, heading: "المتقدم يطلب موعدًا آخر", lead: (job) => `الموعد الحالي لمقابلة وظيفة ${job} لا يناسبه.`, next: "افتح الطلب لتقرأ ما كتبه وتغيّر الموعد. الموعد الحالي باقٍ حتى تغيّره." },
+    },
+    day: "اليوم", time: "الوقت", long: "المدة",
+    clock: (time, city) => `${time} بتوقيت ${city}`,
+    minutes: (count) => `${count} دقيقة`,
+    mode: { online: "مكالمة فيديو", in_person: "مقابلة في المكان", phone: "مكالمة هاتفية" },
+    place: { online: "رابط المكالمة:", in_person: "العنوان:", phone: "تفاصيل المكالمة:" },
+    notes: "ملاحظات:",
+    cta: { applicant: "عرض طلبي", team: "فتح الطلب" },
+  },
+  en: {
+    applicant: {
+      interview_scheduled: { subject: (job) => `Your interview for ${job}`, heading: "Your interview is set", lead: (job) => `We'd like to meet you about the ${job} job at Tallaby.`, next: "Confirm, or ask for another time, on your application's page. The attached file adds it to your calendar." },
+      interview_changed: { subject: (job) => `Your interview for ${job} has changed`, heading: "Your interview has changed", lead: (job) => `These are the new details of your interview for ${job}.`, next: "If the time changed, please confirm again on your application's page." },
+      interview_cancelled: { subject: (job) => `Your interview for ${job} is cancelled`, heading: "The interview is cancelled", lead: (job) => `The interview for ${job} won't take place at this time.` },
+      interview_reminder: { subject: (job) => `Reminder: your interview for ${job}`, heading: "Your interview is coming up", lead: (job) => `A reminder of your interview for ${job}.` },
+    },
+    team: {
+      interview_scheduled: { subject: (job) => `You have an interview for ${job}`, heading: "You have a new interview", lead: (job) => `You will meet an applicant for ${job}.`, next: "Read the application before you meet. The attached file adds it to your calendar." },
+      interview_changed: { subject: (job) => `The interview for ${job} has changed`, heading: "The interview has changed", lead: (job) => `These are the new details of the interview for ${job}.` },
+      interview_cancelled: { subject: (job) => `The interview for ${job} is cancelled`, heading: "The interview is cancelled", lead: (job) => `Don't expect the interview for ${job} at this time.` },
+      interview_reminder: { subject: (job) => `Reminder: interview for ${job}`, heading: "You have an interview soon", lead: (job) => `A reminder of the interview for ${job}.` },
+      interview_change_asked: { subject: (job) => `Another time asked for: interview for ${job}`, heading: "The applicant asks for another time", lead: (job) => `The current time of the interview for ${job} doesn't suit them.`, next: "Open the application to read what they wrote and change the time. The current time stays until you change it." },
+    },
+    day: "Day", time: "Time", long: "Length",
+    clock: (time, city) => `${time}, ${city} time`,
+    minutes: (count) => `${count} minutes`,
+    mode: { online: "Video call", in_person: "In person", phone: "Phone call" },
+    place: { online: "Link to the call:", in_person: "Address:", phone: "About the call:" },
+    notes: "Notes:",
+    cta: { applicant: "See my application", team: "Open the application" },
+  },
+};
+type InterviewMode = "online" | "in_person" | "phone";
 
 const copy: Record<
   EmailLocale,
@@ -57,14 +114,70 @@ const copy: Record<
   },
 };
 
-export type CareersEmailProps = { locale?: EmailLocale } & ({ kind: "application_received"; job: string; url: string } | { kind: "sign_in_code"; code: string; minutes: number });
+type InterviewSubject = { kind: CareersInterviewEmailKind; job: string; toTeam: boolean };
+type InterviewEmailProps = InterviewSubject & { url: string; day: string; time: string; city: string; minutes: number; mode: InterviewMode; place: string; instructions: string };
+export type CareersEmailProps = { locale?: EmailLocale } & ({ kind: "application_received"; job: string; url: string } | { kind: "sign_in_code"; code: string; minutes: number } | InterviewEmailProps);
 
-export function careersEmailSubject(props: { kind: "application_received"; job: string } | { kind: "sign_in_code" }, locale: EmailLocale = "ar"): string {
-  return props.kind === "sign_in_code" ? copy[locale].code.subject : copy[locale].received.subject(props.job);
+/** Only the team is told that someone asks for another time. */
+const interviewWords = ({ kind, toTeam }: InterviewSubject, locale: EmailLocale) => (kind === "interview_change_asked" || toTeam ? interviews[locale].team[kind] : interviews[locale].applicant[kind]);
+
+export function careersEmailSubject(props: { kind: "application_received"; job: string } | { kind: "sign_in_code" } | InterviewSubject, locale: EmailLocale = "ar"): string {
+  if (props.kind === "sign_in_code") return copy[locale].code.subject;
+  return props.kind === "application_received" ? copy[locale].received.subject(props.job) : interviewWords(props, locale).subject(props.job);
+}
+
+function InterviewEmail({ locale, ...props }: InterviewEmailProps & { locale: EmailLocale }) {
+  const f = emailFrame(PLATFORM_BRAND, locale);
+  const t = interviews[locale];
+  const words = interviewWords(props, locale);
+  const off = props.kind === "interview_cancelled";
+  const link = props.mode === "online" && /^https?:\/\//i.test(props.place);
+  return (
+    <EmailShell f={f} audience="customer" title={words.subject(props.job)} preview={`${props.day} · ${t.clock(props.time, props.city)}`} footer={<SellerHelpLine f={f} />}>
+      <Block f={f} padding="36px 32px 32px" last>
+        <Pill f={f} tone={off ? "danger" : props.kind === "interview_scheduled" ? "success" : "warning"}>
+          {copy[locale].pill}
+        </Pill>
+        <H1 f={f} flush>
+          {words.heading}
+        </H1>
+        <Lead f={f}>{words.lead(props.job)}</Lead>
+        <MetaGrid
+          f={f}
+          marginTop={20}
+          items={[
+            { label: t.day, value: props.day },
+            { label: t.time, value: t.clock(props.time, props.city) },
+            ...(off ? [] : [{ label: t.long, value: `${t.minutes(props.minutes)}${locale === "ar" ? "،" : ","} ${t.mode[props.mode]}` }]),
+          ]}
+        />
+        {!off && props.place ? (
+          <Text f={f} pad={16}>
+            {t.place[props.mode]} {link ? <InlineLink f={f} href={props.place}>{props.place}</InlineLink> : props.place}
+          </Text>
+        ) : null}
+        {!off && props.instructions ? (
+          <Callout f={f}>
+            {t.notes}
+            {props.instructions.split("\n").map((line, index) => (
+              <div key={index}>{line}</div>
+            ))}
+          </Callout>
+        ) : null}
+        {words.next ? (
+          <Text f={f} pad={16}>
+            {words.next}
+          </Text>
+        ) : null}
+        <Cta f={f} href={props.url} label={props.toTeam ? t.cta.team : t.cta.applicant} />
+      </Block>
+    </EmailShell>
+  );
 }
 
 export function CareersEmail(props: CareersEmailProps) {
   const locale = props.locale ?? "ar";
+  if (props.kind !== "application_received" && props.kind !== "sign_in_code") return <InterviewEmail {...props} locale={locale} />;
   const f = emailFrame(PLATFORM_BRAND, locale);
   const t = copy[locale];
   const isCode = props.kind === "sign_in_code";

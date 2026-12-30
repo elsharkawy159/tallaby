@@ -87,6 +87,12 @@ export const EMAIL_TYPES = {
   careersApplicationReceived: "careers_application_received",
   /** reference_id = hr_sign_in_codes.id: one email per code. */
   careersSignInCode: "careers_sign_in_code",
+  /** reference_id = hr_emails.id: one email per person and change (0245). */
+  careersInterviewScheduled: "careers_interview_scheduled",
+  careersInterviewChanged: "careers_interview_changed",
+  careersInterviewCancelled: "careers_interview_cancelled",
+  careersInterviewReminder: "careers_interview_reminder",
+  careersInterviewChangeAsked: "careers_interview_change_asked",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];
