@@ -156,7 +156,7 @@
       "payout": "Your earnings are money, never store credit. Once your balance reaches {minimum} you withdraw all of it at once, with one open request at a time.",
       "account": "We pay only to a bank account or Vodafone Cash in your own name, and refuse any other. If we ask for your ID before your first withdrawal, you can withdraw only after we confirm it.",
       "fake": "You can't refer yourself. We cancel commissions from fake accounts, and take any you already withdrew out of your later earnings. You can't withdraw while your account is suspended.",
-      "close": "A closed account earns nothing. When yours is closed, you lose any balance you haven't asked to withdraw, and opening it again doesn't bring it back."
+      "close": "A closed account earns nothing. When yours is closed, you lose any balance you haven't asked to withdraw, and any amount you have asked for if we refuse the request. Opening it again doesn't bring either back."
     },
     "accept": "I accept the program terms",
     "submit": "Start now",
@@ -200,6 +200,7 @@
     "code_not_sent": "We couldn't send the code. Try again in a moment.",
     "codes_limit": "You asked for too many codes. Try again in an hour.",
     "wrong_code": "That code isn't right. Use the latest one we sent you.",
+    "amount_changed": "The amounts changed. Check them above, then confirm again.",
     "no_code": "The code has expired. Ask for a new one."
   },
   "errorPages": {
@@ -532,7 +533,9 @@
       "before": "Before you close it:",
       "lost": "You will lose {amount} of your balance. It doesn't come back if the account is opened again.",
       "lostNone": "There is no balance to lose.",
-      "open": "Your open withdrawal of {amount} will still be reviewed and paid as usual.",
+      "lostNoneOpen": "There is no other balance outside your withdrawal request.",
+      "open": "We'll still review your open withdrawal of {amount} after you close. If we refuse it, you lose this amount too.",
+      "haveCode": "I already have a code",
       "link": "Your link stops working, and so do your commissions from the merchants you brought.",
       "store": "Your Tallaby store isn't affected.",
       "back": "To open the account later, contact us.",

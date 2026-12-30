@@ -19,20 +19,24 @@ export function CloseAccount({ closing, minutes }: { closing: PartnerClosing; mi
   const locale = useLocale();
   const { id } = useFields();
   const [open, setOpen] = useState(false);
-  // The amounts as the server read them with the last code.
+  // The amounts as the server last read them. Closing sends them back, and goes on only while they still hold.
   const [{ lost, open: requested }, setAmounts] = useState({ lost: closing.lost, open: closing.open });
-  const [codeSent, setCodeSent] = useState(false);
-  const closingNow = useServerAction(closeAccount, { error: "generic" });
+  // "typing": they have a code from before the page was loaded again.
+  const [step, setStep] = useState<"warning" | "typing" | "sent">("warning");
+  const hasCode = step !== "warning";
+  const closingNow = useServerAction(closeAccount, { error: "generic" }, (answer) => {
+    if ("lost" in answer) setAmounts(answer);
+  });
   const sending = useServerAction(sendCloseCode, { error: "generic" }, (answer) => {
     if (answer.error !== null) return;
     setAmounts(answer);
-    setCodeSent(true);
+    setStep("sent");
   });
   const pending = sending.pending || closingNow.pending;
   const error = sending.result?.error ?? closingNow.result?.error;
 
   const warnings = [
-    lost > 0 ? t("lost", { amount: formatEgp(lost, locale) }) : t("lostNone"),
+    lost > 0 ? t("lost", { amount: formatEgp(lost, locale) }) : t(requested > 0 ? "lostNoneOpen" : "lostNone"),
     requested > 0 && t("open", { amount: formatEgp(requested, locale) }),
     t("link"),
     closing.hasStore && t("store"),
@@ -66,9 +70,9 @@ export function CloseAccount({ closing, minutes }: { closing: PartnerClosing; mi
             noValidate
             className="flex flex-col gap-4"
             onSubmit={onSubmitFields((field) => {
-              if (!codeSent) return send();
+              if (!hasCode) return send();
               sending.reset();
-              closingNow.run(field("code"));
+              closingNow.run(field("code"), { lost, open: requested });
             })}
           >
             <DialogHeader className="pe-6 text-start">
@@ -80,9 +84,14 @@ export function CloseAccount({ closing, minutes }: { closing: PartnerClosing; mi
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            {codeSent && (
+            {!hasCode && (
+              <button type="button" disabled={pending} className="inline-flex min-h-10 cursor-pointer items-center self-start text-[13px] font-semibold text-(--s-link) hover:underline" onClick={() => setStep("typing")}>
+                {t("haveCode")}
+              </button>
+            )}
+            {hasCode && (
               <>
-                {!error && !pending && <AuthDone>{t("sent", { minutes })}</AuthDone>}
+                {step === "sent" && !error && !pending && <AuthDone>{t("sent", { minutes })}</AuthDone>}
                 <Field label={t("code")} htmlFor={id("code")}>
                   <TextInput id={id("code")} name="code" autoFocus dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={12} className="text-center text-base tracking-[0.3em]" />
                 </Field>
@@ -90,11 +99,11 @@ export function CloseAccount({ closing, minutes }: { closing: PartnerClosing; mi
             )}
             <ActionErrorNote error={pending ? null : error} />
             <DialogFooter className="flex-wrap">
-              <Button variant="outline" disabled={pending} onClick={codeSent ? send : () => setOpen(false)}>
-                {codeSent ? t("again") : tCommon("cancel")}
+              <Button variant="outline" disabled={pending} onClick={hasCode ? send : () => setOpen(false)}>
+                {hasCode ? t("again") : tCommon("cancel")}
               </Button>
-              <Button type="submit" variant={codeSent ? "danger" : "solid"} disabled={pending} aria-busy={pending}>
-                {t(codeSent ? "submit" : "send")}
+              <Button type="submit" variant={hasCode ? "danger" : "solid"} disabled={pending} aria-busy={pending}>
+                {t(hasCode ? "submit" : "send")}
               </Button>
             </DialogFooter>
           </form>

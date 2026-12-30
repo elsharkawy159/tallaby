@@ -3,14 +3,15 @@
 import { getLocale } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { sendPartnerCloseCodeEmail } from "@workspace/lib/orders";
-import { closePartner, createCloseCode, getClosing } from "@workspace/lib/partners/server";
+import { closePartner, createCloseCode, getClosing, type ClosingAmounts } from "@workspace/lib/partners/server";
 import { redirect } from "@/i18n/navigation";
 import { fewTries, ownAction, type OwnActionError } from "@/lib/own-action.server";
 import { createClient } from "@/supabase/server";
 
 export type CloseError = OwnActionError | "code_not_sent" | "codes_limit" | "wrong_code" | "no_code";
 
-const tries = fewTries("close");
+/** Above what the database allows, 5 tries for each of 3 codes an hour: a new code must never meet a closed door. */
+const tries = fewTries("close", 20);
 
 /** The codes are hashed with it. Empty, anyone who can read the table could work them out: then there are no codes. */
 function closeSecret(partnerId: string): string | null {
@@ -20,7 +21,7 @@ function closeSecret(partnerId: string): string | null {
 }
 
 /** Emails the code, and answers with the amounts as they are now: the page may have been open for a while. */
-export async function sendCloseCode(): Promise<{ error: null; lost: number; open: number } | { error: CloseError }> {
+export async function sendCloseCode(): Promise<({ error: null } & ClosingAmounts) | { error: CloseError }> {
   return ownAction(
     "close code",
     async (partnerId) => {
@@ -41,16 +42,16 @@ export async function sendCloseCode(): Promise<{ error: null; lost: number; open
   );
 }
 
-/** Closes the partner account only. A seller stays signed in to their store; anyone else has nothing left to be signed in to. */
-export async function closeAccount(code: string): Promise<{ error: CloseError }> {
+/** Closes the partner account only, and only for the amounts the page showed. A seller stays signed in to their store; anyone else has nothing left to be signed in to. */
+export async function closeAccount(code: string, shown: ClosingAmounts): Promise<{ error: CloseError } | ({ error: "amount_changed" } & ClosingAmounts)> {
   return ownAction(
     "closing",
     async (partnerId) => {
       const secret = closeSecret(partnerId);
       if (!secret) return { error: "generic" as const };
       const { hasStore } = await getClosing(partnerId);
-      const closed = await closePartner(partnerId, code, secret);
-      if (!closed.success) return { error: closed.error };
+      const closed = await closePartner(partnerId, code, secret, shown);
+      if (!closed.success) return closed.error === "amount_changed" ? { error: closed.error, lost: closed.lost, open: closed.open } : { error: closed.error };
       if (!hasStore) await signOutHere(partnerId);
       return redirect({ href: hasStore ? "/join" : "/login?notice=closed", locale: await getLocale() });
     },

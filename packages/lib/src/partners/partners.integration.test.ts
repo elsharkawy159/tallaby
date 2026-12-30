@@ -95,6 +95,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
     if (!made || made === "rate_limited") throw new Error("no code");
     return made;
   }
+  /** What the page showed: no balance and no open request. In piastres. */
+  const NOTHING = { lost: 0, open: 0 };
   const wrong = (code: string) => (code === "000000" ? "000001" : "000000");
 
   async function rolledBack(run: (tx: Tx) => Promise<void>) {
@@ -347,14 +349,14 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       expect(stores).toHaveLength(1);
 
       const { code } = await closeCode(id);
-      expect(await p.closePartner(id, code, SECRET)).toEqual({ success: true });
+      expect(await p.closePartner(id, code, SECRET, { lost: 70_000, open: 0 })).toEqual({ success: true });
 
       expect(await partnerRow(id)).toMatchObject({ status: "closed", forfeited: "700.00", name: "Closed partner", phone: null, termsAcceptedAt: null });
       expect(await d.db.select().from(d.referralCommissions).where(eq(d.referralCommissions.referrerSellerId, id))).toMatchObject([{ amount: "700.00", status: "earned" }]);
       expect(await sellerRow(id)).toEqual(seller);
       expect(await d.db.select().from(d.stores).where(eq(d.stores.sellerId, id))).toEqual(stores);
       // The code is gone with the account.
-      expect(await p.closePartner(id, code, SECRET)).toEqual({ success: false, error: "no_code" });
+      expect(await p.closePartner(id, code, SECRET, NOTHING)).toEqual({ success: false, error: "no_code" });
       expect(await p.createCloseCode(id, SECRET)).toBeNull();
     });
 
@@ -365,7 +367,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
       const row = (await codeRow(made.id))!;
       expect(row.codeHash).toMatch(/^[0-9a-f]{64}$/);
       expect(Date.parse(row.expiresAt) - Date.parse(row.createdAt)).toBe(10 * 60_000);
-      expect(await p.closePartner(id, made.code, "another-secret")).toEqual({ success: false, error: "wrong_code" });
+      expect(await p.closePartner(id, made.code, "another-secret", NOTHING)).toEqual({ success: false, error: "wrong_code" });
     });
 
     it("dates a code when it is made, not when its request started waiting", async () => {
@@ -386,15 +388,15 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
     it("a wrong code five times ends the code", async () => {
       const id = await joined();
       const { code } = await closeCode(id);
-      for (let i = 0; i < 5; i++) expect(await p.closePartner(id, wrong(code), SECRET)).toEqual({ success: false, error: "wrong_code" });
-      expect(await p.closePartner(id, code, SECRET)).toEqual({ success: false, error: "no_code" });
+      for (let i = 0; i < 5; i++) expect(await p.closePartner(id, wrong(code), SECRET, NOTHING)).toEqual({ success: false, error: "wrong_code" });
+      expect(await p.closePartner(id, code, SECRET, NOTHING)).toEqual({ success: false, error: "no_code" });
       expect((await partnerRow(id))!.status).toBe("active");
     });
 
     it("counts tries sent together one by one", async () => {
       const id = await joined();
       const made = await closeCode(id);
-      const results = await Promise.all(Array.from({ length: 9 }, () => p.closePartner(id, wrong(made.code), SECRET)));
+      const results = await Promise.all(Array.from({ length: 9 }, () => p.closePartner(id, wrong(made.code), SECRET, NOTHING)));
       expect(results.filter((r) => !r.success && r.error === "wrong_code")).toHaveLength(5);
       expect(results.filter((r) => !r.success && r.error === "no_code")).toHaveLength(4);
       expect((await codeRow(made.id))!.attempts).toBe(5);
@@ -403,7 +405,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
     it("the right code sent twice at once closes once", async () => {
       const id = await joined();
       const { code } = await closeCode(id);
-      const results = await Promise.all([p.closePartner(id, code, SECRET), p.closePartner(id, code, SECRET)]);
+      const results = await Promise.all([p.closePartner(id, code, SECRET, NOTHING), p.closePartner(id, code, SECRET, NOTHING)]);
       expect(results.filter((r) => r.success)).toHaveLength(1);
       expect((await partnerRow(id))!.status).toBe("closed");
     });
@@ -411,16 +413,16 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
     it("takes a code typed with Arabic digits, never an expired, older or somebody else's one", async () => {
       const id = await joined();
       const other = await closeCode(await joined());
-      expect(await p.closePartner(id, other.code, SECRET)).toEqual({ success: false, error: "no_code" });
+      expect(await p.closePartner(id, other.code, SECRET, NOTHING)).toEqual({ success: false, error: "no_code" });
       const old = await closeCode(id);
       const made = await closeCode(id);
-      if (old.code !== made.code) expect(await p.closePartner(id, old.code, SECRET)).toEqual({ success: false, error: "wrong_code" });
+      if (old.code !== made.code) expect(await p.closePartner(id, old.code, SECRET, NOTHING)).toEqual({ success: false, error: "wrong_code" });
       const live = (await codeRow(made.id))!.expiresAt;
       await d.db.update(d.partnerCloseCodes).set({ expiresAt: new Date(Date.now() - 1000).toISOString() }).where(eq(d.partnerCloseCodes.id, made.id));
-      expect(await p.closePartner(id, made.code, SECRET)).toEqual({ success: false, error: "no_code" });
+      expect(await p.closePartner(id, made.code, SECRET, NOTHING)).toEqual({ success: false, error: "no_code" });
       await d.db.update(d.partnerCloseCodes).set({ expiresAt: live }).where(eq(d.partnerCloseCodes.id, made.id));
       const arabic = made.code.replace(/\d/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]!);
-      expect(await p.closePartner(id, ` ${arabic} `, SECRET)).toEqual({ success: true });
+      expect(await p.closePartner(id, ` ${arabic} `, SECRET, NOTHING)).toEqual({ success: true });
     });
 
     it("sends three codes an hour, also when asked at once", async () => {

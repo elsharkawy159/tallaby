@@ -14,7 +14,7 @@ import { fromPiastres, maskDestination, payoutRequestSchema, toPiastres, type Pa
 import { merchantNameSql, toppedUpEgpSql } from "../referrals/referrals.server";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { getIdentityState, type PartnerIdentityState } from "./identity.server";
-import { getPartnerBalance } from "./money.server";
+import { closingAmounts, getPartnerBalance, savedAccountKey, type ClosingAmounts } from "./money.server";
 import { earningDaysLeft, merchantStage, needsFollowUp, partnerWithdrawBlock, type MerchantStage, type PartnerStatus, type PartnerWithdrawBlock } from "./partners.lib";
 
 export const PARTNER_PAGE_SIZE = 25;
@@ -357,6 +357,8 @@ export type PartnerPayouts = {
   /** False for a partner who was paid before, and while the check is off. */
   identityNeeded: boolean;
   saved: SavedAccount | null;
+  /** Names the exact saved account, for `getSavedDestination`. Null when there is none, or no secret to make it with. */
+  savedKey: string | null;
   history: PartnerPayout[];
 };
 
@@ -370,7 +372,7 @@ export async function getSavedAccount(partnerId: string): Promise<SavedAccount |
   return savedAccount(row?.destination);
 }
 
-export async function getPartnerPayouts(partnerId: string): Promise<PartnerPayouts> {
+export async function getPartnerPayouts(partnerId: string, secret: string): Promise<PartnerPayouts> {
   const [balance, identity, checkOn, [row], payouts] = await Promise.all([
     getPartnerBalance(db, partnerId),
     getIdentityState(db, partnerId),
@@ -384,6 +386,7 @@ export async function getPartnerPayouts(partnerId: string): Promise<PartnerPayou
     db.select().from(referralPayouts).where(eq(referralPayouts.referrerSellerId, partnerId)).orderBy(desc(referralPayouts.createdAt), desc(referralPayouts.id)),
   ]);
   const paidBefore = balance.paid > 0;
+  const { data: destination } = payoutRequestSchema.safeParse(row?.destination);
   return {
     available: balance.available,
     requested: balance.requested,
@@ -401,7 +404,8 @@ export async function getPartnerPayouts(partnerId: string): Promise<PartnerPayou
     }),
     identity,
     identityNeeded: checkOn && !paidBefore,
-    saved: savedAccount(row?.destination),
+    saved: savedAccount(destination),
+    savedKey: destination ? savedAccountKey(secret, partnerId, destination) : null,
     history: payouts.map((payout) => ({
       id: payout.id,
       amount: payout.amount,
@@ -415,10 +419,9 @@ export async function getPartnerPayouts(partnerId: string): Promise<PartnerPayou
   };
 }
 
-/** What closing the account means, in piastres: `lost` is given up, `open` is still paid. */
-export type PartnerClosing = { lost: number; open: number; hasStore: boolean };
+export type PartnerClosing = ClosingAmounts & { hasStore: boolean };
 
 export async function getClosing(partnerId: string): Promise<PartnerClosing> {
   const [balance, store] = await Promise.all([getPartnerBalance(db, partnerId), db.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, partnerId)).limit(1)]);
-  return { lost: Math.max(0, balance.available), open: balance.requested, hasStore: store.length > 0 };
+  return { ...closingAmounts(balance), hasStore: store.length > 0 };
 }

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { generateReferralCode } from "../referrals/referrals.lib";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { asciiDigits } from "../tallaby-pay/payouts.lib";
+import { closingAmounts, getPartnerBalance, type ClosingAmounts } from "./money.server";
 import { joinSchema, PARTNER_TERMS_VERSION, type PartnerStatus } from "./partners.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -302,12 +303,17 @@ export async function createCloseCode(partnerId: string, secret: string): Promis
   });
 }
 
-/** Closes the account with the newest code. The balance not withdrawn is given up; a store on the same login stays. */
+/**
+ * Closes the account with the newest code. The balance not withdrawn is given up; a store on the same login stays.
+ * `shown` is what the partner agreed to: when the amounts are different by now, nothing closes, and the same code
+ * works again with the new ones. It is only compared, never used as an amount.
+ */
 export async function closePartner(
   partnerId: string,
   code: string,
   secret: string,
-): Promise<{ success: true } | { success: false; error: "wrong_code" | "no_code" }> {
+  { lost, open }: ClosingAmounts,
+): Promise<{ success: true } | { success: false; error: "wrong_code" | "no_code" } | ({ success: false; error: "amount_changed" } & ClosingAmounts)> {
   const typed = closeCodeSchema.safeParse(code);
   if (!typed.success) return { success: false, error: "wrong_code" };
   const [row] = await db
@@ -335,6 +341,12 @@ export async function closePartner(
 
   return db.transaction(async (tx) => {
     if (!(await lockOpenPartner(tx, partnerId))) return { success: false as const, error: "no_code" as const };
+    const amounts = closingAmounts(await getPartnerBalance(tx, partnerId));
+    if (amounts.lost !== lost || amounts.open !== open) {
+      // The code was right, so this wasn't one of its tries.
+      await tx.update(partnerCloseCodes).set({ attempts: sql`${partnerCloseCodes.attempts} - 1` }).where(eq(partnerCloseCodes.id, row.id));
+      return { success: false as const, error: "amount_changed" as const, ...amounts };
+    }
     // A code closes the account once, even when it is sent twice at once.
     const used = await tx
       .update(partnerCloseCodes)

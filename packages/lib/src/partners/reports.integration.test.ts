@@ -376,7 +376,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
       await d.db.insert(d.partnerIdentities).values({ partnerId: a, legalName: "Omar Ali", idType: "national_id", idNumber: "29801010123456", status: "rejected", rejectionReason: "Not readable" });
       await d.db.update(d.partners).set({ payoutDestination: BANK }).where(eq(d.partners.id, a));
 
-      const seen = await r.getPartnerPayouts(a);
+      const seen = await r.getPartnerPayouts(a, "secret");
       expect(seen.history.map(({ amount, status, destination, reference, reason }) => [amount, status, destination, reference, reason])).toEqual([
         ["500.00", "requested", "•••••••5678", null, null],
         ["700.00", "rejected", "CIB •••• 0002", null, "Wrong account"],
@@ -396,20 +396,20 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
 
     it("asks for the ID only while the check is on, and says what is missing", async () => {
       const a = await makePartner();
-      expect(await r.getPartnerPayouts(a)).toMatchObject({ available: 0, block: "below_minimum", identityNeeded: true, saved: null, history: [] });
+      expect(await r.getPartnerPayouts(a, "secret")).toMatchObject({ available: 0, block: "below_minimum", identityNeeded: true, saved: null, history: [] });
       await pay(a, await makeMerchant(a), "2500.00", "500.00");
-      expect(await r.getPartnerPayouts(a)).toMatchObject({ available: 50_000, block: "id_required" });
+      expect(await r.getPartnerPayouts(a, "secret")).toMatchObject({ available: 50_000, block: "id_required" });
       await openPartners(false);
       try {
-        expect(await r.getPartnerPayouts(a)).toMatchObject({ block: null, identityNeeded: false });
+        expect(await r.getPartnerPayouts(a, "secret")).toMatchObject({ block: null, identityNeeded: false });
       } finally {
         await openPartners(true);
       }
       await d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, a));
-      expect(await r.getPartnerPayouts(a)).toMatchObject({ block: "suspended" });
+      expect(await r.getPartnerPayouts(a, "secret")).toMatchObject({ block: "suspended" });
     });
 
-    it("says what closing gives up, what is still paid, and whether there is a store", async () => {
+    it("says what closing gives up, what is still asked for, and whether there is a store", async () => {
       const a = await makePartner();
       const merchant = await makeMerchant(a);
       expect(await r.getClosing(a)).toEqual({ lost: 0, open: 0, hasStore: false });

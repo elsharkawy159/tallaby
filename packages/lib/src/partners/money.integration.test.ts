@@ -529,11 +529,31 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
 
     it("saves an account typed in Arabic digits in Latin ones, and reads it back in full for the next request", async () => {
       const id = await makePartner();
-      expect(await money.getSavedDestination(id)).toBeNull();
       await earn(id, "500.00");
       expect(await money.requestPartnerPayout(id, { ...DESTINATION, phone: "٠١٠ ١٢٣٤ ٥٦٧٨" })).toEqual({ success: true, amount: "500.00" });
       expect((await payouts(id))[0]!.destination).toEqual(DESTINATION);
-      expect(await money.getSavedDestination(id)).toEqual(DESTINATION);
+      expect(await money.getSavedDestination(id, SECRET, money.savedAccountKey(SECRET, id, DESTINATION)!)).toEqual(DESTINATION);
+    });
+
+    it("hands out the saved account only for the key of exactly that account", async () => {
+      const id = await makePartner();
+      const bank = { method: "bank" as const, holderName: "Mona Said", bankName: "CIB", accountNumber: "EG380019000500000000263180002" };
+      const key = money.savedAccountKey(SECRET, id, bank)!;
+      expect(key).toMatch(/^[0-9a-f]{64}$/);
+      expect(await money.getSavedDestination(id, SECRET, key)).toBeNull();
+      await setPartner(id, { payoutDestination: bank });
+      expect(await money.getSavedDestination(id, SECRET, key)).toEqual(bank);
+      // The same mask each time, except for the bank.
+      for (const other of [{ ...bank, accountNumber: "EG990019000500000000263180002" }, { ...bank, holderName: "Mona Ali" }, { ...bank, bankName: "QNB" }]) {
+        await setPartner(id, { payoutDestination: other });
+        expect(await money.getSavedDestination(id, SECRET, key)).toBeNull();
+      }
+      // Nobody can work the number out from the key, or use another partner's.
+      expect(money.savedAccountKey("another-secret", id, bank)).not.toBe(key);
+      expect(money.savedAccountKey(SECRET, randomUUID(), bank)).not.toBe(key);
+      expect(money.savedAccountKey("", id, bank)).toBeNull();
+      await setPartner(id, { payoutDestination: bank });
+      expect(await money.getSavedDestination(id, "", key)).toBeNull();
     });
 
     it("/earn shows the same balance, with what was given up taken out", async () => {
@@ -633,9 +653,10 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
         await earn(id, "700.00");
         const code = await closeCode(id);
         const withdraw = () => money.requestPartnerPayout(id, DESTINATION);
-        const closing = () => p.closePartner(id, code, SECRET);
+        const closing = () => p.closePartner(id, code, SECRET, { lost: 70_000, open: 0 });
         const results = await Promise.all(order === "withdraw first" ? [withdraw(), closing()] : [closing(), withdraw()]);
-        expect(results).toContainEqual({ success: true });
+        // The withdrawal won: what they agreed to lose isn't what they would lose now.
+        if (results.some((r) => !r.success && r.error === "amount_changed")) expect(await p.closePartner(id, code, SECRET, { lost: 0, open: 70_000 })).toEqual({ success: true });
         await expectWhole(id, "700.00");
       }
     });
@@ -649,11 +670,12 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       await whileBlocked("referral_payouts", async () => {
         withdrawing = money.requestPartnerPayout(first, DESTINATION);
         await pause(300);
-        closing = p.closePartner(first, code, SECRET);
+        closing = p.closePartner(first, code, SECRET, { lost: 70_000, open: 0 });
         await pause(300);
       });
       expect(await withdrawing).toEqual({ success: true, amount: "700.00" });
-      expect(await closing).toEqual({ success: true });
+      expect(await closing).toEqual({ success: false, error: "amount_changed", lost: 0, open: 70_000 });
+      expect(await p.closePartner(first, code, SECRET, { lost: 0, open: 70_000 })).toEqual({ success: true });
       expect(await partnerRow(first)).toMatchObject({ status: "closed", forfeited: "0.00" });
 
       const second = await makePartner();
@@ -665,6 +687,48 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       });
       expect(await withdrawing).toEqual({ success: false, error: "suspended" });
       expect(await partnerRow(second)).toMatchObject({ status: "closed", forfeited: "700.00", payoutDestination: null });
+    });
+
+    const codes = (id: string) => d.db.select().from(d.partnerCloseCodes).where(eq(d.partnerCloseCodes.partnerId, id));
+
+    it("closes with the amounts that were shown, below zero too", async () => {
+      const id = await makePartner();
+      await earn(id, "700.00");
+      expect(await money.requestPartnerPayout(id, DESTINATION)).toMatchObject({ success: true });
+      await earn(id, "60.50");
+      expect(await p.closePartner(id, await closeCode(id), SECRET, { lost: 6_050, open: 70_000 })).toEqual({ success: true });
+      expect(await partnerRow(id)).toMatchObject({ status: "closed", forfeited: "60.50" });
+
+      const below = await makePartner();
+      await d.db.insert(d.referralPayouts).values({ referrerSellerId: below, amount: "600.00", method: "vodafone_cash", destination: {}, status: "paid", reference: "T-1", reviewedAt: new Date().toISOString() });
+      expect(await p.closePartner(below, await closeCode(below), SECRET, { lost: 0, open: 0 })).toEqual({ success: true });
+    });
+
+    it("a commission that arrives after the amounts were shown must be agreed to, with the same code", async () => {
+      const id = await makePartner();
+      await earn(id, "700.00");
+      const code = await closeCode(id);
+      const shown = { lost: 70_000, open: 0 };
+      // On the last try of the code: a changed amount doesn't use it up.
+      for (let i = 0; i < 4; i++) expect(await p.closePartner(id, code === "000000" ? "000001" : "000000", SECRET, shown)).toEqual({ success: false, error: "wrong_code" });
+      await earn(id, "60.00");
+      for (let i = 0; i < 2; i++) expect(await p.closePartner(id, code, SECRET, shown)).toEqual({ success: false, error: "amount_changed", lost: 76_000, open: 0 });
+      expect(await partnerRow(id)).toMatchObject({ status: "active", forfeited: "0.00" });
+      expect(await codes(id)).toMatchObject([{ usedAt: null, attempts: 4 }]);
+      expect(await p.closePartner(id, code, SECRET, { lost: 76_000, open: 0 })).toEqual({ success: true });
+      expect(await partnerRow(id)).toMatchObject({ status: "closed", forfeited: "760.00" });
+    });
+
+    it("a refused request goes back to the balance, and that must be agreed to too", async () => {
+      const id = await makePartner();
+      await earn(id, "700.00");
+      expect(await money.requestPartnerPayout(id, DESTINATION)).toMatchObject({ success: true });
+      const code = await closeCode(id);
+      await d.db.update(d.referralPayouts).set({ status: "rejected", rejectionReason: "Wrong number", reviewedAt: new Date().toISOString() }).where(eq(d.referralPayouts.referrerSellerId, id));
+      expect(await p.closePartner(id, code, SECRET, { lost: 0, open: 70_000 })).toEqual({ success: false, error: "amount_changed", lost: 70_000, open: 0 });
+      expect((await partnerRow(id)).status).toBe("active");
+      expect(await p.closePartner(id, code, SECRET, { lost: 70_000, open: 0 })).toEqual({ success: true });
+      expect(await partnerRow(id)).toMatchObject({ status: "closed", forfeited: "700.00" });
     });
 
     it("a commission posted while the account closes is given up or not posted", async () => {

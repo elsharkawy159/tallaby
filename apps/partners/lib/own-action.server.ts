@@ -1,3 +1,4 @@
+import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { logServerError } from "@workspace/db/log";
 import { getPartner } from "@workspace/lib/partners/server";
@@ -18,8 +19,8 @@ type Options = {
 
 const actions = createSharedRateLimiter({ name: "partners-action", limit: 120, windowMs: 10 * 60_000 });
 
-/** For what someone does with their money or ID: 5 tries in 10 minutes. */
-export const fewTries = (name: string) => createSharedRateLimiter({ name: `partners-${name}`, limit: 5, windowMs: 10 * 60_000 });
+/** For what someone does with their money or ID: a few tries in 10 minutes. */
+export const fewTries = (name: string, limit = 5) => createSharedRateLimiter({ name: `partners-${name}`, limit, windowMs: 10 * 60_000 });
 
 /** Runs one thing for the partner who is signed in. The id comes from the session, never from the page. */
 export async function ownAction<T>(what: string, work: (partnerId: string) => Promise<T>, { fresh = false, whenSuspended = "refuse", tries }: Options = {}): Promise<T | { error: OwnActionError }> {
@@ -32,7 +33,11 @@ export async function ownAction<T>(what: string, work: (partnerId: string) => Pr
     const partner = await getPartner(partnerId);
     const entry = entryFor(partner, true);
     if (entry !== "ready") return { error: entry === "closed" ? "closed" : "signed_out" };
-    if (partner?.status === "suspended" && whenSuspended === "refuse") return { error: "suspended" };
+    if (partner?.status === "suspended" && whenSuspended === "refuse") {
+      // The page was open before that: it now says why, instead of offering this.
+      refresh();
+      return { error: "suspended" };
+    }
     return await work(partnerId);
   } catch (error) {
     unstable_rethrow(error);

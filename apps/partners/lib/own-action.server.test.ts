@@ -10,6 +10,7 @@ vi.mock("./auth/session.server", () => {
   return { sessionUserId: read("token"), freshUserId: read("supabase") };
 });
 vi.mock("@workspace/lib/partners/server", () => ({ getPartner: async () => now.partner }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@workspace/db/log", () => ({ logServerError: vi.fn() }));
 
 import { ownAction } from "./own-action.server";

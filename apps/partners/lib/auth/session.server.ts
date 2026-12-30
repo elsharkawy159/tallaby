@@ -5,7 +5,7 @@ import { getPartner, type Partner } from "@workspace/lib/partners/server";
 import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/supabase/server";
 import { entryFor, joinPageRedirect, partnerPageRedirect } from "./session.lib";
-import { AuthUnreachable, saysNothing } from "./unreachable.lib";
+import { AuthUnreachable, isOutage, saysNothing } from "./unreachable.lib";
 
 type Auth = Awaited<ReturnType<typeof createClient>>["auth"];
 type Answer = { userId: string | null | undefined; error: { status?: number } | null };
@@ -15,8 +15,9 @@ async function ask(question: (auth: Auth) => Promise<Answer>): Promise<string | 
   // The token's expiry is checked against the clock, so never while prerendering.
   await io();
   const { auth } = await createClient();
-  const { userId, error } = await question(auth).catch(() => {
-    throw new AuthUnreachable();
+  const { userId, error } = await question(auth).catch((thrown: unknown): Answer => {
+    if (isOutage(thrown)) throw new AuthUnreachable();
+    return { userId: null, error: null };
   });
   if (saysNothing(error)) throw new AuthUnreachable();
   return (!error && userId) || null;

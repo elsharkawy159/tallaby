@@ -1,6 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { saysNothing } from "@/lib/auth/unreachable.lib";
+import { isOutage, saysNothing } from "@/lib/auth/unreachable.lib";
 import { CLIENT_INFO, sessionCookieOptions } from "./server";
 
 /**
@@ -31,7 +31,7 @@ export async function refreshSession(request: NextRequest, response: NextRespons
     const { data, error } = await supabase.auth.getClaims();
     if (saysNothing(error)) return null;
     return !error && Boolean(data?.claims.sub);
-  } catch {
-    return null;
+  } catch (thrown) {
+    return isOutage(thrown) ? null : false;
   }
 }

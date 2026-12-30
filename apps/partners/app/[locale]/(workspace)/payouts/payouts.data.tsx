@@ -15,7 +15,7 @@ import { WithdrawForm } from "./withdraw-form.client";
 
 /** The balance and what a withdrawal still needs, beside the one thing to do now, then every request so far. */
 export async function PayoutsData({ partner }: { partner: Partner }) {
-  const payouts = await getPartnerPayouts(partner.id);
+  const payouts = await getPartnerPayouts(partner.id, process.env.REVALIDATE_SECRET ?? "");
   const { identity, identityNeeded } = payouts;
   const sendsId = partner.status === "active" && identityNeeded && (identity.state === "missing" || identity.state === "rejected");
   const t = await getTranslations("payouts");
@@ -23,7 +23,7 @@ export async function PayoutsData({ partner }: { partner: Partner }) {
     <>
       <BalanceNotes available={payouts.available} forfeited={payouts.forfeited} />
       <div className="grid grid-cols-2 items-start gap-(--s-gap-page) max-[1020px]:grid-cols-1">
-        <Balance payouts={payouts} />
+        <Balance payouts={payouts} suspended={partner.status !== "active"} />
         <ListRegion label={t(sendsId ? "identity.title" : "withdraw.title")}>{sendsId ? <Identity payouts={payouts} /> : <Withdraw payouts={payouts} suspended={partner.status !== "active"} />}</ListRegion>
       </div>
       <History rows={payouts.history} />
@@ -34,17 +34,18 @@ export async function PayoutsData({ partner }: { partner: Partner }) {
 const BADGES = { done: "success", needed: "warning", review: "info", refused: "danger", skipped: "muted" } as const satisfies Record<string, BadgeTone>;
 type Check = { title: string; badge: keyof typeof BADGES; detail: React.ReactNode };
 
-async function Balance({ payouts: { available, requested, identity, identityNeeded } }: { payouts: PartnerPayouts }) {
+async function Balance({ payouts: { available, requested, identity, identityNeeded }, suspended }: { payouts: PartnerPayouts; suspended: boolean }) {
   const [t, locale] = await Promise.all([getTranslations("payouts"), getLocale()]);
   const { minimum } = programNumbers(locale);
   const missing = REFERRAL_MIN_PAYOUT_PIASTRES - available;
 
+  // A suspended partner has no ID form on the page, so nothing tells them to send one.
   const id: Omit<Check, "title"> =
     identity.state === "verified"
       ? { badge: "done", detail: t.rich("checks.verified", { name: () => <bdi>{identity.legalName}</bdi>, last4: () => <bdi dir="ltr">{identity.idLast4}</bdi> }) }
       : !identityNeeded
         ? { badge: "skipped", detail: t("checks.not_needed") }
-        : { badge: ({ submitted: "review", rejected: "refused", missing: "needed" } as const)[identity.state], detail: t(`checks.${identity.state}`) };
+        : { badge: ({ submitted: "review", rejected: "refused", missing: "needed" } as const)[identity.state], detail: suspended && identity.state !== "submitted" ? null : t(`checks.${identity.state}`) };
   const checks: Check[] = [
     { title: t("checks.minimum", { minimum }), badge: missing > 0 ? "needed" : "done", detail: missing > 0 ? t("checks.short", { amount: formatEgp(missing, locale) }) : t("checks.reached") },
     { title: t("checks.id"), ...id },
@@ -72,7 +73,7 @@ async function Balance({ payouts: { available, requested, identity, identityNeed
             <li key={title} className="flex items-start justify-between gap-3 border-b border-(--s-line-soft) py-2.5 text-[13px] last:border-b-0 last:pb-0">
               <span className="min-w-0">
                 <b className="block font-semibold text-(--s-ink)">{title}</b>
-                <span className="block text-xs leading-[1.7] [overflow-wrap:anywhere] text-(--s-subtle)">{detail}</span>
+                {detail && <span className="block text-xs leading-[1.7] [overflow-wrap:anywhere] text-(--s-subtle)">{detail}</span>}
               </span>
               <StatusBadge tone={BADGES[badge]}>{t(`checks.badges.${badge}`)}</StatusBadge>
             </li>
@@ -110,12 +111,12 @@ const WHY_NOT: Record<PartnerWithdrawBlock, "below_minimum" | "id_required" | "o
   suspended: "store_inactive",
 };
 
-async function Withdraw({ payouts: { block, available, saved, identity }, suspended }: { payouts: PartnerPayouts; suspended: boolean }) {
+async function Withdraw({ payouts: { block, available, saved, savedKey, identity }, suspended }: { payouts: PartnerPayouts; suspended: boolean }) {
   const [t, tCommon, locale] = await Promise.all([getTranslations("payouts.withdraw"), getTranslations("common"), getLocale()]);
   const why = suspended ? "suspended" : block && WHY_NOT[block];
   return (
     <SectionCard icon={Banknote} title={t("title")} description={t("body")}>
-      {why ? <Note>{t(why, { minimum: programNumbers(locale).minimum })}</Note> : <WithdrawForm amount={formatEgp(available, locale)} saved={saved} legalName={identity.state === "verified" ? identity.legalName : null} />}
+      {why ? <Note>{t(why, { minimum: programNumbers(locale).minimum })}</Note> : <WithdrawForm amount={formatEgp(available, locale)} saved={saved} savedKey={savedKey} legalName={identity.state === "verified" ? identity.legalName : null} />}
       {why === "store_inactive" && (
         <Button asChild variant="outline" className="self-start">
           <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">

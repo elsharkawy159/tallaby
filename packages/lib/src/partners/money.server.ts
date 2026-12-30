@@ -5,6 +5,7 @@
  * The partner id comes from the session. No wallet table is touched: the money
  * is `referral_commissions` minus `referral_payouts` and what closing gave up.
  */
+import { createHmac } from "node:crypto";
 import {
   and,
   db,
@@ -53,10 +54,23 @@ export async function getPartnerBalance(q: Queryable, partnerId: string): Promis
   return { earned, paid, requested, forfeited, available: availablePiastres({ earned, requestedOrPaid: paid + requested }) - forfeited };
 }
 
-/** The account of the last request, in full: for the next request only, never for a page. */
-export async function getSavedDestination(partnerId: string): Promise<PayoutDestination | null> {
+/** What closing the account means, in piastres: `lost` is given up now, `open` is asked for and given up too if it is refused. */
+export type ClosingAmounts = { lost: number; open: number };
+
+export const closingAmounts = ({ available, requested }: PartnerBalance): ClosingAmounts => ({ lost: Math.max(0, available), open: requested });
+
+/** Names one exact account, so the page can say which one it showed. Tells nothing about the number; null without a secret. */
+export function savedAccountKey(secret: string, partnerId: string, destination: PayoutDestination): string | null {
+  if (!secret) return null;
+  const account = destination.method === "bank" ? [destination.bankName, destination.accountNumber] : [destination.phone];
+  return createHmac("sha256", secret).update(`partner-account:${partnerId}:${JSON.stringify([destination.method, destination.holderName, ...account])}`).digest("hex");
+}
+
+/** The account of the last request, in full: for the next request only, never for a page. Null when it isn't the one `key` names. */
+export async function getSavedDestination(partnerId: string, secret: string, key: string): Promise<PayoutDestination | null> {
   const [row] = await db.select({ destination: partners.payoutDestination }).from(partners).where(eq(partners.id, partnerId)).limit(1);
-  return payoutRequestSchema.safeParse(row?.destination).data ?? null;
+  const saved = payoutRequestSchema.safeParse(row?.destination).data;
+  return saved && key === savedAccountKey(secret, partnerId, saved) ? saved : null;
 }
 
 export type RequestPartnerPayoutError = PartnerWithdrawBlock | "invalid_input" | "not_found";

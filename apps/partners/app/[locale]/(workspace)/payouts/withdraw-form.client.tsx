@@ -16,7 +16,7 @@ import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
 /** Asks for the whole balance, to the saved account or a new one. The saved one is here masked only: changing it means typing it again. */
-export function WithdrawForm({ amount, saved, legalName }: { amount: string; saved: SavedAccount | null; legalName: string | null }) {
+export function WithdrawForm({ amount, saved, savedKey, legalName }: { amount: string; saved: SavedAccount | null; savedKey: string | null; legalName: string | null }) {
   const t = useTranslations("payouts.withdraw");
   const locale = useLocale();
   const { id, isWrong, accepts, onInput } = useFields();
@@ -27,11 +27,14 @@ export function WithdrawForm({ amount, saved, legalName }: { amount: string; sav
   const { pending, result, run, reset } = useServerAction(requestPayout, { error: "generic" }, (answer) => {
     // The name is what they must correct, so its field opens.
     if (answer.error === "name_mismatch") return setChanging(true);
+    // The form gives way to the reason.
+    if (answer.error === "suspended") return region.focus();
     if (answer.error) return;
     toast.success(t("sent", { amount: formatEgp(toPiastres(answer.amount), locale) }));
     region.focus();
   });
-  const typing = changing || !saved;
+  const offered = savedKey !== null && saved;
+  const typing = changing || !offered;
   useEffect(() => {
     if (result?.error === "name_mismatch") document.getElementById(holderId)?.focus();
   }, [result, holderId]);
@@ -39,7 +42,7 @@ export function WithdrawForm({ amount, saved, legalName }: { amount: string; sav
   const submit = onSubmitFields((field, form) => {
     const holderName = field("holderName");
     const input = !typing
-      ? { saved: saved.masked }
+      ? { saved: savedKey }
       : method === "bank"
         ? { method, holderName, bankName: field("bankName"), accountNumber: field("accountNumber") }
         : { method, holderName, phone: field("phone") };
@@ -84,15 +87,15 @@ export function WithdrawForm({ amount, saved, legalName }: { amount: string; sav
       ) : (
         <div>
           <p className="mb-1.5 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("saved")}</p>
-          <SavedAccountText account={saved} />
+          <SavedAccountText account={offered} />
         </div>
       )}
-      <ActionErrorNote error={otherName ? null : error === "suspended" ? "store_inactive" : error} />
+      <ActionErrorNote error={otherName ? null : error} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={pending} aria-busy={pending}>
           {t("submit", { amount })}
         </Button>
-        {saved && (
+        {offered && (
           <Button
             variant="outline"
             disabled={pending}

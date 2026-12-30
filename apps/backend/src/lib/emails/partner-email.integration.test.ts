@@ -211,7 +211,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("partner emails (database)", { t
       expect(await sendPartnerCloseCode(used)).toEqual(skipped);
       expect(await sendPartnerCloseCode(expired)).toEqual(skipped);
       expect(await sendPartnerCloseCode({ codeId: randomUUID(), code: "123456" })).toEqual(skipped);
-      expect(await closePartner(id, last.code, SECRET)).toEqual({ success: true });
+      expect(await closePartner(id, last.code, SECRET, { lost: 0, open: 0 })).toEqual({ success: true });
       expect(await sendPartnerCloseCode(last)).toEqual(skipped);
       expect(triesTo(id)).toBe(0);
     });
@@ -259,7 +259,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("partner emails (database)", { t
         await db.update(partnerCloseCodes).set({ usedAt: sql`now()` }).where(eq(partnerCloseCodes.id, used.codeId));
         await db.update(partnerCloseCodes).set({ expiresAt: sql`now() - interval '1 second'` as unknown as string }).where(eq(partnerCloseCodes.id, expired.codeId));
         const answers = [await post(used), await post(expired), await post({ codeId: randomUUID(), code: "123456" })];
-        expect(await closePartner(id, last.code, SECRET)).toEqual({ success: true });
+        expect(await closePartner(id, last.code, SECRET, { lost: 0, open: 0 })).toEqual({ success: true });
         answers.push(await post(last));
         expect(answers).toEqual(Array(4).fill({ status: 404, text: JSON.stringify({ error: "Code not found" }) }));
         expect(triesTo(id)).toBe(0);
