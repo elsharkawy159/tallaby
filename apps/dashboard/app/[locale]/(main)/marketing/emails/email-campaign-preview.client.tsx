@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { LoaderCircle, Mail } from "lucide-react";
-import { IconTile, SellerCard, TextAction } from "@/components/seller-ui";
+import { LoaderCircle, Mail, Monitor, Smartphone } from "lucide-react";
+import { IconTile, Segmented, SellerCard, TextAction } from "@/components/seller-ui";
 import { previewCampaignEmail } from "./email-campaigns.server";
 import { createPreviewRunner, PREVIEW_DEBOUNCE_MS, previewRequest, withInertLinks } from "./email-campaigns.lib";
 import type { CampaignActionError, CampaignActionResult } from "./email-campaigns.types";
@@ -92,6 +92,47 @@ function useLivePreview(storeId: string, content: unknown, enabled: boolean) {
   return { rendered, problem, failed: problem ? null : failed, busy, retry };
 }
 
+type Device = "computer" | "phone";
+/** The width the email is laid out at: over the email's 620px phone rule, or a phone's. */
+const FRAME_WIDTH: Record<Device, number> = { computer: 680, phone: 375 };
+
+function DeviceLabel({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+      {icon}
+      {text}
+    </span>
+  );
+}
+
+/** The email at a computer's or a phone's width, made smaller to fit. Sandboxed with no scripts. */
+function EmailFrame({ title, html, device }: { title: string; html: string; device: Device }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setRoom(entry!.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const width = FRAME_WIDTH[device];
+  const scale = Math.min(1, room / width);
+  return (
+    <div ref={box} className="relative h-[70vh] min-h-96 overflow-hidden bg-(--s-fill)">
+      {room > 0 && (
+        <iframe
+          title={title}
+          sandbox=""
+          srcDoc={html}
+          className="absolute top-0 origin-top-left bg-white"
+          style={{ width, height: `${100 / scale}%`, left: (room - width * scale) / 2, transform: `scale(${scale})` }}
+        />
+      )}
+    </div>
+  );
+}
+
 /** The subject and the email as customers get it. Sandboxed with no scripts, like the win-back preview. */
 export function EmailCampaignPreview({
   storeId,
@@ -109,7 +150,7 @@ export function EmailCampaignPreview({
   const t = useTranslations("emailCampaigns");
   const { rendered, problem, failed, busy, retry } = useLivePreview(storeId, content, enabled);
   const html = useMemo(() => (rendered ? withInertLinks(rendered.html) : null), [rendered]);
-  const needsText = problem === "subjectRequired" || problem === "bodyRequired";
+  const [device, setDevice] = useState<Device>("computer");
 
   return (
     <SellerCard className="overflow-hidden">
@@ -131,15 +172,25 @@ export function EmailCampaignPreview({
             {subject.trim() || t("list.untitled")}
           </span>
         </p>
+        <Segmented
+          className="mt-1.5"
+          label={t("preview.device")}
+          value={device}
+          onChange={setDevice}
+          options={[
+            { value: "computer", label: <DeviceLabel icon={<Monitor />} text={t("preview.computer")} /> },
+            { value: "phone", label: <DeviceLabel icon={<Smartphone />} text={t("preview.phone")} /> },
+          ]}
+        />
       </div>
 
       {html ? (
-        <iframe title={t("preview.title")} sandbox="" srcDoc={html} className="h-[70vh] min-h-96 w-full bg-white" />
+        <EmailFrame title={t("preview.title")} html={html} device={device} />
       ) : (
         <div className="flex h-[70vh] min-h-96 flex-col items-center justify-center gap-2 p-6 text-center">
           <IconTile icon={Mail} tone="neutral" size="lg" />
           <p className="max-w-xs text-pretty text-[13px] text-(--s-muted)">
-            {needsText ? t("preview.needsText") : problem || failed ? "" : t("preview.loading")}
+            {problem || failed ? "" : t("preview.loading")}
           </p>
         </div>
       )}
@@ -153,8 +204,6 @@ export function EmailCampaignPreview({
                 {t("preview.retry")}
               </TextAction>
             </>
-          ) : needsText ? (
-            html && t("preview.needsTextKept")
           ) : (
             problem && t(`errors.${problem}`)
           )}

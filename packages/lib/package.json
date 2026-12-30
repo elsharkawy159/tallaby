@@ -507,6 +507,10 @@
       "types": "./src/audiences/audiences.server.ts",
       "default": "./src/audiences/audiences.server.ts"
     },
+    "./orders/usable-coupons/server": {
+      "types": "./src/orders/usable-coupons.server.ts",
+      "default": "./src/orders/usable-coupons.server.ts"
+    },
     "./email-campaigns": {
       "types": "./src/email-campaigns/email-campaigns.lib.ts",
       "default": "./src/email-campaigns/email-campaigns.lib.ts"
@@ -514,6 +518,10 @@
     "./email-campaigns/server": {
       "types": "./src/email-campaigns/email-campaigns.server.ts",
       "default": "./src/email-campaigns/email-campaigns.server.ts"
+    },
+    "./email-campaigns/design/server": {
+      "types": "./src/email-campaigns/email-design.server.ts",
+      "default": "./src/email-campaigns/email-design.server.ts"
     },
     "./email-campaigns/send": {
       "types": "./src/email-campaigns/email-campaigns-send.server.ts",

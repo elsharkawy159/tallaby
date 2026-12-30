@@ -1,5 +1,8 @@
 import { and, db, eq, isNull, sellers, stores, storeSiteRevisions } from "@workspace/db";
 import { storeEmailBrand, type EmailBrand, type EmailLocale } from "@workspace/emails";
+import { publicStoreSocialLinks } from "@workspace/lib/stores";
+import { readStoreAddress } from "@workspace/lib/stores/address";
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 
@@ -13,6 +16,11 @@ export interface StoreEmailContext {
   host: string;
   brand: EmailBrand;
   defaultLocale: EmailLocale | null;
+  /** What the store shows its customers; null or empty when the seller filled nothing. Never Tallaby's own. */
+  contact: { email: string | null; phone: string | null; whatsapp: string | null; address: string | null };
+  social: { platform: string; url: string }[];
+  /** `stores.settings`, for the currency. */
+  settings: unknown;
 }
 
 interface SnapshotDesign {
@@ -52,6 +60,8 @@ export async function loadStoreEmailContext(
       subdomain: stores.subdomain,
       logoUrl: stores.logoUrl,
       defaultLocale: stores.defaultLocale,
+      contact: stores.contact,
+      settings: stores.settings,
       supportEmail: sellers.supportEmail,
       snapshot: storeSiteRevisions.snapshot,
     })
@@ -65,6 +75,7 @@ export async function loadStoreEmailContext(
   const customDomain = await findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null);
   const url = storeUrl(row.subdomain, customDomain);
   const design = readDesign(row.snapshot);
+  const contact = (row.contact ?? {}) as { email?: unknown; phone?: unknown; whatsapp?: unknown };
   // English mail: the English body font when the seller set one (owner, 2026-11-28).
   const font = str(locale === "ar" ? design?.typography?.arabicFont : design?.typography?.bodyFontEn) ?? str(design?.typography?.bodyFont);
 
@@ -76,6 +87,14 @@ export async function loadStoreEmailContext(
     url,
     host: storeHostname(row.subdomain, customDomain),
     defaultLocale: row.defaultLocale === "ar" || row.defaultLocale === "en" ? row.defaultLocale : null,
+    contact: {
+      email: str(contact.email) ?? str(row.supportEmail),
+      phone: str(contact.phone),
+      whatsapp: str(contact.whatsapp),
+      address: formatStoreAddress(readStoreAddress(row.contact), locale),
+    },
+    social: publicStoreSocialLinks(row.contact),
+    settings: row.settings,
     brand: storeEmailBrand({
       name: row.name,
       homeUrl: url,

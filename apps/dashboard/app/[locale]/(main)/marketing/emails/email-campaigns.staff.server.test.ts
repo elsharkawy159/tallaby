@@ -44,7 +44,7 @@ beforeEach(() => {
 
 it("the owner creates, sends and buys as before", async () => {
   expect(await createCampaign({ storeId: STORE })).toEqual({ success: true, data: { id: "c1" } });
-  expect(lib.createCampaignDraft).toHaveBeenCalledWith(OWNER, STORE, OWNER);
+  expect(lib.createCampaignDraft).toHaveBeenCalledWith(OWNER, STORE, OWNER, "blank");
   expect(await sendCampaign({ storeId: STORE, campaignId: "c1", content: CONTENT })).toMatchObject({ success: true });
   expect(lib.queueCampaign).toHaveBeenCalledWith(OWNER, STORE, "c1", expect.anything());
   expect(await buyEmails({ packs: 1 })).toEqual({ success: true, data: { emails: 1000 } });
@@ -55,8 +55,8 @@ describe("a manager of THIS store", () => {
   beforeEach(() => asStaff(world, "manager"));
 
   it("creates (actor recorded), sends, deletes and sets win-back in the owner's account", async () => {
-    expect(await createCampaign({ storeId: STORE })).toEqual({ success: true, data: { id: "c1" } });
-    expect(lib.createCampaignDraft).toHaveBeenCalledWith(OWNER, STORE, STAFF);
+    expect(await createCampaign({ storeId: STORE, templateId: "sale" })).toEqual({ success: true, data: { id: "c1" } });
+    expect(lib.createCampaignDraft).toHaveBeenCalledWith(OWNER, STORE, STAFF, "sale");
     expect(await sendCampaign({ storeId: STORE, campaignId: "c1", content: CONTENT })).toMatchObject({ success: true });
     expect(lib.getEmailAllowance).toHaveBeenCalledWith(OWNER);
     expect(lib.queueCampaign).toHaveBeenCalledWith(OWNER, STORE, "c1", expect.anything());

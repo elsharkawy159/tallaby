@@ -9,7 +9,7 @@ import { EMAIL_SELLER_COMMUNITY_URL, EMAIL_SOCIAL_LINKS } from "../theme/tokens.
 
 /*
  * Every email carries Tallaby's social icons in its footer (EmailShell renders
- * SocialRow). Renders each preview in `emails/` (their fixtures) plus both
+ * SocialRow), except a store's own marketing email (F-198), which shows only the store. Renders each preview in `emails/` (their fixtures) plus both
  * locales of the emails that have no Arabic preview.
  */
 
@@ -49,7 +49,9 @@ describe("social icons in every email footer", () => {
     expect(covered.sort()).toEqual(exported.sort());
   });
 
-  it.each(previewFiles)("preview %s", async (file) => {
+  const storeOnly = ["customer-store-campaign.tsx"];
+
+  it.each(previewFiles.filter((file) => !storeOnly.includes(file)))("preview %s", async (file) => {
     const mod = (await import(join(previewsDir, file))) as { default: ComponentType };
     expectSocialRow(await render(createElement(mod.default)));
   });
@@ -65,6 +67,18 @@ describe("social icons in every email footer", () => {
     const html = await render(createElement(mod.default));
     expectSocialRow(html);
     expect(html).toContain("تابع طلبي");
+  });
+});
+
+describe("a store's marketing email", () => {
+  it("shows the store's accounts and nothing of Tallaby's", async () => {
+    const mod = (await import(join(previewsDir, "customer-store-campaign.tsx"))) as { default: ComponentType };
+    const html = await render(createElement(mod.default));
+    expect(html).toContain('href="https://www.instagram.com/sara"');
+    expect(html).toContain("/api/email/unsubscribe?token=");
+    // The icons are files on our site; nothing links or names it.
+    const visible = html.replace(/<link rel="preload"[^>]*>|src="[^"]*"/g, "").replaceAll("sara.tallaby.com", "");
+    expect(visible).not.toMatch(/tallaby|طلبي/i);
   });
 });
 

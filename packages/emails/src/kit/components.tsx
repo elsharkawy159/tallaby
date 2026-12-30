@@ -74,7 +74,7 @@ const tableProps = {
   border: 0,
 } as const;
 
-function Table({
+export function Table({
   f,
   children,
   style,
@@ -100,7 +100,7 @@ function Table({
   );
 }
 
-const mobileCss = `
+export const mobileCss = `
 a{text-decoration:none}
 @media (max-width:620px){
   .px{padding-left:20px!important;padding-right:20px!important}
@@ -310,7 +310,7 @@ function mixMuted(brand: EmailBrand): string {
   return brand.isPlatform ? "#89a8b1" : brand.onPrimaryMuted;
 }
 
-function BrandMark({ f }: { f: EmailFrame }) {
+export function BrandMark({ f }: { f: EmailFrame }) {
   const { brand } = f;
   if (brand.logoUrl) {
     return (

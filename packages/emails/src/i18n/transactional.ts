@@ -158,6 +158,10 @@ export interface TransactionalCopy {
     unsubscribe: string;
     testBanner: string;
     testSubject: string;
+    couponLabel: string;
+    was: string;
+    phone: string;
+    whatsapp: string;
   };
   /** Win-back email (F-16e); subject/body are the default when the seller leaves them empty. */
   winback: {
@@ -536,6 +540,10 @@ export const transactionalEn: TransactionalCopy = {
     unsubscribe: "Unsubscribe",
     testBanner: "Test email: only you received this.",
     testSubject: "[Test] {subject}",
+    couponLabel: "Discount code",
+    was: "Was",
+    phone: "Phone",
+    whatsapp: "WhatsApp",
   },
   winback: {
     subject: "We miss you at {store}",
@@ -955,6 +963,10 @@ export const transactionalAr: TransactionalCopy = {
     unsubscribe: "إلغاء الاشتراك",
     testBanner: "إيميل تجربة: وصلك إنت بس.",
     testSubject: "[تجربة] {subject}",
+    couponLabel: "كود الخصم",
+    was: "كان",
+    phone: "الهاتف",
+    whatsapp: "واتساب",
   },
   winback: {
     subject: "وحشتنا في {store}",

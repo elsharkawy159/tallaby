@@ -4,10 +4,8 @@ import {
   coupons,
   db,
   eq,
-  gt,
   inArray,
   isNull,
-  lte,
   or,
   productDownsells,
   products,
@@ -17,6 +15,7 @@ import {
   storeAppInstalls,
 } from "@workspace/db";
 import { getPriceFinal } from "../utils/parse-price-json";
+import { couponUsableAt } from "../orders/usable-coupons.server";
 import { couponInStore, productInStore } from "../stores/store-scope.server";
 import { DOWNSELL_APP, DOWNSELL_LIMIT, isCheaperPrice, pickDownsellLine, type DownsellSaveInput } from "./downsell.lib";
 import { applyBundleAvailability } from "../products/bundles.server";
@@ -58,15 +57,6 @@ export async function isDownsellAppInstalled(storeId: string): Promise<boolean> 
     .limit(1);
   return Boolean(row);
 }
-
-/** A coupon that can still be used now (the coupon flow checks it again, with the cart). */
-const couponUsableNow = () =>
-  and(
-    eq(coupons.isActive, true),
-    lte(coupons.startsAt, sql`now()`),
-    gt(coupons.expiresAt, sql`now()`),
-    or(isNull(coupons.usageLimit), sql`coalesce(${coupons.usageCount}, 0) < ${coupons.usageLimit}`),
-  );
 
 async function titlesFor(productIds: string[], locale: string): Promise<Map<string, { title: string; slug: string | null }>> {
   if (productIds.length === 0) return new Map();
@@ -125,7 +115,7 @@ export async function listStoreDownsells(scope: Scope, locale: string): Promise<
         ),
       couponIds.length
         ? db
-            .select({ id: coupons.id, code: coupons.code, name: coupons.name, usable: sql<boolean>`${couponUsableNow()}` })
+            .select({ id: coupons.id, code: coupons.code, name: coupons.name, usable: sql<boolean>`${couponUsableAt()}` })
             .from(coupons)
             .where(and(inArray(coupons.id, couponIds), eq(coupons.sellerId, scope.sellerId)))
         : Promise.resolve([]),
@@ -151,16 +141,6 @@ export async function listStoreDownsells(scope: Scope, locale: string): Promise<
     if (isDownsellTableMissing(error)) return { available: false };
     throw error;
   }
-}
-
-/** Coupons the seller can pick: usable now and valid in this store. */
-export async function listDownsellCoupons(scope: Pick<Scope, "sellerId" | "storeId">): Promise<{ id: string; code: string; name: string }[]> {
-  return db
-    .select({ id: coupons.id, code: coupons.code, name: coupons.name })
-    .from(coupons)
-    .where(and(eq(coupons.sellerId, scope.sellerId), couponInStore(scope.storeId), couponUsableNow()))
-    .orderBy(asc(coupons.code))
-    .limit(200);
 }
 
 export type DownsellSaveError = "unavailable" | "not_found" | "offer_not_found" | "not_cheaper" | "same_product" | "limit";
@@ -210,7 +190,7 @@ export async function saveProductDownsell(
       const [coupon] = await db
         .select({ id: coupons.id })
         .from(coupons)
-        .where(and(eq(coupons.id, offer.couponId), eq(coupons.sellerId, scope.sellerId), couponInStore(scope.storeId), couponUsableNow()))
+        .where(and(eq(coupons.id, offer.couponId), eq(coupons.sellerId, scope.sellerId), couponInStore(scope.storeId), couponUsableAt()))
         .limit(1);
       if (!coupon) return { success: false, error: "offer_not_found" };
       couponId = coupon.id;
@@ -290,7 +270,7 @@ export async function findUsableStoreCoupon(sellerId: string, storeId: string, c
   const [coupon] = await db
     .select({ id: coupons.id, code: coupons.code, name: coupons.name, discountType: coupons.discountType, discountValue: coupons.discountValue })
     .from(coupons)
-    .where(and(eq(coupons.id, couponId), eq(coupons.sellerId, sellerId), couponInStore(storeId), couponUsableNow()))
+    .where(and(eq(coupons.id, couponId), eq(coupons.sellerId, sellerId), couponInStore(storeId), couponUsableAt()))
     .limit(1);
   return coupon ?? null;
 }
@@ -346,7 +326,7 @@ export async function findCheckoutDownsell(input: {
         ? db
             .select({ id: coupons.id, name: coupons.name, discountType: coupons.discountType, discountValue: coupons.discountValue })
             .from(coupons)
-            .where(and(inArray(coupons.id, couponIds), eq(coupons.sellerId, sellerId), couponInStore(storeId), couponUsableNow()))
+            .where(and(inArray(coupons.id, couponIds), eq(coupons.sellerId, sellerId), couponInStore(storeId), couponUsableAt()))
         : Promise.resolve([]),
     ]);
 

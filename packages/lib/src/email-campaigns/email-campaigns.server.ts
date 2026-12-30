@@ -10,7 +10,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { logServerError } from "@workspace/db/log";
-import { and, db, desc, eq, isNull, products, sellerEmailCredits, sellers, sql, storeEmailCampaigns, stores } from "@workspace/db";
+import { and, db, desc, eq, isNull, sellerEmailCredits, sellers, sql, storeEmailCampaigns, stores } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
 import { getBillingState } from "../billing/billing.server";
 import { EMAIL_PACK_EMAILS, EMAIL_PACK_PIASTRES, effectivePlanId, minorToAmount } from "../billing/billing.lib";
@@ -20,14 +20,21 @@ import { listStoreCustomers } from "../customers/customers.server";
 import { listAllStoreSubscribers } from "../store-forms/subscribers.server";
 import { blockedPhoneCustomerKey } from "../stores/blocked-phones.lib";
 import { listStoreBlockedPhones } from "../stores/blocked-phones.server";
+import { listUsableStoreCoupons } from "../orders/usable-coupons.server";
+import { filterOwnProducts, scopeEmailDesign } from "./email-design.server";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { aliasedProductShownInStore, productInStore } from "../stores/store-scope.server";
+import { aliasedProductShownInStore } from "../stores/store-scope.server";
 import {
   buildRecipientList,
   campaignLocale,
   campaignSendError,
   canQueueCampaign,
   customersForAudience,
+  designCouponIds,
+  designProductIds,
+  designText,
+  emailTemplate,
+  readEmailDesign,
   EMAIL_CLAIM_STALE_MINUTES,
   EMAIL_SEND_MAX_ATTEMPTS,
   campaignRecipientCap,
@@ -44,12 +51,17 @@ import {
   type CampaignContent,
   type CampaignSendError,
   type CampaignStatus,
+  type EmailDesign,
+  type EmailTemplateId,
   type RecipientList,
   type WinbackSettings,
 } from "./email-campaigns.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
+
+/** The "New arrivals" template starts with this many of the newest products. */
+const NEW_ARRIVALS_PRODUCTS = 4;
 
 const rowsOf = <T,>(result: unknown): T[] => [...(result as Iterable<T>)];
 
@@ -60,6 +72,8 @@ export type StoreCampaign = {
   body: string;
   ctaLabel: string | null;
   productIds: string[];
+  /** Null: made before the email editor, or unreadable; sent from its text (designFromText). */
+  design: EmailDesign | null;
   audience: CampaignAudience;
   inactiveDays: number | null;
   locale: "ar" | "en";
@@ -82,6 +96,7 @@ const campaignColumns = {
   body: storeEmailCampaigns.body,
   ctaLabel: storeEmailCampaigns.ctaLabel,
   productIds: storeEmailCampaigns.productIds,
+  design: storeEmailCampaigns.design,
   audience: storeEmailCampaigns.audience,
   inactiveDays: storeEmailCampaigns.inactiveDays,
   locale: storeEmailCampaigns.locale,
@@ -101,6 +116,7 @@ type CampaignRow = { [K in keyof typeof campaignColumns]: unknown };
 const toCampaign = (row: CampaignRow): StoreCampaign => ({
   ...(row as unknown as StoreCampaign),
   productIds: Array.isArray(row.productIds) ? (row.productIds as string[]) : [],
+  design: readEmailDesign(row.design),
   locale: campaignLocale(row.locale),
 });
 
@@ -137,22 +153,30 @@ export async function getStoreCampaign(sellerId: string, storeId: string, campai
   return row ? toCampaign(row) : null;
 }
 
-/** A new empty draft in the store's language; null when the store is not the seller's. */
+/** A new draft from a ready template, in the store's language; null when the store is not the seller's. */
 export async function createCampaignDraft(
   sellerId: string,
   storeId: string,
   userId: string | null,
+  templateId: EmailTemplateId = "blank",
   q: Queryable = db,
 ): Promise<string | null> {
   if (!isUuid(sellerId) || !isUuid(storeId)) return null;
   const [store] = await q.select({ defaultLocale: stores.defaultLocale }).from(stores).where(ownStore(sellerId, storeId)).limit(1);
   if (!store) return null;
+  const locale = campaignLocale(store.defaultLocale);
+  const newest = templateId === "newArrivals" ? await listCampaignProductOptions(sellerId, storeId, locale, q, NEW_ARRIVALS_PRODUCTS) : [];
+  const { subject, design } = emailTemplate(templateId, locale, newest.map((product) => product.id));
   const [row] = await q
     .insert(storeEmailCampaigns)
     .values({
       storeId,
       sellerId,
-      locale: campaignLocale(store.defaultLocale),
+      locale,
+      subject,
+      body: designText(design),
+      productIds: designProductIds(design),
+      design,
       createdBy: userId && isUuid(userId) ? userId : null,
     })
     .returning({ id: storeEmailCampaigns.id });
@@ -168,13 +192,14 @@ export async function saveCampaignDraft(
   q: Queryable = db,
 ): Promise<boolean> {
   if (!isUuid(sellerId) || !isUuid(storeId) || !isUuid(campaignId)) return false;
-  // Featured products: only the store's own live products are kept (before the split: the seller's).
-  const productIds = await filterOwnProducts(sellerId, storeId, content.productIds, q);
+  // Only the store's own live products and pictures are kept (before the split: the seller's products).
+  const design = content.design && (await scopeEmailDesign(sellerId, storeId, content.design, q));
+  const productIds = design ? designProductIds(design) : await filterOwnProducts(sellerId, storeId, content.productIds, q);
   const rows = rowsOf<{ id: string }>(
     await q.execute(sql`
       UPDATE store_email_campaigns c
          SET subject = ${content.subject}, body = ${content.body}, cta_label = ${content.ctaLabel},
-             product_ids = ${uuidArray(productIds)}, audience = ${content.audience},
+             product_ids = ${uuidArray(productIds)}, design = ${design ? JSON.stringify(design) : null}::jsonb, audience = ${content.audience},
              inactive_days = ${content.inactiveDays}, updated_at = now()
         FROM stores st
        WHERE c.id = ${campaignId} AND c.store_id = ${storeId} AND c.seller_id = ${sellerId} AND c.status = 'draft'
@@ -227,35 +252,15 @@ export async function cancelCampaign(sellerId: string, storeId: string, campaign
 const uuidArray = (ids: readonly string[]) =>
   ids.length ? sql`ARRAY[${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}]::uuid[]` : sql`'{}'::uuid[]`;
 
-/**
- * The ids that are this store's active, non-trashed products, in the given
- * order: `productInStore` with scope `managed`, so before the catalog split
- * it is every product of the seller (as before), after it the store's own.
- */
-async function filterOwnProducts(sellerId: string, storeId: string, ids: readonly string[], q: Queryable): Promise<string[]> {
-  const wanted = ids.filter(isUuid);
-  if (!wanted.length) return [];
-  const catalogSplit = await isSwitchOn("stores_catalog_split", q);
-  const inStore = productInStore(storeId, { catalogSplit, scope: "managed" });
-  const rows = rowsOf<{ id: string }>(
-    await q.execute(sql`
-      SELECT id FROM ${products}
-       WHERE seller_id = ${sellerId} AND id = ANY(${uuidArray(wanted)}) AND status = 'active' AND deleted_at IS NULL
-         AND ${inStore}
-    `),
-  );
-  const own = new Set(rows.map((r) => String(r.id)));
-  return wanted.filter((id) => own.has(id));
-}
-
 export type CampaignProductOption = { id: string; title: string; image: string | null };
 
-/** Products the composer can feature: the store's live catalog, newest first (up to 200). */
+/** Products the composer can feature: the store's live catalog, newest first (up to 200). `image` is a storage key or an address. */
 export async function listCampaignProductOptions(
   sellerId: string,
   storeId: string,
   locale: string,
   q: Queryable = db,
+  limit = 200,
 ): Promise<CampaignProductOption[]> {
   if (!isUuid(sellerId) || !isUuid(storeId)) return [];
   // What the store shows (productInStore, scope shown), on the bare products table as the query aliases it.
@@ -273,7 +278,7 @@ export async function listCampaignProductOptions(
        WHERE p.seller_id = ${sellerId} AND p.status = 'active' AND p.deleted_at IS NULL
          AND ${shown}
        ORDER BY p.created_at DESC NULLS LAST
-       LIMIT 200
+       LIMIT ${limit}
     `),
   );
   return rows.map((r) => ({ id: String(r.id), title: r.title ? String(r.title) : "—", image: firstImage(r.images) }));
@@ -458,7 +463,7 @@ export async function getEmailAllowance(sellerId: string, q: Queryable = db): Pr
 
 export type QueueCampaignResult =
   | { ok: true; recipients: number }
-  | { ok: false; error: "notFound" | "notDraft" | "storeOffline" | "dailyLimit" | "monthlyLimit" | "noRecipients" | CampaignSendError };
+  | { ok: false; error: "notFound" | "notDraft" | "storeOffline" | "couponEnded" | "dailyLimit" | "monthlyLimit" | "noRecipients" | CampaignSendError };
 
 /**
  * "Send now": checks the draft, the store (published and active) and the
@@ -490,6 +495,10 @@ export async function queueCampaign(
     if (campaign.status !== "draft") return { ok: false, error: "notDraft" } as const;
     const contentError = campaignSendError(campaign);
     if (contentError) return { ok: false, error: contentError } as const;
+    // A code must work when the email arrives.
+    const couponIds = campaign.design ? designCouponIds(campaign.design) : [];
+    const usable = await listUsableStoreCoupons({ sellerId, storeId }, { ids: couponIds, at: options.scheduledAt ?? undefined }, tx);
+    if (usable.length < couponIds.length) return { ok: false, error: "couponEnded" } as const;
     if (store.status !== "active" || store.site_status !== "published") return { ok: false, error: "storeOffline" } as const;
     if (!canQueueCampaign(await countCampaignsQueuedToday(sellerId, storeId, tx), limits)) {
       return { ok: false, error: "dailyLimit" } as const;

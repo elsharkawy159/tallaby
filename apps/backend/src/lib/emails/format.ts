@@ -74,10 +74,16 @@ export function resolveImageUrl(images: unknown): string | null {
   if (!key?.trim()) return null;
   if (key.startsWith("http://") || key.startsWith("https://")) return key;
 
-  const projectId = process.env.NEXT_PUBLIC_SUPABASE_PROJECT_ID;
-  if (!projectId) return null;
+  return storagePublicUrl("products", key);
+}
 
-  return `https://${projectId}.supabase.co/storage/v1/object/public/products/${key}`;
+/** The public address of a file in our storage; null when neither of the two settings that name our project is set. */
+export function storagePublicUrl(bucket: "products" | "store-media", key: string): string | null {
+  const projectId = process.env.NEXT_PUBLIC_SUPABASE_PROJECT_ID?.trim();
+  const origin = projectId ? `https://${projectId}.supabase.co` : process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "");
+  if (!origin?.startsWith("https://")) return null;
+  const path = key.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+  return `${origin}/storage/v1/object/public/${bucket}/${path}`;
 }
 
 /**

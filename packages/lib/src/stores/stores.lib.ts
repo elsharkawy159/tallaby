@@ -5,7 +5,7 @@
 import { storeAddressSchema } from "./store-address.lib";
 import { z } from "zod";
 import { CURRENCY_LABELS, STORE_CURRENCY_CODES, isCurrencyLabelFor } from "../utils/formatPrice";
-import { SOCIAL_PLATFORM_KEYS, SOCIAL_VALUE_MAX, formatPhone, normalizeSocialLink } from "@workspace/store-sections/social";
+import { SOCIAL_PLATFORM_KEYS, SOCIAL_VALUE_MAX, formatPhone, getSocialPlatform, normalizeSocialLink } from "@workspace/store-sections/social";
 import { SUBDOMAIN_MAX_LENGTH, normalizeSubdomain, validateSubdomain, type SubdomainProblem } from "../storefront";
 import { readSeoKeywords, seoKeywordsSchema } from "@workspace/store-sections/seo-keywords";
 import { TITLE_TEMPLATE_TOKEN } from "./seo-defaults.lib";
@@ -252,6 +252,8 @@ export function readStoreSocialLinks(contact: unknown): StoreSocialLink[] {
     .map((r) => r.data)
     .sort((a, b) => a.order - b.order);
 }
+
+export { getSocialPlatform };
 
 /** Enabled links as the storefront renders them (`RenderContext.store.social`). */
 export function publicStoreSocialLinks(contact: unknown): { platform: string; url: string }[] {

@@ -2,6 +2,7 @@ import {
   campaignSendError,
   parseCampaignInput,
   parseScheduledAt,
+  type CampaignInputError,
   type CampaignSendError,
 } from "@workspace/lib/email-campaigns";
 
@@ -14,20 +15,19 @@ import {
 /** Wait this long after the last change before rendering the preview. */
 export const PREVIEW_DEBOUNCE_MS = 800;
 
-export type PreviewRequest = { kind: "ready"; key: string } | { kind: "blocked"; problem: CampaignSendError };
+export type PreviewRequest = { kind: "ready"; key: string } | { kind: "blocked"; problem: CampaignInputError };
 
 /**
  * What the preview should do for this content. The key holds only what changes
  * the email, cleaned the way the server cleans it, so a trailing space or a new
- * audience makes no server call. Empty text or a link is known here without one.
+ * audience makes no server call. A link is refused here without one; an
+ * unfinished email is still shown, without its empty parts.
  */
 export function previewRequest(content: unknown): PreviewRequest {
   const parsed = parseCampaignInput(content);
   if (!parsed.ok) return { kind: "blocked", problem: parsed.error };
-  const problem = campaignSendError(parsed.value);
-  if (problem) return { kind: "blocked", problem };
-  const { subject, body, ctaLabel, productIds } = parsed.value;
-  return { kind: "ready", key: JSON.stringify({ subject, body, ctaLabel, productIds }) };
+  const { subject, design } = parsed.value;
+  return { kind: "ready", key: JSON.stringify({ subject, design }) };
 }
 
 /**
@@ -162,8 +162,9 @@ export function sendBlocker(input: {
   recipients: number | null;
 }): SendBlocker | null {
   if (input.queue) return input.queue;
-  const request = previewRequest(input.content);
-  if (request.kind === "blocked") return request.problem;
+  const parsed = parseCampaignInput(input.content);
+  const problem = parsed.ok ? campaignSendError(parsed.value) : parsed.error;
+  if (problem) return problem;
   if (input.schedule === "missing") return "scheduleMissing";
   if (input.schedule === "invalid") return "scheduleInvalid";
   if (input.recipients === null) return "recipientsUnknown";

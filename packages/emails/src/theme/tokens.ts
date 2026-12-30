@@ -46,6 +46,9 @@ export interface EmailSocialLink {
 
 const socialIcon = (id: EmailSocialLink["id"]) => `${EMAIL_SITE_URL}/email/social/${id}.png`;
 
+/** A store's own account in its marketing emails: the platform's glyph on a neutral circle (email-social-icons.mjs). */
+export const storeSocialIcon = (platform: string) => `${EMAIL_SITE_URL}/email/social/store/${encodeURIComponent(platform)}.png`;
+
 /**
  * Tallaby's social accounts, shown in the footer of every email. Mirrors
  * `SOCIAL_LINKS` in `apps/marketing/lib/marketing/site.lib.ts`.

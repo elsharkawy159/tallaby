@@ -9,33 +9,32 @@ import {
   withInertLinks,
 } from "./email-campaigns.lib";
 
-const content = (over: Record<string, unknown> = {}) => ({
-  subject: "Sale",
-  body: "Everything is half price",
-  ctaLabel: null,
-  productIds: [],
-  audience: "subscribers",
-  ...over,
+const design = (text: string, label = "Shop now") => ({
+  version: 1,
+  blocks: [
+    { id: "t", type: "text", text, align: "start" },
+    { id: "b", type: "button", label, align: "center", link: { to: "home" } },
+  ],
 });
+const content = (over: Record<string, unknown> = {}) => ({ subject: "Sale", design: design("Everything is half price"), audience: "subscribers", ...over });
 
 describe("previewRequest", () => {
-  it("asks for the subject, then the message, without a server call", () => {
-    expect(previewRequest(content({ subject: "  " }))).toEqual({ kind: "blocked", problem: "subjectRequired" });
-    expect(previewRequest(content({ body: "\n" }))).toEqual({ kind: "blocked", problem: "bodyRequired" });
+  it("refuses links without a server call", () => {
+    expect(previewRequest(content({ subject: "see www.x.com" }))).toEqual({ kind: "blocked", problem: "subjectLink" });
+    expect(previewRequest(content({ design: design("https://x.com") }))).toEqual({ kind: "blocked", problem: "bodyLink" });
+    expect(previewRequest(content({ design: design("Hi", "x.com") }))).toEqual({ kind: "blocked", problem: "ctaLink" });
   });
 
-  it("refuses links in every field", () => {
-    expect(previewRequest(content({ subject: "see www.x.com" }))).toEqual({ kind: "blocked", problem: "subjectLink" });
-    expect(previewRequest(content({ body: "https://x.com" }))).toEqual({ kind: "blocked", problem: "bodyLink" });
-    expect(previewRequest(content({ ctaLabel: "x.com" }))).toEqual({ kind: "blocked", problem: "ctaLink" });
+  it("shows an unfinished email", () => {
+    expect(previewRequest(content({ subject: "", design: design("", "") })).kind).toBe("ready");
   });
 
   it("gives one key for content that renders the same", () => {
     const base = previewRequest(content());
     expect(base.kind).toBe("ready");
-    expect(previewRequest(content({ body: "Everything is half price  \n" }))).toEqual(base);
+    expect(previewRequest(content({ design: design("Everything is half price  \n") }))).toEqual(base);
     expect(previewRequest(content({ audience: "all" }))).toEqual(base);
-    expect(previewRequest(content({ body: "Other" }))).not.toEqual(base);
+    expect(previewRequest(content({ design: design("Other") }))).not.toEqual(base);
   });
 });
 
@@ -223,6 +222,7 @@ describe("sendBlocker", () => {
   it("names the first thing to fix, account limits first", () => {
     expect(sendBlocker({ ...base, queue: "dailyLimit", content: content({ subject: "" }) })).toBe("dailyLimit");
     expect(sendBlocker({ ...base, content: content({ subject: "" }), recipients: 0 })).toBe("subjectRequired");
+    expect(sendBlocker({ ...base, content: content({ design: design("Hi", "") }) })).toBe("buttonRequired");
     expect(sendBlocker({ ...base, schedule: "missing" })).toBe("scheduleMissing");
     expect(sendBlocker({ ...base, schedule: "invalid" })).toBe("scheduleInvalid");
     expect(sendBlocker({ ...base, recipients: null })).toBe("recipientsUnknown");

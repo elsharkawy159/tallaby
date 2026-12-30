@@ -75,8 +75,8 @@ describe("parseCampaignInput", () => {
     if (!res.ok) return;
     expect(res.value.subject).toBe("Sale");
     expect(res.value.ctaLabel).toBeNull();
-    expect(res.value.productIds).toHaveLength(4);
-    expect(new Set(res.value.productIds).size).toBe(4);
+    expect(res.value.productIds).toHaveLength(5);
+    expect(new Set(res.value.productIds).size).toBe(5);
     expect(res.value.inactiveDays).toBeNull();
   });
 

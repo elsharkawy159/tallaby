@@ -1,22 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { createElement } from "react";
 import { render } from "@react-email/render";
-import { and, db, emailDeliveries, eq, gt, inArray, isNull, products, sql, stores, users } from "@workspace/db";
-import { getEmailMessages, interpolate, resolveEmailLocale, StoreCampaignEmail, emailPathPrefix, type EmailLocale } from "@workspace/emails";
-import { pickProductTitle } from "@workspace/lib/orders";
+import { and, db, emailDeliveries, eq, gt, isNull, sql, stores, users } from "@workspace/db";
+import { getEmailMessages, interpolate, resolveEmailLocale, StoreCampaignEmail, type EmailLocale } from "@workspace/emails";
 import {
-  CAMPAIGN_PRODUCTS_MAX,
   campaignSendError,
+  designFromText,
   emailUnsubscribeUrl,
-  isUuid,
   parseCampaignInput,
   parseWinbackSettings,
+  readEmailDesign,
+  type EmailDesign,
 } from "@workspace/lib/email-campaigns";
 import { isStoreEmailUnsubscribed } from "@workspace/lib/email-campaigns/server";
 import { ORDERS_FROM_ADDRESS } from "../resend";
 import { EMAIL_TYPES } from "../email-delivery";
-import { joinUrl, resolveImageUrl } from "./format";
 import { sendOnce, type SendOnceResult } from "./send-once";
+import { resolveCampaignDesign, type ResolvedDesign } from "./store-campaign-design";
 import { loadStoreEmailContext, type StoreEmailContext } from "./store-brand";
 
 /**
@@ -29,47 +29,12 @@ import { loadStoreEmailContext, type StoreEmailContext } from "./store-brand";
  * Never logs an email address.
  */
 
+type Kind = "campaign" | "winback";
+
 const skipped = (reason: string): SendOnceResult => ({ status: "skipped", reason });
 
 /** Test sends per store per rolling 24 hours (campaign and win-back together). */
 const TEST_SENDS_PER_STORE_PER_DAY = 10;
-
-type Product = { name: string; imageUrl: string | null; url: string };
-
-async function loadCampaignProducts(sellerId: string, ids: readonly string[], store: StoreEmailContext, locale: EmailLocale): Promise<Product[]> {
-  const wanted = ids.filter(isUuid).slice(0, CAMPAIGN_PRODUCTS_MAX);
-  if (!wanted.length) return [];
-  const rows = await db.query.products.findMany({
-    where: and(
-      inArray(products.id, wanted),
-      eq(products.sellerId, sellerId),
-      eq(products.status, "active"),
-      isNull(products.deletedAt),
-    ),
-    columns: { id: true, sku: true, images: true },
-    with: { productTranslations: { columns: { locale: true, title: true, slug: true } } },
-  });
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  const out: Product[] = [];
-  for (const id of wanted) {
-    const p = byId.get(id);
-    if (!p) continue;
-    const translations = p.productTranslations ?? [];
-    const name = pickProductTitle(
-      translations.map((t) => ({ locale: t.locale, title: t.title ?? "" })).filter((t) => t.title),
-      locale,
-      p.sku,
-      p.id,
-    );
-    const slug = translations.find((t) => t.locale === locale && t.slug)?.slug ?? translations.find((t) => t.slug)?.slug ?? null;
-    out.push({
-      name,
-      imageUrl: resolveImageUrl(p.images),
-      url: joinUrl(store.url, `${emailPathPrefix(locale, store.defaultLocale)}${slug ? `/products/${encodeURIComponent(slug)}` : "/products"}`),
-    });
-  }
-  return out;
-}
 
 async function storeIsLive(storeId: string, sellerId: string): Promise<boolean> {
   const [row] = await db
@@ -88,27 +53,24 @@ async function storeIsLive(storeId: string, sellerId: string): Promise<boolean> 
   return Boolean(row);
 }
 
-function buildEmail(params: {
-  store: StoreEmailContext;
-  locale: EmailLocale;
-  kind: "campaign" | "winback";
-  subject: string;
-  body: string;
-  ctaLabel: string | null;
-  products: Product[];
-  unsubscribeUrl: string;
-  test?: boolean;
-}) {
+/** A win-back email, or a campaign from before the editor, as a design. */
+function textDesign(locale: EmailLocale, kind: Kind, content: { subject: string; body: string; ctaLabel: string | null; productIds: readonly string[] }): EmailDesign {
+  const messages = getEmailMessages(locale);
+  const buttonLabel = content.ctaLabel?.trim() || (kind === "winback" ? messages.winback.shop : messages.storeCampaign.shop);
+  return designFromText({ heading: content.subject, body: content.body, buttonLabel, productIds: content.productIds });
+}
+
+function buildEmail(params: { store: StoreEmailContext; locale: EmailLocale; kind: Kind; subject: string; email: ResolvedDesign; unsubscribeUrl: string; test?: boolean }) {
   return createElement(StoreCampaignEmail, {
     locale: params.locale,
     brand: params.store.brand,
     storeName: params.store.name,
     kind: params.kind,
     subject: params.subject,
-    body: params.body,
-    ctaLabel: params.ctaLabel,
-    products: params.products,
-    links: { shop: joinUrl(params.store.url, emailPathPrefix(params.locale, params.store.defaultLocale) || "/"), unsubscribe: params.unsubscribeUrl },
+    blocks: params.email.blocks,
+    style: params.email.style,
+    footer: params.email.footer,
+    unsubscribeUrl: params.unsubscribeUrl,
     test: params.test ?? false,
   });
 }
@@ -132,13 +94,17 @@ export async function sendStoreCampaign(recipientId: string): Promise<SendOnceRe
   const campaign = recipient.campaign;
   if (campaign.status !== "sending") return skipped("not_sending");
   if (recipient.storeId !== campaign.storeId) return skipped("not_found");
-  if (campaignSendError(campaign)) return skipped("invalid_content");
+  const design = readEmailDesign(campaign.design);
+  if (campaignSendError({ ...campaign, design })) return skipped("invalid_content");
   if (!(await storeIsLive(campaign.storeId, campaign.sellerId))) return skipped("store_offline");
   if (await isStoreEmailUnsubscribed(campaign.storeId, recipient.email)) return skipped("unsubscribed");
 
   const locale = resolveEmailLocale(campaign.locale);
   const store = await loadStoreEmailContext(campaign.storeId, locale);
   if (!store || store.sellerId !== campaign.sellerId) return skipped("no_store");
+  const email = await resolveCampaignDesign(design ?? textDesign(locale, "campaign", campaign), store, locale);
+  // "Use this code" without a code that works is worse than no email.
+  if (email.missingCoupon) return skipped("coupon_ended");
 
   return sendOnce({
     emailType: EMAIL_TYPES.storeCampaign,
@@ -150,9 +116,7 @@ export async function sendStoreCampaign(recipientId: string): Promise<SendOnceRe
       locale,
       kind: "campaign",
       subject: campaign.subject,
-      body: campaign.body,
-      ctaLabel: campaign.ctaLabel,
-      products: await loadCampaignProducts(campaign.sellerId, campaign.productIds ?? [], store, locale),
+      email,
       unsubscribeUrl: emailUnsubscribeUrl(store.url, recipient.unsubscribeToken),
     }),
     from: ORDERS_FROM_ADDRESS,
@@ -191,9 +155,7 @@ export async function sendStoreWinback(sendId: string): Promise<SendOnceResult> 
       locale,
       kind: "winback",
       subject: copy.subject,
-      body: copy.body,
-      ctaLabel: null,
-      products: [],
+      email: await resolveCampaignDesign(textDesign(locale, "winback", { ...copy, ctaLabel: null, productIds: [] }), store, locale),
       unsubscribeUrl: emailUnsubscribeUrl(store.url, row.unsubscribeToken),
     }),
     from: ORDERS_FROM_ADDRESS,
@@ -206,15 +168,19 @@ export type CampaignDraftInput = {
   sellerId: string;
   storeId: string;
   kind: "campaign" | "winback";
-  draft: { subject: string; body: string; ctaLabel: string | null; productIds: string[]; locale: "ar" | "en" };
+  draft: { subject: string; body: string; ctaLabel: string | null; productIds: string[]; design?: Record<string, unknown> | null | undefined; locale: "ar" | "en" };
 };
 
 type Prepared =
-  | { ok: true; store: StoreEmailContext; locale: EmailLocale; subject: string; body: string; ctaLabel: string | null; products: Product[] }
+  | { ok: true; store: StoreEmailContext; locale: EmailLocale; subject: string; email: ResolvedDesign }
   | { ok: false; error: string };
 
-/** The dashboard's draft, re-cleaned (links refused) and scoped to the seller's own store and products. */
-async function prepareDraft(input: CampaignDraftInput): Promise<Prepared> {
+/**
+ * The dashboard's draft, re-cleaned (links refused) and scoped to the seller's
+ * own store. A preview shows an unfinished design without its empty parts; a
+ * test send must be ready, like a real one.
+ */
+async function prepareDraft(input: CampaignDraftInput, { complete }: { complete: boolean }): Promise<Prepared> {
   const parsed = parseCampaignInput(input.draft);
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const locale = resolveEmailLocale(input.draft.locale);
@@ -222,24 +188,20 @@ async function prepareDraft(input: CampaignDraftInput): Promise<Prepared> {
   if (!store || store.sellerId !== input.sellerId) return { ok: false, error: "not_found" };
   if (input.kind === "winback") {
     const copy = winbackCopy(locale, store.name, parsed.value.subject, parsed.value.body);
-    return { ok: true, store, locale, subject: copy.subject, body: copy.body, ctaLabel: null, products: [] };
+    const design = textDesign(locale, "winback", { ...copy, ctaLabel: null, productIds: [] });
+    return { ok: true, store, locale, subject: copy.subject, email: await resolveCampaignDesign(design, store, locale) };
   }
-  const contentError = campaignSendError(parsed.value);
+  const { design } = parsed.value;
+  const contentError = complete || !design ? campaignSendError(parsed.value) : null;
   if (contentError) return { ok: false, error: contentError };
-  return {
-    ok: true,
-    store,
-    locale,
-    subject: parsed.value.subject,
-    body: parsed.value.body,
-    ctaLabel: parsed.value.ctaLabel,
-    products: await loadCampaignProducts(input.sellerId, parsed.value.productIds, store, locale),
-  };
+  const email = await resolveCampaignDesign(design ?? textDesign(locale, "campaign", parsed.value), store, locale);
+  if (complete && email.missingCoupon) return { ok: false, error: "couponEnded" };
+  return { ok: true, store, locale, subject: parsed.value.subject, email };
 }
 
 /** The email as customers would see it (the unsubscribe link is a dummy). */
 export async function renderStoreCampaignPreview(input: CampaignDraftInput): Promise<{ ok: true; subject: string; html: string } | { ok: false; error: string }> {
-  const prepared = await prepareDraft(input);
+  const prepared = await prepareDraft(input, { complete: false });
   if (!prepared.ok) return prepared;
   const html = await render(
     buildEmail({ ...prepared, kind: input.kind, unsubscribeUrl: emailUnsubscribeUrl(prepared.store.url, "0".repeat(32)) }),
@@ -253,7 +215,7 @@ export async function renderStoreCampaignPreview(input: CampaignDraftInput): Pro
  * email_deliveries (fresh reference id) so the daily count can be read back.
  */
 export async function sendStoreCampaignTest(input: CampaignDraftInput): Promise<{ ok: true } | { ok: false; error: string }> {
-  const prepared = await prepareDraft(input);
+  const prepared = await prepareDraft(input, { complete: true });
   if (!prepared.ok) return prepared;
   const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, input.sellerId)).limit(1);
   const to = user?.email?.trim().toLowerCase();

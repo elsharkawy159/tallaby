@@ -478,6 +478,8 @@ const campaignDraftSchema = z.object({
     body: z.string().max(12_000),
     ctaLabel: z.string().max(200).nullable(),
     productIds: z.array(z.string().uuid()).max(10),
+    // Cleaned by parseEmailDesign, like everything the seller wrote.
+    design: z.record(z.string(), z.unknown()).nullish(),
     locale: z.enum(["ar", "en"]),
   }),
 });

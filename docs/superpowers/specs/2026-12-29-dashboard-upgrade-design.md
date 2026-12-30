@@ -241,6 +241,17 @@ Built 2026-12-29. A pickup customer gets the order-received and cancelled WhatsA
 
 **Stays fixed for safety:** the unsubscribe link, no custom code, and links only to the store and its own social pages. Emails show the store's name as sender but still come from Tallaby's address; a sender on the seller's own domain is a separate feature.
 
+#### Phase 8 build brief
+
+- **One design, one set of rules:** `packages/lib/src/email-campaigns/email-design.lib.ts` holds the parts, limits and checks. The editor, the server and the email use the same file. The design is saved as data (`0236`), never as HTML.
+- **Templates** live in code (`email-templates.lib.ts`), in Arabic and English.
+- **Looking things up** (prices, pictures, the coupon's code, addresses) happens in the backend when the email is made, only from the campaign's own store. A coupon that ended stops the send.
+- **Links** are chosen from the store's own pages, never typed as full addresses.
+- **Pictures:** the picker and the email use the full storage address. The email used to drop pictures when one server setting was missing.
+- **Old campaigns** keep their text and still send; opening a draft turns it into parts.
+- **Light page:** the editor and the template dialog load only when opened.
+- **Out of scope:** the seller's own sending address, custom code, and the design of order emails.
+
 ### Phase 9 · Affiliates (F-199)
 *Touches the order process. Migration. Replaces the delayed F-18.*
 

@@ -13,7 +13,8 @@ import { getStoreGatewayOverview } from "@workspace/lib/payments/store-gateways/
 import { TALLABY_PAY_DEFAULT_SETTINGS } from "@workspace/lib/tallaby-pay";
 import { SIZE_CHART_APP, listStoreSizeCharts } from "@workspace/lib/size-charts/server";
 import { DOWNSELL_APP } from "@workspace/lib/downsell";
-import { listDownsellCoupons, listStoreDownsells } from "@workspace/lib/downsell/server";
+import { listStoreDownsells } from "@workspace/lib/downsell/server";
+import { listUsableStoreCoupons } from "@workspace/lib/orders/usable-coupons/server";
 import { parseStoreSalesPopup } from "@workspace/lib/stores/sales-popup";
 import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
 import { WHATSAPP_BUTTON_APP, parseStoreWhatsAppButton } from "@workspace/lib/stores/whatsapp-button";
@@ -279,7 +280,7 @@ export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettings
   downsell: async ({ store, state, readOnly }) => {
     const [locale, catalogSplit] = await Promise.all([getLocale(), isSwitchOn("stores_catalog_split")]);
     const scope = { sellerId: store.sellerId, storeId: store.id, catalogSplit };
-    const [list, coupons] = await Promise.all([listStoreDownsells(scope, locale), listDownsellCoupons(scope)]);
+    const [list, coupons] = await Promise.all([listStoreDownsells(scope, locale), listUsableStoreCoupons(scope)]);
     return (
       <DownsellApp
         storeId={store.id}

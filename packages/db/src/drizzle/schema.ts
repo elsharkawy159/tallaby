@@ -5114,6 +5114,8 @@ export const storeEmailCampaigns = pgTable("store_email_campaigns", {
 	body: text().default('').notNull(),
 	ctaLabel: text("cta_label"),
 	productIds: uuid("product_ids").array().default(sql`'{}'::uuid[]`).notNull(),
+	/** The email's blocks and look (0236), @workspace/lib/email-campaigns; null = made before the editor. */
+	design: jsonb(),
 	/** 'subscribers' | 'buyers' | 'all' | 'inactive' */
 	audience: text().default('subscribers').notNull(),
 	inactiveDays: integer("inactive_days"),
@@ -5144,7 +5146,8 @@ export const storeEmailCampaigns = pgTable("store_email_campaigns", {
 	check("store_email_campaigns_subject_check", sql`char_length(subject) <= 150`),
 	check("store_email_campaigns_body_check", sql`char_length(body) <= 5000`),
 	check("store_email_campaigns_cta_check", sql`cta_label IS NULL OR char_length(cta_label) <= 40`),
-	check("store_email_campaigns_products_check", sql`cardinality(product_ids) <= 4`),
+	check("store_email_campaigns_products_check", sql`cardinality(product_ids) <= 10`),
+	check("store_email_campaigns_design_check", sql`design IS NULL OR (jsonb_typeof(design) = 'object' AND pg_column_size(design) <= 65536)`),
 	check("store_email_campaigns_audience_check", sql`audience IN ('subscribers', 'buyers', 'all', 'inactive')`),
 	check("store_email_campaigns_inactive_days_check", sql`inactive_days IS NULL OR inactive_days BETWEEN 7 AND 730`),
 	check("store_email_campaigns_locale_check", sql`locale IN ('ar', 'en')`),

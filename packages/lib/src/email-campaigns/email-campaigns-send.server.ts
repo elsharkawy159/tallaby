@@ -19,7 +19,7 @@ import {
   startDueCampaigns,
 } from "./email-campaigns.server";
 import { isAutomaticEmailPaused } from "../emails/email-policy.server";
-import { EMAIL_CRON_BATCH, EMAIL_CRON_CONCURRENCY, EMAIL_CRON_MAX_PER_RUN } from "./email-campaigns.lib";
+import { EMAIL_CRON_BATCH, EMAIL_CRON_CONCURRENCY, EMAIL_CRON_MAX_PER_RUN, type EmailDesign } from "./email-campaigns.lib";
 
 export type BackendSendStatus = "sent" | "duplicate" | "skipped";
 type BackendResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -156,6 +156,8 @@ export type CampaignEmailDraft = {
   body: string;
   ctaLabel: string | null;
   productIds: string[];
+  /** The email's blocks and look; null for a win-back email or a campaign from before the editor. */
+  design: EmailDesign | null;
   locale: "ar" | "en";
 };
 

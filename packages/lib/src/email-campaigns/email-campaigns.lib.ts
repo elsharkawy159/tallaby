@@ -21,11 +21,17 @@
 import { normalizeAudienceEmail } from "../audiences/audiences.lib";
 import type { StoreCustomer } from "../customers/customers.lib";
 import { resolvePlanId, type PlanId } from "../plans";
+import { cleanBody, cleanLine, hasLink, isUuid } from "./campaign-text.lib";
+import { designSendError, designText, designProductIds, parseEmailDesign, type DesignSendError, type EmailDesign } from "./email-design.lib";
+import { CAMPAIGN_BODY_MAX, CAMPAIGN_PRODUCTS_MAX } from "./campaign-limits.lib";
+
+export * from "./campaign-limits.lib";
+export * from "./campaign-text.lib";
+export * from "./email-design.lib";
+export * from "./email-templates.lib";
 
 export const CAMPAIGN_SUBJECT_MAX = 150;
-export const CAMPAIGN_BODY_MAX = 5000;
 export const CAMPAIGN_CTA_MAX = 40;
-export const CAMPAIGN_PRODUCTS_MAX = 4;
 
 export const CAMPAIGN_AUDIENCES = ["subscribers", "buyers", "all", "inactive"] as const;
 export type CampaignAudience = (typeof CAMPAIGN_AUDIENCES)[number];
@@ -86,34 +92,6 @@ export const WINBACK_MAX_INACTIVE_DAYS = 365;
 /** Stores whose win-back is planned per cron run. */
 export const WINBACK_STORES_PER_RUN = 200;
 
-const URL_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|co|eg|info|link|xyz|app|shop|store)\b)/i;
-// Control characters except tab and line feed.
-// eslint-disable-next-line no-control-regex
-const CONTROL_RE = /[\u0000-\u0008\u000b-\u001f\u007f‎‏‪-‮⁦-⁩]/g;
-
-/** One line of text: trimmed, single spaces, no control characters. */
-export function cleanLine(value: unknown, max: number): string {
-  if (typeof value !== "string") return "";
-  return value.replace(CONTROL_RE, "").replace(/\s+/g, " ").trim().slice(0, max);
-}
-
-/** Body text: CRLF → LF, no control characters, at most two blank lines in a row, trimmed. */
-export function cleanBody(value: unknown, max = CAMPAIGN_BODY_MAX): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/\r\n?/g, "\n")
-    .replace(CONTROL_RE, "")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, max);
-}
-
-export const hasLink = (text: string) => URL_RE.test(text);
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
-
 export function clampInactiveDays(value: unknown): number {
   const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   if (!Number.isFinite(n)) return INACTIVE_DAYS_DEFAULT;
@@ -128,6 +106,8 @@ export type CampaignContent = {
   audience: CampaignAudience;
   /** Only for the 'inactive' audience; null otherwise. */
   inactiveDays: number | null;
+  /** The email's blocks and look (0236). Null: an older campaign, or a win-back email, built from the text (designFromText). */
+  design: EmailDesign | null;
 };
 
 export type CampaignInputError = "subjectLink" | "bodyLink" | "ctaLink";
@@ -139,12 +119,14 @@ export type CampaignInputError = "subjectLink" | "bodyLink" | "ctaLink";
 export function parseCampaignInput(input: unknown): { ok: true; value: CampaignContent } | { ok: false; error: CampaignInputError } {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const subject = cleanLine(raw.subject, CAMPAIGN_SUBJECT_MAX);
-  const body = cleanBody(raw.body);
-  const ctaLabel = cleanLine(raw.ctaLabel, CAMPAIGN_CTA_MAX) || null;
+  const design = raw.design && typeof raw.design === "object" ? parseEmailDesign(raw.design) : null;
+  if (design && !design.ok) return { ok: false, error: design.error };
+  const body = design ? designText(design.value) : cleanBody(raw.body, CAMPAIGN_BODY_MAX);
+  const ctaLabel = design ? null : cleanLine(raw.ctaLabel, CAMPAIGN_CTA_MAX) || null;
   if (hasLink(subject)) return { ok: false, error: "subjectLink" };
   if (hasLink(body)) return { ok: false, error: "bodyLink" };
   if (ctaLabel && hasLink(ctaLabel)) return { ok: false, error: "ctaLink" };
-  const ids = Array.isArray(raw.productIds) ? raw.productIds : [];
+  const ids = design ? designProductIds(design.value) : Array.isArray(raw.productIds) ? raw.productIds : [];
   const productIds = [...new Set(ids.filter(isUuid).map((id) => id.toLowerCase()))].slice(0, CAMPAIGN_PRODUCTS_MAX);
   const audience = parseCampaignAudience(raw.audience);
   return {
@@ -156,15 +138,19 @@ export function parseCampaignInput(input: unknown): { ok: true; value: CampaignC
       productIds,
       audience,
       inactiveDays: audience === "inactive" ? clampInactiveDays(raw.inactiveDays) : null,
+      design: design?.value ?? null,
     },
   };
 }
 
-export type CampaignSendError = "subjectRequired" | "bodyRequired" | CampaignInputError;
+export type CampaignSendError = "subjectRequired" | "bodyRequired" | CampaignInputError | DesignSendError;
 
 /** What stops a saved draft from being sent (null = ready). */
-export function campaignSendError(content: Pick<CampaignContent, "subject" | "body" | "ctaLabel">): CampaignSendError | null {
+export function campaignSendError(
+  content: Pick<CampaignContent, "subject" | "body" | "ctaLabel"> & { design?: EmailDesign | null },
+): CampaignSendError | null {
   if (!content.subject.trim()) return "subjectRequired";
+  if (content.design) return hasLink(content.subject) ? "subjectLink" : designSendError(content.design);
   if (!content.body.trim()) return "bodyRequired";
   if (hasLink(content.subject)) return "subjectLink";
   if (hasLink(content.body)) return "bodyLink";

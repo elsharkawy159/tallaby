@@ -10,6 +10,7 @@ import {
   parseCampaignInput,
   parseScheduledAt,
   parseWinbackInput,
+  isEmailTemplateId,
   clampInactiveDays,
   type CampaignContent,
 } from "@workspace/lib/email-campaigns";
@@ -60,12 +61,26 @@ const failure = (error: unknown, label: string): { success: false; error: Campai
   return fail("generic");
 };
 
+/** What the backend answers about the email itself, in the same words as our own checks. */
+const CONTENT_ERRORS = [
+  "subjectLink",
+  "bodyLink",
+  "ctaLink",
+  "subjectRequired",
+  "bodyRequired",
+  "buttonRequired",
+  "productsRequired",
+  "couponRequired",
+  "couponEnded",
+  "imageRequired",
+  "linkRequired",
+] as const satisfies readonly CampaignActionError[];
+
 const backendError = (code: string): CampaignActionError => {
   if (code === "not_configured" || code === "unreachable") return "notConfigured";
   if (code === "test_limit") return "testLimit";
   if (code === "no_email") return "noEmail";
-  if (["subjectLink", "bodyLink", "ctaLink", "subjectRequired", "bodyRequired"].includes(code)) return code as CampaignActionError;
-  return "sendFailed";
+  return CONTENT_ERRORS.find((known) => known === code) ?? "sendFailed";
 };
 
 async function storeLocale(sellerId: string, storeId: string): Promise<"ar" | "en"> {
@@ -82,11 +97,12 @@ function parseContent(input: unknown): { ok: true; value: CampaignContent } | { 
   return parsed.ok ? parsed : { ok: false, error: parsed.error };
 }
 
-export async function createCampaign(input: { storeId: string }): Promise<CampaignActionResult<{ id: string }>> {
+/** A new draft from one of the ready templates (an unknown one starts blank). */
+export async function createCampaign(input: { storeId: string; templateId?: string }): Promise<CampaignActionResult<{ id: string }>> {
   try {
     const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.add", { forWrite: true });
     if (!(await getOrderLock(seller.sellerId)).activated) return fail("activationRequired");
-    const id = await createCampaignDraft(seller.sellerId, store.id, seller.userId);
+    const id = await createCampaignDraft(seller.sellerId, store.id, seller.userId, isEmailTemplateId(input?.templateId) ? input.templateId : "blank");
     if (!id) return fail("notFound");
     revalidateDashboardPath(PATH, "page");
     return { success: true, data: { id } };
@@ -303,6 +319,7 @@ export async function sendWinbackTest(input: { storeId: string; settings: unknow
         body: parsed.value.body,
         ctaLabel: null,
         productIds: [],
+        design: null,
         locale: await storeLocale(seller.sellerId, store.id),
       },
     });

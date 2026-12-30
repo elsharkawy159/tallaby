@@ -10998,7 +10998,6 @@
   },
   "emailCampaigns": {
     "allowance": {
-      "left": "{left} campaign emails left. Your plan includes {monthly} a month.",
       "locked": "Kindly top up your wallet, starting from {min} only, to send campaign emails.",
       "pending": "Your top-up is being reviewed. You can send emails once it's approved.",
       "topUp": "Top up",
@@ -11006,7 +11005,11 @@
       "buyTitle": "Buy {emails} extra emails?",
       "buyBody": "{price} is charged to your store wallet. Extra emails don't expire, and they're used after your monthly emails.",
       "buyConfirm": "Pay {price}",
-      "bought": "{emails} emails added."
+      "bought": "{emails} emails added.",
+      "title": "Emails this month",
+      "help": "One email to one customer counts as one.",
+      "monthly": "{left} of {monthly} monthly emails left. They renew on the 1st.",
+      "extra": "Extra emails you bought: {count}"
     },
     "title": "Email campaigns",
     "description": "Send an email from your store to your customers and newsletter subscribers: a sale, new products or news. Emails go out under your store's name and colours, and every email has an unsubscribe link.",
@@ -11028,7 +11031,7 @@
       "limits": "Up to {recipients} recipients per campaign, {perDay} campaign per day.",
       "new": "New campaign",
       "emptyTitle": "Send your first email to your customers",
-      "emptyStep1": "Write your message and watch the email as you type.",
+      "emptyStep1": "Pick a ready design and add your words and products.",
       "emptyStep2": "Choose who gets it.",
       "emptyStep3": "Send yourself a test, then send or schedule it.",
       "emptyAction": "Write your first email",
@@ -11113,30 +11116,19 @@
       "subject": "Subject:",
       "updating": "Updating…",
       "loading": "Getting the preview ready…",
-      "needsText": "Write a subject and a message, and you'll see the email here the way your customers will.",
-      "needsTextKept": "This is the last version. Write a subject and a message to update the preview.",
       "failed": "We couldn't show the preview.",
       "failedKept": "We couldn't update the preview, so this is the last version.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "device": "Preview size",
+      "computer": "Computer",
+      "phone": "Phone"
     },
     "composer": {
-      "title": "Write your email",
-      "description": "The preview updates as you type. The email gets your store's logo, colours and a button to your website.",
       "back": "Back to campaigns",
       "editTab": "Edit",
       "previewTab": "Preview",
       "subject": "Subject",
       "subjectPlaceholder": "e.g. End-of-season sale is here",
-      "body": "Message",
-      "bodyPlaceholder": "Write your message to your customers…",
-      "bodyHint": "Leave an empty line between paragraphs. Put text between two pairs of stars (**text**) to make it bold, and start lines with a dash and a space to make a list. Links are not allowed: the button and products link to your website.",
-      "cta": "Button text (optional)",
-      "ctaPlaceholder": "Shop now",
-      "ctaHint": "The button opens your website's home page.",
-      "products": "Products in the email, optional ({count} of {max})",
-      "addProducts": "Add products",
-      "noProducts": "You have no live products to add.",
-      "productSearch": "Search your products",
       "audience": "Who gets it",
       "inactiveDays": "No order in the last (days)",
       "recipients": "{formatted} {count, plural, one {recipient} other {recipients}}",
@@ -11149,7 +11141,10 @@
       "schedule": "Schedule for later",
       "nowHint": "Sending starts as soon as you confirm, and can take a few minutes.",
       "scheduleAt": "Send on",
-      "scheduleHint": "Your campaign goes out within about 10 minutes of this time. Pick any time in the next 30 days."
+      "scheduleHint": "Your campaign goes out within about 10 minutes of this time. Pick any time in the next 30 days.",
+      "subjectDescription": "The first thing customers see in their inbox.",
+      "sendTitle": "Audience and time",
+      "sendDescription": "Choose who gets the email and when."
     },
     "sendDialog": {
       "title": "Send to {count, plural, one {# recipient} other {# recipients}}?",
@@ -11185,7 +11180,7 @@
       "insufficientBalance": "Your wallet doesn't have enough balance. Top up and try again.",
       "noRecipients": "Nobody to send to in this audience. Pick another audience.",
       "subjectRequired": "Write a subject first.",
-      "bodyRequired": "Write a message first.",
+      "bodyRequired": "Add a text, picture or product first.",
       "subjectLink": "Remove the link from the subject.",
       "bodyLink": "Remove the link from the message. The button and products already link to your website.",
       "ctaLink": "Remove the link from the button text.",
@@ -11195,7 +11190,142 @@
       "testLimit": "You reached the test email limit. Try again later.",
       "noEmail": "Your account has no email to send the test to.",
       "notConfigured": "Email sending is not available right now. Please try again later.",
-      "sendFailed": "The email could not be sent. Please try again."
+      "sendFailed": "The email could not be sent. Please try again.",
+      "buttonRequired": "Write the button text.",
+      "productsRequired": "Choose at least one product.",
+      "couponRequired": "Choose a coupon.",
+      "couponEnded": "This coupon doesn't work at the sending time. Choose another one.",
+      "imageRequired": "Choose a picture.",
+      "linkRequired": "Choose what the button or picture opens."
+    },
+    "templates": {
+      "title": "Choose a design",
+      "hint": "You can change everything after.",
+      "replaceHint": "It replaces the parts of your email. Your colours and footer stay.",
+      "newArrivals": {
+        "name": "New arrivals",
+        "body": "Show your newest products."
+      },
+      "sale": {
+        "name": "Sale",
+        "body": "Announce an offer with its products."
+      },
+      "coupon": {
+        "name": "Coupon",
+        "body": "Send a discount code."
+      },
+      "backInStock": {
+        "name": "Back in stock",
+        "body": "Tell customers a product is back."
+      },
+      "missYou": {
+        "name": "We miss you",
+        "body": "Invite old customers to return."
+      },
+      "blank": {
+        "name": "Blank",
+        "body": "Start from nothing."
+      }
+    },
+    "editor": {
+      "partsTitle": "Email parts",
+      "partsDescription": "Open a part to change it. Drag it to move it.",
+      "useTemplate": "Designs",
+      "drag": "Move: {part}",
+      "remove": "Remove: {part}",
+      "add": "Add a part",
+      "full": "An email can have up to {max} parts.",
+      "blocks": {
+        "header": "Store logo",
+        "heading": "Heading",
+        "text": "Text",
+        "image": "Picture",
+        "button": "Button",
+        "products": "Products",
+        "coupon": "Coupon",
+        "divider": "Line",
+        "social": "Social links"
+      },
+      "align": {
+        "label": "Position",
+        "start": "Side",
+        "center": "Centre"
+      },
+      "textHint": "Leave an empty line between paragraphs. Links go in buttons and pictures.",
+      "bold": "Bold",
+      "boldText": "bold text",
+      "list": "List",
+      "listItem": "item",
+      "alt": "Picture description",
+      "altHint": "Shown when the picture doesn't load.",
+      "buttonText": "Button text",
+      "link": {
+        "label": "Opens",
+        "none": "Nothing",
+        "home": "Home page",
+        "products": "All products",
+        "product": "A product",
+        "path": "Another page of your store",
+        "chooseProduct": "Choose a product",
+        "pathLabel": "Page address",
+        "pathHint": "The part after your store's address, like /pages/about.",
+        "pathError": "Write a page of your store that starts with /."
+      },
+      "products": {
+        "label": "Products",
+        "none": "You have no live products to add.",
+        "drag": "Move: {product}",
+        "gone": "Product no longer available",
+        "remove": "Remove: {product}",
+        "choose": "Choose products",
+        "title": "Choose products",
+        "count": "{count} of {max} chosen",
+        "done": "Done",
+        "search": "Search your products",
+        "noResults": "No products match your search.",
+        "short": "{count, plural, one {# product} other {# products}}"
+      },
+      "layout": {
+        "label": "Layout",
+        "grid": "Grid",
+        "list": "List"
+      },
+      "showPrice": "Show prices",
+      "coupon": {
+        "label": "Coupon",
+        "choose": "Choose a coupon",
+        "none": "You have no active coupons.",
+        "create": "Create a coupon",
+        "text": "Text under the code"
+      },
+      "social": {
+        "hint": "Shows the social links of your store.",
+        "none": "Your store has no social links yet, so this part stays hidden.",
+        "open": "Edit social links"
+      },
+      "look": {
+        "title": "Colours and footer",
+        "description": "Your store's colours and font are used until you change them.",
+        "headerColor": "Top bar",
+        "buttonColor": "Buttons",
+        "backgroundColor": "Background",
+        "storeColor": "Store colour",
+        "ownColor": "Own colour",
+        "font": "Font",
+        "fonts": {
+          "store": "Store font",
+          "sans": "Simple",
+          "serif": "Classic"
+        }
+      },
+      "footer": {
+        "note": "Footer text (optional)",
+        "noteHint": "The unsubscribe link is always added below it.",
+        "contact": "Show email and phone",
+        "address": "Show address",
+        "source": "They come from your store settings.",
+        "open": "Edit"
+      }
     }
   },
   "catalogShare": {
