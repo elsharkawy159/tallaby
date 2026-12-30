@@ -155,6 +155,9 @@ const PUSH_TYPE_CATEGORY: Readonly<Record<string, PushCategory>> = {
   domain_renewed: "account",
   domain_renewal_failed: "account",
   domain_expired: "account",
+  // Supplier apps (0239, F-99).
+  supplier_price_low: "account",
+  supplier_disconnected: "account",
 };
 
 /** Messages from the Tallaby team (Admin › Sellers, 0131): pushed to every device, no switch. */

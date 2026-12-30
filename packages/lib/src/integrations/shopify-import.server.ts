@@ -253,7 +253,7 @@ export type ShopifyImportDeps = {
 };
 
 /** A slug not used by another product in that locale (uniqueness is app-enforced). */
-async function freeSlug(q: Queryable, base: string, shopifyId: string): Promise<string> {
+export async function freeSlug(q: Queryable, base: string, shopifyId: string): Promise<string> {
   const candidates = [base, `${base}-${shopifyId}`];
   const taken = await q
     .select({ slug: productTranslations.slug })

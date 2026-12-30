@@ -759,6 +759,10 @@
       "types": "./src/store-api/context.server.ts",
       "default": "./src/store-api/context.server.ts"
     },
+    "./suppliers/state/server": {
+      "types": "./src/suppliers/supplier-state.server.ts",
+      "default": "./src/suppliers/supplier-state.server.ts"
+    },
     "./store-api/order-flow": {
       "types": "./src/store-api/orders/order-flow.lib.ts",
       "default": "./src/store-api/orders/order-flow.lib.ts"

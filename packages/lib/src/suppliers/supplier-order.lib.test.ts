@@ -37,6 +37,7 @@ const order = (values: Partial<SupplierOrderInput> = {}): SupplierOrderInput => 
   isTest: false,
   deliveryMethod: "delivery",
   currency: "EGP",
+  awaitingCustomer: false,
   selfHandled: false,
   extrasPiastres: 5000,
   totalPiastres: 95000,

@@ -1,4 +1,6 @@
+import type { OrderDiscountLine } from "@workspace/db";
 import { isSupplierProvider, type SupplierProvider } from "../integrations/registry";
+import { toPiastres } from "../orders/platform-fee.lib";
 import type { SupplierOrderRequest } from "./supplier.types";
 
 /**
@@ -108,6 +110,8 @@ export type SupplierOrderInput = {
   isTest: boolean;
   deliveryMethod: string;
   currency: string;
+  /** Made by the seller with a link the customer hasn't confirmed yet; it is cancelled by itself if they never do. */
+  awaitingCustomer: boolean;
   selfHandled: boolean;
   /** Everything the customer pays besides the lines: delivery, tax, gift wrap, payment fee. */
   extrasPiastres: number;
@@ -148,6 +152,28 @@ function paymentBlocker(order: SupplierOrderInput): "already_paid" | "awaiting_d
   return UNPAID_STATUSES.has(status) ? null : "not_sendable";
 }
 
+const DELIVERY_DISCOUNTS: ReadonlySet<string> = new Set<OrderDiscountLine["type"]>([
+  "free_shipping_coupon",
+  "threshold_free_shipping",
+  "seller_free_shipping",
+]);
+
+/**
+ * `extrasPiastres` of a stored order: delivery (less free delivery), tax, gift
+ * wrap and payment fee. Other discounts are inside the line totals already; one
+ * that isn't leaves the order's sum wrong, which stops the send.
+ */
+export function orderExtrasPiastres(order: {
+  shippingCost: string | null;
+  tax: string | null;
+  giftWrapCost: string | null;
+  paymentFeeAmount: string;
+  discounts: OrderDiscountLine[] | null;
+}): number {
+  const freeDelivery = (order.discounts ?? []).reduce((sum, line) => (DELIVERY_DISCOUNTS.has(line.type) ? sum + toPiastres(line.amount) : sum), 0);
+  return toPiastres(order.shippingCost) + toPiastres(order.tax) + toPiastres(order.giftWrapCost) + toPiastres(order.paymentFeeAmount) - freeDelivery;
+}
+
 /** What to send for this order, or the first reason it can't go. */
 export function prepareSupplierOrder(
   order: SupplierOrderInput,
@@ -160,7 +186,7 @@ export function prepareSupplierOrder(
   const shipped = shipmentBlocker(order.shipment);
   if (shipped) return stop({ code: shipped });
   if (order.selfHandled) return stop({ code: "self_handled" });
-  if (!SENDABLE_STATUSES.has(order.status ?? "pending") || order.isTest || order.deliveryMethod !== "delivery") {
+  if (!SENDABLE_STATUSES.has(order.status ?? "pending") || order.awaitingCustomer || order.isTest || order.deliveryMethod !== "delivery") {
     return stop({ code: "not_sendable" });
   }
   if (!order.lines.some((line) => isSupplierLine(line, links))) return stop({ code: "not_sendable" });

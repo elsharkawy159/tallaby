@@ -205,6 +205,24 @@ describe("sellerNotificationHref › app bills (F-93)", () => {
   });
 });
 
+describe("supplier bells (0239, F-99)", () => {
+  const STORE = "22222222-2222-4222-8222-222222222222";
+  const PRODUCT = "33333333-3333-4333-8333-333333333333";
+
+  it("opens the product whose price is too low, and the store's apps after a refused sign-in", () => {
+    expect(SELLER_NOTIFICATION_TYPES).toEqual(expect.arrayContaining(["supplier_price_low", "supplier_disconnected"]));
+    expect(sellerNotificationHref({ type: "supplier_price_low", data: { productId: PRODUCT }, storeId: STORE })).toBe(`/stores/${STORE}/products/${PRODUCT}`);
+    expect(sellerNotificationHref({ type: "supplier_price_low", data: { productId: "../x" }, storeId: STORE })).toBe(`/stores/${STORE}/products`);
+    expect(sellerNotificationHref({ type: "supplier_disconnected", data: { provider: "taager" }, storeId: STORE })).toBe(`/stores/${STORE}/apps`);
+    expect(sellerNotificationHref({ type: "supplier_disconnected", data: {}, storeId: null })).toBe("/stores");
+  });
+
+  it("names the supplier", () => {
+    expect(sellerNotificationValues({ provider: "taager" }, (amount) => amount).supplier).toBe("taager");
+    expect(sellerNotificationValues({}, (amount) => amount).supplier).toBe("other");
+  });
+});
+
 describe("Tallaby Pay bells (0176, F-100g)", () => {
   const STORE = "22222222-2222-4222-8222-222222222222";
   const SELLER_TYPES = [

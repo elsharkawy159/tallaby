@@ -3528,6 +3528,7 @@
         "insufficientStock": "Not enough stock: {product}",
         "lineLocked": "{product} can't be removed or change quantity.",
         "tooLarge": "The amount is too large.",
+        "atSupplier": "The supplier has this order, so you can't change or cancel it here.",
         "depositNotCod": "Deposits are for cash on delivery orders only.",
         "depositZero": "Enter the deposit amount.",
         "depositAboveTotal": "The deposit is more than the order total.",
@@ -3543,6 +3544,8 @@
       "reasonRequired": "Say what happened with the delivery.",
       "outOfStock": "Not enough stock to put this order back on its way. Add stock first.",
       "notAllowed": "This step isn't available for this order right now.",
+      "supplierOrder": "This order has supplier products. Send it to the supplier, or choose to handle it yourself.",
+      "atSupplier": "The supplier has this order, so you can't change or cancel it here.",
       "readOnly": {
         "test": "Test order. It doesn't count in your sales and can't be changed.",
         "multi_seller": "This order has items from other sellers, so you can't change it here.",
@@ -3710,6 +3713,7 @@
         "foreign_order": "This order is outside Egypt or isn't in EGP, and Bosta only delivers in Egypt.",
         "already_shipped": "This order already has a shipment.",
         "other_carrier": "This order is already with another delivery method.",
+        "supplier_order": "This order has supplier products. Send it to the supplier, or choose to handle it yourself.",
         "in_progress": "The Bosta shipment is being created. Wait a moment and refresh.",
         "unknown_region": "We couldn't match the address to a Bosta area. Choose one and try again.",
         "no_coverage": "Bosta doesn't deliver to this area.",
@@ -3904,6 +3908,7 @@
         "not_found": "not on this store",
         "not_ready": "not waiting to ship",
         "other_carrier": "already with another carrier",
+        "supplier_order": "has supplier products",
         "has_tracking": "already has a tracking number",
         "bad_phone": "no valid Egyptian mobile number",
         "bad_governorate": "governorate not recognised",
@@ -4119,6 +4124,7 @@
       "paidCancel": "Only the store owner or a manager can cancel a paid order.",
       "orderNotFound": "Order not found",
       "handledByTallaby": "This order's delivery isn't managed from your account.",
+      "supplierOrder": "This order has supplier products. Send it to the supplier, or choose to handle it yourself.",
       "assignFirst": "Assign a rider before updating the delivery status.",
       "invalidTransition": "This shipment can't be moved to that status.",
       "reasonRequired": "Please give a reason for the failed delivery.",
@@ -9561,6 +9567,14 @@
       "domain_expired": {
         "title": "Domain expired",
         "body": "{domain} expired. Your store is back on its Tallaby address."
+      },
+      "supplier_price_low": {
+        "title": "Your price is below the supplier's",
+        "body": "{name}: the lowest price is now {amount}. Update yours so you can send orders."
+      },
+      "supplier_disconnected": {
+        "title": "Sign in to {supplier, select, taager {Taager} other {your supplier}} again",
+        "body": "Products and orders stop updating until you do."
       },
       "order_locked": {
         "title": "You received a new order",

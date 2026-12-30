@@ -355,19 +355,18 @@ export function categoryForType(
 
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
+type ImageDownload = { ok: true; bytes: ArrayBuffer; contentType: string; ext: string } | { ok: false; reason: string };
+
 /**
- * Downloads one image from Shopify's CDN: host allow-list, no redirects,
- * JPEG/PNG/WebP only, at most 2 MB (asks the CDN for a 1600px rendition).
+ * Downloads one image: no redirects, JPEG/PNG/WebP only, at most 2 MB. The
+ * caller checks the host first.
  */
-export async function fetchShopifyImage(
-  rawUrl: string,
+export async function downloadImage(
+  url: string,
   { fetchImpl = fetch, timeoutMs = SHOPIFY_TIMEOUT_MS, maxBytes = SHOPIFY_IMAGE_MAX_BYTES }: CallOptions & { maxBytes?: number } = {},
-): Promise<{ ok: true; bytes: ArrayBuffer; contentType: string; ext: string } | { ok: false; reason: string }> {
-  if (!isAllowedShopifyImageUrl(rawUrl)) return { ok: false, reason: "host_not_allowed" };
-  const url = new URL(rawUrl);
-  url.searchParams.set("width", "1600");
+): Promise<ImageDownload> {
   try {
-    const response = await fetchImpl(url.toString(), {
+    const response = await fetchImpl(url, {
       redirect: "error",
       headers: { accept: "image/jpeg,image/png,image/webp" },
       signal: AbortSignal.timeout(timeoutMs),
@@ -384,4 +383,12 @@ export async function fetchShopifyImage(
   } catch {
     return { ok: false, reason: "download_failed" };
   }
+}
+
+/** Downloads one image from Shopify's CDN (host allow-list), asking for a 1600px rendition. */
+export async function fetchShopifyImage(rawUrl: string, options: CallOptions & { maxBytes?: number } = {}): Promise<ImageDownload> {
+  if (!isAllowedShopifyImageUrl(rawUrl)) return { ok: false, reason: "host_not_allowed" };
+  const url = new URL(rawUrl);
+  url.searchParams.set("width", "1600");
+  return downloadImage(url.toString(), options);
 }

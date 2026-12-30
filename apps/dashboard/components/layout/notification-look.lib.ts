@@ -66,6 +66,8 @@ export const NOTIFICATION_LOOK: Record<SellerNotificationType, { icon: LucideIco
   domain_renewed: { icon: Globe, tone: "success" },
   domain_renewal_failed: { icon: Globe, tone: "danger" },
   domain_expired: { icon: Globe, tone: "danger" },
+  supplier_price_low: { icon: TriangleAlert, tone: "accent" },
+  supplier_disconnected: { icon: AppWindow, tone: "danger" },
 };
 
 export type NotificationDay = "today" | "yesterday" | "older";

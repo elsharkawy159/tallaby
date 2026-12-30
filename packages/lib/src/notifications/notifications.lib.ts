@@ -115,6 +115,10 @@ export const SELLER_NOTIFICATION_TYPES = [
   "domain_renewed",
   "domain_renewal_failed",
   "domain_expired",
+  // Supplier apps (0239, F-99): the supplier's lowest price went over the seller's (`data` = { productId, storeId, name, amount, currency }),
+  // or the supplier refused the saved sign-in (`data` = { provider })
+  "supplier_price_low",
+  "supplier_disconnected",
 ] as const;
 export type SellerNotificationType = (typeof SELLER_NOTIFICATION_TYPES)[number];
 
@@ -384,6 +388,13 @@ export function sellerNotificationHref(
       const storeId = dataString(n.data, "storeId") ?? n.storeId ?? null;
       return storeId && UUID_RE.test(storeId) ? `/stores/${storeId}/website/domain` : "/stores";
     }
+    case "supplier_price_low":
+    case "supplier_disconnected": {
+      if (!n.storeId || !UUID_RE.test(n.storeId)) return "/stores";
+      if (n.type === "supplier_disconnected") return `/stores/${n.storeId}/apps`;
+      const productId = dataString(n.data, "productId");
+      return `/stores/${n.storeId}/products${productId && UUID_RE.test(productId) ? `/${productId}` : ""}`;
+    }
     default:
       return null;
   }
@@ -430,6 +441,8 @@ export function sellerNotificationValues(
     status: notificationText(data, "status") || "other",
     // Buy a domain (0222, F-133).
     domain: notificationText(data, "domain"),
+    // supplier_disconnected (0239): the provider key, for an ICU select.
+    supplier: notificationText(data, "provider") || "other",
   };
 }
 
