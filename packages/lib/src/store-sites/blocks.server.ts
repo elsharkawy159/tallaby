@@ -46,7 +46,7 @@ import {
   type BuilderOptions,
   type SiteResult,
 } from "./server";
-import { codeTemplateConfig } from "./template-rows.server";
+import { storedTemplateConfig } from "./template-rows.server";
 import { ensureTemplateForms } from "./templates.server";
 import { loadTheme } from "./theme-files.server";
 import {
@@ -343,7 +343,7 @@ export async function ownChromeCode(sellerId: string, storeId: string, q: Querya
   const own = async (part: ChromePartKey) => {
     const current = asInstance(store?.[part]);
     if (!store || !chromeCodeNode(current)) return false;
-    return !isOriginalChrome(current, asInstance(await readOriginal(q, storeId, `original_${part}`)), codeTemplateConfig(store.templateKey)?.[part] ?? null);
+    return !isOriginalChrome(current, asInstance(await readOriginal(q, storeId, `original_${part}`)), storedTemplateConfig(store.templateKey)?.[part] ?? null);
   };
   const [header, footer] = await Promise.all([own("header"), own("footer")]);
   return { header, footer };
@@ -363,7 +363,7 @@ function checkPageCode(header: SectionInstance | null, footer: SectionInstance |
 async function keepOriginal(tx: Tx, sellerId: string, store: { id: string; templateKey: string }, part: ChromePartKey, current: SectionInstance | null, next: SectionInstance | null): Promise<void> {
   if (!chromeCodeNode(next) || sameChromeCode(current, next)) return;
   const type = `original_${part}` as const;
-  if (isOriginalChrome(current, asInstance(await readOriginal(tx, store.id, type)), codeTemplateConfig(store.templateKey)?.[part] ?? null)) {
+  if (isOriginalChrome(current, asInstance(await readOriginal(tx, store.id, type)), storedTemplateConfig(store.templateKey)?.[part] ?? null)) {
     await writeOriginal(tx, sellerId, store.id, type, current);
   }
 }
@@ -403,7 +403,7 @@ export async function replaceChromeWithCode(
 
 /** The store's template, built for this store as "Use template" does, with only the parts `pick` keeps. */
 async function templateParts(tx: Tx, sellerId: string, store: { id: string; templateKey: string; defaultLocale: string }, pick: (config: SiteConfig) => SiteConfig): Promise<SiteConfig | null> {
-  const config = codeTemplateConfig(store.templateKey);
+  const config = storedTemplateConfig(store.templateKey);
   if (!config) return null;
   const picked = pick(config);
   const locale = asLocale(store.defaultLocale);

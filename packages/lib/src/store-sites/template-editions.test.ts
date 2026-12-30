@@ -20,7 +20,8 @@ vi.mock("@workspace/store-sections/templates", async (importOriginal) => {
   };
 });
 
-import { codeTemplateConfig, getPublicTemplate, getTemplateMeta, templateEditionId } from "./template-rows.server";
+import { RETIRED_THEMES } from "@workspace/store-sections/retired-themes";
+import { codeTemplateConfig, getPublicTemplate, getTemplateMeta, storedTemplateConfig, templateEditionId } from "./template-rows.server";
 import { applyStoreTemplate, getStoreTemplateConfig, listTemplateCards, loadOfferedTemplateConfig } from "./templates.server";
 
 const SELLER = "11111111-1111-4111-8111-111111111111";
@@ -170,6 +171,18 @@ describe("templates deleted on 2026-11-12", () => {
       expect(cards.some((card) => card.key === key), key).toBe(false);
     }
     // 96 niche primaries, 6 alternates (NICHE_ALTERNATES), Tallaby Classic and the landing theme Khodra (ROADMAP F-132c, F-148i).
-    expect(cards).toHaveLength(121);
+    expect(cards).toHaveLength(110);
+  });
+});
+
+describe("themes that left the gallery (F-179)", () => {
+  it("can't be installed or previewed, but a store that uses one still reads its header and footer", async () => {
+    for (const key of Object.keys(RETIRED_THEMES)) {
+      expect(codeTemplateConfig(key), key).toBeNull();
+      expect(await getPublicTemplate(key), key).toBeNull();
+      expect(storedTemplateConfig(key)?.header, key).toBeTruthy();
+      expect(storedTemplateConfig(key)?.footer, key).toBeTruthy();
+    }
+    expect(storedTemplateConfig("no-such-theme")).toBeNull();
   });
 });

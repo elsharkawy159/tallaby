@@ -14,6 +14,7 @@ import {
 import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
 import { getStore } from "@workspace/lib/stores/server";
 import { contentOverrideKeys, isNotHeroDesign, storeSectionRegistry } from "@workspace/store-sections/render";
+import { getStoredTemplate } from "@workspace/store-sections/templates";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
@@ -179,7 +180,7 @@ export async function listTemplatesPage(storeId: string, query: Partial<Template
         // A new store's placeholder Tallaby Classic drafts are not the seller's
         // choice (owner 2026-10-27): no "current" template until one is picked.
         currentKey,
-        currentName: gallery.templates.find((tpl) => tpl.key === currentKey)?.name ?? null,
+        currentName: (gallery.templates.find((tpl) => tpl.key === currentKey) ?? getStoredTemplate(currentKey))?.name ?? null,
         lastInstall: install
           ? {
               templateKey: install.templateKey,

@@ -7,7 +7,6 @@ import type { IndustryCode } from "@/lib/marketing/templates.data";
  * the trade's pack is made; themes.server.test.ts fails until then.
  */
 export const THEME_SHOWN_AS: Record<string, { category: IndustryCode; niche: string | null }> = {
-  "fashion-warm": { category: "fa", niche: null },
   safar: { category: "sp", niche: "outdoor-camping" },
   wasla: { category: "ac", niche: "phone-cases" },
   shasha: { category: "el", niche: null },

@@ -24,6 +24,7 @@ import {
   editionOnLook,
   getEdition,
   getCodeTemplate,
+  getStoredTemplate,
   templateMeta,
   templateWithEdition,
   themeFilesConfig,
@@ -81,6 +82,25 @@ export function codeTemplateConfig(key: string, editionId?: string | null): Site
       parsed = template ? validateSiteConfig(template.config()) : null;
     }
     CONFIGS.set(id, parsed?.success ? parsed.data : null);
+  }
+  const config = CONFIGS.get(id);
+  return config ? structuredClone(config) : null;
+}
+
+/**
+ * The config of the theme a store already uses, by its saved key: also one
+ * that left the gallery (`getStoredTemplate`). For reading what the store's own
+ * parts came from, never for a gallery, a preview or an install.
+ */
+export function storedTemplateConfig(key: string): SiteConfig | null {
+  const offered = codeTemplateConfig(key);
+  if (offered) return offered;
+  const template = getStoredTemplate(key);
+  if (!template) return null;
+  const id = `${key}@retired`;
+  if (!CONFIGS.has(id)) {
+    const parsed = validateSiteConfig(template.config());
+    CONFIGS.set(id, parsed.success ? parsed.data : null);
   }
   const config = CONFIGS.get(id);
   return config ? structuredClone(config) : null;

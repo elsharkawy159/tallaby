@@ -123,6 +123,10 @@
       "types": "./src/templates/preview.ts",
       "default": "./src/templates/preview.ts"
     },
+    "./retired-themes": {
+      "types": "./src/templates/retired/keys.ts",
+      "default": "./src/templates/retired/keys.ts"
+    },
     "./library-ref": {
       "types": "./src/templates/library-ref.ts",
       "default": "./src/templates/library-ref.ts"

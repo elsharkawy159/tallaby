@@ -23,7 +23,7 @@ const NICHES: Record<string, readonly string[]> = {
   // One template per niche (2026-11-12): furniture-bold, furniture-warm, electronics-bold, electronics-warm, grocery-bold,
   // perfumes-luxe, perfumes-warm and gifts-bold were deleted; the groups keep the templates left.
   furniture: ["furniture-luxe"],
-  fashion: ["fashion-luxe", "fashion-bold", "fashion-warm"],
+  fashion: ["fashion-luxe", "fashion-bold"],
   electronics: ["electronics-luxe"],
   kids: ["kids-luxe", "kids-bold", "kids-warm"],
   // beauty-warm removed by the owner (2026-11-03).

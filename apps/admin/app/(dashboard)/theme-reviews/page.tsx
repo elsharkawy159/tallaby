@@ -3,7 +3,7 @@ import { Star } from "lucide-react";
 import { logServerError } from "@workspace/db/log";
 import { listThemeReviewsForAdmin, type AdminThemeReview } from "@workspace/lib/admin/server";
 import { THEME_REVIEW_STARS, THEME_REVIEW_STATUSES, type ThemeReviewStatus } from "@workspace/lib/theme-reviews";
-import { getCodeTemplate } from "@workspace/store-sections/templates";
+import { getStoredTemplate } from "@workspace/store-sections/templates";
 import { AdminPage, EmptyState, LoadError, NameLink, NoAccess, PageSkeleton, Panel, ReviewCard, ReviewGrid, UrlTabs, dateTime, pickTab } from "@/components/admin-ui";
 import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
@@ -66,7 +66,7 @@ async function ThemeReviewsList({ status }: { status: ThemeReviewStatus }) {
       {rows.map((row) => (
         <ReviewCard
           key={row.id}
-          title={getCodeTemplate(row.themeKey)?.name.en ?? row.themeKey}
+          title={getStoredTemplate(row.themeKey)?.name.en ?? row.themeKey}
           subtitle={`Written ${dateTime(row.writtenAt)}`}
           aside={
             <span role="img" aria-label={`${row.rating} of 5 stars`} className="flex gap-0.5">

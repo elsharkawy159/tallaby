@@ -54,8 +54,8 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "menswear", template: "zay", edition: "menswear", status: "ready" },
   { niche: "pants-jeans", template: "fashion-bold", edition: "pants-jeans", status: "ready" },
   { niche: "sportswear", template: "sports-luxe", edition: "sportswear", status: "ready" },
-  { niche: "modest-wear", template: "sitara", status: "ready" }, // native, then a new pack
-  { niche: "kidswear", template: "fashion-warm", status: "own" }, // new pack
+  { niche: "modest-wear", template: "riwaq", status: "ready" }, // native, Liquid; sitara retired (F-179)
+  { niche: "kidswear", template: "burum", status: "ready" }, // native, Liquid; fashion-warm retired (F-179)
   { niche: "womens-tops", template: "noura", status: "ready" }, // native, Liquid
   { niche: "winter-wear", template: "dafa", status: "ready" }, // native, Liquid
   { niche: "uniforms-scrubs", template: "mihna", status: "ready" }, // native, Liquid
@@ -204,20 +204,11 @@ export const MAX_NICHE_ALTERNATES = 3;
 export const NICHE_ALTERNATES: NicheAlternates = {
   "menswear": ["tiraz", "hindam", "liwan"],
   "tshirts": ["sibgha", "hibr"],
-  "kidswear": ["burum", "mahd"],
+  "kidswear": ["mahd"],
   "lingerie-sleepwear": ["duha"],
   "womens-boutique": ["siyyan", "khuzama"],
   "pants-jeans": ["haffa"],
-  "crochet-embroidery": ["sinnara"],
-  "handmade-gifts": ["buqja"],
-  "phone-cases": ["ghilaf"],
-  "chargers-cables": ["wamda"],
-  "mobiles": ["ishara"],
-  "makeup": ["mirah"],
   "skincare": ["ghasool"],
-  "perfumes": ["anbar", "razaz"],
-  "modest-wear": ["riwaq"],
-  "haircare": ["khusla"],
 };
 
 /**

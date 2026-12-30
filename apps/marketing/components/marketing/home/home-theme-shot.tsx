@@ -3,7 +3,7 @@ import { templateShotPath } from "@workspace/store-sections/template-preview";
 import { cn } from "@workspace/ui/lib/utils";
 
 /** The themes the home page's mock-ups show; their screenshots are the gallery cards' own files (home-theme-shot.test.ts checks they exist). */
-export const HOME_SHOT_THEMES = { steps: ["liwan", "razaz", "hibr"], editor: "razaz", ai: "mahd" } as const;
+export const HOME_SHOT_THEMES = { steps: ["liwan", "saat", "hibr"], editor: "jouri", ai: "mahd" } as const;
 
 /** The public path of a theme's desktop screenshot in the page's language: 600 px wide, or 1200 px with `large`. */
 export function themeShotPath(theme: string, locale: string, large = false): string {

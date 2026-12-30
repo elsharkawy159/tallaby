@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "@/proxy";
 import { offeredTemplates } from "@workspace/lib/store-sites/server";
+import { RETIRED_THEMES } from "@workspace/store-sections/retired-themes";
 import { platformRedirects } from "../../platform-redirects.mjs";
 import { redirects } from "../../redirects.mjs";
 import { DELETED_TEMPLATES, isInternalThemesPath, templatesRedirect, themesDecision } from "./themes-routing";
@@ -26,6 +27,18 @@ async function ask(url: string, headers: Record<string, string> = {}) {
     passed: response.headers.get("x-middleware-next") === "1",
   };
 }
+
+describe("themes that left the gallery (F-179)", () => {
+  it("sends each old page to the theme that serves its trade now", async () => {
+    const offered = offeredTemplates().map(({ key }) => key);
+    for (const [key, replacement] of Object.entries(RETIRED_THEMES)) {
+      expect(offered).not.toContain(key);
+      expect(offered).toContain(replacement);
+    }
+    expect(await ask("https://themes.tallaby.com/en/themes/sitara?x=1")).toMatchObject({ status: 307, location: "https://themes.tallaby.com/en/themes/riwaq?x=1" });
+    expect(await ask("https://themes.tallaby.com/themes/sitara")).toMatchObject({ status: 307, location: "https://themes.tallaby.com/themes/riwaq" });
+  });
+});
 
 describe("themes.tallaby.com routing (F-122)", () => {
   it.each([

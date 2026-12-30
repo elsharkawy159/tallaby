@@ -19,7 +19,7 @@ import { DAFA } from "../dafa";
 import { DUHA } from "../duha";
 import { FASHION_BOLD } from "../fashion-bold";
 import { FASHION_LUXE } from "../fashion-luxe";
-import { FASHION_WARM } from "../fashion-warm";
+import { FASHION_WARM } from "../retired/fashion-warm";
 import { HAFFA } from "../haffa";
 import { JOURI } from "../jouri";
 import { codeSettings, homeOf, localOf, shownProducts, titleOf, walk } from "../kit/home.test-lib";
@@ -29,7 +29,7 @@ import { MIHNA } from "../mihna";
 import { OFFER_COPY } from "../no-discounts";
 import { NOURA } from "../noura";
 import { SIBGHA } from "../sibgha";
-import { SITARA } from "../sitara";
+import { SITARA } from "../retired/sitara";
 import { SIYYAN } from "../siyyan";
 import { SPORTS_LUXE } from "../sports-luxe";
 import { STREETWEAR } from "../streetwear";
@@ -200,7 +200,7 @@ describe("it differs from every fashion theme on the six axes (spec §3.1)", () 
 
   it("covers every fashion theme of the catalog", () => {
     const listed = new Set([...kitSiblings, ...handWritten].map((t) => t.key));
-    for (const key of ["sitara", "zay", "tiraz", "sibgha", "streetwear", "fashion-luxe", "fashion-bold", "fashion-warm", "jouri", "dafa", "mawja", "mihna", "noura", "vella", "sports-luxe"]) {
+    for (const key of ["zay", "tiraz", "sibgha", "streetwear", "fashion-luxe", "fashion-bold", "jouri", "dafa", "mawja", "mihna", "noura", "vella", "sports-luxe"]) {
       expect(getCodeTemplate(key)?.category, key).toBe("fashion");
       expect(listed.has(key), key).toBe(true);
     }

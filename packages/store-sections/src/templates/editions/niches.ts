@@ -52,7 +52,7 @@ const ROWS: readonly Row[] = [
     "modest-wear", "fashion", "عبايات وملابس محتشمة", "Abayas & modest wear",
     "عباية, عبايات, عبايا, حجاب, طرح, طرحة, ايشارب, ايشاربات, خمار, اسدال, اسدالات, نقاب, ملابس محجبات, محجبات, ملابس محتشمة, جلابية, جلابيات, قفطان",
     "abaya, abayas, hijab, hijabs, modest wear, modest fashion, modest clothing, scarf, scarves, khimar, isdal, niqab, jilbab, kaftan, kaftans, galabeya, prayer dress",
-    "sitara, fashion-warm, kasr",
+    "riwaq, kasr",
   ],
   [
     "menswear", "fashion", "ملابس رجالي", "Men's wear",
@@ -64,13 +64,13 @@ const ROWS: readonly Row[] = [
     "kidswear", "fashion", "ملابس أطفال", "Kids' wear",
     "ملابس اطفال, لبس اطفال, هدوم اطفال, ملابس اولادي, ملابس ولادي, ملابس بناتي, ملابس بيبي, ملابس مواليد, لبس مواليد, سالوبيت, سالوبيتات, بيجامات اطفال, فساتين اطفال, اطقم اطفال",
     "kidswear, kids wear, kids clothing, kids clothes, children's clothing, children's wear, baby clothes, baby clothing, boys clothing, girls clothing, onesie, onesies, romper, rompers, toddler clothes",
-    "fashion-warm, kids-warm, kids-luxe",
+    "burum, kids-warm, kids-luxe",
   ],
   [
     "lingerie-sleepwear", "fashion", "لانجيري وبيجامات", "Lingerie & sleepwear",
     "لانجيري, لانجري, بيجامة, بيجامات, بيجامات حريمي, قمصان نوم, قميص نوم, ملابس نوم, ملابس داخلية, اندر وير, روب, ارواب, برا, ملابس بيتي, هوم وير, لبس بيت",
     "lingerie, sleepwear, pajamas, pyjamas, pajama, nightwear, nightgown, nightgowns, underwear, loungewear, homewear, robe, robes, bra, bras, nightdress",
-    "vella, fashion-warm",
+    "vella",
   ],
   [
     "sportswear", "fashion", "ملابس رياضية", "Sportswear",

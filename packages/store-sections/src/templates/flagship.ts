@@ -90,7 +90,7 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: HAQL, niche: "farm-supplies", newNiche: { industry: "business", name: L("مستلزمات زراعية", "Farm supplies") } },
   { theme: MINAA, niche: "machinery-safety", newNiche: { industry: "business", name: L("معدات وسلامة مهنية", "Machinery and safety") } },
   { theme: FUNDOQ, niche: "hotel-restaurant-supplies", newNiche: { industry: "business", name: L("مستلزمات مطاعم وفنادق", "Restaurant and hotel supplies") } },
-  { theme: DABDOUB, niche: "kidswear", replaces: "fashion-warm" },
-  { theme: MASHRABIYA, niche: "modest-wear", replaces: "sitara" },
+  { theme: DABDOUB, niche: "kidswear" },
+  { theme: MASHRABIYA, niche: "modest-wear" },
   { theme: SOUF, niche: "crochet-embroidery", replaces: "tawla" },
 ];

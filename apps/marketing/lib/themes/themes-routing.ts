@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { themesOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { replacementTheme } from "@workspace/store-sections/retired-themes";
 import { routing } from "@/i18n/routing";
 import type { IndustryCode } from "@/lib/marketing/templates.data";
 import { THEME_INDUSTRIES, THEME_SORTS } from "./theme-filters.lib";
@@ -15,6 +16,7 @@ import { themesUrl } from "./themes-urls.lib";
  *   themes.tallaby.com/themes/vella    → /ar/themes-site/themes/vella
  *   themes.tallaby.com/collections/new → /ar/themes-site/collections/new
  *   themes.tallaby.com/ar/themes       → 308 /themes
+ *   themes.tallaby.com/themes/sitara   → 307 /themes/riwaq (a theme that left the gallery)
  *   www.tallaby.com/en/templates/vella → 308 themes.tallaby.com/en/themes/vella
  */
 const THEMES_SEGMENT = "themes-site";
@@ -43,7 +45,7 @@ export function isInternalThemesPath(pathname: string): boolean {
   return path === `/${THEMES_SEGMENT}` || path.startsWith(`/${THEMES_SEGMENT}/`);
 }
 
-export type ThemesDecision = { action: "pass" } | { action: "redirect"; path: string } | { action: "rewrite"; path: string };
+export type ThemesDecision = { action: "pass" } | { action: "redirect"; path: string; temporary?: true } | { action: "rewrite"; path: string };
 
 /** What a themes-host path shows. */
 export function themesDecision(pathname: string): ThemesDecision {
@@ -51,6 +53,10 @@ export function themesDecision(pathname: string): ThemesDecision {
   if (pathname === "/sitemap.xsl") return { action: "pass" };
   const { prefix, path } = splitLocale(pathname);
   if (prefix === routing.defaultLocale) return { action: "redirect", path };
+
+  // Temporary: a flagship theme may take the place over later (docs/themes/roster.md).
+  const replacement = path.startsWith("/themes/") ? replacementTheme(path.slice("/themes/".length)) : undefined;
+  if (replacement) return { action: "redirect", path: `${prefix ? `/${prefix}` : ""}/themes/${replacement}`, temporary: true };
 
   const rewrite = (target: string): ThemesDecision => ({
     action: "rewrite",
@@ -66,7 +72,7 @@ export function routeThemesRequest(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   const decision = themesDecision(pathname);
   if (decision.action === "pass") return NextResponse.next();
-  if (decision.action === "redirect") return NextResponse.redirect(`${themesOrigin()}${decision.path}${search}`, 308);
+  if (decision.action === "redirect") return NextResponse.redirect(`${themesOrigin()}${decision.path}${search}`, decision.temporary ? 307 : 308);
   return NextResponse.rewrite(new URL(`${decision.path}${search}`, request.url));
 }
 

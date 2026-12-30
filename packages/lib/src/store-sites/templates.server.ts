@@ -75,7 +75,7 @@ import type { FormInput } from "../store-forms/store-forms.lib";
 import { ensureStoreSiteScaffold } from "../stores/server";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { designSystemForInstall } from "./template-design.lib";
-import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId, themeTemplateConfig } from "./template-rows.server";
+import { codeTemplateConfig, getPublicTemplate, offeredTemplates, storedTemplateConfig, templateEditionId, themeTemplateConfig } from "./template-rows.server";
 import { storeTemplateChosen } from "./template-choice.server";
 import { ORIGINAL_BLOCK_TYPES } from "./blocks.lib";
 import { emptyShopPage, themeKeptFor } from "./theme-files.server";
@@ -372,7 +372,7 @@ async function currentTemplateDesignSystems(q: Queryable, storeId: string): Prom
     .orderBy(desc(templateInstalls.installedAt))
     .limit(1);
   const key = install?.templateKey ?? DEFAULT_TEMPLATE.key;
-  const configs = [codeTemplateConfig(key), ...editionOptions(key).map((edition) => codeTemplateConfig(key, edition.id))];
+  const configs = [storedTemplateConfig(key), ...editionOptions(key).map((edition) => codeTemplateConfig(key, edition.id))];
   return configs.flatMap((config) => (config ? [config.designSystem] : []));
 }
 

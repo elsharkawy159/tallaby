@@ -15,7 +15,7 @@ import type { SectionInstance } from "../../config/schema";
 import { contrastRatio } from "../../core/palette";
 import { isLiquidSection } from "../_liquid";
 import { testLiquidTemplate } from "../_liquid.test-lib";
-import { ANBAR } from "../anbar";
+import { ANBAR } from "../retired/anbar";
 import { BARBER } from "../barber";
 import { BEAUTY_BOLD } from "../beauty-bold";
 import { BEAUTY_LUXE } from "../beauty-luxe";

@@ -28,7 +28,7 @@ export function picksFirst<T extends { id: string }>(themes: readonly T[]): T[] 
 
 /** The theme whose picture stands for each industry on the home page. */
 export const INDUSTRY_COVERS: Record<IndustryCode, string> = {
-  fa: "fashion-warm",
+  fa: "vella",
   el: "shasha",
   be: "beauty-bold",
   ho: "sufra",

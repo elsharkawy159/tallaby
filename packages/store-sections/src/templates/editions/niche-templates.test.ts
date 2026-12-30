@@ -69,7 +69,7 @@ describe("NICHE_TEMPLATES", () => {
     const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(121);
+    expect(CODE_TEMPLATES).toHaveLength(110);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr moved from fashion to shoes & bags with its Liquid theme (2026-12-15): no exception left.
     for (const row of NICHE_TEMPLATES) {
@@ -113,7 +113,7 @@ describe("NICHE_TEMPLATES", () => {
 
   it("marks a row with no pack ready only when it is native; the others show the template's own content", () => {
     // Native rows (plan §2): the template's own content is already the niche.
-    const native = ["modest-wear", "silver-jewelry", "wearables", "flowers-bouquets", "womens-tops", "winter-wear", "uniforms-scrubs", "womens-boutique", "homemade-food", "prayer-essentials", "tools-hardware", "home-cleaning", "swimwear", "fabrics-sewing", "art-supplies", "water-filters", "digital-games"];
+    const native = ["modest-wear", "kidswear", "silver-jewelry", "wearables", "flowers-bouquets", "womens-tops", "winter-wear", "uniforms-scrubs", "womens-boutique", "homemade-food", "prayer-essentials", "tools-hardware", "home-cleaning", "swimwear", "fabrics-sewing", "art-supplies", "water-filters", "digital-games"];
     for (const row of NICHE_TEMPLATES.filter((r) => !r.edition && r.status === "ready")) expect(native).toContain(row.niche);
     // "own": no pack yet, so never an edition.
     for (const row of NICHE_TEMPLATES.filter((r) => r.status === "own")) expect(row.edition, row.niche).toBeUndefined();
@@ -136,17 +136,17 @@ describe("NICHE_TEMPLATES", () => {
     expect(nicheOfTemplate("no-such-template")).toBeUndefined();
     expect(readyNicheTemplate("fadda")).toBeUndefined();
     expect(readyNicheTemplate("silver-jewelry")?.template).toBe("fadda");
-    // Kids' wear has no pack yet: its row shows Nawl's own content.
-    expect(readyNicheTemplate("kidswear")?.template).toBe("fashion-warm");
-    expect(readyNicheTemplate("kidswear", [{ niche: "kidswear", template: "fashion-warm", status: "pending" }])).toBeUndefined();
+    // An "own" row has no pack yet: it shows the template's own content.
+    expect(readyNicheTemplate("haircare")?.template).toBe("botanica");
+    expect(readyNicheTemplate("haircare", [{ niche: "haircare", template: "botanica", status: "pending" }])).toBeUndefined();
   });
 
   it("puts the ready niche template first among a niche's looks", () => {
     expect(nicheTemplateFirst("dresses", ["vella", "fashion-luxe"])).toEqual(["fashion-luxe", "vella"]);
     expect(nicheTemplateFirst("dresses", ["vella"])).toEqual(["vella"]);
     // An "own" row leads too; a pending row changes nothing.
-    expect(nicheTemplateFirst("kidswear", ["zay", "fashion-warm"])).toEqual(["fashion-warm", "zay"]);
-    expect(nicheTemplateFirst("kidswear", ["zay", "fashion-warm"], [{ niche: "kidswear", template: "fashion-warm", status: "pending" }])).toEqual(["zay", "fashion-warm"]);
+    expect(nicheTemplateFirst("haircare", ["pure", "botanica"])).toEqual(["botanica", "pure"]);
+    expect(nicheTemplateFirst("haircare", ["pure", "botanica"], [{ niche: "haircare", template: "botanica", status: "pending" }])).toEqual(["pure", "botanica"]);
     expect(nicheTemplateFirst(null, ["zay"])).toEqual(["zay"]);
   });
 });
@@ -302,7 +302,7 @@ describe("switched industries", () => {
     expect(switchedNicheTemplates("fashion", FAKE_SWITCHED, FAKE)).toEqual([]);
     expect(switchedNicheTemplates("mobile-accessories", new Set<string>())).toEqual([]);
     // Each niche's primary first, then its alternates (spec 2026-12-16-demand-led-themes.md §2).
-    expect(switchedNicheTemplates("mobile-accessories").map((row) => row.template)).toEqual(["volt", "ghilaf", "kabl", "wamda", "wasla"]);
+    expect(switchedNicheTemplates("mobile-accessories").map((row) => row.template)).toEqual(["volt", "kabl", "wasla"]);
   });
 
   it("a switched card is a ready row of a switched industry", () => {

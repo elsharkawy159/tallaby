@@ -33,7 +33,6 @@ import { BASECAMP } from "./basecamp";
 import { GARAGE } from "./garage";
 import { MOTO } from "./moto";
 import { ZAY } from "./zay";
-import { SITARA } from "./sitara";
 import { SHANTA } from "./shanta";
 import { TASFYA } from "./tasfya";
 import { KABL } from "./kabl";
@@ -77,7 +76,6 @@ import { FARHA } from "./farha";
 import { FURNITURE_LUXE } from "./furniture-luxe";
 import { FASHION_BOLD } from "./fashion-bold";
 import { FASHION_LUXE } from "./fashion-luxe";
-import { FASHION_WARM } from "./fashion-warm";
 import { ELECTRONICS_LUXE } from "./electronics-luxe";
 import { KIDS_BOLD } from "./kids-bold";
 import { KIDS_LUXE } from "./kids-luxe";
@@ -114,26 +112,18 @@ import { BURUM } from "./burum";
 import { DUHA } from "./duha";
 import { SIYYAN } from "./siyyan";
 import { HAFFA } from "./haffa";
-import { KHUSLA } from "./khusla";
 import { RIWAQ } from "./riwaq";
 import { HINDAM } from "./hindam";
-import { ANBAR } from "./anbar";
 import { GHASOOL } from "./ghasool";
-import { MIRAH } from "./mirah";
-import { ISHARA } from "./ishara";
-import { WAMDA } from "./wamda";
-import { GHILAF } from "./ghilaf";
 import { HIBR } from "./hibr";
-import { BUQJA } from "./buqja";
-import { SINNARA } from "./sinnara";
 import { KHUZAMA } from "./khuzama";
 import { MAHD } from "./mahd";
-import { RAZAZ } from "./razaz";
 import { LIWAN } from "./liwan";
 import { KOTSHENA } from "./kotshena";
 import { KHODRA } from "./khodra";
 import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
+import { RETIRED_TEMPLATES } from "./retired";
 import { shotPreview } from "./preview";
 import type { TemplateDefinition, TemplateDemo } from "./types";
 
@@ -141,15 +131,15 @@ import type { TemplateDefinition, TemplateDemo } from "./types";
  * Templates 02–110, built from section-library designs (`library-template.ts`), in registry order.
  * One template per niche since 2026-11-12 (ROADMAP F-90, docs/systems/one-template-per-niche.md):
  * every template here serves one row of `NICHE_TEMPLATES` (or, since 2026-12-16, is a `NICHE_ALTERNATES` alternate); the 32 that served none were deleted
- * (stores keep their own copies).
+ * (stores keep their own copies). Since 2026-12-30 a theme that leaves goes to `./retired` (docs/themes/roster.md).
  */
 export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KASR, TECHHUB, VOLT, ARENA, PURE, BOTANICA, SIZZLE, LOAF, ROAST, KARAT, FADDA, BAMBINO, DOODLE, HEKAYA, STRIDE, CORE, BASECAMP, GARAGE, MOTO,
   SUFRA, HADAYA, GHORZA,
-  ZAY, SITARA, SHANTA, TASFYA, KABL, ZAKI, SAA, NADA, BARBER, MATBAKH, FOKHAR, TAWLA, TANZIM, QAHWA, KHODAR, LAHMA, HALAWA, ATARA, BUNN, ZAREA, MAFRASH, ROKN, ZAHRA, SAAT, YOGA, KOORA, DARRAGA, SABAHA, TYRE, ZEINA, KAHRABA, SAFAR, GARAGY,
+  ZAY, SHANTA, TASFYA, KABL, ZAKI, SAA, NADA, BARBER, MATBAKH, FOKHAR, TAWLA, TANZIM, QAHWA, KHODAR, LAHMA, HALAWA, ATARA, BUNN, ZAREA, MAFRASH, ROKN, ZAHRA, SAAT, YOGA, KOORA, DARRAGA, SABAHA, TYRE, ZEINA, KAHRABA, SAFAR, GARAGY,
   SHASHA, WARD, BEITY, SOUQ, KHOLKHAL, FARHA,
   // Niche templates (2026-10-28), with the 12-slot home (top bar to footer).
   FURNITURE_LUXE,
-  FASHION_LUXE, FASHION_BOLD, FASHION_WARM,
+  FASHION_LUXE, FASHION_BOLD,
   ELECTRONICS_LUXE,
   KIDS_LUXE, KIDS_BOLD, KIDS_WARM,
   BEAUTY_LUXE, BEAUTY_BOLD,
@@ -169,7 +159,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   // Kit themes for three new niches, the first with a motion level (ROADMAP F-148i, 2026-12-16).
   TABKHA, SAKINA, IDDA, NAZAFA, MAWJA, KHAYT, ALWAN, SAFI,
   // Alternates of high-demand niches (NICHE_ALTERNATES; docs/superpowers/specs/2026-12-16-demand-led-themes.md).
-  TIRAZ, SIBGHA, BURUM, DUHA, SIYYAN, HAFFA, KHUSLA, RIWAQ, HINDAM, ANBAR, GHASOOL, MIRAH, ISHARA, WAMDA, GHILAF, HIBR, BUQJA, SINNARA, KHUZAMA, MAHD, RAZAZ, LIWAN,
+  TIRAZ, SIBGHA, BURUM, DUHA, SIYYAN, HAFFA, RIWAQ, HINDAM, GHASOOL, HIBR, KHUZAMA, MAHD, LIWAN,
   // Digital products (ROADMAP F-157, 2026-12-25): games and files sold as downloads.
   KOTSHENA,
   // Landing themes: one-product home pages in Liquid, a separate kind with their own gallery tab (ROADMAP F-132, `LANDING_TEMPLATES`).
@@ -208,7 +198,14 @@ export function getCodeTemplate(key: string): TemplateDefinition | undefined {
   return BY_KEY.get(key);
 }
 
-const DESIGNS = new Map(CODE_TEMPLATES.flatMap((template) => template.designs).map((design) => [design.id, design]));
+const RETIRED = new Map(RETIRED_TEMPLATES.map((template) => [template.key, template]));
+
+/** The theme a store already uses, by its saved key: an offered one, or one that left the gallery. Never for a gallery or an install. */
+export function getStoredTemplate(key: string): TemplateDefinition | undefined {
+  return BY_KEY.get(key) ?? RETIRED.get(key);
+}
+
+const DESIGNS = new Map([...CODE_TEMPLATES, ...RETIRED_TEMPLATES].flatMap((template) => template.designs).map((design) => [design.id, design]));
 
 /** A template's own section design by id (template designs are not in the section library). */
 export function getTemplateDesign(id: string): Design | undefined {

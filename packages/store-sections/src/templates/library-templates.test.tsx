@@ -31,9 +31,9 @@ const SEEDS: Record<string, readonly string[]> = {
     ...["karat", "fadda", "bambino", "doodle", "hekaya", "stride", "core", "basecamp"],
     ...["garage", "moto"],
   ],
-  // Templates 49–100 (v1), one migration for all ten store categories.
+  // Templates 49–100 (v1), one migration for all ten store categories (sitara retired since, F-179).
   "0090_library_templates_49_100.sql": [
-    ...["zay", "sitara", "shanta", "tasfya", "kabl", "zaki", "saa"],
+    ...["zay", "shanta", "tasfya", "kabl", "zaki", "saa"],
     ...["nada", "barber", "matbakh", "fokhar", "tawla", "tanzim", "qahwa", "khodar"],
     ...["lahma", "halawa", "atara", "bunn", "zarea", "mafrash", "rokn", "zahra"],
     // lulu and mahr were deleted with the accessories switch (2026-11-12).
