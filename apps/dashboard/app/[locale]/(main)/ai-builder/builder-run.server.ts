@@ -1,8 +1,8 @@
-import { isTemplatePage } from "@workspace/store-sections";
+import { contentWithThemeFiles, isTemplatePage, storedTheme, type ThemeFiles } from "@workspace/store-sections";
 import { randomUUID } from "node:crypto";
 import { generateStructured } from "@workspace/ai";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
-import { and, asc, db, eq, inArray, isNull, or, products, sellers, sql, storePages, stores } from "@workspace/db";
+import { and, asc, db, eq, inArray, isNull, or, products, sellers, sql, storeDesignSystems, storePages, stores } from "@workspace/db";
 import { buildTemplateForm, getFormTemplate } from "@workspace/lib/store-forms";
 import { sendStoreCreatedEmail } from "@workspace/lib/orders";
 import { agentCreateProductSchema } from "@workspace/lib/products/agent";
@@ -220,18 +220,21 @@ async function applyTemplate(ctx: RunContext, build: BuildRow) {
 
 // ── Site copy ───────────────────────────────────────────────────────────────
 
-export type DraftPage = { id: string; slug: string; isHome: boolean; draftVersion: number; content: PageContent };
+export type DraftPage = { id: string; slug: string; isHome: boolean; draftVersion: number; content: PageContent; theme: ThemeFiles | null };
 
 export async function draftPages(storeId: string): Promise<DraftPage[]> {
   const rows = await db
-    .select({ id: storePages.id, slug: storePages.slug, isHome: storePages.isHome, kind: storePages.kind, draftVersion: storePages.draftVersion, draftContent: storePages.draftContent })
+    .select({ id: storePages.id, slug: storePages.slug, isHome: storePages.isHome, kind: storePages.kind, draftVersion: storePages.draftVersion, draftContent: storePages.draftContent, theme: storeDesignSystems.theme })
     .from(storePages)
+    .leftJoin(storeDesignSystems, eq(storeDesignSystems.storeId, storePages.storeId))
     .where(eq(storePages.storeId, storeId))
     .orderBy(asc(storePages.orderIndex), asc(storePages.createdAt));
   return rows.flatMap((row) => {
     if (isTemplatePage(row)) return [];
     const content = pageContentSchema.safeParse(row.draftContent);
-    return content.success ? [{ id: row.id, slug: row.slug, isHome: row.isHome, draftVersion: row.draftVersion, content: content.data }] : [];
+    const theme = storedTheme(row.theme);
+    // With the code of the theme's shared files (F-148), whose schemas say which settings are texts. A save leaves it out again.
+    return content.success ? [{ id: row.id, slug: row.slug, isHome: row.isHome, draftVersion: row.draftVersion, content: contentWithThemeFiles(content.data, theme), theme }] : [];
   });
 }
 
@@ -640,8 +643,7 @@ export async function loadReview(ctx: RunContext, build: BuildRow): Promise<Buil
     hasPhoto: Array.isArray(row.images) && row.images.length > 0,
   }));
 
-  const pages = store ? await draftRows(store.id) : [];
-  const invalidPages = pages.filter((row) => !validatePageContent(row.draftContent, { allowedSections: ALLOWED }).success).length;
+  const invalidPages = store ? await invalidDraftPages(store.id) : 0;
   const shipping = store ? await getStoreShipping(ctx.sellerId, store.id) : null;
   const policy = await currentPolicy(ctx.sellerId);
   const allMode = await otherStoresShowingAll(ctx.sellerId, store?.id ?? null);
@@ -689,8 +691,16 @@ export async function otherStoresShowingAll(sellerId: string, storeId: string | 
   return rows.length;
 }
 
-export const draftRows = (storeId: string) =>
-  db.select({ draftContent: storePages.draftContent, kind: storePages.kind }).from(storePages).where(eq(storePages.storeId, storeId));
+const draftRows = (storeId: string) =>
+  db
+    .select({ draftContent: storePages.draftContent, theme: storeDesignSystems.theme })
+    .from(storePages)
+    .leftJoin(storeDesignSystems, eq(storeDesignSystems.storeId, storePages.storeId))
+    .where(eq(storePages.storeId, storeId));
+
+/** How many of the store's draft pages a publish would refuse. */
+export const invalidDraftPages = async (storeId: string) =>
+  (await draftRows(storeId)).filter(({ draftContent, theme }) => !validatePageContent(draftContent, { allowedSections: ALLOWED, theme: storedTheme(theme) ?? undefined }).success).length;
 
 /** Writes the site copy again. Only on the seller's request, within the limit. Overwrites the same text slots, nothing else. */
 export async function regenerateSiteCopy(ctx: RunContext, build: BuildRow): Promise<"ok" | "limit" | "budget" | "noCredits" | "dailyLimit" | "failed"> {

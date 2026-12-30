@@ -15,7 +15,7 @@ import { parseStoreLoadingScreen } from "@workspace/lib/stores/loading-screen";
 import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
 import { readStoreBrandColor } from "./top-loader.query";
 import { storeUrl } from "@workspace/lib/storefront";
-import { designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
+import { contentWithThemeFiles, designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
 import { getDesign } from "@workspace/store-sections/render";
 import { PageContainer } from "@/components/seller-ui";
 import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
@@ -70,7 +70,8 @@ async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId:
   const parsed = designSystemSchema.safeParse(editor.designSystem);
   // The preview draws the store's own draft home page, header and footer.
   const home = editor.pages.find((page) => page.isHome) ?? editor.pages[0];
-  const homeSections = ((home?.draftContent as { sections?: unknown[] } | null)?.sections ?? [])
+  const homeContent = contentWithThemeFiles((home?.draftContent ?? { sections: [] }) as { sections: SectionInstance[] }, editor.theme);
+  const homeSections = (homeContent.sections ?? [])
     .map((section) => sectionInstanceSchema.safeParse(section))
     .flatMap((result) => (result.success ? [result.data as SectionInstance] : []));
   const header = sectionInstanceSchema.safeParse(editor.store.sharedHeader);
@@ -122,7 +123,7 @@ async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId:
                 banners: heroBannerSrcs(hero, parseStoreHeroBanners(store.settings) ?? hero.srcs),
                 pageId: home.id,
                 version: home.draftVersion,
-                content: (home.draftContent ?? { sections: [] }) as { sections: SectionInstance[] },
+                content: homeContent,
               }
             : null
         }

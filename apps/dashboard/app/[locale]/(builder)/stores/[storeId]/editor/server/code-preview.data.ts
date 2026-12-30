@@ -1,4 +1,4 @@
-import { pageKindOf } from "@workspace/store-sections";
+import { pageKindOf, storedTheme, type ThemeFiles } from "@workspace/store-sections";
 import { readStoreAddress } from "@workspace/lib/stores/address";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { and, asc, db, eq, isNull, sql, storeDesignSystems, storePages, stores } from "@workspace/db";
@@ -35,7 +35,9 @@ export async function loadCodePreviewStore(sellerId: string, storeId: string, pa
       colors: storeDesignSystems.colors,
       typography: storeDesignSystems.typography,
       spacing: storeDesignSystems.spacing,
+      theme: storeDesignSystems.theme,
       pageKind: storePages.kind,
+      pageName: storePages.name,
     })
     .from(stores)
     .leftJoin(storeDesignSystems, eq(storeDesignSystems.storeId, stores.id))
@@ -118,6 +120,20 @@ function imageUrl(path: string): string | null {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/sellers/${path}`;
 }
 
+/** The theme's files a preview draws with: the stored ones, with one unsaved file in them. Null for a store without a theme. */
+export function previewTheme(row: { theme?: unknown }, unsaved?: { snippet?: { name: string; text: string }; css?: string }): ThemeFiles | null {
+  const theme = storedTheme(row.theme);
+  const { snippet, css } = unsaved ?? {};
+  return (
+    theme && {
+      ...theme,
+      ...(css !== undefined && { css }),
+      // Only a file the theme has: a preview adds none.
+      ...(snippet && Object.hasOwn(theme.snippets, snippet.name) && { snippets: { ...theme.snippets, [snippet.name]: snippet.text } }),
+    }
+  );
+}
+
 /** Everything of the store a preview draws with, besides the page's kind and product. `row`: `loadCodePreviewStore`'s. */
 export async function loadCodePreviewEnv(
   sellerId: string,
@@ -126,13 +142,18 @@ export async function loadCodePreviewEnv(
   queries: Record<string, CatalogQuery>,
   locale: "ar" | "en",
   content?: Record<string, ContentQuery>,
+  /** The theme's files (`previewTheme`), with an unsaved one in them. */
+  theme?: ThemeFiles | null,
 ): Promise<Omit<CodePreviewEnv, "pageType" | "product">> {
-  const [catalog, customDomain, pages, gateway] = await Promise.all([
+  const kind = pageKindOf(row.pageKind);
+  const [catalog, customDomain, pages, gateway, post] = await Promise.all([
     loadCodePreviewCatalog(sellerId, storeId, queries, locale, content),
     findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
     loadCodePreviewPages(sellerId, storeId, locale),
     getStorefrontGateway(storeId, sellerId).catch(() => null),
+    kind === "article" ? loadEditorPosts(sellerId, storeId).then((posts) => posts[0], () => undefined) : undefined,
   ]);
+  const names = (row.pageName ?? {}) as { ar?: string; en?: string };
   const { currency, label } = parseStoreCurrency(row.settings);
   return {
     locale,
@@ -145,6 +166,12 @@ export async function loadCodePreviewEnv(
     // Liquid's URLs follow the storefront's language rule for this store.
     defaultLocale: storeBaseLocale(row.defaultLocale),
     designSystem: { colors: row.colors, typography: row.typography, spacing: row.spacing },
+    ...(theme && { theme }),
+    // A shop page is about nothing yet here: the newest post, or the page's own name.
+    ...(kind !== "page" && {
+      templatePage: kind,
+      pageInfo: { title: post?.title ?? (locale === "en" ? names.en || names.ar : names.ar || names.en) ?? "", description: post?.excerpt, image: post?.image, publishedAt: post?.publishedAt, tags: post?.tags, href: post?.href },
+    }),
     catalog,
     imageUrl,
   };

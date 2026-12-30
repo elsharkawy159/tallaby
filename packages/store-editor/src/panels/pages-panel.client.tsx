@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { LoaderCircle, Package, Plus, Trash2 } from "lucide-react";
-import { isProductPage } from "@workspace/store-sections";
+import { isProductPage, isTemplatePage } from "@workspace/store-sections";
 import { useStore } from "zustand";
 import {
   AlertDialog,
@@ -22,7 +22,7 @@ import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { useEditorAdapter } from "../adapter.client";
 import { PasteNewPage } from "../blocks/code-blocks-entries.client";
-import { BUILT_IN_PAGE_NAMES, missingBuiltInPages, pagesPanelOrder } from "../lib/editor-pages.lib";
+import { BUILT_IN_PAGE_NAMES, missingBuiltInPages, pagePath, pagesPanelOrder } from "../lib/editor-pages.lib";
 import { newPageAddTab } from "../shell/capabilities.lib";
 import type { EditorPage, EditorStore } from "../state/editor.store";
 
@@ -90,7 +90,7 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
               <span className="max-w-full truncate">{nameOf(page.name, uiLocale) || page.slug}</span>
               <span dir="ltr" className="max-w-full truncate font-montserrat text-[11px] font-medium text-(--s-subtle)">
                 {/* The product page draws every product, at /products/<slug>. */}
-                /{page.isHome ? "" : isProductPage(page) ? "products/…" : page.slug}
+                /{pagePath(page)}
               </span>
             </button>
             {isProductPage(page) ? (
@@ -99,7 +99,7 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
                 <Package className="size-3" aria-hidden />
                 {t("productBadge")}
               </span>
-            ) : !page.isHome && (
+            ) : !page.isHome && !isTemplatePage(page) && (
               <>
                 <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => void toggleNav(page)}>
                   {page.showInNav ? t("inMenu") : t("hidden")}

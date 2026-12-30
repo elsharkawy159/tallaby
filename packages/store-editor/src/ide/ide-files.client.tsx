@@ -2,8 +2,8 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Box, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, LayoutTemplate, PenLine, Plus, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
-import type { SiteFile } from "@workspace/lib/store-sites/site-files";
+import { ArrowDown, ArrowUp, Box, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, Hash, Languages, LayoutTemplate, Palette, PenLine, Plus, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
+import { parseFileId, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
 import { fileSymbols } from "./quick-input.lib";
@@ -24,15 +24,17 @@ const ACTION_ICONS: Record<FileAction, LucideIcon> = {
   delete: Trash2,
 };
 
-/** A file's kind: a drop for Liquid, braces for JSON. Faint for the original product card, which has no file. */
+/** A file's kind: a drop for Liquid, braces for JSON, a hash for CSS. Faint for the original product card, which has no file. */
 export function KindMark({ kind }: { kind: SiteFile["kind"] | null }) {
-  const Icon = kind === "json" ? Braces : Droplet;
-  return <Icon aria-hidden className={cn("mx-0.5 size-3.5 shrink-0", kind === "json" ? "text-(--ide-json)" : kind === "liquid" ? "text-(--ide-liquid)" : "text-(--s-faint)")} />;
+  const Icon = kind === "json" ? Braces : kind === "css" ? Hash : Droplet;
+  return <Icon aria-hidden className={cn("mx-0.5 size-3.5 shrink-0", kind === "json" ? "text-(--ide-json)" : kind === "liquid" ? "text-(--ide-liquid)" : kind === "css" ? "text-(--ide-prop)" : "text-(--s-faint)")} />;
 }
 
 const FOLDER_MARKS: Record<string, { color: string; icon: LucideIcon }> = {
+  assets: { color: "#26a269", icon: Palette },
   blocks: { color: "#8b5cf6", icon: Box },
   config: { color: "#0e9bb5", icon: Settings },
+  locales: { color: "#d6498f", icon: Languages },
   sections: { color: "#ef5350", icon: Rows3 },
   snippets: { color: "#e08a00", icon: Code },
   templates: { color: "#2f86eb", icon: LayoutTemplate },
@@ -63,10 +65,10 @@ function FileName({ name, active }: { name: string; active: boolean }) {
 
 const SMALL_BUTTON = "grid size-7 shrink-0 place-items-center rounded-lg text-(--s-muted) transition-colors hover:bg-(--s-fill) hover:text-(--s-ink) disabled:opacity-50 max-lg:size-9";
 
-/** What a page is called here: its address, or the home page. */
+/** What a page is called here: its address, the home page, or what a shop page is. */
 function usePageName() {
   const t = useTranslations("storeEditor.ide.tree");
-  return (page: TreePage) => (page.isHome ? t("home") : page.slug);
+  return (page: TreePage) => (page.isHome ? t("home") : page.kind && page.kind !== "page" ? t(`kinds.${page.kind}`) : page.slug);
 }
 
 /** A new code section: which page it goes on. */
@@ -214,6 +216,8 @@ export function IdeFiles({
   const titleOf = (row: TreeRow) => {
     if (row.part) return t(`parts.${row.part.key}`);
     if (row.page) return t("tree.page", { name: pageName(row.page) });
+    const shared = parseFileId(row.id)?.type;
+    if (shared === "section" || shared === "snippet" || shared === "settings-schema" || shared === "settings-data" || shared === "words" || shared === "css") return t(`tree.files.${shared}`);
     const title = row.file?.title;
     if (!title) return t("tree.theme");
     const name = uiLocale === "en" ? title.en : title.ar;

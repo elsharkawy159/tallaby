@@ -12,11 +12,12 @@ import { MAX_PAGE_CODE_BYTES, MAX_SECTIONS_PER_PAGE } from "@workspace/store-sec
 import { LOCALIZED_SETTING_TYPES, asLocalized, labelText, readBlocks, readCodeSchema, readSettings, settingValue, type CodeLabel, type CodeSettingDef } from "../code/code-file.lib";
 import { nodeLabel } from "../lib/editor-selection.lib";
 import { suggestBlockName, type PasteLimits } from "../blocks/paste-code.lib";
+import { isProductPage } from "../ide/ide-paths.lib";
 import { partState } from "../ide/site-tree.lib";
 import type { IdePart, IdePartState } from "../ide/ide-adapter.types";
 
 /** The store's one product page has a reserved address. */
-export const isProductSlug = (page: Pick<SiteDraftPage, "slug" | "isHome">) => !page.isHome && page.slug === "product";
+export const isProductSlug = isProductPage;
 
 /** Home first, then the product page, then the others in their own order. */
 export function pageOrder<T extends Pick<SiteDraftPage, "slug" | "isHome">>(pages: readonly T[]): T[] {

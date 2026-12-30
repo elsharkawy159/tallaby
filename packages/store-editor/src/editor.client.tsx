@@ -69,6 +69,7 @@ import { useEditorAutosave } from "./state/use-editor-autosave.client";
 import { useDraftWatch } from "./state/use-draft-watch.client";
 import { useEditorShortcuts } from "./state/use-editor-shortcuts.client";
 import { useStorePreview } from "./state/use-store-preview.client";
+import { useShopPage } from "./preview/page-part.client";
 import { useIsBelowLg, useIsBelowXl } from "./state/use-media-query.client";
 import { CodePreviewProvider, renderCanvasCodeNode } from "./code/code-preview.client";
 import { CodeBlocksHost, CodeBlocksProvider } from "./blocks/code-blocks.client";
@@ -373,10 +374,12 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     [locale, forms, profile, t, slotIndustry, product, brandHref, codeEditing, pickOnly],
   );
 
+  const shopPage = useShopPage(page.kind);
   const ctx = useMemo<RenderContext>(() => {
     const sections = [...page.content.sections, ...(header ? [header] : []), ...(footer ? [footer] : [])];
     return {
       ...baseCtx,
+      ...shopPage,
       pages: pages
         .filter((p) => p.isHome || p.showInNav)
         .map((p) => ({ name: nameOf(p.name, locale), href: p.isHome ? "/" : `/${p.slug}`, isHome: p.isHome })),
@@ -393,7 +396,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     };
     // openPages and dataStore only read stable values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseCtx, page.content.sections, header, footer, pages, locale, catalog, counts, dataState, refreshData]);
+  }, [baseCtx, shopPage, page.content.sections, header, footer, pages, locale, catalog, counts, dataState, refreshData]);
 
   // The store's --sf-* colors on the editor too, so color swatches show the real theme
   // (only --sf-* keys: the dashboard's own tokens stay untouched).

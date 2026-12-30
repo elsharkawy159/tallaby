@@ -473,7 +473,7 @@ export function IdeWorkbench(props: WorkbenchProps) {
                     {t("status.position", { line: cursor.line, column: cursor.column })}
                   </span>
                 </StatusButton>
-                <span className="flex items-center px-1.5">{active.kind === "json" ? "JSON" : "Liquid"}</span>
+                <span className="flex items-center px-1.5">{{ json: "JSON", css: "CSS", liquid: "Liquid" }[active.kind]}</span>
               </>
             )}
             <StatusButton label={w("nextTheme")} onClick={() => run(THEME_COMMANDS[IDE_THEMES[(IDE_THEMES.indexOf(prefs.theme) + 1) % IDE_THEMES.length]!])}>

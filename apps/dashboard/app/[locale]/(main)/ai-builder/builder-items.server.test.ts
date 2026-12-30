@@ -65,7 +65,7 @@ vi.mock("./builder-run.server", () => ({
   builtProductIds: (items: Map<string, BuildItem>) => [...items.values()].flatMap((item) => (item.data.productIds as string[] | undefined) ?? (item.productId ? [item.productId] : [])),
   currentPolicy: vi.fn(),
   draftPages: vi.fn(async () => []),
-  draftRows: vi.fn(async () => []),
+  invalidDraftPages: vi.fn(async () => 0),
   requireStoreOf: vi.fn(async () => ({ id: STORE, subdomain: "oud", defaultLocale: "ar" })),
   storeLocale: () => "ar",
 }));

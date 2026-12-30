@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { streamAiTurn } from "@workspace/store-editor/ai-chat";
 import type { IdeAdapter, IdeAiExtra, IdeAiView } from "@workspace/store-editor/ide/ide-adapter.types";
 import { resolveEditorLinks } from "@workspace/store-editor/lib/editor-links.lib";
+import { contentWithoutThemeFiles } from "@workspace/store-sections";
 import { useSellerEditorAdapter } from "../seller-adapter.client";
 import { addSection, exportTheme, hideSection, importTheme, loadFiles, moveSection, previewCard, removeSection, replacePart, restorePart, saveFile, savePage, saveValues, undoImport } from "./server/code-editor.server";
 
@@ -29,7 +30,8 @@ export function useIdeAdapter(storeId: string, { ai = false }: { ai?: boolean } 
         remove: (input) => removeSection(storeId, input),
         move: (input) => moveSection(storeId, input),
         setHidden: (input) => hideSection(storeId, input),
-        savePage: (input) => savePage(storeId, input),
+        // Without the shared files' code, which the store has: a page of them is many times bigger with it.
+        savePage: (input) => savePage(storeId, { ...input, content: contentWithoutThemeFiles(input.content) }),
       },
       blocks: seller.blocks!,
       parts: {

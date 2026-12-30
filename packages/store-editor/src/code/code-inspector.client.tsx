@@ -7,7 +7,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useStore } from "zustand";
-import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
+import { themeFileOf, type ComponentNode, type SiteLocale } from "@workspace/store-sections";
 import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
 import type { PropDefinition, SectionShellStyle } from "@workspace/store-sections/render";
 import { Button } from "@workspace/ui/components/button";
@@ -820,13 +820,17 @@ function CodeTab({ node, onEdit, readOnly }: { node: ComponentNode; onEdit: Code
     );
   };
 
+  // The code of a shared theme file (F-148) is every page's that draws it: it is changed in the Code Editor.
+  const shared = themeFileOf(node);
+  const locked = readOnly || shared !== null;
+
   const issues = useMemo(() => check?.issues ?? [], [check?.issues]);
   // The editor's lint marks read in the seller's language too.
   const localized = useMemo(() => issues.map((issue) => ({ ...issue, message: codeIssueLine(tCode, issue) })), [issues, tCode]);
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">{t("help")}</p>
-      {!readOnly && draft !== stored && looksLikeWebPage(draft) && <ConvertPageOffer nodeId={node.id} html={draft} />}
+      <p className="text-xs text-muted-foreground">{shared ? t.rich("shared", { file: () => <bdi dir="ltr" className="font-mono">{`sections/${shared}.liquid`}</bdi> }) : t("help")}</p>
+      {!locked && draft !== stored && looksLikeWebPage(draft) && <ConvertPageOffer nodeId={node.id} html={draft} />}
       <div dir="ltr" className="h-[420px] min-h-48 resize-y overflow-hidden rounded-lg border bg-background">
         <Suspense
           fallback={
@@ -836,7 +840,7 @@ function CodeTab({ node, onEdit, readOnly }: { node: ComponentNode; onEdit: Code
             </p>
           }
         >
-          <CodeEditor value={draft} onChange={onChange} issues={localized} readOnly={readOnly || !preview} label={t("label")} />
+          <CodeEditor value={draft} onChange={onChange} issues={localized} readOnly={locked || !preview} label={t("label")} />
         </Suspense>
       </div>
       <CodeStatus status={check?.status} issues={issues} error={check?.error ? tErrors(check.error) : undefined} />

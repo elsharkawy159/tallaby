@@ -1,6 +1,7 @@
 "use client";
 
-import { isTemplatePage } from "@workspace/store-sections";
+import { isProductPage, isTemplatePage } from "@workspace/store-sections";
+import { pagePath } from "@workspace/store-editor/lib/editor-pages.lib";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -290,7 +291,7 @@ export function WebsitePages({
                       {page.seo.noindex && <Tag>{t("noindexBadge")}</Tag>}
                     </b>
                     <bdi dir="ltr" className="block truncate font-mono text-xs text-(--s-subtle)">
-                      {page.isHome ? "/" : page.kind === "product" ? "/products/…" : `/${page.slug}`}
+                      {`/${pagePath(page)}`}
                     </bdi>
                   </div>
                   <Toggle
@@ -305,7 +306,7 @@ export function WebsitePages({
                     <IconButton aria-label={`${t("edit")}: ${name}`} disabled={readOnly} onClick={() => setEditing(page)}>
                       <Pencil aria-hidden />
                     </IconButton>
-                    {/* The product page is fixed: it is never deleted (the server refuses too). */}
+                    {/* The shop's pages are fixed: they are never deleted (the server refuses too). */}
                     {fixed ? (
                       <span className="size-9 max-[600px]:hidden" />
                     ) : (
@@ -387,9 +388,9 @@ function PageForm({
   const tw = useTranslations("sellerWebsite.pages");
   const isNew = page === "new";
   const isHome = !isNew && page.isHome;
-  // The product page keeps its address and stays out of the menu (the server refuses changes).
-  const isProduct = !isNew && page.kind === "product";
-  const fixedSlug = isHome || isProduct;
+  // A page of the shop keeps its address and stays out of the menu (the server refuses changes).
+  const isShopPage = !isNew && isTemplatePage(page);
+  const fixedSlug = isHome || isShopPage;
   const [form, setForm] = useState<FormState>(isNew ? EMPTY_FORM : toForm(page));
   const [preset, setPreset] = useState<string | null>(null);
   const [slugEdited, setSlugEdited] = useState(!isNew);
@@ -441,7 +442,7 @@ function PageForm({
           id,
           slug: fixedSlug ? (page as WebsitePageRow).slug : slug,
           isHome,
-          ...(isProduct && { kind: "product" as const }),
+          ...(isShopPage && { kind: page.kind }),
           name,
           seo,
           showInNav: form.showInNav,
@@ -510,7 +511,7 @@ function PageForm({
       <Field
         label={t("slug")}
         htmlFor="page-slug"
-        note={isHome ? t("homeSlug") : isProduct ? t("productSlug") : t("slugHint")}
+        note={isHome ? t("homeSlug") : isShopPage ? (isProductPage(page) ? t("productSlug") : te("pages.shopSlug")) : t("slugHint")}
         error={!fixedSlug && slugError ? te(`errors.${slugError}`) : undefined}
       >
         <div dir="ltr">

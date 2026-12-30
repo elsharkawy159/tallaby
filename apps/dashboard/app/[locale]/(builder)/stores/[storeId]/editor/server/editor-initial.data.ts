@@ -12,7 +12,7 @@ import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
-import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
+import { contentWithThemeFiles, designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
 import { getLibraryEntry, libraryCards } from "@workspace/store-sections/liquid-library";
 import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
@@ -115,9 +115,8 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
       name: (page.name ?? {}) as { ar?: string; en?: string },
       seo: (page.seo ?? {}) as Record<string, unknown>,
       showInNav: page.showInNav,
-      content: page.isHome
-        ? withDesignBanners((page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] }, heroBanners)
-        : ((page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] }),
+      // With the code of the shared files its sections draw (F-148): a save leaves it out again.
+      content: contentWithThemeFiles(withDesignBanners((page.draftContent as PageContent) ?? { sections: [] }, page.isHome ? heroBanners : null), editor.theme),
       version: page.draftVersion,
     })),
     header: header.success ? header.data : null,

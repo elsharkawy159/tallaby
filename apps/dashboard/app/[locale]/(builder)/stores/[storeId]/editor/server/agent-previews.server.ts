@@ -7,7 +7,7 @@ import type { EditorAgentTurnView } from "@workspace/store-editor";
 import type { SiteLocale } from "@workspace/store-sections";
 import type { runEditorAgentTurn } from "@workspace/store-sections/agent-server";
 import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
-import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, type loadCodePreviewStore } from "./code-preview.data";
+import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, previewTheme, type loadCodePreviewStore } from "./code-preview.data";
 
 /**
  * The canvas previews of the code elements an AI turn wrote (the editor's
@@ -58,6 +58,7 @@ export async function renderAgentCodePreviews(
   }
   if (missing.length === 0) return out;
   nodes = missing;
+  const theme = previewTheme(row);
   const pageType = row.pageKind === "product" ? "product" : "page";
   const [product, customDomain, pages] = await Promise.all([
     pageType === "product" ? getStorePreviewProduct(sellerId, storeId, undefined, { locale }).catch(() => null) : null,
@@ -67,7 +68,7 @@ export async function renderAgentCodePreviews(
   const { currency, label } = parseStoreCurrency(row.settings);
   await Promise.all(
     nodes.map(async (node) => {
-      const prepared = prepareCodePreview({ nodeId: node.nodeId, file: node.file, name: node.props.name, settings: node.props.settings, blocks: node.props.blocks });
+      const prepared = prepareCodePreview({ nodeId: node.nodeId, file: node.file, name: node.props.name, settings: node.props.settings, blocks: node.props.blocks, theme });
       const catalog = await loadCodePreviewCatalog(sellerId, storeId, codePreviewQueries(prepared, product), locale, codePreviewContentQueries(prepared));
       const rendered = renderPreparedCodePreview(prepared, node.file, {
         locale,
@@ -80,6 +81,7 @@ export async function renderAgentCodePreviews(
         // Liquid's URLs follow the storefront's language rule for this store (as the Code tab's preview).
         defaultLocale,
         designSystem: { colors: row.colors, typography: row.typography, spacing: row.spacing },
+        ...(theme && { theme }),
         catalog,
         product,
         imageUrl,

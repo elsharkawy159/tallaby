@@ -37,7 +37,7 @@ vi.mock("@/lib/rate-limit.lib", () => ({ createRateLimiter: () => ({ check: mock
 vi.mock("@workspace/lib/store-sites/blocks/server", () => mocks.blocks);
 vi.mock("@workspace/lib/store-sites/server", () => ({ saveStorePageDraft: mocks.saveStorePageDraft, undoStoreTemplate: mocks.undoStoreTemplate }));
 vi.mock("@workspace/lib/store-sites/theme-package/server", () => mocks.theme);
-vi.mock("../../server/code-preview.data", () => ({ loadCodePreviewStore: mocks.loadCodePreviewStore, loadCodePreviewEnv: mocks.loadCodePreviewEnv }));
+vi.mock("../../server/code-preview.data", () => ({ loadCodePreviewStore: mocks.loadCodePreviewStore, loadCodePreviewEnv: mocks.loadCodePreviewEnv, previewTheme: () => null }));
 
 const actions = await import("./code-editor.server");
 

@@ -3,13 +3,13 @@
 import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-product";
 import type { CodePreviewView, EditorAdapter } from "@workspace/store-editor";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
-import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview, snippetIssues, stylesheetIssues } from "@workspace/store-sections/code-preview";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { codePreviewInputSchema } from "./code-preview.dto";
-import { loadCodePreviewEnv, loadCodePreviewStore } from "./code-preview.data";
+import { loadCodePreviewEnv, loadCodePreviewStore, previewTheme } from "./code-preview.data";
 
 type CodePreviewInput = Parameters<NonNullable<EditorAdapter["code"]>["preview"]>[0];
 
@@ -32,17 +32,23 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     if (!codePreviewLimiter.check(`code:${seller.sellerId}`)) return fail("rateLimited");
     const parsed = codePreviewInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
-    const { nodeId, file, settings, blocks, locale, pageId, productId } = parsed.data;
+    const { nodeId, file, settings, blocks, locale, pageId, productId, unsaved } = parsed.data;
 
     const row = await loadCodePreviewStore(seller.sellerId, store.id, pageId);
     if (!row) return fail("notFound");
     // A page of another store (or none) is a builder page; only this store's product page is `product`.
     const pageType = row.pageKind === "product" ? "product" : "page";
 
-    const prepared = prepareCodePreview({ nodeId, file, settings, blocks });
+    const theme = previewTheme(row, unsaved);
+    const prepared = prepareCodePreview({ nodeId, file, settings, blocks, theme });
+    if (theme && unsaved) {
+      const issues = "css" in unsaved ? stylesheetIssues(unsaved.css) : snippetIssues(theme, unsaved.snippet.name);
+      // The open file is the shared one: its problems are shown, and nothing is drawn with them.
+      if (issues.length) return { success: true, data: { props: prepared.props, issues, html: "", css: "" } };
+    }
     // The product page canvas's product, through the same store-checked path as `previewProduct`. First: a list of related products asks with it.
     const product = pageType === "product" ? await getStorePreviewProduct(seller.sellerId, store.id, productId, { locale }).catch(() => null) : null;
-    const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, codePreviewQueries(prepared, product), locale, codePreviewContentQueries(prepared));
+    const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, codePreviewQueries(prepared, product), locale, codePreviewContentQueries(prepared), theme);
     const result = renderPreparedCodePreview(prepared, file, { ...env, pageType, product });
     return { success: true, data: { props: result.props, issues: result.issues, html: result.html, ...(result.tree && { tree: result.tree }), css: result.css } };
   } catch (error) {

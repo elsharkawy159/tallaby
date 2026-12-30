@@ -44,7 +44,7 @@ const MAX_SYMBOLS = 500;
 /** The places worth jumping to: elements with a class or an id, CSS rules, settings, and a JSON file's top keys. */
 export function fileSymbols(text: string, kind: SiteFile["kind"]): FileSymbol[] {
   const out: FileSymbol[] = [];
-  let region: "markup" | "style" | "schema" = "markup";
+  let region: "markup" | "style" | "schema" = kind === "css" ? "style" : "markup";
   for (const [index, line] of text.split("\n").entries()) {
     if (out.length >= MAX_SYMBOLS) break;
     const add = (name: string, symbol: FileSymbol["kind"], at: number) => out.push({ name, kind: symbol, line: index + 1, column: at + 1 });

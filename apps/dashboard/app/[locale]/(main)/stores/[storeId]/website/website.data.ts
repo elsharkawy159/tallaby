@@ -11,7 +11,7 @@ import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.s
 import { aiEditHref, codeEditorHref } from "@/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry.lib";
 import { codeBlocksEnabled, editorAiEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
 import { loadEditorBrands, loadEditorCategories } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
-import { designSystemSchema, sectionInstanceSchema, type SectionInstance, pageKindField } from "@workspace/store-sections";
+import { contentWithThemeFiles, designSystemSchema, sectionInstanceSchema, type SectionInstance, pageKindField } from "@workspace/store-sections";
 import type { ChromeInitial } from "./pages/chrome/chrome-workspace.client";
 import type { WebsiteOverviewData, WebsitePageRow } from "./website.types";
 
@@ -75,7 +75,7 @@ export async function loadHeaderFooterScreen(store: StoreRow): Promise<{ pages: 
   };
   const designSystem = designSystemSchema.safeParse(editor.designSystem);
   const home = editor.pages.find((page) => page.isHome);
-  const top = ((home?.draftContent as { sections?: unknown[] } | null)?.sections ?? []).slice(0, 2);
+  const top = (contentWithThemeFiles((home?.draftContent ?? { sections: [] }) as { sections: SectionInstance[] }, editor.theme).sections ?? []).slice(0, 2);
   const locales = [...new Set((editor.store.supportedLocales ?? ["ar"]).map((locale) => (locale === "en" ? ("en" as const) : ("ar" as const))))];
   return {
     pages: toPageRows(editor),

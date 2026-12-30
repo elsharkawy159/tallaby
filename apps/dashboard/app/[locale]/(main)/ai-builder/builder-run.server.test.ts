@@ -34,6 +34,7 @@ vi.mock("@workspace/db", () => ({
   sql: () => null,
   products: { id: "id", sellerId: "s", sku: "k" },
   sellers: {},
+  storeDesignSystems: {},
   storePages: {},
   stores: mocks.storesTable,
   db: {
@@ -43,6 +44,7 @@ vi.mock("@workspace/db", () => ({
           limit: async () => (table === mocks.storesTable ? mocks.storeRows : mocks.existingSku),
           orderBy: async () => [],
         }),
+        leftJoin: () => ({ where: () => ({ orderBy: async () => [] }) }),
       }),
     }),
   },

@@ -12,7 +12,7 @@ vi.mock("@workspace/store-sections/code-preview", () => ({
   renderPreparedCodePreview: mocks.render,
 }));
 vi.mock("./code-preview.data", () => ({
-  codePreviewShop: () => ({}),
+  codePreviewShop: () => ({}), previewTheme: () => null,
   loadCodePreviewCatalog: async () => ({}),
   loadCodePreviewPages: async () => [],
 }));

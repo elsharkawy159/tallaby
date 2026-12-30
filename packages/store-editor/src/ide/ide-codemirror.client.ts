@@ -25,4 +25,4 @@ const HIGHLIGHT = HighlightStyle.define([
   { tag: t.invalid, color: "var(--destructive)" },
 ]);
 
-export const languageOf = (kind: SiteFile["kind"]): Extension => [kind === "json" ? json() : liquid(), syntaxHighlighting(HIGHLIGHT)];
+export const languageOf = (kind: SiteFile["kind"]): Extension => [kind === "json" ? json() : kind === "css" ? [] : liquid(), syntaxHighlighting(HIGHLIGHT)];

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useStore } from "zustand";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
 import type { DataRecord, RenderContext } from "@workspace/store-sections/render";
-import type { EditorAdapter } from "../adapter.types";
+import type { CodePreviewInput, EditorAdapter } from "../adapter.types";
 import { codeIssueLine, type CodeIssueTranslator } from "./code-issues.lib";
 import { DrawnCodeNode, isEmptyCode } from "./drawn-code.client";
 import {
@@ -42,12 +42,18 @@ export function CodePreviewProvider({
   locale,
   pageId,
   productId,
+  unsaved,
+  revision,
   children,
 }: {
   code: EditorAdapter["code"];
   locale: SiteLocale;
   pageId?: string;
   productId?: string;
+  /** A theme file with unsaved text that every code element is drawn with. */
+  unsaved?: CodePreviewInput["unsaved"];
+  /** Changes when the store's shared theme files did: everything is drawn again (the same value on every other render). */
+  revision?: unknown;
   children: ReactNode;
 }) {
   const preview = code?.preview;
@@ -57,9 +63,15 @@ export function CodePreviewProvider({
     return { store, runner: createCodePreviewRunner({ preview: (input) => preview(input), store }) };
   }, [preview]);
   useEffect(() => () => engine?.runner.dispose(), [engine]);
+  const drawnFor = useRef(revision);
+  useEffect(() => {
+    if (drawnFor.current === revision) return;
+    drawnFor.current = revision;
+    engine?.runner.redraw(() => true);
+  }, [engine, revision]);
   const value = useMemo<CodePreviewValue | null>(
-    () => (engine ? { ...engine, target: { locale, ...(pageId && { pageId }), ...(productId && { productId }) } } : null),
-    [engine, locale, pageId, productId],
+    () => (engine ? { ...engine, target: { locale, ...(pageId && { pageId }), ...(productId && { productId }), ...(unsaved && { unsaved }) } } : null),
+    [engine, locale, pageId, productId, unsaved],
   );
   return <CodePreviewContext.Provider value={value}>{children}</CodePreviewContext.Provider>;
 }

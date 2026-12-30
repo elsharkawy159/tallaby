@@ -9,7 +9,7 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { getStore } from "@workspace/lib/stores/server";
-import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
+import { contentWithThemeFiles, designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale, pageKindField } from "@workspace/store-sections";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
 import { findIndustry, templatesForIndustry } from "@workspace/store-editor/lib/industries.lib";
 import { loadCachedTemplateCards, loadCachedTemplateConfig } from "@/lib/store-templates.data";
@@ -87,7 +87,7 @@ export default async function AdminStoreEditorPage({ params }: { params: Promise
       name: (page.name ?? {}) as { ar?: string; en?: string },
       seo: (page.seo ?? {}) as Record<string, unknown>,
       showInNav: page.showInNav,
-      content: (page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] },
+      content: contentWithThemeFiles((page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] }, editor.theme),
       version: page.draftVersion,
     })),
     header: header.success ? header.data : null,

@@ -24,7 +24,7 @@ import {
   builtProductIds,
   currentPolicy,
   draftPages,
-  draftRows,
+  invalidDraftPages,
   otherStoresShowingAll,
   requireStoreOf,
   storeLocale,
@@ -264,7 +264,7 @@ async function applyChecks(ctx: RunContext, build: BuildRow, items: ReadonlyMap<
   const locale = storeLocale(store);
   if (build.state.storeType === "landing") await pinBuiltProduct(ctx, store.id, items);
   const pages = await draftPages(store.id);
-  const invalidPages = pages.filter((page) => !validatePageContent(page.content, { allowedSections: ALLOWED }).success).length;
+  const invalidPages = pages.filter((page) => !validatePageContent(page.content, { allowedSections: ALLOWED, theme: page.theme ?? undefined }).success).length;
 
   const originals = (items.get("site_copy")?.data.originals as string[] | undefined) ?? [];
   const leftover = originals.length ? leftoverTemplateText(pages, originals, locale) : 0;
@@ -423,8 +423,7 @@ export async function loadReviewV2(ctx: RunContext, build: BuildRow): Promise<Bu
   }));
   const status = new Map(list.map((row) => [row.id, row]));
 
-  const pages = store ? await draftRows(store.id) : [];
-  const invalidPages = pages.filter((row) => !validatePageContent(row.draftContent, { allowedSections: ALLOWED }).success).length;
+  const invalidPages = store ? await invalidDraftPages(store.id) : 0;
   const shipping = store ? await getStoreShipping(ctx.sellerId, store.id) : null;
   const policy = await currentPolicy(ctx.sellerId);
   const allMode = await otherStoresShowingAll(ctx.sellerId, store?.id ?? null);

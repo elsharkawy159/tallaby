@@ -2,15 +2,23 @@
  * The product page in the editor (template product page spec §5.5). Pure;
  * the Pages panel and the Add panel use it, tests cover it.
  */
-import { BUILT_IN_PAGE_SLUGS, isProductPage, type BuiltInPageSlug } from "@workspace/store-sections";
+import { BUILT_IN_PAGE_SLUGS, isProductPage, isTemplatePage, pageKindOf, type BuiltInPageSlug, type PageKind } from "@workspace/store-sections";
 import { ELEMENT_GROUPS, PALETTE_TYPES, getElementDefinition, type ElementGroup, type ElementType, type SectionPreset } from "@workspace/store-sections/render";
 import type { EditorPage } from "../state/editor.store";
 
 const PRODUCT_PAGE_CATEGORY = "product-page";
 
-/** Pages panel order: Home, then the product page, then every other page in its own order. */
+const SHOP_PATHS: Partial<Record<PageKind, string>> = { product: "products/…", collection: "products", article: "blog/…", "not-found": "404" };
+
+/** Where a page is on the store, after its first "/". */
+export function pagePath(page: Pick<EditorPage, "isHome" | "kind" | "slug">): string {
+  const kind = pageKindOf(page.kind);
+  return page.isHome ? "" : kind === "page" ? page.slug : (SHOP_PATHS[kind] ?? kind);
+}
+
+/** Pages panel order: Home, the product page, the theme's other shop pages, then every other page in its own order. */
 export function pagesPanelOrder<T extends Pick<EditorPage, "isHome" | "kind">>(pages: readonly T[]): T[] {
-  const rank = (page: T) => (page.isHome ? 0 : isProductPage(page) ? 1 : 2);
+  const rank = (page: T) => (page.isHome ? 0 : isProductPage(page) ? 1 : isTemplatePage(page) ? 2 : 3);
   return pages.map((page, index) => ({ page, index })).sort((a, b) => rank(a.page) - rank(b.page) || a.index - b.index).map(({ page }) => page);
 }
 

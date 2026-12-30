@@ -2,7 +2,7 @@ import { chargeSiteTurn, createAiMeter, escalatedRunOptions, escalationOffer, ru
 import { aiConfigured } from "@workspace/ai";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
-import { validatePageContent, type SiteLocale } from "@workspace/store-sections";
+import { contentWithThemeFiles, validatePageContent, type SiteLocale } from "@workspace/store-sections";
 import { codeSectionNode, MAX_CODE_PROMPT_BYTES, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
@@ -87,9 +87,9 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
     const [editor, row] = await Promise.all([getStoreForEditor(sellerId, ownStoreId), loadCodePreviewStore(sellerId, ownStoreId, ref.pageId)]);
     const page = editor?.pages.find((p) => p.id === ref.pageId);
     if (!editor || !row || !page) return fail("notFound");
-    const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS });
+    const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS, ...(editor.theme && { theme: editor.theme }) });
     if (!pageContent.success) return fail("generic");
-    const sections = pageContent.data.sections;
+    const { sections } = contentWithThemeFiles(pageContent.data, editor.theme);
     const section = sections.find((s) => s.id === sectionId) ?? null;
     const codeNode = section ? codeSectionNode(section.componentTree) : null;
     if (!section || !codeNode) return fail("notFound");
@@ -121,6 +121,7 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
       history: turn.history,
       store: { name: row.name, defaultLocale, locales: supported.length ? supported : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
       allowCode: true,
+      theme: editor.theme,
       // A draft fix has no patch: the model's "find" texts come from the draft but would apply to the saved file.
       allowedOps: explain ? [] : draft !== undefined ? CHANGE_OPS.filter((op) => op !== "patch_code_section") : CHANGE_OPS,
       content: { sections },

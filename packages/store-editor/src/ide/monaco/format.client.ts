@@ -12,5 +12,5 @@ export async function formatCode(text: string, kind: SiteFile["kind"]): Promise<
   // The plugin is a CommonJS bundle: what bundlers hand over is under `default`, or not.
   const plugin = liquid && ((liquid as { default?: unknown }).default ?? liquid);
   const plugins = [babel, estree, postcss, ...(plugin ? [plugin] : [])] as NonNullable<Parameters<typeof prettier.format>[1]>["plugins"];
-  return prettier.format(text, { parser: kind === "liquid" ? "liquid-html" : "json", plugins, printWidth: 110 });
+  return prettier.format(text, { parser: kind === "liquid" ? "liquid-html" : kind, plugins, printWidth: 110 });
 }

@@ -3,7 +3,7 @@ import { aiConfigured } from "@workspace/ai";
 import { and, db, eq, isNull, stores } from "@workspace/db";
 import type { EditorAgentTurnView } from "@workspace/store-editor";
 import type { EditorErrorKey, EditorResult } from "@workspace/store-editor/editor.dto";
-import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
+import { contentWithThemeFiles, validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
 import { buildAgentContent } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
@@ -12,7 +12,7 @@ import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
-import { loadCodePreviewStore } from "./code-preview.data";
+import { loadCodePreviewStore, previewTheme } from "./code-preview.data";
 import { photoReply } from "./agent-photos.lib";
 import { agentLookCheck } from "./agent-look.server";
 import { createAgentRenderCache, renderAgentCodePreviews } from "./agent-previews.server";
@@ -99,11 +99,12 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
     if (!row || !locales) return fail("notFound");
 
     // The seller's own unsaved draft: validated exactly like a draft save before anything reads it.
+    const theme = previewTheme(row);
     let section: SectionInstance | null = null;
     if (turn.section !== undefined) {
-      const checked = validatePageContent({ sections: [turn.section] }, { serverChecks: CODE_SERVER_CHECKS });
+      const checked = validatePageContent({ sections: [turn.section] }, { serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) });
       if (!checked.success) return fail("invalidContent");
-      section = checked.data.sections[0] ?? null;
+      section = contentWithThemeFiles(checked.data, theme).sections[0] ?? null;
     }
     const content = buildAgentContent({ target: turn.target, section, outlineIds: turn.outline.map((s) => s.id) });
     if (!content) return fail("invalidInput");
@@ -133,6 +134,7 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
       history: turn.history,
       store: { name: row.name, defaultLocale: locales.defaultLocale, locales: locales.locales, colors: asRecord(row.colors), typography: asRecord(row.typography) },
       allowCode,
+      theme,
       content,
       images: media.map(({ src, label }) => ({ src, label })),
       allowImage: mediaImageCheck(media),

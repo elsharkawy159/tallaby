@@ -105,6 +105,7 @@ export function ThemeFilesDialog({
     ...summary.pages.map((page) => t(page.isNew ? "newPage" : "page", { name: pageName(page), count: page.sections })),
     ...(["header", "footer", "card"] as const).filter((part) => summary[part]).map((part) => tIde(`parts.${part}`)),
     ...(summary.theme ? [tIde("tree.theme")] : []),
+    ...(summary.shared ? [t("shared", { count: summary.shared })] : []),
   ];
   const problems = summary?.problems ?? [];
 

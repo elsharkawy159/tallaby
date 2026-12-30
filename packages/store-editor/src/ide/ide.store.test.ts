@@ -424,7 +424,7 @@ describe("the file list", () => {
   it("puts a theme ZIP into the draft, shows it, and undoes it", async () => {
     const { host, adapter } = setup();
     const before = structuredClone(host.draft);
-    const summary = { pages: [], theme: false, header: false, footer: false, card: false, skipped: [], problems: [] };
+    const summary = { pages: [], theme: false, header: false, footer: false, card: false, shared: 0, skipped: [], problems: [] };
     let applied = true;
     const ide = createIdeStore({
       site: host.site(),

@@ -22,7 +22,7 @@ import { StylePanel } from "./style-panel.client";
 import { readShell, setShell } from "../lib/editor-library.lib";
 import { hasCarousel } from "../lib/section-settings.lib";
 import { sectionScrollTargets } from "../lib/editor-motion.lib";
-import { isProductPage } from "@workspace/store-sections";
+import { pagePath } from "../lib/editor-pages.lib";
 import { nameOf } from "../panels/pages-panel.client";
 import { useEditorAdapter } from "../adapter.client";
 import { PanelScroll } from "../shell/panel-scroll";
@@ -111,7 +111,7 @@ export function EditorSidebar({
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-bold leading-tight text-(--s-ink)">{nameOf(page.name, uiLocale) || page.slug}</h2>
             <p className="truncate font-montserrat text-[11.5px] text-(--s-subtle)">
-              <span dir="ltr">/{page.isHome ? "" : isProductPage(page) ? "products/…" : page.slug}</span>
+              <span dir="ltr">/{pagePath(page)}</span>
             </p>
           </div>
         </div>

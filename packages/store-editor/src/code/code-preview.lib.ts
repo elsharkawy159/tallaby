@@ -53,7 +53,7 @@ export function createCodePreviewStore(initial: Partial<CodePreviewState> = {}) 
   return createStore<CodePreviewState>()(() => ({ entries: {}, files: {}, ...initial }));
 }
 
-export type CodePreviewTarget = { locale: SiteLocale; pageId?: string; productId?: string };
+export type CodePreviewTarget = { locale: SiteLocale; pageId?: string; productId?: string; unsaved?: CodePreviewInput["unsaved"] };
 
 /** What the canvas sends for a code node as it is stored now. */
 export function codePreviewInput(node: ComponentNode, target: CodePreviewTarget): CodePreviewInput {
@@ -65,12 +65,13 @@ export function codePreviewInput(node: ComponentNode, target: CodePreviewTarget)
     locale: target.locale,
     ...(target.pageId && { pageId: target.pageId }),
     ...(target.productId && { productId: target.productId }),
+    ...(target.unsaved && { unsaved: target.unsaved }),
   };
 }
 
 /** Two inputs with the same key render the same preview. */
 export function previewKey(input: CodePreviewInput): string {
-  return JSON.stringify([input.nodeId, input.file, input.settings, input.blocks, input.locale, input.pageId ?? null, input.productId ?? null]);
+  return JSON.stringify([input.nodeId, input.file, input.settings, input.blocks, input.locale, input.pageId ?? null, input.productId ?? null, input.unsaved ?? null]);
 }
 
 const NOTHING: DrawnCodeView = { html: "" };

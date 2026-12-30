@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
 import { useTranslations } from "next-intl";
-import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store-sections";
+import type { DesignSystem, PageKind, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import {
   CLASSIC_TOKENS,
   PageStyles,
@@ -24,6 +24,7 @@ import {
   type StoreProfile,
 } from "@workspace/store-sections/render";
 import { resolveCanvasCatalog } from "../lib/editor.lib";
+import { useShopPage } from "./page-part.client";
 import type { EditorBrand, EditorCategory, EditorProduct } from "../editor.dto";
 
 export type PreviewCatalog = { products: EditorProduct[]; categories: EditorCategory[]; brands?: EditorBrand[] | null };
@@ -124,6 +125,7 @@ export function SitePreview({
   focusSectionId,
   onDocument,
   bottomNav = true,
+  pageKind,
 }: {
   /** The store has more than one language: the header shows its language switcher (unless hidden). */
   translated?: boolean;
@@ -151,6 +153,8 @@ export function SitePreview({
   onDocument?: (doc: Document) => (() => void) | void;
   /** False: no phone bottom navigation (one section on its own). */
   bottomNav?: boolean;
+  /** The kind of the page drawn, for a shop page of a theme (F-148). */
+  pageKind?: PageKind;
 }) {
   const t = useTranslations("storeEditor.canvas");
   const frame = useRef<HTMLIFrameElement>(null);
@@ -193,6 +197,7 @@ export function SitePreview({
   }, [body, focusSectionId]);
 
   const revealDefault = designSystem.motion?.default;
+  const shopPage = useShopPage(pageKind);
   const ctx = useMemo(
     () => ({
       ...previewRenderContext({
@@ -205,10 +210,11 @@ export function SitePreview({
         pages,
         renderCodeNode,
       }),
+      ...shopPage,
       revealDefault,
       kitGutter: usesKitGutter(sections),
     }),
-    [sections, header, footer, catalog, locale, store, t, product, pages, renderCodeNode, revealDefault],
+    [sections, header, footer, catalog, locale, store, t, product, pages, renderCodeNode, revealDefault, shopPage],
   );
   // The header and footer never reveal on scroll.
   const chromeCtx = useMemo(() => ({ ...ctx, reveal: false, kitGutter: false }), [ctx]);

@@ -8,14 +8,17 @@
  *   JSON parses and passes the same validation and cleaning a save does.
  *   Until then the saved page stays (`stale`).
  * - A page's list (`templates/`): the page, in the list's order.
+ * - A theme's shared section or snippet (F-148): the first section of the site
+ *   that draws it; its stylesheet: the whole page. Its settings and words show
+ *   only once they are saved.
  */
-import { validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
+import { themeFileOf, validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { chromeCodeNode } from "@workspace/store-sections/config";
 import { storeSectionRegistry, withStoreHeroBanners } from "@workspace/store-sections/render";
-import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
-import { applyFile, parseFileId, validatorIssues, withSectionHidden, type SiteDraft, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
-import type { CodeIssueView } from "../adapter.types";
+import { codeSection, findCodeCard, productLists, type CodeProps } from "@workspace/lib/store-sites/blocks";
+import { applyFile, codeFileText, parseFileId, siteFiles, validatorIssues, withSectionHidden, type SiteDraft, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
+import type { CodeIssueView, CodePreviewInput } from "../adapter.types";
 import { readBlocks, readSettings } from "../code/code-file.lib";
 import { applyTemplate, templatePageId } from "./ide-paths.lib";
 import type { IdeBuffer } from "./ide-sync.lib";
@@ -23,7 +26,7 @@ import type { IdeBuffer } from "./ide-sync.lib";
 export type PreviewFile = Pick<IdeBuffer, "id" | "kind" | "text">;
 
 /** The code element whose unsaved text the host draws. */
-export type LiveCode = { kind: "node" | "card"; nodeId: string; file: string; settings: unknown; blocks: unknown };
+export type LiveCode = { kind: "node" | "card"; nodeId: string; file: string; settings: unknown; blocks: unknown; /** The open file, when it is not this code but one it is drawn with. */ unsaved?: CodePreviewInput["unsaved"] };
 
 export type PreviewTarget = {
   /** The page drawn or the page the section is on; null for a saved block. */
@@ -41,6 +44,8 @@ export type PreviewTarget = {
   issues: CodeIssueView[];
   /** The unsaved text can't be drawn, so the saved one is. */
   stale: boolean;
+  /** The unsaved text is fine but shows only once it is saved. */
+  afterSave?: boolean;
 };
 
 const ALLOWED = storeSectionRegistry.allowedSections();
@@ -52,6 +57,11 @@ const liveCode = (node: ComponentNode, buffer: PreviewFile, kind: LiveCode["kind
   settings: readSettings(node.props.settings),
   blocks: readBlocks(node.props.blocks),
 });
+
+/** Whether a source draws this snippet, itself or through another one. */
+function drawsSnippet(source: string, name: string, snippets: Readonly<Record<string, string>>, seen: ReadonlySet<string> = new Set()): boolean {
+  return [...source.matchAll(/\brender\s+["']([a-z0-9_-]+)["']/g)].some(([, used]) => used === name || (!seen.has(used!) && Object.hasOwn(snippets, used!) && drawsSnippet(snippets[used!]!, name, snippets, new Set([...seen, used!]))));
+}
 
 /** The home page as the storefront opens it: the Store banner of Website › Design wins in its hero. */
 const homeSections = (page: SiteDraftPage, banners: readonly string[] | null): SectionInstance[] =>
@@ -105,6 +115,32 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
   const ref = buffer && parseFileId(buffer.id);
   if (!buffer || !ref) return wholePage(home);
 
+  const { theme } = draft;
+  if (theme && (ref.type === "section" || ref.type === "snippet" || ref.type === "css")) {
+    // The home page first: the page a seller knows best.
+    const placed = [...(home ? [home] : []), ...draft.pages].flatMap((page) => page.content.sections.flatMap((section) => {
+      const node = codeSectionNode(section.componentTree);
+      const name = node && themeFileOf(node);
+      return node && name ? [{ page, section, node, name }] : [];
+    }));
+    if (ref.type === "css") {
+      const first = placed[0];
+      if (!first) return wholePage(home);
+      return { ...wholePage(first.page), live: { ...liveCode(first.node, { ...buffer, text: codeFileText(first.node) }), ...(buffer.text !== theme.css && { unsaved: { css: buffer.text } }) } };
+    }
+    const { name, type } = ref as Extract<typeof ref, { name: string }>;
+    const isSection = type === "section";
+    const found = placed.find((at) => (isSection ? at.name === name : drawsSnippet(String(at.node.props.source ?? ""), name, theme.snippets)));
+    const own = isSection ? theme.sections[name] : undefined;
+    if (isSection && !own) return wholePage(home);
+    // On no page yet: drawn by itself, as it would be when it is added to one.
+    const schema = (own?.schema ?? { name }) as { default?: { blocks?: unknown }; presets?: { blocks?: unknown }[] };
+    const section = found?.section ?? codeSection({ apiVersion: 1, name, source: own?.source ?? `{% render '${name}' %}`, schema, settings: {}, blocks: readBlocks(schema.default?.blocks ?? schema.presets?.[0]?.blocks) } as CodeProps, () => "preview-code");
+    const node = codeSectionNode(section.componentTree)!;
+    const live = isSection ? liveCode(node, buffer) : { ...liveCode(node, { ...buffer, text: codeFileText(node) }), unsaved: { snippet: { name, text: buffer.text } } };
+    return alone([section], live, found?.page ?? null);
+  }
+
   if (buffer.kind === "liquid") {
     if (ref.type === "header" || ref.type === "footer") {
       const part = draft[ref.type];
@@ -129,6 +165,9 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
   const change = applied.success ? applied.change : null;
   const issues = !applied.success && applied.error === "invalid_content" ? applied.issues : [];
 
+  if (ref.type === "settings-schema" || ref.type === "settings-data" || ref.type === "words") {
+    return { ...wholePage(home), issues, stale: issues.length > 0, afterSave: change !== null && siteFiles(draft).find((file) => file.id === buffer.id)?.text !== buffer.text };
+  }
   if (ref.type === "theme") {
     const target = wholePage(home);
     return change?.type === "theme" ? { ...target, designSystem: change.designSystem } : { ...target, issues, stale: true };

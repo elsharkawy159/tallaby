@@ -4,7 +4,7 @@ import { parseStoreCurrency } from "@workspace/lib";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { siteTranslateBatchCount, siteTranslateCredits } from "@workspace/lib/store-sites/ai-translate";
 import { collectStoreSiteUntranslated, getStoreForEditor } from "@workspace/lib/store-sites/server";
-import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
+import { contentWithThemeFiles, validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
 import {
   cleanAgentReply,
   cleanAgentSuggestions,
@@ -288,8 +288,9 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
     // "Change the title on the About page": that page, when nothing is selected on the open one.
     const namedPageId = !turn.target && (!code || code.route === "site" || code.route === "advice") ? pageByCode(turn.message, editor.pages) : null;
     const page = (namedPageId && editor.pages.find((p) => p.id === namedPageId)) || openPage;
-    const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS });
-    if (!pageContent.success) return fail("generic");
+    const checkedPage = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS, ...(editor.theme && { theme: editor.theme }) });
+    if (!checkedPage.success) return fail("generic");
+    const pageContent = { data: contentWithThemeFiles(checkedPage.data, editor.theme) };
     const header = validChrome(editor.store.sharedHeader);
     const footer = validChrome(editor.store.sharedFooter);
     const outline = siteOutline(pageContent.data.sections, defaultLocale);
@@ -466,6 +467,7 @@ async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal:
       history: turn.history,
       store: { name: row.name, defaultLocale, locales: locales.length ? locales : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
       allowCode,
+      theme: editor.theme,
       // The saved drafts (the editor saved its pending edits before the turn): the page, or the header or footer alone.
       content: target.kind === "page" ? { sections: pageContent.data.sections } : { sections: [chrome!] },
       page: pageContext,

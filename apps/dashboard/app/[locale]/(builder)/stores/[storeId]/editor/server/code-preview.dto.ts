@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_THEME_CSS_BYTES, isThemeFileName } from "@workspace/store-sections";
 import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
 
 /** Cap on the values sent for one preview (ROADMAP F-101e); the file's is the one it is saved with. */
@@ -29,6 +30,13 @@ export const codePreviewInputSchema = z
     locale: z.enum(["ar", "en"]),
     pageId: z.string().uuid().optional(),
     productId: z.string().uuid().optional(),
+    /** One shared theme file as it is typed (F-148): drawn in this code, and checked itself. */
+    unsaved: z
+      .union([
+        z.object({ snippet: z.object({ name: z.string().refine(isThemeFileName), text: z.string().refine((text) => !fileTooLarge(text)) }).strict() }).strict(),
+        z.object({ css: z.string().max(MAX_THEME_CSS_BYTES * 2) }).strict(),
+      ])
+      .optional(),
   })
   .refine((input) => jsonBytes([input.settings, input.blocks]) <= CODE_PREVIEW_MAX_VALUES_BYTES);
 

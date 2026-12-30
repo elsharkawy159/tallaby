@@ -124,6 +124,14 @@
         "demo": "Demo product",
         "noProducts": "Your store has no products yet, so a demo product is shown.",
         "hint": "Changes the preview only; nothing is saved."
+      },
+      "pageParts": {
+        "catalog": "The store's products show here, with filters and sorting",
+        "cart": "The shopper's cart shows here",
+        "blog_posts": "Your blog posts show here",
+        "article": "The post's text shows here",
+        "login_form": "The sign-in form shows here",
+        "account": "The shopper's account shows here"
       }
     },
     "inspector": {
@@ -261,6 +269,7 @@
       "slugHint": "Lowercase letters, numbers and dashes, e.g. about-us.",
       "create": "Create page",
       "productBadge": "Product page",
+      "shopSlug": "This address is fixed, and the page never shows in the menu.",
       "builtInTitle": "Built-in store pages",
       "builtInHint": "Until you design them, these show standard store text or open the home page.",
       "customize": "Customize"
@@ -1250,6 +1259,7 @@
       "editor": {
         "label": "Section code",
         "help": "HTML, Liquid and CSS in one file. JavaScript isn't allowed. Changes are checked, then shown on the page.",
+        "shared": "This section's code is in <file></file>, which other pages can use too. To change it, open the Code Editor.",
         "loading": "Loading the code editor…",
         "checking": "Checking your code…",
         "ok": "No problems. The page shows your latest code.",
@@ -1722,7 +1732,8 @@
         "hide": "Hide preview",
         "loading": "Updating…",
         "stale": "Last version that works",
-        "error": "Can't draw the preview"
+        "error": "Can't draw the preview",
+        "afterSave": "Shows after you save"
       },
       "problemsTitle": "Problems",
       "noProblems": "No problems in the open files.",
@@ -1756,6 +1767,25 @@
         "blankCode": "Blank code section",
         "home": "Home page",
         "page": "Sections of this page: {name}",
+        "kinds": {
+          "product": "Product page",
+          "collection": "All products",
+          "search": "Search results",
+          "cart": "Cart",
+          "blog": "Blog",
+          "article": "Blog post",
+          "not-found": "Page not found",
+          "login": "Sign in",
+          "account": "Account"
+        },
+        "files": {
+          "section": "Shared section: a change shows on every page that uses it",
+          "snippet": "Shared part: a change shows in every section that uses it",
+          "settings-schema": "The theme's settings",
+          "settings-data": "The values of the theme's settings",
+          "words": "The theme's words",
+          "css": "The theme's styles"
+        },
         "collapse": "Close all folders",
         "refresh": "Refresh",
         "outline": "Outline",
@@ -1970,7 +2000,8 @@
           "noProductLists": "There is no product list to show this card in."
         },
         "confirm": "Use in my draft",
-        "done": "Your draft has the new design."
+        "done": "Your draft has the new design.",
+        "shared": "{count, plural, one {# shared theme file} other {# shared theme files}}"
       },
       "errors": {
         "codeTooLarge": "This is more code than one page can hold. Make it shorter or split it over pages.",
@@ -1989,6 +2020,7 @@
       "issues": {
         "json_invalid": "This JSON isn't valid:",
         "json_not_object": "This file must hold one object between two curly brackets.",
+        "json_not_list": "This file must hold one list between two square brackets.",
         "invalid_schema": "This value isn't accepted here:",
         "invalid_config": "This file isn't a valid section.",
         "unsupported_version": "This section was made for another version.",
@@ -2003,6 +2035,7 @@
         "zip_not_text": "This file isn't plain text (UTF-8).",
         "zip_two_files": "The .liquid and .json files of this part can't be together. Keep one.",
         "zip_missing_file": "The list names a file that isn't in the folder:",
+        "zip_shared_files": "This store can't use a theme's shared files yet.",
         "zip_bad_slug": "A page can't have this address:",
         "zip_same_page": "Two folders are for the same page:",
         "zip_too_many_pages": "This is more pages than a store can have:",

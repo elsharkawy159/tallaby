@@ -77,6 +77,8 @@ export type CodePreviewInput = {
   pageId?: string;
   /** The product page canvas's product, when the node sits on the product page. */
   productId?: string;
+  /** The theme's file being typed (F-148): it is drawn in this code, and its problems are the answer's. */
+  unsaved?: { snippet: { name: string; text: string } } | { css: string };
 };
 
 /**

@@ -4,7 +4,7 @@
  */
 import { chromeCodeNode } from "@workspace/store-sections/config";
 import { findCodeCard } from "@workspace/lib/store-sites/blocks";
-import { blockFileId, pageFileId, type SiteDraft, type SiteDraftPage, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { THEME_FILE_IDS, blockFileId, pageFileId, sectionFileId, snippetFileId, type SiteDraft, type SiteDraftPage, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import type { IdePart, IdePartState } from "./ide-adapter.types";
 import { templateFileId } from "./ide-paths.lib";
 
@@ -22,7 +22,7 @@ export type TreeRow = {
   page?: TreePage;
   blockId?: string;
 };
-export type TreePage = Pick<SiteDraftPage, "id" | "slug" | "isHome">;
+export type TreePage = Pick<SiteDraftPage, "id" | "slug" | "isHome" | "kind">;
 /** `path`: one of `ide-paths.lib.ts`'s folders. */
 export type TreeFolder = { path: string; rows: TreeRow[] };
 
@@ -53,12 +53,21 @@ export function siteTree(draft: SiteDraft, files: readonly SiteFile[]): TreeFold
   );
   const blocks = draft.blocks.flatMap((block) => rowsOf([blockFileId(block.id)]).map((own) => ({ ...own, blockId: block.id })));
 
+  const theme = draft.theme;
+  const folder = (path: string, rows: TreeRow[]): TreeFolder[] => (rows.length ? [{ path, rows: rows.sort(byName) }] : []);
+  const themeRows = (path: string) => rowsOf(THEME_FILE_IDS.filter((id) => byId.get(id)?.path.startsWith(`${path}/`)));
+  const shared = { sections: rowsOf(Object.keys(theme?.sections ?? {}).map(sectionFileId)), snippets: rowsOf(Object.keys(theme?.snippets ?? {}).map(snippetFileId)) };
+  // The original card is a name with no file: a theme with a product card of its own shows that one.
+  const cards = card.file === null && theme && Object.hasOwn(theme.snippets, "product-card") ? [] : [card];
+
   return [
-    ...(blocks.length ? [{ path: "blocks", rows: blocks.sort(byName) }] : []),
-    { path: "config", rows: rowsOf(["theme"]) },
-    { path: "sections", rows: [header, footer, ...sections].sort(byName) },
-    { path: "snippets", rows: [card] },
-    { path: "templates", rows: draft.pages.flatMap(({ id, slug, isHome }) => rowsOf([templateFileId(id)]).map((own) => ({ ...own, page: { id, slug, isHome } }))).sort(byName) },
+    ...folder("assets", themeRows("assets")),
+    ...folder("blocks", blocks),
+    ...folder("config", [...rowsOf(["theme"]), ...themeRows("config")]),
+    ...folder("locales", themeRows("locales")),
+    ...folder("sections", [header, footer, ...shared.sections, ...sections]),
+    ...folder("snippets", [...cards, ...shared.snippets]),
+    { path: "templates", rows: draft.pages.flatMap(({ id, slug, isHome, kind }) => rowsOf([templateFileId(id)]).map((own) => ({ ...own, page: { id, slug, isHome, ...(kind && { kind }) } }))).sort(byName) },
   ];
 }
 
@@ -82,7 +91,7 @@ export type FileAction = (typeof FILE_ACTIONS)[number];
 /** A separator goes before each of these when something is above it. */
 export const ACTION_GROUP_STARTS: ReadonlySet<FileAction> = new Set<FileAction>(["newBelow", "moveUp", "delete"]);
 
-/** What this file's menu offers, in order. The theme has no menu. */
+/** What this file's menu offers, in order. The theme's own files have no menu. */
 export function fileActions(row: TreeRow): FileAction[] {
   const offered = new Set<FileAction>();
   if (row.part?.state === "code") offered.add("backToOriginal");

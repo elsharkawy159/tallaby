@@ -106,6 +106,7 @@ export function fakeHost(initial: SiteDraft = templateDraft()) {
       else if (change.type === "theme") host.edit((d) => ({ ...d, designSystem: change.designSystem }), { design: true });
       else if (change.type === "chrome") host.edit((d) => ({ ...d, [change.part]: change.instance }), { chrome: true });
       else if (change.type === "card") for (const p of host.draft.pages) host.editPage(p.id, (content) => replaceCards(content, change.code, makeId).content);
+      else if (change.type === "files") host.edit((d) => draftWithChange(d, change, makeId), { design: true });
       else host.edit((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === change.blockId ? { ...b, instance: change.instance, updatedAt: `${b.updatedAt}x` } : b)) }), {});
       const versions = siteVersions(host.draft, host.read);
       return { success: true, data: { versions: structuredClone(versions), file: siteFiles(host.draft).find((f) => f.id === fileId) ?? null } };

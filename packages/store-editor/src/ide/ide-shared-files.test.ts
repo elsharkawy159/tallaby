@@ -1,0 +1,110 @@
+/** A theme's shared files in the Code Editor (ROADMAP F-148), on Tallaby Classic's own. */
+import { describe, expect, it } from "vitest";
+import { pageKindField, themeFileOf, type SectionInstance } from "@workspace/store-sections";
+import { codeSectionNode } from "@workspace/store-sections/agent";
+import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
+import { sectionFileId, siteFiles, snippetFileId, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { fakeHost } from "./fake-host.test-utils";
+import { applyTemplate, ideFiles, templateFileId } from "./ide-paths.lib";
+import { formatCode } from "./monaco/format.client";
+import { previewTarget } from "./preview-target.lib";
+import { fileSymbols } from "./quick-input.lib";
+import { fileActions, siteTree } from "./site-tree.lib";
+
+function themeDraft(): SiteDraft {
+  const config = themeFilesConfig("tallaby-classic", classicConfig())!;
+  return withSharedFiles({
+    defaultLocale: "ar",
+    designSystem: config.designSystem!,
+    header: config.header ?? null,
+    footer: config.footer ?? null,
+    theme: config.theme,
+    pages: config.pages.map((page) => ({ id: `p-${page.slug || "home"}`, slug: page.isHome ? "" : page.slug, isHome: Boolean(page.isHome), ...pageKindField(page.kind), content: page.content })),
+    blocks: [],
+  });
+}
+const draft = themeDraft();
+const files = ideFiles(draft);
+const file = (id: string) => files.find((f) => f.id === id)!;
+const home = draft.pages.find((p) => p.isHome)!;
+const fileOf = (section: SectionInstance) => themeFileOf(codeSectionNode(section.componentTree)!);
+const list = (pageId = home.id) => JSON.parse(file(templateFileId(pageId)).text) as { sections: Record<string, unknown>[] };
+const apply = (value: unknown, pageId = home.id) => applyTemplate(draft, pageId, JSON.stringify(value));
+
+describe("the file list", () => {
+  const folders = siteTree(draft, files);
+  it("has the folders theme developers know, each shared section once", () => {
+    expect(folders.map((f) => f.path)).toEqual(["assets", "config", "locales", "sections", "snippets", "templates"]);
+    const names = folders.flatMap((f) => f.rows.map((row) => `${f.path}/${row.name}`));
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(expect.arrayContaining(["assets/theme.css", "config/settings_data.json", "config/settings_schema.json", "config/theme.json", "locales/ar.json", "locales/en.json", "templates/index.json", "templates/product.json", "templates/cart.json", "templates/404.json"]));
+  });
+  it("offers no menu on shared files", () => {
+    for (const { rows } of folders) for (const row of rows) if (/^(section|snippet|words|settings|css)/.test(row.id)) expect(fileActions(row)).toEqual([]);
+  });
+});
+
+describe("a page's list", () => {
+  it("gives back the same page when nothing changed", () => {
+    for (const page of draft.pages) expect(applyTemplate(draft, page.id, file(templateFileId(page.id)).text)).toEqual({ content: page.content });
+  });
+  it("adds, changes and removes a section drawn from a shared file", () => {
+    const { sections } = list();
+    const name = Object.keys(draft.theme!.sections)[0]!;
+    const added = apply({ sections: [...sections, { id: "my-new", file: `${name}.liquid`, settings: {} }] });
+    expect(added).toHaveProperty("content");
+    const made = (added as { content: { sections: SectionInstance[] } }).content.sections.at(-1)!;
+    expect([made.id, fileOf(made)]).toEqual(["my-new", name]);
+    const removed = apply({ sections: sections.slice(1) }) as { content: { sections: SectionInstance[] } };
+    expect(removed.content.sections).toHaveLength(sections.length - 1);
+  });
+  it("refuses an unknown file, a repeated id and an odd id", () => {
+    const { sections } = list();
+    for (const entry of [{ id: "x", file: "nope.liquid", settings: {} }, { ...sections[0] }, { id: "a b", file: sections[0]!.file, settings: {} }, { id: "x", file: "__proto__.liquid", settings: {} }])
+      expect(apply({ sections: [...sections, entry] })).toHaveProperty("issues");
+  });
+});
+
+describe("what each file previews", () => {
+  const open = (id: string, text = file(id).text) => previewTarget(draft, { id, kind: file(id).kind, text });
+  it("draws a shared section alone, with its unsaved text and the page's values", () => {
+    const section = home.content.sections.find((s) => fileOf(s))!;
+    const target = open(sectionFileId(fileOf(section)!), "<p>new</p>");
+    expect([target.alone, target.page?.id, target.live?.file, target.live?.unsaved]).toEqual([true, home.id, "<p>new</p>", undefined]);
+    expect(target.live?.settings).toEqual(codeSectionNode(section.componentTree)!.props.settings);
+  });
+  it("previews every section and snippet, on a page or not", () => {
+    for (const name of Object.keys(draft.theme!.sections)) expect(open(sectionFileId(name)).live, name).not.toBeNull();
+    for (const name of Object.keys(draft.theme!.snippets)) expect(open(snippetFileId(name), "x").live?.unsaved, name).toEqual({ snippet: { name, text: "x" } });
+    const unused = { ...draft, pages: [{ ...home, content: { sections: [] } }] };
+    const name = Object.keys(draft.theme!.snippets)[0]!;
+    expect(previewTarget(unused, { id: snippetFileId(name), kind: "liquid", text: "x" }).live?.file).toContain(`{% render '${name}' %}`);
+  });
+  it("draws the page with an unsaved stylesheet, and sends nothing for the saved one", () => {
+    expect(open("css", ".a{color:red}")).toMatchObject({ alone: false, live: { unsaved: { css: ".a{color:red}" } } });
+    expect(open("css").live?.unsaved).toBeUndefined();
+  });
+  it("shows settings and words after a save, and their problems at once", () => {
+    expect(open("words:ar")).toMatchObject({ stale: false, afterSave: false, issues: [] });
+    expect(open("words:ar", '{"hello":"أهلا"}')).toMatchObject({ stale: false, afterSave: true });
+    const broken = open("settings-schema", "{}");
+    expect(broken.stale).toBe(true);
+    expect(broken.issues.length).toBeGreaterThan(0);
+  });
+});
+
+it("a saved shared file changes on every page that draws it", async () => {
+  const { host, adapter } = fakeHost(themeDraft());
+  const id = sectionFileId(fileOf(home.content.sections.find((s) => fileOf(s))!)!);
+  const text = siteFiles(host.draft).find((f) => f.id === id)!.text.replace(/<(section|div)/, "<!-- mine --><$1");
+  const saved = await adapter.saveFile({ fileId: id, text, baseVersion: host.read.designVersion });
+  expect(saved.success).toBe(true);
+  const drawn = host.draft.pages.flatMap((p) => p.content.sections).filter((s) => sectionFileId(fileOf(s) ?? "") === id);
+  expect(drawn.length).toBeGreaterThan(0);
+  for (const section of drawn) expect(codeSectionNode(section.componentTree)!.props.source).toContain("mine");
+});
+
+it("knows CSS files", async () => {
+  expect(fileSymbols(".a {\n  color: red;\n}\n.b > i {\n}\n", "css").map((s) => s.name)).toEqual([".a", ".b > i"]);
+  expect(await formatCode(".a{color:red}", "css")).toBe(".a {\n  color: red;\n}\n");
+});

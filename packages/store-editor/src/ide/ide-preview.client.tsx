@@ -18,6 +18,7 @@ import type { EditorErrorKey, EditorProduct } from "../editor.dto";
 import { resolveCanvasCatalog } from "../lib/editor.lib";
 import { SitePreview, type PreviewCatalog, type PreviewDevice } from "../preview/site-preview.client";
 import type { CardPreviewInput, IdeAdapter, IdeSite } from "./ide-adapter.types";
+import { isProductPage } from "./ide-paths.lib";
 import type { IdeBuffer } from "./ide-sync.lib";
 import { previewTarget, type LiveCode, type PreviewFile, type PreviewTarget } from "./preview-target.lib";
 
@@ -81,18 +82,21 @@ function useSettled(buffer: IdeBuffer | null): PreviewFile | null {
 }
 
 /** One code element, or the product card of each product. */
-type Drawn = { nodeId: string; css: string; code: DrawnCodeView | Record<string, DrawnCodeView> };
+type Drawn = { nodeId: string; css: string; code: DrawnCodeView | Record<string, DrawnCodeView>; unsaved?: LiveCode["unsaved"] };
 type Request = LiveCode & { locale: SiteLocale; pageId?: string; productIds: string[] };
 type Live = { drawn: Drawn | null; loading: boolean; error: EditorErrorKey | null };
+
+/** The text of the open file in a request. */
+const openText = ({ file, unsaved }: LiveCode) => (!unsaved ? file : "css" in unsaved ? unsaved.css : unsaved.snippet.text);
 
 const EMPTY: Live = { drawn: null, loading: false, error: null };
 
 /**
  * The host's cleaned drawing of one code element, for its newest text. Keeps
  * the last good one while a newer text is checked or has problems; an answer
- * that is no longer the newest is dropped.
+ * that is no longer the newest is dropped. `revision`: another value draws it again.
  */
-function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, request: Request | null, onChecked?: (text: string, issues: CodeIssueView[]) => void): Live {
+function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, request: Request | null, revision: unknown, onChecked?: (text: string, issues: CodeIssueView[]) => void): Live {
   const [live, setLive] = useState<Live>(EMPTY);
   const key = request ? JSON.stringify(request) : "";
   const latest = useRef({ request, onChecked });
@@ -111,9 +115,10 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
     const sameNode = drawnFor.current === current.nodeId;
     drawnFor.current = current.nodeId;
     // The host refuses such a file unread, without saying why.
-    const tooLarge = fileTooLarge(current.file);
+    const text = openText(current);
+    const tooLarge = fileTooLarge(text);
     if (tooLarge) {
-      latest.current.onChecked?.(current.file, [tooLarge]);
+      latest.current.onChecked?.(text, [tooLarge]);
       setLive((prev) => ({ drawn: sameNode ? prev.drawn : null, loading: false, error: null }));
       return;
     }
@@ -129,14 +134,14 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
       if (!result.success) return setLive((prev) => ({ ...prev, loading: false, error: result.error }));
       const { data } = result;
       const { issues, css } = data;
-      latest.current.onChecked?.(current.file, limitIssues(issues));
+      latest.current.onChecked?.(text, limitIssues(issues));
       const code = "cards" in data ? Object.fromEntries(Object.entries(data.cards).map(([id, html]) => [id, { html, tree: data.trees?.[id] }])) : { html: data.html, tree: data.tree };
-      setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, code }, loading: false, error: null }));
+      setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, code, unsaved: current.unsaved }, loading: false, error: null }));
     })();
     return () => {
       active = false;
     };
-  }, [adapter, key]);
+  }, [adapter, key, revision]);
   return live;
 }
 
@@ -216,7 +221,7 @@ export function useSiteDrawings({
   locale,
   onChecked,
 }: {
-  draft: { pages: Parameters<typeof findCodeCard>[0] };
+  draft: { pages: Parameters<typeof findCodeCard>[0]; theme?: SiteDraft["theme"] };
   target: Pick<PreviewTarget, "sections" | "live" | "page">;
   view: Pick<IdePreviewStore, "catalog" | "product">;
   adapter: CanvasSource["adapter"];
@@ -224,7 +229,7 @@ export function useSiteDrawings({
   onChecked?: (text: string, issues: CodeIssueView[]) => void;
 }) {
   const catalog = useMemo(() => (view.catalog.products.length || target.live?.kind !== "card" ? view.catalog : { ...view.catalog, products: DEMO_LIST }), [view.catalog, target.live?.kind]);
-  const product = target.page?.slug === "product" ? (view.product ?? DEMO_PRODUCT) : undefined;
+  const product = target.page && isProductPage(target.page) ? (view.product ?? DEMO_PRODUCT) : undefined;
 
   // The code card in this page's product lists (or the card file itself), with the very products they show.
   const card = useMemo<LiveCode | null>(() => {
@@ -239,8 +244,8 @@ export function useSiteDrawings({
     return [...new Set(Object.values(resolved.products).flatMap((list) => list.map((p) => p.id)))].filter((id) => id !== DEMO_PRODUCT.id).slice(0, MAX_CARDS);
   }, [card, target.sections, catalog, locale, product]);
 
-  const node = useLiveCode(adapter, target.live?.kind === "node" ? { ...target.live, locale, pageId: target.page?.id, productIds: [] } : null, onChecked);
-  const cards = useLiveCode(adapter, card && { ...card, locale, productIds }, target.live?.kind === "card" ? onChecked : undefined);
+  const node = useLiveCode(adapter, target.live?.kind === "node" ? { ...target.live, locale, pageId: target.page?.id, productIds: [] } : null, draft.theme, onChecked);
+  const cards = useLiveCode(adapter, card && { ...card, locale, productIds }, draft.theme, target.live?.kind === "card" ? onChecked : undefined);
   const drawings = useMemo(() => ({ node, card: cards }), [node, cards]);
   return { catalog, product, drawings, live: target.live?.kind === "card" ? cards : node };
 }
@@ -264,7 +269,7 @@ export function SiteCanvas({
   const code = useMemo(() => ({ preview: adapter.previewCode }), [adapter]);
   return (
     <div className="ed-canvas min-h-0 flex-1 p-3">
-      <CodePreviewProvider code={code} locale={locale} pageId={target.page?.id}>
+      <CodePreviewProvider code={code} locale={locale} pageId={target.page?.id} unsaved={target.live && !target.alone ? site.drawings.node.drawn?.unsaved : undefined} revision={draft.theme}>
         <DrawingsContext.Provider value={site.drawings}>
           <Scaled device={device}>
             <SitePreview
@@ -286,6 +291,7 @@ export function SiteCanvas({
               focusSectionId={target.focusSectionId}
               onDocument={onDocument}
               bottomNav={!target.alone}
+              pageKind={target.page?.kind}
             />
           </Scaled>
         </DrawingsContext.Provider>
@@ -426,7 +432,7 @@ export function IdePreview({
 
   const { live } = drawn;
   const problems = (current?.issues.length ?? 0) > 0;
-  const status = live.loading ? "loading" : live.error ? "error" : target.stale || (target.live && problems) ? "stale" : null;
+  const status = live.loading ? "loading" : live.error ? "error" : target.stale || (target.live && problems) ? "stale" : target.afterSave ? "afterSave" : null;
 
   return (
     <section aria-label={t("label")} className="flex h-full min-h-0 min-w-0 flex-col">

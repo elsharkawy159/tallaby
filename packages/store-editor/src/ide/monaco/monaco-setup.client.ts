@@ -4,6 +4,7 @@
 import * as monaco from "monaco-editor/editor/editor.api";
 import "monaco-editor/features/register.all";
 import "monaco-editor/languages/definitions/css/register";
+import type { SiteFile } from "@workspace/lib/store-sites/site-files";
 import { liquidSuggestions, type Suggestion } from "../completion.lib";
 import { IDE_THEMES } from "../ide-prefs.lib";
 import { formatCode } from "./format.client";
@@ -52,11 +53,11 @@ monaco.languages.registerCompletionItemProvider("liquid", {
 /** Told when a text can't be formatted (code that isn't closed, mostly). One editor is open at a time. */
 export const formatting: { onError: (() => void) | null } = { onError: null };
 
-monaco.languages.registerDocumentFormattingEditProvider(["liquid", "json"], {
+monaco.languages.registerDocumentFormattingEditProvider(["liquid", "json", "css"], {
   async provideDocumentFormattingEdits(model) {
     const version = model.getVersionId();
     try {
-      const text = await formatCode(model.getValue(), model.getLanguageId() === "json" ? "json" : "liquid");
+      const text = await formatCode(model.getValue(), model.getLanguageId() as SiteFile["kind"]);
       // Typed on meanwhile: the answer is for an older text.
       return model.isDisposed() || model.getVersionId() !== version ? [] : [{ range: model.getFullModelRange(), text }];
     } catch {

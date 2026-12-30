@@ -27,7 +27,7 @@ import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { loadCodePreviewEnv, loadCodePreviewStore } from "../../server/code-preview.data";
+import { loadCodePreviewEnv, loadCodePreviewStore, previewTheme } from "../../server/code-preview.data";
 import {
   addSectionSchema,
   hideSectionSchema,
@@ -218,9 +218,10 @@ export async function previewCard(storeId: string, input: CardPreviewInput): Pro
     async ({ seller, store }, { nodeId, file, settings, blocks, locale, productIds }) => {
       const row = await loadCodePreviewStore(seller.sellerId, store.id, undefined);
       if (!row) return { success: false, error: "notFound" };
-      const prepared = prepareCodePreview({ nodeId, file, settings, blocks });
+      const theme = previewTheme(row);
+      const prepared = prepareCodePreview({ nodeId, file, settings, blocks, theme });
       const cards: CatalogQuery = { kind: "products", source: "selected", productIds, sort: "default", limit: Math.max(productIds.length, 1) };
-      const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, { ...codePreviewQueries(prepared), [CARDS]: cards }, locale, codePreviewContentQueries(prepared));
+      const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, { ...codePreviewQueries(prepared), [CARDS]: cards }, locale, codePreviewContentQueries(prepared), theme);
       const result = renderPreparedCardPreview(prepared, file, { ...env, pageType: "page" }, env.catalog.products[CARDS] ?? []);
       return { success: true, data: { props: { ...result.props }, issues: result.issues, css: result.css, cards: result.cards, ...(result.trees && { trees: result.trees }) } };
     },
