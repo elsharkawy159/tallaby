@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import { generateReferralCode, REFERRAL_CODE_RE } from "../referrals/referrals.lib";
 import { generateSalesCode, SALES_CODE_RE } from "./code.lib";
-import { cairoMonth, nextMonth } from "./month.lib";
+import { cairoMonth, monthShare, nextMonth } from "./month.lib";
 import { FULL_TIME_RULES, PART_TIME_RULES, type PayRules } from "./rules.lib";
 import { salesFixtures } from "./testing";
 
@@ -21,6 +21,10 @@ vi.mock("./code.lib", async (original) => {
   const actual = await original<typeof import("./code.lib")>();
   return { ...actual, generateSalesCode: (random?: () => number) => nextCodes.shift() ?? actual.generateSalesCode(random) };
 });
+
+// Months whose pay is final: none exist before the month close, so the tests make them.
+const closed = vi.hoisted(() => new Set<string>());
+vi.mock("./closed-months.server", () => ({ closedMonths: async () => closed }));
 
 type AppDb = typeof import("@workspace/db");
 type Tx = import("./access.server").Tx;
@@ -153,9 +157,9 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
 
     it("the owner's first access is one line of SQL", async () => {
       const first = await makeAdmin();
-      const grant = () => d.db.execute(sql`INSERT INTO admin_grants (user_id, permission) SELECT id, 'sales.compensation' FROM users WHERE lower(email) = lower(${first.email}) AND role = 'admin' ON CONFLICT DO NOTHING`);
-      await grant();
-      await grant();
+      const grant = () => d.db.execute(sql`INSERT INTO admin_grants (user_id, permission) SELECT id, 'sales.compensation' FROM users WHERE lower(email) = lower(${first.email}) AND role = 'admin' AND is_verified AND is_suspended IS NOT TRUE ON CONFLICT DO NOTHING`);
+      expect((await grant()).count).toBe(1);
+      expect((await grant()).count).toBe(0);
       expect(await s.hasGrant(d.db, first.id, "sales.compensation")).toBe(true);
       expect(await s.hasGrant(d.db, first.id, "sales.manage")).toBe(true);
     });
@@ -275,6 +279,33 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       expect((await audits(manager.id))[0]).toMatchObject({ after: { role: "specialist", teamReleased: 1 } });
     });
 
+    it("refuses a manager who leaves in the same moment", async () => {
+      const manager = await addLinked({ role: "manager" });
+      const { id } = await addLinked({ managerId: manager.id });
+      let change: Promise<unknown> | undefined;
+      await d.db.transaction(async (tx) => {
+        await s.setMemberStatus(runner, { memberId: manager.id, status: "ended" }, tx);
+        // Their page still shows the old manager, and is saved before the other change is.
+        change = s.updateMember(runner, { memberId: id, managerId: manager.id });
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      });
+      expect(await change).toEqual(refused("manager_invalid"));
+      expect((await row(id)).managerId).toBeNull();
+    });
+
+    it("two admins who change the same people in another order wait, and don't fail", async () => {
+      const [low, high] = [await add(), await add()].map(({ id }) => id).sort() as [string, string];
+      const templateId = await newTemplate(RULES);
+      let other: Promise<unknown> | undefined;
+      await d.db.transaction(async (tx) => {
+        expect(await s.savePlan(runner, { memberId: high, rules: RULES }, tx)).toMatchObject({ ok: true });
+        other = s.applyTemplate(owner, templateId, [low, high], next).catch((error: unknown) => error);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        expect(await s.savePlan(runner, { memberId: low, rules: RULES }, tx)).toMatchObject({ ok: true });
+      });
+      expect(await other).toMatchObject({ ok: true });
+    });
+
     it("changes only what was given, and audits no personal detail", async () => {
       const { id } = await add({ phone: "01012345678" });
       expect(await s.updateMember(runner, { memberId: id, name: "Hoda Samir", hoursPerDay: 6, employmentType: "custom" })).toEqual({ ok: true });
@@ -302,7 +333,69 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       // Somebody who never started.
       const later = await add({ joinedOn: addCalendarDays(today, 9) });
       expect(await s.setMemberStatus(runner, { memberId: later.id, status: "ended" })).toEqual({ ok: true, status: "ended" });
-      expect((await row(later.id)).endedOn).toBe(addCalendarDays(today, 9));
+      expect((await row(later.id)).endedOn).toBe(addCalendarDays(today, 8));
+    });
+
+    it("counts no day for somebody who left before the first one, and lets them start on any day", async () => {
+      const joinedOn = addCalendarDays(today, 9);
+      const { id } = await add({ joinedOn });
+      await s.setMemberStatus(runner, { memberId: id, status: "ended" });
+      const { endedOn } = await row(id);
+      for (const month of [thisMonth, next, nextMonth(next)]) expect(monthShare(month, joinedOn, endedOn).days).toBe(0);
+      // Nothing was worked: no earlier time to keep, and no last day to start after.
+      expect(await s.bringBackMember(runner, { memberId: id, joinedOn: today })).toEqual({ ok: true, status: "invited" });
+      expect(await row(id)).toMatchObject({ joinedOn: today, endedOn: null });
+      expect(await d.db.select().from(d.salesMemberPeriods).where(eq(d.salesMemberPeriods.memberId, id))).toEqual([]);
+    });
+
+    it("somebody who came back and left again before starting still can't start inside their earlier time", async () => {
+      const { id } = await addLinked();
+      const lastDay = `${lastMonth}-20`;
+      await s.setMemberStatus(runner, { memberId: id, status: "ended", endedOn: lastDay });
+      await s.bringBackMember(runner, { memberId: id, joinedOn: addCalendarDays(today, 9) });
+      await s.setMemberStatus(runner, { memberId: id, status: "ended" });
+      expect(await s.bringBackMember(runner, { memberId: id, joinedOn: lastDay })).toEqual(refused("before_last_day"));
+      expect(await s.bringBackMember(runner, { memberId: id, joinedOn: today })).toMatchObject({ ok: true });
+      expect(await d.db.select().from(d.salesMemberPeriods).where(eq(d.salesMemberPeriods.memberId, id))).toHaveLength(1);
+    });
+
+    it("corrects a wrong last day, with a reason", async () => {
+      const { id } = await addLinked();
+      const fix = (endedOn: string, actor = runner, reason = "Typed the wrong day") => s.correctLastDay(actor, { memberId: id, endedOn, reason });
+      expect(await fix(today)).toEqual(refused("not_ended"));
+      await s.setMemberStatus(runner, { memberId: id, status: "ended", endedOn: `${lastMonth}-20` });
+
+      expect(await fix(addCalendarDays(`${lastMonth}-01`, -1))).toEqual(refused("before_joining"));
+      expect(await fix(addCalendarDays(today, 1))).toEqual(refused("future_date"));
+      expect(await fix(`${lastMonth}-22`, runner, " ")).toEqual({ ok: false, error: "invalid", fields: ["reason"] });
+      expect(await fix(`${lastMonth}-22`, (await makeAdmin()).id)).toEqual(refused("not_allowed"));
+      expect((await row(id)).endedOn).toBe(`${lastMonth}-20`);
+
+      expect(await fix(`${lastMonth}-22`)).toEqual({ ok: true });
+      expect(await row(id)).toMatchObject({ status: "ended", endedOn: `${lastMonth}-22` });
+      expect((await audits(id))[0]).toMatchObject({
+        action: "sales_member_last_day_set",
+        actorId: runner,
+        before: { endedOn: `${lastMonth}-20` },
+        after: { endedOn: `${lastMonth}-22` },
+        reason: "Typed the wrong day",
+      });
+
+      // A final month keeps its days, whichever way the last day moves.
+      closed.add(lastMonth);
+      try {
+        expect(await fix(`${lastMonth}-21`)).toEqual(refused("month_closed"));
+        expect(await fix(today)).toEqual(refused("month_closed"));
+      } finally {
+        closed.clear();
+      }
+      closed.add(thisMonth);
+      try {
+        expect(await fix(today)).toEqual(refused("month_closed"));
+        expect(await fix(`${lastMonth}-25`)).toEqual({ ok: true });
+      } finally {
+        closed.clear();
+      }
     });
 
     it("brings back somebody who left, with the same record and their earlier time", async () => {
@@ -326,9 +419,38 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       expect(await row(id)).toMatchObject({ userId: null, status: "active" });
       expect(await versions(id)).toHaveLength(1);
     });
+
+    it("a deleted login frees the record for nobody until an admin invites again", async () => {
+      const { id, userId, email } = await addLinked();
+      await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${userId}`);
+      // Whoever has the address now.
+      const heir = await makeLogin({ email });
+      expect(await s.linkSalesMember(heir.id, email)).toBeNull();
+      expect(await s.inviteMemberAgain(runner, { memberId: (await addLinked()).id })).toEqual(refused("has_login"));
+      // Neither a pause nor a return opens it.
+      await s.setMemberStatus(runner, { memberId: id, status: "paused" });
+      expect(await s.setMemberStatus(runner, { memberId: id, status: "active" })).toEqual({ ok: true, status: "active" });
+      await s.setMemberStatus(runner, { memberId: id, status: "ended" });
+      expect(await s.inviteMemberAgain(runner, { memberId: id })).toEqual(refused("ended"));
+      expect(await s.bringBackMember(runner, { memberId: id, joinedOn: addCalendarDays(today, 1) })).toEqual({ ok: true, status: "active" });
+      expect(await s.linkSalesMember(heir.id, email)).toBeNull();
+
+      expect(await s.inviteMemberAgain((await makeAdmin()).id, { memberId: id })).toEqual(refused("not_allowed"));
+      expect(await s.inviteMemberAgain(runner, { memberId: id })).toEqual({ ok: true });
+      expect((await audits(id))[0]).toMatchObject({ action: "sales_member_invited_again", actorId: runner });
+      expect(await row(id)).toMatchObject({ status: "invited" });
+      expect(await s.linkSalesMember(heir.id, email)).toMatchObject({ id, status: "active" });
+    });
   });
 
   describe("plans and templates", () => {
+    it("keeps a template's name out of the audit log", async () => {
+      const templateId = await newTemplate(RULES, { name: "Mona 5,000" });
+      const rows = await audits(templateId);
+      expect(rows).toMatchObject([{ action: "sales_template_saved", targetId: templateId }]);
+      expect(JSON.stringify(rows)).not.toContain("Mona");
+    });
+
     it("a template change leaves existing people as they are", async () => {
       const templateId = await newTemplate(PART_TIME_RULES);
       const { id } = await add({ plan: { rules: PART_TIME_RULES, templateId } });
@@ -342,7 +464,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       const templateId = await newTemplate(RULES);
       const { id } = await add();
       const [preview] = await unwrap(s.applyTemplate(runner, templateId, [id], next, { preview: true }));
-      expect(preview).toEqual({ memberId: id, name: "Mona Ali", refused: null, before: PART_TIME_RULES, after: RULES, replaces: false, versionId: null });
+      expect(preview).toEqual({ memberId: id, name: "Mona Ali", refused: null, before: PART_TIME_RULES, after: RULES, replaces: false, laterMonths: [], versionId: null });
       expect(await versions(id)).toHaveLength(1);
 
       const [applied] = await unwrap(s.applyTemplate(runner, templateId, [id, id], next));
@@ -409,7 +531,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
 
       // A new version, the same version again, a template: the salary goes along, and nobody is told.
       const saved = await s.savePlan(runner, { memberId: id, rules: RULES });
-      expect(saved).toEqual({ ok: true, versionId: expect.any(String), month: next });
+      expect(saved).toEqual({ ok: true, versionId: expect.any(String), month: next, laterMonths: [] });
       expect(await s.savePlan(runner, { memberId: id, rules: FULL_TIME_RULES })).toEqual(saved);
       await s.applyTemplate(runner, PART_TIME, [id], nextMonth(next));
       await s.updateMember(runner, { memberId: id, name: "Hoda" });
@@ -442,6 +564,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
           expect(await s.updateMember(admin.id, { memberId: id, ...change })).toEqual(refused("own_account"));
         }
         expect(await s.setMemberStatus(admin.id, { memberId: id, status: "paused" })).toEqual(refused("own_account"));
+        expect(await s.inviteMemberAgain(admin.id, { memberId: id })).toEqual(refused("own_account"));
       };
       // Before the first sign-in the record only waits for their email: still theirs.
       await own();
@@ -450,6 +573,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       expect(await s.updateMember(admin.id, { memberId: id, name: "Me", role: "specialist" })).toEqual({ ok: true });
       await s.setMemberStatus(runner, { memberId: id, status: "ended" });
       expect(await s.bringBackMember(admin.id, { memberId: id, joinedOn: addCalendarDays(today, 1) })).toEqual(refused("own_account"));
+      expect(await s.correctLastDay(admin.id, { memberId: id, endedOn: `${lastMonth}-20`, reason: "My own day" })).toEqual(refused("own_account"));
 
       // Nor add themselves, or take over somebody's waiting record.
       const other = await makeAdmin("sales.manage");
@@ -476,6 +600,101 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       expect(await payRow(running.versionId)).toMatchObject({ monthlySalary: "2000.00", changeReason: "raise" });
       for (const salary of [-1, 1.5, 100_000_001]) await expect(setPay(owner, running.versionId, salary)).rejects.toMatchObject({ code: "invalid", fields: ["salary"] });
       await expect(setPay(owner, randomUUID(), 1)).rejects.toMatchObject({ code: "not_found" });
+    });
+
+    describe("a salary that changes while later months have their own rules", () => {
+      const [m0, m1, m2, m3] = [thisMonth, next, nextMonth(next), nextMonth(nextMonth(next))];
+      const salaries = async (id: string, months: string[]) => Promise.all(months.map(async (month) => (await pay.getPay(owner, id, month))!.salary));
+      const later = async (id: string, month: string, rules: PayRules = FULL_TIME_RULES) => {
+        const saved = await s.savePlan(runner, { memberId: id, month, rules });
+        if (!saved.ok) throw new Error(saved.error);
+        return saved;
+      };
+
+      it("savePlanWithPay: a raise reaches the later months", async () => {
+        const { id, versionId } = await add();
+        await setPay(owner, versionId, 500_000, { notes: "first" });
+        await later(id, m2);
+        const raise = await pay.savePlanWithPay(owner, { memberId: id, month: m1, rules: RULES, salary: 700_000, notes: "second", reason: null });
+        expect(await salaries(id, [m0, m1, m2, m3])).toEqual([500_000, 700_000, 700_000, 700_000]);
+        expect(raise).toEqual({ ok: true, versionId: expect.any(String), month: m1, laterMonths: [m2], salaryMonths: [m1, m2] });
+        // Only the salary moves: not the notes, nor the rules.
+        expect(await pay.getPay(owner, id, m2)).toEqual({ salary: 700_000, notes: "first" });
+        expect(await s.rulesFor(id, m2)).toEqual(FULL_TIME_RULES);
+        // Saved in one transaction with the plan, so at the same time.
+        expect(await audits(id)).toContainEqual(expect.objectContaining({ action: "sales_pay_changed", after: { months: [m1, m2] } }));
+      });
+
+      it("setPay: a salary set on purpose stays, and so does everything after it", async () => {
+        const { id, versionId } = await add();
+        await setPay(owner, versionId, 500_000);
+        await later(id, m1);
+        const own = await later(id, m2);
+        await setPay(owner, own.versionId, 600_000);
+        const last = await later(id, m3);
+        await setPay(owner, last.versionId, 500_000);
+        const raise = await setPay(owner, versionId, 700_000, { reason: "raise" });
+        expect(await salaries(id, [m0, m1, m2, m3])).toEqual([700_000, 700_000, 600_000, 500_000]);
+        expect(raise).toEqual({ salaryMonths: [m0, m1] });
+      });
+
+      it("setPay: a missing salary also fills the empty ones copied from it", async () => {
+        const { id, versionId } = await add();
+        await startedEarlier(versionId);
+        await later(id, m1);
+        await later(id, m2);
+        const filled = await setPay(owner, versionId, 500_000);
+        expect(await salaries(id, [lastMonth, m1, m2])).toEqual([500_000, 500_000, 500_000]);
+        expect(filled).toEqual({ salaryMonths: [lastMonth, m1, m2] });
+        expect(await setPay(owner, versionId, 500_000, { notes: "only a note" })).toEqual({ salaryMonths: [] });
+      });
+
+      it("applyTemplatePay: reaches the later months too", async () => {
+        const { id, versionId } = await add();
+        await setPay(owner, versionId, 500_000);
+        await later(id, m2);
+        const templateId = await newTemplate(RULES);
+        const [effect, changed] = await d.db.transaction(async (tx) => {
+          await pay.setTemplatePay(tx, owner, templateId, 700_000);
+          const [effect] = await unwrap(s.applyTemplate(owner, templateId, [id], m1, {}, tx));
+          return [effect!, await pay.applyTemplatePay(tx, owner, templateId, [effect!.versionId!])] as const;
+        });
+        expect(await salaries(id, [m0, m1, m2])).toEqual([500_000, 700_000, 700_000]);
+        expect(effect.laterMonths).toEqual([m2]);
+        expect(changed).toEqual([{ versionId: effect.versionId, salaryMonths: [m1, m2] }]);
+      });
+
+      it("never moves the salary of a final month", async () => {
+        const { id, versionId } = await add();
+        await later(id, m1);
+        closed.add(m1);
+        try {
+          expect(await setPay(owner, versionId, 500_000)).toEqual({ salaryMonths: [m0] });
+          expect(await salaries(id, [m0, m1])).toEqual([500_000, null]);
+          const [, final] = await versions(id);
+          await expect(setPay(owner, final!.id, 500_000)).rejects.toMatchObject({ code: "month_closed" });
+        } finally {
+          closed.clear();
+        }
+      });
+
+      it("tells an admin without pay access where the change ends, and nothing of the salary", async () => {
+        const templateId = await newTemplate(RULES);
+        const answers = [];
+        for (const salary of [null, 500_000]) {
+          const { id, versionId } = await add();
+          if (salary !== null) await setPay(owner, versionId, salary);
+          await later(id, m2);
+          await later(id, m3);
+          const saved = await later(id, m1);
+          const [preview] = await unwrap(s.applyTemplate(runner, templateId, [id], m1, { preview: true }));
+          const [applied] = await unwrap(s.applyTemplate(runner, templateId, [id], m1));
+          answers.push([saved, preview, applied].map((answer) => ({ ...answer, versionId: null, memberId: null })));
+          expect([saved.laterMonths, preview!.laterMonths, applied!.laterMonths]).toEqual([[m2, m3], [m2, m3], [m2, m3]]);
+          expect(await s.savePlan(runner, { memberId: id, month: m3, rules: RULES })).toMatchObject({ laterMonths: [] });
+        }
+        expect(answers[0]).toEqual(answers[1]);
+      });
     });
 
     it("adds a person, applies a template and sets the pay in one transaction", async () => {

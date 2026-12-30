@@ -10,7 +10,7 @@ import { writeAdminAudit } from "../admin/guard.server";
 import { parseInput, salesChange, SalesError, type Queryable, type Result, type SalesErrorCode } from "./access.server";
 import { EMPLOYMENT_TYPES } from "./members.server";
 import { cairoMonth } from "./month.lib";
-import { monthSchema, ownRecordTest, planRefusal, writePlanVersion } from "./plans.server";
+import { laterPlanMonths, monthSchema, ownRecordTest, planRefusal, writePlanVersion } from "./plans.server";
 import { payRulesSchema, type PayRules } from "./rules.lib";
 
 const templateSchema = z.strictObject({
@@ -47,7 +47,8 @@ export async function saveTemplate(actorId: string, input: TemplateInput, q: Que
       targetId: row.id,
       action: "sales_template_saved",
       before: {},
-      after: { name: rest.name, role: rest.role, archived, isNew: !id },
+      // The id is enough: a name is typed by people, and every admin reads this log.
+      after: { role: rest.role, archived, isNew: !id },
       reason: "Template saved",
     });
     return { templateId: row.id };
@@ -65,6 +66,8 @@ export type TemplateEffect = {
   after: PayRules | null;
   /** A plan already saved for that very month is replaced. */
   replaces: boolean;
+  /** The later months with rules of their own, where this change ends. */
+  laterMonths: string[];
   /** The new version, null in a preview and for someone left out. */
   versionId: string | null;
 };
@@ -101,8 +104,7 @@ export async function applyTemplate(
     const after = payRulesSchema.parse(template.rules);
 
     const ids = [...new Set(wanted.memberIds)];
-    // In one order, so two admins applying at once wait instead of blocking each other.
-    const members = await tx.select().from(salesMembers).where(inArray(salesMembers.id, ids)).orderBy(salesMembers.id).for("update");
+    const members = await tx.select().from(salesMembers).where(inArray(salesMembers.id, ids)).for("update");
     const versions = await tx
       .selectDistinctOn([salesPlanVersions.memberId], {
         memberId: salesPlanVersions.memberId,
@@ -113,6 +115,7 @@ export async function applyTemplate(
       .where(and(inArray(salesPlanVersions.memberId, ids), lte(salesPlanVersions.effectiveMonth, wanted.month)))
       .orderBy(salesPlanVersions.memberId, desc(salesPlanVersions.effectiveMonth));
     const inForce = new Map(versions.map((version) => [version.memberId, version]));
+    const later = await laterPlanMonths(tx, ids, wanted.month);
     const found = new Map(members.map((member) => [member.id, member]));
     const isOwn = await ownRecordTest(tx, actorId);
 
@@ -120,7 +123,7 @@ export async function applyTemplate(
     for (const memberId of ids) {
       const member = found.get(memberId);
       if (!member) {
-        people.push({ memberId, name: null, refused: "not_found", before: null, after: null, replaces: false, versionId: null });
+        people.push({ memberId, name: null, refused: "not_found", before: null, after: null, replaces: false, laterMonths: [], versionId: null });
         continue;
       }
       const current = inForce.get(memberId);
@@ -137,6 +140,7 @@ export async function applyTemplate(
         before,
         after: refused ? before : after,
         replaces: !refused && current?.month === wanted.month && !isDeepStrictEqual(before, after),
+        laterMonths: refused ? [] : (later.get(memberId) ?? []),
         versionId,
       });
     }

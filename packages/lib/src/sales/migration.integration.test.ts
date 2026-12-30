@@ -140,9 +140,23 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team migration (integration)", { 
           VALUES (${`${randomUUID()}@example.test`}, 'Mona', 'specialist', 'part_time', 4, '2026-01-10', ${values.code ?? "E100000"}, ${values.status ?? "invited"}, ${values.ended ?? null})`,
         );
       await expect(add({ code: "E234567" })).rejects.toThrow("sales_members_referral_code_format");
-      await expect(add({ status: "ended", ended: "2026-01-09" })).rejects.toThrow("sales_members_dates_check");
+      await expect(add({ status: "ended", ended: "2026-01-08" })).rejects.toThrow("sales_members_dates_check");
+      // The day before the first one: they never started.
+      await add({ code: "E100001", status: "ended", ended: "2026-01-09" });
       await expect(add({ status: "ended" })).rejects.toThrow("sales_members_ended_check");
       await expect(add({ ended: "2026-01-20" })).rejects.toThrow("sales_members_ended_check");
       await add({});
+    }));
+
+  it("keeps when a record first got its login, also after that login is deleted", () =>
+    rolledBack(async (tx) => {
+      const add = (linkedAt: string | null) =>
+        tx.savepoint(
+          (inner) => inner`
+          INSERT INTO sales_members (email, name, role, employment_type, hours_per_day, joined_on, referral_code, user_id, linked_at)
+          SELECT ${`${randomUUID()}@example.test`}, 'Mona', 'specialist', 'part_time', 4, '2026-01-10', 'E100001', id, ${linkedAt} FROM users LIMIT 1`,
+        );
+      await expect(add(null)).rejects.toThrow("sales_members_linked_check");
+      await add("2026-01-10");
     }));
 });

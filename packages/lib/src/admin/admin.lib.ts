@@ -194,11 +194,13 @@ export const ADMIN_AUDIT_ACTIONS = [
   "open_talent_chat",
   "resolve_talent_chat_report",
   "stop_talent_chat",
-  // The sales team (0247, F-202d; the action check is a pattern, no migration). Never an amount or a typed reason in these rows
+  // The sales team (0247, F-202d; the action check is a pattern, no migration). Never an amount in these rows, and a typed reason only for a corrected last day
   "sales_member_created",
   "sales_member_updated",
   "sales_member_status_set",
   "sales_member_returned",
+  "sales_member_last_day_set",
+  "sales_member_invited_again",
   "sales_plan_saved",
   "sales_pay_changed",
   "sales_template_saved",

@@ -149,6 +149,8 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   sales_member_updated: "Employee edited",
   sales_member_status_set: "Employee status changed",
   sales_member_returned: "Employee came back",
+  sales_member_last_day_set: "Employee's last day corrected",
+  sales_member_invited_again: "Employee invited again",
   sales_plan_saved: "Bonus plan saved",
   sales_pay_changed: "Employee pay changed",
   sales_template_saved: "Sales template saved",

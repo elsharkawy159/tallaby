@@ -14,7 +14,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
 - **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
@@ -156,7 +156,49 @@ psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomai
 
 You see: `t|t`. **If you see `f|t`:** `0242` ran after `0244`. Do the three Careers boxes again. **Any other answer:** stop and ask Claude.
 
-**Undo:** the "Rollback" list at the top of `0242_partners.sql`, with Claude, and only while the old code runs.
+### Then the sales team migration
+
+Right after the Careers files, and before the push: `0247`. It only adds tables, and Admin › Sales reads them. Rehearse it:
+
+```bash
+REHEARSED_0247=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.hr_emails') IS NOT NULL")" != t ]; then echo "STOP: run the Careers migrations first"
+else
+  (echo "BEGIN;"; cat 0247_sales_team.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0247=yes
+  echo "rehearsal ok: $REHEARSED_0247"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run it:
+
+```bash
+if [ "$REHEARSED_0247" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0247_sales_team.sql && echo "0247 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 7 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('admin_grants', 'sales_templates', 'sales_template_private', 'sales_members', 'sales_member_periods', 'sales_plan_versions', 'sales_plan_private')"
+fi
+```
+
+You see: `0247 done`, then `7 of 7 tables, locked`. **If not,** nothing was changed: `users stayed busy for 30 seconds` means do both boxes again. With anything else, send the message to Claude.
+
+Now give the owner the first access. It lets them see and set salaries, and give access to other admins. Type the email the owner signs in to Admin with:
+
+```bash
+read -rp "Owner's email: " OWNER
+echo "INSERT INTO public.admin_grants (user_id, permission) SELECT id, 'sales.compensation' FROM public.users WHERE lower(email) = lower(:'email') AND role = 'admin' AND is_verified AND is_suspended IS NOT TRUE ON CONFLICT DO NOTHING;" | psql "$PROD" -v ON_ERROR_STOP=1 -v email="$OWNER"
+```
+
+It must report 1 row: `INSERT 0 1`. **If you see `INSERT 0 0`:** nobody got access now. The email is wrong, or that account isn't a verified admin, or it already has this access. See who has it:
+
+```bash
+psql "$PROD" -Atc "SELECT u.email, g.permission FROM public.admin_grants g JOIN public.users u ON u.id = g.user_id"
+```
+
+You see: one line, the owner's email and `sales.compensation`. **Any other email there:** stop and ask Claude. Everybody after the first gets access in Admin, never in SQL.
+
+**Undo of `0247`:** the "Rollback" list at its top, with Claude, only before the push and before anybody was added to the team.
+
+**Undo of `0242`:** the "Rollback" list at the top of `0242_partners.sql`, with Claude, and only while the old code runs.
 
 ## 4. Supabase
 

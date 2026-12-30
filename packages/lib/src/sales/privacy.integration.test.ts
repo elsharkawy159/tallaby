@@ -120,9 +120,25 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       await s.setMemberStatus(owner, { memberId: p.memberId, status: "ended" });
       return s.bringBackMember(owner, { memberId: p.memberId, joinedOn: "2100-01-01" });
     },
+    correctLastDay: async (p) => {
+      await s.setMemberStatus(owner, { memberId: p.memberId, status: "ended" });
+      await d.db.update(d.salesMembers).set({ joinedOn: "2026-11-01" }).where(inArray(d.salesMembers.id, [p.memberId]));
+      return [
+        await s.correctLastDay(runner, { memberId: p.memberId, endedOn: "2026-11-20", reason: "Wrong day" }),
+        await s.correctLastDay(runner, { memberId: p.memberId, endedOn: "2026-10-20", reason: "Wrong day" }),
+      ];
+    },
+    inviteMemberAgain: async (p) => {
+      const refused = await s.inviteMemberAgain(runner, { memberId: p.memberId });
+      await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${p.userId}`);
+      return [refused, await s.inviteMemberAgain(runner, { memberId: p.memberId })];
+    },
     savePlan: async (p) => [
       await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }),
       await s.savePlan(owner, { memberId: p.memberId, rules: PART_TIME_RULES }),
+      await s.savePlan(runner, { memberId: p.memberId, month: nextMonth(next), rules: PART_TIME_RULES }),
+      // With a later month in the answer.
+      await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }),
       await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES, salary: SALARY } as never),
     ],
     saveTemplate: async (p) => [await s.saveTemplate(runner, { ...templateInput(), id: p.templateId, archived: true }), await s.saveTemplate(owner, { ...templateInput(), id: p.templateId })],

@@ -6,13 +6,14 @@
  * transaction. Amounts are integer piastres. No value ever goes into an error, a log or
  * the audit log: reasons are typed by people, who write amounts in them, so they stay here.
  */
-import { and, db, desc, eq, inArray, lte, salesMembers, salesPlanPrivate, salesPlanVersions, salesTemplatePrivate, salesTemplates, sql } from "@workspace/db";
+import { and, asc, db, desc, eq, gt, inArray, lte, salesMembers, salesPlanPrivate, salesPlanVersions, salesTemplatePrivate, salesTemplates, sql } from "@workspace/db";
 import { z } from "zod";
 import { decimalToPiastres, piastresToDecimal } from "../../admin/admin.lib";
 import { writeAdminAudit } from "../../admin/guard.server";
 import {
   assertSalesAdmin,
   hasGrant,
+  lockTeam,
   parseInput,
   salesChange,
   SalesError,
@@ -21,8 +22,9 @@ import {
   type Result,
   type Tx,
 } from "../access.server";
+import { closedMonths } from "../closed-months.server";
 import { cairoMonth, monthBounds } from "../month.lib";
-import { assertNotOwn, lockMember, planSchema, savePlanIn } from "../plans.server";
+import { assertNotOwn, lockMember, planSchema, savePlanIn, type SavedPlan } from "../plans.server";
 import { MAX_SALES_AMOUNT_PIASTRES } from "../rules.lib";
 
 const salarySchema = z.number().int().min(0).max(MAX_SALES_AMOUNT_PIASTRES).nullable();
@@ -84,13 +86,46 @@ export async function getPay(actorId: string, memberId: string, month?: string):
   });
 }
 
+/** The months whose salary changed, the version's own first. Empty when the salary stayed. */
+export type SalaryChange = { salaryMonths: string[] };
+
+/**
+ * A later version starts with a copy of the salary, so a raise would silently end there:
+ * the versions right after this one that still hold the old salary (or still none) get the
+ * new one. It stops at the first that differs, which somebody set on purpose, and at a
+ * final month. Notes stay. Answers the months.
+ */
+async function carrySalary(
+  tx: Tx,
+  version: { memberId: string; month: string },
+  { before, salary, closed }: { before: number | null; salary: number | null; closed: ReadonlySet<string> },
+): Promise<string[]> {
+  const later = await tx
+    .select({ id: salesPlanVersions.id, month: salesPlanVersions.effectiveMonth, salary: salesPlanPrivate.monthlySalary })
+    .from(salesPlanVersions)
+    .innerJoin(salesPlanPrivate, eq(salesPlanPrivate.versionId, salesPlanVersions.id)) // Always there: a trigger adds it (0247).
+    .where(and(eq(salesPlanVersions.memberId, version.memberId), gt(salesPlanVersions.effectiveMonth, version.month)))
+    .orderBy(asc(salesPlanVersions.effectiveMonth));
+  const end = later.findIndex((next) => toPiastres(next.salary) !== before || closed.has(next.month));
+  const same = end === -1 ? later : later.slice(0, end);
+  if (same.length > 0) {
+    await tx
+      .update(salesPlanPrivate)
+      .set({ monthlySalary: toDecimal(salary), updatedAt: sql`now()` })
+      .where(inArray(salesPlanPrivate.versionId, same.map((next) => next.id)));
+  }
+  return same.map((next) => next.month);
+}
+
 /**
  * Sets the pay of one plan version, in the caller's transaction. Throws `SalesError`: the
  * caller rolls back. A salary that was never set can be filled in for any month; one that
  * is set changes only from the running month on, and for the running month with a reason.
+ * The salary, not the notes, goes on to the later versions that still had the old one.
  */
-export async function setPay(tx: Tx, actorId: string, versionId: string, input: PayInput): Promise<void> {
-  await guarded(async () => {
+export async function setPay(tx: Tx, actorId: string, versionId: string, input: PayInput): Promise<SalaryChange> {
+  return guarded(async () => {
+    await lockTeam(tx);
     await assertSalesAdmin(tx, actorId, "sales.compensation");
     const { salary, notes, reason } = parseInput(paySchema, input);
     const [version] = await tx
@@ -104,19 +139,22 @@ export async function setPay(tx: Tx, actorId: string, versionId: string, input: 
     const [saved] = await tx.select().from(salesPlanPrivate).where(eq(salesPlanPrivate.versionId, versionId));
     const before = toPiastres(saved?.monthlySalary);
     const newSalary = salary !== before;
+    const closed = await closedMonths(tx, version.memberId);
+    if (newSalary && closed.has(version.month)) throw new SalesError("month_closed");
     if (newSalary && before !== null) {
       const running = cairoMonth(new Date());
       if (version.month < running) throw new SalesError("past_month");
       if (version.month === running && reason === null) throw new SalesError("reason_missing");
     }
     const newNotes = notes !== (saved?.notes ?? null);
-    if (!newSalary && !newNotes && reason === null) return;
+    if (!newSalary && !newNotes && reason === null) return { salaryMonths: [] };
 
     const values = { monthlySalary: toDecimal(salary), notes, ...(reason !== null && { changeReason: reason }) };
     await tx
       .insert(salesPlanPrivate)
       .values({ versionId, ...values })
       .onConflictDoUpdate({ target: salesPlanPrivate.versionId, set: { ...values, updatedAt: sql`now()` } });
+    const salaryMonths = newSalary ? [version.month, ...(await carrySalary(tx, version, { before, salary, closed }))] : [];
     await writeAdminAudit(tx, {
       actorId,
       sellerId: null,
@@ -124,9 +162,10 @@ export async function setPay(tx: Tx, actorId: string, versionId: string, input: 
       targetId: version.memberId,
       action: "sales_pay_changed",
       before: {},
-      after: { month: version.month },
+      after: { months: newSalary ? salaryMonths : [version.month] },
       reason: newSalary ? "Salary changed" : newNotes ? "Private notes changed" : "Private reason saved",
     });
+    return { salaryMonths };
   });
 }
 
@@ -137,13 +176,12 @@ export type PlanWithPayInput = z.input<typeof planWithPaySchema>;
  * New rules and pay together. The only way to change a plan already running this month,
  * and that needs a reason, which stays with the pay.
  */
-export async function savePlanWithPay(actorId: string, input: PlanWithPayInput, q: Queryable = db): Promise<Result<{ versionId: string; month: string }>> {
+export async function savePlanWithPay(actorId: string, input: PlanWithPayInput, q: Queryable = db): Promise<Result<SavedPlan & SalaryChange>> {
   return salesChange(q, actorId, "sales.compensation", async (tx) => {
     const { salary, notes, reason, ...plan } = parseInput(planWithPaySchema, input);
-    const { versionId, month, hadPlan } = await savePlanIn(tx, actorId, plan, true);
-    if (hadPlan && month === cairoMonth(new Date()) && reason === null) throw new SalesError("reason_missing");
-    await setPay(tx, actorId, versionId, { salary, notes, reason });
-    return { versionId, month };
+    const { hadPlan, ...saved } = await savePlanIn(tx, actorId, plan, true);
+    if (hadPlan && saved.month === cairoMonth(new Date()) && reason === null) throw new SalesError("reason_missing");
+    return { ...saved, ...(await setPay(tx, actorId, saved.versionId, { salary, notes, reason })) };
   });
 }
 
@@ -164,9 +202,10 @@ export async function getTemplatePay(actorId: string, templateId: string): Promi
 /** Sets a template's salary, in the caller's transaction. Nobody's pay changes. */
 export async function setTemplatePay(tx: Tx, actorId: string, templateId: string, salary: number | null): Promise<void> {
   await guarded(async () => {
+    await lockTeam(tx);
     await assertSalesAdmin(tx, actorId, "sales.compensation");
     const monthlySalary = toDecimal(parseInput(salarySchema, salary));
-    const [template] = await tx.select({ id: salesTemplates.id }).from(salesTemplates).where(eq(salesTemplates.id, templateId)).for("update");
+    const [template] = await tx.select({ id: salesTemplates.id }).from(salesTemplates).where(eq(salesTemplates.id, templateId));
     if (!template) throw new SalesError("not_found");
     const [saved] = await tx.select().from(salesTemplatePrivate).where(eq(salesTemplatePrivate.templateId, templateId));
     if (saved && toPiastres(saved.monthlySalary) === salary) return;
@@ -189,21 +228,25 @@ export async function setTemplatePay(tx: Tx, actorId: string, templateId: string
 
 /**
  * After `applyTemplate`, in the same transaction: gives the new versions the template's
- * salary and keeps their notes. A template with no salary set leaves everybody's.
+ * salary and keeps their notes. A template with no salary set leaves everybody's. Answers
+ * the months changed for each version.
  */
-export async function applyTemplatePay(tx: Tx, actorId: string, templateId: string, versionIds: string[]): Promise<void> {
-  await guarded(async () => {
+export async function applyTemplatePay(tx: Tx, actorId: string, templateId: string, versionIds: string[]): Promise<({ versionId: string } & SalaryChange)[]> {
+  return guarded(async () => {
+    await lockTeam(tx);
     await assertSalesAdmin(tx, actorId, "sales.compensation");
     const [template] = await tx.select({ salary: salesTemplatePrivate.monthlySalary }).from(salesTemplatePrivate).where(eq(salesTemplatePrivate.templateId, templateId));
     const salary = toPiastres(template?.salary);
-    if (salary === null || versionIds.length === 0) return;
+    if (salary === null || versionIds.length === 0) return [];
     const versions = await tx
       .select({ id: salesPlanVersions.id, templateId: salesPlanVersions.templateId, notes: salesPlanPrivate.notes })
       .from(salesPlanVersions)
       .leftJoin(salesPlanPrivate, eq(salesPlanPrivate.versionId, salesPlanVersions.id))
       .where(inArray(salesPlanVersions.id, versionIds));
     if (versions.length !== new Set(versionIds).size || versions.some((version) => version.templateId !== templateId)) throw new SalesError("not_found");
-    for (const version of versions) await setPay(tx, actorId, version.id, { salary, notes: version.notes, reason: null });
+    const changes = [];
+    for (const version of versions) changes.push({ versionId: version.id, ...(await setPay(tx, actorId, version.id, { salary, notes: version.notes, reason: null })) });
+    return changes;
   });
 }
 

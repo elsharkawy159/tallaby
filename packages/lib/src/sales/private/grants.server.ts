@@ -43,13 +43,8 @@ export async function revokeAccess(actorId: string, userId: string, permission: 
   return salesChange(q, actorId, "sales.compensation", async (tx) => {
     parseInput(grantSchema, { userId, permission });
     if (permission === "sales.compensation") {
-      // Locked, so two holders who remove each other can't both succeed.
-      const holders = await tx
-        .select({ userId: adminGrants.userId })
-        .from(adminGrants)
-        .where(eq(adminGrants.permission, permission))
-        .orderBy(adminGrants.userId)
-        .for("update");
+      // Two holders who remove each other wait for one another (`lockTeam`), so one stays.
+      const holders = await tx.select({ userId: adminGrants.userId }).from(adminGrants).where(eq(adminGrants.permission, permission));
       let left = 0;
       for (const holder of holders) if (holder.userId !== userId && (await hasGrant(tx, holder.userId, permission))) left += 1;
       if (left === 0) throw new SalesError("last_holder");

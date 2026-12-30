@@ -7625,6 +7625,8 @@ export const salesMembers = pgTable("sales_members", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	/** Empty until the person first signs in with `email`, confirmed. */
 	userId: uuid("user_id"),
+	/** When that happened. Outlives a deleted login, until an admin invites again. */
+	linkedAt: timestamp("linked_at", { withTimezone: true, mode: 'string' }),
 	email: text().notNull(),
 	name: text().notNull(),
 	phone: text(),
@@ -7638,7 +7640,7 @@ export const salesMembers = pgTable("sales_members", {
 	/** full_time | part_time | custom */
 	employmentType: text("employment_type").notNull(),
 	hoursPerDay: numeric("hours_per_day", { precision: 3, scale: 1 }).notNull(),
-	/** Cairo days, both worked. `ended_on` is set exactly while the status is `ended`. */
+	/** Cairo days, both worked. `ended_on` is set exactly while the status is `ended`; the day before `joined_on`: never started. */
 	joinedOn: date("joined_on").notNull(),
 	endedOn: date("ended_on"),
 	currency: text().default('EGP').notNull(),
@@ -7666,7 +7668,8 @@ export const salesMembers = pgTable("sales_members", {
 	check("sales_members_manager_check", sql`manager_id <> id`),
 	check("sales_members_employment_type_check", sql`employment_type IN ('full_time', 'part_time', 'custom')`),
 	check("sales_members_hours_check", sql`hours_per_day > 0 AND hours_per_day <= 24`),
-	check("sales_members_dates_check", sql`ended_on >= joined_on`),
+	check("sales_members_linked_check", sql`user_id IS NULL OR linked_at IS NOT NULL`),
+	check("sales_members_dates_check", sql`ended_on >= joined_on - 1`),
 	check("sales_members_ended_check", sql`(status = 'ended') = (ended_on IS NOT NULL)`),
 	check("sales_members_currency_check", sql`currency = 'EGP'`),
 	check("sales_members_referral_code_format", sql`referral_code ~ '^E[0-9]{6}$' AND referral_code ~ '[01]'`),

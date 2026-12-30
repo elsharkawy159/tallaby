@@ -3,7 +3,7 @@
  * month, in force until the next one. The pay that hangs on a version is only in
  * `./private`; a database trigger carries it over to a new version. Server-only.
  */
-import { and, db, desc, eq, lte, salesMembers, salesPlanVersions, salesTemplates, sql, users } from "@workspace/db";
+import { and, asc, db, desc, eq, gt, inArray, lte, salesMembers, salesPlanVersions, salesTemplates, sql, users } from "@workspace/db";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { parseInput, salesChange, SalesError, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
@@ -26,7 +26,22 @@ export async function rulesFor(memberId: string, month: string, q: Queryable = d
   return row ? payRulesSchema.parse(row.rules) : null;
 }
 
-/** Locks a person for a change. */
+/**
+ * For each person, the later months that have rules of their own: a change from `month`
+ * on ends there. The same with or without a salary, which this knows nothing about.
+ */
+export async function laterPlanMonths(q: Queryable, memberIds: string[], month: string): Promise<Map<string, string[]>> {
+  const rows = await q
+    .select({ memberId: salesPlanVersions.memberId, month: salesPlanVersions.effectiveMonth })
+    .from(salesPlanVersions)
+    .where(and(inArray(salesPlanVersions.memberId, memberIds), gt(salesPlanVersions.effectiveMonth, month)))
+    .orderBy(asc(salesPlanVersions.effectiveMonth));
+  const months = new Map<string, string[]>();
+  for (const row of rows) months.set(row.memberId, [...(months.get(row.memberId) ?? []), row.month]);
+  return months;
+}
+
+/** Locks a person for a change, after `lockTeam`. */
 export async function lockMember(tx: Tx, memberId: string): Promise<MemberRow> {
   const [row] = await tx.select().from(salesMembers).where(eq(salesMembers.id, memberId)).for("update");
   if (!row) throw new SalesError("not_found");
@@ -103,8 +118,11 @@ const planShape = {
 export const planSchema = z.strictObject(planShape);
 export type PlanInput = z.input<typeof planSchema>;
 
+/** `laterMonths`: the later months with rules of their own, where this change ends. */
+export type SavedPlan = { versionId: string; month: string; laterMonths: string[] };
+
 /** One person's new rules, shared by `savePlan` and the version with pay in `./private`. */
-export async function savePlanIn(tx: Tx, actorId: string, plan: z.output<typeof planSchema>, payAccess: boolean): Promise<{ versionId: string; month: string; hadPlan: boolean }> {
+export async function savePlanIn(tx: Tx, actorId: string, plan: z.output<typeof planSchema>, payAccess: boolean): Promise<SavedPlan & { hadPlan: boolean }> {
   const now = new Date();
   const month = plan.month ?? nextMonth(cairoMonth(now));
   const member = await lockMember(tx, plan.memberId);
@@ -113,7 +131,8 @@ export async function savePlanIn(tx: Tx, actorId: string, plan: z.output<typeof 
   const refusal = planRefusal(member, { month, now, hasPlan: hadPlan, payAccess });
   if (refusal) throw new SalesError(refusal);
   await assertTemplate(tx, plan.templateId);
-  return { versionId: await writePlanVersion(tx, actorId, { ...plan, memberId: member.id, month }), month, hadPlan };
+  const versionId = await writePlanVersion(tx, actorId, { ...plan, memberId: member.id, month });
+  return { versionId, month, laterMonths: (await laterPlanMonths(tx, [member.id], month)).get(member.id) ?? [], hadPlan };
 }
 
 export async function assertTemplate(tx: Tx, templateId: string | null): Promise<void> {
@@ -127,9 +146,9 @@ export async function assertTemplate(tx: Tx, templateId: string | null): Promise
  * nothing here says what they are or whether they are set. The running month is refused
  * (`needs_pay_access`) unless it is the person's first plan.
  */
-export async function savePlan(actorId: string, input: PlanInput, q: Queryable = db): Promise<Result<{ versionId: string; month: string }>> {
+export async function savePlan(actorId: string, input: PlanInput, q: Queryable = db): Promise<Result<SavedPlan>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
-    const { versionId, month } = await savePlanIn(tx, actorId, parseInput(planSchema, input), false);
-    return { versionId, month };
+    const { versionId, month, laterMonths } = await savePlanIn(tx, actorId, parseInput(planSchema, input), false);
+    return { versionId, month, laterMonths };
   });
 }

@@ -1,17 +1,16 @@
 /**
  * People of the sales team (ROADMAP.md F-202d, 0247): one row per person, for good.
  * Nothing here knows about pay. Server-only.
- *
- * Lock order: the manager's row, then the person's, then the rest of a team.
  */
 import { and, db, desc, eq, isNull, ne, salesMemberPeriods, salesMembers, sql } from "@workspace/db";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import type { AdminAuditAction } from "../admin/admin.lib";
-import { cairoDate } from "../emails/seller-insights.lib";
+import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import { joinSchema } from "../partners/partners.lib";
 import { pgCode } from "../partners/partners.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
+import { closedMonths } from "./closed-months.server";
 import { generateSalesCode } from "./code.lib";
 import { cairoMonth } from "./month.lib";
 import { assertNotOwn, assertTemplate, lockMember, ownRecordTest, writePlanVersion } from "./plans.server";
@@ -36,7 +35,7 @@ export type SalesMember = {
   managerId: string | null;
   employmentType: EmploymentType;
   hoursPerDay: number;
-  /** Cairo days, both worked. */
+  /** Cairo days, both worked. `endedOn` is the day before `joinedOn` for someone who never started. */
   joinedOn: string;
   endedOn: string | null;
   currency: string;
@@ -78,7 +77,9 @@ export async function getSalesMember(userId: string, q: Queryable = db): Promise
  * Gives a login the employee record that waits for its email, once, and answers the
  * record the login has. The email must be the login's own and confirmed: checked here
  * too, so a caller's mistake can't hand over a record. After that no change of email, on
- * either side, moves the record. Someone who left before signing in gets nothing.
+ * either side, moves the record. Nor does a deleted login: its email may be somebody
+ * else's by now, so an admin has to invite again. Someone who left before signing in
+ * gets nothing.
  */
 export async function linkSalesMember(userId: string, confirmedEmail: string): Promise<SalesMember | null> {
   try {
@@ -86,11 +87,12 @@ export async function linkSalesMember(userId: string, confirmedEmail: string): P
     if (own) return own;
     await db
       .update(salesMembers)
-      .set({ userId, status: sql`CASE WHEN ${salesMembers.status} = 'invited' THEN 'active' ELSE ${salesMembers.status} END`, updatedAt: sql`now()` })
+      .set({ userId, linkedAt: sql`now()`, status: sql`CASE WHEN ${salesMembers.status} = 'invited' THEN 'active' ELSE ${salesMembers.status} END`, updatedAt: sql`now()` })
       .where(
         and(
           sql`lower(${salesMembers.email}) = lower(${confirmedEmail.trim()})`,
           isNull(salesMembers.userId),
+          isNull(salesMembers.linkedAt),
           ne(salesMembers.status, "ended"),
           sql`EXISTS (SELECT 1 FROM auth.users au WHERE au.id = ${userId} AND lower(au.email) = lower(${confirmedEmail.trim()}) AND au.email_confirmed_at IS NOT NULL)`,
         ),
@@ -149,11 +151,11 @@ function refuseTaken(error: unknown): never {
   throw error;
 }
 
-/** A manager must be an active manager, and stays one until this change is saved. */
+/** A manager must be an active manager. */
 async function assertManager(tx: Tx, managerId: string | null | undefined, memberId?: string): Promise<void> {
   if (!managerId) return;
   if (managerId === memberId) throw new SalesError("manager_invalid");
-  const [row] = await tx.select({ role: salesMembers.role, status: salesMembers.status }).from(salesMembers).where(eq(salesMembers.id, managerId)).for("share");
+  const [row] = await tx.select({ role: salesMembers.role, status: salesMembers.status }).from(salesMembers).where(eq(salesMembers.id, managerId));
   if (row?.role !== "manager" || row.status !== "active") throw new SalesError("manager_invalid");
 }
 
@@ -213,10 +215,6 @@ const PERSONAL_FIELDS: readonly string[] = ["email", "name", "phone", "avatarUrl
 export async function updateMember(actorId: string, input: UpdateMemberInput, q: Queryable = db): Promise<Result> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { memberId, ...given } = parseInput(updateSchema, input);
-    // Before the person's own row, see the lock order. Only checked when it is a new one.
-    const [saved] = await tx.select({ managerId: salesMembers.managerId }).from(salesMembers).where(eq(salesMembers.id, memberId));
-    if (given.managerId !== undefined && given.managerId !== saved?.managerId) await assertManager(tx, given.managerId, memberId);
-
     const row = await lockMember(tx, memberId);
     if (row.status === "ended") throw new SalesError("ended");
     const before = toMember(row);
@@ -227,6 +225,8 @@ export async function updateMember(actorId: string, input: UpdateMemberInput, q:
     if (isOwn(row) && changed.some((key) => !OWN_FIELDS.includes(key))) throw new SalesError("own_account");
     // Nor make somebody's waiting record their own.
     if (given.email !== undefined && !isOwn(row) && isOwn({ userId: row.userId, email: given.email })) throw new SalesError("own_account");
+    // Only a new one: a paused manager keeps their team.
+    if (changed.includes("managerId")) await assertManager(tx, given.managerId, memberId);
     if (given.joinedOn !== undefined) await assertAfterLastPeriod(tx, memberId, given.joinedOn);
 
     const { hoursPerDay, ...fields } = given;
@@ -285,7 +285,7 @@ export async function setMemberStatus(actorId: string, input: SetStatusInput, q:
     await assertNotOwn(tx, actorId, row);
     if (row.status === "ended") throw new SalesError("ended");
 
-    const status: SalesMemberStatus = wanted.status === "active" && row.userId === null ? "invited" : wanted.status;
+    const status: SalesMemberStatus = wanted.status === "active" && row.linkedAt === null ? "invited" : wanted.status;
     if (status === row.status) return { status };
     const endedOn = status === "ended" ? lastDay(row.joinedOn, wanted.endedOn) : null;
     await tx.update(salesMembers).set({ status, endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
@@ -299,14 +299,44 @@ export async function setMemberStatus(actorId: string, input: SetStatusInput, q:
   });
 }
 
-/** Never before the joining day, and not in the future: access stops at once. Someone who never started ends on the joining day. */
+/**
+ * Never before the joining day, and not in the future: access stops at once. For someone
+ * who leaves before their first day it is the day before that: no day was worked.
+ */
 function lastDay(joinedOn: string, given: string | undefined): string {
   const today = cairoDate(new Date());
-  const latest = joinedOn > today ? joinedOn : today;
-  const day = given ?? latest;
-  if (day < joinedOn) throw new SalesError("before_joining");
-  if (day > latest) throw new SalesError("future_date");
-  return day;
+  if (given === undefined) return joinedOn > today ? addCalendarDays(joinedOn, -1) : today;
+  if (given < joinedOn) throw new SalesError("before_joining");
+  if (given > today) throw new SalesError("future_date");
+  return given;
+}
+
+const lastDaySchema = z.strictObject({
+  memberId: z.uuid(),
+  endedOn: z.iso.date(),
+  /** Every admin can read it in the audit log. */
+  reason: z.string().trim().min(3).max(500),
+});
+
+/** Corrects the last day of somebody who left. They stay out, and a final month keeps its days. */
+export async function correctLastDay(actorId: string, input: z.input<typeof lastDaySchema>, q: Queryable = db): Promise<Result> {
+  return salesChange(q, actorId, "sales.manage", async (tx) => {
+    const { memberId, reason, ...wanted } = parseInput(lastDaySchema, input);
+    const row = await lockMember(tx, memberId);
+    await assertNotOwn(tx, actorId, row);
+    if (row.status !== "ended" || row.endedOn === null) throw new SalesError("not_ended");
+    const endedOn = lastDay(row.joinedOn, wanted.endedOn);
+    if (endedOn === row.endedOn) return {};
+
+    // The days that start or stop counting: after the earlier of the two, up to the later.
+    const [earlier, later] = endedOn < row.endedOn ? [endedOn, row.endedOn] : [row.endedOn, endedOn];
+    const [from, to] = [addCalendarDays(earlier, 1).slice(0, 7), later.slice(0, 7)];
+    for (const month of await closedMonths(tx, memberId)) if (month >= from && month <= to) throw new SalesError("month_closed");
+
+    await tx.update(salesMembers).set({ endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
+    await audit(tx, actorId, memberId, "sales_member_last_day_set", reason, { endedOn: row.endedOn }, { endedOn });
+    return {};
+  });
 }
 
 const bringBackSchema = z.strictObject({ memberId: z.uuid(), joinedOn: z.iso.date() });
@@ -314,6 +344,7 @@ const bringBackSchema = z.strictObject({ memberId: z.uuid(), joinedOn: z.iso.dat
 /**
  * Somebody who left works here again: the same record, code, merchants and plans. The time
  * that ended goes to `sales_member_periods`, so its months still count the days worked then.
+ * Someone who never started has no such time, and may start on any day.
  */
 export async function bringBackMember(actorId: string, input: z.input<typeof bringBackSchema>, q: Queryable = db): Promise<Result<{ status: SalesMemberStatus }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
@@ -321,19 +352,39 @@ export async function bringBackMember(actorId: string, input: z.input<typeof bri
     const row = await lockMember(tx, memberId);
     await assertNotOwn(tx, actorId, row);
     if (row.status !== "ended" || row.endedOn === null) throw new SalesError("not_ended");
-    if (joinedOn <= row.endedOn) throw new SalesError("before_last_day");
-
-    await tx.insert(salesMemberPeriods).values({ memberId, joinedOn: row.joinedOn, endedOn: row.endedOn });
+    if (row.endedOn >= row.joinedOn) await tx.insert(salesMemberPeriods).values({ memberId, joinedOn: row.joinedOn, endedOn: row.endedOn });
+    await assertAfterLastPeriod(tx, memberId, joinedOn);
     const [manager] = row.managerId
       ? await tx.select({ role: salesMembers.role, status: salesMembers.status }).from(salesMembers).where(eq(salesMembers.id, row.managerId))
       : [];
     const keepsManager = manager?.role === "manager" && manager.status === "active";
-    const status: SalesMemberStatus = row.userId === null ? "invited" : "active";
+    const status: SalesMemberStatus = row.linkedAt === null ? "invited" : "active";
     await tx
       .update(salesMembers)
       .set({ status, joinedOn, endedOn: null, ...(!keepsManager && { managerId: null }), updatedAt: sql`now()` })
       .where(eq(salesMembers.id, memberId));
     await audit(tx, actorId, memberId, "sales_member_returned", "Employee came back", { status: "ended", joinedOn: row.joinedOn, endedOn: row.endedOn }, { status, joinedOn });
     return { status };
+  });
+}
+
+const inviteSchema = z.strictObject({ memberId: z.uuid() });
+
+/**
+ * For a record whose login was deleted: whoever confirms its email next gets it, once. The
+ * admin checks first that the email is still this person's, or changes it (`updateMember`).
+ */
+export async function inviteMemberAgain(actorId: string, input: z.input<typeof inviteSchema>, q: Queryable = db): Promise<Result> {
+  return salesChange(q, actorId, "sales.manage", async (tx) => {
+    const { memberId } = parseInput(inviteSchema, input);
+    const row = await lockMember(tx, memberId);
+    await assertNotOwn(tx, actorId, row);
+    if (row.status === "ended") throw new SalesError("ended");
+    if (row.userId !== null) throw new SalesError("has_login");
+    if (row.linkedAt === null) return {};
+    const status = row.status === "active" ? "invited" : row.status;
+    await tx.update(salesMembers).set({ linkedAt: null, status, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
+    await audit(tx, actorId, memberId, "sales_member_invited_again", "Employee invited again", { status: row.status }, { status });
+    return {};
   });
 }

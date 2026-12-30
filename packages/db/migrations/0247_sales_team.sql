@@ -109,6 +109,9 @@ CREATE TABLE IF NOT EXISTS public.sales_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   -- Empty until the person first signs in with the confirmed email below.
   user_id uuid,
+  -- When that happened. It outlives the login: the email may be somebody else's by
+  -- then, so only an admin's new invitation empties it and opens the record again.
+  linked_at timestamptz,
   email text NOT NULL,
   name text NOT NULL,
   phone text,
@@ -119,7 +122,8 @@ CREATE TABLE IF NOT EXISTS public.sales_members (
   manager_id uuid,
   employment_type text NOT NULL,
   hours_per_day numeric(3,1) NOT NULL,
-  -- Cairo days, both worked.
+  -- Cairo days, both worked. Someone who left before starting has the day before
+  -- joined_on as the last one: every month counts zero days for them.
   joined_on date NOT NULL,
   ended_on date,
   currency text NOT NULL DEFAULT 'EGP',
@@ -143,7 +147,8 @@ CREATE TABLE IF NOT EXISTS public.sales_members (
   CONSTRAINT sales_members_manager_check CHECK (manager_id <> id),
   CONSTRAINT sales_members_employment_type_check CHECK (employment_type IN ('full_time', 'part_time', 'custom')),
   CONSTRAINT sales_members_hours_check CHECK (hours_per_day > 0 AND hours_per_day <= 24),
-  CONSTRAINT sales_members_dates_check CHECK (ended_on >= joined_on),
+  CONSTRAINT sales_members_linked_check CHECK (user_id IS NULL OR linked_at IS NOT NULL),
+  CONSTRAINT sales_members_dates_check CHECK (ended_on >= joined_on - 1),
   CONSTRAINT sales_members_ended_check CHECK ((status = 'ended') = (ended_on IS NOT NULL)),
   CONSTRAINT sales_members_currency_check CHECK (currency = 'EGP'),
   -- The 0 or 1 keeps it apart from a partner's code, which never holds one.

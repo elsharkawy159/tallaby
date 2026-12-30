@@ -2,7 +2,7 @@
  * Who may run the sales team (ROADMAP.md F-202d, 0247). Pages and actions of Admin ask
  * for a permission; `sales.compensation` includes `sales.manage`. Server-only.
  */
-import { adminGrants, and, db, eq, inArray, users } from "@workspace/db";
+import { adminGrants, and, db, eq, inArray, sql, users } from "@workspace/db";
 import { isAdminWriteRole } from "../admin/admin.lib";
 import { AdminActorError, assertAdminActor, type Queryable } from "../admin/guard.server";
 import { pgCode } from "../partners/partners.server";
@@ -34,6 +34,10 @@ export type SalesErrorCode =
   /** The plan of the running month: only with pay access, and a reason. */
   | "needs_pay_access"
   | "reason_missing"
+  /** The change would touch a month whose pay is final. */
+  | "month_closed"
+  /** The record already has its login. */
+  | "has_login"
   | "not_admin"
   | "last_holder";
 
@@ -80,6 +84,17 @@ export async function assertSalesAdmin(q: Queryable, actorId: string, permission
   if (!(await hasGrant(q, actorId, permission))) throw new SalesAccessError();
 }
 
+/**
+ * Changes to the sales team wait for each other. One change can touch several people (a
+ * manager's team, a template for many, several calls in one transaction), and row locks
+ * alone, taken in the order each page needs, would block two admins for good. This lock
+ * always comes first, so whatever is read after it is still true when it is saved. It is
+ * a handful of admins; reads and sign-ins don't wait for it.
+ */
+export async function lockTeam(tx: Tx): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('sales-team', 0))`);
+}
+
 const SAFE_ERROR = "SalesDataError";
 
 /** A failed query's message, detail and cause carry the row, so also a salary the database copied: only the code goes on. */
@@ -102,6 +117,7 @@ export async function salesChange<T extends object>(
 ): Promise<Result<T>> {
   try {
     const done = await q.transaction(async (tx) => {
+      await lockTeam(tx);
       await assertSalesAdmin(tx, actorId, permission);
       return run(tx);
     });

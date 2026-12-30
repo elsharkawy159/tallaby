@@ -117,6 +117,18 @@ describe("the border around pay", () => {
     expect(wayToPrivate(salesFiles)).toBeNull();
   });
 
+  it("is named by no other source file of the repo", () => {
+    const inside = [path.join(REPO, "apps/admin"), PRIVATE, path.join(REPO, "packages/db/src/drizzle/schema.ts"), path.join(REPO, "packages/db/migrations")];
+    const sourceFiles = ["apps", "packages", "scripts"].flatMap((folder) => filesIn(path.join(REPO, folder)));
+    expect(sourceFiles.length).toBeGreaterThan(2000);
+    const outside = sourceFiles.filter((file) => !/\.test\.tsx?$/.test(file) && !inside.some((allowed) => file === allowed || file.startsWith(allowed + path.sep)));
+    const naming = outside.filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return /sales\/private/.test(source) || PRIVATE_TABLES.test(source);
+    });
+    expect(naming.map((file) => path.relative(REPO, file).replaceAll("\\", "/"))).toEqual([]);
+  });
+
   it("keeps the names of the private tables inside", () => {
     const outside = [...new Set([...partnerFiles, ...salesFiles, ...reach([...partnerFiles, ...salesFiles]).keys()])].filter(
       // The tables themselves, and the package that exports the whole schema.
