@@ -59,10 +59,21 @@ An administrator manages the team and departments only, and sees no applicant. A
 - An application with an interview ahead can't be ended until someone calls it off. Withdrawing or erasing calls it off.
 - An interviewer's rating is the same review as any reviewer's. A separate interview score isn't built.
 
+## Messages (0246)
+
+- Templates are at `/team/applications/templates`. HR managers change all of them, a recruiter those of their own jobs. One is for every job, a department (and those under it) or a job.
+- A template is plain text with a fixed list of words such as `{first_name}`. Filling is one pass of replacing: nothing in a template or in an applicant's name can run. A template with an unknown word isn't saved, and a message with a word left to fill isn't sent.
+- Each new text is a version, and versions never change. A message keeps its own text and the version it came from.
+- Writing takes contact rights and managing the application. Others don't see that part, nor the messages.
+- An email goes through `hr_emails` like the others. Its status is what the email provider reported.
+- WhatsApp opens the chat with the text. Only "opened" is kept: whether it was sent is not known here.
+- Erasing an applicant deletes the messages to them.
+- No attachments. The automatic emails (received, interviews) aren't in the list of messages.
+
 ## Phases
 
 1. **Foundation, careers site, job editor, form builder, applying.** Built 2026-12-30.
-2. **Applicant tracking.** Built 2026-12-30: table, answer filters, saved views, board, profile, notes, scorecards, comparison, export. Left: message templates and sending email from the site, interviews and calendar, assessments, talent pool, how long applications are kept, a split view.
+2. **Applicant tracking.** Built 2026-12-30: table, answer filters, saved views, board, profile, notes, scorecards, comparison, export. Interviews, message templates and email from the site the same day. Left: assessments, talent pool, how long applications are kept, a split view.
 3. Hiring requests, offers, contracts, employees, onboarding.
 4. Sales platform, reports, employee pages.
 5. Automation, calendars, self-scheduling, AI, leave.

@@ -74,6 +74,7 @@ export const EMAIL_RULES = {
   careers_interview_cancelled: "keep",
   careers_interview_reminder: "keep",
   careers_interview_change_asked: "keep",
+  careers_message: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

@@ -4,10 +4,12 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { END_STAGES, interviewTime, mayErase, mayHire, readApplicationsQuery, say, TEAM_ZONE, writeApplicationsQuery, type Access } from "@workspace/lib/careers";
-import { getApplication, getOwnReview, interviewsOf, listTags, neighbours, type ApplicationDetail } from "@workspace/lib/careers/server";
-import { buildMailtoUrl, buildWhatsAppUrl } from "@workspace/ui/lib/contact";
+import { getApplication, getComposer, getOwnReview, interviewsOf, listTags, messagesOf, neighbours, type ApplicationDetail } from "@workspace/lib/careers/server";
+import { buildWhatsAppUrl } from "@workspace/ui/lib/contact";
+import { Compose } from "@/components/team/compose.client";
 import { Interviews } from "@/components/team/interviews";
 import { MatchCount, MatchIcon } from "@/components/team/matches";
+import { Messages } from "@/components/team/messages";
 import { IconButton, PageContainer, PageHeader, SectionCard, StatusBadge } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireAccess } from "@/lib/auth/session.server";
@@ -37,7 +39,7 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
   if (!application) notFound();
   const { rights } = application;
   const query = readApplicationsQuery(toUrlParams(address));
-  const [t, tAnswer, locale, around, review, tags, people, reviewers, interviews] = await Promise.all([
+  const [t, tAnswer, locale, around, review, tags, people, reviewers, interviews, composer, messages] = await Promise.all([
     getTranslations("team.application"),
     getTranslations("answer"),
     getLocale(),
@@ -47,11 +49,12 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
     rights.manage ? recruitersFor(access) : [],
     rights.manage ? listReviewers(access) : [],
     interviewsOf(access, id),
+    getComposer(access, id),
+    messagesOf(access, id),
   ]);
   const back = writeApplicationsQuery(query).toString();
   const words = { yes: tAnswer("yes"), no: tAnswer("no"), other: tAnswer("other"), comma: tAnswer("comma") };
   const job = say(application.job, locale);
-  const greeting = t("greeting", { name: application.name.split(" ")[0]!, me: access.name, job });
   const questions = application.form.sections.flatMap((section) => section.questions).filter(({ type }) => type !== "info");
   const results = new Map(application.matches.map((match) => [match.questionId, match.result]));
   const asked = new Map(questions.map((question) => [question.id, question]));
@@ -124,6 +127,7 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
             </dl>
           </SectionCard>
           <Interviews applicationId={id} interviews={interviews} mayAdd={rights.manage && !END_STAGES.includes(application.stage.kind)} people={reviewers} />
+          <Messages messages={messages} />
           {review && <ReviewForm key={`${id}${review.sent}`} id={id} review={review} />}
           <Reviews application={application} />
           {rights.notes && <Notes id={id} notes={application.notes.map((note) => ({ ...note, date: formatDate(note.createdAt, locale) }))} />}
@@ -132,12 +136,10 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
 
         <aside className="flex min-w-0 flex-col gap-(--s-gap-page)">
           {rights.contact && application.email !== undefined && (
-            <Contact
-              email={application.email}
-              phone={application.phone ?? ""}
-              mailto={buildMailtoUrl(application.email, { subject: t("mailSubject", { job }), body: `${greeting}\n\n` })}
-              whatsapp={buildWhatsAppUrl(application.phone, greeting)}
-            />
+            <Contact email={application.email} phone={application.phone ?? ""}>
+              {composer && application.email && <Compose applicationId={id} channel="email" to={application.email} composer={composer} />}
+              {composer && application.phone && buildWhatsAppUrl(application.phone) && <Compose applicationId={id} channel="whatsapp" to={application.phone} composer={composer} />}
+            </Contact>
           )}
           {rights.manage && (
             <Responsible

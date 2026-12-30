@@ -7,11 +7,12 @@ import { Block, Callout, CodeBox, Cta, emailFrame, EmailShell, H1, InlineLink, L
  * application", and the code that opens the applicant's own page. The address was
  * typed by whoever applied, so no email repeats a name or an answer from the form:
  * nobody can use this to send their own words to someone else. An interview's
- * place and instructions are the hiring team's words, shown as plain text.
+ * place and instructions are the hiring team's words, shown as plain text. So is
+ * a message someone of the team wrote (0246).
  */
 
 export type CareersInterviewEmailKind = "interview_scheduled" | "interview_changed" | "interview_cancelled" | "interview_reminder" | "interview_change_asked";
-export type CareersEmailKind = "application_received" | "sign_in_code" | CareersInterviewEmailKind;
+export type CareersEmailKind = "message" | "application_received" | "sign_in_code" | CareersInterviewEmailKind;
 
 /** One about an interview: to the applicant, or to someone of the hiring team. */
 type InterviewWords = { subject: (job: string) => string; heading: string; lead: (job: string) => string; next?: string };
@@ -116,12 +117,14 @@ const copy: Record<
 
 type InterviewSubject = { kind: CareersInterviewEmailKind; job: string; toTeam: boolean };
 type InterviewEmailProps = InterviewSubject & { url: string; day: string; time: string; city: string; minutes: number; mode: InterviewMode; place: string; instructions: string };
-export type CareersEmailProps = { locale?: EmailLocale } & ({ kind: "application_received"; job: string; url: string } | { kind: "sign_in_code"; code: string; minutes: number } | InterviewEmailProps);
+type MessageEmailProps = { kind: "message"; subject: string; body: string; url: string };
+export type CareersEmailProps = { locale?: EmailLocale } & ({ kind: "application_received"; job: string; url: string } | { kind: "sign_in_code"; code: string; minutes: number } | MessageEmailProps | InterviewEmailProps);
 
 /** Only the team is told that someone asks for another time. */
 const interviewWords = ({ kind, toTeam }: InterviewSubject, locale: EmailLocale) => (kind === "interview_change_asked" || toTeam ? interviews[locale].team[kind] : interviews[locale].applicant[kind]);
 
-export function careersEmailSubject(props: { kind: "application_received"; job: string } | { kind: "sign_in_code" } | InterviewSubject, locale: EmailLocale = "ar"): string {
+export function careersEmailSubject(props: { kind: "application_received"; job: string } | { kind: "sign_in_code" } | { kind: "message"; subject: string } | InterviewSubject, locale: EmailLocale = "ar"): string {
+  if (props.kind === "message") return props.subject;
   if (props.kind === "sign_in_code") return copy[locale].code.subject;
   return props.kind === "application_received" ? copy[locale].received.subject(props.job) : interviewWords(props, locale).subject(props.job);
 }
@@ -175,8 +178,45 @@ function InterviewEmail({ locale, ...props }: InterviewEmailProps & { locale: Em
   );
 }
 
+/** Plain text with its web links made links. A full stop after one isn't part of it. */
+const withLinks = (f: ReturnType<typeof emailFrame>, line: string) =>
+  line.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)،؛؟])/i).map((part, index) =>
+    index % 2 ? (
+      <InlineLink key={index} f={f} href={part}>
+        {part}
+      </InlineLink>
+    ) : (
+      part
+    ),
+  );
+
+function MessageEmail({ locale, subject, body, url }: MessageEmailProps & { locale: EmailLocale }) {
+  const f = emailFrame(PLATFORM_BRAND, locale);
+  return (
+    <EmailShell f={f} audience="customer" title={subject} preview={body.slice(0, 120)} footer={<SellerHelpLine f={f} />}>
+      <Block f={f} padding="36px 32px 32px" last>
+        <Pill f={f} tone="success">
+          {copy[locale].pill}
+        </Pill>
+        {body.split(/\n{2,}/).map((paragraph, index) => (
+          <Text key={index} f={f} pad={16}>
+            {paragraph.split("\n").map((line, at) => (
+              <span key={at}>
+                {at > 0 && <br />}
+                {withLinks(f, line)}
+              </span>
+            ))}
+          </Text>
+        ))}
+        <Cta f={f} href={url} label={copy[locale].received.cta} />
+      </Block>
+    </EmailShell>
+  );
+}
+
 export function CareersEmail(props: CareersEmailProps) {
   const locale = props.locale ?? "ar";
+  if (props.kind === "message") return <MessageEmail {...props} locale={locale} />;
   if (props.kind !== "application_received" && props.kind !== "sign_in_code") return <InterviewEmail {...props} locale={locale} />;
   const f = emailFrame(PLATFORM_BRAND, locale);
   const t = copy[locale];

@@ -22,6 +22,16 @@ describe("careers email", () => {
     expect(careersEmailSubject({ kind: "sign_in_code" }, locale)).not.toContain("048213");
   });
 
+  it.each(["ar", "en"] as const)("%s: a written message stays plain text, with its links", async (locale) => {
+    const message = { kind: "message" as const, subject: "Hello <i>you</i>", body: "Hi <b>Sara</b>,\nsee https://meet.example/abc?a=1&b=2.\n\njavascript:alert(1)" };
+    const out = await render(createElement(CareersEmail, { ...message, locale, url: URL }));
+    expect(out).toContain("&lt;b&gt;Sara&lt;/b&gt;");
+    expect(out).toContain('href="https://meet.example/abc?a=1&amp;b=2"');
+    expect(out).not.toContain('href="javascript');
+    expect(out).toContain(URL);
+    expect(careersEmailSubject(message, locale)).toBe(message.subject);
+  });
+
   const interview = { job: "Designer", url: URL, day: "Tuesday 5 January 2027", time: "2:30 pm", city: "Cairo", minutes: 45, mode: "online" as const, place: "https://meet.example/abc", instructions: "Bring <b>nothing</b>\nSmile" };
   const kinds = ["interview_scheduled", "interview_changed", "interview_cancelled", "interview_reminder", "interview_change_asked"] as const;
   it.each(kinds.flatMap((kind) => [["ar", kind], ["en", kind]] as const))("%s: %s says when, and names the job", async (locale, kind) => {

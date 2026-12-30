@@ -7470,10 +7470,12 @@ export const hrInterviewers = pgTable("hr_interviewers", {
 /** Emails the backend sends for careers.tallaby.com, to applicants and to the team. */
 export const hrEmails = pgTable("hr_emails", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	/** application_received, interview_* */
+	/** application_received, interview_*, message */
 	kind: text().notNull(),
 	applicationId: uuid("application_id").notNull(),
 	interviewId: uuid("interview_id"),
+	/** What someone of the team wrote (kind message). */
+	messageId: uuid("message_id"),
 	/** Someone of the team. Null: the applicant. */
 	memberId: uuid("member_id"),
 	/** When it should go; it is given up a day later. */
@@ -7484,10 +7486,85 @@ export const hrEmails = pgTable("hr_emails", {
 	createdAt: hrTime("created_at").defaultNow().notNull(),
 }, (table) => [
 	uniqueIndex("hr_emails_received_once").using("btree", table.applicationId).where(sql`kind = 'application_received'`),
+	uniqueIndex("hr_emails_message_once").using("btree", table.messageId).where(sql`message_id IS NOT NULL`),
 	index("hr_emails_interview_idx").using("btree", table.interviewId).where(sql`interview_id IS NOT NULL`),
 	index("hr_emails_waiting_idx").using("btree", table.nextAttemptAt).where(sql`sent_at IS NULL`),
 	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_emails_application_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.interviewId], foreignColumns: [hrInterviews.id], name: "hr_emails_interview_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.memberId], foreignColumns: [hrMembers.userId], name: "hr_emails_member_id_fkey" }).onDelete("cascade"),
-	check("hr_emails_kind_check", sql`kind IN ('application_received', 'interview_scheduled', 'interview_changed', 'interview_cancelled', 'interview_reminder', 'interview_change_asked')`),
+	foreignKey({ columns: [table.messageId], foreignColumns: [hrMessages.id], name: "hr_emails_message_id_fkey" }).onDelete("cascade"),
+	check("hr_emails_kind_check", sql`kind IN ('application_received', 'interview_scheduled', 'interview_changed', 'interview_cancelled', 'interview_reminder', 'interview_change_asked', 'message')`),
+	check("hr_emails_message_check", sql`(kind = 'message') = (message_id IS NOT NULL)`),
+]);
+
+/** Message templates of careers.tallaby.com (0246). */
+export const hrMessageTemplates = pgTable("hr_message_templates", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** Only on the ones the migration made. */
+	key: text(),
+	channel: text().notNull(),
+	category: text().notNull(),
+	name: text().notNull(),
+	/** For every job when both are null. Never both. */
+	departmentId: uuid("department_id"),
+	jobId: uuid("job_id"),
+	/** The version in use. */
+	version: integer().default(1).notNull(),
+	archivedAt: hrTime("archived_at"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+	updatedAt: hrTime("updated_at").defaultNow().notNull(),
+}, (table) => [
+	unique("hr_message_templates_key_key").on(table.key),
+	index("hr_message_templates_department_idx").using("btree", table.departmentId).where(sql`department_id IS NOT NULL`),
+	index("hr_message_templates_job_idx").using("btree", table.jobId).where(sql`job_id IS NOT NULL`),
+	foreignKey({ columns: [table.departmentId], foreignColumns: [hrDepartments.id], name: "hr_message_templates_department_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.jobId], foreignColumns: [hrJobs.id], name: "hr_message_templates_job_id_fkey" }).onDelete("cascade"),
+	check("hr_message_templates_channel_check", sql`channel IN ('email', 'whatsapp')`),
+	check("hr_message_templates_category_check", sql`category IN ('first_contact', 'shortlist', 'interview', 'information', 'follow_up', 'rejection', 'hired', 'other')`),
+	check("hr_message_templates_name_check", sql`char_length(name) BETWEEN 1 AND 80`),
+	check("hr_message_templates_scope_check", sql`department_id IS NULL OR job_id IS NULL`),
+]);
+
+/** Each text a template has had. A row never changes (trigger). */
+export const hrMessageTemplateVersions = pgTable("hr_message_template_versions", {
+	templateId: uuid("template_id").notNull(),
+	version: integer().notNull(),
+	subjectAr: text("subject_ar").default('').notNull(),
+	subjectEn: text("subject_en").default('').notNull(),
+	bodyAr: text("body_ar").default('').notNull(),
+	bodyEn: text("body_en").default('').notNull(),
+	createdByName: text("created_by_name"),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.templateId, table.version], name: "hr_message_template_versions_pkey" }),
+	foreignKey({ columns: [table.templateId], foreignColumns: [hrMessageTemplates.id], name: "hr_message_template_versions_template_id_fkey" }).onDelete("cascade"),
+	check("hr_message_template_versions_subject_check", sql`char_length(subject_ar) <= 200 AND char_length(subject_en) <= 200`),
+	check("hr_message_template_versions_body_check", sql`char_length(body_ar) <= 5000 AND char_length(body_en) <= 5000 AND body_ar || body_en <> ''`),
+]);
+
+/** What the hiring team wrote to an applicant (0246). */
+export const hrMessages = pgTable("hr_messages", {
+	/** Made by the page that sends it. */
+	id: uuid().primaryKey().notNull(),
+	applicationId: uuid("application_id").notNull(),
+	/** whatsapp: the chat was opened with this text; it may not have been sent. */
+	channel: text().notNull(),
+	locale: text().notNull(),
+	subject: text().default('').notNull(),
+	body: text().notNull(),
+	templateId: uuid("template_id"),
+	templateVersion: integer("template_version"),
+	sentBy: uuid("sent_by"),
+	sentByName: text("sent_by_name").notNull(),
+	createdAt: hrTime("created_at").defaultNow().notNull(),
+}, (table) => [
+	index("hr_messages_application_idx").using("btree", table.applicationId, table.createdAt),
+	index("hr_messages_sent_by_idx").using("btree", table.sentBy, table.createdAt),
+	foreignKey({ columns: [table.applicationId], foreignColumns: [hrApplications.id], name: "hr_messages_application_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.templateId], foreignColumns: [hrMessageTemplates.id], name: "hr_messages_template_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.sentBy], foreignColumns: [users.id], name: "hr_messages_sent_by_fkey" }).onDelete("set null"),
+	check("hr_messages_channel_check", sql`channel IN ('email', 'whatsapp')`),
+	check("hr_messages_locale_check", sql`locale IN ('ar', 'en')`),
+	check("hr_messages_subject_check", sql`char_length(subject) <= 300`),
+	check("hr_messages_body_check", sql`char_length(body) BETWEEN 1 AND 6000`),
 ]);

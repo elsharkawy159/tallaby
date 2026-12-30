@@ -2,7 +2,7 @@ import { relations } from "drizzle-orm/relations";
 import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, supplierProducts, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
-import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
+import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrMessages, hrMessageTemplates, hrMessageTemplateVersions, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
@@ -2133,9 +2133,25 @@ export const hrApplicationsRelations = relations(hrApplications, ({one, many}) =
 	files: many(hrFiles),
 	reviewers: many(hrReviewers),
 	interviews: many(hrInterviews),
+	messages: many(hrMessages),
 	evaluations: many(hrEvaluations),
 	notes: many(hrNotes),
 	events: many(hrEvents),
+}));
+
+export const hrMessagesRelations = relations(hrMessages, ({one}) => ({
+	application: one(hrApplications, { fields: [hrMessages.applicationId], references: [hrApplications.id] }),
+	template: one(hrMessageTemplates, { fields: [hrMessages.templateId], references: [hrMessageTemplates.id] }),
+}));
+
+export const hrMessageTemplatesRelations = relations(hrMessageTemplates, ({one, many}) => ({
+	department: one(hrDepartments, { fields: [hrMessageTemplates.departmentId], references: [hrDepartments.id] }),
+	job: one(hrJobs, { fields: [hrMessageTemplates.jobId], references: [hrJobs.id] }),
+	versions: many(hrMessageTemplateVersions),
+}));
+
+export const hrMessageTemplateVersionsRelations = relations(hrMessageTemplateVersions, ({one}) => ({
+	template: one(hrMessageTemplates, { fields: [hrMessageTemplateVersions.templateId], references: [hrMessageTemplates.id] }),
 }));
 
 export const hrAnswersRelations = relations(hrAnswers, ({one}) => ({

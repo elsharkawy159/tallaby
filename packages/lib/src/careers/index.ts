@@ -5,4 +5,5 @@ export * from "./careers.lib";
 export * from "./filters.lib";
 export * from "./form.lib";
 export * from "./interviews.lib";
+export * from "./messages.lib";
 export * from "./scores.lib";

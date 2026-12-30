@@ -93,6 +93,8 @@ export const EMAIL_TYPES = {
   careersInterviewCancelled: "careers_interview_cancelled",
   careersInterviewReminder: "careers_interview_reminder",
   careersInterviewChangeAsked: "careers_interview_change_asked",
+  /** reference_id = hr_emails.id: what the hiring team wrote to an applicant (0246). */
+  careersMessage: "careers_message",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { db, emailDeliveries, eq, hrApplications, hrCandidates, hrEmails, hrFormVersions, hrInterviewers, hrInterviews, hrJobs, hrJobStages, hrMembers, inArray, sql, users } from "@workspace/db";
+import { db, emailDeliveries, eq, hrApplications, hrCandidates, hrEmails, hrFormVersions, hrInterviewers, hrInterviews, hrJobs, hrJobStages, hrMembers, hrMessages, inArray, sql, users } from "@workspace/db";
 import { createCandidateCode } from "@workspace/lib/careers/server";
 
 // Only the provider is faked.
@@ -53,6 +53,37 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("careers emails (database)", { t
     expect(mine()).toHaveLength(1);
     expect(mine()[0]).toMatchObject({ subject: "We got your application for Designer", idempotencyKey: `careers_application_received:${mailId}` });
     expect(mine()[0]!.content.props.url).toContain(`/en/my-applications/${applicationId}`);
+  });
+
+  describe("written by the team", () => {
+    const [author, authorEmail] = [randomUUID(), `qa-${randomUUID()}@example.test`];
+    beforeAll(async () => {
+      await db.execute(sql`INSERT INTO auth.users (id, email) VALUES (${author}, ${authorEmail})`);
+      await db.insert(users).values({ id: author, isGuest: false, email: authorEmail }).onConflictDoNothing();
+      await db.insert(hrMembers).values({ userId: author, name: "QA", roles: ["recruiter"] });
+    });
+    afterAll(() => db.execute(sql`DELETE FROM auth.users WHERE id = ${author}`));
+    const write = async () => {
+      const id = randomUUID();
+      await db.insert(hrMessages).values({ id, applicationId, channel: "email", locale: "ar", subject: "S", body: "B", sentBy: author, sentByName: "QA" });
+      await db.insert(hrEmails).values({ kind: "message", applicationId, messageId: id });
+    };
+
+    it("goes to the applicant once, in the language it was written in, and answers go to its author", async () => {
+      await write();
+      await sendCareersEmails();
+      await sendCareersEmails();
+      expect(mine()).toHaveLength(1);
+      expect(mine()[0]).toMatchObject({ subject: "S", replyTo: authorEmail, content: { props: { locale: "ar", body: "B" } } });
+    });
+
+    it("gives no address of someone who left the team", async () => {
+      await db.delete(hrMembers).where(eq(hrMembers.userId, author));
+      await write();
+      await sendCareersEmails();
+      expect(mine()).toHaveLength(1);
+      expect(mine()[0]).not.toHaveProperty("replyTo");
+    });
   });
 
   describe("about an interview", () => {

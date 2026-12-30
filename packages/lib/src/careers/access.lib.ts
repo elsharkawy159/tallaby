@@ -25,6 +25,9 @@ export const mayHire = (access: Pick<Access, "roles">) => access.roles.some((rol
 export const mayOpenJobs = (access: Pick<Access, "roles">) => mayHire(access) && access.roles.some((role) => role !== "admin" && role !== "interviewer");
 export const mayCreateJobs = (access: Pick<Access, "roles">) => isHr(access) || isRecruiter(access);
 export const mayPublish = isHr;
+/** Message templates: HR managers all of them, a recruiter those of their own jobs. */
+export const mayWriteTemplates = mayCreateJobs;
+export const mayChangeTemplate = (access: Access, jobId: string | null) => isHr(access) || (jobId !== null && jobRights(access, jobId).edit);
 export const mayExport = isHr;
 export const mayErase = isHr;
 

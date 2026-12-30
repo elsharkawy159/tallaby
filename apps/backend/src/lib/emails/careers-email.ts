@@ -44,8 +44,20 @@ function sendInterview({ id, email, kind, toTeam, job, applicationId, interview,
 
 /** True once the email is with the provider, now or from an earlier try. */
 async function sendOne(mail: CareersMail): Promise<boolean> {
-  const result = "interview" in mail ? await sendInterview(mail) : await sendReceived(mail);
+  const result = "interview" in mail ? await sendInterview(mail) : mail.kind === "message" ? await sendWritten(mail) : await sendReceived(mail);
   return result.status === "sent" || (result.status === "duplicate" && !result.inProgress);
+}
+
+/** What someone of the team wrote. Answers go to them, not to the shared inbox. */
+function sendWritten({ id, email, locale, applicationId, message: { subject, body, replyTo } }: Extract<CareersMail, { kind: "message" }>): Promise<SendOnceResult> {
+  return sendOnce({
+    emailType: EMAIL_TYPES.careersMessage,
+    referenceId: id,
+    recipient: email,
+    subject,
+    ...(replyTo && { replyTo }),
+    content: createElement(CareersEmail, { kind: "message", locale, subject, body, url: `${careersOrigin()}${emailPathPrefix(locale)}/my-applications/${applicationId}` }),
+  });
 }
 
 function sendReceived({ id, email, locale, job, applicationId }: Extract<CareersMail, { kind: "application_received" }>): Promise<SendOnceResult> {
@@ -60,7 +72,7 @@ function sendReceived({ id, email, locale, job, applicationId }: Extract<Careers
   });
 }
 
-/** The emails of careers.tallaby.com (ROADMAP.md F-203, 0244 and 0245). Never throws; one that fails doesn't stop the others. */
+/** The emails of careers.tallaby.com (ROADMAP.md F-203, 0244 to 0246). Never throws; one that fails doesn't stop the others. */
 export async function sendCareersEmails(): Promise<void> {
   try {
     for (const mail of await takeCareersMail()) {

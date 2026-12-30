@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, db, desc, eq, gt, hrAnswers, hrApplications, hrCandidates, hrCandidateSessions, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviews, hrJobs, hrJobStages, hrNotes, hrReviewers, hrSignInCodes, isNull, lt, sql } from "@workspace/db";
+import { and, db, desc, eq, gt, hrAnswers, hrApplications, hrCandidates, hrCandidateSessions, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviews, hrMessages, hrJobs, hrJobStages, hrNotes, hrReviewers, hrSignInCodes, isNull, lt, sql } from "@workspace/db";
 import { mayErase, type Access } from "./access.lib";
 import { inIds, logEvent, refuse, type Result } from "./access.server";
 import { isUuid, type Words } from "./careers.lib";
@@ -172,6 +172,7 @@ async function erase(candidateId: string, actor: Access | null): Promise<Result>
     await cancelUpcoming(tx, ids, false);
     await tx.update(hrInterviews).set({ place: "", instructions: "", replyNote: "" }).where(inIds(hrInterviews.applicationId, ids));
     await tx.execute(sql`DELETE FROM hr_emails WHERE (member_id IS NULL OR kind <> 'interview_cancelled') AND ${inIds(sql`application_id`, ids)}`);
+    await tx.delete(hrMessages).where(inIds(hrMessages.applicationId, ids));
     await tx.update(hrApplications).set({ fullName: "—", phone: "", tags: [] }).where(inIds(hrApplications.id, ids));
     await tx.delete(hrSignInCodes).where(eq(hrSignInCodes.candidateId, candidateId));
     await tx.delete(hrCandidateSessions).where(eq(hrCandidateSessions.candidateId, candidateId));

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Columns3, UsersRound } from "lucide-react";
+import { Columns3, MessageSquareText, UsersRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { applicationRights, mayExport, mayHire, mayOpenJobs, readApplicationsQuery, say, writeApplicationsQuery } from "@workspace/lib/careers";
+import { applicationRights, mayExport, mayHire, mayOpenJobs, mayWriteTemplates, readApplicationsQuery, say, writeApplicationsQuery } from "@workspace/lib/careers";
 import { filterableQuestions, listApplications, listJobs, listStages, listTags, listViews } from "@workspace/lib/careers/server";
 import { Button, Card, EmptyState, PageContainer, PageHeader } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -45,15 +45,24 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         title={t("title")}
         description={t("count", { count: list.total })}
         actions={
-          query.jobId &&
-          jobs && (
-            <Button asChild variant="outline">
-              <Link href={`/team/board?job=${query.jobId}`}>
-                <Columns3 aria-hidden />
-                {t("board")}
-              </Link>
-            </Button>
-          )
+          <>
+            {query.jobId && jobs && (
+              <Button asChild variant="outline">
+                <Link href={`/team/board?job=${query.jobId}`}>
+                  <Columns3 aria-hidden />
+                  {t("board")}
+                </Link>
+              </Button>
+            )}
+            {mayWriteTemplates(access) && (
+              <Button asChild variant="outline">
+                <Link href="/team/applications/templates">
+                  <MessageSquareText aria-hidden />
+                  {t("templates")}
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
       <Card className="overflow-hidden">

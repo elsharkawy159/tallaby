@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { Copy, Mail, NotebookPen, Phone, Trash2, UserRound, UsersRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { END_STAGES, say } from "@workspace/lib/careers";
 import type { StageInfo } from "@workspace/lib/careers/server";
 import { addNote, assignRecruiter, eraseCandidate, moveApplications, setReviewers, tagApplications } from "@/actions/applications";
@@ -17,7 +16,8 @@ import type { Person } from "@/lib/team/people.server";
 import { useChange } from "@/lib/team/use-change.client";
 import { onSubmitFields } from "@/lib/use-server-action.client";
 
-export function Contact({ email, phone, mailto, whatsapp }: { email: string; phone: string; mailto: string | null; whatsapp: string | null }) {
+/** `children` are the ways to write to them. */
+export function Contact({ email, phone, children }: { email: string; phone: string; children: React.ReactNode }) {
   const t = useTranslations("team.application");
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast.success(t("copied")), () => toast.error(text));
   return (
@@ -40,25 +40,7 @@ export function Contact({ email, phone, mailto, whatsapp }: { email: string; pho
             </div>
           ))}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        {mailto && (
-          <Button asChild variant="outline">
-            <a href={mailto}>
-              <Mail aria-hidden />
-              {t("email")}
-            </a>
-          </Button>
-        )}
-        {whatsapp && (
-          <Button asChild variant="outline">
-            <a href={whatsapp} target="_blank" rel="noreferrer">
-              <WhatsAppIcon aria-hidden />
-              {t("whatsapp")}
-            </a>
-          </Button>
-        )}
-      </div>
-      <p className="text-xs text-(--s-subtle)">{t("contactNote")}</p>
+      <div className="grid grid-cols-2 gap-2">{children}</div>
     </SectionCard>
   );
 }

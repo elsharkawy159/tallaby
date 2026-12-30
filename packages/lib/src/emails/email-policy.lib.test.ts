@@ -19,6 +19,7 @@ describe("email policy", () => {
       "careers_interview_changed",
       "careers_interview_reminder",
       "careers_interview_scheduled",
+      "careers_message",
       "careers_sign_in_code",
       "digital_delivery",
       "freelancer_service_reviewed",

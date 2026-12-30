@@ -46,7 +46,8 @@ export async function getAccess(userId: string): Promise<Access | null> {
 export type CareersEvent =
   | "job_created" | "job_status" | "job_people" | "applied" | "stage" | "recruiter" | "tags" | "reviewers" | "note" | "review_sent"
   | "withdrawn_by_candidate" | "exported" | "erased" | "file_opened" | "member_saved" | "member_removed" | "department_saved"
-  | "interview" | "interview_changed" | "interview_cancelled" | "interview_done" | "interview_no_show" | "interview_confirmed" | "interview_change_asked";
+  | "interview" | "interview_changed" | "interview_cancelled" | "interview_done" | "interview_no_show" | "interview_confirmed" | "interview_change_asked"
+  | "message_email" | "message_whatsapp";
 
 /** One row of history. Never put an applicant's details in `data`: it outlives them. */
 export async function logEvent(q: Queryable, type: CareersEvent, actor: Pick<Access, "userId" | "name"> | null, at: { jobId?: string; applicationId?: string } = {}, data: Record<string, unknown> = {}): Promise<void> {

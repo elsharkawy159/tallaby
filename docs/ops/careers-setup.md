@@ -4,9 +4,9 @@
 
 ## 1. Database, before the push
 
-Run `0244_careers.sql`, then `0245_careers_interviews.sql`, on production, after the owner's OK and a rolled-back dry run. It adds the `hr_*` tables and the private bucket `careers`, and reserves the name `careers`. It changes no existing data. First check that no store already has the address `careers`.
+Run `0244_careers.sql`, then `0245_careers_interviews.sql`, then `0246_careers_messages.sql`, on production, after the owner's OK and a rolled-back dry run. They add the `hr_*` tables and the private bucket `careers`, and reserve the name `careers`. They change no existing data. First check that no store already has the address `careers`.
 
-It must be there **before** the backend is deployed: the backend's email loop reads `hr_emails` every minute.
+They must be there **before** the backend is deployed: the backend's email loop reads `hr_emails` every minute.
 
 ## 2. Supabase
 

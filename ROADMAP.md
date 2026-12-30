@@ -2503,7 +2503,7 @@ partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): an
 
 ### F-203 Tallaby Careers — P2 · Approved (owner, 2026-12-30)
 
-**Status:** [Built, not deployed] 2026-12-30, steps a to c. `0244` waits for the owner. Tallaby's own hiring, not a seller feature: no docs page and no changelog.
+**Status:** [Built, not deployed] 2026-12-30, steps a to c, and of step e the interviews and messages. `0244` to `0246` wait for the owner. Tallaby's own hiring, not a seller feature: no docs page and no changelog.
 
 careers.tallaby.com (`apps/careers`, rules in `packages/lib/src/careers`): Tallaby's open jobs, applying without an account, and the hiring team's own pages. Design: [`docs/superpowers/specs/2026-12-30-careers-design.md`](docs/superpowers/specs/2026-12-30-careers-design.md). Going live: [`docs/ops/careers-setup.md`](docs/ops/careers-setup.md).
 
@@ -3689,12 +3689,20 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-203b Careers site, job editor, form builder, applying, applicants' own pages, emails (2026-12-30; not deployed)
 - [x] F-203c Applications table, answer filters, saved views, board, profile, scorecards, comparison, export (2026-12-30; not deployed)
 - [ ] F-203d Migration, setup, push
-- [ ] F-203e Message templates and email from the site, interviews with calendar files, assessments, talent pool, how long applications are kept
+- [x] F-203e, first part: interviews with calendar files (0245), message templates and email from the site (0246) (2026-12-30; not deployed)
+- [ ] F-203e, the rest: assessments, talent pool, how long applications are kept, a separate interview score
 - [ ] F-203f Hiring requests, offers, contracts, employees, onboarding
 - [ ] F-203g Sales platform link (after F-202d), reports, employee pages
 - [ ] F-203h Automation, calendars, self-scheduling, AI, leave
 
 ## 7. Log
+
+### 2026-12-30 — F-203e Careers interviews and messages (migrations `0245`, `0246`; not deployed; no changelog)
+
+- **Built:** interviews with calendar files, reminders, the applicant's answer and a week page; message templates with versions, email from an applicant's page with its real status, WhatsApp opened with the text.
+- **Limits:** no attachments, no link to Google or Outlook calendars, no separate interview score.
+- **Checks:** careers and email tests on a local database, types, lint and a production build pass. Each role was tried on the new pages. In a browser, Arabic and English, 360 and 1440 px, light and dark.
+- **At deploy:** `0245` and `0246` right after `0244`, before the backend.
 
 ### 2026-12-30 — F-202a Tallaby Partners, step 1: accounts and money (migrations `0242`, `0243`; not deployed; no changelog yet)
 
