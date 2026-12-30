@@ -62,6 +62,7 @@ export type OrderEditErrorKey =
   | "insufficientStock"
   | "lineLocked"
   | "tooLarge"
+  | "atSupplier"
   | DepositEditError;
 
 export type OrderEditTotals = {

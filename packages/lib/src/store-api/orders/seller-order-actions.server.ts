@@ -34,6 +34,7 @@ import { parseBundleSnapshot } from "../../products/bundles.lib";
 import { applySellerShipmentStatus } from "../../shipping/apply-seller-shipment.server";
 import { autoShipOrderWithBosta } from "../../shipping/bosta-ship.server";
 import { isShippingStatus, type ShippingStatus } from "../../shipping/shipment-status.lib";
+import { isAtSupplier, loadSupplierStandings } from "../../suppliers/supplier-state.server";
 import { TALLABY_PAY_REFUND_REASONS } from "../../tallaby-pay";
 import { countOpenTallabyPaySales, requestTallabyPayOrderRefund } from "../../tallaby-pay/server";
 import { ACTION_SHIPMENT_STATUS, isOrderMoneyIn, isSellerHandledLine, resolveSellerOrderFlow, type SellerOrderAction } from "./order-flow.lib";
@@ -125,6 +126,7 @@ export async function loadSellerOrder(orderId: string, sellerId: string, storeId
     )
     .limit(1);
 
+  const supplier = (await loadSupplierStandings(db, [orderId])).get(orderId) ?? "none";
   const shipment = order.shipments[0] ?? null;
   const flow = resolveSellerOrderFlow({
     orderStatus: order.status,
@@ -140,9 +142,10 @@ export async function loadSellerOrder(orderId: string, sellerId: string, storeId
     walletPaid: Boolean(walletDebit),
     isTest: order.isTest,
     depositStatus: order.depositStatus,
+    supplier,
   });
 
-  return { order, shipment, flow };
+  return { order, shipment, flow, supplier };
 }
 
 export type LoadedOrder = Awaited<ReturnType<typeof loadSellerOrder>>;
@@ -220,6 +223,8 @@ async function cancelOrder(
       )
       .returning({ id: orders.id });
     if (updated.length === 0) throw new SellerOrderActionError("alreadyUpdated");
+    // Sent to its supplier since it was read (F-99): the send wins.
+    if (await isAtSupplier(tx, order.id)) throw new SellerOrderActionError("atSupplier");
 
     await tx
       .update(orderItems)
@@ -528,6 +533,8 @@ export async function runSellerOrderAction(
   const loaded = await loadSellerOrder(orderId, sellerId, inStore);
 
   if (loaded.flow.readOnly) throw new SellerOrderActionError(`readOnly.${loaded.flow.readOnly}`);
+  if (loaded.supplier === "held") throw new SellerOrderActionError("atSupplier");
+  if (loaded.supplier === "unsent" && (action === "ship" || action === "deliver")) throw new SellerOrderActionError("supplierOrder");
 
   if (action === "cancel" && refusePaidCancel && isOrderMoneyIn(loaded.order, loaded.flow.prepaid)) {
     throw new SellerOrderActionError("paidCancel");

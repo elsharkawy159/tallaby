@@ -241,3 +241,34 @@ describe("COD deposit (F-21)", () => {
     ).toBe("out_for_delivery");
   });
 });
+
+describe("supplier orders (F-99)", () => {
+  const shipment = (patch: Partial<NonNullable<SellerOrderFlowInput["shipment"]>> = {}) => ({ status: "assigned", ownedBySeller: true, carrierManaged: true, ...patch });
+
+  it("the supplier moves an order it has, even before it gave a number", () => {
+    for (const status of ["pending", "assigned", "delivered", "cancelled"]) {
+      const result = flow({ orderStatus: "confirmed", supplier: "held", shipment: shipment({ status, carrierManaged: false }) });
+      expect(result).toMatchObject({ primary: null, actions: [], corrections: [], carrierManaged: true, readOnly: null });
+    }
+  });
+
+  it("the seller moves a sent order once the store disconnected", () => {
+    expect(flow({ orderStatus: "confirmed", supplier: "released", shipment: shipment() })).toMatchObject({
+      primary: "ship",
+      actions: ["ship", "cancel"],
+      carrierManaged: false,
+    });
+  });
+
+  it("an order still to be sent can be confirmed or cancelled, not shipped", () => {
+    expect(flow({ supplier: "unsent" })).toMatchObject({ primary: "confirm", actions: ["confirm", "cancel"] });
+    expect(flow({ supplier: "unsent", orderStatus: "confirmed" })).toMatchObject({ stage: "to_ship", primary: null, actions: ["cancel"] });
+    expect(flow({ supplier: "unsent", orderStatus: "cancelled" }).corrections).toEqual(["reopen", "return"]);
+  });
+
+  it("every other order works as before", () => {
+    for (const orderStatus of ["pending", "confirmed", "delivered", "cancelled"]) {
+      expect(flow({ orderStatus, supplier: "none" })).toEqual(flow({ orderStatus }));
+    }
+  });
+});

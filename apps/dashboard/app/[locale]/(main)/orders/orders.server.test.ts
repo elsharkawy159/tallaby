@@ -128,6 +128,8 @@ vi.mock("@workspace/lib/orders", () => ({
   sendOrderEventEmail: async (...args: unknown[]) => void fake.trace.push({ email: args }),
   notifyOrderWhatsApp: async (...args: unknown[]) => void fake.trace.push({ whatsapp: args }),
 }));
+// No order here has supplier products (F-99); its own suites cover those.
+vi.mock("@workspace/lib/suppliers/state/server", () => ({ loadSupplierStandings: async () => new Map(), isAtSupplier: async () => false }));
 vi.mock("@workspace/lib/shipping/bosta-ship", () => ({
   autoShipOrderWithBosta: async (...args: unknown[]) => void fake.trace.push({ bosta: args }),
 }));

@@ -1,6 +1,7 @@
 import { TALLABY_SERVICES_ENABLED } from "../../fulfillment";
 import { isDepositPending } from "../../orders/cod-deposit.lib";
 import type { ShippingStatus } from "../../shipping/shipment-status.lib";
+import type { SupplierStanding } from "../../suppliers/supplier-order.lib";
 
 /**
  * Whether the seller ships this line. While Tallaby runs no fulfillment
@@ -87,6 +88,8 @@ export interface SellerOrderFlowInput {
   isTest: boolean | null;
   /** `orders.deposit_status` (0166, F-21); null = no deposit. */
   depositStatus?: string | null;
+  /** Where it stands with a supplier (F-99); absent = an ordinary order. */
+  supplier?: SupplierStanding;
 }
 
 export interface SellerOrderFlow {
@@ -104,7 +107,7 @@ export interface SellerOrderFlow {
   readOnly: ReadOnlyReason | null;
   /** Paid in advance, so it can't be cancelled here (refunds go through Tallaby). */
   prepaid: boolean;
-  /** The shipment is with a carrier (Bosta), whose updates move it; no manual moves. */
+  /** The shipment is with a carrier (Bosta) or a supplier, whose updates move it; no manual moves. */
   carrierManaged: boolean;
 }
 
@@ -197,7 +200,8 @@ export function resolveSellerOrderFlow(input: SellerOrderFlowInput): SellerOrder
   const prepaid = isPaymentSettled(input.paymentStatus) || input.walletPaid;
   const readOnly = readOnlyReason(input);
 
-  const carrierManaged = Boolean(input.shipment?.carrierManaged);
+  const supplier = input.supplier ?? "none";
+  const carrierManaged = supplier === "held" || (supplier !== "released" && Boolean(input.shipment?.carrierManaged));
 
   const none = { primary: null, actions: [], corrections: [] };
   if (readOnly) return { stage, ...none, readOnly, prepaid, carrierManaged };
@@ -225,9 +229,16 @@ export function resolveSellerOrderFlow(input: SellerOrderFlowInput): SellerOrder
       break;
   }
 
-  const corrections = CLOSED_STAGE_CORRECTIONS[stage]?.filter((a) => a !== "cancel" || !prepaid) ?? [];
+  let corrections = CLOSED_STAGE_CORRECTIONS[stage]?.filter((a) => a !== "cancel" || !prepaid) ?? [];
+  let primary: SellerOrderAction | null = actions[0] ?? null;
+  if (supplier === "unsent") {
+    // The supplier ships it, so the seller doesn't; cancelling never becomes the main button.
+    actions = actions.filter((a) => a !== "ship");
+    corrections = corrections.filter((a) => a !== "ship" && a !== "deliver");
+    primary = actions.find((a) => a !== "cancel") ?? null;
+  }
 
-  return { stage, primary: actions[0] ?? null, actions, corrections, readOnly: null, prepaid, carrierManaged };
+  return { stage, primary, actions, corrections, readOnly: null, prepaid, carrierManaged };
 }
 
 /**

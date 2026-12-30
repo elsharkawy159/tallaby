@@ -22,6 +22,7 @@ import { getServiceClient } from "@workspace/db/supabase/service";
 import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
 import { cashDuePiastres } from "@workspace/lib/orders/cod-deposit";
 import { isOrderMoneyIn } from "@workspace/lib/store-api/order-flow";
+import { loadSupplierStandings } from "@workspace/lib/suppliers/state/server";
 import {
   isAccessError,
   resolveSharedOrders,
@@ -173,6 +174,14 @@ async function loadOwnedOrder(orderId: string, sellerId: string, storeId?: strin
     throw new ShippingError("handledByTallaby");
   }
   return row;
+}
+
+/** A supplier ships its own products (F-99): no rider and no status change from here. */
+async function refuseSupplierOrders(orderIds: string[]) {
+  const standings = await loadSupplierStandings(db, orderIds);
+  if (orderIds.some((id) => ["unsent", "held"].includes(standings.get(id) ?? "none"))) {
+    throw new ShippingError("supplierOrder");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -407,6 +416,7 @@ async function applyStatusChange(
   staff?: StaffOrderScope
 ) {
   const order = await loadOwnedOrder(orderId, sellerId, staff?.storeId);
+  await refuseSupplierOrders([orderId]);
   // Cancelling an order with money in is the owner's or a manager's (orders.refund, spec T12).
   if (staff && !staff.canRefund && status === "cancelled" && isOrderMoneyIn(order, false)) {
     throw new ShippingError("paidCancel");
@@ -536,6 +546,7 @@ export async function assignRider(
     if (rider.isSuspended) throw new ShippingError("riderDeactivated");
 
     const loaded = await Promise.all(orderIds.map((id) => loadOwnedOrder(id, sellerId, storeId)));
+    await refuseSupplierOrders(orderIds);
 
     for (const o of loaded) {
       const current = (o.shipmentStatus ?? "pending") as ShippingStatus;

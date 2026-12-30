@@ -142,4 +142,14 @@ describe.skipIf(!TEST_DATABASE_URL)("cancelling an order and the customer wallet
     expect(await cancelOrder(orderId)).toMatchObject({ success: true });
     expect(await refunds(orderId)).toEqual([]);
   });
+
+  it("leaves an order the supplier has as it is (F-99)", async () => {
+    const { cancelOrder } = await import("@/actions/order");
+    const orderId = await paidOrder(w.a.a2, "EGP", 1);
+    await db.insert(s.shipments).values({ orderId, sellerId: w.a.sellerId, carrier: "taager", status: "pending", externalState: "creating" });
+    expect(await cancelOrder(orderId)).toEqual({ success: false, error: "cancelOrderBeingPrepared" });
+    const [order] = await db.select({ status: s.orders.status }).from(s.orders).where(s.eq(s.orders.id, orderId));
+    expect(order!.status).toBe("confirmed");
+    expect(await refunds(orderId)).toEqual([]);
+  });
 });

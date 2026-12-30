@@ -554,6 +554,7 @@
   "msg.orderLinkConfirm.title": "Please confirm your order",
   "msg.orders.buyAgain": "Buy again",
   "msg.orders.cancelOrder": "Cancel Order",
+  "msg.orders.cancelOrderBeingPrepared": "Your order is being prepared. Contact the store to cancel it.",
   "msg.orders.cancelOrderDescription": "This action cannot be undone. Your order will be cancelled and any reserved items will be released.",
   "msg.orders.cancelOrderDisabled": "This order can no longer be cancelled.",
   "msg.orders.cancelOrderDisabledOutForDelivery": "This order is out for delivery and can no longer be cancelled.",

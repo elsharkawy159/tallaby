@@ -999,6 +999,7 @@
     "confirmCancelOrder": "Yes, cancel order",
     "keepOrder": "Keep order",
     "cancellingOrder": "Cancelling...",
+    "cancelOrderBeingPrepared": "Your order is being prepared. Contact the store to cancel it.",
     "cancelOrderDisabled": "This order can no longer be cancelled.",
     "cancelOrderDisabledOutForDelivery": "This order is out for delivery and can no longer be cancelled.",
     "pickupPlace": "Pickup place",

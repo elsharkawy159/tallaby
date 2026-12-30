@@ -23,6 +23,7 @@ vi.mock("@workspace/lib/orders", () => stubs({ placeOrderFromCart: mocks.placeOr
 vi.mock("@workspace/lib/orders/cod-deposit", () => stubs());
 vi.mock("@workspace/lib/orders/cod-deposit/server", () => stubs());
 vi.mock("@workspace/lib/orders/notification-email/server", () => ({ resolveOrderNotificationEmail: async () => ({ ok: true, email: null }) }));
+vi.mock("@workspace/lib/suppliers/state/server", () => ({ isAtSupplier: async () => false }));
 vi.mock("@workspace/lib/stores/server", () => ({ cartProductsOutsideStoreCatalog: async () => [] }));
 vi.mock("@workspace/lib/payments", () => ({ isOnlineCardPaymentEnabled: () => false }));
 vi.mock("@/lib/constants", () => ({ ONLINE_CARD_PAYMENT_ENABLED: false }));

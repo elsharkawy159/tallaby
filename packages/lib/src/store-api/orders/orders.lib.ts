@@ -3,6 +3,7 @@ import { realEmail, realName } from "../../customers/customers.lib";
 import { readOrderDeposit } from "../../orders/cod-deposit.lib";
 import { parseBundleSnapshot } from "../../products/bundles.lib";
 import { describeCustomerInputs, parseCustomerInputsSnapshot } from "../../products/customer-fields.lib";
+import type { SupplierStanding } from "../../suppliers/supplier-order.lib";
 import { StoreApiError } from "../errors.lib";
 import { isoOrNull, maskEmail, maskName, maskPhone, money } from "../format.lib";
 import type { ApiOrder, ApiOrderAction, ApiOrderSummary } from "./orders.dto";
@@ -82,6 +83,8 @@ export type OrderView = {
   canReadCustomers: boolean;
   /** Part of it was paid from the customer's Tallaby wallet. */
   walletPaid: boolean;
+  /** Where it stands with a supplier (F-99). */
+  supplier?: SupplierStanding;
 };
 
 type FlowOrder = Pick<OrderRow, "status" | "paymentStatus" | "isDigitalOnly" | "isTest" | "depositStatus"> & {
@@ -89,7 +92,7 @@ type FlowOrder = Pick<OrderRow, "status" | "paymentStatus" | "isDigitalOnly" | "
   shipments: { status: string; sellerId: string | null; externalId: string | null }[];
 };
 
-export function orderFlowOf(order: FlowOrder, sellerId: string, walletPaid: boolean): SellerOrderFlow {
+export function orderFlowOf(order: FlowOrder, sellerId: string, walletPaid: boolean, supplier?: SupplierStanding): SellerOrderFlow {
   const shipment = order.shipments[0] ?? null;
   return resolveSellerOrderFlow({
     orderStatus: order.status,
@@ -103,6 +106,7 @@ export function orderFlowOf(order: FlowOrder, sellerId: string, walletPaid: bool
     walletPaid,
     isTest: order.isTest,
     depositStatus: order.depositStatus,
+    supplier,
   });
 }
 
@@ -157,7 +161,7 @@ function toItems(order: OrderRow, view: OrderView): ApiOrder["items"] {
 }
 
 export function toOrderSummary(order: OrderRow, view: OrderView, options: { items?: boolean } = {}): ApiOrderSummary {
-  const flow = orderFlowOf(order, view.sellerId, view.walletPaid);
+  const flow = orderFlowOf(order, view.sellerId, view.walletPaid, view.supplier);
   const address = order.userAddress_shippingAddressId;
   // The shipping address names the customer best: guests are users called "Guest User".
   const name = realName(address?.fullName) ?? realName(order.user?.fullName);
@@ -217,7 +221,7 @@ export function toOrder(order: OrderRow, view: OrderView): ApiOrder {
     // The answers of the store's checkout form (F-194) come with the note.
     customerNote: open ? text(orderNoteWithAnswers(order, "en")) : null,
     shipment: shipment ? { carrier: shipment.carrier, trackingNumber: text(shipment.trackingNumber), failureReason: text(shipment.failureReason) } : null,
-    viewOnly: viewOnlyReason(orderFlowOf(order, view.sellerId, view.walletPaid)),
+    viewOnly: viewOnlyReason(orderFlowOf(order, view.sellerId, view.walletPaid, view.supplier)),
     shippedAt: isoOrNull(order.shippedAt),
     deliveredAt: isoOrNull(order.deliveredAt),
     cancelledAt: isoOrNull(order.cancelledAt),
@@ -248,6 +252,10 @@ export function orderActionError(key: string): StoreApiError {
       return new StoreApiError("insufficient_stock", "There isn't enough stock to bring this order back. Send addMissingStock: true to add what it needs.");
     case "paidCancel":
       return new StoreApiError("not_allowed", "Money for this order is already in, so it can only be cancelled in the Tallaby dashboard.", { reason: "paid" });
+    case "atSupplier":
+      return new StoreApiError("not_allowed", "The supplier has this order, so it can't be changed or cancelled here.", { reason: "supplier" });
+    case "supplierOrder":
+      return new StoreApiError("not_allowed", "This order has supplier products. Send it to the supplier from the Tallaby dashboard.", { reason: "supplier" });
     default:
       return new StoreApiError("not_allowed", "That action isn't possible on this order now. Check its allowed actions.", { reason: "status" });
   }

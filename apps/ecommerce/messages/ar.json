@@ -999,6 +999,7 @@
     "confirmCancelOrder": "نعم، إلغاء الطلب",
     "keepOrder": "الاحتفاظ بالطلب",
     "cancellingOrder": "جارٍ الإلغاء...",
+    "cancelOrderBeingPrepared": "طلبك بيتجهز. كلم المتجر لو عايز تلغيه.",
     "cancelOrderDisabled": "لا يمكن إلغاء هذا الطلب بعد الآن.",
     "cancelOrderDisabledOutForDelivery": "الطلب في الطريق للتوصيل ولا يمكن إلغاؤه.",
     "pickupPlace": "مكان الاستلام",

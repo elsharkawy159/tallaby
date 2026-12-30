@@ -38,6 +38,7 @@ import { isOrderMoneyIn, type SellerOrderFlow } from "../store-api/orders/order-
 import { isStockOnShelf } from "../store-api/orders/order-stock.lib";
 import { loadSellerOrder, SellerOrderActionError } from "../store-api/orders/seller-order-actions.server";
 import { storeSellsProduct } from "../stores/catalog.server";
+import { isAtSupplier } from "../suppliers/supplier-state.server";
 import { getTallabyPaySettings } from "../tallaby-pay/settings.server";
 import { parseStoreCurrency } from "../utils/formatPrice";
 import { isDepositStatus } from "./cod-deposit.lib";
@@ -210,8 +211,9 @@ function failure(error: unknown): { success: false; error: OrderEditErrorKey; pr
 /** Everything the edit form shows. Amounts in piastres. */
 export async function loadOrderEdit(actor: OrderEditActor, orderId: string): Promise<EditResult<{ data: OrderEditData }>> {
   try {
-    const { flow } = await loadSellerOrder(orderId, actor.sellerId, actor.storeId ?? undefined);
+    const { flow, supplier } = await loadSellerOrder(orderId, actor.sellerId, actor.storeId ?? undefined);
     assertEditable(flow);
+    if (supplier === "held") throw new OrderEditError("atSupplier");
     const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
     if (!order) throw new OrderEditError("notFound");
     const moneyIn = isMoneyIn(order, flow);
@@ -390,6 +392,7 @@ async function saveInTransaction(tx: Tx, actor: OrderEditActor, input: OrderEdit
   if (!order) throw new OrderEditError("notFound");
   // Same version as the form, so the flow read a moment ago is still true too.
   if ((order.updatedAt ?? "") !== input.version) throw new OrderEditError("changed");
+  if (await isAtSupplier(tx, order.id)) throw new OrderEditError("atSupplier");
   if (isMoneyIn(order, flow) && !actor.canRefund) throw new OrderEditError("forbidden");
 
   const before = await loadLines(tx, order.id);

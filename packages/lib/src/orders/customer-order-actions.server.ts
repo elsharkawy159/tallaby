@@ -43,6 +43,7 @@ import {
   customerGetsConfirmButtons,
   type CustomerOrderActionResult,
 } from "./customer-order-actions.lib";
+import { isAtSupplier } from "../suppliers/supplier-state.server";
 import { orderStatusJobs } from "./follow-ups.lib";
 import { sendOrderEventEmail } from "./notify";
 
@@ -95,7 +96,7 @@ export async function confirmOrderByCustomer(ref: CustomerOrderRef): Promise<Cus
     isDigitalOnly: order.isDigitalOnly,
     depositStatus: order.depositStatus,
     foreignLines: order.foreignLines,
-    carrierManaged: shipmentRows.some((s) => Boolean(s.externalId)),
+    carrierManaged: shipmentRows.some((s) => Boolean(s.externalId)) || (await isAtSupplier(db, order.id)),
   };
   if (!customerCanConfirm(input)) return customerGetsConfirmButtons(input) ? "deposit_due" : "refused";
 
@@ -190,7 +191,8 @@ export async function cancelOrderByCustomer(
           ),
         )
         .returning({ id: orders.id });
-      if (updated.length === 0) throw new AlreadyMoved();
+      // Also when it was sent to its supplier since it was read (F-99).
+      if (updated.length === 0 || (await isAtSupplier(tx, order.id))) throw new AlreadyMoved();
 
       await tx
         .update(orderItems)

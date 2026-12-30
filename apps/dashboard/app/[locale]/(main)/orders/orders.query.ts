@@ -34,6 +34,7 @@ import { pickupLabel } from "@workspace/lib/stores/fulfillment-options";
 import { manualCameFrom } from "@workspace/lib/orders/manual";
 import { isSouqOrderMetadata } from "@workspace/lib/souq";
 import { parseBundleSnapshot } from "@workspace/lib/products/bundles";
+import { loadSupplierStandings, type SupplierStanding } from "@workspace/lib/suppliers/state/server";
 import {
   pickProductSlug,
   resolveCustomerEmail,
@@ -90,6 +91,7 @@ function orderFlow(
     shipments: { status: string; sellerId: string | null; externalId: string | null }[];
   },
   walletPaid: ReadonlySet<string | null>,
+  suppliers: ReadonlyMap<string, SupplierStanding>,
 ) {
   const mine = order.orderItems.filter((i) => i.sellerId === sellerId);
   const shipment = order.shipments[0] ?? null;
@@ -105,6 +107,7 @@ function orderFlow(
     walletPaid: walletPaid.has(order.id),
     isTest: order.isTest,
     depositStatus: order.depositStatus,
+    supplier: suppliers.get(order.id),
   });
 }
 
@@ -121,7 +124,7 @@ export async function loadOrderSummaries(
   { storeId }: { storeId?: string } = {},
 ): Promise<OrderSummary[]> {
   if (ids.length === 0) return [];
-  const [list, walletPaid] = await Promise.all([
+  const [list, walletPaid, suppliers] = await Promise.all([
     db.query.orders.findMany({
       where: and(inArray(orders.id, ids), ownOrders(sellerId), storeId ? eq(orders.storeId, storeId) : undefined),
       columns: { id: true, status: true, paymentStatus: true, isDigitalOnly: true, storeId: true, isTest: true, depositStatus: true, deliveryMethod: true },
@@ -131,6 +134,7 @@ export async function loadOrderSummaries(
       },
     }),
     loadWalletPaid(ids),
+    loadSupplierStandings(db, ids),
   ]);
   const byId = new Map(list.map((o) => [o.id, o]));
   return ids.flatMap((id) => {
@@ -141,7 +145,7 @@ export async function loadOrderSummaries(
       {
         id: o.id,
         storeId: o.storeId,
-        flow: orderFlow(sellerId, o, walletPaid),
+        flow: orderFlow(sellerId, o, walletPaid, suppliers),
         bostaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && bostaStores.has(o.storeId)),
         wassalhaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && wassalhaStores.has(o.storeId)),
         wassalhaExported: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId,
@@ -280,7 +284,7 @@ export async function loadSellerOrders(
   );
 
   const ownStoreIds = stores.map((s) => s.id);
-  const [walletPaidOrders, riders, domains, marketplaceLinks, blocked, storeConfirm, risks] = await Promise.all([
+  const [walletPaidOrders, riders, domains, marketplaceLinks, blocked, storeConfirm, risks, suppliers] = await Promise.all([
     loadWalletPaid(ids),
     riderIds.length
       ? db.select({ id: users.id, fullName: users.fullName }).from(users).where(inArray(users.id, riderIds))
@@ -319,6 +323,7 @@ export async function loadSellerOrders(
             userPhone: o.user?.phone ?? null,
           })),
         ),
+    loadSupplierStandings(db, ids),
   ]);
   const confirmByStore = new Map(
     storeConfirm.map((row) => [
@@ -357,7 +362,7 @@ export async function loadSellerOrders(
     const store = o.storeId ? storeById.get(o.storeId) : undefined;
     const customerPhone = resolveCustomerPhone(o);
 
-    const flow = orderFlow(sellerId, o, walletPaidOrders);
+    const flow = orderFlow(sellerId, o, walletPaidOrders, suppliers);
 
     const confirm = o.storeId ? confirmByStore.get(o.storeId) : undefined;
     const createdAt = o.createdAt ?? new Date(now).toISOString();

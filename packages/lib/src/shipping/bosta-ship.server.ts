@@ -35,6 +35,7 @@ import {
   type BostaOrderInput,
   type BostaPayloadError,
 } from "./bosta/bosta-payload.lib";
+import { loadSupplierStandings } from "../suppliers/supplier-state.server";
 import { isEgyptianCarrierOrder } from "./store-quote";
 import { bostaCollection, bostaShipBlocker, bostaWebhookUrl, type BostaShipBlocker } from "./bosta/bosta-ship.lib";
 import type { BostaPackageSize } from "./bosta/bosta.types";
@@ -131,6 +132,11 @@ async function loadOrder(storeId: string, sellerId: string, orderId: string) {
     .limit(1);
 
   return { order, address: address ?? null, customer: customer ?? null, shipment: order.shipments[0] ?? null };
+}
+
+async function blockerOf({ order, address, shipment }: LoadedOrder): Promise<BostaShipBlocker | null> {
+  if (!isEgyptianCarrierOrder(order, address)) return "foreign_order";
+  return bostaShipBlocker(order, shipment, (await loadSupplierStandings(db, [order.id])).get(order.id));
 }
 
 function orderInput(loaded: LoadedOrder, destination: BostaDestination, prepaid: boolean): BostaOrderInput {
@@ -239,7 +245,7 @@ export async function previewBostaShipment(
       allowToOpenPackage: account.settings.allowToOpenPackage,
       pickupLocationName: account.settings.pickupLocationName,
       autoShip: account.settings.autoShip,
-      blocker: isEgyptianCarrierOrder(loaded.order, loaded.address) ? bostaShipBlocker(loaded.order, loaded.shipment) : "foreign_order",
+      blocker: await blockerOf(loaded),
       destination: match.ok
         ? { ok: true, city: match.destination.city, districtId: match.destination.districtId ?? null, via: match.via }
         : { ok: false, reason: match.reason },
@@ -403,7 +409,7 @@ export async function shipOrderWithBosta(
   const loaded = await loadOrder(storeId, account.sellerId, orderId);
   if (!loaded) return { ok: false, error: "not_found" };
 
-  const blocker = isEgyptianCarrierOrder(loaded.order, loaded.address) ? bostaShipBlocker(loaded.order, loaded.shipment) : "foreign_order";
+  const blocker = await blockerOf(loaded);
   if (blocker) return { ok: false, error: blocker };
   const collection = bostaCollection(loaded.order);
   if (!collection.ok) return { ok: false, error: collection.error };

@@ -37,6 +37,7 @@ import {
 } from "@workspace/db/wallet";
 import { placeOrderFromCart, sendOrderEventEmail, sendRefundIssuedEmail } from "@workspace/lib/orders";
 import { cartProductsOutsideStoreCatalog } from "@workspace/lib/stores/server";
+import { isAtSupplier } from "@workspace/lib/suppliers/state/server";
 import { isSwitchOn } from "@/lib/platform-switches.server";
 import {
   applyInvalidation,
@@ -99,6 +100,9 @@ const STORE_SHIPPING_ERRORS: Record<string, "notDeliveredHere" | "egyptOnly" | "
 
 /** Internal control-flow signal: a concurrent request already transitioned this order (cancel idempotency guard). */
 class OrderAlreadyTransitionedError extends Error {}
+
+/** A supplier has the order (F-99), so only the store can still stop it. */
+class OrderAtSupplierError extends Error {}
 
 /**
  * Formats a number to a string with 2 decimal places for database storage.
@@ -828,6 +832,7 @@ export async function cancelOrder(orderId: string, reason?: string, accessToken?
         if (!row) {
           throw new OrderAlreadyTransitionedError();
         }
+        if (await isAtSupplier(tx, orderId)) throw new OrderAtSupplierError();
         updatedOrder = row;
 
         await tx
@@ -920,6 +925,10 @@ export async function cancelOrder(orderId: string, reason?: string, accessToken?
           success: false,
           error: "Order was already updated by another request",
         };
+      }
+      if (err instanceof OrderAtSupplierError) {
+        const t = await getTranslations("orders");
+        return { success: false, error: t("cancelOrderBeingPrepared") };
       }
       throw err;
     }

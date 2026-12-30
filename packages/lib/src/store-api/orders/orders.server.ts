@@ -22,6 +22,8 @@ import {
   type runOrderActionsOutputSchema,
 } from "./orders.dto";
 import { apiOrderActions, orderActionError, orderFlowOf, toOrder, toOrderSummary, viewOnlyReason, type OrderRow } from "./orders.lib";
+import type { SupplierStanding } from "../../suppliers/supplier-order.lib";
+import { loadSupplierStandings } from "../../suppliers/supplier-state.server";
 import { loadStockShortage, restockSellerReturn, runSellerOrderAction, SellerOrderActionError } from "./seller-order-actions.server";
 
 /**
@@ -51,10 +53,12 @@ async function loadWalletPaid(ids: string[]): Promise<Set<string>> {
   return new Set(rows.flatMap((row) => (row.orderId ? [row.orderId] : [])));
 }
 
-/** Orders with everything the API shows, in the order of `ids`: two queries whatever their number. */
-async function loadOrderRows(ctx: StoreApiContext, ids: string[]): Promise<{ rows: OrderRow[]; walletPaid: Set<string> }> {
-  if (ids.length === 0) return { rows: [], walletPaid: new Set() };
-  const [found, walletPaid] = await Promise.all([
+type LoadedRows = { rows: OrderRow[]; walletPaid: Set<string>; suppliers: Map<string, SupplierStanding> };
+
+/** Orders with everything the API shows, in the order of `ids`: a few queries whatever their number. */
+async function loadOrderRows(ctx: StoreApiContext, ids: string[]): Promise<LoadedRows> {
+  if (ids.length === 0) return { rows: [], walletPaid: new Set(), suppliers: new Map() };
+  const [found, walletPaid, suppliers] = await Promise.all([
     db.query.orders.findMany({
       where: and(inArray(orders.id, ids), inThisStore(ctx)),
       columns: {
@@ -123,16 +127,18 @@ async function loadOrderRows(ctx: StoreApiContext, ids: string[]): Promise<{ row
       },
     }),
     loadWalletPaid(ids),
+    loadSupplierStandings(db, ids),
   ]);
   const byId = new Map(found.map((row) => [row.id, row]));
-  return { rows: ids.flatMap((id) => byId.get(id) ?? []), walletPaid };
+  return { rows: ids.flatMap((id) => byId.get(id) ?? []), walletPaid, suppliers };
 }
 
-const viewOf = (ctx: StoreApiContext, walletPaid: boolean) => ({
+const viewOf = (ctx: StoreApiContext, { walletPaid, suppliers }: LoadedRows, orderId: string) => ({
   sellerId: ctx.sellerId,
   locale: ctx.locale,
   canReadCustomers: canReadCustomers(ctx),
-  walletPaid,
+  walletPaid: walletPaid.has(orderId),
+  supplier: suppliers.get(orderId),
 });
 
 /** The store's orders: newest first, or oldest change first with `updatedSince`. Scope: store.read. */
@@ -175,14 +181,14 @@ export async function listOrders(ctx: StoreApiContext, input: ListOrdersInput): 
     .limit(v.limit + 1);
 
   const { page, nextCursor } = pageOf(found, v.limit, (row) => encodeCursor(list, [row.key, row.id]));
-  const { rows, walletPaid } = await loadOrderRows(ctx, page.map((row) => row.id));
-  return { data: rows.map((row) => toOrderSummary(row, viewOf(ctx, walletPaid.has(row.id)), { items: v.includeItems })), nextCursor };
+  const loaded = await loadOrderRows(ctx, page.map((row) => row.id));
+  return { data: loaded.rows.map((row) => toOrderSummary(row, viewOf(ctx, loaded, row.id), { items: v.includeItems })), nextCursor };
 }
 
 async function readOrder(ctx: StoreApiContext, orderId: string): Promise<ApiOrder> {
-  const { rows, walletPaid } = await loadOrderRows(ctx, [orderId]);
-  if (!rows[0]) throw orderActionError("notFound");
-  return toOrder(rows[0], viewOf(ctx, walletPaid.has(orderId)));
+  const loaded = await loadOrderRows(ctx, [orderId]);
+  if (!loaded.rows[0]) throw orderActionError("notFound");
+  return toOrder(loaded.rows[0], viewOf(ctx, loaded, orderId));
 }
 
 /** One order with this store's items. Scope: store.read. */
@@ -201,9 +207,9 @@ export async function getAllowedOrderActions(
   requireScope(ctx, "store.read");
   const orderId = parseStoreApiInput(getOrderInputSchema, input).orderId.toLowerCase();
   await loadApiStore(ctx);
-  const { rows, walletPaid } = await loadOrderRows(ctx, [orderId]);
+  const { rows, walletPaid, suppliers } = await loadOrderRows(ctx, [orderId]);
   if (!rows[0]) throw orderActionError("notFound");
-  const flow = orderFlowOf(rows[0], ctx.sellerId, walletPaid.has(orderId));
+  const flow = orderFlowOf(rows[0], ctx.sellerId, walletPaid.has(orderId), suppliers.get(orderId));
   return { orderId, status: flow.stage, viewOnly: viewOnlyReason(flow), ...apiOrderActions(flow, rows[0]) };
 }
 

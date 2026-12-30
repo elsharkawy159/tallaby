@@ -3,6 +3,8 @@
  * (docs/superpowers/plans/2026-10-26-bosta-shipping.md §4.4, BS-08). Pure.
  */
 
+import type { SupplierStanding } from "../../suppliers/supplier-order.lib";
+
 /** Order statuses before anything has left. */
 export const BOSTA_SHIPPABLE_ORDER_STATUSES = ["pending", "confirmed", "shipping_soon", "shipped"] as const;
 
@@ -29,7 +31,7 @@ export function bostaCollection(order: {
   return { ok: false, error: "awaiting_payment" };
 }
 
-export type BostaShipBlocker = "not_shippable" | "awaiting_payment" | "awaiting_deposit" | "already_shipped" | "other_carrier" | "foreign_order";
+export type BostaShipBlocker = "not_shippable" | "awaiting_payment" | "awaiting_deposit" | "already_shipped" | "other_carrier" | "foreign_order" | "supplier_order";
 
 /**
  * Why this order can't be sent to Bosta right now, or null. A shipment may
@@ -39,9 +41,13 @@ export type BostaShipBlocker = "not_shippable" | "awaiting_payment" | "awaiting_
 export function bostaShipBlocker(
   order: { status: string | null; paymentStatus: string | null; paymentMethod: string | null; depositStatus?: string | null },
   shipment: { carrier: string | null; status: string; externalId: string | null; riderId: string | null } | null,
+  /** Where it stands with a supplier (F-99): the supplier ships its own products. */
+  supplier: SupplierStanding = "none",
 ): BostaShipBlocker | null {
   if (order.status === "payment_processing") return "awaiting_payment";
   if (!(BOSTA_SHIPPABLE_ORDER_STATUSES as readonly string[]).includes(order.status ?? "pending")) return "not_shippable";
+  if (supplier === "held") return "already_shipped";
+  if (supplier === "unsent") return "supplier_order";
   if (shipment) {
     if (shipment.externalId) return "already_shipped";
     // A Wassalha sheet export (F-12c) is not a handover yet, so Bosta may still take it.

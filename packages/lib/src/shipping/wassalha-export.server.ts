@@ -8,6 +8,7 @@ import {
   type EgyptPostOrderInput,
   type EgyptPostRow,
 } from "./egypt-post.lib";
+import { loadSupplierStandings } from "../suppliers/supplier-state.server";
 import { isEgyptianCarrierOrder } from "./store-quote";
 import { cashDuePiastres, isDepositPending } from "../orders/cod-deposit.lib";
 import { orderNoteWithAnswers } from "../orders/checkout-answers.lib";
@@ -28,7 +29,7 @@ const MAX_ORDERS = 500;
 /** Orders in these stages can still be handed to a carrier. */
 const EXPORTABLE_STATUSES = ["pending", "confirmed", "shipping_soon"] as const;
 
-export type WassalhaSkipReason = "not_found" | "not_ready" | "other_carrier" | "has_tracking" | "bad_phone" | "bad_governorate" | "foreign_order" | "pickup";
+export type WassalhaSkipReason = "not_found" | "not_ready" | "other_carrier" | "has_tracking" | "bad_phone" | "bad_governorate" | "foreign_order" | "pickup" | "supplier_order";
 
 export type WassalhaExportIssue = { orderId: string; orderNumber: string; reason: WassalhaSkipReason };
 
@@ -68,6 +69,7 @@ export async function exportWassalhaOrders(sellerId: string, storeId: string, or
     .filter((id) => !found.some((o) => o.id === id))
     .map((id) => ({ orderId: id, orderNumber: "", reason: "not_found" }));
   const inputs: EgyptPostOrderInput[] = [];
+  const suppliers = await loadSupplierStandings(db, found.map((order) => order.id));
 
   for (const order of found) {
     const orderNumber = String(order.orderNumber);
@@ -79,6 +81,11 @@ export async function exportWassalhaOrders(sellerId: string, storeId: string, or
     // An unpaid COD deposit (F-21) keeps the order home, like an unconfirmed one.
     if (!(EXPORTABLE_STATUSES as readonly string[]).includes(order.status ?? "") || isDepositPending(order.depositStatus)) {
       skipped.push({ orderId: order.id, orderNumber, reason: "not_ready" });
+      continue;
+    }
+    // Its supplier ships it (F-99). One already sent has the supplier's shipment, refused below.
+    if (suppliers.get(order.id) === "unsent") {
+      skipped.push({ orderId: order.id, orderNumber, reason: "supplier_order" });
       continue;
     }
     const shipment = order.shipments[0];

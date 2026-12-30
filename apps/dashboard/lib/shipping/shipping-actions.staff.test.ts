@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   applied: [] as Record<string, unknown>[],
   inserted: [] as Record<string, unknown>[],
   ruleCalls: [] as { fn: string; args: unknown[] }[],
+  /** Where orders stand with a supplier (F-99). */
+  standings: new Map<string, string>(),
 }));
 
 const flat = (c: Cond): { col: string; val: unknown }[] =>
@@ -81,6 +83,7 @@ vi.mock("@workspace/db", () => {
     users: table("users"),
   };
 });
+vi.mock("@workspace/lib/suppliers/state/server", () => ({ loadSupplierStandings: async () => h.standings }));
 vi.mock("@workspace/db/supabase/service", () => ({ getServiceClient: () => ({}) }));
 vi.mock("@workspace/lib/billing/order-lock", () => ({ getOrderLock: async () => ({ ordersLocked: false }) }));
 vi.mock("@/lib/shipping/apply-seller-shipment", () => ({
@@ -128,6 +131,7 @@ beforeEach(() => {
   h.applied = [];
   h.inserted = [];
   h.ruleCalls = [];
+  h.standings = new Map();
 });
 
 describe("updateShipmentStatus", () => {
@@ -186,6 +190,23 @@ describe("assignRider", () => {
     const result = await assignRider({ orderIds: [ORDER, ORDER_OTHER_STORE], riderId: "77777777-7777-4777-8777-777777777777" });
     expect(result.success).toBe(false);
     expect(h.inserted).toEqual([]);
+  });
+});
+
+describe("supplier orders (F-99)", () => {
+  const riderId = "77777777-7777-4777-8777-777777777777";
+
+  it.each(["unsent", "held"])("an order that is %s gets no rider and no status change", async (standing) => {
+    h.standings = new Map([[ORDER_2, standing]]);
+    const refused = { success: false, error: "shipping.errors.supplierOrder" };
+    expect(await assignRider({ orderIds: [ORDER, ORDER_2], riderId })).toEqual(refused);
+    expect(await updateShipmentStatus({ orderId: ORDER_2, status: "out_for_delivery" })).toEqual(refused);
+    expect([h.inserted, h.applied]).toEqual([[], []]);
+  });
+
+  it("an order the supplier let go of is the seller's again", async () => {
+    h.standings = new Map([[ORDER, "released"]]);
+    expect((await assignRider({ orderIds: [ORDER], riderId })).success).toBe(true);
   });
 });
 
