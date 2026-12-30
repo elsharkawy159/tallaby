@@ -20,6 +20,8 @@ export type FilterContext = {
   locale: "ar" | "en";
   /** Built-in words of a store language other than Arabic and English (`liquid.<key>`, ROADMAP.md F-144a); `t` reads them first. */
   uiText?: Readonly<Record<string, string>>;
+  /** The theme's own words in the page's language (`locales/`, F-148); `t` reads them before the built-in ones. */
+  words?: Readonly<Record<string, string>>;
   /** ISO code of the store currency, e.g. "EGP". */
   currency: string;
   /**
@@ -294,7 +296,9 @@ export function registerCodeFilters(engine: Liquid): void {
   engine.registerFilter("placeholder_svg_tag", html((name, cls) => placeholderSvgTag(name, cls)));
   engine.registerFilter("t", function (this: FilterThis, value: unknown) {
     const ctx = filterContext(this);
-    return translate(value, ctx.locale, ctx.uiText);
+    const key = String(value ?? "");
+    const word = ctx.words && Object.hasOwn(ctx.words, key) ? ctx.words[key] : undefined;
+    return word || translate(value, ctx.locale, ctx.uiText);
   });
   engine.registerFilter("handleize", (value: unknown) => handleize(value));
 }

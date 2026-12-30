@@ -6,7 +6,7 @@ import type { RenderContext } from "../core/types";
 import { SectionRenderer } from "../render/render";
 import { storeSectionRegistry } from "../sections";
 import { checkLiquidSource } from "./liquid.server";
-import { clearCodeRenderCache, readThemePage, renderCodeNode } from "./render-code.server";
+import { clearCodeRenderCache, codePageCss, readThemePage, renderCodeNode } from "./render-code.server";
 import { PAGE_ELEMENT_TYPES, STORE_ELEMENT_TYPES, neededPageParts, pageElementKinds } from "./store-elements";
 
 const PRODUCT = { ...DEMO_PRODUCT, id: "p1" };
@@ -145,5 +145,40 @@ describe("snippets on the storefront", () => {
     const page = section("{% render 'hi' %}");
     expect(draw(productPage({}, { hi: "<p>one</p>" }), page)).toContain("one");
     expect(draw(productPage({}, { hi: "<p>two</p>" }), page)).toContain("two");
+  });
+});
+
+describe("the theme's words, settings and stylesheet", () => {
+  const theme = {
+    words: { ar: { "cart.empty": "السلة فارغة", "cart.go": "تسوّق" }, en: { "cart.empty": "Empty" } },
+    settings: { schema: [{ name: "Cards", settings: [{ type: "checkbox", id: "badge", label: "Badge", default: true }] }], values: {} },
+    css: ".card { color: red }",
+  };
+  const themed = (over: Partial<RenderContext> = {}, files: object = theme) => {
+    const ctx = productPage(over);
+    return { ...ctx, codeSections: { ...ctx.codeSections!, defaultLocale: "ar", theme: files } } as RenderContext;
+  };
+
+  it("reach every file: a missing word is the main language's", () => {
+    const words = section("<p>{{ 'cart.empty' | t }}|{{ 'cart.go' | t }}|{{ 'cart.nope' | t }}|{{ settings.badge }}</p>");
+    expect(draw(themed(), words)).toContain("<p>Empty|تسوّق|");
+    expect(draw(themed(), words)).toContain("|true</p>");
+    expect(draw(themed({ locale: "ar", dir: "rtl" }), words)).toContain("<p>السلة فارغة|تسوّق|");
+  });
+
+  it("change what is drawn at once", () => {
+    const words = section("<p>{{ 'cart.empty' | t }} {{ settings.badge }}</p>");
+    expect(draw(themed(), words)).toContain("Empty true");
+    expect(draw(themed({}, { ...theme, words: { ar: {}, en: { "cart.empty": "Nothing yet" } }, settings: { ...theme.settings, values: { badge: false } } }), words)).toContain("Nothing yet false");
+  });
+
+  it("style only a page that uses the theme's files, before the section's own CSS", () => {
+    const file = section("<p></p>");
+    const node = file.componentTree![0]!;
+    const own = { ...file, componentTree: [{ ...node, props: { ...node.props, file: "x", css: ".card { color: blue }" } }] };
+    const css = codePageCss([own], themed().codeSections);
+    expect(css.indexOf("red")).toBeGreaterThan(-1);
+    expect(css.indexOf("red")).toBeLessThan(css.indexOf("blue"));
+    expect(codePageCss([file], themed().codeSections)).not.toContain("red");
   });
 });

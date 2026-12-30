@@ -62,6 +62,8 @@ const PRODUCT_NODES: Partial<Record<PageElementType, { type: ProductElementType;
 /** The parts each page has drawn: a second buy box or cart would fight the first over ids and the sticky bar. */
 const placed = new WeakMap<object, Set<PageElementType>>();
 
+const INLINE_PARTS: ReadonlySet<PageElementType> = new Set(["product_stock", "product_stock_badge"]);
+
 /** A part of a shop page: only on its own pages, once, and never in a product card. */
 function drawPageElement(type: PageElementType, args: Args, id: string, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
   if (!ctx.templatePage || !pageElementKinds(type).includes(ctx.templatePage) || scope?.kind === "productList") return null;
@@ -75,8 +77,9 @@ function drawPageElement(type: PageElementType, args: Args, id: string, ctx: Ren
   const part = product ? renderElementTree([{ id, type: product.type, props, children: [] }], { ...ctx, reveal: false, storeElement: {} }, 1, scope) : ctx.renderPagePart?.(type);
   if (part == null) return null;
   // The theme's class goes on a box around it: the part's own classes are what makes it work.
+  // The stock line is an inline part: a plain box would add the space of a text line under it.
   return (
-    <div data-page-part={type} className={`min-w-0 empty:hidden${typeof args.class === "string" ? ` ${args.class}` : ""}`} {...(typeof args.reveal === "string" && { "data-reveal": args.reveal })}>
+    <div data-page-part={type} className={`${INLINE_PARTS.has(type) ? "flex " : ""}min-w-0 empty:hidden${typeof args.class === "string" ? ` ${args.class}` : ""}`} {...(typeof args.reveal === "string" && { "data-reveal": args.reveal })}>
       {part}
     </div>
   );

@@ -103,7 +103,17 @@ export default async function StoreBlogPostPage({ params }: BlogPostProps) {
     kind: "article",
     path: `/blog/${item.slug}`,
     part: <ArticleBody html={item.data.body as string | undefined} />,
-    info: { title: post.title, description: post.excerpt, image: post.image, publishedAt: item.publishedAt, author: post.authorName, tags: post.tags },
+    info: {
+      title: post.title,
+      description: post.excerpt,
+      image: post.image,
+      publishedAt: item.publishedAt,
+      author: post.authorName,
+      tags: post.tags,
+      href: post.href,
+      category: category && { name: category.name, href: `/blog?category=${category.id}` },
+      readingMinutes: post.readingMinutes,
+    },
   });
   if (themed) {
     return (

@@ -55,7 +55,7 @@ export const LIQUID_OBJECT_FIELDS = {
   menu: ["links"],
   "menu.links[]": ["title", "url", "active"],
   request: ["locale", "page_type", "design_mode"],
-  routes: ["root_url", "collections_url", "cart_url", "search_url"],
+  routes: ["root_url", "collections_url", "cart_url", "search_url", "blog_url"],
   settings: ["colors", "font_heading", "font_body", "font_arabic", "border_radius", "container_max_width", "section_padding_y"],
   localization: ["language", "direction"],
 } as const;

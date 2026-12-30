@@ -749,7 +749,7 @@ export function renderLiquid(
       return { html: "", error: { kind, ...errorOf(parsed.error) } };
     }
     const context = new Context(scope, liquidEngine.options, { sync: true }, { liquid: liquidEngine });
-    context.setRegister(FILTER_CONTEXT_REGISTER, { locale: ctx.locale, currency: ctx.currency, currencyLabel: ctx.currencyLabel, currencyIcon: ctx.currencyIcon, uiText: ctx.uiText });
+    context.setRegister(FILTER_CONTEXT_REGISTER, { locale: ctx.locale, currency: ctx.currency, currencyLabel: ctx.currencyLabel, currencyIcon: ctx.currencyIcon, uiText: ctx.uiText, words: ctx.words });
     context.setRegister(ESCAPED_REGISTER, new Set<unknown>());
     // New for every render, so no text in the template or the store's data can hold a placeholder.
     const elements: CollectedElements = { token: `t${randomBytes(16).toString("hex")}`, calls: [] };

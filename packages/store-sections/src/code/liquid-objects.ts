@@ -139,7 +139,7 @@ export type LiquidMenu = { links: { title: string; url: string; active: boolean 
 
 export type LiquidRequest = { locale: "ar" | "en"; page_type: string; design_mode: boolean };
 
-export type LiquidRoutes = { root_url: string; collections_url: string; cart_url: string; search_url: string };
+export type LiquidRoutes = { root_url: string; collections_url: string; cart_url: string; search_url: string; blog_url: string };
 
 export type LiquidLocalization = {
   /** The page's store language (ISO 639-1; any store language since F-144a). */
@@ -159,7 +159,7 @@ export type LiquidScope = {
   store?: LiquidShop;
   menu?: LiquidMenu;
   /** Only on a theme's shop pages (F-148): what the page is about. */
-  page?: { title: string; description: string | null; image: LiquidImage | null; published_at: string | null; date: string | null; author: string | null; tags: string[] };
+  page?: { title: string; description: string | null; image: LiquidImage | null; published_at: string | null; date: string | null; author: string | null; tags: string[]; url: string | null; category: { title: string; url: string } | null; reading_minutes: number | null };
   request: LiquidRequest;
   routes: LiquidRoutes;
   /** The store design system (colours, fonts, radius). */

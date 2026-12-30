@@ -68,7 +68,7 @@ function mapFileNodes(nodes: readonly ComponentNode[], map: (props: ComponentNod
 const usesFiles = (nodes: readonly ComponentNode[] | undefined): boolean => (nodes ?? []).some((node) => themeFileOf(node) !== null || usesFiles(node.children));
 
 /** Whether a page has a section that draws one of the theme's files. */
-export const drawsThemeFiles = (sections: readonly SectionInstance[]): boolean => sections.some((section) => usesFiles(section.componentTree));
+export const drawsThemeFiles = (sections: readonly (SectionInstance | null | undefined)[]): boolean => sections.some((section) => usesFiles(section?.componentTree));
 
 type MapProps = Parameters<typeof mapFileNodes>[1];
 const mapSection = <T extends SectionInstance | null>(section: T, map: MapProps): T =>

@@ -22,9 +22,12 @@
 import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import type { ComponentNode, SectionInstance } from "../config/schema";
+import { drawsThemeFiles } from "../config/theme-files";
 import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type ContentItemSummary, type ProductDetail, type ProductSummary, type RenderContext, type TemplatePageInfo } from "../core/types";
 import { categoryListRecords, codeArticlesKey, codeCollectionKey, codeProductsKey, type DataRecord } from "../elements/data";
 import { codeCssTargets } from "../elements/style";
+import { SITE_ROOT_CLASS } from "../core/theme";
+import { readThemeSettings } from "./theme-settings";
 import { cleanCodeOutput, type CodeOutput, type PhotoPriority } from "./code-output";
 import { blockSettingDefs, readCodeProps, type RenderableCodeProps } from "./code-props";
 import { isListSource, productSourceKey, sourceListNode, type ArticleListSource, type CollectionListSource, type ProductListSource } from "./list-source";
@@ -341,10 +344,29 @@ function designSettings(ds: CodeSectionsContext["designSystem"], locale: string)
   };
 }
 
+const parsedSettings = new WeakMap<object, ReturnType<typeof readThemeSettings>>();
+/** The theme's own settings in the page's language; read once per loaded site. */
+function themeSettings({ settings }: NonNullable<CodeSectionsContext["theme"]>, ctx: CodeScopeContext, lookup: Lookup): Record<string, unknown> {
+  let read = parsedSettings.get(settings);
+  if (!read) parsedSettings.set(settings, (read = readThemeSettings(settings)));
+  return localizeSettings(read.defs, read.values, ctx, lookup);
+}
+
+/** The theme's words for a page: its language's, and the store's main one for any that is missing. */
+export function themeWords(cs: Pick<CodeSectionsContext, "theme" | "defaultLocale">, language: StoreLanguage): Record<string, string> | undefined {
+  if (!cs.theme) return undefined;
+  const { words } = cs.theme;
+  const out: Record<string, string> = {};
+  for (const code of [...fallbackChain(language, cs.defaultLocale ?? language)].reverse()) {
+    if (code === "ar" || code === "en") for (const [key, word] of Object.entries(words[code])) if (word) out[key] = word;
+  }
+  return out;
+}
+
 const textOrNull = (value: string | null | undefined): string | null => value?.trim() || null;
 
 /** `page`: a shop page's own title, text and photo; a post's date, author and tags too. */
-function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext) {
+function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext, path: (p: string) => string) {
   return {
     title: info.title,
     description: textOrNull(info.description),
@@ -353,6 +375,9 @@ function liquidPage(info: TemplatePageInfo, ctx: CodeScopeContext) {
     date: info.publishedAt ? (ctx.formatDate?.(info.publishedAt) ?? info.publishedAt.slice(0, 10)) : null,
     author: textOrNull(info.author),
     tags: [...(info.tags ?? [])],
+    url: info.href ? path(info.href) : null,
+    category: info.category ? { title: info.category.name, url: path(info.category.href) } : null,
+    reading_minutes: info.readingMinutes ?? null,
   };
 }
 
@@ -380,7 +405,7 @@ export function buildCodeScope(
   node: Pick<ComponentNode, "id">,
   code: RenderableCodeProps,
   ctx: CodeScopeContext,
-  cs: Pick<CodeSectionsContext, "pageType" | "currency" | "designSystem" | "defaultLocale">,
+  cs: Pick<CodeSectionsContext, "pageType" | "currency" | "designSystem" | "defaultLocale" | "theme">,
   scope: DataRecord | undefined,
   options: { designMode?: boolean } = {},
 ): LiquidScope {
@@ -415,10 +440,10 @@ export function buildCodeScope(
     shop,
     store: shop,
     menu: storeMenu(ctx.pages, path),
-    ...(ctx.pageInfo && { page: liquidPage(ctx.pageInfo, ctx) }),
+    ...(ctx.pageInfo && { page: liquidPage(ctx.pageInfo, ctx, path) }),
     request: { locale: ctx.locale, page_type: ctx.templatePage ?? cs.pageType, design_mode: options.designMode === true },
-    routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products") },
-    settings: designSettings(cs.designSystem, ctx.locale),
+    routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products"), blog_url: path("/blog") },
+    settings: { ...(cs.theme && themeSettings(cs.theme, ctx, lookup)), ...designSettings(cs.designSystem, ctx.locale) },
     localization: {
       language: { iso_code: language, name: language === "ar" ? "العربية" : language === "en" ? "English" : languageName(language) },
       direction: ctx.dir,
@@ -432,11 +457,11 @@ export function buildCodeScope(
 
 const NOTHING: CodeOutput = { html: "" };
 
-/** The snippets a render used are part of its cache key; one map is hashed once per page. */
+/** The snippets and words a render used are part of its cache key; one map is hashed once per loaded site. */
 const snippetKeys = new WeakMap<object, string>();
-function snippetsKey(snippets: ReadonlyMap<string, string>): string {
+function snippetsKey(snippets: ReadonlyMap<string, string>, words: unknown): string {
   let key = snippetKeys.get(snippets);
-  if (key === undefined) snippetKeys.set(snippets, (key = sha256(JSON.stringify([...snippets]))));
+  if (key === undefined) snippetKeys.set(snippets, (key = sha256(JSON.stringify([[...snippets], words ?? null]))));
   return key;
 }
 
@@ -465,7 +490,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   const priority: PhotoPriority | undefined = scope ? undefined : ctx.aboveFold ? "hero" : ctx.firstCardsEager ? "cards" : undefined;
   const cacheable = !cs.preview && ctx.mode === "public";
   const key = cacheable
-    ? [cs.storeId, cs.revisionId || "live", node.id, priority ?? "", languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? "", ...(cs.snippets ? [snippetsKey(cs.snippets)] : [])]))].join("\u0000")
+    ? [cs.storeId, cs.revisionId || "live", node.id, priority ?? "", languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? "", ...(cs.snippets ? [snippetsKey(cs.snippets, cs.theme?.words)] : [])]))].join("\u0000")
     : "";
   if (cacheable) {
     const hit = outputCache.get(key);
@@ -473,7 +498,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   }
   let output = NOTHING;
   try {
-    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon, uiText: ctx.uiText }, cs.snippets);
+    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon, uiText: ctx.uiText, words: themeWords(cs, languageOf(ctx)) }, cs.snippets);
     let result = run();
     // The time limit is wall-clock: a template's first render on a busy server can pass it with a long list, and the
     // section would be missing for a minute. Parsed by now, the second try is fast; a really slow template fails again.
@@ -611,6 +636,8 @@ function drawCodeOutput({ html, tree }: CodeOutput, node: ComponentNode, ctx: Re
 export function codePageCss(sections: readonly (SectionInstance | null | undefined)[], cs: CodeSectionsContext | undefined): string {
   if (!cs?.enabled || cs.passThrough) return "";
   const targets = codeCssTargets(sections, { codeNodes: codeSectionsAllowed(cs) });
+  // The theme's stylesheet comes first, so a section's own CSS wins. It reaches code sections only.
+  if (cs.theme?.css && drawsThemeFiles(sections)) targets.unshift({ scope: `.${SITE_ROOT_CLASS} .code-node`, keyframePrefix: "theme-", css: cs.theme.css });
   let out = "";
   for (const target of targets) {
     const key = [cs.storeId, sha256(`${target.scope}\u0000${target.keyframePrefix}\u0000${target.css}`)].join("\u0000");

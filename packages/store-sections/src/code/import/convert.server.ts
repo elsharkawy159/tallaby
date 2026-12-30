@@ -286,7 +286,7 @@ function renderIssues(props: ImportedSection["props"], locale: "ar" | "en"): Cod
     },
     shop,
     request: { locale, page_type: "page", design_mode: false },
-    routes: { root_url: "/", collections_url: "/products", cart_url: "/cart", search_url: "/products" },
+    routes: { root_url: "/", collections_url: "/products", cart_url: "/cart", search_url: "/products", blog_url: "/blog" },
     settings: {},
     localization: { language: { iso_code: locale, name: "" }, direction: shop.dir },
   } as unknown as LiquidScope;

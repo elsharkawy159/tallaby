@@ -9,6 +9,7 @@
  * the cart, catalog data) arrives through `RenderContext`, so the same
  * component renders on the storefront (server) and in the editor (client).
  */
+import type { ThemeFiles } from "../config/theme-files";
 import type { ComponentType, ReactNode } from "react";
 import type { z } from "zod";
 import type { AnimationDefault } from "@workspace/motion/presets";
@@ -650,6 +651,10 @@ export type TemplatePageInfo = {
   publishedAt?: string | null;
   author?: string | null;
   tags?: readonly string[];
+  /** A post's own address, category and reading time. */
+  href?: string | null;
+  category?: { name: string; href: string } | null;
+  readingMinutes?: number | null;
 };
 
 export type CodeSectionsContext = {
@@ -683,6 +688,8 @@ export type CodeSectionsContext = {
    * theme files: its code may then use `{% render %}` and place the parts of a shop page.
    */
   snippets?: ReadonlyMap<string, string>;
+  /** The theme's own settings, words and stylesheet; only with `snippets`. */
+  theme?: Pick<ThemeFiles, "settings" | "words" | "css">;
 };
 
 export type SectionRenderProps<P> = {

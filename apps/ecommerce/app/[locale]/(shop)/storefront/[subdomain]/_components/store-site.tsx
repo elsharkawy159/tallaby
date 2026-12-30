@@ -180,7 +180,7 @@ async function buildContext(
     designSystem: site.designSystem,
     // Liquid's URLs follow the page language as the storefront's links do (`@/i18n/navigation` Link).
     defaultLocale: store.defaultLocale,
-    ...(themeOn && site.theme && { snippets: themeSnippets(site.theme) }),
+    ...(themeOn && site.theme && { snippets: themeSnippets(site.theme), theme: site.theme }),
   };
   const queries = collectCatalogQueries(sections, storeSectionRegistry, {
     ...(product && { product }),

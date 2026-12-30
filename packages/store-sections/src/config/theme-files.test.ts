@@ -72,6 +72,15 @@ describe("theme files", () => {
     expect(problems(site({ ...theme(), sections: { "../x": { source: "", schema: {} } } } as never))[0]).toContain("invalid_schema");
   });
 
+  it("say what is wrong with the theme's own settings", () => {
+    const group = (id: string) => ({ name: "Cards", settings: [{ type: "checkbox", id, label: "Badge" }] });
+    const settings = (...schema: ReturnType<typeof group>[]) => problems(site(theme({ settings: { schema, values: {} } })));
+    expect(settings(group("badge"))).toEqual([]);
+    expect(settings(group("badge"), group("badge"))).toEqual(["theme.settings schema_invalid"]);
+    expect(settings(group("colors"))).toEqual(["theme.settings schema_invalid"]);
+    expect(problems(site(theme({ css: "a {" })))).toContain("theme.css css_invalid");
+  });
+
   it("cap the theme's size", () => {
     const snippets = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`s${i}`, "x".repeat(60_000)]));
     expect(problems(site(theme({ snippets: { line: "<hr>", ...snippets } })))).toContain("theme code_too_large");
