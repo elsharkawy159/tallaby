@@ -56,6 +56,15 @@ export const EMAIL_RULES = {
   talent_review_received: "keep",
   // A chat message nobody read for 10 minutes (F-189e, 0230): at most one an hour for each conversation, and the person can turn it off
   talent_message_unread: "keep",
+  // Tallaby Partners (F-202a, 0242): one email per notification. The partner turns them off in two groups, merchants and payouts
+  partner_merchant_signed_up: "keep",
+  partner_first_payment: "keep",
+  partner_identity_verified: "keep",
+  partner_identity_rejected: "keep",
+  partner_payout_paid: "keep",
+  partner_payout_rejected: "keep",
+  // The code that closes a partner account: one email per code
+  partner_close_code: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

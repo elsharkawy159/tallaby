@@ -18,6 +18,7 @@ import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
 import { sendAffiliateSignInCode } from "../lib/emails/affiliate-code-email";
+import { sendPartnerCloseCode } from "../lib/emails/partner-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
 import { sendTalentEmail } from "../lib/emails/talent-email";
@@ -237,6 +238,28 @@ app.post("/affiliate-sign-in-code", async (c) => {
   } catch (error) {
     console.error("Error sending affiliate sign-in code:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send affiliate sign-in code" }, 500);
+  }
+});
+
+const partnerCloseCodeSchema = z.object({
+  codeId: z.string().uuid(),
+  code: z.string().regex(/^\d{6}$/),
+  locale: z.string().max(10).optional(),
+});
+
+/** The code that closes a partner account on partners.tallaby.com (F-202a, 0242). Never logs the code. */
+app.post("/partner-close-code", async (c) => {
+  const parsed = partnerCloseCodeSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendPartnerCloseCode(parsed.data);
+    if (result.status === "skipped") return c.json({ error: "Code not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending partner close code:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send partner close code" }, 500);
   }
 });
 

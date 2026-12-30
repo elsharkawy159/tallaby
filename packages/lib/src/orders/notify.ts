@@ -126,6 +126,18 @@ export async function sendAffiliateSignInCodeEmail(params: {
 }
 
 /**
+ * The code that closes a partner account on partners.tallaby.com (0242, F-202a).
+ * The backend re-reads the open code's row and mails the login's own email, once.
+ */
+export async function sendPartnerCloseCodeEmail(params: {
+  codeId: string
+  code: string
+  locale: string
+}): Promise<EmailResult> {
+  return postEmail('partner-close-code', params, CONFIRMED_EMAIL_TIMEOUT_MS)
+}
+
+/**
  * A store owner added this email to a store's staff (ROADMAP.md F-09c,
  * 0212). The backend re-reads the open `store_staff` row (the address is the
  * row's own, never one from the request) and mails it once per row. Best

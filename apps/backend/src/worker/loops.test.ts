@@ -1,0 +1,63 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const jobs = vi.hoisted(() => ({ repair: vi.fn(), mails: vi.fn(), chat: vi.fn(), housekeeping: vi.fn(), souq: vi.fn(), log: vi.fn() }));
+vi.mock("@workspace/lib/webhooks/worker", () => ({ dispatchWebhookEvents: vi.fn(), purgeOldWebhookEvents: vi.fn() }));
+vi.mock("@workspace/lib/whatsapp/server", () => ({ anyWhatsAppProviderConfigured: () => false, dispatchWhatsAppMessages: vi.fn() }));
+vi.mock("@workspace/lib/partners/server", () => ({ repairMissingCommissions: jobs.repair }));
+vi.mock("@workspace/db/log", () => ({ logServerError: jobs.log }));
+vi.mock("../lib/emails/partner-email", () => ({ sendPartnerEmails: jobs.mails }));
+vi.mock("../lib/emails/talent-unread-email", () => ({ sendUnreadChatEmails: jobs.chat }));
+vi.mock("../lib/housekeeping", () => ({ runHousekeeping: jobs.housekeeping }));
+vi.mock("../lib/souq-listing", () => ({ runSouqListingRefresh: jobs.souq }));
+
+const { startBackgroundLoops } = await import("./loops");
+const MINUTE = 60_000;
+
+describe("background loops: Tallaby Partners", () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+  let loops: ReturnType<typeof startBackgroundLoops>;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubEnv("WHATSAPP_WORKER", "");
+    vi.stubEnv("WEBHOOKS_WORKER", "");
+    for (const job of Object.values(jobs)) job.mockReset().mockResolvedValue(undefined);
+    jobs.repair.mockResolvedValue({ posted: 0 });
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    loops = startBackgroundLoops();
+  });
+  afterEach(async () => {
+    await loops.stop();
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  });
+
+  it("emails every minute; the commission check 5 minutes after a start, then once a day", async () => {
+    await vi.advanceTimersByTimeAsync(5 * MINUTE - 1);
+    expect(jobs.mails).toHaveBeenCalledTimes(4);
+    expect(jobs.repair).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(jobs.repair).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE - 5 * MINUTE);
+    expect(jobs.repair).toHaveBeenCalledTimes(2);
+  });
+
+  it("warns with the count only when a missed commission was added", async () => {
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(warn).not.toHaveBeenCalled();
+    jobs.repair.mockResolvedValue({ posted: 3 });
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
+    expect(warn).toHaveBeenCalledExactlyOnceWith("[referrals] missed commissions added", { posted: 3 });
+  });
+
+  it("a failing check is logged and stops neither itself nor the others", async () => {
+    jobs.repair.mockRejectedValue(new Error("db down"));
+    jobs.mails.mockRejectedValue(new Error("db down"));
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
+    expect(jobs.repair).toHaveBeenCalledTimes(2);
+    expect(jobs.log).toHaveBeenCalledWith("referrals", "commission check failed", {}, expect.any(Error));
+    expect(jobs.mails.mock.calls.length).toBeGreaterThan(1000);
+    expect(jobs.housekeeping).toHaveBeenCalled();
+    expect(jobs.souq).toHaveBeenCalled();
+  });
+});

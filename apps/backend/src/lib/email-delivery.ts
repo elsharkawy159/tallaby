@@ -74,6 +74,15 @@ export const EMAIL_TYPES = {
   talentReviewReceived: "talent_review_received",
   /** reference_id = a uuid derived from (conversation, person, last message): one email per unread message (F-189e, 0230). */
   talentMessageUnread: "talent_message_unread",
+  /** Tallaby Partners (F-202a, 0242). reference_id = partner_notifications.id: one email per notification. */
+  partnerMerchantSignedUp: "partner_merchant_signed_up",
+  partnerFirstPayment: "partner_first_payment",
+  partnerIdentityVerified: "partner_identity_verified",
+  partnerIdentityRejected: "partner_identity_rejected",
+  partnerPayoutPaid: "partner_payout_paid",
+  partnerPayoutRejected: "partner_payout_rejected",
+  /** reference_id = partner_close_codes.id: one email per code. */
+  partnerCloseCode: "partner_close_code",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

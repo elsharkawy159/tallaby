@@ -1,5 +1,8 @@
+import { logServerError } from "@workspace/db/log";
+import { repairMissingCommissions } from "@workspace/lib/partners/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
+import { sendPartnerEmails } from "../lib/emails/partner-email";
 import { sendUnreadChatEmails } from "../lib/emails/talent-unread-email";
 import { runHousekeeping } from "../lib/housekeeping";
 import { runSouqListingRefresh } from "../lib/souq-listing";
@@ -25,6 +28,21 @@ const CHAT_EMAILS_MS = 2 * 60_000;
 /** What Tallaby Souq lists (0218). While it is stopped, Souq falls back to a query of about a second per page. */
 const SOUQ_LISTING_MS = 5 * 60_000;
 const SOUQ_LISTING_FIRST_MS = 10_000;
+/** Emails of partners.tallaby.com (F-202a). */
+const PARTNER_EMAILS_MS = 60_000;
+/** Commissions that failed when a merchant paid. A server that restarts often still checks. */
+const PARTNER_COMMISSIONS_MS = 24 * 60 * 60 * 1000;
+const PARTNER_COMMISSIONS_FIRST_MS = 5 * 60_000;
+
+/** Does nothing before 0243. One that was missed means something failed that day, so it is worth a look. */
+async function addMissedCommissions(): Promise<void> {
+  try {
+    const { posted } = await repairMissingCommissions();
+    if (posted > 0) console.warn("[referrals] missed commissions added", { posted });
+  } catch (error) {
+    logServerError("referrals", "commission check failed", {}, error);
+  }
+}
 
 export function startBackgroundLoops(): { stop: () => Promise<void> } {
   let stopping = false;
@@ -75,6 +93,8 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
 
   every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
   every(CHAT_EMAILS_MS, sendUnreadChatEmails);
+  every(PARTNER_EMAILS_MS, sendPartnerEmails);
+  every(PARTNER_COMMISSIONS_MS, addMissedCommissions, PARTNER_COMMISSIONS_FIRST_MS);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
   for (const timer of timers) timer.unref();
 
