@@ -30,6 +30,7 @@ import { blockSettingDefs, readCodeProps, type RenderableCodeProps } from "./cod
 import { isListSource, productSourceKey, sourceListNode, type ArticleListSource, type CollectionListSource, type ProductListSource } from "./list-source";
 import type { CodePiece } from "./code-pieces";
 import { drawCodePieces } from "./draw-store-elements";
+import { isPageElementType, type PageElementType } from "./store-elements";
 import { renderLiquid } from "./liquid.server";
 import {
   LiquidHtml,
@@ -48,6 +49,7 @@ import { shopLinks } from "./shop-links";
 import { hasValue, type SettingDef } from "./section-schema";
 import { fallbackChain, isStoreLanguage, languageName, type StoreLanguage } from "../config/store-languages";
 import { firstText, languageOf } from "../core/language";
+import { resolveSectionForLocale } from "../core/locale";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -416,6 +418,14 @@ export function buildCodeScope(
 
 const NOTHING: CodeOutput = { html: "" };
 
+/** The snippets a render used are part of its cache key; one map is hashed once per page. */
+const snippetKeys = new WeakMap<object, string>();
+function snippetsKey(snippets: ReadonlyMap<string, string>): string {
+  let key = snippetKeys.get(snippets);
+  if (key === undefined) snippetKeys.set(snippets, (key = sha256(JSON.stringify([...snippets]))));
+  return key;
+}
+
 const retried = new Map<string, number>();
 function mayRetry(key: string, now = Date.now()): boolean {
   const last = retried.get(key);
@@ -441,7 +451,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   const priority: PhotoPriority | undefined = scope ? undefined : ctx.aboveFold ? "hero" : ctx.firstCardsEager ? "cards" : undefined;
   const cacheable = !cs.preview && ctx.mode === "public";
   const key = cacheable
-    ? [cs.storeId, cs.revisionId || "live", node.id, priority ?? "", languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? ""]))].join("\u0000")
+    ? [cs.storeId, cs.revisionId || "live", node.id, priority ?? "", languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? "", ...(cs.snippets ? [snippetsKey(cs.snippets)] : [])]))].join("\u0000")
     : "";
   if (cacheable) {
     const hit = outputCache.get(key);
@@ -449,7 +459,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   }
   let output = NOTHING;
   try {
-    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon, uiText: ctx.uiText });
+    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon, uiText: ctx.uiText }, cs.snippets);
     let result = run();
     // The time limit is wall-clock: a template's first render on a busy server can pass it with a long list, and the
     // section would be missing for a minute. Parsed by now, the second try is fast; a really slow template fails again.
@@ -475,6 +485,41 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
 /** `ctx.renderCodeNode` for the storefront's server render. */
 export function renderCodeNode(node: ComponentNode, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
   return drawCodeOutput(renderCodeOutput(node, ctx, scope), node, ctx, scope);
+}
+
+const hiddenSomewhere = ({ style, breakpointStyles }: Pick<ComponentNode, "style" | "breakpointStyles">): boolean =>
+  [style, ...Object.values(breakpointStyles ?? {})].some((own) => (own as { hidden?: unknown } | undefined)?.hidden === true);
+
+/**
+ * The parts of a shop page its sections really place (theme files, F-148),
+ * read from their finished output: a section that fails, or an `if` that
+ * leaves the buy box out, counts as not placing it, so the host can draw its
+ * own page instead. One hidden on any device doesn't count either: a phone
+ * must never get a product page without its buy box. The output is cached, so
+ * the page's render reuses it.
+ */
+export function placedPageParts(sections: readonly SectionInstance[], ctx: RenderContext, defaultLocale: string): Set<PageElementType> {
+  const parts = new Set<PageElementType>();
+  const scope: DataRecord | undefined = ctx.product ? { kind: "product", record: ctx.product } : undefined;
+  const read = (pieces: readonly CodePiece[]) => {
+    for (const piece of pieces) {
+      if (typeof piece === "string") continue;
+      if ("element" in piece) {
+        if (isPageElementType(piece.element.type)) parts.add(piece.element.type);
+      } else if (piece.kids) read(piece.kids);
+    }
+  };
+  const visit = (nodes: readonly ComponentNode[] | undefined, own: RenderContext) => {
+    for (const node of nodes ?? []) {
+      if (hiddenSomewhere(node)) continue;
+      if (node.type === "code") read(renderCodeOutput(node, own, scope).tree ?? []);
+      else visit(node.children, own);
+    }
+  };
+  sections.forEach((section, index) => {
+    if (!hiddenSomewhere(section)) visit(resolveSectionForLocale(section, languageOf(ctx), defaultLocale).componentTree, index === 0 ? { ...ctx, aboveFold: true } : ctx);
+  });
+  return parts;
 }
 
 /**

@@ -13,6 +13,8 @@ import type { ComponentType, ReactNode } from "react";
 import type { z } from "zod";
 import type { AnimationDefault } from "@workspace/motion/presets";
 import type { ComponentNode, SectionInstance, SiteLocale } from "../config/schema";
+import type { TemplatePageKind } from "../config/product-page.lib";
+import type { PageElementType } from "../code/store-elements";
 import type { DataRecord } from "../elements/data";
 import type { LowStockSetting } from "./low-stock";
 import type { SlotDefinition } from "./slots";
@@ -479,6 +481,13 @@ export interface RenderContext {
    * and nothing in it carries a node id (it is no node of the tree).
    */
   storeElement?: { className?: string; reveal?: string };
+  /**
+   * The kind of page being drawn, when it is one of the theme's shop pages (F-148): it decides
+   * which parts (`PAGE_ELEMENTS`) its code may place. Absent on every other page.
+   */
+  templatePage?: TemplatePageKind;
+  /** Draws a part of that page that isn't the product's: the catalog, the cart, the posts, a form. */
+  renderPagePart?: (type: PageElementType) => ReactNode;
   /** The product a product page shows; seeds the `product` scope of its element trees. */
   product?: ProductDetail;
   /**
@@ -657,6 +666,11 @@ export type CodeSectionsContext = {
    * Liquid's URLs (`routes`, product and collection `url`) get `/<language>` on a page in another language.
    */
   defaultLocale?: StoreLanguage;
+  /**
+   * The theme's snippets by name (theme files, F-148). Present, even empty, only for a store with
+   * theme files: its code may then use `{% render %}` and place the parts of a shop page.
+   */
+  snippets?: ReadonlyMap<string, string>;
 };
 
 export type SectionRenderProps<P> = {

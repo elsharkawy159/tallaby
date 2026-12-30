@@ -49,7 +49,7 @@ import { FILTER_CONTEXT_REGISTER, registerCodeFilters, type FilterContext } from
 import { LiquidHtml, type LiquidScope } from "./liquid-objects";
 import { ALLOWED_TAGS } from "./liquid-vocabulary";
 import { checkCodeOutput } from "./sanitize-code";
-import { MAX_STORE_ELEMENTS, elementPlaceholder, isStoreElementType, readElementArg, readElementArgs, storeElementArgs, type CollectedElements, type StoreElementType } from "./store-elements";
+import { MAX_STORE_ELEMENTS, elementPlaceholder, isPageElementType, isStoreElementType, readElementArg, readElementArgs, storeElementArgs, type CollectedElements, type ThemeElementType } from "./store-elements";
 
 export const LIQUID_PARSE_LIMIT = 64 * 1024;
 export const LIQUID_RENDER_LIMIT_MS = 50;
@@ -376,15 +376,16 @@ const LITERAL_KINDS = new Set([TokenKind.Quoted, TokenKind.Number, TokenKind.Lit
 
 /** Prints a placeholder and puts the element, with checked arguments, in the render's list. */
 class StoreElementTag extends Tag {
-  private readonly type: StoreElementType;
+  private readonly type: ThemeElementType;
   private readonly hash: Hash;
 
-  constructor(token: TagToken, remainTokens: TopLevelToken[], liquid: Liquid) {
+  constructor(token: TagToken, remainTokens: TopLevelToken[], liquid: Liquid, parser: SnippetAwareParser) {
     super(token, remainTokens, liquid);
     const tokenizer = token.tokenizer;
     const first = tokenizer.readValue() as { kind?: TokenKind; content?: unknown } | undefined;
     const type = first?.kind === TokenKind.Quoted ? first.content : undefined;
-    if (!isStoreElementType(type)) {
+    // The parts of a shop page are for a theme's own files: the ones that may use snippets.
+    if (!isStoreElementType(type) && !(parser.snippets && isPageElementType(type))) {
       const name = typeof type === "string" ? type.slice(0, 40) : "";
       throw new StoreElementError({ code: "element_unknown", message: `There is no store element "${name}".`, params: { type: name } });
     }

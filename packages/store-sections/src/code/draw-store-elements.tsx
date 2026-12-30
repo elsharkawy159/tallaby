@@ -11,7 +11,8 @@ import type { DataRecord } from "../elements/data";
 import { parseVideoUrl } from "../elements/video";
 import { renderElementTree } from "../elements/render";
 import type { CodePiece } from "./code-pieces";
-import type { StoreElementCall, StoreElementType } from "./store-elements";
+import type { ProductElementType } from "../elements/product-elements";
+import { isPageElementType, pageElementKinds, type PageElementType, type StoreElementCall, type StoreElementType } from "./store-elements";
 
 export type { CodePiece } from "./code-pieces";
 
@@ -41,7 +42,47 @@ const ELEMENT_NODES: Record<StoreElementType, NodeOf> = {
   app_button: () => ({ type: "appInstall", props: {} }),
 };
 
+/** The product page's parts as elements of the renderer, with their arguments under the names it reads. */
+const PRODUCT_NODES: Partial<Record<PageElementType, { type: ProductElementType; props?: Record<string, string> }>> = {
+  product_breadcrumbs: { type: "productBreadcrumbs", props: { category: "showCategory", home_label: "homeLabel" } },
+  product_gallery: { type: "productGallery", props: { thumbnails: "thumbs", zoom: "zoom" } },
+  product_price: { type: "productPrice", props: { discount: "showDiscount", countdown: "showCountdown" } },
+  product_stock: { type: "productStock" },
+  product_stock_badge: { type: "productStockBadge" },
+  product_rating: { type: "productRating", props: { count: "showCount", brand: "showBrand", category: "showCategory" } },
+  product_options: { type: "productVariants" },
+  product_buy_box: { type: "productBuyBox", props: { add_label: "addLabel", buy_label: "buyLabel", buy_now: "buyNow", style: "variant", sticky_mobile: "stickyMobile", perks: "perks" } },
+  product_details: { type: "productDetails", props: { description: "showDescription", features: "showBullets", delivery: "showDelivery", delivery_text: "deliveryText" } },
+  product_content: { type: "productContent" },
+  product_reviews: { type: "productReviews" },
+  product_offers: { type: "productCrossSell" },
+};
+
+/** The parts each page has drawn: a second buy box or cart would fight the first over ids and the sticky bar. */
+const placed = new WeakMap<object, Set<PageElementType>>();
+
+/** A part of a shop page: only on its own pages, once, and never in a product card. */
+function drawPageElement(type: PageElementType, args: Args, id: string, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
+  if (!ctx.templatePage || !pageElementKinds(type).includes(ctx.templatePage) || scope?.kind === "productList") return null;
+  if (ctx.mode === "public" && ctx.codeSections) {
+    const drawn = placed.get(ctx.codeSections) ?? new Set();
+    if (drawn.has(type)) return null;
+    placed.set(ctx.codeSections, drawn.add(type));
+  }
+  const product = PRODUCT_NODES[type];
+  const props = Object.fromEntries(Object.entries(product?.props ?? {}).flatMap(([arg, prop]) => (args[arg] === undefined ? [] : [[prop, args[arg]]])));
+  const part = product ? renderElementTree([{ id, type: product.type, props, children: [] }], { ...ctx, reveal: false, storeElement: {} }, 1, scope) : ctx.renderPagePart?.(type);
+  if (part == null) return null;
+  // The theme's class goes on a box around it: the part's own classes are what makes it work.
+  return (
+    <div data-page-part={type} className={`min-w-0 empty:hidden${typeof args.class === "string" ? ` ${args.class}` : ""}`} {...(typeof args.reveal === "string" && { "data-reveal": args.reveal })}>
+      {part}
+    </div>
+  );
+}
+
 function drawElement({ type, args }: StoreElementCall, id: string, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
+  if (isPageElementType(type)) return drawPageElement(type, args, id, ctx, scope);
   const node = { children: [], ...ELEMENT_NODES[type](args, id), id };
   // Its own entrance only (`reveal`): what a section plays by itself is for Drag & Drop trees.
   const storeElement = { className: typeof args.class === "string" ? args.class : undefined, reveal: typeof args.reveal === "string" ? args.reveal : undefined };

@@ -28,6 +28,7 @@
  *
  * Pure and browser-safe (no Liquid engine, no React).
  */
+import type { TemplatePageKind } from "../config/product-page.lib";
 import { hasDangerousScheme, isHttpOrRelativeUrl } from "../config/url";
 
 /** Most store elements one code element draws. */
@@ -93,19 +94,80 @@ export const STORE_ELEMENTS = {
   app_button: {},
 } as const satisfies Record<string, Readonly<Record<string, ElementArg>>>;
 
+/**
+ * The parts of a shop page that stay ours (theme files, F-148): what a shopper
+ * buys, filters and signs in with. A theme places and styles them, never
+ * changes how they work. Only a theme's own files may ask for one (a render
+ * given snippets), so they are not in `STORE_ELEMENTS`, the list every code
+ * section, the agent and the help pages read. Each is drawn on its own pages
+ * only (`pageElementKinds`), once.
+ */
+export const PAGE_ELEMENTS = {
+  product_breadcrumbs: { category: BOOLEAN, home_label: { type: "text", max: 40 } },
+  product_gallery: { thumbnails: { type: "choice", values: ["side", "bottom", "none"] }, zoom: BOOLEAN },
+  product_price: { discount: BOOLEAN, countdown: BOOLEAN },
+  product_stock: {},
+  /** The seller's low-stock alert in its own place; the stock line then leaves it out. */
+  product_stock_badge: {},
+  product_rating: { count: BOOLEAN, brand: BOOLEAN, category: BOOLEAN },
+  /** Colours, sizes and other choices. */
+  product_options: {},
+  /** Quantity, "Add to cart" and "Buy now". */
+  product_buy_box: {
+    add_label: { type: "text", max: 60 },
+    buy_label: { type: "text", max: 60 },
+    buy_now: BOOLEAN,
+    style: { type: "choice", values: ["solid", "outline"] },
+    sticky_mobile: BOOLEAN,
+    perks: BOOLEAN,
+  },
+  product_details: { description: BOOLEAN, features: BOOLEAN, delivery: BOOLEAN, delivery_text: { type: "text", max: 600 } },
+  /** The product's long content, made in the product editor. */
+  product_content: {},
+  product_reviews: {},
+  /** Offers with the product in their own place; the buy box then leaves them out. */
+  product_offers: {},
+  /** The products of a category, a brand or a search, with filters, sort and pages. */
+  catalog: {},
+  cart: {},
+  /** The store's posts, with categories, tags and pages. */
+  blog_posts: {},
+  article: {},
+  login_form: {},
+  account: {},
+} as const satisfies Record<string, Readonly<Record<string, ElementArg>>>;
+
+export type PageElementType = keyof typeof PAGE_ELEMENTS;
+export const PAGE_ELEMENT_TYPES = Object.keys(PAGE_ELEMENTS) as PageElementType[];
+
+const OTHER_PAGES: Partial<Record<PageElementType, readonly TemplatePageKind[]>> = {
+  catalog: ["collection", "search"],
+  cart: ["cart"],
+  blog_posts: ["blog"],
+  article: ["article"],
+  login_form: ["login"],
+  account: ["account"],
+};
+/** The page kinds each part is drawn on: a `product_…` part on the product page. */
+export const pageElementKinds = (type: PageElementType): readonly TemplatePageKind[] => OTHER_PAGES[type] ?? ["product"];
+
 export type StoreElementType = keyof typeof STORE_ELEMENTS;
 export const STORE_ELEMENT_TYPES = Object.keys(STORE_ELEMENTS) as StoreElementType[];
+/** What a theme's own file may ask for. */
+export type ThemeElementType = StoreElementType | PageElementType;
 
 export type ElementArgValue = string | number | boolean | Record<string, string | number | boolean>[];
 /** One element a render asked for: plain, checked data, kept beside the HTML. */
-export type StoreElementCall = { type: StoreElementType; args: Record<string, ElementArgValue> };
+export type StoreElementCall = { type: ThemeElementType; args: Record<string, ElementArgValue> };
 /** What one render collected: `token` is made for that render only. */
 export type CollectedElements = { token: string; calls: StoreElementCall[] };
 
 export const isStoreElementType = (value: unknown): value is StoreElementType => typeof value === "string" && Object.hasOwn(STORE_ELEMENTS, value);
 
+export const isPageElementType = (value: unknown): value is PageElementType => typeof value === "string" && Object.hasOwn(PAGE_ELEMENTS, value);
+
 /** The arguments of a type, the common ones last. */
-export const storeElementArgs = (type: StoreElementType): Readonly<Record<string, ElementArg>> => ({ ...STORE_ELEMENTS[type], ...COMMON_ARGS });
+export const storeElementArgs = (type: ThemeElementType): Readonly<Record<string, ElementArg>> => ({ ...(isPageElementType(type) ? PAGE_ELEMENTS[type] : STORE_ELEMENTS[type]), ...COMMON_ARGS });
 
 const CLASS_NAMES = /^[A-Za-z0-9_ -]*$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -152,7 +214,7 @@ export function readElementArg(name: string, arg: ElementArg, value: unknown): E
 }
 
 /** The checked arguments of one call; anything else is left out. */
-export function readElementArgs(type: StoreElementType, values: Record<string, unknown>): StoreElementCall["args"] {
+export function readElementArgs(type: ThemeElementType, values: Record<string, unknown>): StoreElementCall["args"] {
   const out: StoreElementCall["args"] = {};
   for (const [name, arg] of Object.entries(storeElementArgs(type))) {
     const value = readElementArg(name, arg, own(values, name));
