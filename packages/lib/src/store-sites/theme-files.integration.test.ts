@@ -19,14 +19,14 @@ import {
   saveStorePageDraft,
   saveStoreThemeFiles,
 } from "./server";
-import { getSavedBlock, loadSiteFiles, removeSavedBlock, saveBlock, saveSiteFile } from "./blocks.server";
+import { changeThemeFile, getSavedBlock, loadSiteFiles, removeSavedBlock, saveBlock, saveSiteFile } from "./blocks.server";
 import { fileVersion, sectionFileId, snippetFileId } from "./site-files.lib";
 import { applyStoreTemplate, undoStoreTemplate } from "./templates.server";
 
 /** Theme files in a store's draft (ROADMAP F-148, 0238). Skipped without TEST_DATABASE_URL. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const OPTIONS = { allowedSections: storeSectionRegistry.allowedSections(), overrideKeys: contentOverrideKeys(storeSectionRegistry), liquid: { isNotHero: () => false } };
-const SHOP = ["article", "blog", "cart", "collection", "not-found", "product", "search"];
+const SHOP = ["account", "article", "blog", "cart", "collection", "list-collections", "login", "not-found", "product", "search"];
 
 describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_000 }, () => {
   const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 4 });
@@ -113,6 +113,22 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
     expect(await save({ snippets: { price: null } }, version)).toMatchObject({ success: false, error: "invalid_content" });
     expect((await editor()).theme).toEqual(theme);
     expect((await editor()).designSystem.version).toBe(version);
+  });
+
+  it("adds, renames and removes a shared file, never one that is in use or there already", async () => {
+    const change = async (input: Parameters<typeof changeThemeFile>[2], seller = w.a.sellerId) => changeThemeFile(seller, w.a.a2, input, (await editor()).designSystem.version, OPTIONS, db);
+    const text = "<p>{{ shop.name }}</p>";
+    expect(await change({ type: "snippet", add: { name: "badge", text } }, w.b.sellerId)).toEqual({ success: false, error: "not_found" });
+    expect(await change({ type: "snippet", add: { name: "price", text } })).toEqual({ success: false, error: "file_name_taken" });
+    expect(await change({ type: "snippet", add: { name: "../x", text } })).toEqual({ success: false, error: "file_name_invalid" });
+    expect(await change({ type: "snippet", add: { name: "badge", text: "<script>x</script>" } })).toMatchObject({ success: false, error: "invalid_content" });
+    expect((await change({ type: "snippet", add: { name: "badge", text } })).success).toBe(true);
+    expect((await change({ type: "snippet", add: { name: "sale", text }, remove: "badge" })).success).toBe(true);
+    expect((await editor()).theme!.snippets).toMatchObject({ sale: text });
+    expect((await editor()).theme!.snippets).not.toHaveProperty("badge");
+    expect((await change({ type: "snippet", remove: "sale" })).success).toBe(true);
+    for (const input of [{ type: "snippet", remove: "price" }, { type: "section", remove: "main-cart" }, { type: "section", remove: "header" }] as const) expect(await change(input)).toEqual({ success: false, error: "file_in_use" });
+    expect(await changeThemeFile(w.a.sellerId, w.a.a2, { type: "snippet", add: { name: "late", text } }, 0, OPTIONS, db)).toEqual({ success: false, error: "version_conflict" });
   });
 
   it("of two saves at once with one version, one wins", async () => {

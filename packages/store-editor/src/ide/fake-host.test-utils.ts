@@ -125,6 +125,17 @@ export function fakeHost(initial: SiteDraft = templateDraft()) {
       const node = codeNodeOfFile(host.draft, fileId);
       return { success: true, data: structuredClone({ versions: siteVersions(host.draft, host.read), values: node && codeValuesOf(node) }) };
     },
+    changeThemeFile: async ({ type, add, remove, version }) => {
+      host.calls.push(`theme file ${[remove && `-${remove}`, add && `+${add.name}`].filter(Boolean).join(" ")}`);
+      if (version !== host.read.designVersion) return fail("versionConflict");
+      const key = type === "section" ? "sections" : "snippets";
+      const files: Record<string, unknown> = { ...host.draft.theme![key] };
+      if (add && Object.hasOwn(files, add.name)) return fail("fileNameTaken");
+      if (remove) delete files[remove];
+      if (add) files[add.name] = type === "section" ? { source: add.text, schema: { name: add.name } } : add.text;
+      host.edit((d) => ({ ...d, theme: { ...d.theme!, [key]: files } as never }), { design: true });
+      return { success: true, data: null };
+    },
     sections: {
       add: async ({ pageId, afterSectionId, code, version }) => {
         const section = structuredClone(codeSection(code, makeId));

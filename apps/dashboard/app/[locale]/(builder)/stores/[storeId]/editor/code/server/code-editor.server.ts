@@ -3,6 +3,7 @@
 import { z } from "zod";
 import {
   addSiteSection,
+  changeThemeFile,
   deleteSiteSection,
   loadSiteFiles,
   moveSiteSection,
@@ -41,6 +42,7 @@ import {
   saveFileSchema,
   savePageSchema,
   saveValuesSchema,
+  themeFileSchema,
 } from "./code-editor.dto";
 
 /**
@@ -177,6 +179,14 @@ export async function restorePart(storeId: string, input: { part: IdePart; versi
     const result: ServiceResult<unknown> =
       at.part === "card" ? await restoreProductCard(seller.sellerId, store.id, at.version, ALLOWED) : await restoreChrome(seller.sellerId, store.id, at.part, at.version, ALLOWED);
     return result.success ? { success: true, data: null } : answer(result) as IdeResult<null>;
+  });
+}
+
+/** A new, renamed or removed shared section or snippet of the theme (F-148). */
+export async function changeFile(storeId: string, input: Parameters<IdeAdapter["changeThemeFile"]>[0]): Promise<IdeResult<null>> {
+  return withCodeEditor<typeof themeFileSchema, IdeResult<null>>(storeId, { action: "theme file" }, themeFileSchema, input, async ({ seller, store }, { version, ...change }) => {
+    const result = await changeThemeFile(seller.sellerId, store.id, change, version, ALLOWED);
+    return result.success ? { success: true, data: null } : fail(ideErrorOf(result.error));
   });
 }
 

@@ -20,6 +20,10 @@ export const saveFileSchema = z.object({
   text: z.string().refine((text) => !fileTooLarge(text)),
   baseVersion: z.union([version, z.string().min(1).max(100)]),
 });
+const themeFileName = z.string().min(1).max(100);
+export const themeFileSchema = z
+  .object({ type: z.enum(["section", "snippet"]), add: z.object({ name: themeFileName, text: saveFileSchema.shape.text }).optional(), remove: themeFileName.optional(), version })
+  .refine(({ add, remove }) => add !== undefined || remove !== undefined);
 /** The seller's field values; the save cleans and caps them against the code's schema. */
 export const saveValuesSchema = z.object({
   fileId: saveFileSchema.shape.fileId,
@@ -55,6 +59,9 @@ const IDE_ERRORS: Record<string, IdeErrorKey> = {
   no_original: "noOriginal",
   not_code: "notCode",
   no_product_lists: "noProductLists",
+  file_in_use: "fileInUse",
+  file_name_taken: "fileNameTaken",
+  file_name_invalid: "fileNameInvalid",
   zip_invalid: "zipInvalid",
   zip_too_big: "zipTooBig",
   zip_empty: "zipEmpty",

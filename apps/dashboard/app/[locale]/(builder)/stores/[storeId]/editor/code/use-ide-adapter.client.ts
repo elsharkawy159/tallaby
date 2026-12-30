@@ -6,7 +6,7 @@ import type { IdeAdapter, IdeAiExtra, IdeAiView } from "@workspace/store-editor/
 import { resolveEditorLinks } from "@workspace/store-editor/lib/editor-links.lib";
 import { contentWithoutThemeFiles } from "@workspace/store-sections";
 import { useSellerEditorAdapter } from "../seller-adapter.client";
-import { addSection, exportTheme, hideSection, importTheme, loadFiles, moveSection, previewCard, removeSection, replacePart, restorePart, saveFile, savePage, saveValues, undoImport } from "./server/code-editor.server";
+import { addSection, changeFile, exportTheme, hideSection, importTheme, loadFiles, moveSection, previewCard, removeSection, replacePart, restorePart, saveFile, savePage, saveValues, undoImport } from "./server/code-editor.server";
 
 /**
  * What the Code Editor and UI Blocks work with for one of the seller's stores:
@@ -25,6 +25,7 @@ export function useIdeAdapter(storeId: string, { ai = false }: { ai?: boolean } 
       versions: () => seller.draftVersions!(),
       saveFile: (input) => saveFile(storeId, input),
       saveValues: (input) => saveValues(storeId, input),
+      changeThemeFile: (input) => changeFile(storeId, input),
       sections: {
         add: (input) => addSection(storeId, input),
         remove: (input) => removeSection(storeId, input),

@@ -7,6 +7,7 @@
  */
 import { splitSectionFile } from "@workspace/store-sections/code-file";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
+import { joinSectionFile, starterCodeProps } from "../code/code-file.lib";
 import type { IdePart } from "./ide-adapter.types";
 
 const HEADER = `<div class="top">
@@ -202,3 +203,15 @@ export function starterPart(part: IdePart, { translated = false }: { translated?
   const { source, css, schema } = splitSectionFile(PART_STARTERS[part]);
   return { apiVersion: 1, source, css, schema, settings: part === "header" && translated ? { language_link: true } : {}, blocks: [] };
 }
+
+/** A new shared section of the theme: the same start as a new code section. */
+export function starterFile(): string {
+  const { source, css, schema } = starterCodeProps();
+  return joinSectionFile({ source: String(source ?? ""), css: String(css ?? ""), schema });
+}
+export const starterSnippet = (name: string): string => `{% comment %}
+  A small part to use in any section, with the render tag and this file's name:
+  ${name}
+{% endcomment %}
+<div>${name}</div>
+`;

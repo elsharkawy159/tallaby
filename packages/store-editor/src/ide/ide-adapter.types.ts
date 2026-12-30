@@ -66,6 +66,10 @@ export const IDE_ERROR_KEYS = [
   "invalidName",
   /** This editor's own: the action writes into a file whose unsaved text can't be saved. */
   "saveFileFirst",
+  // Shared theme files (F-148).
+  "fileInUse",
+  "fileNameTaken",
+  "fileNameInvalid",
   // Theme ZIPs (F-148h).
   "zipInvalid",
   "zipTooBig",
@@ -78,6 +82,7 @@ export type IdeResult<T> = { success: true; data: T } | { success: false; error:
 /** The draft and the versions its saves are checked against; the files are a view of it (`siteFiles`). */
 export type IdeSite = { draft: SiteDraft; versions: SiteVersions };
 
+export type ThemeFileType = "section" | "snippet";
 export type IdePart = "header" | "footer" | "card";
 /** A part's version as the client saw it: the header's and footer's shared number; the card's `cardVersion`, null for the original card. */
 export type IdePartVersion = number | string | null;
@@ -111,6 +116,8 @@ export type IdeAdapter = {
    * null when something else changed the file at the same moment.
    */
   saveValues(input: { fileId: string; values: CodeValues; baseVersion: number | string }): Promise<IdeResult<{ versions: SiteVersionsPatch; values: CodeValues | null }>>;
+  /** Adds, removes or (both at once) renames a shared section or snippet of the theme, over the design system's version. */
+  changeThemeFile(input: { type: ThemeFileType; add?: { name: string; text: string }; remove?: string; version: number }): Promise<IdeResult<null>>;
   sections: {
     /** A new code section after `afterSectionId` (null = first). */
     add(input: { pageId: string; afterSectionId: string | null; code: CodeProps; version: number }): Promise<IdeResult<{ draftVersion: number; sectionId: string }>>;

@@ -11,12 +11,12 @@
 import { createStore } from "zustand/vanilla";
 import { MAX_SECTIONS_PER_PAGE, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
-import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, type CodeValues, type SiteFileChange, type SiteVersionsPatch, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, sectionFileId, snippetFileId, type CodeValues, type SiteFileChange, type SiteVersionsPatch, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { starterCodeProps } from "../code/code-file.lib";
 import { newId } from "../lib/editor.lib";
 import type { CodeIssueView } from "../adapter.types";
-import type { IdeAdapter, IdeErrorKey, IdePart, IdeResult, IdeSite } from "./ide-adapter.types";
-import { applyTemplate, ideFiles, templatePageId } from "./ide-paths.lib";
+import type { IdeAdapter, IdeErrorKey, IdePart, IdeResult, IdeSite, ThemeFileType } from "./ide-adapter.types";
+import { applyTemplate, freeFileName, ideFiles, templatePageId } from "./ide-paths.lib";
 import { bufferSaved, dirtyIds, isDirty, keepMine, openBuffer, reconcile, siteAfterChange, siteAfterSave, takeTheirs, versionsChanged, type Buffers, type IdeBuffer } from "./ide-sync.lib";
 import { convertToCode, duplicateSection, insertSection, putSections, renameSection, replaceWithCode, restoreSection, takeOutSections } from "./section-edits.lib";
 import type { TreeRow } from "./site-tree.lib";
@@ -301,6 +301,9 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
   const savedFirst = async (id: string, run: () => Promise<ActionOutcome>): Promise<ActionOutcome> =>
     (await save(id)).ok ? run() : { ok: false, error: "saveFileFirst" };
 
+  type SharedFile = NonNullable<TreeRow["shared"]>;
+  const sharedId = (type: ThemeFileType, name: string) => (type === "section" ? sectionFileId(name) : snippetFileId(name));
+
   const actions = {
     /** A checked theme ZIP into the draft (F-148h). The UI saves open files first; an import replaces them. */
     importTheme: (zip: Uint8Array) =>
@@ -312,6 +315,35 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
         },
         () => ({ undo: () => act(() => adapter.theme!.undo()) }),
       ),
+
+    /** A new shared section or snippet of the theme, opened in a tab. */
+    addThemeFile: (type: ThemeFileType, name: string, text: string): Promise<ActionOutcome> =>
+      act((from) => adapter.changeThemeFile({ type, add: { name, text }, version: from.versions.designVersion }), () => void open(sharedId(type, name))),
+
+    duplicateThemeFile: ({ type, name }: SharedFile): Promise<ActionOutcome> => {
+      const id = sharedId(type, name);
+      return savedFirst(id, () => {
+        const { site: now, files } = get();
+        const text = files.find((f) => f.id === id)?.text;
+        const copy = freeFileName(name, (type === "section" ? now.draft.theme?.sections : now.draft.theme?.snippets) ?? {});
+        return text === undefined ? Promise.resolve({ ok: false as const, error: "notFound" as const }) : actions.addThemeFile(type, copy, text);
+      });
+    },
+
+    renameThemeFile: ({ type, name }: SharedFile, to: string): Promise<ActionOutcome> => {
+      const id = sharedId(type, name);
+      return savedFirst(id, () => {
+        const text = get().files.find((f) => f.id === id)?.text;
+        if (text === undefined) return Promise.resolve({ ok: false as const, error: "notFound" as const });
+        return act((from) => adapter.changeThemeFile({ type, add: { name: to, text }, remove: name, version: from.versions.designVersion }), () => void open(sharedId(type, to)), id);
+      });
+    },
+
+    removeThemeFile: ({ type, name }: SharedFile): Promise<ActionOutcome> => {
+      const id = sharedId(type, name);
+      const text = get().files.find((f) => f.id === id)?.text ?? "";
+      return act((from) => adapter.changeThemeFile({ type, remove: name, version: from.versions.designVersion }), () => ({ undo: () => actions.addThemeFile(type, name, text) }), id);
+    },
 
     /** A new code section on the page, opened in a tab. `afterSectionId`: undefined = last. */
     addSection: (pageId: string, afterSectionId?: string, code: CodeProps = starterCodeProps()) =>

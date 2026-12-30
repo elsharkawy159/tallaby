@@ -22,6 +22,7 @@ import {
   max,
   products,
   sellers,
+  savedBlocks,
   sql,
   storeDesignSystems,
   storePages,
@@ -652,7 +653,7 @@ export type SaveThemeError = WriteError | "invalid_content" | "version_conflict"
  * Saves some of the theme's files (`themeChangeSchema`: a file given replaces
  * the stored one, `null` removes it). Only a store that has theme files can
  * save them. Optimistic concurrency on the design system's `version`, as the
- * files are kept with it. A section file that a page draws can't be removed.
+ * files are kept with it. A section file that a page or a saved block draws can't be removed.
  */
 export async function saveStoreThemeFiles(
   sellerId: string,
@@ -681,7 +682,8 @@ export async function saveStoreThemeFiles(
       const removed = Object.keys(change.data.sections ?? {}).filter((name) => change.data.sections![name] === null);
       if (removed.length) {
         const pages = await tx.select({ content: storePages.draftContent }).from(storePages).where(eq(storePages.storeId, storeId));
-        const used = themeFilesUsed([found.store.sharedHeader as SectionInstance | null, found.store.sharedFooter as SectionInstance | null, ...pages.flatMap((page) => (page.content as { sections?: SectionInstance[] }).sections ?? [])]);
+        const blocks = await tx.select({ content: savedBlocks.content }).from(savedBlocks).where(eq(savedBlocks.storeId, storeId));
+        const used = themeFilesUsed([...blocks.map(({ content }) => content as SectionInstance | null), found.store.sharedHeader as SectionInstance | null, found.store.sharedFooter as SectionInstance | null, ...pages.flatMap((page) => (page.content as { sections?: SectionInstance[] }).sections ?? [])]);
         if (removed.some((name) => used.has(name))) throw new SiteError("file_in_use");
       }
       // The files alone: a page that has a problem of its own doesn't stop a file from being saved.

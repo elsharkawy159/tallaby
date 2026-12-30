@@ -63,6 +63,7 @@ const CALLS: [string, () => Promise<unknown>][] = [
   ["replacePart", () => actions.replacePart(STORE, { part: "header", code, version: 1 })],
   ["restorePart", () => actions.restorePart(STORE, { part: "card", version: "c1" })],
   ["previewCard", () => actions.previewCard(STORE, card)],
+  ["changeFile", () => actions.changeFile(STORE, { type: "snippet", add: { name: "badge", text: "<p></p>" }, version: 1 })],
   ["exportTheme", () => actions.exportTheme(STORE)],
   ["importTheme", () => actions.importTheme(STORE, { zip: new Uint8Array([1]), apply: true })],
   ["undoImport", () => actions.undoImport(STORE)],
@@ -106,6 +107,7 @@ describe("every Code Editor action", () => {
     expect(await actions.saveFile(STORE, { ...save, text: 5 } as never)).toEqual(bad);
     expect(await actions.saveValues(STORE, { ...values, values: { settings: [], blocks: [] } } as never)).toEqual(bad);
     expect(await actions.saveValues(STORE, { ...values, values: { settings: {}, blocks: "x" } } as never)).toEqual(bad);
+    for (const change of [{ type: "layout", remove: "x" }, { type: "snippet" }, { type: "section", add: { name: "", text: "" } }]) expect(await actions.changeFile(STORE, { ...change, version: 1 } as never)).toEqual(bad);
     expect(await actions.addSection(STORE, { pageId: "home", afterSectionId: null, code, version: 1 })).toEqual(bad);
     expect(await actions.moveSection(STORE, { pageId: PAGE, sectionId: "s1", toIndex: 1.5, version: 1 })).toEqual(bad);
     expect(await actions.savePage(STORE, { pageId: PAGE, content: { sections: "x" }, version: 1 } as never)).toEqual(bad);

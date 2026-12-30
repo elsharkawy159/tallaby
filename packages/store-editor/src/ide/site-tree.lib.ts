@@ -2,10 +2,10 @@
  * The Code Editor's file list and what can be done with each file (ROADMAP
  * F-119f, code-blocks design §7.2; folders: F-119j). Pure.
  */
-import { chromeCodeNode, chromeFromFile } from "@workspace/store-sections/config";
+import { CHROME_PARTS, chromeCodeNode, chromeFromFile } from "@workspace/store-sections/config";
 import { findCodeCard } from "@workspace/lib/store-sites/blocks";
 import { THEME_FILE_IDS, blockFileId, pageFileId, sectionFileId, snippetFileId, type SiteDraft, type SiteDraftPage, type SiteFile } from "@workspace/lib/store-sites/site-files";
-import type { IdePart, IdePartState } from "./ide-adapter.types";
+import type { IdePart, IdePartState, ThemeFileType } from "./ide-adapter.types";
 import { templateFileId } from "./ide-paths.lib";
 
 export type TreeRow = {
@@ -21,6 +21,8 @@ export type TreeRow = {
   /** `templates/` only: the page whose sections it lists. */
   page?: TreePage;
   blockId?: string;
+  /** A shared section or snippet of the theme that can be copied, renamed and deleted. */
+  shared?: { type: ThemeFileType; name: string };
 };
 export type TreePage = Pick<SiteDraftPage, "id" | "slug" | "isHome" | "kind">;
 /** `path`: one of `ide-paths.lib.ts`'s folders. */
@@ -57,7 +59,10 @@ export function siteTree(draft: SiteDraft, files: readonly SiteFile[]): TreeFold
   const theme = draft.theme;
   const folder = (path: string, rows: TreeRow[]): TreeFolder[] => (rows.length ? [{ path, rows: rows.sort(byName) }] : []);
   const themeRows = (path: string) => rowsOf(THEME_FILE_IDS.filter((id) => byId.get(id)?.path.startsWith(`${path}/`)));
-  const shared = { sections: rowsOf(Object.keys(theme?.sections ?? {}).map(sectionFileId)), snippets: rowsOf(Object.keys(theme?.snippets ?? {}).map(snippetFileId)) };
+  // The theme's header and footer have one name, so they are only edited.
+  const sharedRows = (type: ThemeFileType, names: string[]) =>
+    names.flatMap((name) => rowsOf([type === "section" ? sectionFileId(name) : snippetFileId(name)]).map((own): TreeRow => ({ ...own, ...(!(type === "section" && CHROME_PARTS.some((part) => part === name)) && { shared: { type, name } }) })));
+  const shared = { sections: sharedRows("section", Object.keys(theme?.sections ?? {})), snippets: sharedRows("snippet", Object.keys(theme?.snippets ?? {})) };
   // The original card is a name with no file: a theme with a product card of its own shows that one.
   const cards = card.file === null && theme && Object.hasOwn(theme.snippets, "product-card") ? [] : [card];
 
@@ -93,7 +98,7 @@ export type FileAction = (typeof FILE_ACTIONS)[number];
 /** A separator goes before each of these when something is above it. */
 export const ACTION_GROUP_STARTS: ReadonlySet<FileAction> = new Set<FileAction>(["newBelow", "moveUp", "delete"]);
 
-/** What this file's menu offers, in order. The theme's own files have no menu. */
+/** What this file's menu offers, in order. The theme's settings, words, styles and layout have no menu. */
 export function fileActions(row: TreeRow): FileAction[] {
   const offered = new Set<FileAction>();
   if (row.part?.state === "code") offered.add("backToOriginal");
@@ -108,5 +113,6 @@ export function fileActions(row: TreeRow): FileAction[] {
     if (row.place.index < row.place.count - 1) offered.add("moveDown");
   } else if (row.page) offered.add("newSection");
   else if (row.blockId) offered.add("rename").add("delete");
+  else if (row.shared) offered.add("duplicate").add("rename").add("delete");
   return FILE_ACTIONS.filter((action) => offered.has(action));
 }

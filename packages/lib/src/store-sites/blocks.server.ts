@@ -23,11 +23,13 @@ import {
   componentNodeSchema,
   designSystemSchema,
   drawsThemeFiles,
+  isThemeFileName,
   sectionInstanceSchema,
   validatePageContent,
   type PageContent,
   type SectionInstance,
   type SiteConfig,
+  type ThemeChange,
 } from "@workspace/store-sections";
 import { codeNodeFromFile, CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import type { CodeIssue } from "@workspace/store-sections/code-issues";
@@ -78,8 +80,10 @@ import {
   applyFile,
   fileVersion,
   parseFileId,
+  sectionFileId,
   siteFiles,
   siteVersions,
+  snippetFileId,
   themeIssues,
   validatorIssues,
   withSectionHidden,
@@ -661,6 +665,55 @@ export async function saveSiteFile(
   const kind = siteFiles(draft).find((file) => file.id === fileId)?.kind ?? "json";
   const within = applied.change.type === "page" ? ["sections", applied.change.sectionIndex] : ["sections", 0];
   return { success: false, error: saved.error, ...(saved.issues && { issues: validatorIssues({ kind, text }, saved.issues, within) }) };
+}
+
+export type ThemeFileChange = {
+  type: "section" | "snippet";
+  /** A new file: never over one that is there. */
+  add?: { name: string; text: string };
+  /** Together with `add` it is a rename. */
+  remove?: string;
+};
+
+/**
+ * Adds, renames or removes one of the theme's shared sections or snippets
+ * (F-148), over the design system's version it was read at. A file something
+ * still draws can't go, and neither can the theme's header and footer.
+ */
+export async function changeThemeFile(
+  sellerId: string,
+  storeId: string,
+  { type, add, remove }: ThemeFileChange,
+  baseVersion: number,
+  options: BuilderOptions = {},
+  q: Queryable = db,
+): Promise<SiteResult<{ version: number }, SaveFileError | "file_in_use" | "file_name_taken" | "file_name_invalid">> {
+  const found = await writableStore(q, sellerId, storeId);
+  if ("error" in found) return { success: false, error: found.error };
+  const loaded = await loadDraft(q, sellerId, storeId);
+  const theme = loaded?.draft.theme;
+  if (!loaded || !theme || (!add && remove === undefined)) return { success: false, error: "not_found" };
+  if (loaded.versions.designVersion !== baseVersion) return { success: false, error: "version_conflict" };
+  const [group, files] = type === "section" ? (["sections", theme.sections] as const) : (["snippets", theme.snippets] as const);
+  if (remove !== undefined && !Object.hasOwn(files, remove)) return { success: false, error: "not_found" };
+  if (type === "section" && (remove === "header" || remove === "footer")) return { success: false, error: "file_in_use" };
+
+  let change: ThemeChange = {};
+  if (add) {
+    if (!isThemeFileName(add.name)) return { success: false, error: "file_name_invalid" };
+    if (Object.hasOwn(files, add.name)) return { success: false, error: "file_name_taken" };
+    // Read as a file that is there already, so it gets every check of a save.
+    const empty = type === "section" ? { ...theme, sections: { ...theme.sections, [add.name]: { source: "", schema: {} } } } : { ...theme, snippets: { ...theme.snippets, [add.name]: "" } };
+    const applied = applyFile({ ...loaded.draft, theme: empty }, type === "section" ? sectionFileId(add.name) : snippetFileId(add.name), add.text, { codeFromFile: codeNodeFromFile });
+    if (!applied.success) return { success: false, error: "invalid_content" };
+    if (applied.change.type === "files") change = applied.change.files;
+  }
+  if (remove !== undefined) change = { ...change, [group]: { ...change[group], [remove]: null } };
+  const saved = await saveStoreThemeFiles(sellerId, storeId, change, baseVersion, options, q);
+  if (saved.success || !saved.issues) return saved;
+  // Another file still names the snippet that would go.
+  const inUse = type === "snippet" && remove !== undefined && saved.issues.some((issue) => issue.detail === "snippet_unknown");
+  return { success: false, error: inUse ? "file_in_use" : saved.error };
 }
 
 /**

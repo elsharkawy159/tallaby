@@ -2,16 +2,19 @@
 import { describe, expect, it } from "vitest";
 import { pageKindField, themeFileOf, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
+import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { classicConfig, themeFilesConfig } from "@workspace/store-sections/templates";
 import { applyCodeValues, applyFile, codeNodeOfFile, draftWithChange, sectionFileId, siteFiles, snippetFileId, withSharedFiles, type SiteDraft } from "@workspace/lib/store-sites/site-files";
 import { readChromeFileValues, withOwnDesign } from "@workspace/store-sections/config";
 import { selectionLabel } from "../lib/editor-selection.lib";
 import { fakeHost } from "./fake-host.test-utils";
-import { applyTemplate, ideFiles, templateFileId } from "./ide-paths.lib";
+import { applyTemplate, freeFileName, ideFiles, templateFileId, themeFileNameFrom } from "./ide-paths.lib";
+import { createIdeStore } from "./ide.store";
 import { formatCode } from "./monaco/format.client";
 import { previewTarget } from "./preview-target.lib";
 import { fileSymbols } from "./quick-input.lib";
 import { fileActions, siteTree } from "./site-tree.lib";
+import { starterFile, starterSnippet } from "./starters.lib";
 
 function themeDraft(): SiteDraft {
   const config = themeFilesConfig("tallaby-classic", classicConfig())!;
@@ -41,8 +44,17 @@ describe("the file list", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual(expect.arrayContaining(["assets/theme.css", "config/settings_data.json", "config/settings_schema.json", "config/theme.json", "layout/theme.liquid", "locales/ar.default.json", "locales/en.json", "templates/customers/login.json", "templates/customers/account.json", "templates/index.json", "templates/product.json", "templates/cart.json", "templates/404.json"]));
   });
-  it("offers no menu on shared files", () => {
-    for (const { rows } of folders) for (const row of rows) if (/^(section|snippet|words|settings|css)/.test(row.id)) expect(fileActions(row)).toEqual([]);
+  it("lets a shared section or snippet be copied, renamed and deleted, never the header, the footer or the theme's fixed files", () => {
+    for (const { rows } of folders)
+      for (const row of rows) {
+        if (/^(words|settings|css|layout)/.test(row.id) || row.id === "section:header" || row.id === "section:footer") expect(fileActions(row)).toEqual([]);
+        else if (/^(section|snippet):/.test(row.id)) expect(fileActions(row)).toEqual(["duplicate", "rename", "delete"]);
+      }
+  });
+  it("makes a file name of what is typed, and a free one for a copy", () => {
+    expect(["Sale Badge.liquid", " _x_ ", "شارة", "a b"].map(themeFileNameFrom)).toEqual(["sale-badge", "x", "", "a-b"]);
+    expect(freeFileName("price", { "price-copy": 1 })).toBe("price-copy-2");
+    expect(freeFileName("price-copy", { "price-copy": 1 })).toBe("price-copy-2");
   });
 });
 
@@ -157,5 +169,34 @@ describe("the theme's header and footer", () => {
     const text = JSON.stringify({ ...JSON.parse(file("header").text), props: { ...draft.header!.props, account: false } });
     expect(applyFile(draft, "header", text)).toMatchObject({ success: true, change: { type: "chrome", part: "header" } });
     expect(previewTarget(draft, { id: "header", kind: "json", text }).header?.props.account).toBe(false);
+  });
+});
+
+describe("the theme's shared files", () => {
+  const start = () => {
+    const { host, adapter } = fakeHost(structuredClone(draft));
+    return { host, ide: createIdeStore({ site: host.site(), adapter, hasChanges: false }) };
+  };
+  it("are added, copied, renamed and deleted, with an undo", async () => {
+    const { host, ide } = start();
+    expect(await ide.actions.addThemeFile("snippet", "badge", "<b>new</b>")).toMatchObject({ ok: true });
+    expect(ide.getState().tabs.active).toBe("snippet:badge");
+    await ide.actions.duplicateThemeFile({ type: "snippet", name: "badge" });
+    expect(host.draft.theme!.snippets["badge-copy"]).toBe("<b>new</b>");
+    // What is typed in the file goes along to the new name.
+    ide.open("snippet:badge");
+    ide.setText("snippet:badge", "<b>typed</b>");
+    await ide.actions.renameThemeFile({ type: "snippet", name: "badge" }, "sale");
+    expect(host.draft.theme!.snippets).toMatchObject({ sale: "<b>typed</b>" });
+    expect(host.draft.theme!.snippets).not.toHaveProperty("badge");
+    expect(ide.getState().tabs.open).not.toContain("snippet:badge");
+    const removed = await ide.actions.removeThemeFile({ type: "snippet", name: "sale" });
+    expect(host.draft.theme!.snippets).not.toHaveProperty("sale");
+    if (removed.ok) await removed.undo!();
+    expect(host.draft.theme!.snippets.sale).toBe("<b>typed</b>");
+  });
+  it("starters pass every check of a save", () => {
+    const theme = { ...draft.theme!, sections: { ...draft.theme!.sections, fresh: { source: "", schema: {} } }, snippets: { ...draft.theme!.snippets, fresh: "" } };
+    for (const [id, text] of [["section:fresh", starterFile()], ["snippet:fresh", starterSnippet("fresh")]] as const) expect(applyFile({ ...draft, theme }, id, text, { codeFromFile: codeNodeFromFile })).toMatchObject({ success: true });
   });
 });

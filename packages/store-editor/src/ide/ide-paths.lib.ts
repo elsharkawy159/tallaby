@@ -187,3 +187,14 @@ export function applyTemplate(draft: SiteDraft, pageId: string, text: string): {
   if (left.size) return issue([...left.keys()].join(", "), ["sections"]);
   return { content: { ...page.content, sections } };
 }
+
+/** A file name as typed ("Sale badge.liquid") into one a theme can have ("sale-badge"). */
+export const themeFileNameFrom = (typed: string): string =>
+  typed.trim().toLowerCase().replace(/\.liquid$/, "").replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+|[-_]+$/g, "");
+/** `name-copy`, `name-copy-2`… : the first that is free. */
+export function freeFileName(name: string, taken: Readonly<Record<string, unknown>>): string {
+  const base = `${name.replace(/-copy(-\d+)?$/, "")}-copy`;
+  let free = base;
+  for (let n = 2; Object.hasOwn(taken, free); n++) free = `${base}-${n}`;
+  return free;
+}

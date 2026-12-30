@@ -1762,6 +1762,10 @@
         "browse": "Browse files"
       },
       "tree": {
+        "newShared": {
+          "section": "New shared section",
+          "snippet": "New snippet"
+        },
         "label": "Store files",
         "theme": "Colors, fonts and spacing",
         "original": "Original",
@@ -1850,8 +1854,14 @@
         "undo": "Undo"
       },
       "dialogs": {
+        "file": {
+          "section": "The file name in English letters, like: size-guide. Then add it to a page in its templates file.",
+          "snippet": "The file name in English letters, like: sale-badge. Use it in any section with the render tag.",
+          "confirm": "Create"
+        },
         "cancel": "Cancel",
         "delete": {
+          "sharedBody": "It leaves the theme's files. If a page or another file uses it, it won't be deleted.",
           "title": "Delete \"{name}\"?",
           "body": "It leaves your draft. Your live store changes only when you publish.",
           "blockBody": "Pages that use it keep their own copy.",
@@ -2010,6 +2020,9 @@
         "shared": "{count, plural, one {# shared theme file} other {# shared theme files}}"
       },
       "errors": {
+        "fileInUse": "This file is in use. Take it out of the pages or files that use it first.",
+        "fileNameTaken": "There is already a file with this name. Pick another one.",
+        "fileNameInvalid": "Write a name with small English letters or numbers, like: sale-badge.",
         "codeTooLarge": "This is more code than one page can hold. Make it shorter or split it over pages.",
         "blockTooLarge": "This block is too big to save.",
         "tooManySections": "This page has the most sections it can hold. Delete one first.",

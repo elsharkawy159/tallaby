@@ -20,7 +20,7 @@ import { useHydrated } from "../state/use-hydrated.client";
 import { useIsBelowLg } from "../state/use-media-query.client";
 import { useModePage } from "../state/use-mode-page.client";
 import { replaceInText } from "./find.lib";
-import type { IdeAdapter, IdeSite } from "./ide-adapter.types";
+import type { IdeAdapter, IdeSite, ThemeFileType } from "./ide-adapter.types";
 import { aiFileSupported, fixableIssues } from "./ide-ai.lib";
 import { IdeAiPanel, useIdeAi } from "./ide-ai-panel.client";
 import { CompareDialog, ConfirmDialog, HelpDialog, RenameDialog, UnsavedDialog, type ConfirmRequest } from "./ide-dialogs.client";
@@ -29,13 +29,14 @@ import { IdeFiles } from "./ide-files.client";
 import { IdeSearch, QuickOpenDialog } from "./ide-find.client";
 import { ConflictBanner, IdeTabs, ProblemsPanel, type Problem } from "./ide-panels.client";
 import { IdePreview, type IdePreviewStore } from "./ide-preview.client";
+import { themeFileNameFrom } from "./ide-paths.lib";
 import { dirtyIds, isDirty } from "./ide-sync.lib";
 import { isMac, ltr, useCodeMirrorPhrases, useIdeErrorText, useIssueText } from "./ide-text.client";
 import { IdeWorkbench } from "./ide-workbench.client";
 import { createIdeStore, type ActionOutcome, type SaveOutcome } from "./ide.store";
 import { ThemeFilesDialog } from "./ide-theme.client";
 import { baseName, findRow, siteTree, type FileAction, type TreeRow } from "./site-tree.lib";
-import { starterPart } from "./starters.lib";
+import { starterFile, starterPart, starterSnippet } from "./starters.lib";
 import { restoreTabs, serializeTabs, tabsStorageKey } from "./tabs.lib";
 
 // The phone's text area. It loads after the page, as Monaco does on a computer (`ide-workbench.client.tsx`).
@@ -61,6 +62,8 @@ export type IdeInitial = {
 type DialogState =
   | { type: "confirm"; request: ConfirmRequest }
   | { type: "rename"; row: TreeRow; name: string }
+  /** The name of a new shared file, or a new name for one. */
+  | { type: "file"; file: ThemeFileType; from?: NonNullable<TreeRow["shared"]> }
   | { type: "close"; id: string }
   | { type: "leave"; href: string }
   | { type: "compare"; id: string }
@@ -273,7 +276,9 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
 
   const onAction = (action: FileAction, row: TreeRow) => {
     const { place } = row;
-    const name = rowTitle(row);
+    const name = row.shared ? row.name : rowTitle(row);
+    if (row.shared && action === "duplicate") return void done(ide.actions.duplicateThemeFile(row.shared));
+    if (row.shared && action === "rename") return setDialog({ type: "file", file: row.shared.type, from: row.shared });
     switch (action) {
       case "convertToCode":
         return void askConvert(row);
@@ -303,10 +308,10 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
           type: "confirm",
           request: {
             title: t("dialogs.delete.title", { name }),
-            body: t(row.blockId ? "dialogs.delete.blockBody" : "dialogs.delete.body"),
+            body: t(row.blockId ? "dialogs.delete.blockBody" : row.shared ? "dialogs.delete.sharedBody" : "dialogs.delete.body"),
             confirm: t("dialogs.delete.confirm"),
             destructive: true,
-            run: () => void done(ide.actions.remove(row), t("done.delete", { name })),
+            run: () => void done(row.shared ? ide.actions.removeThemeFile(row.shared) : ide.actions.remove(row), t("done.delete", { name })),
           },
         });
     }
@@ -357,7 +362,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const onChecked = useCallback((id: string, text: string, issues: CodeIssueView[]) => ide.setIssues(id, text, issues), [ide]);
   const mod = isMac() ? "⌘" : "Ctrl+";
 
-  const filesPanel = <IdeFiles storeName={initial.storeName} folders={folders} activeId={tabs.active} dirty={dirty} uiLocale={uiLocale} disabled={readOnly || busy} onOpen={onRow} onAction={onAction} onNewSection={(pageId) => void done(ide.actions.addSection(pageId))} onRefresh={() => void ide.check()} />;
+  const filesPanel = <IdeFiles storeName={initial.storeName} folders={folders} activeId={tabs.active} dirty={dirty} uiLocale={uiLocale} disabled={readOnly || busy} onOpen={onRow} onAction={onAction} onNewSection={(pageId) => void done(ide.actions.addSection(pageId))} onNewFile={site.draft.theme ? (file) => setDialog({ type: "file", file }) : undefined} onRefresh={() => void ide.check()} />;
   const searchPanel = (
     <IdeSearch
       texts={texts}
@@ -607,6 +612,21 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
             // The row as it is now: the list may have changed while the dialog was open.
             const row = findRow(folders, dialog.row.id);
             if (row) void done(ide.actions.rename(row, name));
+          }}
+        />
+      )}
+      {dialog?.type === "file" && (
+        <RenameDialog
+          name={dialog.from?.name ?? ""}
+          texts={{ title: dialog.from ? t("dialogs.rename.title") : t(`tree.newShared.${dialog.file}`), hint: t(`dialogs.file.${dialog.file}`), confirm: t(dialog.from ? "dialogs.rename.confirm" : "dialogs.file.confirm") }}
+          onClose={closeDialog}
+          onRename={(typed) => {
+            const { file, from } = dialog;
+            const name = themeFileNameFrom(typed);
+            if (!name) return void toast.error(errorText("fileNameInvalid"));
+            closeDialog();
+            if (name === from?.name) return;
+            void done(from ? ide.actions.renameThemeFile(from, name) : ide.actions.addThemeFile(file, name, file === "section" ? starterFile() : starterSnippet(name)));
           }}
         />
       )}

@@ -2,10 +2,11 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Box, AppWindow, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, Hash, Languages, LayoutTemplate, Palette, PenLine, Plus, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Box, AppWindow, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, Hash, Languages, LayoutTemplate, Palette, PenLine, Plus, Puzzle, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
 import { parseFileId, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
+import type { ThemeFileType } from "./ide-adapter.types";
 import { fileSymbols } from "./quick-input.lib";
 import { ACTION_GROUP_STARTS, fileActions, nameCut, type FileAction, type TreeFolder, type TreePage, type TreeRow } from "./site-tree.lib";
 
@@ -72,8 +73,8 @@ function usePageName() {
   return (page: TreePage) => (page.isHome ? t("home") : page.kind && page.kind !== "page" ? t(`kinds.${page.kind}`) : page.slug);
 }
 
-/** A new code section: which page it goes on. */
-function NewSectionMenu({ pages, disabled, onNew }: { pages: readonly TreePage[]; disabled: boolean; onNew: (pageId: string) => void }) {
+/** A new code section: which page it goes on. With `onNewFile`, also a shared section or snippet of the theme. */
+function NewSectionMenu({ pages, disabled, onNew, onNewFile }: { pages: readonly TreePage[]; disabled: boolean; onNew: (pageId: string) => void; onNewFile?: (type: ThemeFileType) => void }) {
   const t = useTranslations("storeEditor.ide.tree");
   const pageName = usePageName();
   return (
@@ -84,6 +85,19 @@ function NewSectionMenu({ pages, disabled, onNew }: { pages: readonly TreePage[]
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
+        {onNewFile && (
+          <>
+            <DropdownMenuItem onSelect={() => onNewFile("section")}>
+              <Rows3 aria-hidden />
+              {t("newShared.section")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onNewFile("snippet")}>
+              <Puzzle aria-hidden />
+              {t("newShared.snippet")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {pages.map((page) => (
           <DropdownMenuItem key={page.id} onSelect={() => onNew(page.id)}>
             <Code aria-hidden />
@@ -178,6 +192,7 @@ export function IdeFiles({
   onOpen,
   onAction,
   onNewSection,
+  onNewFile,
   onRefresh,
 }: {
   storeName: string;
@@ -190,6 +205,8 @@ export function IdeFiles({
   onOpen: (row: TreeRow) => void;
   onAction: (action: FileAction, row: TreeRow) => void;
   onNewSection: (pageId: string) => void;
+  /** Absent: the theme has no shared files. */
+  onNewFile?: (type: ThemeFileType) => void;
   /** Reads the store's files again. */
   onRefresh: () => void;
 }) {
@@ -232,7 +249,7 @@ export function IdeFiles({
           <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", !rootOpen && "-rotate-90")} aria-hidden />
           <bdi className="truncate text-[13px] font-semibold">{storeName}</bdi>
         </button>
-        <NewSectionMenu pages={pages} disabled={disabled} onNew={onNewSection} />
+        <NewSectionMenu pages={pages} disabled={disabled} onNew={onNewSection} onNewFile={onNewFile} />
         <button type="button" aria-label={t("tree.refresh")} title={t("tree.refresh")} onClick={onRefresh} className={SMALL_BUTTON}>
           <RefreshCw className="size-4" aria-hidden />
         </button>
