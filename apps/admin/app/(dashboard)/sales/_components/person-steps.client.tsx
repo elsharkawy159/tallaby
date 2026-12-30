@@ -9,6 +9,7 @@ import { Label } from "@workspace/ui/components/label";
 import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { isolate } from "@/components/admin-ui";
+import { atDay } from "../_lib/form-errors.lib";
 import type { PersonPage } from "../_lib/sales-pages.server";
 import { refusalOf } from "../_lib/sales-form.lib";
 import { COPY, ERRORS, PROBLEMS } from "../_lib/sales.copy";
@@ -34,6 +35,10 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
     setFields({ day: next === "correct" && person.endedOn ? person.endedOn : today, never: false, reason: "" });
     setStep(next);
   };
+  const edit = (patch: Partial<Fields>) => {
+    setFields((now) => ({ ...now, ...patch }));
+    setWrong(null);
+  };
   const fail = (field: "day" | "reason", message: string) => {
     setWrong({ field, text: message });
     requestAnimationFrame(() => document.getElementById(`step-${field}`)?.focus());
@@ -58,7 +63,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
 
     const answer = await personStepAction({ memberId: person.id, revision, ...input }).catch(() => ({ ok: false as const, error: "failed" as const }));
     if (!answer.ok) {
-      if (["future_date", "before_joining", "before_last_day"].includes(answer.error)) return fail("day", ERRORS[answer.error]);
+      if (atDay(answer.error, asksDay)) return fail("day", ERRORS[answer.error]);
       return refusalOf(answer).error;
     }
     toast.success(text[step].done);
@@ -111,7 +116,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
               <Label htmlFor="step-never">{text.correct.never}</Label>
               <p className="text-[13px] text-muted-foreground">{text.correct.neverText}</p>
             </div>
-            <Switch id="step-never" checked={fields.never} onCheckedChange={(never) => setFields((now) => ({ ...now, never }))} />
+            <Switch id="step-never" checked={fields.never} onCheckedChange={(never) => edit({ never })} />
           </div>
         )}
         {asksDay && (
@@ -124,7 +129,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
               max={step === "back" ? undefined : today}
               aria-invalid={wrong?.field === "day" || undefined}
               aria-describedby={wrong?.field === "day" ? "step-day-error" : undefined}
-              onChange={(event) => setFields((now) => ({ ...now, day: event.target.value }))}
+              onChange={(event) => edit({ day: event.target.value })}
             />
             <FieldError id="step-day-error">{wrong?.field === "day" ? wrong.text : null}</FieldError>
           </Field>
@@ -140,7 +145,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
               value={fields.reason}
               aria-invalid={wrong?.field === "reason" || undefined}
               aria-describedby={wrong?.field === "reason" ? "step-reason-error step-reason-hint" : "step-reason-hint"}
-              onChange={(event) => setFields((now) => ({ ...now, reason: event.target.value }))}
+              onChange={(event) => edit({ reason: event.target.value })}
             />
             <FieldDescription id="step-reason-hint" className="text-[13px]">
               {text.correct.reasonHint}

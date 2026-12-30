@@ -12,6 +12,8 @@ import { z } from "zod";
 export const MAX_SALES_AMOUNT_PIASTRES = 100_000_000;
 /** The largest target, unlock, group size or monthly count. */
 export const MAX_SALES_COUNT = 100_000;
+/** How many people can get a template in one go. */
+export const MAX_PEOPLE_AT_ONCE = 50;
 
 export const KPI_KEYS = ["registered", "paying"] as const;
 export type KpiKey = (typeof KPI_KEYS)[number];

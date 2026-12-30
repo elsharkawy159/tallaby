@@ -4,6 +4,7 @@ import { ERRORS, FIELD_LABELS } from "./sales.copy";
 import {
   calculatorLines,
   changedFields,
+  daysProblem,
   checkForm,
   emptyForm,
   fillFrom,
@@ -14,6 +15,7 @@ import {
   ruleErrors,
   rulesOf,
   sameFields,
+  toCount,
   toPiastres,
   weightTotal,
   type FormErrors,
@@ -38,6 +40,15 @@ describe("amounts and counts as typed", () => {
   it("takes text for no number, and never rounds", () => {
     expect(toPiastres("abc")).toBeNaN();
     expect(Number.isInteger(toPiastres("1.005"))).toBe(false);
+  });
+  it.each(["7.000", "1.500", "7٫000", "12.340"])("refuses %s, and shows how to write thousands", (typed) => {
+    expect(errorsOf({ maxBonus: typed })).toEqual({ maxBonus: "Use at most 2 decimals. Write seven thousand as 7,000 or 7000." });
+    expect(errorsOf({ pay: { salary: typed, notes: "", reason: "" } })).toEqual({ salary: "Use at most 2 decimals. Write seven thousand as 7,000 or 7000." });
+  });
+  it("doesn't take 7.000 merchants for 7 either", () => {
+    expect(toCount("7.000")).toBeNaN();
+    expect(errorsOf({ registeredTarget: "7.000" })).toHaveProperty("registeredTarget");
+    expect(toCount("4.50")).toBe(4.5);
   });
 });
 
@@ -140,7 +151,7 @@ describe("the salary", () => {
     const pay = { salary: "", notes: "", reason: "" };
     expect(checkForm(form({ pay }), { withPerson: true, withPlan: true })).toMatchObject({ ok: true, pay: { salary: null } });
     expect(errorsOf({ pay }, { savedSalary: 350_000 })).toEqual({ salary: "Enter the salary in EGP." });
-    expect(errorsOf({ pay: { ...pay, salary: "1.234" } })).toEqual({ salary: "Use at most 2 decimals." });
+    expect(errorsOf({ pay: { ...pay, salary: "1.234" } })).toEqual({ salary: expect.stringMatching(/at most 2 decimals/) });
     expect(errorsOf({ pay: { ...pay, salary: "-1" } })).toHaveProperty("salary");
     expect(errorsOf({ pay: { ...pay, salary: "1000001" } })).toHaveProperty("salary");
   });
@@ -170,6 +181,23 @@ describe("templates", () => {
     expect(fillFrom(form(), template, "new")).not.toHaveProperty("pay");
     expect(changedFields(form({ pay }), { ...template, salary: 350_000 }, "new")).toEqual(["salary"]);
   });
+  describe("a template without a salary, after one with 7,000", () => {
+    const [paid, unpaid] = [{ ...template, salary: 700_000 }, { ...template, salary: null }];
+    const pay = { salary: "", notes: "Keep", reason: "" };
+    const chosen = fillFrom(form({ pay }), paid, "new");
+    it("clears the salary nobody typed", () => {
+      expect(chosen.pay!.salary).toBe("7,000");
+      expect(fillFrom(chosen, unpaid, "new", paid).pay).toEqual(pay);
+    });
+    it("keeps one that was typed, before or after", () => {
+      expect(fillFrom({ ...chosen, pay: { ...pay, salary: "8000" } }, unpaid, "new", paid).pay!.salary).toBe("8000");
+      expect(fillFrom(form({ pay: { ...pay, salary: "5000" } }), unpaid, "new", null).pay!.salary).toBe("5000");
+      expect(fillFrom(form({ pay: { ...pay, salary: "5000" } }), unpaid, "new", unpaid).pay!.salary).toBe("5000");
+    });
+    it("never touches the salary of somebody who is already here", () => {
+      expect(fillFrom(chosen, unpaid, "edit", paid).pay!.salary).toBe("7,000");
+    });
+  });
 });
 
 describe("what counts as a change", () => {
@@ -194,11 +222,26 @@ describe("the calculator", () => {
   });
 });
 
+describe("the days of the calculator", () => {
+  it.each([["", "30"], ["15", ""], ["abc", "30"], ["1.5", "30"], ["-1", "30"]])("%j of %j is no number of days", (days, of) => expect(daysProblem(days, of)).toBe("Enter both days as whole numbers."));
+  it.each([["1", "0"], ["1", "32"]])("%s of %s is no month", (days, of) => expect(daysProblem(days, of)).toBe("A month has 1 to 31 days."));
+  it("says when more was worked than there is", () => {
+    expect(daysProblem("31", "30")).toBe("The days worked can't be more than the days in the month.");
+    expect(daysProblem("0", "30")).toBeNull();
+    expect(daysProblem("30", "30")).toBeNull();
+  });
+});
+
 describe("months and refusals", () => {
   it("offers the running month only when it can be chosen", () => {
     expect(monthChoices("2026-12", { withRunning: false })[0]).toEqual({ value: "2027-01", label: "January 2027" });
     expect(monthChoices("2026-12", { withRunning: true })[0]!.value).toBe("2026-12");
     expect(monthName("2027-02")).toBe("February 2027");
+  });
+  it("reaches as far as the first plan of a later starter", () => {
+    const months = monthChoices("2026-12", { withRunning: false, until: "2027-09" }).map((choice) => choice.value);
+    expect([months.at(0), months.at(-1), months.length]).toEqual(["2027-01", "2027-09", 9]);
+    expect(monthChoices("2026-12", { withRunning: false, until: "2027-01" })).toHaveLength(6);
   });
   it("puts a refusal at its field, in its own words", () => {
     expect(refusalOf({ error: "email_taken" })).toEqual({ error: ERRORS.email_taken, fields: { email: ERRORS.email_taken } });

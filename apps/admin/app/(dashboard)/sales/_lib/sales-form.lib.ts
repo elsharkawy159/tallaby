@@ -95,17 +95,18 @@ function readNumber(text: string): string | undefined | null {
 
 export function toCount(text: string): number | undefined {
   const number = readNumber(text);
-  return number === undefined ? undefined : number === null ? Number.NaN : Number(number);
+  if (number === undefined) return undefined;
+  // "7.000" is somebody's seven thousand, never 7.
+  return number === null || (number.split(".")[1] ?? "").length > 2 ? Number.NaN : Number(number);
 }
 
-/** EGP as typed, in piastres. More than 2 decimals give a fraction, which every schema refuses. */
+/** EGP as typed, in piastres. More than 2 decimals, zeros too, give a fraction, which every schema refuses. */
 export function toPiastres(text: string): number | undefined {
   const number = readNumber(text);
   if (number === undefined) return undefined;
   if (number === null) return Number.NaN;
   const [whole = "0", decimals = ""] = number.replace("-", "").split(".");
-  const kept = decimals.replace(/0+$/, "");
-  const piastres = Number(whole) * 100 + Number(kept.slice(0, 2).padEnd(2, "0")) + (kept.length > 2 ? 0.5 : 0);
+  const piastres = Number(whole) * 100 + Number(decimals.slice(0, 2).padEnd(2, "0")) + (decimals.length > 2 ? 0.5 : 0);
   return number.startsWith("-") ? -piastres : piastres;
 }
 
@@ -324,12 +325,15 @@ export type FillMode = "new" | "edit";
 const WORK_FIELDS = ["role", "employmentType", "hoursPerDay"] as const;
 const MONEY_TEXT: readonly FormField[] = [...MONEY_FIELDS, "salary"];
 
-export function fillFrom(form: SalesForm, template: TemplateValues, mode: FillMode): SalesForm {
+/** `last`: the template chosen before. A new person doesn't keep the salary it filled in, unless somebody edited it. */
+export function fillFrom(form: SalesForm, template: TemplateValues, mode: FillMode, last?: TemplateValues | null): SalesForm {
+  const leftOver = mode === "new" && form.pay && template.salary == null && last?.salary != null && toPiastres(form.pay.salary) === last.salary;
   return {
     ...form,
     ...(mode === "new" && { role: template.role, employmentType: template.employmentType, hoursPerDay: String(template.hoursPerDay) }),
     ...rulesToForm(template.rules),
     ...(form.pay && template.salary != null && { pay: { ...form.pay, salary: egpText(template.salary) } }),
+    ...(form.pay && leftOver && { pay: { ...form.pay, salary: "" } }),
   };
 }
 
@@ -337,7 +341,7 @@ const valueOf = (form: SalesForm, field: FormField): unknown =>
   field === "weights" ? undefined : field === "salary" || field === "notes" || field === "reason" ? form.pay?.[field] : form[field];
 
 /** Fields that have no meaning while their switch is off. */
-function isHidden(form: SalesForm, field: FormField): boolean {
+export function isHidden(form: SalesForm, field: FormField): boolean {
   for (const key of KPI_KEYS) {
     if (!field.startsWith(key) || field === `${key}On`) continue;
     return !isOn(form, key) || (field === `${key}UnlockMin` && !form[`${key}UnlockOn`]);
@@ -383,6 +387,15 @@ export function resetField(form: SalesForm, template: TemplateValues, field: For
   return { ...form, [field]: valueOf(original, field) };
 }
 
+/** What is wrong with the calculator's days, or null. */
+export function daysProblem(days: string, of: string): string | null {
+  const [worked, month] = [toCount(days), toCount(of)];
+  const isCount = (value: number | undefined): value is number => value !== undefined && Number.isInteger(value) && value >= 0;
+  if (!isCount(worked) || !isCount(month)) return COPY.calculator.wholeDays;
+  if (month < 1 || month > 31) return COPY.calculator.monthDays;
+  return worked > month ? COPY.calculator.fixDays : null;
+}
+
 // ---------------------------------------------------------------------------
 // Derived values
 // ---------------------------------------------------------------------------
@@ -408,11 +421,11 @@ const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "Ju
 export const monthName = (month: string): string => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 export const monthList = (months: readonly string[]): string => months.map(monthName).join(", ");
 
-/** The months a change can start in. */
-export function monthChoices(running: string, { withRunning, months = 6 }: { withRunning: boolean; months?: number }): { value: string; label: string }[] {
+/** The months a change can start in: the next six, and more when `until` is later. */
+export function monthChoices(running: string, { withRunning, months = 6, until = "" }: { withRunning: boolean; months?: number; until?: string }): { value: string; label: string }[] {
   const choices = withRunning ? [running] : [];
   let month = running;
-  for (let i = 0; i < months; i++) choices.push((month = nextMonth(month)));
+  for (let i = 0; i < months || month < until; i++) choices.push((month = nextMonth(month)));
   return choices.map((value) => ({ value, label: monthName(value) }));
 }
 

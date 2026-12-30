@@ -8,7 +8,7 @@ import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
-import { nextMonth } from "@workspace/lib/sales";
+import { MAX_PEOPLE_AT_ONCE, nextMonth } from "@workspace/lib/sales";
 import { Panel, PanelBody, PanelHeader } from "@/components/admin-ui";
 import type { PickablePerson } from "../_lib/sales-pages.server";
 import { egp, monthChoices, monthList, monthName, refusalOf } from "../_lib/sales-form.lib";
@@ -17,7 +17,6 @@ import { applyTemplateAction, previewTemplateAction, type AppliedPerson } from "
 import { RulesText } from "./person-history.client";
 
 const text = COPY.apply;
-const MAX_PEOPLE = 200;
 type Preview = { people: AppliedPerson[]; revision: string };
 
 /** Gives a template to picked people: first what changes for each, then the change itself. */
@@ -35,6 +34,7 @@ export function ApplyTemplate({ templateId, people, running, unsaved }: { templa
   const wanted = search.trim().toLowerCase();
   const shown = people.filter((person) => person.name.toLowerCase().includes(wanted));
   const reachable = preview?.people.filter((person) => person.refused === null).length ?? 0;
+  const tooMany = picked.length > MAX_PEOPLE_AT_ONCE;
   /** Another choice makes the list on screen wrong. */
   const change = (run: () => void) => {
     run();
@@ -68,7 +68,6 @@ export function ApplyTemplate({ templateId, people, running, unsaved }: { templa
   };
   const show = () => {
     if (picked.length === 0) return setMessage({ text: text.pickSome, good: false });
-    if (picked.length > MAX_PEOPLE) return setMessage({ text: text.tooMany, good: false });
     once(() => load(null));
   };
   const apply = () =>
@@ -139,9 +138,12 @@ export function ApplyTemplate({ templateId, people, running, unsaved }: { templa
               </p>
             </div>
             <div>
-              <Button type="button" variant="outline" onClick={show} disabled={pending} aria-busy={pending}>
+              <Button type="button" variant="outline" onClick={show} disabled={pending || tooMany} aria-busy={pending} aria-describedby={tooMany ? "apply-too-many" : undefined}>
                 {text.preview}
               </Button>
+              <p id="apply-too-many" role="status" className="mt-1.5 text-sm text-destructive-foreground empty:hidden">
+                {tooMany && text.tooMany(MAX_PEOPLE_AT_ONCE)}
+              </p>
             </div>
           </>
         )}

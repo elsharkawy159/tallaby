@@ -1,22 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { CopyButton, Panel, PanelBody, PanelHeader, date } from "@/components/admin-ui";
 import type { PersonPage } from "../_lib/sales-pages.server";
 import { COPY, LOCALE_LABELS, ROLE_LABELS, TYPE_LABELS } from "../_lib/sales.copy";
 import { EditPersonForm } from "./person-form.client";
 import { PersonHistory } from "./person-history.client";
 import { PersonSteps } from "./person-steps.client";
+import { useHeldPage } from "./use-held-page.client";
 
 const text = COPY.person;
 
 /** One person: the steps, the form and the plans. The form starts again from what is saved after every change. */
 export function PersonRecord({ page, today, added }: { page: PersonPage; today: string; added: boolean }) {
+  const router = useRouter();
   const [saved, setSaved] = useState<string[] | null>(null);
   const [dirty, setDirty] = useState(false);
   const message = useRef<HTMLDivElement>(null);
   const lines = saved ?? (added ? [text.addedNote(page.person.email)] : null);
-  const editable = page.person.status !== "ended" && !page.isOwn;
+  // The form keeps its page while somebody types; everything else always shows the newest.
+  const held = useHeldPage(page, `${page.revision}:${page.pay?.revision ?? ""}`, dirty);
+  const editable = held.page.person.status !== "ended" && !held.page.isOwn;
   // The form starts again after a save, so the focus goes to what it did.
   useEffect(() => {
     if (saved) message.current?.focus();
@@ -46,7 +51,22 @@ export function PersonRecord({ page, today, added }: { page: PersonPage; today: 
         </Panel>
       )}
       <Facts page={page} full={!editable} />
-      {editable && <EditPersonForm key={`${page.revision}:${page.pay?.revision ?? ""}`} page={page} onSaved={setSaved} onDirty={onDirty} />}
+      {editable && (
+        <EditPersonForm
+          key={held.revision}
+          page={held.page}
+          newer={held.newer}
+          onSaved={(lines) => {
+            held.accept();
+            setSaved(lines);
+          }}
+          onDirty={onDirty}
+          onReload={() => {
+            held.accept();
+            router.refresh();
+          }}
+        />
+      )}
       <PersonHistory page={page} onSaved={setSaved} waiting={dirty} />
     </>
   );

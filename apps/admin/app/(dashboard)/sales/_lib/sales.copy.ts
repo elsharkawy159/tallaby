@@ -36,7 +36,7 @@ export const ERRORS: Record<SalesAnswerCode, string> = {
 export const PROBLEMS = {
   notANumber: "Use numbers only, like 1500 or 1,500.",
   whole: "Use a whole number.",
-  decimals: "Use at most 2 decimals.",
+  decimals: "Use at most 2 decimals. Write seven thousand as 7,000 or 7000.",
   min: (limit: string) => `This can't be below ${limit}.`,
   max: (limit: string) => `This can't be above ${limit}.`,
   weights: (total: number) => `Weights must add up to 100 %. Now they add up to ${total} %.`,
@@ -136,7 +136,10 @@ export const COPY = {
   optional: "Optional",
   loadError: "The sales team couldn't load. Reload the page.",
   unsaved: "You have changes that aren't saved.",
-  fixErrors: (count: number) => (count === 1 ? "One field needs another look." : `${count} fields need another look.`),
+  /** The name of the first field follows, as a link. */
+  fixErrors: (count: number) => (count === 1 ? "One field needs another look:" : `${count} fields need another look. The first:`),
+  /** Another admin saved while somebody types here. */
+  newer: "Someone else changed this. What you typed is still here, but it can't be saved. Reload shows their version and drops yours.",
 
   noAccess: {
     title: "You don't have access to the sales team",
@@ -208,6 +211,9 @@ export const COPY = {
     replaceConfirm: "Replace",
     startMonth: "Counts from",
     startNew: (month: string) => `The plan starts in ${month}, the month they join or the current one.`,
+    startAsIs: (month: string) => `Start this plan in ${month}`,
+    startAsIsHint: "Turn this on to use the plan below as it is. If you change it, it starts in this month anyway.",
+    putAway: "put away",
     startRunning: "The current month is open only to people with pay access.",
     keepsRules: (months: string) => `${months} already has its own plan and keeps it. Change it there too if it should be the same.`,
     keepsRulesMany: (months: string) => `${months} already have their own plans and keep them. Change them there too if they should be the same.`,
@@ -276,6 +282,8 @@ export const COPY = {
     total: "Total with salary",
     fixPlan: "Complete the plan to see the result.",
     fixCounts: "Enter whole numbers to see the result.",
+    wholeDays: "Enter both days as whole numbers.",
+    monthDays: "A month has 1 to 31 days.",
     fixDays: "The days worked can't be more than the days in the month.",
     done: (done: number, target: number) => `${done} of ${target}`,
     locked: (left: number, kind: "registered" | "paying") => `Locked: ${left} more ${merchants(kind, left)} needed first.`,
@@ -290,13 +298,13 @@ export const COPY = {
     pause: {
       button: "Pause",
       title: (name: string) => `Pause ${name}?`,
-      text: "They only see that their work is paused. Their link keeps working, their merchants stay theirs, and the month keeps counting.",
+      text: "While paused, they can't open their pages. Their link and merchants stay as they are, and the month keeps counting.",
       done: "Paused.",
     },
     resume: {
       button: "Resume",
       title: (name: string) => `Let ${name} work again?`,
-      text: "They get their pages back. Their link and merchants stay as they are.",
+      text: "This ends the pause. Their link and merchants stay as they are.",
       done: "Working again.",
     },
     end: {
@@ -332,7 +340,7 @@ export const COPY = {
       title: (name: string) => `Invite ${name} again?`,
       text: (email: string) => `Their login was deleted. Whoever confirms ${email} next gets this record, with its link and merchants. Check that the email is still theirs. No email is sent.`,
       note: "Their login was deleted, so they can't sign in.",
-      done: "They can sign in again with their email.",
+      done: "Invited again. They can sign in with their email once the sales team is open.",
     },
   },
 
@@ -365,7 +373,7 @@ export const COPY = {
     pick: "People",
     pickNone: "No active people to pick.",
     picked: (count: number) => `${count} picked`,
-    tooMany: "Pick at most 200 people at once.",
+    tooMany: (max: number) => `Pick at most ${max} people at once. Do the others after that.`,
     pickSome: "Pick at least one person.",
     search: "Find a person",
     month: "Counts from",
@@ -408,7 +416,14 @@ export const COPY = {
     given: "Access given.",
     remove: "Remove",
     removeTitle: (name: string) => `Remove access for ${name}?`,
-    removeText: { "sales.manage": "They can't open the sales team any more.", "sales.compensation": "They can't see salaries any more, or give access." },
+    /** By what they still have afterwards: `removalText` chooses. */
+    removeText: {
+      team: "They can't open the sales team any more.",
+      everything: "They can't open the sales team, see salaries or give access any more.",
+      payOnly: "They can't see salaries or give access any more. They can still open the sales team.",
+      nothing: "Nothing changes for now: “Sales team and pay” also opens the sales team.",
+      inactive: "It doesn't work now. After this, it won't come back if they become an admin again.",
+    },
     removed: "Access removed.",
     noAdmins: "There is no other active admin to give access to.",
   },

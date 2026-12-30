@@ -5,7 +5,7 @@ import { MAX_SALES_COUNT, calculateMonth, payRulesSchema } from "@workspace/lib/
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Switch } from "@workspace/ui/components/switch";
-import { calculatorLines, egp, rulesOf, salaryError, toCount, toPiastres } from "../_lib/sales-form.lib";
+import { calculatorLines, daysProblem, egp, rulesOf, salaryError, toCount, toPiastres } from "../_lib/sales-form.lib";
 import { COPY } from "../_lib/sales.copy";
 import { useSalesForm } from "./form-context.client";
 
@@ -39,8 +39,8 @@ export function Calculator() {
     ? text.fixPlan
     : !isCount(counts.registered) || !isCount(counts.paying)
       ? text.fixCounts
-      : !isCount(share.days) || !isCount(share.of) || share.of < 1 || share.of > 31 || share.days > share.of
-        ? text.fixDays
+      : part
+        ? daysProblem(days, of)
         : null;
   const result =
     rules.success && problem === null

@@ -308,6 +308,23 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales pages of Admin (integration)", { 
       expect(await s.applyTemplate(runner, templateId, [one, two], next, { revision: plain.revision })).toEqual({ ok: false, error: "changed" });
       expect(await pay.applyTemplateWithPay(runner, templateId, [one], next, { preview: true })).toEqual({ ok: false, error: "not_allowed" });
     });
+
+    it("takes at most 50 people at once, with pay and without", async () => {
+      const templateId = track.template(ok(await s.saveTemplate(runner, template)).templateId);
+      const people = Array.from({ length: 51 }, () => randomUUID());
+      for (const apply of [() => pay.applyTemplateWithPay(owner, templateId, people, next, { preview: true }), () => s.applyTemplate(runner, templateId, people, next, { preview: true })])
+        expect(await apply()).toMatchObject({ ok: false, error: "invalid" });
+      expect(ok(await pay.applyTemplateWithPay(owner, templateId, people.slice(1), next, { preview: true })).people).toHaveLength(50);
+    });
+
+    it("keeps the template of a plan after it was put away", async () => {
+      const templateId = track.template(ok(await s.saveTemplate(runner, template)).templateId);
+      const memberId = await add({ plan: { rules: PART_TIME_RULES, templateId } });
+      const { revision } = ok(await s.listTemplates(runner)).templates.find((row) => row.id === templateId)!;
+      ok(await s.saveTemplate(runner, { ...template, id: templateId, revision, archived: true }));
+      ok(await s.savePlan(runner, { memberId, month: next, rules: PART_TIME_RULES, templateId }));
+      expect((await person(memberId)).plans.map((row) => row.templateId)).toEqual([templateId, templateId]);
+    });
   });
 
   describe("access", () => {

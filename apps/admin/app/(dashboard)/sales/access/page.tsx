@@ -3,6 +3,7 @@ import { AdminPage, AdminTable, PageSkeleton, Panel, PanelBody, Pill, date, type
 import { menuPage, pageMetadata } from "../../_components/layout/sidebar.config";
 import { GiveAccess, RemoveAccess } from "../_components/access.client";
 import { salesContent } from "../_components/sales-content";
+import { removalText } from "../_lib/access.lib";
 import { loadAccess, type AccessHolder, type AccessPage } from "../_lib/sales-pages.server";
 import { ACCESS_LABELS, COPY } from "../_lib/sales.copy";
 
@@ -80,7 +81,7 @@ function HoldersTable({ page }: { page: AccessPage }) {
           actions: !page.mayGive ? null : holder.isLast ? (
             <p className="ms-auto max-w-[28ch] text-xs whitespace-normal text-muted-foreground">{text.last}</p>
           ) : (
-            <RemoveAccess userId={holder.userId} name={nameOf(holder)} permission={holder.permission} />
+            <RemoveAccess userId={holder.userId} name={nameOf(holder)} permission={holder.permission} does={removalText(holder, page.holders)} />
           ),
         },
       }))}

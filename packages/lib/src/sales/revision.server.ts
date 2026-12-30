@@ -2,7 +2,9 @@
  * What an admin saw when they opened a page of the sales team (ROADMAP.md F-202d), as a
  * short code. A save sends it back, and one that is no longer true is refused
  * (`changed`), so two admins never overwrite each other. Read it after `lockTeam`.
- * A change of pay is not in it: pay has its own (`./private`). Server-only.
+ * No amount is in it. A salary saved with a person's plan writes that plan again, so an
+ * admin without pay access can notice that something changed (ruling S9 accepts that),
+ * never what. The pay itself has its own code in `./private`. Server-only.
  */
 import { createHash } from "node:crypto";
 import { asc, inArray, salesMembers, salesPlanVersions } from "@workspace/db";

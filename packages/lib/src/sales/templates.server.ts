@@ -13,7 +13,7 @@ import { cairoMonth } from "./month.lib";
 import { laterPlanMonths, monthSchema, ownRecordTest, planRefusal, writePlanVersion } from "./plans.server";
 import { peopleRevisions, revisionOf } from "./revision.server";
 import type { SalesRole } from "./roles.lib";
-import { payRulesSchema, type PayRules } from "./rules.lib";
+import { MAX_PEOPLE_AT_ONCE, payRulesSchema, type PayRules } from "./rules.lib";
 
 const templateSchema = z.strictObject({
   /** Left out: a new template. */
@@ -116,7 +116,7 @@ export type TemplateEffect = {
 
 const applySchema = z.object({
   templateId: z.uuid(),
-  memberIds: z.array(z.uuid()).min(1).max(200),
+  memberIds: z.array(z.uuid()).min(1).max(MAX_PEOPLE_AT_ONCE),
   month: monthSchema,
 });
 

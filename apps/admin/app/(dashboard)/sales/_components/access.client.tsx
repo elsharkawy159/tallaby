@@ -19,7 +19,8 @@ const PERMISSIONS = Object.keys(ACCESS_LABELS) as SalesPermission[];
 export const personName = (person: AccessPerson) => person.name || person.email || COPY.person.someone;
 const failed = () => ({ ok: false as const, error: "failed" as const });
 
-export function RemoveAccess({ userId, name, permission }: { userId: string; name: string; permission: SalesPermission }) {
+/** `does`: what removing it changes for this person. */
+export function RemoveAccess({ userId, name, permission, does }: { userId: string; name: string; permission: SalesPermission; does: string }) {
   const [asking, setAsking] = useState(false);
   return (
     <>
@@ -33,7 +34,7 @@ export function RemoveAccess({ userId, name, permission }: { userId: string; nam
         open={asking}
         onClose={() => setAsking(false)}
         title={text.removeTitle(isolate(name))}
-        text={text.removeText[permission]}
+        text={does}
         confirmLabel={text.remove}
         destructive
         run={async () => {

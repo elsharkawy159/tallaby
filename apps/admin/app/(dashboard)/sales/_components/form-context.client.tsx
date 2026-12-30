@@ -38,8 +38,9 @@ export function focusFirstError(errors: FormErrors): void {
   const first = firstError(errors);
   if (!first) return;
   const ids = first === "weights" ? [fieldId("registeredWeight"), fieldId("payingWeight")] : [fieldId(first)];
-  // After the render that marks the fields.
-  requestAnimationFrame(() => ids.map((id) => document.getElementById(id)).find(Boolean)?.focus());
+  const focus = () => ids.map((id) => document.getElementById(id)).find(Boolean)?.focus();
+  // After the render that marks the fields and makes a locked form usable again.
+  requestAnimationFrame(() => requestAnimationFrame(focus));
 }
 
 export const errorId = (field: FormField) => `${fieldId(field)}-error`;
@@ -48,7 +49,8 @@ const hintId = (field: FormField) => `${fieldId(field)}-hint`;
 const describedBy = (field: FormField, hint: ReactNode, error: string | undefined, also?: string) =>
   [error && errorId(field), Boolean(hint) && hintId(field), also].filter(Boolean).join(" ") || undefined;
 
-function ChangedMark({ field }: { field: FormField }) {
+/** Says that a field differs from the template, with the way back. */
+export function ChangedMark({ field }: { field: FormField }) {
   const { changed, reset } = useSalesForm();
   if (!changed.includes(field)) return null;
   return (
