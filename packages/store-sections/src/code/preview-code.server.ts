@@ -13,7 +13,7 @@
  * - Logs nothing: the template and values are the seller's.
  */
 import type { TemplatePageKind } from "../config/product-page.lib";
-import { MAX_THEME_CSS_BYTES, type ThemeFiles } from "../config/theme-files";
+import type { ThemeFiles } from "../config/theme-files";
 import type { CatalogQuery, ContentItemSummary, ContentQuery, ProductDetail, ProductSummary, TemplatePageInfo } from "../core/types";
 import { DEMO_PRODUCT } from "../core/demo-product";
 import { SITE_ROOT_CLASS } from "../core/theme";
@@ -28,12 +28,13 @@ import type { ChromeSource } from "./chrome-liquid";
 import type { CodeIssue, CodeIssueParams, CodeIssueReason } from "./code-issues";
 import { cleanCodeOutput, type CodeOutput } from "./code-output";
 import type { CodeNodeIssue, CodeNodeProps } from "./code-node";
-import { CODE_SERVER_CHECKS, codeNodeFromFile } from "./code-node.server";
+import { codeNodeFromFile } from "./code-node.server";
 import { readCodeProps } from "./code-props";
 import { renderLiquid, type LiquidRenderError } from "./liquid.server";
 import { buildCodeScope, linksToCart, themeWords, type CodeScopeContext } from "./render-code.server";
 import { scopeCss } from "./scope-css";
 import { sectionFilePositions } from "./section-file";
+import { checkThemeCss, renderThemeCss } from "./theme-css.server";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -125,7 +126,7 @@ export function snippetIssues(theme: ThemeFiles, name: string): CodeIssue[] {
   return issues.map(({ field: _field, ...issue }) => issue);
 }
 /** The same for an unsaved theme stylesheet. */
-export const stylesheetIssues = (css: string): CodeIssue[] => CODE_SERVER_CHECKS.checkCss(css, MAX_THEME_CSS_BYTES).map((issue) => ({ code: "css_invalid", ...issue }));
+export const stylesheetIssues = (theme: Pick<ThemeFiles, "css" | "settings">): CodeIssue[] => checkThemeCss(theme);
 
 /**
  * The catalog queries the prepared node's picks need (picked products, picked
@@ -244,7 +245,7 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
       }
     };
     // The theme's stylesheet first, as on the store, so the section's own wins.
-    const css = scoped(env.theme?.css, "theme-") + scoped(props.css, codeKeyframePrefix(nodeId));
+    const css = scoped(env.theme ? renderThemeCss(env.theme, designSystemOf(env.designSystem)) : undefined, "theme-") + scoped(props.css, codeKeyframePrefix(nodeId));
     return { props, issues, ...output, css };
   } catch {
     return { ...empty, issues: [...issues, { code: "render_failed", message: "The section couldn't be drawn." }] };

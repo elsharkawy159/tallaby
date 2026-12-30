@@ -52,7 +52,7 @@ export function StoreForm({ form, instanceId, layout = "stacked" }: { form: Publ
 
   const inline = layout === "inline";
   const submit = (
-    <button type="submit" disabled={isPending} className={inline ? `${FORM_SUBMIT_CLASS} ${FORM_SUBMIT_INLINE_CLASS}` : FORM_SUBMIT_CLASS}>
+    <button type="submit" disabled={isPending} className={`store-button ${FORM_SUBMIT_CLASS}${inline ? ` ${FORM_SUBMIT_INLINE_CLASS}` : ""}`}>
       {isPending && <LoaderCircle className="me-2 size-4 animate-spin" aria-hidden />}
       {isPending ? t("sending") : copy.submitLabel}
     </button>

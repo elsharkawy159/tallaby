@@ -128,7 +128,7 @@ export function StorefrontCart({
               <Link
                 href={`/products/${item.product.slug}`}
                 onClick={onNavigate}
-                className="relative size-12 shrink-0 sm:size-20 overflow-hidden rounded-xl bg-(--sf-shelf)"
+                className="store-cart__photo relative size-12 shrink-0 sm:size-20 overflow-hidden rounded-xl bg-(--sf-shelf)"
               >
                 <ImageWithFallback
                   src={resolvePrimaryImage(item.product.images)}
@@ -209,7 +209,7 @@ export function StorefrontCart({
         excludeProductIds={items.map((item) => item.productId)}
       />
 
-      <div className="space-y-3 border-t border-(--sf-line) pt-4">
+      <div className="store-cart__summary space-y-3 border-t border-(--sf-line) pt-4">
         <div className="flex flex-wrap items-baseline justify-between">
           <span className="text-(--sf-muted)">
             {t("subtotal")} <span className="text-sm">({t("itemCount", { count })})</span>

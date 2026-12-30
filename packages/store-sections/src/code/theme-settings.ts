@@ -38,3 +38,31 @@ export function readThemeSettings(settings: ThemeFiles["settings"]): { defs: Set
   const defs = themeSettingGroups(settings.schema).groups.flatMap((group) => group.settings);
   return { defs, values: normalizeSettings(defs, settings.values) };
 }
+
+/** A store's design system, or any object that looks like one (the editor's draft). */
+export type SettingsDesign = { colors?: Record<string, unknown>; typography?: Record<string, unknown>; spacing?: Record<string, unknown> } | null;
+
+/** Plain string and number values only, for Liquid's `settings` (the design system). */
+function plainValues(source: Record<string, unknown> | undefined): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(source ?? {})) {
+    if (typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) out[key] = value;
+  }
+  return out;
+}
+
+export function designSettings(ds: SettingsDesign | undefined, locale: string): Record<string, unknown> {
+  const typography = plainValues(ds?.typography);
+  const spacing = plainValues(ds?.spacing);
+  // English pages: the English fonts when the seller set them (owner, 2026-11-28).
+  const en = locale === "en";
+  return {
+    colors: plainValues(ds?.colors),
+    font_heading: (en ? typography.headingFontEn : undefined) ?? typography.headingFont ?? "",
+    font_body: (en ? typography.bodyFontEn : undefined) ?? typography.bodyFont ?? "",
+    font_arabic: typography.arabicFont ?? "",
+    border_radius: spacing.borderRadius ?? null,
+    container_max_width: spacing.containerMaxWidth ?? null,
+    section_padding_y: spacing.sectionPaddingY ?? null,
+  };
+}

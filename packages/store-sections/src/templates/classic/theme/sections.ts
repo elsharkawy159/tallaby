@@ -9,7 +9,16 @@ import type { ThemeSection } from "../../../config/theme-files";
 import { L } from "../../../designs/_kit";
 
 type Schema = { name: ReturnType<typeof L>; settings: readonly Record<string, unknown>[] };
-const file = (schema: Schema, source: string, css = ""): ThemeSection => ({ source: source.trim(), ...(css && { css: css.trim() }), schema: { ...schema, settings: [...schema.settings] } });
+/** A section file. One with settings also gets Colors, on its outside box or on one put around it. */
+const file = (schema: Schema, source: string, css = ""): ThemeSection => {
+  const own = schema.settings.length > 0;
+  const text = source.trim();
+  return {
+    source: own && !text.includes(COLORS_CLASS) ? `<div class="${COLORS_CLASS}">\n${text}\n</div>` : text,
+    ...(css && { css: css.trim() }),
+    schema: { ...schema, settings: [...schema.settings, ...(own ? [COLORS] : [])] },
+  };
+};
 
 const text = (id: string, label: ReturnType<typeof L>, value?: ReturnType<typeof L>, info?: ReturnType<typeof L>) => ({ type: "text", id, label, ...(value && { default: value }), ...(info && { info }) });
 const check = (id: string, label: ReturnType<typeof L>, value = true) => ({ type: "checkbox", id, label, default: value });
@@ -21,6 +30,9 @@ const NOTE = text("note", L("سطر فوق المحتوى", "Line above the cont
 const TITLE_INFO = L("اتركه فارغًا لعرض العنوان المعتاد.", "Leave it empty to show the usual title.");
 const ADD = text("add_to_cart", L("نص زر السلة", "Cart button text"), L("أضف إلى السلة", "Add to Cart"));
 
+const COLORS_CLASS = "colors-{{ section.settings.colors }}";
+/** Theme settings › Colors 1-3 (`assets/theme.css`): none, the page's own. */
+const COLORS = choice("colors", L("الألوان", "Colors"), [["none", L("ألوان الصفحة", "The page's")], ["1", L("ألوان ١: هادئة", "Colors 1: soft")], ["2", L("ألوان ٢: لون المتجر", "Colors 2: brand")], ["3", L("ألوان ٣: داكنة", "Colors 3: dark")]]);
 /** Classic's section space: the design's own, times `n`. */
 const y = (n: number) => `calc(var(--sf-section-y, clamp(56px, 4.5vw, 64px)) * ${n})`;
 
@@ -46,7 +58,7 @@ export const CLASSIC_SECTIONS = {
     `
 {% assign s = section.settings %}
 {% if s.products.size > 0 %}
-<div class="grid-section">
+<div class="grid-section ${COLORS_CLASS}">
   <div class="container">
     <div class="grid-section__head">
       <div class="grid-section__intro">
@@ -94,7 +106,7 @@ export const CLASSIC_SECTIONS = {
     `
 {% assign s = section.settings %}
 {% if s.categories.size > 0 and s.products.size > 0 %}
-<div class="category-row">
+<div class="category-row ${COLORS_CLASS}">
   <div class="container">
     {% for collection in s.categories %}
       <div class="category-row__head">
@@ -159,7 +171,7 @@ export const CLASSIC_SECTIONS = {
     `
 {% assign s = section.settings %}
 {% if s.products.size > 0 %}
-<div class="related">
+<div class="related ${COLORS_CLASS}">
   <div class="container">
     <div class="related__head">
       {% render 'section-heading', eyebrow: s.eyebrow, title: s.title %}
@@ -205,7 +217,7 @@ export const CLASSIC_SECTIONS = {
     },
     `
 {% assign s = section.settings %}
-<div class="main-product">
+<div class="main-product ${COLORS_CLASS}">
   <div class="container">
     {% if s.breadcrumbs %}{% store_element 'product_breadcrumbs', class: 'main-product__path' %}{% endif %}
     <div class="main-product__grid main-product__grid--{{ s.gallery_side }}">
@@ -257,7 +269,7 @@ export const CLASSIC_SECTIONS = {
   "product-content": file(
     { name: L("محتوى المنتج", "Product content"), settings: [choice("width", L("العرض", "Width"), [["text", L("عمود للقراءة", "Reading column")], ["wide", L("عريض", "Wide")]])] },
     `
-<div class="product-content product-content--{{ section.settings.width }}">
+<div class="product-content product-content--{{ section.settings.width }} ${COLORS_CLASS}">
   {% store_element 'product_content', class: 'container product-content__body' %}
 </div>`,
     `
@@ -275,7 +287,7 @@ export const CLASSIC_SECTIONS = {
       ],
     },
     `
-<div class="product-reviews">
+<div class="product-reviews ${COLORS_CLASS}">
   <div class="container product-reviews__width">
     {% render 'section-heading', eyebrow: section.settings.eyebrow, title: section.settings.title %}
     {% store_element 'product_reviews', class: 'product-reviews__list' %}
@@ -493,7 +505,7 @@ ${NOTE_CSS}
     },
     `
 {% assign s = section.settings %}
-<div class="main-404">
+<div class="main-404 ${COLORS_CLASS}">
   <h1 class="main-404__title">{% if s.title != blank %}{{ s.title }}{% else %}{{ page.title }}{% endif %}</h1>
   <p class="main-404__line">{% if s.line != blank %}{{ s.line }}{% else %}{{ page.description }}{% endif %}</p>
   {% if s.show_search %}<div class="main-404__search">{% store_element 'search', placeholder: s.search_label %}</div>{% endif %}

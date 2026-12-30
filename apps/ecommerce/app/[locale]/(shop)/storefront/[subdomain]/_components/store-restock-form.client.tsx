@@ -68,12 +68,12 @@ export function StoreRestockForm({ productId, variantId }: { productId: string; 
           dir="ltr"
           placeholder={t("emailPlaceholder")}
           aria-invalid={error ? true : undefined}
-          className="h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-(--sf-line) bg-(--sf-paper) px-4 text-base text-(--sf-ink) outline-none placeholder:text-(--sf-muted) focus:border-(--sf-brand)"
+          className="store-field h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-(--sf-line) bg-(--sf-paper) px-4 text-base text-(--sf-ink) outline-none placeholder:text-(--sf-muted) focus:border-(--sf-brand)"
         />
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-(--sf-brand) px-5 text-[15px] font-bold text-(--sf-brand-ink) disabled:opacity-60 sm:w-auto"
+          className="store-button inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-(--sf-brand) px-5 text-[15px] font-bold text-(--sf-brand-ink) disabled:opacity-60 sm:w-auto"
         >
           {isPending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
           {t("submit")}

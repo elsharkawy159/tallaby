@@ -42,7 +42,7 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     const theme = previewTheme(row, unsaved);
     const prepared = prepareCodePreview({ nodeId, file, settings, blocks, theme });
     if (theme && unsaved) {
-      const issues = "css" in unsaved ? stylesheetIssues(unsaved.css) : snippetIssues(theme, unsaved.snippet.name);
+      const issues = "css" in unsaved ? stylesheetIssues(theme) : snippetIssues(theme, unsaved.snippet.name);
       // The open file is the shared one: its problems are shown, and nothing is drawn with them.
       if (issues.length) return { success: true, data: { props: prepared.props, issues, html: "", css: "" } };
     }

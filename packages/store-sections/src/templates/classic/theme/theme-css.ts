@@ -2,7 +2,8 @@
  * Classic's stylesheet (`assets/theme.css`, ROADMAP F-148): the snippets'
  * styles, the same on every page. The product card, the section heading and
  * the price are Classic's own from before the theme files, value for value
- * (CLAUDE.md rule 12).
+ * (CLAUDE.md rule 12). It is Liquid with `settings` only: the last part writes
+ * what the seller changed in Theme settings, and nothing while they are unset.
  */
 const EASE = "transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s, opacity .2s, transform .6s cubic-bezier(.16, 1, .3, 1);";
 
@@ -108,4 +109,51 @@ export const CLASSIC_THEME_CSS = `/* Widths */
 @media (prefers-reduced-motion: reduce) {
   .product-card--framed, .product-card--framed .product-card__photo, .product-card__title, .product-card__image--front, .view-all--bold, .post-card__photo img { transition: none; }
 }
+
+/* Colors 1-3: a section with one of them (its Colors setting) and everything in it */
+:root {
+  --colors-1-paper: {{ settings.scheme_1_background | default: "var(--sf-shelf)" }};
+  --colors-1-ink: {{ settings.scheme_1_text | default: "var(--sf-ink)" }};
+  --colors-1-button: {{ settings.scheme_1_button | default: "var(--sf-brand)" }};
+  --colors-1-button-ink: {{ settings.scheme_1_button_text | default: "var(--sf-brand-ink)" }};
+  --colors-2-paper: {{ settings.scheme_2_background | default: "var(--sf-brand)" }};
+  --colors-2-ink: {{ settings.scheme_2_text | default: "var(--sf-brand-ink)" }};
+  --colors-2-button: {{ settings.scheme_2_button | default: "var(--sf-brand-ink)" }};
+  --colors-2-button-ink: {{ settings.scheme_2_button_text | default: "var(--sf-brand)" }};
+  --colors-3-paper: {{ settings.scheme_3_background | default: "var(--sf-ink)" }};
+  --colors-3-ink: {{ settings.scheme_3_text | default: "var(--sf-paper)" }};
+  --colors-3-button: {{ settings.scheme_3_button | default: "var(--sf-paper)" }};
+  --colors-3-button-ink: {{ settings.scheme_3_button_text | default: "var(--sf-ink)" }};
+}
+.colors-1 { --sf-paper: var(--colors-1-paper); --sf-ink: var(--colors-1-ink); --sf-brand: var(--colors-1-button); --sf-brand-ink: var(--colors-1-button-ink); }
+.colors-2 { --sf-paper: var(--colors-2-paper); --sf-ink: var(--colors-2-ink); --sf-brand: var(--colors-2-button); --sf-brand-ink: var(--colors-2-button-ink); }
+.colors-3 { --sf-paper: var(--colors-3-paper); --sf-ink: var(--colors-3-ink); --sf-brand: var(--colors-3-button); --sf-brand-ink: var(--colors-3-button-ink); }
+.colors-1, .colors-2, .colors-3 {
+  --sf-surface: var(--sf-paper);
+  --sf-shelf: color-mix(in srgb, var(--sf-ink) 8%, var(--sf-paper));
+  --sf-line: color-mix(in srgb, var(--sf-ink) 18%, var(--sf-paper));
+  --sf-muted: color-mix(in srgb, var(--sf-ink) 72%, var(--sf-paper));
+  background: var(--sf-paper);
+  color: var(--sf-ink);
+}
+
+/* Theme settings: nothing is written for one left as designed */
+{% assign corners = "square:0,rounded:10px,pill:999px" | split: "," %}
+{% for corner in corners %}{% assign pair = corner | split: ":" %}
+{% if settings.button_shape == pair[0] %}.button, .card-cart__button, .main-404__button, .store-button { border-radius: {{ pair[1] }} !important; }{% endif %}
+{% if settings.field_shape == pair[0] %}.store-field, form input:not([type="checkbox"]):not([type="radio"]), form textarea, form select { border-radius: {{ pair[1] }} !important; }{% endif %}
+{% if settings.cart_photo_shape == pair[0] %}.store-cart__photo { border-radius: {{ pair[1] }} !important; }{% endif %}
+{% endfor %}
+{% if settings.button_background != blank %}.button:not(.cn__btn--call):not(.fa__btn--call):not(.fa__btn--link), .card-cart__button, .main-404__button, .store-button:not(.store-button--outline):not(.store-button--second) { background: {{ settings.button_background }} !important; }{% endif %}
+{% if settings.button_text != blank %}.button:not(.cn__btn--call):not(.fa__btn--call):not(.fa__btn--link), .card-cart__button, .main-404__button, .store-button:not(.store-button--outline):not(.store-button--second) { color: {{ settings.button_text }} !important; }{% endif %}
+{% if settings.field_background != blank %}.store-field, form input:not([type="checkbox"]):not([type="radio"]), form textarea, form select { background-color: {{ settings.field_background }} !important; }{% endif %}
+{% if settings.field_border != blank %}.store-field, form input:not([type="checkbox"]):not([type="radio"]), form textarea, form select { border-color: {{ settings.field_border }} !important; }{% endif %}
+{% if settings.card_sale_color != blank %}.product-card__sale, .product-card--framed .product-card__sale { background: {{ settings.card_sale_color }}; }{% endif %}
+{% unless settings.card_photo_border %}.product-card__photo { border: 0; }{% endunless %}
+{% if settings.card_corners != "auto" %}.product-card__photo, .product-card__image, .product-card--framed .product-card__photo, .product-card--framed .product-card__image { border-radius: {{ settings.card_corners }}px; }{% endif %}
+{% if settings.card_align == "center" %}.product-card__details { text-align: center; } .product-card__details .price, .card-cart { justify-content: center; }{% endif %}
+{% if settings.card_title_lines != 2 %}.product-card__title, .product-card--framed .product-card__title { display: -webkit-box; -webkit-line-clamp: {{ settings.card_title_lines }}; }{% endif %}
+{% if settings.cart_summary_background != blank %}.store-cart__summary { padding: 20px !important; border: 0 !important; border-radius: 16px; background: {{ settings.cart_summary_background }}; }{% endif %}
+{% if settings.header_shadow %}.site-header { box-shadow: 0 2px 12px rgb(0 0 0 / 0.08); }{% endif %}
+{% if settings.header_menu_size != "auto" %}.site-header__menu a, .site-header__menu summary { font-size: {{ settings.header_menu_size }}px !important; }{% endif %}
 `;

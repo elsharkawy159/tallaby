@@ -27,7 +27,8 @@ import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type C
 import { categoryListRecords, codeArticlesKey, codeCollectionKey, codeProductsKey, type DataRecord } from "../elements/data";
 import { codeCssTargets } from "../elements/style";
 import { SITE_ROOT_CLASS } from "../core/theme";
-import { readThemeSettings } from "./theme-settings";
+import { renderThemeCss } from "./theme-css.server";
+import { designSettings, readThemeSettings } from "./theme-settings";
 import { cleanCodeOutput, type CodeOutput, type PhotoPriority } from "./code-output";
 import { blockSettingDefs, readCodeProps, type RenderableCodeProps } from "./code-props";
 import { isListSource, productSourceKey, sourceListNode, type ArticleListSource, type CollectionListSource, type ProductListSource } from "./list-source";
@@ -320,31 +321,6 @@ function localizeSettings(defs: readonly SettingDef[], values: Record<string, un
     }
   }
   return out;
-}
-
-/** Plain string and number values only, for Liquid's `settings` (the design system). */
-function plainValues(source: Record<string, unknown> | undefined): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
-  for (const [key, value] of Object.entries(source ?? {})) {
-    if (typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) out[key] = value;
-  }
-  return out;
-}
-
-function designSettings(ds: CodeSectionsContext["designSystem"], locale: string): Record<string, unknown> {
-  const typography = plainValues(ds?.typography);
-  const spacing = plainValues(ds?.spacing);
-  // English pages: the English fonts when the seller set them (owner, 2026-11-28).
-  const en = locale === "en";
-  return {
-    colors: plainValues(ds?.colors),
-    font_heading: (en ? typography.headingFontEn : undefined) ?? typography.headingFont ?? "",
-    font_body: (en ? typography.bodyFontEn : undefined) ?? typography.bodyFont ?? "",
-    font_arabic: typography.arabicFont ?? "",
-    border_radius: spacing.borderRadius ?? null,
-    container_max_width: spacing.containerMaxWidth ?? null,
-    section_padding_y: spacing.sectionPaddingY ?? null,
-  };
 }
 
 const parsedSettings = new WeakMap<object, ReturnType<typeof readThemeSettings>>();
@@ -668,7 +644,7 @@ export function codePageCss(sections: readonly (SectionInstance | null | undefin
   if (!cs?.enabled || cs.passThrough) return "";
   const targets = codeCssTargets(sections, { codeNodes: codeSectionsAllowed(cs) });
   // The theme's stylesheet comes first, so a section's own CSS wins. It reaches code sections only.
-  if (cs.theme?.css && drawsThemeFiles(sections)) targets.unshift({ scope: `.${SITE_ROOT_CLASS} .code-node`, keyframePrefix: "theme-", css: cs.theme.css });
+  if (cs.theme?.css && drawsThemeFiles(sections)) targets.unshift({ scope: `.${SITE_ROOT_CLASS} .code-node`, keyframePrefix: "theme-", css: renderThemeCss(cs.theme, cs.designSystem) });
   let out = "";
   for (const target of targets) {
     const key = [cs.storeId, sha256(`${target.scope}\u0000${target.keyframePrefix}\u0000${target.css}`)].join("\u0000");

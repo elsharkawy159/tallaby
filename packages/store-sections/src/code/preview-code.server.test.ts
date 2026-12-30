@@ -190,7 +190,7 @@ describe("a preview with a theme's shared files (F-148)", () => {
   it("checks an unsaved snippet and stylesheet in their own text", () => {
     expect(snippetIssues(theme, "badge")).toEqual([]);
     expect(snippetIssues({ ...theme, snippets: { badge: "ok\n{% if %}" } }, "badge")[0]?.line).toBe(2);
-    expect(stylesheetIssues(theme.css)).toEqual([]);
-    expect(stylesheetIssues("@import url(https://evil.test/a.css);").length).toBeGreaterThan(0);
+    expect(stylesheetIssues(theme)).toEqual([]);
+    expect(stylesheetIssues({ ...theme, css: "@import url(https://evil.test/a.css);" }).length).toBeGreaterThan(0);
   });
 });

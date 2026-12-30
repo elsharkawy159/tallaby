@@ -19,10 +19,10 @@ import { cn } from "@/lib/utils";
  * The quantity is held by the caller, so the dock and the page share it.
  */
 
-const SOLID = "border-0 bg-(--sf-brand) text-(--sf-brand-ink) shadow-none hover:bg-[color-mix(in_srgb,var(--sf-brand)_86%,#000)] hover:text-(--sf-brand-ink)";
+const SOLID = "store-button border-0 bg-(--sf-brand) text-(--sf-brand-ink) shadow-none hover:bg-[color-mix(in_srgb,var(--sf-brand)_86%,#000)] hover:text-(--sf-brand-ink)";
 const OUTLINE =
-  "border-[1.5px] border-(--sf-brand) bg-transparent text-(--sf-brand) shadow-none hover:bg-[color-mix(in_srgb,var(--sf-brand)_8%,transparent)] hover:text-(--sf-brand) dark:bg-transparent";
-const INK = "border-0 bg-(--sf-ink) text-(--sf-paper) shadow-none hover:bg-[color-mix(in_srgb,var(--sf-ink)_84%,var(--sf-paper))] hover:text-(--sf-paper)";
+  "store-button store-button--outline border-[1.5px] border-(--sf-brand) bg-transparent text-(--sf-brand) shadow-none hover:bg-[color-mix(in_srgb,var(--sf-brand)_8%,transparent)] hover:text-(--sf-brand) dark:bg-transparent";
+const INK = "store-button store-button--second border-0 bg-(--sf-ink) text-(--sf-paper) shadow-none hover:bg-[color-mix(in_srgb,var(--sf-ink)_84%,var(--sf-paper))] hover:text-(--sf-paper)";
 
 export function StoreBuyBox({
   product,
@@ -197,7 +197,7 @@ export function StoreQuantity({
   return (
     <div
       className={cn(
-        "inline-flex h-12 shrink-0 items-center rounded-full border-[1.5px] border-(--sf-line) bg-(--sf-paper)",
+        "store-field inline-flex h-12 shrink-0 items-center rounded-full border-[1.5px] border-(--sf-line) bg-(--sf-paper)",
         disabled && "opacity-60",
         className,
       )}

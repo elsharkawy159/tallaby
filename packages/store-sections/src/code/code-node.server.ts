@@ -10,6 +10,7 @@ import { blockedCodeIssues, normalizeCodeNodeProps, type CodeNodeIssue, type Cod
 import { checkLiquidSource } from "./liquid.server";
 import { checkCss } from "./scope-css";
 import { splitSectionFile } from "./section-file";
+import { checkThemeCss } from "./theme-css.server";
 
 /** Liquid parse errors, blocked constructs and stylesheet problems, each with its field, line and column. `snippets`: the theme's, for its own files. */
 export function checkCodeNode(props: CodeNodeProps, snippets?: ReadonlySet<string>): CodeNodeIssue[] {
@@ -57,4 +58,5 @@ export function codeNodeFromFile(file: string, rest: { name?: unknown; settings?
 export const CODE_SERVER_CHECKS: CodeServerChecks = {
   checkCodeNode,
   checkCss: (css, maxBytes) => checkCss(css, maxBytes),
+  checkThemeCss,
 };

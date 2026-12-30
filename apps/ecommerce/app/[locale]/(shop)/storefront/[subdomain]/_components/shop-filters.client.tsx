@@ -218,7 +218,7 @@ export function ShopFilterForm({ view, basePath, locale, currency, clearHref, to
                 {t("clearAll")}
               </FilterLink>
             )}
-            <button type="submit" className={cn("h-12 min-w-0 flex-1 bg-(--sf-brand) px-4 font-semibold text-(--sf-brand-ink) transition-opacity hover:opacity-90 motion-reduce:transition-none", PILL_RADIUS, RING)}>
+            <button type="submit" className={cn("store-button h-12 min-w-0 flex-1 bg-(--sf-brand) px-4 font-semibold text-(--sf-brand-ink) transition-opacity hover:opacity-90 motion-reduce:transition-none", PILL_RADIUS, RING)}>
               {changed || total === null ? t("show") : t("showCount", { count: total })}
             </button>
           </div>
@@ -228,7 +228,7 @@ export function ShopFilterForm({ view, basePath, locale, currency, clearHref, to
           {groups}
           {/* Until scripts run nothing applies by itself. */}
           {!hydrated && (
-            <button type="submit" className={cn(catalog.late, "mt-3 h-11 w-full bg-(--sf-brand) px-5 font-semibold text-(--sf-brand-ink)", variant === "top" && "lg:mt-0 lg:w-auto", PILL_RADIUS, RING)}>
+            <button type="submit" className={cn(catalog.late, "store-button mt-3 h-11 w-full bg-(--sf-brand) px-5 font-semibold text-(--sf-brand-ink)", variant === "top" && "lg:mt-0 lg:w-auto", PILL_RADIUS, RING)}>
               {t("show")}
             </button>
           )}
@@ -433,7 +433,7 @@ function PriceFields({ price, currency, locale }: { price: NonNullable<ShopFilte
         name={name}
         defaultValue={value ?? ""}
         placeholder={placeholder}
-        className={cn("h-11 w-full min-w-0 border bg-(--sf-paper) px-3 text-base tabular-nums text-(--sf-ink) placeholder:text-(--sf-muted) lg:h-10 lg:text-sm", EDGE, BOX_RADIUS, RING)}
+        className={cn("store-field h-11 w-full min-w-0 border bg-(--sf-paper) px-3 text-base tabular-nums text-(--sf-ink) placeholder:text-(--sf-muted) lg:h-10 lg:text-sm", EDGE, BOX_RADIUS, RING)}
       />
     </label>
   );

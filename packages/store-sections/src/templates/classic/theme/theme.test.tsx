@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearCodeRenderCache, codePageCss, readThemePage, renderCodeNode } from "../../../code/render-code.server";
 import { CODE_SERVER_CHECKS } from "../../../code/code-node.server";
+import { checkCss } from "../../../code/scope-css";
+import { checkThemeCss, renderThemeCss } from "../../../code/theme-css.server";
 import { neededPageParts } from "../../../code/store-elements";
 import { TEMPLATE_PAGE_KINDS } from "../../../config/product-page.lib";
 import type { SectionInstance } from "../../../config/schema";
@@ -52,6 +54,28 @@ describe("Tallaby Classic's theme files", () => {
   it("are a valid site", () => {
     const result = validateSiteConfig(classicThemeConfig(), { serverChecks: CODE_SERVER_CHECKS });
     expect(result.success ? [] : result.issues).toEqual([]);
+  });
+
+  it("write a theme setting on every page, and nothing while it is unset", () => {
+    const css = (values: Record<string, unknown>) => renderThemeCss({ css: THEME.css, settings: { ...THEME.settings, values } });
+    const plain = css({});
+    expect(plain).not.toMatch(/\{[{%]|!important/);
+    expect(checkCss(plain)).toEqual([]);
+    const all = css({ button_shape: "pill", button_background: "#112233", field_shape: "square", card_corners: "24", card_photo_border: false, cart_summary_background: "#eeeeee", header_shadow: true, header_menu_size: "18", scheme_3_background: "#000022" });
+    for (const part of [/store-button \{ border-radius: 999px/, /background: #112233 !important/, /textarea, form select \{ border-radius: 0 /, /border-radius: 24px/, /photo \{ border: 0/, /background: #eeeeee/, /box-shadow: 0 2px/, /font-size: 18px/, /--colors-3-paper: #000022/]) expect(all).toMatch(part);
+    expect(checkCss(all)).toEqual([]);
+    // Every setting is used by a file.
+    const used = JSON.stringify([THEME.css, THEME.sections, THEME.snippets]);
+    const ids = (THEME.settings.schema as { settings: { id?: string; type: string }[] }[]).flatMap((group) => group.settings).filter((def) => def.type !== "paragraph").map((def) => def.id!);
+    expect(ids.filter((id) => !used.includes(`settings.${id}`))).toEqual([]);
+  });
+
+  it("refuse a value or Liquid that would break the stylesheet", () => {
+    const settings = { schema: [{ name: "A", settings: [{ type: "color", id: "tint", label: "Tint" }] }], values: { tint: "red; } body { display: none" } };
+    expect(renderThemeCss({ css: ".a { color: {{ settings.tint | default: \"blue\" }}; }", settings })).toBe(".a { color: blue; }");
+    expect(checkThemeCss({ css: ".a { {% if settings.tint %}color: red; }", settings })).not.toEqual([]);
+    expect(checkThemeCss({ css: "@import url(https://evil.test/a.css);", settings })).not.toEqual([]);
+    expect(checkThemeCss({ css: "{% store_element 'theme_switch' %}", settings })).not.toEqual([]);
   });
 
   it("are written once: a page holds only the values of its sections", () => {
