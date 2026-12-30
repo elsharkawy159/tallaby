@@ -18,7 +18,7 @@ const STORE_A = "11111111-1111-4111-8111-111111111111";
 const STORE_B = "22222222-2222-4222-8222-222222222222";
 
 describe("registry", () => {
-  it("matches the provider CHECK list (0056, plus bosta from 0106, paymob, kashier and wassalha from 0130, easykash from 0174, tallaby_pay from 0175)", () => {
+  it("matches the provider CHECK list (0056, plus bosta from 0106, paymob, kashier and wassalha from 0130, easykash from 0174, tallaby_pay from 0175, taager from 0239)", () => {
     expect([...INTEGRATION_PROVIDERS].sort()).toEqual(
       [
         "meta_pixel",
@@ -35,6 +35,7 @@ describe("registry", () => {
         "wassalha",
         "easykash",
         "tallaby_pay",
+        "taager",
       ].sort(),
     );
     for (const provider of INTEGRATION_PROVIDERS) expect(INTEGRATIONS[provider].provider).toBe(provider);

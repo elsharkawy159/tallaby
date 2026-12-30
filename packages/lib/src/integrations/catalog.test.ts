@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getApp } from "@workspace/apps";
-import { INTEGRATION_PROVIDERS } from "./registry";
+import { INTEGRATION_PROVIDERS, isSupplierProvider } from "./registry";
 import { CART_REMINDER_APPS, CART_REMINDER_PRICE_PIASTRES, cartReminderChannelOf } from "../cart-reminders/cart-reminders.lib";
 import { isPaidAppPricing, isValidAppPricing } from "../billing/app-pricing.lib";
 import {
@@ -20,9 +20,10 @@ const FREE = { model: "free" } as const;
 const PER_MESSAGE = { model: "usage", usdCents: 12, piastres: 600, unit: "message" } as const;
 
 describe("store apps catalog", () => {
-  it("lists every integration provider exactly once, with unique keys", () => {
+  it("lists every integration provider exactly once, with unique keys (a supplier gets its app with its adapter, F-99 stage 2)", () => {
     const providers = STORE_APPS.flatMap((app) => ("provider" in app ? [app.provider] : []));
-    expect([...providers].sort()).toEqual([...INTEGRATION_PROVIDERS].sort());
+    const listed = INTEGRATION_PROVIDERS.filter((provider) => !isSupplierProvider(provider));
+    expect([...providers].sort()).toEqual([...listed].sort());
     expect(new Set(STORE_APPS.map((a) => a.key)).size).toBe(STORE_APPS.length);
   });
 

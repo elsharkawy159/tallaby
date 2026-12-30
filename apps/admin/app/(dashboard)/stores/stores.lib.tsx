@@ -32,6 +32,7 @@ export const PROVIDER_LABELS: Record<IntegrationProvider, string> & Record<strin
   easykash: "EasyKash (seller gateway)",
   tallaby_pay: "Tallaby Pay",
   wassalha: "Wassalha (Egypt Post)",
+  taager: "Taager",
 };
 
 /** A localized jsonb value ({ en, ar }) or plain string → one display string. */

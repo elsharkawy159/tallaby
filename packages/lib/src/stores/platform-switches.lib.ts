@@ -59,6 +59,9 @@ export const PLATFORM_SWITCHES = [
   // `code_sections` too. While it is off every shop page is the fixed one. Off until the owner turns it on. A missing row
   // reads as off.
   "theme_files",
+  // Supplier apps (F-99): connecting a supplier, adding its products, sending it orders. Off until the first supplier is
+  // tested. The rules that keep supplier orders from other couriers don't depend on it. A missing row reads as off.
+  "supplier_apps",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];
