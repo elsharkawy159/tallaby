@@ -182,6 +182,8 @@ export async function postReferralCommission(
           topUpAmount: topUp.amount,
           amount,
           kind: program,
+          // Under the partner's lock, so it orders right against a withdrawal, a close and a reopening.
+          createdAt: sql`clock_timestamp()`,
         })
         // No target: a repeated event hits `top_up_id`, a second bonus the one-per-seller index (0168).
         .onConflictDoNothing()

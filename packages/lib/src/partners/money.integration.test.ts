@@ -325,6 +325,48 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
     });
   });
 
+  describe("the order of a partner's money", () => {
+    it("dates a close after the payment it waited for", async () => {
+      const id = await makePartner();
+      await d.db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT now()`);
+        // Starts after the close did, and still comes first.
+        await earn(id, "300.00");
+        await close(id, tx);
+      });
+      expect(await partnerRow(id)).toMatchObject({ status: "closed", forfeited: "300.00" });
+      const [row] = await d.db.execute<{ after: boolean }>(sql`
+        SELECT p.closed_at > c.created_at AS after FROM partners p JOIN referral_commissions c ON c.referrer_seller_id = p.id WHERE p.id = ${id}`);
+      expect(row).toEqual({ after: true });
+    });
+
+    it("dates a commission and a request by when they got the partner, not by when they began", async () => {
+      const id = await makePartner();
+      const merchant = await makeMerchant(id);
+      const top = await missed(merchant, "5000.00");
+      const credit = { amount: "5000.00", currency: "EGP" as const };
+      let marker!: string;
+      await d.db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT now()`);
+        [{ marker }] = (await d.db.execute<{ marker: string }>(sql`SELECT clock_timestamp()::text AS marker`)) as unknown as [{ marker: string }];
+        expect(await referrals.postReferralCommission(tx, { id: top, sellerId: merchant, amount: "5000.00", credit })).toEqual({ posted: true });
+      });
+      let asked!: ReturnType<typeof money.requestPartnerPayout>;
+      let released!: string;
+      await d.db.transaction(async (tx) => {
+        await tx.select({ id: d.partners.id }).from(d.partners).where(eq(d.partners.id, id)).for("update");
+        asked = money.requestPartnerPayout(id, DESTINATION);
+        await pause(200);
+        [{ released }] = (await tx.execute<{ released: string }>(sql`SELECT clock_timestamp()::text AS released`)) as unknown as [{ released: string }];
+      });
+      expect(await asked).toMatchObject({ success: true });
+      const [row] = await d.db.execute(sql`
+        SELECT c.created_at > ${marker}::timestamptz AS commission, o.created_at > ${released}::timestamptz AS payout
+        FROM referral_commissions c JOIN referral_payouts o ON o.referrer_seller_id = c.referrer_seller_id WHERE c.referrer_seller_id = ${id}`);
+      expect(row).toEqual({ commission: true, payout: true });
+    });
+  });
+
   describe("the repair", () => {
     it("ignores top-ups credited before the start time", async () => {
       const id = await makePartner();
@@ -383,6 +425,20 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       expect(await money.repairMissingCommissions()).toEqual({ posted: 0 });
       // What a merchant pays after that earns again.
       await missed(merchant, "500.00");
+      expect(await money.repairMissingCommissions()).toEqual({ posted: 1 });
+      expect((await commissions(id)).map((c) => c.amount)).toEqual(["100.00"]);
+    });
+
+    it("still posts what was missed before a suspension was lifted", async () => {
+      const { setPartnerStatus } = await import("../admin/referrals-admin.server");
+      const admin = await makePerson();
+      await d.db.update(d.users).set({ role: "admin", isVerified: true }).where(eq(d.users.id, admin));
+      const id = await makePartner();
+      await startRepairAt(ago(60_000));
+      await missed(await makeMerchant(id), "500.00", { creditedAt: ago(30_000) });
+      for (const status of ["suspended", "active"]) {
+        expect(await setPartnerStatus(admin, { partnerId: id, status, reason: "Checked" })).toMatchObject({ success: true });
+      }
       expect(await money.repairMissingCommissions()).toEqual({ posted: 1 });
       expect((await commissions(id)).map((c) => c.amount)).toEqual(["100.00"]);
     });

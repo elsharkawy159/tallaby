@@ -113,8 +113,11 @@ export type AdminPartnerRow = {
   sameId: number;
 };
 
-/** Everyone who joined, brought a merchant, or was suspended or closed. Not every seller with a code. */
-export async function listPartnersForAdmin(q: Queryable = db): Promise<AdminPartnerRow[]> {
+/**
+ * Everyone who joined, brought a merchant, or was suspended or closed. Not every
+ * seller with a code. `total` counts them all, also past the `limit` shown.
+ */
+export async function listPartnersForAdmin(q: Queryable = db, limit = 500): Promise<{ rows: AdminPartnerRow[]; total: number }> {
   const rows = await q.execute<Record<string, string | number | null>>(sql`
     WITH merchants AS (
       SELECT m.partner_id, count(*)::int AS merchants,
@@ -140,7 +143,8 @@ export async function listPartnersForAdmin(q: Queryable = db): Promise<AdminPart
       coalesce(m.merchants, 0) AS merchants, coalesce(m.paying, 0) AS paying, coalesce(m.same_phone, 0) AS same_phone,
       coalesce(i.same_id, 0) AS same_id,
       coalesce(c.earned, 0)::text AS earned, coalesce(o.paid, 0)::text AS paid,
-      (coalesce(c.earned, 0) - coalesce(o.out, 0) - p.forfeited)::text AS balance
+      (coalesce(c.earned, 0) - coalesce(o.out, 0) - p.forfeited)::text AS balance,
+      count(*) OVER ()::int AS total
     FROM partners p
     LEFT JOIN merchants m ON m.partner_id = p.id
     LEFT JOIN commissions c ON c.partner_id = p.id
@@ -148,9 +152,9 @@ export async function listPartnersForAdmin(q: Queryable = db): Promise<AdminPart
     LEFT JOIN shared_ids i ON i.partner_id = p.id
     WHERE p.terms_accepted_at IS NOT NULL OR p.status <> 'active' OR m.partner_id IS NOT NULL OR c.partner_id IS NOT NULL OR o.partner_id IS NOT NULL
     ORDER BY coalesce(c.earned, 0) DESC, coalesce(m.merchants, 0) DESC, p.created_at DESC
-    LIMIT 500
+    LIMIT ${limit}
   `);
-  return rows.map((r) => ({
+  const partnerRows = rows.map((r) => ({
     partnerId: String(r.id),
     name: String(r.name),
     code: String(r.code),
@@ -164,6 +168,7 @@ export async function listPartnersForAdmin(q: Queryable = db): Promise<AdminPart
     samePhone: Number(r.same_phone),
     sameId: Number(r.same_id),
   }));
+  return { rows: partnerRows, total: Number(rows[0]?.total ?? 0) };
 }
 
 export type AdminPayoutRow = {
@@ -181,6 +186,8 @@ export type AdminPayoutRow = {
   checkedName: string | null;
   /** Whether the holder is the checked name. Null when either is missing. */
   nameMatches: boolean | null;
+  /** An open request: how much the balance lacks to cover it, since commissions were cancelled after it. Null: covered. */
+  missing: string | null;
   status: string;
   reference: string | null;
   rejectionReason: string | null;
@@ -204,6 +211,12 @@ export async function listReferralPayoutsForAdmin(
         (SELECT i.legal_name FROM partner_identities i WHERE i.partner_id = ${partners.id} AND i.status = 'verified'),
         (SELECT k.legal_name FROM tallaby_pay_kyc k WHERE k.seller_id = ${partners.id} AND k.status = 'verified' AND k.id_type = 'national_id')
       )`,
+      // As getPartnerBalance counts it: an open request is already taken off.
+      available: sql<string>`(
+        coalesce((SELECT sum(c.amount) FROM referral_commissions c WHERE c.referrer_seller_id = ${partners.id} AND c.status = 'earned'), 0)
+        - coalesce((SELECT sum(o.amount) FROM referral_payouts o WHERE o.referrer_seller_id = ${partners.id} AND o.status IN ('paid', 'requested')), 0)
+        - ${partners.forfeited}
+      )::text`,
     })
     .from(referralPayouts)
     .innerJoin(partners, eq(partners.id, referralPayouts.referrerSellerId))
@@ -211,7 +224,7 @@ export async function listReferralPayoutsForAdmin(
     .where(view === "open" ? eq(referralPayouts.status, "requested") : inArray(referralPayouts.status, ["paid", "rejected"]))
     .orderBy(view === "open" ? asc(referralPayouts.createdAt) : desc(referralPayouts.reviewedAt))
     .limit(200);
-  return rows.map(({ payout, partnerName, partnerPhone, partnerStatus, checkedName }) => {
+  return rows.map(({ payout, partnerName, partnerPhone, partnerStatus, checkedName, available }) => {
     const parsed = payoutRequestSchema.safeParse(payout.destination);
     const destination = parsed.success ? parsed.data : null;
     return {
@@ -226,6 +239,7 @@ export async function listReferralPayoutsForAdmin(
       destinationRemoved: Object.keys(payout.destination).length === 0,
       checkedName,
       nameMatches: checkedName !== null && destination ? holderMatchesLegalName(destination.holderName, checkedName) : null,
+      missing: payout.status === "requested" && toPiastres(available) < 0 ? fromPiastres(-toPiastres(available)) : null,
       status: payout.status,
       reference: payout.reference,
       rejectionReason: payout.rejectionReason,
@@ -464,7 +478,8 @@ function decidePayout(actorId: string, payoutId: string, decision: PayoutDecisio
           // A closed account keeps no payment details once nothing is left to send.
           ...(closed && { destination: {} }),
           reviewedBy: actorId,
-          reviewedAt: sql`now()`,
+          // Not now(): see wasGivenUp, which orders this against closing and reopening.
+          reviewedAt: sql`clock_timestamp()`,
         })
         .where(and(eq(referralPayouts.id, payoutId), eq(referralPayouts.status, "requested")))
         .returning({ amount: referralPayouts.amount });
@@ -496,8 +511,8 @@ function decidePayout(actorId: string, payoutId: string, decision: PayoutDecisio
         data: { amount, payoutId, ...note },
         dedupeKey: `payout_${decision.status}:${payoutId}`,
       });
-      // The seller bell needs a seller row.
-      if (sellerStatus !== null) {
+      // The seller bell needs a seller row, and opens a page a closed partner can't use.
+      if (sellerStatus !== null && !closed) {
         await notifyPayoutDecision(tx, { sellerId: partnerId, payoutId, decision: decision.status, amount, reason: paid ? null : decision.reason });
       }
       return { payoutId };
@@ -607,22 +622,26 @@ export async function setPartnerStatus(actorId: string, input: unknown, q: Query
         const [login] = await tx.select({ id: users.id }).from(users).where(eq(users.id, partnerId));
         if (!login) throw new ReferralAdminFailure("no_login");
       }
-      await tx
+      const reopened = before === "closed";
+      const [row] = await tx
         .update(partners)
         .set({
           status,
           statusReason: status === "suspended" ? why : null,
           // The commission repair starts from here: what merchants paid while the account was closed never earns.
-          ...(status === "active" && { reopenedAt: sql`now()` }),
+          // A suspended partner earned all along, so lifting that changes nothing.
+          ...(reopened && { reopenedAt: sql`clock_timestamp()` }),
           updatedAt: sql`now()`,
         })
-        .where(eq(partners.id, partnerId));
+        .where(eq(partners.id, partnerId))
+        .returning({ reopenedAt: partners.reopenedAt });
       await auditPartner(tx, {
         actorId,
         partnerId,
         action: status === "suspended" ? "partner_suspended" : "partner_reopened",
         before: { status: before },
-        after: { status },
+        // wasGivenUp reads every reopening from here; the partner's row keeps the last one.
+        after: { status, ...(reopened && { reopenedAt: row!.reopenedAt }) },
         reason: why,
       });
       return { partnerId };
@@ -633,10 +652,36 @@ export async function setPartnerStatus(actorId: string, input: unknown, q: Query
 // Cancelled commissions
 
 /**
+ * Whether the commission being cancelled was given up at a close, so that its
+ * amount is part of `forfeited`. It was, at the first close after it was earned
+ * where no withdrawal held it: one asked for in between that was paid, is still
+ * open, or was refused only after the reopening. A request refused earlier gave
+ * the amount back, and the close took it.
+ *
+ * `partners` keeps the last close only, so the closes come from the reopenings
+ * in admin_audit_log, which is append-only; nothing is earned or asked for while
+ * an account is closed. All these times are taken under the partner's lock.
+ */
+const wasGivenUp = (partnerId: string, closedNow: boolean) => sql<boolean>`EXISTS (
+  SELECT 1 FROM (
+    SELECT (l.after->>'reopenedAt')::timestamptz AS reopened_at FROM admin_audit_log l
+    WHERE l.target_type = 'partner' AND l.target_id = ${partnerId} AND l.action = 'partner_reopened'
+    UNION ALL
+    SELECT 'infinity'::timestamptz WHERE ${closedNow}::boolean
+  ) closing
+  WHERE closing.reopened_at > referral_commissions.created_at
+    AND NOT EXISTS (
+      SELECT 1 FROM referral_payouts o
+      WHERE o.referrer_seller_id = ${partnerId}
+        AND o.created_at >= referral_commissions.created_at AND o.created_at < closing.reopened_at
+        AND (o.status IN ('paid', 'requested') OR o.reviewed_at > closing.reopened_at)
+    )
+)`;
+
+/**
  * Cancels the earned commissions of one partner that match `which`, and returns
- * their sum in piastres. What was earned before the account was closed was given
- * up then, so that much comes off `forfeited`: a reopened partner would pay for
- * it twice.
+ * their sum in piastres. What was given up at a close comes off `forfeited`: a
+ * reopened partner would pay for it twice.
  */
 async function cancelCommissions(tx: Tx, input: { actorId: string; partnerId: string; reason: string; which: SQL }) {
   const { actorId, partnerId } = input;
@@ -645,12 +690,9 @@ async function cancelCommissions(tx: Tx, input: { actorId: string; partnerId: st
     .update(referralCommissions)
     .set({ status: "reversed", reversedAt: sql`now()`, reversedBy: actorId, reversalReason: input.reason })
     .where(and(eq(referralCommissions.referrerSellerId, partnerId), eq(referralCommissions.status, "earned"), input.which))
-    .returning({
-      amount: referralCommissions.amount,
-      beforeClose: sql<boolean>`coalesce(${referralCommissions.createdAt} <= (SELECT p.closed_at FROM partners p WHERE p.id = ${partnerId}), false)`,
-    });
+    .returning({ amount: referralCommissions.amount, givenUp: wasGivenUp(partnerId, status === "closed") });
   const sum = (rows: typeof cancelled) => rows.reduce((total, row) => total + toPiastres(row.amount), 0);
-  const givenUp = sum(cancelled.filter((row) => status === "closed" || row.beforeClose));
+  const givenUp = sum(cancelled.filter((row) => row.givenUp));
   if (givenUp > 0) {
     await tx
       .update(partners)

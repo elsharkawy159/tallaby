@@ -100,8 +100,8 @@ async function PartnersView({ view }: { view: View }) {
   let content: () => ReactNode;
   try {
     if (view === "partners") {
-      const rows = await listPartnersForAdmin();
-      content = () => <PartnersTable rows={rows} />;
+      const { rows, total } = await listPartnersForAdmin();
+      content = () => <PartnersTable rows={rows} total={total} />;
     } else if (view === "ids") {
       const rows = await listPartnerIdentitiesForAdmin();
       content = () => <IdentityQueue rows={rows} />;
@@ -137,6 +137,7 @@ function destinationFacts({ destination: d, destinationRemoved }: AdminPayoutRow
 /** What to look at before sending money. */
 function payoutWarning(row: AdminPayoutRow): string | null {
   const notes = [
+    row.missing && `The balance is ${money(row.missing)} short: commissions were cancelled after this request.`,
     row.partnerStatus === "closed" && "This account is closed.",
     row.partnerStatus === "suspended" && "This partner is suspended.",
     row.checkedName === null ? "No checked name." : row.nameMatches === false && "The holder isn't the checked name.",
@@ -279,10 +280,13 @@ const PARTNER_COLUMNS: AdminTableColumn[] = [
   { id: "status", header: "Status" },
 ];
 
-function PartnersTable({ rows }: { rows: AdminPartnerRow[] }) {
+function PartnersTable({ rows, total }: { rows: AdminPartnerRow[]; total: number }) {
   return (
     <Panel>
-      <PanelHeader title={`${number(rows.length)} ${rows.length === 1 ? "partner" : "partners"}`} />
+      <PanelHeader
+        title={`${number(total)} ${total === 1 ? "partner" : "partners"}`}
+        description={total > rows.length ? `Showing the ${number(rows.length)} who earned the most.` : undefined}
+      />
       <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
         <AdminTable
           columns={PARTNER_COLUMNS}

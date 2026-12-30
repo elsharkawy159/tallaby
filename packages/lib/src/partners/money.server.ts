@@ -88,7 +88,14 @@ export async function requestPartnerPayout(
       if (error) return { success: false as const, error };
 
       const amount = fromPiastres(balance.available);
-      await tx.insert(referralPayouts).values({ referrerSellerId: partnerId, amount, method: parsed.data.method, destination });
+      await tx.insert(referralPayouts).values({
+        referrerSellerId: partnerId,
+        amount,
+        method: parsed.data.method,
+        destination,
+        // Under the lock: every commission dated before it is in this amount.
+        createdAt: sql`clock_timestamp()`,
+      });
       await tx.update(partners).set({ payoutDestination: destination, updatedAt: sql`now()` }).where(eq(partners.id, partnerId));
       return { success: true as const, amount };
     });

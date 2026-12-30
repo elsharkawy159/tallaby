@@ -133,6 +133,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       .where(and(eq(d.adminAuditLog.targetType, "partner"), eq(d.adminAuditLog.targetId, partnerId)))
       .orderBy(desc(d.adminAuditLog.createdAt));
   const bells = (partnerId: string) => partners.listPartnerBells(partnerId);
+  const sellerBells = (id: string) => d.db.select().from(d.sellerNotifications).where(eq(d.sellerNotifications.sellerId, id));
   const available = async (partnerId: string) => ((await partners.getPartnerBalance(d.db, partnerId)).available / 100).toFixed(2);
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -208,6 +209,19 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       expect(waiting).toMatchObject({ sellerId: null, data: { amount: "600.00", partner: "Mona Saad" } });
     });
 
+    it("says how much is missing when commissions were cancelled after the request", async () => {
+      const id = await makePartner();
+      await earn(id, "500.00");
+      const commissionId = await earn(id, "200.00");
+      const payoutId = await requestPayout(id, "700.00");
+      expect(await openPayout(id)).toMatchObject({ missing: null });
+      await lib.reverseReferralCommission(admin, { commissionId, reason: REASON });
+      expect(await openPayout(id)).toMatchObject({ missing: "200.00" });
+      await lib.markReferralPayoutPaid(admin, { payoutId, reference: "TRX-1" });
+      const done = (await lib.listReferralPayoutsForAdmin("done")).find((row) => row.id === payoutId);
+      expect(done).toMatchObject({ missing: null });
+    });
+
     it("shows the checked name beside the holder", async () => {
       const id = await makePartner();
       await requestPayout(id);
@@ -233,14 +247,14 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       expect(await available(id)).toBe("600.00");
       expect(await payout(payoutId)).toMatchObject({ status: "rejected", rejectionReason: "Wrong number", destination: DESTINATION });
       expect(await bells(id)).toMatchObject([{ type: "payout_rejected", data: { amount: "600.00", payoutId, reason: "Wrong number" } }]);
-      const sellerBells = await d.db.select().from(d.sellerNotifications).where(eq(d.sellerNotifications.sellerId, id));
-      expect(sellerBells.map((bell) => bell.type)).toContain("referral_payout_rejected");
+      expect((await sellerBells(id)).map((bell) => bell.type)).toContain("referral_payout_rejected");
       expect(await audit(id)).toMatchObject([{ action: "referral_payout_rejected", sellerId: null, reason: "Wrong number" }]);
       expect(JSON.stringify(await audit(id))).not.toContain(DESTINATION.phone);
     });
 
     it("refusing a closed partner's request gives the money up and removes the account", async () => {
       const id = await makePartner();
+      await openStore(id);
       await earn(id, "650.00");
       const payoutId = await requestPayout(id);
       await close(id);
@@ -251,17 +265,20 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       expect(await partnerRow(id)).toMatchObject({ forfeited: "650.00" });
       expect(await available(id)).toBe("0.00");
       expect(await bells(id)).toEqual([]);
+      expect(await sellerBells(id)).toEqual([]);
       const done = (await lib.listReferralPayoutsForAdmin("done")).find((row) => row.id === payoutId);
       expect(done).toMatchObject({ destination: null, destinationRemoved: true, partnerStatus: "closed" });
     });
 
     it("paying a closed partner's request only removes the account", async () => {
       const id = await makePartner();
+      await openStore(id);
       await earn(id, "650.00");
       const payoutId = await requestPayout(id);
       await close(id);
       expect(await lib.markReferralPayoutPaid(admin, { payoutId, reference: "TRX-1" })).toMatchObject({ success: true });
       expect(await payout(payoutId)).toMatchObject({ status: "paid", destination: {} });
+      expect(await sellerBells(id)).toEqual([]);
       expect(await partnerRow(id)).toMatchObject({ forfeited: "50.00" });
       expect(await available(id)).toBe("0.00");
     });
@@ -328,7 +345,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       expect(await waitingIdentity(first)).toMatchObject({ sameIdPartners: 1 });
       expect(await sendIdentity(alone)).toMatchObject({ sameIdPartners: 0 });
 
-      const rows = await lib.listPartnersForAdmin();
+      const { rows } = await lib.listPartnersForAdmin();
       expect(rows.find((row) => row.partnerId === first)).toMatchObject({ sameId: 1 });
       expect(rows.find((row) => row.partnerId === alone)).toMatchObject({ sameId: 0 });
       expect(await lib.getPartnerDetailForAdmin(second)).toMatchObject({ sameId: 1, identity: "submitted" });
@@ -424,12 +441,24 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       expect(await lib.setPartnerStatus(admin, { partnerId: id, status: "active", reason: "Checked" })).toMatchObject({ success: true });
       const row = await partnerRow(id);
       expect(row).toMatchObject({ status: "active", statusReason: null });
-      expect(row.reopenedAt).not.toBeNull();
+      // Only a closed account starts over.
+      expect(row.reopenedAt).toBeNull();
       expect(await partners.requestPartnerPayout(id, DESTINATION)).toMatchObject({ success: true, amount: "700.00" });
       expect(await audit(id)).toMatchObject([
         { action: "partner_reopened", reason: "Checked", before: { status: "suspended" }, after: { status: "active" } },
         { action: "partner_suspended", reason: "Fake stores", before: { status: "active" }, after: { status: "suspended" } },
       ]);
+    });
+
+    it("a seller who never joined isn't asked for a name after a lifted suspension", async () => {
+      const id = await makePartner("Nour Shop");
+      await openStore(id);
+      await setPartner(id, { termsAcceptedAt: null });
+      for (const status of ["suspended", "active"]) {
+        expect(await lib.setPartnerStatus(admin, { partnerId: id, status, reason: REASON })).toMatchObject({ success: true });
+      }
+      expect(await partners.joinPartners(id, { acceptTerms: true })).toMatchObject({ success: true });
+      expect(await partnerRow(id)).toMatchObject({ name: "Nour Shop", phone: "01012345678" });
     });
 
     it("reopening a closed partner starts them again, without the money they gave up", async () => {
@@ -527,16 +556,115 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       }
     });
 
-    it("never lowers what was given up below zero", async () => {
-      const id = await makePartner();
-      const paid = await earn(id, "700.00");
-      const payoutId = await requestPayout(id, "500.00");
-      await lib.markReferralPayoutPaid(admin, { payoutId, reference: "TRX-1" });
-      await close(id);
-      expect(await partnerRow(id)).toMatchObject({ forfeited: "200.00" });
-      await lib.reverseReferralCommission(admin, { commissionId: paid, reason: REASON });
-      expect(await partnerRow(id)).toMatchObject({ forfeited: "0.00" });
-      expect(await available(id)).toBe("-500.00");
+    describe("what a close gave up", () => {
+      const reopen = async (id: string) =>
+        expect(await lib.setPartnerStatus(admin, { partnerId: id, status: "active", reason: "They asked" })).toMatchObject({ success: true });
+      const withdraw = async (id: string, amount: string) => {
+        const payoutId = await requestPayout(id, amount);
+        expect(await lib.markReferralPayoutPaid(admin, { payoutId, reference: "TRX-1" })).toMatchObject({ success: true });
+      };
+      const refuse = async (payoutId: string) =>
+        expect(await lib.rejectReferralPayout(admin, { payoutId, reason: REASON })).toMatchObject({ success: true });
+      const reverse = async (commissionId: string) =>
+        expect(await lib.reverseReferralCommission(admin, { commissionId, reason: REASON })).toMatchObject({ success: true });
+      const money = async (id: string) => ({ available: await available(id), forfeited: (await partnerRow(id)).forfeited });
+
+      it("stays given up when a withdrawn commission is cancelled", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "600.00");
+        await withdraw(id, "600.00");
+        await earn(id, "400.00");
+        await close(id);
+        await reopen(id);
+        await earn(id, "1000.00");
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "400.00", forfeited: "400.00" });
+      });
+
+      it("leaves out a request that was refused after the reopening", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "600.00");
+        const payoutId = await requestPayout(id);
+        await earn(id, "400.00");
+        await close(id);
+        await reopen(id);
+        await refuse(payoutId);
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "0.00", forfeited: "400.00" });
+      });
+
+      it("leaves out a request that is still open", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "600.00");
+        await requestPayout(id);
+        await earn(id, "400.00");
+        await close(id);
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "-600.00", forfeited: "400.00" });
+      });
+
+      it("counts a request that was refused while the account was closed", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "600.00");
+        const payoutId = await requestPayout(id);
+        await close(id);
+        await refuse(payoutId);
+        await reopen(id);
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "0.00", forfeited: "0.00" });
+      });
+
+      it("counts a request that was refused before the close", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "600.00");
+        await refuse(await requestPayout(id));
+        await close(id);
+        await reopen(id);
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "0.00", forfeited: "0.00" });
+      });
+
+      it("tells two closes apart", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "300.00");
+        await close(id);
+        await reopen(id);
+        const b = await earn(id, "500.00");
+        await withdraw(id, "500.00");
+        await close(id);
+        await reopen(id);
+        await reverse(b);
+        expect(await money(id)).toEqual({ available: "-500.00", forfeited: "300.00" });
+        // Given up at the first close: the later withdrawal never held it.
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "-500.00", forfeited: "0.00" });
+      });
+
+      it("gives up at the second close what a request held at the first", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "600.00");
+        const payoutId = await requestPayout(id);
+        await close(id);
+        await reopen(id);
+        await refuse(payoutId);
+        await close(id);
+        expect(await money(id)).toEqual({ available: "0.00", forfeited: "600.00" });
+        await reverse(a);
+        expect(await money(id)).toEqual({ available: "0.00", forfeited: "0.00" });
+      });
+
+      it("never goes below zero", async () => {
+        const id = await makePartner();
+        const a = await earn(id, "700.00");
+        await withdraw(id, "700.00");
+        await reverse(a);
+        // 700 of these pay back the cancelled one, so the close gives up 100.
+        const b = await earn(id, "800.00");
+        await close(id);
+        expect(await money(id)).toEqual({ available: "0.00", forfeited: "100.00" });
+        await reverse(b);
+        expect(await money(id)).toEqual({ available: "-700.00", forfeited: "0.00" });
+      });
     });
   });
 
@@ -554,7 +682,10 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       const closed = await makePartner();
       await close(closed);
 
-      const rows = await lib.listPartnersForAdmin();
+      const { rows, total } = await lib.listPartnersForAdmin();
+      expect(total).toBe(rows.length);
+      const cut = await lib.listPartnersForAdmin(d.db, 1);
+      expect(cut).toEqual({ rows: [rows[0]], total });
       const row = (id: string) => rows.find((entry) => entry.partnerId === id);
       expect(row(joined)).toMatchObject({ name: "Joined", status: "active", joinedAt: expect.any(String), merchants: 0, samePhone: 0, balance: "0.00" });
       expect(row(quiet)).toBeUndefined();

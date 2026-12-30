@@ -375,7 +375,8 @@ BEGIN
   UPDATE public.partners
      SET status = 'closed',
          status_reason = NULL,
-         closed_at = now(),
+         -- After the lock: a payment this close waited for is dated before it.
+         closed_at = clock_timestamp(),
          updated_at = now(),
          forfeited = forfeited + greatest(balance, 0),
          name = 'Closed partner',
