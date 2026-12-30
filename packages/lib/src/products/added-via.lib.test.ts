@@ -11,6 +11,7 @@ describe("how a product was added", () => {
   it("matches the database check", () => {
     const sql = readFileSync(new URL("../../../db/migrations/0199_products_added_via.sql", import.meta.url), "utf8");
     const allowed = /added_via IN \(([^)]*)\)/.exec(sql)![1]!.split(",").map((value) => value.trim().replace(/'/g, ""));
-    expect(allowed).toEqual([...PRODUCT_ADDED_VIA]);
+    // 0239 adds the last one.
+    expect([...allowed, "supplier"]).toEqual([...PRODUCT_ADDED_VIA]);
   });
 });

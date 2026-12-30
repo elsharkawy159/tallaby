@@ -411,6 +411,7 @@ export const ADDED_VIA_LABELS: Record<ProductAddedVia, string> = {
   file: "File",
   shopify: "Shopify",
   api: "API",
+  supplier: "Supplier",
 };
 
 /** `products.ai_source` (0112) → admin label; null = not made with AI. */

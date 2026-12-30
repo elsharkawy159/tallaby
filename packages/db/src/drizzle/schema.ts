@@ -1653,7 +1653,7 @@ export const products = pgTable("products", {
 	check("products_low_stock_threshold_check", sql`low_stock_threshold IS NULL OR low_stock_threshold BETWEEN 1 AND 99`),
 	check("products_min_order_quantity_check", sql`min_order_quantity BETWEEN 1 AND 10000`),
 	check("products_customer_fields_check", sql`customer_fields IS NULL OR jsonb_typeof(customer_fields) = 'array'`),
-	check("products_added_via_check", sql`added_via IS NULL OR added_via IN ('manual', 'url', 'ai', 'file', 'shopify', 'api')`),
+	check("products_added_via_check", sql`added_via IS NULL OR added_via IN ('manual', 'url', 'ai', 'file', 'shopify', 'api', 'supplier')`),
 	check("products_ai_source_check", sql`ai_source IS NULL OR ai_source IN ('autofill_add', 'autofill_edit')`),
 	check("products_preorder_days_check", sql`preorder_ships_in_days IS NULL OR (preorder_ships_in_days BETWEEN 1 AND 365 AND preorder_ships_at IS NULL)`),
 	check("products_videos_check", sql`videos IS NULL OR jsonb_typeof(videos) = 'array'`),
@@ -3215,7 +3215,7 @@ export const storeIntegrations = pgTable("store_integrations", {
 			name: "store_integrations_connected_by_fkey"
 		}).onDelete("set null"),
 	check("store_integrations_status_check", sql`status IN ('connected', 'error', 'disconnected')`),
-	check("store_integrations_provider_check", sql`provider IN ('meta_pixel', 'meta_capi', 'google_analytics', 'google_tag_manager', 'tiktok_pixel', 'snapchat_pixel', 'google_sheets', 'shopify_import', 'bosta', 'paymob', 'kashier', 'wassalha', 'easykash')`),
+	check("store_integrations_provider_check", sql`provider IN ('meta_pixel', 'meta_capi', 'google_analytics', 'google_tag_manager', 'tiktok_pixel', 'snapchat_pixel', 'google_sheets', 'shopify_import', 'bosta', 'paymob', 'kashier', 'wassalha', 'easykash', 'tallaby_pay', 'taager')`),
 ]);
 
 /** Append-only audit of sensitive store settings changes (0058). Details are masked. */
@@ -4634,7 +4634,7 @@ export const sellerNotifications = pgTable("seller_notifications", {
 			foreignColumns: [stores.id],
 			name: "seller_notifications_store_id_fkey"
 		}).onDelete("set null"),
-	check("seller_notifications_type_check", sql`type IN ('order_created', 'top_up_approved', 'top_up_rejected', 'question_received', 'review_received', 'carrier_shipment_failed', 'carrier_needs_attention', 'referral_commission_earned', 'referral_payout_paid', 'referral_payout_rejected', 'welcome_gift_granted', 'welcome_gift_expiring', 'welcome_gift_expired', 'low_stock', 'admin_message', 'agent_connected', 'plan_renewed', 'plan_renewal_failed', 'plan_ended', 'app_renewed', 'app_renewal_failed', 'app_ended', 'deposit_reported', 'deposit_paid', 'top_up_reminder', 'whatsapp_order_confirmed', 'whatsapp_order_cancelled')`),
+	check("seller_notifications_type_check", sql`type IN ('order_created', 'top_up_approved', 'top_up_rejected', 'question_received', 'review_received', 'carrier_shipment_failed', 'carrier_needs_attention', 'referral_commission_earned', 'referral_payout_paid', 'referral_payout_rejected', 'welcome_gift_granted', 'welcome_gift_expiring', 'welcome_gift_expired', 'low_stock', 'admin_message', 'agent_connected', 'plan_renewed', 'plan_renewal_failed', 'plan_ended', 'app_renewed', 'app_renewal_failed', 'app_ended', 'deposit_reported', 'deposit_paid', 'top_up_reminder', 'whatsapp_order_confirmed', 'whatsapp_order_cancelled', 'supplier_price_low', 'supplier_disconnected')`),
 ]);
 
 /** A carrier's status history for a shipment (0106). One row per (shipment, state, time). Server-only. */
@@ -5831,6 +5831,46 @@ export const productCosts = pgTable("product_costs", {
 	foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "product_costs_product_id_fkey" }).onDelete("cascade"),
 	check("product_costs_cost_check", sql`cost >= 0`),
 	check("product_costs_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
+]);
+
+/**
+ * Which supplier product a store's product (or one of its options) comes from
+ * (0239, F-99). Server-only: RLS on, no policies. Never read by a storefront:
+ * it holds the seller's cost.
+ */
+export const supplierProducts = pgTable("supplier_products", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	provider: text().notNull(),
+	supplierProductId: text("supplier_product_id").notNull(),
+	productId: uuid("product_id").notNull(),
+	/** Null: the product has no options. */
+	variantId: uuid("variant_id"),
+	/** The supplier's price less the profit it already holds. */
+	cost: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** The lowest price the supplier accepts for one piece. */
+	minPrice: numeric("min_price", { precision: 10, scale: 2 }).notNull(),
+	currency: text().notNull(),
+	available: boolean().default(true).notNull(),
+	/** Set when the seller unlinks it: an ordinary product from then on. */
+	unlinkedAt: timestamp("unlinked_at", { withTimezone: true, mode: 'string' }),
+	lastSyncedAt: timestamp("last_synced_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("supplier_products_store_supplier_key").on(table.storeId, table.provider, table.supplierProductId),
+	uniqueIndex("supplier_products_product_variant_key").using("btree", table.productId, sql`coalesce(variant_id, '00000000-0000-0000-0000-000000000000'::uuid)`),
+	index("supplier_products_variant_idx").using("btree", table.variantId).where(sql`variant_id IS NOT NULL`),
+	index("supplier_products_seller_idx").using("btree", table.sellerId),
+	index("supplier_products_sync_idx").using("btree", table.lastSyncedAt).where(sql`unlinked_at IS NULL`),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "supplier_products_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "supplier_products_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "supplier_products_product_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.variantId], foreignColumns: [productVariants.id], name: "supplier_products_variant_id_fkey" }).onDelete("cascade"),
+	check("supplier_products_cost_check", sql`cost >= 0`),
+	check("supplier_products_min_price_check", sql`min_price >= 0`),
+	check("supplier_products_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
 ]);
 
 /** What a store spends besides its product costs, typed in by its owner (0235, F-197). Server-only: RLS on, no policies. */

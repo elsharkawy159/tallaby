@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
+import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffiliatePayouts, storeExpenses, supplierProducts, productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
 import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
@@ -330,6 +330,21 @@ export const productCostsRelations = relations(productCosts, ({one}) => ({
 	product: one(products, {
 		fields: [productCosts.productId],
 		references: [products.id]
+	}),
+}));
+
+export const supplierProductsRelations = relations(supplierProducts, ({one}) => ({
+	store: one(stores, {
+		fields: [supplierProducts.storeId],
+		references: [stores.id]
+	}),
+	product: one(products, {
+		fields: [supplierProducts.productId],
+		references: [products.id]
+	}),
+	variant: one(productVariants, {
+		fields: [supplierProducts.variantId],
+		references: [productVariants.id]
 	}),
 }));
 
