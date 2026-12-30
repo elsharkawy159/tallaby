@@ -24,7 +24,7 @@ import { FLAGSHIP_SECTIONS } from "./sections";
 import { FLAGSHIP_THEME_CSS } from "./theme-css";
 
 /** The flagships that are theme files. Add a key once `compare-code.mjs --theme-pages <key>` shows no difference. */
-export const FLAGSHIP_FILE_THEMES: readonly string[] = ["shoala", "khizana", "minaa", "rashfa", "mazag", "bakkal", "balsam", "taaqa", "sukkar", "aleef", "sikka", "dukkan", "farfasha", "sharbat", "shabaka", "misk", "nabda", "safra", "lamaa", "hamra", "ghurfa", "raff", "nakhla", "zirr", "ghafwa", "halaba", "hayta", "khallat"];
+export const FLAGSHIP_FILE_THEMES: readonly string[] = ["shoala", "khizana", "minaa", "rashfa", "mazag", "bakkal", "balsam", "taaqa", "sukkar", "aleef", "sikka", "dukkan", "farfasha", "sharbat", "shabaka", "misk", "nabda", "safra", "lamaa", "hamra", "ghurfa", "raff", "nakhla", "zirr", "ghafwa", "halaba", "hayta", "khallat", "hadiyya", "mukhayyam", "motor", "kurrasa", "jadila"];
 
 type Settings = Record<string, unknown>;
 type SharedFile = keyof typeof FLAGSHIP_SECTIONS;
