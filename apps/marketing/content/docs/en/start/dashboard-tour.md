@@ -60,7 +60,7 @@ Reports show the selected store only. Pick the last 7, 30 or 90 days, or choose 
 
 Press your store's name at the top of the side menu. There you switch stores, open your store, add a store, change the language and dark mode, install the app or log out. With no store yet, press your name there instead.
 
-On the Starter plan, **Upgrade to Basic** at the bottom of the side menu lets you compare the plans.
+On the Starter plan, **Upgrade to Plus** at the bottom of the side menu lets you compare the plans.
 
 Before your first top-up, the same place shows the days left in your trial and a **Top up your wallet now** button. The plans button takes its place 24 hours after you top up.
 

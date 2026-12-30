@@ -10,6 +10,8 @@ const FIXED: Readonly<Record<string, string>> = {
   "Tallaby platform fee": "orderFee",
   "Tallaby adjustment": "adjustment",
   "Tallaby launch credit": "launchCredit",
+  "Tallaby Plus": "planBasic",
+  // The plan's name until 2026-12-30: older entries keep the text they were written with.
   "Tallaby Basic": "planBasic",
   "Tallaby Pro": "planPro",
   "Wallet moved to EGP": "movedToEgp",

@@ -2,14 +2,14 @@
   "meta": {
     "pricing": {
       "title": "Pricing | Three simple plans, no percentage of sales",
-      "description": "Three simple plans. Start free and pay {orderFee} per order, or pick Basic for {basic} or Pro for {pro} a month with no order fee."
+      "description": "Three simple plans. Start free and pay {orderFee} per order, or pick Plus for {basic} or Pro for {pro} a month with no order fee."
     }
   },
   "pricing": {
     "hero": {
       "eyebrow": "Pricing",
       "title": "Three simple plans, switch any time",
-      "lead": "Start free and pay a small fee per order, or pick Basic or Pro for a flat monthly price.",
+      "lead": "Start free and pay a small fee per order, or pick Plus or Pro for a flat monthly price.",
       "noCard": "No card to start",
       "switch": "Switch plans any time",
       "noPercent": "No percentage of your sales"
@@ -18,9 +18,9 @@
       "heading": "Plans",
       "freeName": "Starter",
       "proName": "Pro",
-      "basicName": "Basic",
+      "basicName": "Plus",
       "basicTagline": "For stores that are growing.",
-      "basicCta": "Pick Basic",
+      "basicCta": "Pick Plus",
       "freeTagline": "For starting out.",
       "perOrder": "per order",
       "freeNote": "no monthly fee",
@@ -39,7 +39,7 @@
       "featureCreditsMultiple": "<b>{x}x</b> AI credits",
       "featureEmailsCount": "<b>{count}</b> campaign emails per month",
       "featureEverything": "Everything in Starter",
-      "featureEverythingBasic": "Everything in Basic",
+      "featureEverythingBasic": "Everything in Plus",
       "featureOrderWhatsapp": "Automatic <b>WhatsApp</b> order confirmation message",
       "featureSupport": "Fast support around the clock",
       "featureStoresCount": "{n, plural, one {<b>1</b> store} other {Up to <b>{n}</b> stores}}",
@@ -62,8 +62,8 @@
       "currency": "EGP",
       "cheaper": "Cheaper",
       "savingFree": "You save {amount} a month on the free plan.",
-      "savingBasic": "You save {amount} a month on Basic.",
-      "breakEven": "From about {orders} orders a month, Basic at {price} costs less than order fees.",
+      "savingBasic": "You save {amount} a month on Plus.",
+      "breakEven": "From about {orders} orders a month, Plus at {price} costs less than order fees.",
       "note": "Payment gateway fees, shipping, apps and extra packs are separate and aren't included here.",
       "range": "{min} to {max} orders",
       "perOrder": "{fee} per order",
@@ -492,7 +492,7 @@
       "kicker": "FAQ",
       "title": "Pricing questions",
       "desc": "Can't find your answer? <link>Message us on WhatsApp.</link>",
-      "tallabyPayNote": "Tallaby Pay, online payments with no gateway account, is on Basic and Pro only.",
+      "tallabyPayNote": "Tallaby Pay, online payments with no gateway account, is on Plus and Pro only.",
       "items": [
         {
           "q": "What does an order cost on the free plan?",
@@ -500,7 +500,7 @@
         },
         {
           "q": "Do all plans have the same features?",
-          "a": "Every plan has the same tools for your store, products, orders, shipping and marketing. Basic and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails.{tallabyPayNote}"
+          "a": "Every plan has the same tools for your store, products, orders, shipping and marketing. Plus and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails.{tallabyPayNote}"
         },
         {
           "q": "Is the free plan completely free?",
@@ -508,11 +508,11 @@
         },
         {
           "q": "When is a paid plan worth it?",
-          "a": "From about {breakEven} orders a month, Basic at {basic} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
+          "a": "From about {breakEven} orders a month, Plus at {basic} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
         },
         {
           "q": "Can I pay yearly?",
-          "a": "Yes. A year of Basic or Pro costs the same as 10 months, so you get 2 months free. You can also pay for 3 months, or for 6 months and get 1 free. The whole period is taken from your wallet at once."
+          "a": "Yes. A year of Plus or Pro costs the same as 10 months, so you get 2 months free. You can also pay for 3 months, or for 6 months and get 1 free. The whole period is taken from your wallet at once."
         },
         {
           "q": "Do my customers get order messages automatically?",

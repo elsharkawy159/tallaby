@@ -270,7 +270,7 @@ export interface SellerWalletTopUpEmailProps extends SellerEmailProps {
   amount: string;
   balance: string;
   previousBalance?: string | null | undefined;
-  /** The plan this payment started ("Basic"), when it was a plan payment (F-161). */
+  /** The plan this payment started ("Plus"), when it was a plan payment (F-161). */
   planName?: string | null | undefined;
   reference: string;
   method: TopUpMethod;

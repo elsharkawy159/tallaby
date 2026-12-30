@@ -7,6 +7,7 @@ import { logServerError } from "@workspace/db/log";
 import { isUuid } from "@workspace/lib/admin";
 import { listAdRequestsForAdmin, listIntegrationsForAdmin } from "@workspace/lib/admin/server";
 import { getBillingState } from "@workspace/lib/billing/server";
+import { planName } from "@workspace/lib/plans";
 import { isSupportAccount } from "@workspace/lib/support/accounts";
 import { AdminPage, LoadError, Note, PageSkeleton, Panel, PanelBody, PanelHeader, Pill, StatusBadge, UrlTabs, number, pickTab } from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
@@ -80,7 +81,7 @@ async function SellerDetailPageContent({ params, searchParams }: SellerPageProps
           badges={
             <span className="inline-flex flex-wrap items-center gap-1.5">
               <StatusBadge kind="seller" status={seller.status ?? "pending"} />
-              <Pill className="capitalize">{seller.plan} plan</Pill>
+              <Pill>{planName(seller.plan)} plan</Pill>
               {isSupportAccount(account.user.email) && <OwnAccountPill />}
               <StaffRolePill role={account.user.role} />
             </span>

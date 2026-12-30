@@ -128,11 +128,11 @@
       },
       "monthly": {
         "label": "Monthly subscription",
-        "tallaby": "Basic at {basic} or Pro at {pro} a month, with no order fee"
+        "tallaby": "Plus at {basic} or Pro at {pro} a month, with no order fee"
       },
       "orderFee": {
         "label": "Fee per order",
-        "tallaby": "{orderFee} per order on Starter, none on Basic or Pro"
+        "tallaby": "{orderFee} per order on Starter, none on Plus or Pro"
       },
       "salesShare": {
         "label": "Share of sales",
@@ -144,7 +144,7 @@
       },
       "limits": {
         "label": "Product and order limits",
-        "tallaby": "No limit on any plan, and 1 store on Starter, up to 5 on Basic or 10 on Pro"
+        "tallaby": "No limit on any plan, and 1 store on Starter, up to 5 on Plus or 10 on Pro"
       },
       "signup": {
         "label": "Sign-up",
@@ -220,7 +220,7 @@
       },
       "email": {
         "label": "Email campaigns",
-        "tallaby": "500 emails a month on Starter, 3,000 on Basic, 10,000 on Pro"
+        "tallaby": "500 emails a month on Starter, 3,000 on Plus, 10,000 on Pro"
       },
       "feeds": {
         "label": "Catalog product feed",
@@ -236,7 +236,7 @@
       },
       "aiProductCopy": {
         "label": "AI product writing",
-        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on Starter, 600 on Basic, 2,000 on Pro"
+        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on Starter, 600 on Plus, 2,000 on Pro"
       },
       "aiStoreBuilder": {
         "label": "AI builds the whole store",
@@ -264,7 +264,7 @@
       },
       "yearly": {
         "label": "Yearly billing",
-        "tallaby": "Basic and Pro can be paid yearly for the price of 10 months, from your wallet"
+        "tallaby": "Plus and Pro can be paid yearly for the price of 10 months, from your wallet"
       },
       "trial": {
         "label": "Free trial",
@@ -276,11 +276,11 @@
       },
       "multiStore": {
         "label": "Several stores on one account",
-        "tallaby": "1 store on Starter, up to 5 on Basic and 10 on Pro"
+        "tallaby": "1 store on Starter, up to 5 on Plus and 10 on Pro"
       },
       "staff": {
         "label": "Staff accounts",
-        "tallaby": "Add your team by email and choose what each person sees: 2 people on Starter, 5 on Basic, 10 on Pro"
+        "tallaby": "Add your team by email and choose what each person sees: 2 people on Starter, 5 on Plus, 10 on Pro"
       },
       "export": {
         "label": "Export your data",
@@ -316,7 +316,7 @@
       },
       "aiLimits": {
         "label": "Published AI limits",
-        "tallaby": "120 AI credits a month on Starter, 600 on Basic, 2,000 on Pro"
+        "tallaby": "120 AI credits a month on Starter, 600 on Plus, 2,000 on Pro"
       },
       "pos": {
         "label": "Point of sale (POS) for a shop",

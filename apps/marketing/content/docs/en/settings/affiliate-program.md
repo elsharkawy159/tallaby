@@ -2,7 +2,7 @@
 title: Affiliate program
 description: Invite sellers to Tallaby with your link, earn 20% of everything they pay for a year, and see how to withdraw it.
 order: 80
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx
   - packages/lib/src/referrals/index.ts
@@ -19,7 +19,7 @@ Anyone who creates a store within 60 days of opening it counts for you.
 
 ## When do you earn?
 
-Each time the seller pays: when they top up their wallet on the free plan, or pay for Basic or Pro. If they pay EGP 1,000, you earn EGP 200.
+Each time the seller pays: when they top up their wallet on the free plan, or pay for Plus or Pro. If they pay EGP 1,000, you earn EGP 200.
 
 The 20% is counted once, on the money actually paid. Plans are taken from the wallet, so if you earned on the top-up, the plan isn't counted again.
 

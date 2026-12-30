@@ -123,7 +123,7 @@ describe("plan card actions", () => {
     expect(action.confirm).toEqual({
       titleKey: "confirmScheduleTitle",
       bodyKey: "confirmScheduleBody",
-      values: { plan: "Basic", interval: "monthly", date: "Feb 1, 2027", amount: "499 EGP" },
+      values: { plan: "Plus", interval: "monthly", date: "Feb 1, 2027", amount: "499 EGP" },
     });
   });
 

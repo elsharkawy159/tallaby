@@ -6,7 +6,7 @@ import {
   StoreWalletLimitError,
   StoreWalletNotActiveError,
 } from "@workspace/db/wallet";
-import type { PlanId } from "../plans";
+import { PLAN_NAMES, type PlanId } from "../plans";
 import { minorToAmount } from "./billing.lib";
 import { getBillingState } from "./billing.server";
 import { planCheckoutPiastres, type PaidPlanId, type PlanInterval } from "./plan-prices.lib";
@@ -38,7 +38,7 @@ export type PlanActionResult =
       error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_downgrade" | "not_paid" | "not_found" | "renewed_ahead" | "period_changed";
     };
 
-const PLAN_LABEL: Record<PaidPlanId, string> = { basic: "Tallaby Basic", pro: "Tallaby Pro" };
+const PLAN_LABEL: Record<PaidPlanId, string> = { basic: `Tallaby ${PLAN_NAMES.basic}`, pro: `Tallaby ${PLAN_NAMES.pro}` };
 
 const snapshotColumns = {
   plan: sellers.plan,

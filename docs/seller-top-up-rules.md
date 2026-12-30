@@ -16,7 +16,7 @@ ledger logic.
 **The rule since 2026-12-22 (owner):** every seller, new and older, must top up
 at least **EGP 300** (EGP 200 until 2026-12-29) within **3 days of creating the store** to keep taking
 orders. EGP 300 covers 150 Free orders at EGP 2. The smallest top-up is EGP 300,
-the largest EGP 20,000, with no VAT. Basic and Pro pay no order fee. A balance
+the largest EGP 20,000, with no VAT. Plus and Pro pay no order fee. A balance
 held in US dollars before 2026-12-22 was converted to EGP at that day's rate.
 
 ## 1. Activation
@@ -27,7 +27,7 @@ for good:
 - one approved wallet top-up of at least EGP 300 (online or manual);
 - the store wallet balance was ever above zero, which includes balance an admin
   adds by hand from the Admin project;
-- an active paid plan (Basic or Pro).
+- an active paid plan (Plus or Pro).
 
 Everything below describes a seller who is **not activated**.
 

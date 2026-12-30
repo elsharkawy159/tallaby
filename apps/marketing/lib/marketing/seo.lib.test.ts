@@ -117,7 +117,7 @@ describe("structured data", () => {
 
   it("offers the three plans in EGP from the billing module", () => {
     const { offers } = softwareApplicationSchema({ url: SITE_URL, description: "d", inLanguage: "en" });
-    expect(offers.map((offer) => offer.name)).toEqual(["Free", "Basic", "Pro"]);
+    expect(offers.map((offer) => offer.name)).toEqual(["Free", "Plus", "Pro"]);
     const free = offers[0]!;
     const basic = offers[1]!;
     const pro = offers[2]!;

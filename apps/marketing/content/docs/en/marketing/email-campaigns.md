@@ -41,7 +41,7 @@ An email campaign in Tallaby is a message you send to your customers and newslet
 
 - Your website must be published, and you must have topped up your wallet once.
 - One campaign a day for each store.
-- 500 emails a month on Starter, 3,000 on Basic and 10,000 on Pro, shared by all your stores. You can buy more on the same page.
+- 500 emails a month on Starter, 3,000 on Plus and 10,000 on Pro, shared by all your stores. You can buy more on the same page.
 - A scheduled campaign goes out within about 10 minutes of the time you chose, up to 30 days ahead.
 - Don't write links in the text. Buttons, pictures and products open pages of your store.
 - A coupon must be active at the sending time.

@@ -3,6 +3,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { CheckCircle2, Clock, LockKeyhole, XCircle } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PLAN_NAMES } from "@workspace/lib/plans";
 import { getStoreTopUp, reconcilePaymobTopUp } from "@workspace/lib/store-wallet/server";
 import { IconTile, PageContainer, SellerButton, SellerCard } from "@/components/seller-ui";
 import { PaymentMethodLogos, topUpLogos } from "@/components/payments/payment-method-logos";
@@ -83,7 +84,7 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
     : state === "succeeded" && row.plan.result !== "started"
       ? ("planResult.notStarted" as const)
       : (`planResult.${state}` as const);
-  const resultValues = { amount: creditText, plan: row.plan?.plan === "pro" ? "Pro" : "Basic" };
+  const resultValues = { amount: creditText, plan: PLAN_NAMES[row.plan?.plan ?? "basic"] };
 
   return (
     <PageContainer data-clarity-mask="true" className="max-w-[480px]">

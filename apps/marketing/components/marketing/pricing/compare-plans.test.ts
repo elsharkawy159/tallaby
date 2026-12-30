@@ -33,7 +33,7 @@ describe("pricing messages", () => {
     expect([PLANS.free.tallabyPay, PLANS.basic.tallabyPay, PLANS.pro.tallabyPay]).toEqual([false, true, true]);
     for (const locale of ["ar", "en"]) {
       const { faq } = load(locale).pricing as { faq: { tallabyPayNote: string } };
-      expect(faq.tallabyPayNote).toMatch(/Basic.*Pro/);
+      expect(faq.tallabyPayNote).toMatch(/Plus.*Pro/);
       expect(JSON.stringify(faq).split("{tallabyPayNote}")).toHaveLength(2);
     }
   });

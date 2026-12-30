@@ -30,6 +30,7 @@ import {
   type TopUpMethod,
 } from "@workspace/emails";
 import { TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
+import { PLAN_NAMES } from "@workspace/lib/plans";
 import { daysUntilOffline, getOrderLock } from "@workspace/lib/billing/order-lock";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { topUpCredit, topUpPlan } from "@workspace/lib/store-wallet";
@@ -305,7 +306,7 @@ export async function sendSellerWalletTopUp(topUpId: string, balanceAfter?: stri
   const balanceLabel = balance === null ? amount : money(balance);
   // A payment that started a plan (F-161) was spent on it at once, so "previous balance" would be wrong.
   const paidPlan = topUpPlan(topUp.metadata);
-  const planName = paidPlan?.result === "started" ? (paidPlan.plan === "pro" ? "Pro" : "Basic") : null;
+  const planName = paidPlan?.result === "started" ? PLAN_NAMES[paidPlan.plan] : null;
   const previous = balance === null || planName ? null : money(Number(balance) - Number(credit.amount));
 
   return sendOnce({

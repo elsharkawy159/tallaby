@@ -2,7 +2,7 @@
 title: أرصدة الذكاء الاصطناعي
 description: كم رصيدًا تستخدم أدوات الذكاء الاصطناعي في طلبي، وكم لديك كل أسبوع، ومتى تتجدد، وكيف تشتري المزيد.
 order: 60
-updated: 2026-12-28
+updated: 2026-12-30
 sources:
   - packages/lib/src/billing/ai-credits.lib.ts
   - packages/lib/src/billing/ai-credit-costs.lib.ts
@@ -42,7 +42,7 @@ sources:
 | --- | --- |
 | قبل أول شحن للمحفظة | 3 |
 | باقة Starter المجانية | 30 |
-| Basic | 150 |
+| Plus | 150 |
 | Pro | 500 |
 
 افتح **الباقة والاستخدام** لترى المتبقي. تتشاركه كل متاجرك.

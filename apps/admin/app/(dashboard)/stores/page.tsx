@@ -19,6 +19,7 @@ import {
   type AdminStoreListInput,
   type AdminStoreListRow,
 } from "@workspace/lib/admin/server";
+import { planName } from "@workspace/lib/plans";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import {
   AdminPage,
@@ -200,7 +201,7 @@ function storeRow(row: AdminStoreListRow): AdminTableRow {
           <Link href={`/sellers/${row.sellerId}`} title={row.sellerName ?? undefined} className="relative z-10 block truncate hover:underline">
             {row.sellerName ?? "Seller"}
           </Link>
-          <span className="block text-xs text-muted-foreground">Plan: {row.plan}</span>
+          <span className="block text-xs text-muted-foreground">Plan: {planName(row.plan)}</span>
         </div>
       ),
       host: (

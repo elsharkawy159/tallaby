@@ -50,7 +50,7 @@ export function PlatformFeeSummary({
             : state.kind === "trial"
               ? `No fee until ${date(state.endsAt)}, then ${FLAT_FEE_LABEL}.`
               : state.kind === "paid"
-                ? "Paid plans (Basic and Pro) have no order fee. The plan price is taken from the store wallet."
+                ? "Paid plans (Plus and Pro) have no order fee. The plan price is taken from the store wallet."
                 : "Taken from the store wallet when an order is placed."}
         </p>
       </div>

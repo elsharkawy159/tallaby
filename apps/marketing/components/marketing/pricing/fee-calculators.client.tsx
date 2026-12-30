@@ -32,7 +32,7 @@ export function FeeEstimator() {
   const egp = (piastres: number) => piastres / 100;
   const plans = [
     { id: "free" as const, name: t("free"), amount: egp(estimate.freePiastres), detail: t("perOrder", { fee: formatEgpPrice(PLAN_PRICES.free.orderFeePiastres, locale) }) },
-    { id: "basic" as const, name: "Basic", amount: egp(estimate.basicPiastres), detail: t("perMonth", { price: formatEgpPrice(PLAN_PRICES.basic.monthlyPiastres, locale) }) },
+    { id: "basic" as const, name: "Plus", amount: egp(estimate.basicPiastres), detail: t("perMonth", { price: formatEgpPrice(PLAN_PRICES.basic.monthlyPiastres, locale) }) },
     { id: "pro" as const, name: "Pro", amount: egp(estimate.proPiastres), detail: t("perMonth", { price: formatEgpPrice(PLAN_PRICES.pro.monthlyPiastres, locale) }) },
   ];
   const saving = `${locale === "en" ? "" : "⁦"}${formatPlanAmount(egp(estimate.savingPiastres))}${locale === "en" ? "" : "⁩"} ${label}`;

@@ -1,8 +1,8 @@
 {
   "meta": {
     "subscription": {
-      "title": "Monthly subscription: Basic and Pro, no commission",
-      "description": "Subscribe to Basic for {basic} or Pro for {pro} a month, with no commission on orders and free help setting up your store."
+      "title": "Monthly subscription: Plus and Pro, no commission",
+      "description": "Subscribe to Plus for {basic} or Pro for {pro} a month, with no commission on orders and free help setting up your store."
     },
     "freePlan": {
       "title": "Free plan | An online store with no monthly fee",
@@ -13,7 +13,7 @@
     "hero": {
       "eyebrow": "Monthly subscription",
       "title": "One fixed monthly price, <em>no commission</em> on orders",
-      "lead": "Pick Basic or Pro. The price stays the same however many orders you get."
+      "lead": "Pick Plus or Pro. The price stays the same however many orders you get."
     },
     "plans": {
       "heading": "Subscription plans",
@@ -55,15 +55,15 @@
       "items": [
         {
           "q": "How do I pay for a subscription?",
-          "a": "Create your store, then pick Basic or Pro in your dashboard and pay in Egyptian pounds. The subscription renews every month from your wallet balance, so top up before the renewal date."
+          "a": "Create your store, then pick Plus or Pro in your dashboard and pay in Egyptian pounds. The subscription renews every month from your wallet balance, so top up before the renewal date."
         },
         {
-          "q": "What's the difference between Basic and Pro?",
+          "q": "What's the difference between Plus and Pro?",
           "a": "Pro gives you more stores, languages, team members, AI credits and campaign emails, at {pro} a month instead of {basic}."
         },
         {
           "q": "Can I change or cancel my plan?",
-          "a": "Yes, any time. Moving to Pro starts right away at its full price. Moving to Basic or canceling starts at the end of the period you paid for, with no refund."
+          "a": "Yes, any time. Moving to Pro starts right away at its full price. Moving to Plus or canceling starts at the end of the period you paid for, with no refund."
         },
         {
           "q": "What else might I pay?",

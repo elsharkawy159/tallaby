@@ -76,7 +76,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plan checkout (integration)", { timeout: 12
 
   it("asks for the server's price, and starts the plan once however often the event repeats", async () => {
     const id = await open("basic");
-    expect(createKashierSession.mock.calls[0]![1]).toMatchObject({ amount: "499.00", description: "Tallaby Basic plan" });
+    expect(createKashierSession.mock.calls[0]![1]).toMatchObject({ amount: "499.00", description: "Tallaby Plus plan" });
     expect((await state()).plan).toBe("free");
     const outcomes = await Promise.all([pay(id, 499), pay(id, 499), pay(id, 499)]);
     expect(outcomes.sort()).toEqual(["credited", "duplicate", "duplicate"]);

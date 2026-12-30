@@ -107,14 +107,14 @@ function keyFacts(pay: TallabyPayFacts | null): string[] {
   return [
     "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
     `Free plan (called Starter on the site): no monthly fee and no percentage of sales; ${egp(FREE_ORDER_FEE_PIASTRES)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
-    `Basic plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month (or ${egp(BASIC_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("basic"))} AI credits and ${formatNumber(basic.emailsMonthly)} campaign emails a month, ${limits(basic)}.`,
+    `Plus plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month (or ${egp(BASIC_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("basic"))} AI credits and ${formatNumber(basic.emailsMonthly)} campaign emails a month, ${limits(basic)}.`,
     `Pro plan: ${egp(PRO_MONTHLY_PIASTRES)} a month (or ${egp(PRO_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("pro"))} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month, ${limits(pro)}.`,
     "Every plan has the same tools for the store, products, orders, shipping and marketing. Paid plans can be billed yearly for the price of 10 months. AI credits renew every week (shown as a monthly figure). All prices and the store wallet are in Egyptian pounds (EGP).",
     `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (at least ${egp(TOP_UP_MIN_PIASTRES)}, which covers ${formatNumber(TOP_UP_MIN_PIASTRES / FREE_ORDER_FEE_PIASTRES)} orders) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
     `Payments go to the seller: cash on delivery (with an optional deposit before shipping), InstaPay and Egyptian mobile wallets pay the seller's own details, and cards go through the seller's own Paymob or Kashier account. Tallaby takes no cut of ${payLive ? "these sales" : "sales"}.`,
     ...(payLive
       ? [
-          `Tallaby Pay, for stores selling in Egyptian pounds: shoppers pay online by card, mobile wallet or Meeza, in cash at Fawry and Aman, or in instalments, with no payment gateway account. It is on the Basic and Pro plans only. Tallaby Pay's fee is ${pay.feePercent}%; the seller can withdraw the money once the order is delivered.`,
+          `Tallaby Pay, for stores selling in Egyptian pounds: shoppers pay online by card, mobile wallet or Meeza, in cash at Fawry and Aman, or in instalments, with no payment gateway account. It is on the Plus and Pro plans only. Tallaby Pay's fee is ${pay.feePercent}%; the seller can withdraw the money once the order is delivered.`,
         ]
       : []),
     "Tallaby does not deliver orders. Sellers can connect their store with many shipping companies, using their own accounts, or use their own riders. Available now: Bosta (direct) and Wassalha by Egypt Post (an upload sheet); more are coming.",
@@ -138,7 +138,7 @@ export function buildLlmsTxt(
   const lines = [
     "# Tallaby (طلبي)",
     "",
-    "> Tallaby is an online store builder. Sellers open their own branded online store, with no code, and sell in Egypt and worldwide. The free plan has no monthly fee and charges a small flat fee per order; Basic and Pro are fixed monthly prices with no order fee.",
+    "> Tallaby is an online store builder. Sellers open their own branded online store, with no code, and sell in Egypt and worldwide. The free plan has no monthly fee and charges a small flat fee per order; Plus and Pro are fixed monthly prices with no order fee.",
     "",
     "Tallaby is for small sellers and brands, mostly in Egypt and the Arab world, who sell on Instagram, Facebook or WhatsApp and want a store of their own. The site and the dashboard are in Arabic (default) and English.",
     "",

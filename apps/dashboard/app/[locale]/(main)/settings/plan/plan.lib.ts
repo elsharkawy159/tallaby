@@ -14,7 +14,7 @@ import {
   resolvePlanInterval,
   type PlanSnapshot,
 } from "@workspace/lib/billing/plan-transition";
-import { PLANS, aiCreditsMonthlyShown, resolvePlanId, type PlanId } from "@workspace/lib/plans";
+import { PLANS, PLAN_NAMES, aiCreditsMonthlyShown, resolvePlanId, type PlanId } from "@workspace/lib/plans";
 import { formatDate, formatPiastres } from "@/lib/i18n/format";
 
 /**
@@ -54,8 +54,8 @@ export const PLAN_ACTION_ERRORS: readonly PlanActionError[] = [
   "generic",
 ];
 
-/** Plan names stay Latin in both languages (Basic, Pro). */
-export const PAID_NAMES: Record<PaidPlanId, string> = { basic: "Basic", pro: "Pro" };
+/** Plan names stay Latin in both languages (Plus, Pro). */
+export const PAID_NAMES: Record<PaidPlanId, string> = { basic: PLAN_NAMES.basic, pro: PLAN_NAMES.pro };
 
 export type TopUpPrompt = { missingPiastres: number; missingText: string };
 

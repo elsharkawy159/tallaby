@@ -27,6 +27,7 @@ import {
 } from "./top-up.lib";
 import { quotePlanCheckout, startPlanFromPayment, type PlanCheckoutQuote } from "../billing/plan-billing.server";
 import type { PaidPlanId, PlanInterval } from "../billing/plan-prices.lib";
+import { PLAN_NAMES } from "../plans";
 
 /**
  * Store-wallet top-ups through Kashier or Paymob (PLAN.md §13.4, P6-09/P6-10;
@@ -123,7 +124,7 @@ function openCheckout(input: CheckoutInput, amount: string, plan?: TopUpPlan): P
 }
 
 /** The line the seller reads on the payment page. */
-const checkoutLabel = (plan?: TopUpPlan) => (plan ? `Tallaby ${plan.plan === "pro" ? "Pro" : "Basic"} plan` : "Tallaby store wallet top-up");
+const checkoutLabel = (plan?: TopUpPlan) => (plan ? `Tallaby ${PLAN_NAMES[plan.plan]} plan` : "Tallaby store wallet top-up");
 
 async function insertPendingTopUp(input: CheckoutInput, amount: string, provider: TopUpProvider, plan?: TopUpPlan) {
   const [row] = await db

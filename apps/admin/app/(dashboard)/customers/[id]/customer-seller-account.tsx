@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
+import { planName } from "@workspace/lib/plans";
 import { Panel, PanelBody, PanelHeader, Pill, StatusBadge } from "@/components/admin-ui";
 import { sellerHref, sellerWalletHref } from "../../_components/entity/entity-href.lib";
 import { PlatformFeeSummary } from "../../_components/entity/platform-fee.chunks";
@@ -42,7 +43,7 @@ export function CustomerSellerAccount({ account }: { account: AccountRelations }
             </Link>
             <span className="flex flex-wrap gap-1.5">
               <StatusBadge kind="seller" status={seller.status ?? "pending"} />
-              <Pill className="capitalize">{seller.plan} plan</Pill>
+              <Pill>{planName(seller.plan)} plan</Pill>
             </span>
           </div>
           <PlatformFeeSummary seller={seller} />

@@ -27,7 +27,7 @@ function writtenTexts(): string[] {
 
 /** Written from a list or by a migration, so the scan can't see them. */
 const OTHER_TEXTS = [
-  "Tallaby Basic", "Tallaby Pro", "Order status emails", "WhatsApp order status messages", "Remove Tallaby badge",
+  "Tallaby Plus", "Tallaby Basic", "Tallaby Pro", "Order status emails", "WhatsApp order status messages", "Remove Tallaby badge",
   "Wallet moved to EGP", "Wallet moved to USD", "Balance rounded to whole EGP", "Tallaby launch credit",
 ];
 

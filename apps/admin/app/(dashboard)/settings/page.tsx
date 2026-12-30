@@ -5,7 +5,7 @@ import { BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES, TOP_UP_MIN_PIASTRES } fro
 import { getBillingState } from "@workspace/lib/billing/server";
 import { getPlatformSettingsForAdmin, type AdminPlatformSettings } from "@workspace/lib/admin/server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders/platform-fee";
-import { DEFAULT_PLAN, PLANS, aiCreditsMonthlyShown, type PlanId } from "@workspace/lib/plans";
+import { DEFAULT_PLAN, PLANS, aiCreditsMonthlyShown, planName, type PlanId } from "@workspace/lib/plans";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import type { AdminUser } from "@/lib/auth/middleware-types";
 import { hasPermission } from "@/lib/auth/middleware-utils";
@@ -211,7 +211,7 @@ async function PlatformSettings({ me }: { me: AdminUser }) {
               [
                 "Fee",
                 billingLive
-                  ? `${fee} per seller per order on Free. None on Basic (${egp(BASIC_MONTHLY_PIASTRES)} a month) or Pro (${egp(PRO_MONTHLY_PIASTRES)} a month).`
+                  ? `${fee} per seller per order on Free. None on Plus (${egp(BASIC_MONTHLY_PIASTRES)} a month) or Pro (${egp(PRO_MONTHLY_PIASTRES)} a month).`
                   : `${fee} per seller per delivered order, shipping excluded`,
               ],
               [
@@ -303,8 +303,4 @@ async function PlatformSettings({ me }: { me: AdminUser }) {
       </Panel>
     </>
   );
-}
-
-function planName(id: string): string {
-  return id.charAt(0).toUpperCase() + id.slice(1);
 }

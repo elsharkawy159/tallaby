@@ -36,7 +36,7 @@ describe("plans on the wallet page (F-161)", () => {
   it("offers Basic and Pro with an empty wallet, with no top-up step first", () => {
     const html = render(FREE, 0);
     expect(html).toContain("499 جنيه شهريًا");
-    expect(html).toContain("اختر Basic");
+    expect(html).toContain("اختر Plus");
     expect(html).toContain("اختر Pro");
     expect(html).not.toContain("اشحن محفظتك");
     expect(html).not.toContain("أقل من صفر");
@@ -49,7 +49,7 @@ describe("plans on the wallet page (F-161)", () => {
   it("offers only the upgrade to a Basic seller", () => {
     const html = render({ ...FREE, plan: "basic", planExpiresAt: "2099-01-01T00:00:00.000Z" }, 0);
     expect(html).toContain("الترقية الآن");
-    expect(html).not.toContain("اختر Basic");
+    expect(html).not.toContain("اختر Plus");
   });
 
   it("has a message in both languages for every error", () => {

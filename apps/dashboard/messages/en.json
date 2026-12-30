@@ -584,7 +584,7 @@
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
     "switchTo": "Switch to",
-    "upgradeTitle": "Upgrade to Basic",
+    "upgradeTitle": "Upgrade to Plus",
     "upgradeLine": "No order fee, 600 AI credits a month and up to 5 stores.",
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
@@ -4411,12 +4411,12 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerOnDelivery": "On the Starter plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
-        "answer": "On the Starter plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage."
+        "answerOnDelivery": "On the Starter plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answer": "On the Starter plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage."
       },
       "plan": {
         "question": "How many stores can I have?",
-        "answer": "Starter includes 1 store, Basic up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
+        "answer": "Starter includes 1 store, Plus up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
       },
       "addProduct": {
         "question": "How do I add a product?",
@@ -5526,7 +5526,7 @@
     "freeIsRight": "On Starter, those cost {fees} in order fees, so Starter is the cheaper plan for you right now.",
     "plans": {
       "free": "Starter",
-      "basic": "Basic",
+      "basic": "Plus",
       "pro": "Pro"
     },
     "current": "Your plan",
@@ -5543,7 +5543,7 @@
       "whatsapp": "Automatic <b>WhatsApp</b> order confirmation message",
       "support": "Fast support around the clock",
       "everythingStarter": "Everything in Starter",
-      "everythingBasic": "Everything in Basic",
+      "everythingBasic": "Everything in Plus",
       "setup": "Our team helps you set up your store <b>for free</b>"
     },
     "feePerOrder": "{fee} per order",
@@ -5580,7 +5580,7 @@
     },
     "yourPlanPaid": "You're on {plan}, paid {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {every year} other {every month}}.",
     "paidSummary": "On Starter, those would have cost {fees} in order fees. {plan} has none.",
-    "freeButBasicSaves": "On Starter, those cost {fees} in order fees. Basic would have saved you {saves}.",
+    "freeButBasicSaves": "On Starter, those cost {fees} in order fees. Plus would have saved you {saves}.",
     "intervalLabel": "Pay",
     "monthly": "Monthly",
     "yearly": "Yearly",
@@ -5659,7 +5659,7 @@
     "description": "Your plan decides how many stores you can run and which tools you get.",
     "title": "Plan & usage",
     "currentPlan": "Current plan",
-    "currentPlanDescription": "Everyone begins on Starter. Basic and Pro include more stores and higher limits.",
+    "currentPlanDescription": "Everyone begins on Starter. Plus and Pro include more stores and higher limits.",
     "plans": {
       "free": "Starter"
     },
@@ -5704,7 +5704,7 @@
     },
     "saved": "Payment methods updated.",
     "readOnly": "This store is read-only, so payment methods can't be changed.",
-    "checkoutNotice": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only your plan's order fee ({fee} on Starter, none on Basic and Pro) is taken from it.",
+    "checkoutNotice": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only your plan's order fee ({fee} on Starter, none on Plus and Pro) is taken from it.",
     "edit": "Edit",
     "setUp": "Set up",
     "toggle": "Turn {method} on or off",
@@ -5914,8 +5914,8 @@
       "howItWorks": {
         "verify": "We check your keys by creating a 1 EGP test checkout in your account. Nobody is charged.",
         "money": "Card payments go straight to your gateway account. Tallaby never holds this money, and refunds are made from your gateway's dashboard.",
-        "fee": "Tallaby's order fee ({fee} on the Starter plan, none on Basic and Pro) is taken from your store wallet once the payment is confirmed, as with any order.",
-        "feeOnDelivery": "Tallaby's order fee ({fee} on the Starter plan, none on Basic and Pro) is taken from your store wallet when the order is delivered, as with any order."
+        "fee": "Tallaby's order fee ({fee} on the Starter plan, none on Plus and Pro) is taken from your store wallet once the payment is confirmed, as with any order.",
+        "feeOnDelivery": "Tallaby's order fee ({fee} on the Starter plan, none on Plus and Pro) is taken from your store wallet when the order is delivered, as with any order."
       },
       "tallabyPay": {
         "turnOn": "Turn on",
@@ -5924,7 +5924,7 @@
         "turnedOn": "Tallaby Pay is on. \"Pay online (Tallaby Pay)\" now shows at your store's checkout.",
         "turnedOff": "Tallaby Pay is off. It no longer shows at checkout. Orders already paid still reach your earnings.",
         "notLiveYet": "Tallaby Pay isn't open yet. You'll be able to turn it on soon.",
-        "planRequired": "Tallaby Pay is on the Basic and Pro plans.",
+        "planRequired": "Tallaby Pay is on the Plus and Pro plans.",
         "seePlans": "See plans",
         "paused": "Tallaby Pay is paused for now, so it doesn't show at checkout.",
         "sheetTitle": "Turn on Tallaby Pay",
@@ -6015,7 +6015,7 @@
         "webhooksNotConfigured": "Card payments can't be set up right now. Please contact Tallaby support.",
         "notAvailable": "This gateway isn't available yet.",
         "tallabyPayNotLive": "Tallaby Pay isn't open yet. Please try again later.",
-        "tallabyPayPlanRequired": "Tallaby Pay is on the Basic and Pro plans. Upgrade your plan to turn it on.",
+        "tallabyPayPlanRequired": "Tallaby Pay is on the Plus and Pro plans. Upgrade your plan to turn it on.",
         "termsRequired": "Tick \"I agree\" to turn on Tallaby Pay.",
         "currencyNotSupported": "Tallaby Pay works only for stores that sell in Egyptian pounds (EGP).",
         "readOnly": "This store is read-only.",
@@ -8014,7 +8014,7 @@
     "negative": "Your balance is below zero. New sales pay it back automatically, or you can top up at any time.",
     "negativeStrong": "Your balance is well below zero. Top up soon: until it recovers, ads and other paid services can't be paid from the wallet.",
     "howTitle": "How the platform fee works",
-    "how": "On the Starter plan, Tallaby takes {fee} from your wallet for each new order. Basic and Pro have no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
+    "how": "On the Starter plan, Tallaby takes {fee} from your wallet for each new order. Plus and Pro have no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
     "trialActive": "Free trial: {days, plural, one {# day} other {# days}} left, no fee on orders placed until {date}.",
     "trialNotStarted": "Your 7-day free trial starts when your first store is created.",
     "entriesTitle": "Wallet activity",
@@ -8022,7 +8022,7 @@
     "orderFee": "Order fee",
     "howFree": "Starter plan",
     "howPerOrder": "order",
-    "howPro": "Basic and Pro plans",
+    "howPro": "Plus and Pro plans",
     "howProValue": "No order fees",
     "filterLabel": "Filter activity",
     "filters": {
@@ -8143,12 +8143,12 @@
       }
     },
     "welcomeGiftActive": "Welcome gift: {amount} left, valid until {date}. It pays your fees first.",
-    "howOnDelivery": "On the Starter plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Basic and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet.",
+    "howOnDelivery": "On the Starter plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Plus and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet.",
     "notes": {
       "orderFee": "Tallaby's fee for the order",
       "adjustment": "Adjustment by the Tallaby team",
       "launchCredit": "Gift credit from Tallaby",
-      "planBasic": "Basic plan",
+      "planBasic": "Plus plan",
       "planPro": "Pro plan",
       "movedToEgp": "Wallet balance moved to EGP",
       "movedToUsd": "Wallet balance moved to USD",
@@ -11510,7 +11510,7 @@
       },
       "topUp": {
         "title": "They create a store and pay Tallaby",
-        "body": "They top up their wallet on the free plan, or subscribe to Basic or Pro."
+        "body": "They top up their wallet on the free plan, or subscribe to Plus or Pro."
       },
       "earn": {
         "title": "You earn {rate} of every payment",

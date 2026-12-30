@@ -2,7 +2,7 @@
 title: Wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx
@@ -12,7 +12,7 @@ sources:
   - docs/seller-top-up-rules.md
 ---
 
-Your wallet is a balance that pays for Tallaby's services: the order fee on the Starter plan, the Basic or Pro subscription, and apps and credits you buy. Your customers' order money never goes into it.
+Your wallet is a balance that pays for Tallaby's services: the order fee on the Starter plan, the Plus or Pro subscription, and apps and credits you buy. Your customers' order money never goes into it.
 
 ## Top up the wallet
 
@@ -36,7 +36,7 @@ Before the first top-up, email campaigns aren't sent, you have fewer AI credits,
 
 ## Get a plan from the wallet
 
-**Plans** is at the bottom of the wallet page. Pick Basic or Pro and pay online, and your plan starts as soon as the payment is confirmed. See [Plans](/payments/plans).
+**Plans** is at the bottom of the wallet page. Pick Plus or Pro and pay online, and your plan starts as soon as the payment is confirmed. See [Plans](/payments/plans).
 
 ## Check your transactions
 

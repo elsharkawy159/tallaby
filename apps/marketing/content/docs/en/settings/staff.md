@@ -58,7 +58,7 @@ Only you can connect Google Sheets. AI and email campaign credits your team uses
 ## Seats
 
 - **Starter:** 3 people.
-- **Basic:** 5 people.
+- **Plus:** 5 people.
 - **Pro:** 15 people.
 
 A seat is one person across all your stores, so the same email in two stores takes one seat. People still waiting to sign in count too. If you move to a smaller plan, nobody is removed; you just can't add more until you're under the limit.
@@ -79,5 +79,5 @@ You can still have your own stores on Tallaby. They show next to the shared ones
 
 ## What next
 
-- [Starter, Basic and Pro plans](/payments/plans)
+- [Starter, Plus and Pro plans](/payments/plans)
 - [General settings](/settings/general)

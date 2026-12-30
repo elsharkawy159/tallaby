@@ -1,5 +1,5 @@
 ---
-title: Starter, Basic and Pro plans
+title: Starter, Plus and Pro plans
 description: Compare Tallaby's three plans: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.
 order: 50
 updated: 2026-12-30
@@ -12,11 +12,11 @@ sources:
   - apps/dashboard/app/[locale]/(main)/settings/billing/page.tsx
 ---
 
-Tallaby has three plans: Starter, which is free, with no subscription and a small fee per order, and Basic and Pro, with a monthly price and no order fees. Everyone starts on Starter.
+Tallaby has three plans: Starter, which is free, with no subscription and a small fee per order, and Plus and Pro, with a monthly price and no order fees. Everyone starts on Starter.
 
 ## Compare the plans
 
-| | Starter | Basic | Pro |
+| | Starter | Plus | Pro |
 | --- | --- | --- | --- |
 | Monthly price | None | EGP 499 | EGP 1,199 |
 | Price for 3 months | None | EGP 1,497 | EGP 3,597 |
@@ -41,18 +41,18 @@ Plan prices and your wallet are in Egyptian pounds (EGP). The wallet is charged 
 
 ## Pay yearly
 
-A year costs the same as 10 months, so you get 2 months free: EGP 4,990 for Basic (about EGP 416 a month) or EGP 11,990 for Pro, taken from your wallet at once.
+A year costs the same as 10 months, so you get 2 months free: EGP 4,990 for Plus (about EGP 416 a month) or EGP 11,990 for Pro, taken from your wallet at once.
 
 You can also pay for 3 or 6 months. Six months cost the same as 5, so you get 1 month free. Three months have no discount.
 
 ## AI credits renew every week
 
-Your plan's AI credits come every week, from Saturday 00:00 Cairo time: 30 on Starter, 150 on Basic and 500 on Pro. Unused credits don't carry over. Credits you buy never expire. Your dashboard shows when the next ones come.
+Your plan's AI credits come every week, from Saturday 00:00 Cairo time: 30 on Starter, 150 on Plus and 500 on Pro. Unused credits don't carry over. Credits you buy never expire. Your dashboard shows when the next ones come.
 
 ## Change your plan
 
 1. Open **Wallet** and go down to **Plans**.
-2. Pick Basic or Pro, and how long to pay for: 1, 3, 6 or 12 months.
+2. Pick Plus or Pro, and how long to pay for: 1, 3, 6 or 12 months.
 3. Pay on the payment page. Your plan starts as soon as the payment is confirmed.
 
 You pay the full price of the plan, and your wallet balance stays as it is. If your balance is below zero, we add the difference to the amount.

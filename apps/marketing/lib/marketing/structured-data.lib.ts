@@ -94,7 +94,7 @@ export function softwareApplicationSchema({ url, description, inLanguage }: { ur
           referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
         },
       },
-      monthlyOffer("Basic", BASIC_MONTHLY_PIASTRES),
+      monthlyOffer("Plus", BASIC_MONTHLY_PIASTRES),
       monthlyOffer("Pro", PRO_MONTHLY_PIASTRES),
     ],
   };

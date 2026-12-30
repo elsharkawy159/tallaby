@@ -36,6 +36,12 @@ export type PlanLimits = PlanFeatures & {
   maxStaff: number;
 };
 
+/**
+ * The names people see. The id `basic` is stored on sellers, top-ups and ledger entries, so it stays;
+ * the plan has been called Plus since 2026-12-30 (owner).
+ */
+export const PLAN_NAMES = { free: "Free", basic: "Plus", pro: "Pro" } as const satisfies Record<string, string>;
+
 export const PLANS = {
   free: {
     maxStores: 1,
@@ -102,6 +108,11 @@ export const DEFAULT_PLAN: PlanId = "free";
 export function resolvePlanId(plan: string | null | undefined): PlanId {
   const id = plan?.trim().toLowerCase();
   return id && Object.hasOwn(PLANS, id) ? (id as PlanId) : DEFAULT_PLAN;
+}
+
+/** The name people see for a stored plan id. */
+export function planName(plan: string | null | undefined): string {
+  return PLAN_NAMES[resolvePlanId(plan)];
 }
 
 export function getPlanLimits(plan: string | null | undefined): PlanLimits {

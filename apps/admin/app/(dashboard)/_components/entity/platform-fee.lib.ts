@@ -4,6 +4,7 @@ import {
   type SellerFeeProfile,
 } from "@workspace/lib/orders/platform-fee";
 import { effectivePlanId } from "@workspace/lib/billing";
+import { PLAN_NAMES } from "@workspace/lib/plans";
 
 /**
  * How the Tallaby fee applies to a seller, for display only (PLAN.md §13):
@@ -30,5 +31,5 @@ export function platformFeeState(seller: PlatformFeeSeller, at: Date = new Date(
   }
   const plan = effectivePlanId(seller, at);
   if (plan === "free") return { kind: "standard", label: FLAT_FEE_LABEL };
-  return { kind: "paid", label: `${plan === "pro" ? "Pro" : "Basic"}: no order fee` };
+  return { kind: "paid", label: `${PLAN_NAMES[plan]}: no order fee` };
 }

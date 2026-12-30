@@ -151,7 +151,7 @@ describe("PlanLive plans", () => {
     const html = render({ walletBalance: 5000 });
     expect(html).toContain("499 جنيه شهريًا");
     expect(html).toContain("1,199 جنيه شهريًا");
-    expect(html).toContain("اختر Basic");
+    expect(html).toContain("اختر Plus");
     expect(html).toContain("اختر Pro");
     expect(html).toContain("شهران مجانًا");
   });
@@ -159,7 +159,7 @@ describe("PlanLive plans", () => {
   it("marks Basic current for a Basic seller and offers Pro as an upgrade", () => {
     const planState = { ...FREE_STATE, plan: "basic", planExpiresAt: END };
     const html = render({ planState, walletBalance: 100_000 });
-    expect(html).toContain("أنت على باقة Basic، وتدفع كل شهر.");
+    expect(html).toContain("أنت على باقة Plus، وتدفع كل شهر.");
     expect(html).toContain("الترقية الآن");
     expect(html).toContain("إلغاء الباقة");
     expect(html).not.toContain("أنت على الباقة المجانية.");
@@ -168,7 +168,7 @@ describe("PlanLive plans", () => {
   it("shows a scheduled downgrade with Undo", () => {
     const planState = { ...FREE_STATE, plan: "pro", planExpiresAt: END, planNext: "basic", planNextInterval: "monthly" };
     const html = render({ planState, walletBalance: 100_000 });
-    expect(html).toContain("مُجدول: Basic، بدفع كل شهر، من");
+    expect(html).toContain("مُجدول: Plus، بدفع كل شهر، من");
     expect(html).toContain("تراجع");
     expect(html).toContain("الاحتفاظ بهذه الباقة");
     expect(html).toContain("تتغير في");
@@ -179,7 +179,7 @@ describe("PlanLive plans", () => {
   it("a yearly seller who scheduled monthly is not told they move to Free", () => {
     const planState = { ...FREE_STATE, plan: "basic", planInterval: "yearly", planExpiresAt: END, planNext: "basic", planNextInterval: "monthly" };
     const html = render({ planState, walletBalance: 100_000 });
-    expect(html).toContain("مُجدول: Basic، بدفع كل شهر، من");
+    expect(html).toContain("مُجدول: Plus، بدفع كل شهر، من");
     expect(html).not.toContain("تنتقل إلى الباقة المجانية");
   });
 
@@ -194,7 +194,7 @@ describe("PlanLive plans", () => {
   it("counts an Admin-set overdraft before asking for a top-up", () => {
     const html = render({ walletBalance: -5, overdraftPiastres: 2_000_000 });
     expect(html).not.toContain("إلى محفظتك لتدفع هذه الباقة");
-    expect(html).toContain("اختر Basic");
+    expect(html).toContain("اختر Plus");
   });
 
   it("asks for the missing EGP when the wallet can't pay", () => {

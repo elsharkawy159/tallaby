@@ -443,7 +443,7 @@
     "pricing": {
       "kicker": "Pricing",
       "title": "A plan that fits your orders",
-      "body": "Start free and pay a small fee per order, or pick Basic or Pro for a flat monthly price.",
+      "body": "Start free and pay a small fee per order, or pick Plus or Pro for a flat monthly price.",
       "calm": {
         "noCard": "No credit card to start",
         "switch": "Switch plans any time",
@@ -463,7 +463,7 @@
         },
         {
           "q": "When does a monthly plan cost less?",
-          "a": "From {basicOrders} orders a month, Basic costs less than the per-order fees. Pick Pro if you need more stores, team members or AI credits."
+          "a": "From {basicOrders} orders a month, Plus costs less than the per-order fees. Pick Pro if you need more stores, team members or AI credits."
         },
         {
           "q": "Can I move my store from another platform?",

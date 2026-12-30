@@ -5,6 +5,7 @@ import { PencilRuler, ShoppingCart } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { isAdminWriteRole } from "@workspace/lib/admin";
 import { getStoreForAdmin, getStoreTabCounts } from "@workspace/lib/admin/server";
+import { planName } from "@workspace/lib/plans";
 import { isSupportAccount } from "@workspace/lib/support/accounts";
 import { AdminPage, PageSkeleton, Pill, StatusBadge, UrlTabs } from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
@@ -75,7 +76,7 @@ async function StoreDetailContent({ params, searchParams }: PageProps) {
             <span className="inline-flex flex-wrap items-center gap-1.5">
               <StoreLivePill state={state} />
               {store.isPrimary && <Pill>Primary</Pill>}
-              <Pill className="capitalize">{store.plan} plan</Pill>
+              <Pill>{planName(store.plan)} plan</Pill>
               {isSupportAccount(store.sellerEmail) && <OwnAccountPill />}
             </span>
           }

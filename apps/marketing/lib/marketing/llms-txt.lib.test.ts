@@ -26,7 +26,7 @@ describe("llms.txt", () => {
     const egp = (piastres: number) => `EGP ${formatEgp(piastres / 100)}`;
     expect(text).toContain(`${egp(FREE_ORDER_FEE_PIASTRES)} per created order`);
     expect(text).toContain(`Pro plan: ${egp(PRO_MONTHLY_PIASTRES)} a month`);
-    expect(text).toContain(`Basic plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month`);
+    expect(text).toContain(`Plus plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month`);
     expect(text).toContain("Free plan");
     expect(text).toContain("up to 1 store, 2 store languages");
     expect(text).toContain(`(${SITE_URL}/en/pricing)`);
@@ -62,7 +62,7 @@ describe("llms.txt", () => {
   it("names Tallaby Pay and its fee only while it is live", () => {
     const live = buildLlmsTxt((key) => key, llmsTxtSections(false), { live: true, feePercent: "3" });
     expect(live).toContain("Tallaby Pay's fee is 3%");
-    expect(live).toContain("It is on the Basic and Pro plans only.");
+    expect(live).toContain("It is on the Plus and Pro plans only.");
     expect(live).toContain("Tallaby takes no cut of these sales.");
     for (const pay of [null, { live: false, feePercent: "3" }]) {
       const text = buildLlmsTxt((key) => key, llmsTxtSections(false), pay);

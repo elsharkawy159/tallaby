@@ -100,9 +100,9 @@ async function BillingContent() {
         <StatCard
           label="Monthly plan income"
           value={price(planIncome)}
-          hint={`${number(pro.basicPaid)} Basic × ${price(BASIC_MONTHLY_PIASTRES)} + ${number(pro.paid)} Pro × ${price(PRO_MONTHLY_PIASTRES)}. A plan paid for 3, 6 or 12 months counts at the monthly price.`}
+          hint={`${number(pro.basicPaid)} Plus × ${price(BASIC_MONTHLY_PIASTRES)} + ${number(pro.paid)} Pro × ${price(PRO_MONTHLY_PIASTRES)}. A plan paid for 3, 6 or 12 months counts at the monthly price.`}
         />
-        <StatCard label="Paid Basic" value={pro.basicPaid} hint="Inside a period they paid for" />
+        <StatCard label="Paid Plus" value={pro.basicPaid} hint="Inside a period they paid for" />
         <StatCard
           label="Paid Pro"
           value={pro.paid}
@@ -166,10 +166,10 @@ async function BillingContent() {
             <PanelHeader title="Prices" description="Set in code, not here." />
             <PanelBody>
               <dl>
-                <Line label="Fee per order on Free" hint="Taken from the store wallet. Basic and Pro pay no order fee.">
+                <Line label="Fee per order on Free" hint="Taken from the store wallet. Plus and Pro pay no order fee.">
                   {price(FREE_ORDER_FEE_PIASTRES)}
                 </Line>
-                <Line label="Basic, per month">{price(BASIC_MONTHLY_PIASTRES)}</Line>
+                <Line label="Plus, per month">{price(BASIC_MONTHLY_PIASTRES)}</Line>
                 <Line label="Pro, per month">{price(PRO_MONTHLY_PIASTRES)}</Line>
                 <Line label="Top-up" hint="No VAT on top-ups.">
                   {number(TOP_UP_MIN_PIASTRES / 100)} to {price(TOP_UP_MAX_PIASTRES)}

@@ -19,6 +19,7 @@ import { Textarea } from "@workspace/ui/components/textarea";
 import { ADMIN_DEFAULT_REASON, ADMIN_REASON_MAX, MAX_STORES_OVERRIDE_LIMIT, type SellerOverrideInput } from "@workspace/lib/admin";
 import type { SellerAccountForAdmin } from "@workspace/lib/admin/server";
 import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
+import { planName } from "@workspace/lib/plans";
 import { Panel, PanelBody, PanelHeader, Pill, date, dateTime, money, type PillTone } from "@/components/admin-ui";
 import { TRIAL_STATE_LABELS } from "./seller-admin.lib";
 import { sellerOverrideAction } from "./seller-admin.server";
@@ -173,7 +174,7 @@ export function SellerAccountPanel({
             </>
           }
         >
-          <span className="font-medium capitalize">{account.plan}</span>
+          <span className="font-medium">{planName(account.plan)}</span>
           {onPaidPlan && (
             <Pill tone={account.planAdminGranted ? "neutral" : "success"} className="ms-2">
               {account.planAdminGranted ? "Free from Admin" : "Paid"}
@@ -209,7 +210,7 @@ export function SellerAccountPanel({
         </Row>
 
         <Row label="Fee plan">
-          <span className="font-medium">{`${money(FREE_ORDER_FEE_PIASTRES / 100)} per order on Free, none on Basic or Pro`}</span>
+          <span className="font-medium">{`${money(FREE_ORDER_FEE_PIASTRES / 100)} per order on Free, none on Plus or Pro`}</span>
           {account.feePlanEffectiveAt && (
             <span className="text-muted-foreground"> · since {date(account.feePlanEffectiveAt)} · the only fee plan today</span>
           )}

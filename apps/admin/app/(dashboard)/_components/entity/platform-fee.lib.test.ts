@@ -12,7 +12,7 @@ describe("platform fee display", () => {
   it("is EGP 2 on Free and nothing on an active Basic or Pro", () => {
     expect(platformFeeState({}, at)).toEqual({ kind: "standard", label: "2 EGP per order" });
     expect(platformFeeState({ plan: "pro", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Pro: no order fee" });
-    expect(platformFeeState({ plan: "basic", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Basic: no order fee" });
+    expect(platformFeeState({ plan: "basic", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Plus: no order fee" });
     expect(platformFeeState({ plan: "pro", planExpiresAt: "2026-10-01T00:00:00Z" }, at)).toEqual({
       kind: "standard",
       label: "2 EGP per order",
