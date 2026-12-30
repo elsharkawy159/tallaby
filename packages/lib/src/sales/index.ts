@@ -1,0 +1,4 @@
+/** Client-safe rules of the Tallaby sales team (ROADMAP.md F-202d). The browser imports this: no database or Node code. */
+export * from "./month.lib";
+export * from "./roles.lib";
+export * from "./rules.lib";
