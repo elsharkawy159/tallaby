@@ -51,7 +51,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("careers emails (database)", { t
     await db.update(hrEmails).set({ nextAttemptAt: sql`now()` as unknown as string }).where(eq(hrEmails.id, mailId));
     await sendCareersEmails();
     expect(mine()).toHaveLength(1);
-    expect(mine()[0]).toMatchObject({ subject: "We got your application for Designer", idempotencyKey: `careers_application_received:${mailId}` });
+    expect(mine()[0]).toMatchObject({ subject: "We received your application for Designer", idempotencyKey: `careers_application_received:${mailId}` });
     expect(mine()[0]!.content.props.url).toContain(`/en/my-applications/${applicationId}`);
   });
 
