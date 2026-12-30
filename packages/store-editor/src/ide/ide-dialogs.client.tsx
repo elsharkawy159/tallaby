@@ -12,6 +12,7 @@ import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { ROOT_OBJECTS } from "./completion.lib";
+import { MENUS, keysOf, keysText, type CommandId } from "./ide-commands.lib";
 import { canKeepMine, type IdeBuffer } from "./ide-sync.lib";
 import { isMac, ltr } from "./ide-text.client";
 import { baseName } from "./site-tree.lib";
@@ -188,9 +189,23 @@ function HelpList({ title, rows }: { title: string; rows: { name: string; text: 
   );
 }
 
-/** Shortcuts, then what the code can read and do, each in plain words. The names come from the engine. */
-export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }): ReactNode {
+/**
+ * Shortcuts, then what the code can read and do, each in plain words. The names
+ * come from the engine. `full`: every shortcut of the computer's editor.
+ */
+export function HelpDialog({ open, onOpenChange, full = false }: { open: boolean; onOpenChange: (open: boolean) => void; full?: boolean }): ReactNode {
   const t = useTranslations("storeEditor.ide.helpPanel");
+  const w = useTranslations("storeEditor.ide.workbench");
+  const mac = isMac();
+  const shortcuts = full
+    ? [
+        ...[...new Set(MENUS.flatMap((menu) => menu.items.filter((id): id is CommandId => id !== "-")))].flatMap((id) => {
+          const keys = keysOf(id, mac);
+          return keys ? [{ id, text: w(`commands.${id}`), keys: [keysText(keys, mac)] }] : [];
+        }),
+        { id: "suggest", text: t("keys.suggest"), keys: ["Ctrl+Space"] },
+      ]
+    : KEYS.map(([id, keys]) => ({ id, text: t(`keys.${id}`), keys }));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[86dvh] flex-col sm:max-w-2xl">
@@ -202,9 +217,9 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           <section className="space-y-1.5">
             <h3 className="text-[13px] font-bold text-(--s-ink)">{t("shortcuts")}</h3>
             <ul className="grid gap-1 sm:grid-cols-2">
-              {KEYS.map(([key, keys]) => (
-                <li key={key} className="flex items-center justify-between gap-3 rounded-[10px] bg-(--s-tint) px-3 py-2 text-xs text-(--s-muted)">
-                  {t(`keys.${key}`)}
+              {shortcuts.map(({ id, text, keys }) => (
+                <li key={id} className="flex items-center justify-between gap-3 rounded-[10px] bg-(--s-tint) px-3 py-2 text-xs text-(--s-muted)">
+                  {text}
                   <Keys keys={keys} />
                 </li>
               ))}

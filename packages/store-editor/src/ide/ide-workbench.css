@@ -1,0 +1,181 @@
+/*
+ * The Code Editor on a computer (ROADMAP F-119j): Light, Dark and Grey, with
+ * VS Code's own neutrals. The mode is an option of this editor, apart from the
+ * dashboard's, so it is an attribute on `body` that `ide-workbench.client.tsx`
+ * sets while it is on the screen. It fills in the chrome's `--s-*` words
+ * (`editor-chrome.css`), so every panel, menu and dialog follows. The code's
+ * colours are Monaco's (`monaco/monaco-themes.ts`); the `--ide-*` ones here are
+ * for the compare and AI views.
+ */
+
+:root:has(.store-editor-chrome) body[data-ide-theme] {
+  --background: var(--s-surface);
+  --foreground: var(--s-text);
+  --card: var(--s-surface);
+  --card-foreground: var(--s-text);
+  --popover: var(--wb-menu);
+  --popover-foreground: var(--s-text);
+  --primary: var(--s-primary);
+  --primary-foreground: #ffffff;
+  --muted: var(--s-fill);
+  --muted-foreground: var(--s-muted);
+  --border: var(--s-field);
+  --input: var(--s-field-strong);
+  --ring: var(--s-primary);
+  --s-link: var(--s-primary);
+  --s-surface-2: var(--wb-side);
+  --s-tint: var(--wb-side);
+  --s-solid: var(--wb-side);
+  --s-solid-hover: var(--s-hover);
+  --s-solid-fg: var(--s-muted);
+  --s-line: var(--s-field);
+  --s-line-soft: var(--s-field);
+  --s-focus: color-mix(in srgb, var(--s-primary) 70%, transparent);
+  --s-focus-soft: color-mix(in srgb, var(--s-primary) 20%, transparent);
+  --ed-canvas: var(--wb-side);
+  --ed-canvas-dot: var(--s-field);
+}
+
+:root:has(.store-editor-chrome) body[data-ide-theme="light"] {
+  color-scheme: light;
+  --wb-side: #f8f8f8;
+  --wb-menu: #ffffff;
+  --s-surface: #ffffff;
+  --s-ink: #1f1f1f;
+  --s-text: #3b3b3b;
+  --s-body: #3b3b3b;
+  --s-muted: #5a5a5a;
+  --s-subtle: #6a6a6a;
+  --s-faint: #767676;
+  --s-placeholder: #767676;
+  --s-field: #e5e5e5;
+  --s-field-strong: #cecece;
+  --s-fill: #f0f0f0;
+  --s-hover: #e4e6f1;
+  --s-primary: #005fb8;
+  --s-scrim-strong: rgb(0 0 0 / 0.2);
+  --s-shadow-pop: 0 8px 32px rgb(0 0 0 / 0.2);
+  --s-shadow-menu: 0 2px 12px rgb(0 0 0 / 0.18);
+  --destructive: #b42318;
+  --success: #15803d;
+  --accent-soft: #fff6e3;
+  --accent-ink: #8a5300;
+  --ide-tag: #800000;
+  --ide-attr: #b30000;
+  --ide-string: #a31515;
+  --ide-liquid: #af00db;
+  --ide-json: #8a6d00;
+  --ide-name: #3b3b3b;
+  --ide-prop: #0451a5;
+  --ide-number: #098658;
+  --ide-comment: #008000;
+  --ide-selection: #add6ff;
+}
+
+:root:has(.store-editor-chrome) body:is([data-ide-theme="dark"], [data-ide-theme="grey"]) {
+  color-scheme: dark;
+  --s-ink: #ffffff;
+  --s-text: #cccccc;
+  --s-body: #cccccc;
+  --s-primary: #4daafc;
+  --primary-foreground: #10202e;
+  --s-scrim-strong: rgb(0 0 0 / 0.45);
+  --s-shadow-pop: 0 8px 32px rgb(0 0 0 / 0.5);
+  --s-shadow-menu: 0 2px 12px rgb(0 0 0 / 0.45);
+  --destructive: #f88070;
+  --success: #4ade80;
+  --accent-soft: #33290f;
+  --accent-ink: #ffcf7a;
+  --ide-tag: #569cd6;
+  --ide-attr: #9cdcfe;
+  --ide-string: #ce9178;
+  --ide-liquid: #c586c0;
+  --ide-json: #cbcb41;
+  --ide-name: #d4d4d4;
+  --ide-prop: #4fc1ff;
+  --ide-number: #b5cea8;
+  --ide-comment: #6a9955;
+  --ide-selection: #264f78;
+}
+
+:root:has(.store-editor-chrome) body[data-ide-theme="dark"] {
+  --wb-side: #181818;
+  --wb-menu: #1f1f1f;
+  --s-surface: #1f1f1f;
+  --s-muted: #a6a6a6;
+  --s-subtle: #9d9d9d;
+  --s-faint: #8b8b8b;
+  --s-placeholder: #8b8b8b;
+  --s-field: #2b2b2b;
+  --s-field-strong: #454545;
+  --s-fill: #2a2d2e;
+  --s-hover: #37373d;
+}
+
+:root:has(.store-editor-chrome) body[data-ide-theme="grey"] {
+  --wb-side: #3a3a3a;
+  --wb-menu: #3a3a3a;
+  --s-surface: #303030;
+  --s-muted: #bdbdbd;
+  --s-subtle: #b3b3b3;
+  --s-faint: #a6a6a6;
+  --s-placeholder: #a6a6a6;
+  --s-field: #4a4a4a;
+  --s-field-strong: #636363;
+  --s-fill: #454545;
+  --s-hover: #505050;
+}
+
+.ide-side {
+  background: var(--wb-side);
+}
+
+/* The frame is left to right; a sentence in it still ends on its own language's side. */
+:is(.ide-side, .ide-quick) :is(p, [cmdk-empty]) {
+  unicode-bidi: plaintext;
+}
+
+/* Square and dense, as in a code editor. */
+:root:has(.ide-workbench) :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="context-menu-content"]) {
+  border-radius: 8px;
+  border-color: var(--s-field-strong);
+  background: var(--wb-menu);
+  box-shadow: var(--s-shadow-menu);
+}
+:root:has(.ide-workbench)
+  :is([data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-sub-trigger"], [data-slot="context-menu-item"], .ide-quick [data-slot="command-item"]) {
+  border-radius: 5px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+:root:has(.ide-workbench) :is([data-slot="dropdown-menu-sub-trigger"], [data-slot="context-menu-item"]):is(:focus, [data-state="open"]) {
+  background: var(--s-hover);
+  color: var(--s-ink);
+}
+:root:has(.ide-workbench) .ide-quick[data-slot="dialog-content"] {
+  border-radius: 8px;
+  border-color: var(--s-field-strong);
+  background: var(--wb-menu);
+}
+:root:has(.ide-workbench) [data-slot="dialog-overlay"]:has(+ .ide-quick) {
+  background: transparent;
+}
+/* Submenus open to the right in both languages. */
+:root:has(.ide-workbench) [data-slot="dropdown-menu-sub-trigger"] > svg {
+  rotate: none;
+  transform: none;
+}
+/* At once, as in VS Code: a box that is still fading out holds the keyboard, and the first letters typed after it would be lost. */
+:root:has(.ide-workbench)
+  :is(.ide-quick, [data-slot="dialog-overlay"]:has(+ .ide-quick), [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="context-menu-content"]) {
+  animation: none !important;
+}
+.ide-workbench .monaco-editor {
+  /* The editor draws its own frame. */
+  outline: none;
+}
+
+/* The file list uses the screen's own letters, as VS Code does; the code keeps its own. */
+.ide-side .ide-name {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}

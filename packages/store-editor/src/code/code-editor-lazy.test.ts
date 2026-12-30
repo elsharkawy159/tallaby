@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STATIC_IMPORT = /^\s*(?:import|export)\s+(?!type\b)(?:[^"'`;]*?\sfrom\s+)?["']([^"']+)["']/gm;
 const CODEMIRROR = /^(?:codemirror|@codemirror\/)/;
+/** The computer's Code Editor (F-119j): heavier still. */
+const MONACO = /^(?:monaco-editor|prettier|@shopify\/prettier)/;
 
 function resolveLocal(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);
@@ -53,7 +55,19 @@ describe("CodeMirror is lazy-loaded", () => {
   it("is not in the Code Editor's first bundle either (F-119f)", () => {
     const { packages, files } = staticImports(resolve(SRC, "ide/ide.client.tsx"));
     expect(files.has(resolve(SRC, "ide/ide-preview.client.tsx"))).toBe(true);
-    expect([...packages].filter((p) => CODEMIRROR.test(p))).toEqual([]);
+    expect(files.has(resolve(SRC, "ide/ide-workbench.client.tsx"))).toBe(true);
+    expect([...packages].filter((p) => CODEMIRROR.test(p) || MONACO.test(p))).toEqual([]);
+  });
+
+  it("starts Monaco's worker as a plain one: a module worker can't run the production build's file (F-119j)", () => {
+    const setup = readFileSync(resolve(SRC, "ide/monaco/monaco-setup.client.ts"), "utf8");
+    expect(setup).toContain('new Worker(new URL("./monaco.worker.ts", import.meta.url))');
+  });
+
+  it("loads Prettier only when a file is formatted (F-119j)", () => {
+    const { packages } = staticImports(resolve(SRC, "ide/monaco/ide-monaco.client.tsx"));
+    expect([...packages].some((p) => p.startsWith("monaco-editor"))).toBe(true);
+    expect([...packages].filter((p) => /prettier/.test(p))).toEqual([]);
   });
 
   it("is not in UI Blocks' first bundle, nor are the paste dialog and the fields (F-119g)", () => {

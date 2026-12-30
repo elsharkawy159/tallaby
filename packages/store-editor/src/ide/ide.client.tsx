@@ -4,11 +4,10 @@ import "../editor-chrome.css";
 import "./ide.css";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CircleAlert, CircleHelp, Eye, EyeOff, Files, FolderArchive, LoaderCircle, Save, SaveAll, Search, Sparkles, X } from "lucide-react";
+import { CircleAlert, CircleHelp, Eye, Files, FolderArchive, LoaderCircle, Save, SaveAll, Search, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { Button } from "@workspace/ui/components/button";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup, useResizableLayout } from "@workspace/ui/components/resizable";
 import { SheetTitle } from "@workspace/ui/components/sheet";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView } from "../adapter.types";
@@ -28,17 +27,18 @@ import { CompareDialog, ConfirmDialog, HelpDialog, RenameDialog, UnsavedDialog, 
 import type { CursorPosition } from "./ide-editor.client";
 import { IdeFiles } from "./ide-files.client";
 import { IdeSearch, QuickOpenDialog } from "./ide-find.client";
-import { ConflictBanner, IdeTabs, ProblemsPanel, StatusBar, type Problem } from "./ide-panels.client";
+import { ConflictBanner, IdeTabs, ProblemsPanel, type Problem } from "./ide-panels.client";
 import { IdePreview, type IdePreviewStore } from "./ide-preview.client";
 import { dirtyIds, isDirty } from "./ide-sync.lib";
 import { isMac, ltr, useCodeMirrorPhrases, useIdeErrorText, useIssueText } from "./ide-text.client";
+import { IdeWorkbench } from "./ide-workbench.client";
 import { createIdeStore, type ActionOutcome, type SaveOutcome } from "./ide.store";
 import { ThemeFilesDialog } from "./ide-theme.client";
 import { baseName, findRow, siteTree, type FileAction, type TreeRow } from "./site-tree.lib";
 import { starterPart } from "./starters.lib";
 import { restoreTabs, serializeTabs, tabsStorageKey } from "./tabs.lib";
 
-// CodeMirror loads after the page: the file list and the preview are there first.
+// The phone's text area. It loads after the page, as Monaco does on a computer (`ide-workbench.client.tsx`).
 const IdeEditor = lazy(() => import("./ide-editor.client"));
 
 export type IdeInitial = {
@@ -69,7 +69,8 @@ type DialogState =
 /**
  * The Code Editor (ROADMAP F-119f, code-blocks design §7.2): the store's draft
  * as files, with tabs, problems, search and a live preview. It edits the same
- * draft as Drag & Drop and UI Blocks, through the host's `IdeAdapter`.
+ * draft as Drag & Drop and UI Blocks, through the host's `IdeAdapter`. A
+ * computer gets the VS Code screen (F-119j), a phone its own with sheets.
  */
 export function StoreIde({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter }) {
   const hydrated = useHydrated();
@@ -111,16 +112,13 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const active = (tabs.active !== null && buffers[tabs.active]) || null;
   const dirty = useMemo(() => new Set(dirtyIds(buffers)), [buffers]);
 
-  const [side, setSide] = useState<"files" | "search">("files");
   const [sheet, setSheet] = useState<"files" | "search" | "preview" | "problems" | "ai" | null>(null);
   const [aiOpen, setAiOpen] = useState(true);
-  const [previewOpen, setPreviewOpen] = useState(true);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const [themeFiles, setThemeFiles] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
-  const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
   const leaving = useRef(false);
   // The AI panel (F-142p): only when the host gives it (the AI is on for this seller) and the store can be edited.
   const ai = useIdeAi(readOnly ? undefined : adapter.ai, ide, uiLocale);
@@ -166,6 +164,14 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
       return report(outcome);
     },
     [ide, readOnly, report],
+  );
+  /** Problems and conflicts show by themselves; only a save that failed is said. */
+  const autoSave = useCallback(
+    async (id: string) => {
+      const outcome = await ide.save(id);
+      if (!outcome.ok && outcome.reason === "error") toast.error(errorText(outcome.error), { id: "ide-save" });
+    },
+    [ide, errorText],
   );
   const saveAll = useCallback(async () => readOnly || report(await ide.saveAll()), [ide, readOnly, report]);
 
@@ -278,6 +284,8 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
           type: "confirm",
           request: { title: t("dialogs.original.title"), body: t("dialogs.original.body"), confirm: t("dialogs.original.confirm"), run: () => void done(ide.actions.restorePart(row.part!.key), t("done.backToOriginal")) },
         });
+      case "newSection":
+        return void done(ide.actions.addSection(row.page!.id));
       case "newBelow":
         return void done(ide.actions.addSection(place!.pageId, place!.sectionId));
       case "duplicate":
@@ -318,11 +326,9 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
 
   // ---- Shortcuts --------------------------------------------------------------
 
-  const showSearch = useCallback(() => {
-    setSide("search");
-    if (compact) setSheet("search");
-  }, [compact]);
+  // A keyboard on a small screen; on a computer the workbench has all of VS Code's.
   useEffect(() => {
+    if (!compact) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
@@ -338,12 +344,12 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
           if (id) void saveFile(id);
         });
       else if (key === "p" && !event.shiftKey) run(() => setQuickOpen(true));
-      else if (key === "f" && event.shiftKey) run(showSearch);
+      else if (key === "f" && event.shiftKey) run(() => setSheet("search"));
     };
     // Before the text area's own keys, and before the browser's save, print and find.
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [ide, saveAll, saveFile, showSearch]);
+  }, [ide, compact, saveAll, saveFile]);
 
   // ---- Parts of the screen ------------------------------------------------------
 
@@ -351,7 +357,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const onChecked = useCallback((id: string, text: string, issues: CodeIssueView[]) => ide.setIssues(id, text, issues), [ide]);
   const mod = isMac() ? "⌘" : "Ctrl+";
 
-  const filesPanel = <IdeFiles folders={folders} activeId={tabs.active} dirty={dirty} uiLocale={uiLocale} disabled={readOnly || busy} onOpen={onRow} onAction={onAction} onNewSection={(pageId) => void done(ide.actions.addSection(pageId))} />;
+  const filesPanel = <IdeFiles storeName={initial.storeName} folders={folders} activeId={tabs.active} dirty={dirty} uiLocale={uiLocale} disabled={readOnly || busy} onOpen={onRow} onAction={onAction} onNewSection={(pageId) => void done(ide.actions.addSection(pageId))} onRefresh={() => void ide.check()} />;
   const searchPanel = (
     <IdeSearch
       texts={texts}
@@ -405,29 +411,11 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
     </>
   );
 
-  const editor = (
+  const banner = active?.theirs && <ConflictBanner gone={active.theirs.state === "gone"} onCompare={() => setDialog({ type: "compare", id: active.id })} />;
+  const phoneEditor = () => (
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-(--s-surface)">
-      <IdeTabs
-        buffers={open}
-        activeId={tabs.active}
-        onSelect={(id) => ide.open(id)}
-        onClose={closeFile}
-        end={
-          !compact && (
-            <button
-              type="button"
-              aria-pressed={previewOpen}
-              aria-label={t(previewOpen ? "preview.hide" : "preview.show")}
-              title={t(previewOpen ? "preview.hide" : "preview.show")}
-              onClick={() => setPreviewOpen((on) => !on)}
-              className="grid w-10 shrink-0 place-items-center border-s border-(--s-field) text-(--s-muted) hover:bg-(--s-fill) hover:text-(--s-ink)"
-            >
-              {previewOpen ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-            </button>
-          )
-        }
-      />
-      {active?.theirs && <ConflictBanner gone={active.theirs.state === "gone"} onCompare={() => setDialog({ type: "compare", id: active.id })} />}
+      <IdeTabs buffers={open} activeId={tabs.active} onSelect={(id) => ide.open(id)} onClose={closeFile} />
+      {banner}
       <div className="min-h-0 flex-1">
         {active ? (
           <Suspense fallback={<LoaderCircle className="mx-auto mt-16 size-5 animate-spin text-(--s-subtle) motion-reduce:animate-none" aria-label={t("loading")} />}>
@@ -440,7 +428,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
               phrases={phrases}
               goTo={goTo}
               onChange={ide.setText}
-              onCursor={setCursor}
+              onCursor={noCursor}
             />
           </Suspense>
         ) : (
@@ -449,11 +437,9 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
             <h2 className="text-[15px] font-bold text-(--s-ink)">{t("empty.title")}</h2>
             <p className="max-w-[34ch] text-[13px] leading-6 text-(--s-muted)">{t("empty.body")}</p>
             <div className="mt-2 flex gap-2">
-              {compact && (
-                <Button size="sm" variant="outline" className="rounded-full px-4" onClick={() => setSheet("files")}>
-                  {t("empty.browse")}
-                </Button>
-              )}
+              <Button size="sm" variant="outline" className="rounded-full px-4" onClick={() => setSheet("files")}>
+                {t("empty.browse")}
+              </Button>
               <Button size="sm" variant="outline" className="rounded-full px-4" onClick={() => setQuickOpen(true)}>
                 {t("quickOpen.title")}
               </Button>
@@ -467,108 +453,96 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const dialogBuffer = dialog?.type === "close" || dialog?.type === "compare" ? buffers[dialog.id] : undefined;
   const closeDialog = () => setDialog(null);
 
+  const publishable = !readOnly && (hasChanges || dirty.size > 0);
+  const topbar = (
+    <ModeTopbar
+      mode="code"
+      storeName={initial.storeName}
+      links={initial.links}
+      page={page}
+      previewEnabled={initial.previewEnabled && !readOnly}
+      canPublish={publishable}
+      onBack={(href) => (ide.hasUnsaved() ? setDialog({ type: "leave", href }) : leave(href))}
+      tools={!compact && saveButtons}
+    />
+  );
+  // "New section" of the menus: on the open file's page, else on the first one.
+  const activeRow = active ? findRow(folders, active.id) : null;
+  const newSectionPage = activeRow?.place?.pageId ?? activeRow?.page?.id ?? site.draft.pages[0]?.id;
+
   return (
     <div className={cn("store-editor-chrome flex h-dvh flex-col overflow-hidden bg-background", initial.view.fontClassName)}>
-      <ModeTopbar
-        mode="code"
-        storeName={initial.storeName}
-        links={initial.links}
-        page={page}
-        previewEnabled={initial.previewEnabled && !readOnly}
-        canPublish={!readOnly && (hasChanges || dirty.size > 0)}
-        onBack={(href) => (ide.hasUnsaved() ? setDialog({ type: "leave", href }) : leave(href))}
-        tools={
-          !compact && (
-            <>
-              {ai && (
-                <TopbarAction label={t(aiOpen ? "ai.hide" : "ai.show")} onClick={() => setAiOpen((on) => !on)}>
-                  <Sparkles className="size-4" aria-hidden />
-                </TopbarAction>
-              )}
-              <TopbarAction label={t("help")} onClick={() => setHelp(true)}>
-                <CircleHelp className="size-4" aria-hidden />
-              </TopbarAction>
-              {saveButtons}
-            </>
-          )
-        }
-      />
-      {readOnly && <p className="bg-accent-soft px-4 py-2 text-center text-sm text-accent-ink">{t("readOnly")}</p>}
-
-      <div className="flex min-h-0 flex-1">
-        {!compact && (
-          <aside aria-label={t(side === "files" ? "files" : "find")} className="flex w-[288px] shrink-0 flex-col border-e border-(--s-field) bg-(--s-surface) max-xl:w-[248px]">
-            <div className="flex h-10 shrink-0 items-center gap-0.5 ps-3.5 pe-2">
-              <h2 className="min-w-0 flex-1 truncate text-[13px] font-bold text-(--s-ink)">{t(side === "files" ? "files" : "find")}</h2>
-              {(
-                [
-                  ["files", Files, t("files")],
-                  ["search", Search, `${t("find")} (${mod}Shift+F)`],
-                ] as const
-              ).map(([value, Icon, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={side === value}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => setSide(value)}
-                  className={cn("grid size-8 place-items-center rounded-[10px] transition-colors", side === value ? "bg-(--s-hover) text-(--s-ink)" : "text-(--s-muted) hover:bg-(--s-fill)")}
-                >
-                  <Icon className="size-4" aria-hidden />
-                </button>
-              ))}
-              {adapter.theme && (
-                <button type="button" aria-label={t("themeFiles.title")} title={t("themeFiles.title")} onClick={() => setThemeFiles(true)} className="grid size-8 place-items-center rounded-[10px] text-(--s-muted) transition-colors hover:bg-(--s-fill)">
-                  <FolderArchive className="size-4" aria-hidden />
-                </button>
-              )}
-            </div>
-            {side === "files" ? filesPanel : searchPanel}
-          </aside>
-        )}
-
-        <main className="flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1">
-            {compact ? editor : <EditorSplit dir={uiLocale === "en" ? "ltr" : "rtl"} label={t("tabs.resize")} editor={editor} preview={previewOpen ? preview : null} />}
-          </div>
-          {!compact && problemsOpen && <div className="h-[168px] shrink-0 border-t border-(--s-field)">{problemsPanel(() => setProblemsOpen(false))}</div>}
-        </main>
-
-        {!compact && ai && aiOpen && (
-          <aside aria-label={t("ai.title")} className="flex w-[360px] shrink-0 flex-col border-s border-(--s-field) bg-(--s-surface) max-xl:w-[320px]">
-            {aiPanel(
-              <div className="flex h-10 shrink-0 items-center gap-1.5 ps-3.5 pe-2">
-                <Sparkles className="size-4 text-(--s-primary)" aria-hidden />
-                <h2 className="min-w-0 flex-1 truncate text-[13px] font-bold text-(--s-ink)">{t("ai.title")}</h2>
-                <button type="button" aria-label={t("ai.hide")} title={t("ai.hide")} onClick={() => setAiOpen(false)} className="grid size-8 place-items-center rounded-[10px] text-(--s-muted) hover:bg-(--s-fill) hover:text-(--s-ink)">
-                  <X className="size-4" aria-hidden />
-                </button>
-              </div>,
-            )}
-          </aside>
-        )}
-      </div>
-
       {compact ? (
-        <nav aria-label={t("title")} className="flex shrink-0 items-stretch border-t border-(--s-field) bg-(--s-surface) pb-[env(safe-area-inset-bottom)]">
-          <PhoneTab icon={<Files aria-hidden />} label={t("files")} onClick={() => setSheet("files")} />
-          <PhoneTab icon={<Eye aria-hidden />} label={t("preview.label")} onClick={() => setSheet("preview")} />
-          {ai && <PhoneTab icon={<Sparkles aria-hidden />} label={t("ai.title")} onClick={() => setSheet("ai")} />}
-          <PhoneTab icon={<CircleAlert aria-hidden className={cn(problemCount > 0 && "text-destructive")} />} label={t("problemsTitle")} count={problemCount} onClick={() => setSheet("problems")} />
-          <PhoneTab icon={<CircleHelp aria-hidden />} label={t("help")} onClick={() => setHelp(true)} />
-          {!readOnly && (
-            <PhoneTab
-              icon={saving.length ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Save aria-hidden />}
-              label={t(dirty.size > 1 ? "saveAll" : "save")}
-              strong={dirty.size > 0}
-              disabled={dirty.size === 0 || saving.length > 0}
-              onClick={() => void saveAll()}
-            />
-          )}
-        </nav>
+        <>
+          {topbar}
+          {readOnly && <p className="bg-accent-soft px-4 py-2 text-center text-sm text-accent-ink">{t("readOnly")}</p>}
+          <main className="min-h-0 min-w-0 flex-1">{phoneEditor()}</main>
+          <nav aria-label={t("title")} className="flex shrink-0 items-stretch border-t border-(--s-field) bg-(--s-surface) pb-[env(safe-area-inset-bottom)]">
+            <PhoneTab icon={<Files aria-hidden />} label={t("files")} onClick={() => setSheet("files")} />
+            <PhoneTab icon={<Eye aria-hidden />} label={t("preview.label")} onClick={() => setSheet("preview")} />
+            {ai && <PhoneTab icon={<Sparkles aria-hidden />} label={t("ai.title")} onClick={() => setSheet("ai")} />}
+            <PhoneTab icon={<CircleAlert aria-hidden className={cn(problemCount > 0 && "text-destructive")} />} label={t("problemsTitle")} count={problemCount} onClick={() => setSheet("problems")} />
+            <PhoneTab icon={<CircleHelp aria-hidden />} label={t("help")} onClick={() => setHelp(true)} />
+            {!readOnly && (
+              <PhoneTab
+                icon={saving.length ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Save aria-hidden />}
+                label={t(dirty.size > 1 ? "saveAll" : "save")}
+                strong={dirty.size > 0}
+                disabled={dirty.size === 0 || saving.length > 0}
+                onClick={() => void saveAll()}
+              />
+            )}
+          </nav>
+        </>
       ) : (
-        <StatusBar saving={saving.length > 0} unsaved={dirty.size} problems={problemCount} problemsOpen={problemsOpen} onProblems={() => setProblemsOpen((on) => !on)} file={active} cursor={cursor} />
+        <IdeWorkbench
+          storeId={initial.storeId}
+          readOnly={readOnly}
+          uiLocale={uiLocale}
+          files={files}
+          texts={texts}
+          buffers={open}
+          active={active}
+          marks={marks}
+          goTo={goTo}
+          dirtyCount={dirty.size}
+          saving={saving.length > 0}
+          problemCount={problemCount}
+          problemsOpen={problemsOpen}
+          aiOpen={aiOpen}
+          canPublish={publishable && !page.publishing}
+          topbar={topbar}
+          banner={banner}
+          panels={{
+            files: filesPanel,
+            search: searchPanel,
+            problems: problemsPanel(() => setProblemsOpen(false)),
+            preview,
+            ai: ai
+              ? aiPanel(
+                  <div className="flex h-10 shrink-0 items-center gap-1.5 ps-3.5 pe-2">
+                    <Sparkles className="size-4 text-(--s-primary)" aria-hidden />
+                    <h2 className="min-w-0 flex-1 truncate text-[13px] font-bold text-(--s-ink)">{t("ai.title")}</h2>
+                    <button type="button" aria-label={t("ai.hide")} title={t("ai.hide")} onClick={() => setAiOpen(false)} className="grid size-8 place-items-center rounded-[10px] text-(--s-muted) hover:bg-(--s-fill) hover:text-(--s-ink)">
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </div>,
+                )
+              : null,
+          }}
+          onOpen={openFile}
+          onClose={closeFile}
+          onChange={ide.setText}
+          onSave={(id) => void saveFile(id)}
+          onSaveAll={() => void saveAll()}
+          onAutoSave={autoSave}
+          onProblems={setProblemsOpen}
+          onAi={setAiOpen}
+          onPublish={() => void page.publish()}
+          onHelp={() => setHelp(true)}
+          onNewSection={!readOnly && !busy && newSectionPage ? () => void done(ide.actions.addSection(newSectionPage, activeRow?.place?.sectionId)) : undefined}
+          onThemeFiles={adapter.theme && (() => setThemeFiles(true))}
+        />
       )}
 
       {compact && (
@@ -604,8 +578,8 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
         </EditorSheet>
       )}
 
-      <QuickOpenDialog open={quickOpen} onOpenChange={setQuickOpen} files={files} uiLocale={uiLocale} onPick={openFile} />
-      <HelpDialog open={help} onOpenChange={setHelp} />
+      {compact && <QuickOpenDialog open={quickOpen} onOpenChange={setQuickOpen} files={files} uiLocale={uiLocale} onPick={openFile} />}
+      <HelpDialog open={help} onOpenChange={setHelp} full={!compact} />
       {themeFiles && adapter.theme && (
         <ThemeFilesDialog
           theme={adapter.theme}
@@ -688,6 +662,9 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   );
 }
 
+/** The phone's screen has no place for the cursor's line. */
+const noCursor = () => {};
+
 function PhoneTab({ icon, label, count = 0, strong = false, disabled, onClick }: { icon: ReactNode; label: string; count?: number; strong?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button
@@ -702,37 +679,5 @@ function PhoneTab({ icon, label, count = 0, strong = false, disabled, onClick }:
         {count > 0 && ` (${count})`}
       </span>
     </button>
-  );
-}
-
-/**
- * The editor beside the preview, with a handle between them. Laid out left to
- * right whatever the page direction (the library measures a drag from the
- * left), with the order and each side's own direction set by hand.
- */
-function EditorSplit({ dir, label, editor, preview }: { dir: "rtl" | "ltr"; label: string; editor: ReactNode; preview: ReactNode }) {
-  const layout = useResizableLayout({ id: "tallaby-code-editor", storage: SAFE_STORAGE });
-  if (!preview) return editor;
-  const editorPanel = (
-    <ResizablePanel key="editor" id="editor" defaultSize="54%" minSize={320}>
-      <div dir={dir} className="h-full">
-        {editor}
-      </div>
-    </ResizablePanel>
-  );
-  const previewPanel = (
-    <ResizablePanel key="preview" id="preview" defaultSize="46%" minSize={260}>
-      <div dir={dir} className="h-full">
-        {preview}
-      </div>
-    </ResizablePanel>
-  );
-  const handle = (
-    <ResizableHandle key="handle" aria-label={label} className="w-1 bg-(--s-field) transition-colors hover:bg-(--s-field-strong) focus-visible:bg-(--s-primary) data-[separator=active]:bg-(--s-primary)" />
-  );
-  return (
-    <ResizablePanelGroup dir="ltr" orientation="horizontal" defaultLayout={layout.defaultLayout} onLayoutChange={layout.onLayoutChange}>
-      {dir === "rtl" ? [previewPanel, handle, editorPanel] : [editorPanel, handle, previewPanel]}
-    </ResizablePanelGroup>
   );
 }

@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { CircleAlert, CircleCheck, CloudCheck, GitCompareArrows, LoaderCircle, Sparkles, X } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView } from "../adapter.types";
-import type { CursorPosition } from "./ide-editor.client";
 import { KindMark } from "./ide-files.client";
 import { isDirty, type IdeBuffer } from "./ide-sync.lib";
 import { useIssueText } from "./ide-text.client";
@@ -47,7 +46,7 @@ export function IdeTabs({ buffers, activeId, onSelect, onClose, end }: { buffers
                 onClick={() => onSelect(buffer.id)}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-                  const forward = (event.key === "ArrowRight") === (document.documentElement.dir !== "rtl");
+                  const forward = (event.key === "ArrowRight") === (getComputedStyle(event.currentTarget).direction !== "rtl");
                   const next = buffers[(index + (forward ? 1 : -1) + buffers.length) % buffers.length]!;
                   onSelect(next.id);
                   (event.currentTarget.parentElement?.parentElement?.children[buffers.indexOf(next)]?.querySelector('[role="tab"]') as HTMLElement | null)?.focus();
@@ -162,26 +161,5 @@ export function SaveStatus({ saving, unsaved }: { saving: boolean; unsaved: numb
       {saving ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : unsaved ? <span aria-hidden className="size-2 rounded-full bg-accent" /> : <CloudCheck className="size-3.5" aria-hidden />}
       {saving ? t("saving") : unsaved ? t("unsaved", { count: unsaved }) : t("saved")}
     </span>
-  );
-}
-
-/** The line under the editor: saved or not, problems, and where the cursor is. */
-export function StatusBar({ saving, unsaved, problems, problemsOpen, onProblems, file, cursor }: { saving: boolean; unsaved: number; problems: number; problemsOpen: boolean; onProblems: () => void; file: IdeBuffer | null; cursor: CursorPosition }) {
-  const t = useTranslations("storeEditor.ide.status");
-  return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 bg-(--s-solid) px-3 text-[11.5px] text-(--s-solid-fg)/85">
-      <SaveStatus saving={saving} unsaved={unsaved} />
-      <button type="button" aria-expanded={problemsOpen} onClick={onProblems} className="inline-flex h-full items-center gap-1.5 px-1 hover:text-(--s-solid-fg)">
-        <CircleAlert className={cn("size-3.5", problems > 0 && "text-(--tallaby-amber-600)")} aria-hidden />
-        {t("problems", { count: problems })}
-      </button>
-      {file && (
-        <span className="ms-auto flex min-w-0 items-center gap-4">
-          <span className="ide-name truncate">{file.path}</span>
-          <span className="shrink-0 tabular-nums">{t("position", { line: cursor.line, column: cursor.column })}</span>
-          <span className="shrink-0">{file.kind === "json" ? "JSON" : "Liquid"}</span>
-        </span>
-      )}
-    </footer>
   );
 }

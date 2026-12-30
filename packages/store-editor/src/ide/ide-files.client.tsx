@@ -1,17 +1,19 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ChevronDown, Code, Copy, Ellipsis, Eye, EyeOff, FileCode2, PenLine, Plus, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Box, Braces, ChevronDown, Code, Copy, CopyMinus, Droplet, Ellipsis, Eye, EyeOff, FileCode2, FilePlus2, LayoutTemplate, PenLine, Plus, RefreshCw, RotateCcw, Rows3, Settings, Trash2, type LucideIcon } from "lucide-react";
 import type { SiteFile } from "@workspace/lib/store-sites/site-files";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
-import { ACTION_GROUP_STARTS, fileActions, nameCut, type FileAction, type TreeFolder, type TreeRow } from "./site-tree.lib";
+import { fileSymbols } from "./quick-input.lib";
+import { ACTION_GROUP_STARTS, fileActions, nameCut, type FileAction, type TreeFolder, type TreePage, type TreeRow } from "./site-tree.lib";
 
 const ACTION_ICONS: Record<FileAction, LucideIcon> = {
   convertToCode: FileCode2,
   replaceWithCode: Code,
   backToOriginal: RotateCcw,
+  newSection: FilePlus2,
   newBelow: Plus,
   duplicate: Copy,
   rename: PenLine,
@@ -22,11 +24,29 @@ const ACTION_ICONS: Record<FileAction, LucideIcon> = {
   delete: Trash2,
 };
 
-/** A file's kind, written the way its first line is: `{%` for code, `{ }` for a Drag & Drop section. */
+/** A file's kind: a drop for Liquid, braces for JSON. Faint for the original product card, which has no file. */
 export function KindMark({ kind }: { kind: SiteFile["kind"] | null }) {
+  const Icon = kind === "json" ? Braces : Droplet;
+  return <Icon aria-hidden className={cn("mx-0.5 size-3.5 shrink-0", kind === "json" ? "text-(--ide-json)" : kind === "liquid" ? "text-(--ide-liquid)" : "text-(--s-faint)")} />;
+}
+
+const FOLDER_MARKS: Record<string, { color: string; icon: LucideIcon }> = {
+  blocks: { color: "#8b5cf6", icon: Box },
+  config: { color: "#0e9bb5", icon: Settings },
+  sections: { color: "#ef5350", icon: Rows3 },
+  snippets: { color: "#e08a00", icon: Code },
+  templates: { color: "#2f86eb", icon: LayoutTemplate },
+};
+
+/** A folder in its own colour, with a small sign of what is in it. */
+function FolderMark({ path, open }: { path: string; open: boolean }) {
+  const { color, icon: Icon } = FOLDER_MARKS[path] ?? { color: "#78909c", icon: null };
   return (
-    <span aria-hidden className={cn("ide-name w-5 shrink-0 text-center text-[10.5px] font-bold", kind === "liquid" ? "text-(--ide-liquid)" : kind === "json" ? "text-(--ide-attr)" : "text-(--s-faint)")}>
-      {kind === "liquid" ? "{%" : kind === "json" ? "{ }" : "–"}
+    <span aria-hidden className="relative me-0.5 size-4 shrink-0">
+      <svg viewBox="0 0 16 16" fill={color} className="size-4">
+        <path d={open ? "M1 4a1.5 1.5 0 0 1 1.5-1.5h3.6L7.6 4H13a1.5 1.5 0 0 1 1.5 1.5V6H4.2a1.5 1.5 0 0 0-1.4 1L1 11.6zM4.4 7H16l-2.1 5.6a1.5 1.5 0 0 1-1.4.9H2z" : "M1 4a1.5 1.5 0 0 1 1.5-1.5h3.6L7.6 4h5.9A1.5 1.5 0 0 1 15 5.5V12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12z"} />
+      </svg>
+      {Icon && <Icon className="absolute end-[1.5px] bottom-[2.5px] size-2 text-white" strokeWidth={3} />}
     </span>
   );
 }
@@ -43,23 +63,30 @@ function FileName({ name, active }: { name: string; active: boolean }) {
 
 const SMALL_BUTTON = "grid size-7 shrink-0 place-items-center rounded-lg text-(--s-muted) transition-colors hover:bg-(--s-fill) hover:text-(--s-ink) disabled:opacity-50 max-lg:size-9";
 
-/** What "New section" offers on a page. */
-function NewSectionMenu({ folder, disabled, onNew }: { folder: TreeFolder; disabled: boolean; onNew: (pageId: string) => void }) {
+/** What a page is called here: its address, or the home page. */
+function usePageName() {
   const t = useTranslations("storeEditor.ide.tree");
-  const label = t("newSection", { name: folder.path });
+  return (page: TreePage) => (page.isHome ? t("home") : page.slug);
+}
+
+/** A new code section: which page it goes on. */
+function NewSectionMenu({ pages, disabled, onNew }: { pages: readonly TreePage[]; disabled: boolean; onNew: (pageId: string) => void }) {
+  const t = useTranslations("storeEditor.ide.tree");
+  const pageName = usePageName();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={label} title={label} disabled={disabled} className={SMALL_BUTTON}>
-          <Plus className="size-4" aria-hidden />
+        <button type="button" aria-label={t("blankCode")} title={t("blankCode")} disabled={disabled || pages.length === 0} className={SMALL_BUTTON}>
+          <FilePlus2 className="size-4" aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onSelect={() => onNew(folder.pageId!)}>
-          <Code aria-hidden />
-          {t("blankCode")}
-        </DropdownMenuItem>
-        {/* F-119g: "Paste code" goes here, with this page and "last" as its place. */}
+      <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
+        {pages.map((page) => (
+          <DropdownMenuItem key={page.id} onSelect={() => onNew(page.id)}>
+            <Code aria-hidden />
+            <span className="truncate">{t("newSection", { name: pageName(page) })}</span>
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -91,7 +118,7 @@ function FileRow({
         aria-current={active ? "true" : undefined}
         title={title}
         onClick={() => onOpen(row)}
-        className={cn("flex h-8 min-w-0 flex-1 items-center gap-1.5 ps-3 text-start max-lg:h-11", row.hidden && "opacity-55")}
+        className={cn("flex h-8 min-w-0 flex-1 items-center gap-1.5 ps-2 text-start max-lg:h-11", row.hidden && "opacity-55")}
       >
         <KindMark kind={row.file?.kind ?? null} />
         <FileName name={row.name} active={active} />
@@ -135,8 +162,11 @@ function FileRow({
   );
 }
 
-/** The store's files in their folders (`siteTree`), each with its menu. */
+const folderOf = (folders: readonly TreeFolder[], id: string | null) => folders.find((folder) => folder.rows.some((row) => row.id === id))?.path;
+
+/** The store's files in their folders (`siteTree`) under the store's name, each with its menu. */
 export function IdeFiles({
+  storeName,
   folders,
   activeId,
   dirty,
@@ -145,7 +175,9 @@ export function IdeFiles({
   onOpen,
   onAction,
   onNewSection,
+  onRefresh,
 }: {
+  storeName: string;
   folders: readonly TreeFolder[];
   activeId: string | null;
   dirty: ReadonlySet<string>;
@@ -155,44 +187,102 @@ export function IdeFiles({
   onOpen: (row: TreeRow) => void;
   onAction: (action: FileAction, row: TreeRow) => void;
   onNewSection: (pageId: string) => void;
+  /** Reads the store's files again. */
+  onRefresh: () => void;
 }) {
   const t = useTranslations("storeEditor.ide");
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string) =>
-    setClosed((prev) => {
+  const pageName = usePageName();
+  const [rootOpen, setRootOpen] = useState(true);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(["sections", folderOf(folders, activeId) ?? "sections"]));
+  // A file opened from elsewhere (a tab, a search) shows in the list.
+  const [shownId, setShownId] = useState(activeId);
+  if (shownId !== activeId) {
+    setShownId(activeId);
+    const path = folderOf(folders, activeId);
+    if (path) {
+      setRootOpen(true);
+      setOpened((prev) => new Set([...prev, path]));
+    }
+  }
+  const toggle = (path: string) =>
+    setOpened((prev) => {
       const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
+      if (!next.delete(path)) next.add(path);
       return next;
     });
+  const pages = folders.flatMap((folder) => folder.rows.flatMap((row) => row.page ?? []));
   const titleOf = (row: TreeRow) => {
     if (row.part) return t(`parts.${row.part.key}`);
+    if (row.page) return t("tree.page", { name: pageName(row.page) });
     const title = row.file?.title;
-    return title ? (uiLocale === "en" ? title.en : title.ar) : t("tree.theme");
+    if (!title) return t("tree.theme");
+    const name = uiLocale === "en" ? title.en : title.ar;
+    const page = pages.find(({ id }) => id === row.place?.pageId);
+    return page ? `${name} · ${pageName(page)}` : name;
   };
   return (
-    <nav aria-label={t("tree.label")} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-      {folders.map((folder) => {
-        const open = !closed.has(folder.key);
-        return (
-          <section key={folder.key} className="pt-1.5">
-            <div className="flex items-center pe-1">
-              <button type="button" aria-expanded={open} onClick={() => toggle(folder.key)} className="flex h-8 min-w-0 flex-1 items-center gap-1 rounded-[10px] px-1 text-start text-(--s-muted) hover:text-(--s-ink) max-lg:h-10">
-                <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
-                <span className="ide-name truncate text-[12px] font-semibold">{folder.path}</span>
+    <nav aria-label={t("tree.label")} dir="ltr" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      <div className="flex items-center pe-1">
+        <button type="button" aria-expanded={rootOpen} onClick={() => setRootOpen(!rootOpen)} className="flex h-8 min-w-0 flex-1 items-center gap-1 rounded-[10px] px-1 text-start text-(--s-ink) max-lg:h-10">
+          <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", !rootOpen && "-rotate-90")} aria-hidden />
+          <bdi className="truncate text-[13px] font-semibold">{storeName}</bdi>
+        </button>
+        <NewSectionMenu pages={pages} disabled={disabled} onNew={onNewSection} />
+        <button type="button" aria-label={t("tree.refresh")} title={t("tree.refresh")} onClick={onRefresh} className={SMALL_BUTTON}>
+          <RefreshCw className="size-4" aria-hidden />
+        </button>
+        <button type="button" aria-label={t("tree.collapse")} title={t("tree.collapse")} onClick={() => setOpened(new Set())} className={SMALL_BUTTON}>
+          <CopyMinus className="size-4" aria-hidden />
+        </button>
+      </div>
+      {rootOpen &&
+        folders.map((folder) => {
+          const open = opened.has(folder.path);
+          return (
+            <section key={folder.path} className="ps-2">
+              <button type="button" aria-expanded={open} onClick={() => toggle(folder.path)} className="flex h-7 w-full min-w-0 items-center gap-1 rounded-[10px] px-1 text-start text-(--s-body) hover:bg-(--s-fill) hover:text-(--s-ink) max-lg:h-10">
+                <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden />
+                <FolderMark path={folder.path} open={open} />
+                <span className="ide-name truncate text-[12.5px]">{folder.path}</span>
               </button>
-              {folder.pageId && <NewSectionMenu folder={folder} disabled={disabled} onNew={onNewSection} />}
-            </div>
-            {open && (
-              <ul>
-                {folder.rows.map((row) => (
-                  <FileRow key={row.id} row={row} title={titleOf(row)} active={row.id === activeId} dirty={dirty.has(row.id)} disabled={disabled} onOpen={onOpen} onAction={onAction} />
-                ))}
-              </ul>
-            )}
-            {open && folder.rows.length === 0 && <p className="ps-7 pe-2 pb-1 text-xs leading-5 text-(--s-faint)">{t("tree.emptyPage")}</p>}
-          </section>
-        );
-      })}
+              {open && (
+                <ul className="ms-3 border-s border-(--s-field)">
+                  {folder.rows.map((row) => (
+                    <FileRow key={row.id} row={row} title={titleOf(row)} active={row.id === activeId} dirty={dirty.has(row.id)} disabled={disabled} onOpen={onOpen} onAction={onAction} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
     </nav>
+  );
+}
+
+/** The open file's places (elements, styles, settings), closed until asked for. */
+export function IdeOutline({ file, onPick }: { file: { id: string; text: string; kind: SiteFile["kind"] } | null; onPick: (id: string, at: { line: number; column: number }) => void }) {
+  const t = useTranslations("storeEditor.ide.tree");
+  const [open, setOpen] = useState(false);
+  const symbols = useMemo(() => (open && file ? fileSymbols(file.text, file.kind) : []), [open, file]);
+  return (
+    <section dir="ltr" className={cn("flex shrink-0 flex-col border-t border-(--s-field) px-2 py-1", open && "h-2/5")}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-7 shrink-0 items-center gap-1 rounded-[10px] px-1 text-start text-[13px] font-semibold text-(--s-ink)">
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden />
+        {t("outline")}
+      </button>
+      {open && (
+        <ul className="min-h-0 flex-1 overflow-y-auto">
+          {symbols.map((symbol, index) => (
+            <li key={index}>
+              <button type="button" onClick={() => onPick(file!.id, { line: symbol.line, column: symbol.column })} className="flex h-6 w-full min-w-0 items-center gap-2 rounded-[8px] ps-6 pe-2 text-start text-(--s-body) hover:bg-(--s-fill) hover:text-(--s-ink)">
+                <span className="ide-name min-w-0 flex-1 truncate text-[12px]">{symbol.name}</span>
+                <span className="shrink-0 text-[11px] text-(--s-faint)">{symbol.line}</span>
+              </button>
+            </li>
+          ))}
+          {symbols.length === 0 && <li className="px-6 py-1 text-[12px] text-(--s-subtle)">{t("noOutline")}</li>}
+        </ul>
+      )}
+    </section>
   );
 }

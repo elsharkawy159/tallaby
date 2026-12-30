@@ -11,11 +11,12 @@
 import { createStore } from "zustand/vanilla";
 import { MAX_SECTIONS_PER_PAGE, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
-import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, siteFiles, type CodeValues, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, type CodeValues, type SiteFileChange, type SiteVersionsPatch, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { starterCodeProps } from "../code/code-file.lib";
 import { newId } from "../lib/editor.lib";
 import type { CodeIssueView } from "../adapter.types";
 import type { IdeAdapter, IdeErrorKey, IdePart, IdeResult, IdeSite } from "./ide-adapter.types";
+import { applyTemplate, ideFiles, templatePageId } from "./ide-paths.lib";
 import { bufferSaved, dirtyIds, isDirty, keepMine, openBuffer, reconcile, siteAfterChange, siteAfterSave, takeTheirs, versionsChanged, type Buffers, type IdeBuffer } from "./ide-sync.lib";
 import { convertToCode, duplicateSection, insertSection, putSections, renameSection, replaceWithCode, restoreSection, takeOutSections } from "./section-edits.lib";
 import type { TreeRow } from "./site-tree.lib";
@@ -51,7 +52,7 @@ const GENERIC = { success: false as const, error: "generic" as const };
 const safely = <T>(call: Promise<IdeResult<T>>): Promise<IdeResult<T>> => call.catch(() => GENERIC);
 
 export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TABS }: { site: IdeSite; adapter: IdeAdapter; hasChanges?: boolean; tabs?: Tabs }) {
-  const files = siteFiles(site.draft);
+  const files = ideFiles(site.draft);
   const byId = new Map(files.map((file) => [file.id, file]));
   const store = createStore<IdeState>()(() => ({
     site,
@@ -93,7 +94,7 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
     });
 
   const setSite = (next: IdeSite): Checked => {
-    const nextFiles = siteFiles(next.draft);
+    const nextFiles = ideFiles(next.draft);
     const result = reconcile(get().buffers, nextFiles);
     set((s) => ({ site: next, files: nextFiles, buffers: result.buffers, tabs: result.closed.reduce(closeTab, s.tabs), values: reconcileValues(s.values, next.draft) }));
     return { changed: true, conflicts: result.conflicts };
@@ -117,6 +118,19 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
     return true;
   };
 
+  type Saved = { file: SiteFile | null; versions: SiteVersionsPatch; change?: SiteFileChange };
+  /** A page's list has no file of its own in the store: it is saved as the page, in its new order. */
+  const saveTemplate = async (from: IdeSite, pageId: string, text: string): Promise<IdeResult<Saved> & { issues?: CodeIssueView[] }> => {
+    const applied = applyTemplate(from.draft, pageId, text);
+    const version = from.versions.pages[pageId];
+    if (!applied || version === undefined) return { success: false, error: "notFound" };
+    if ("issues" in applied) return { ...GENERIC, issues: applied.issues };
+    const { content } = applied;
+    const result = await safely(adapter.sections.savePage({ pageId, content, version }));
+    if (!result.success) return result;
+    return { success: true, data: { file: null, versions: { pages: { [pageId]: result.data.draftVersion } }, change: { type: "page", pageId, sectionIndex: 0, content } } };
+  };
+
   const saveNow = async (id: string): Promise<SaveOutcome> => {
     for (let attempt = 0; ; attempt++) {
       const buffer = get().buffers[id];
@@ -130,15 +144,26 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
         patchBuffer(id, (b) => ({ ...b, issues: [tooLarge] }));
         return { ok: false, reason: "issues" };
       }
+      const pageId = templatePageId(id);
       const baseVersion = fileVersion(id, current.versions);
-      const result: Awaited<ReturnType<IdeAdapter["saveFile"]>> =
-        baseVersion === null ? { success: false, error: "versionConflict" } : await safely(adapter.saveFile({ fileId: id, text: sent, baseVersion }));
+      const result: IdeResult<Saved> & { issues?: CodeIssueView[] } = pageId
+        ? await saveTemplate(current, pageId, sent)
+        : baseVersion === null
+          ? { success: false, error: "versionConflict" }
+          : await safely(adapter.saveFile({ fileId: id, text: sent, baseVersion }));
       if (result.success) {
-        const { file, versions } = result.data;
+        const { file, versions, change } = result.data;
         // Without the stored file the draft here is behind: the next check reads it again.
-        const next = file ? siteAfterSave(current, file, versions, makeNodeId) : current;
-        set({ site: next, files: siteFiles(next.draft), ...changed() });
-        patchBuffer(id, (b) => bufferSaved(b, sent, file));
+        const next = change ? siteAfterChange(current, change, versions, makeNodeId) : file ? siteAfterSave(current, file, versions, makeNodeId) : current;
+        const nextFiles = ideFiles(next.draft);
+        const stored = file || change ? (nextFiles.find((f) => f.id === id) ?? null) : null;
+        set({ site: next, files: nextFiles, ...changed() });
+        patchBuffer(id, (b) => bufferSaved(b, sent, file && stored ? { ...file, path: stored.path } : stored));
+        // A new name in a section's code is a new name in its page's list.
+        set((s) => {
+          const lists = Object.fromEntries(Object.entries(s.buffers).filter(([other]) => other !== id && templatePageId(other)));
+          return { buffers: { ...s.buffers, ...reconcile(lists, nextFiles).buffers } };
+        });
         return { ok: true };
       }
       if (result.issues?.length) {
@@ -197,7 +222,7 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
           const { [id]: now, ...others } = s.values;
           // Changed again meanwhile: saved next, over what is stored now.
           const left = now && now.values !== sent ? { ...others, [id]: { ...now, base: values ?? sent } } : others;
-          return { site: next, files: siteFiles(next.draft), values: left };
+          return { site: next, files: ideFiles(next.draft), values: left };
         });
         set(changed());
         retried = false;

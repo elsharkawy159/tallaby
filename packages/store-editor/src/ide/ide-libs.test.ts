@@ -3,6 +3,7 @@ import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { prepareCodePreview, renderPreparedCardPreview, renderPreparedCodePreview, type CodePreviewEnv } from "@workspace/store-sections/code-preview";
 import { LIQUID_FILTER_NAMES, STORE_ELEMENT_TYPES, LIQUID_OBJECT_FIELDS } from "@workspace/store-sections/code-vocabulary";
 import { pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
+import { applyTemplate, ideFiles, templateFileId } from "./ide-paths.lib";
 import { liquidSuggestions } from "./completion.lib";
 import { ABOUT, BLOCK, HOME, templateDraft } from "./fake-host.test-utils";
 import { MAX_SEARCH_MATCHES, quickOpen, replaceInText, searchFiles } from "./find.lib";
@@ -15,7 +16,7 @@ import { replaceCards, chromeWithCode } from "@workspace/lib/store-sites/blocks"
 
 const PROMO = pageFileId(HOME, "s-promo");
 const draft = templateDraft();
-const files = siteFiles(draft);
+const files = ideFiles(draft);
 const ids = () => `n-${Math.random().toString(36).slice(2)}`;
 
 describe("tabs", () => {
@@ -41,13 +42,42 @@ describe("tabs", () => {
 
 describe("the file list", () => {
   const tree = siteTree(draft, files);
-  it("has the theme, the three parts, every page (an empty one too) and the blocks", () => {
-    expect(tree.map((f) => f.path)).toEqual(["theme", "parts", "pages/home", "pages/about", "blocks"]);
-    expect(tree[1]!.rows.map((r) => [r.name, r.part!.state])).toEqual([["header.json", "original"], ["footer.json", "original"], ["product-card", "original"]]);
-    expect(tree[1]!.rows[2]!.file).toBeNull();
-    expect(tree[2]!.rows.map((r) => r.place!.index)).toEqual(tree[2]!.rows.map((_, i) => i));
-    expect(tree[3]!.rows).toEqual([]);
-    expect(siteTree({ ...draft, blocks: [] }, files.filter((f) => !f.id.startsWith("block:"))).some((f) => f.key === "blocks")).toBe(false);
+  const rowsIn = (path: string) => tree.find((f) => f.path === path)!.rows;
+  it("has a theme's folders, each file in its own", () => {
+    expect(tree.map((f) => f.path)).toEqual(["blocks", "config", "sections", "snippets", "templates"]);
+    expect(rowsIn("config").map((r) => r.name)).toEqual(["theme.json"]);
+    expect(rowsIn("snippets").map((r) => [r.name, r.part!.state, r.file])).toEqual([["product-card.liquid", "original", null]]);
+    expect(rowsIn("templates").map((r) => [r.name, r.page!.id])).toEqual([["index.json", HOME], ["page.about.json", ABOUT]]);
+    const names = rowsIn("sections").map((r) => r.name);
+    expect(names).toEqual(expect.arrayContaining(["header.json", "footer.json", "summer-offer.liquid"]));
+    expect(names).toHaveLength(draft.pages[0]!.content.sections.length + 2);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en", { numeric: true })));
+    expect(siteTree({ ...draft, blocks: [] }, files).some((f) => f.path === "blocks")).toBe(false);
+  });
+  it("gives every section one name of its own, which moving it doesn't change", () => {
+    const [home, about] = draft.pages as [(typeof draft.pages)[0], (typeof draft.pages)[0]];
+    const promo = home.content.sections.at(-1)!;
+    const twice = { ...draft, pages: [{ ...home, content: { sections: [promo, { ...promo, id: "s-promo-b" }] } }, { ...about, content: { sections: [{ ...promo, id: "s-header" }] } }] };
+    const paths = (d: typeof draft) => Object.fromEntries(ideFiles(d).filter((f) => f.id.startsWith("page:")).map((f) => [f.id, f.path]));
+    expect(Object.values(paths(twice))).toEqual(["sections/summer-offer.liquid", "sections/summer-offer-2.liquid", "sections/summer-offer-3.liquid"]);
+    const moved = { ...twice, pages: [{ ...twice.pages[0]!, content: { sections: [...twice.pages[0]!.content.sections].reverse() } }, twice.pages[1]!] };
+    expect(paths(moved)).toEqual(paths(twice));
+  });
+  it("reorders and hides a page's sections from its list, and refuses a list that loses one", () => {
+    const text = files.find((f) => f.id === templateFileId(HOME))!.text;
+    const list = (JSON.parse(text) as { sections: { file: string; hidden?: boolean }[] }).sections;
+    const saved = draft.pages[0]!.content.sections;
+    const apply = (sections: unknown) => applyTemplate(draft, HOME, JSON.stringify({ sections }))!;
+    expect(applyTemplate(draft, HOME, text)).toEqual({ content: draft.pages[0]!.content });
+    const turned = apply([...list].reverse());
+    expect("content" in turned && turned.content.sections.map((s) => s.id)).toEqual(saved.map((s) => s.id).reverse());
+    const hidden = apply(list.map((item, i) => (i === 0 ? { ...item, hidden: true } : item)));
+    expect("content" in hidden && ideFiles({ ...draft, pages: [{ ...draft.pages[0]!, content: hidden.content }] }).find((f) => f.id === pageFileId(HOME, saved[0]!.id))!.hidden).toBe(true);
+    for (const bad of [list.slice(1), [...list, list[0]], [...list.slice(1), { file: "nope.liquid" }], [...list.slice(1), { ...list[0], x: 1 }], [null], "x"]) {
+      expect(apply(bad)).toMatchObject({ issues: [{ code: "template_sections" }] });
+    }
+    expect(applyTemplate(draft, HOME, "{")).toMatchObject({ issues: [{ code: "json_invalid" }] });
+    expect(applyTemplate(draft, "gone", text)).toBeNull();
   });
   it("cuts a long name at a word, so its end always shows", () => {
     const end = (name: string) => name.slice(nameCut(name));
@@ -57,18 +87,28 @@ describe("the file list", () => {
   });
   it("offers each file's actions in one order", () => {
     const actions = (id: string) => fileActions(findRow(tree, id)!);
-    const last = tree[2]!.rows.length - 1;
+    const first = pageFileId(HOME, draft.pages[0]!.content.sections[0]!.id);
     expect(actions("theme")).toEqual([]);
     expect(actions("header")).toEqual(["convertToCode", "replaceWithCode"]);
     expect(actions("footer")).toEqual(["convertToCode", "replaceWithCode"]);
     expect(actions("card")).toEqual(["replaceWithCode"]);
-    expect(actions(tree[2]!.rows[0]!.id)).toEqual(["convertToCode", "replaceWithCode", "newBelow", "duplicate", "rename", "moveDown", "hide", "delete"]);
-    expect(tree[2]!.rows[last]!.id).toBe(PROMO);
+    expect(actions(first)).toEqual(["convertToCode", "replaceWithCode", "newBelow", "duplicate", "rename", "moveDown", "hide", "delete"]);
+    expect(actions(templateFileId(HOME))).toEqual(["newSection"]);
     expect(actions(PROMO)).toEqual(["newBelow", "duplicate", "rename", "moveUp", "hide", "delete"]);
     expect(fileActions({ ...findRow(tree, PROMO)!, hidden: true })).toContain("show");
     expect(actions(`block:${BLOCK}`)).toEqual(["rename", "delete"]);
     const coded = { ...draft, header: chromeWithCode("header", draft.header, starterPart("header"), ids) };
-    expect(fileActions(findRow(siteTree(coded, siteFiles(coded)), "header")!)).toEqual(["backToOriginal"]);
+    expect(fileActions(findRow(siteTree(coded, ideFiles(coded)), "header")!)).toEqual(["backToOriginal"]);
+  });
+});
+
+describe("the preview of a page's list", () => {
+  const list = files.find((f) => f.id === templateFileId(HOME))!;
+  it("draws the page in the list's order, and the saved page while the list is wrong", () => {
+    const text = JSON.stringify({ sections: [...(JSON.parse(list.text) as { sections: unknown[] }).sections].reverse() });
+    const ids = (t: string) => previewTarget(draft, openBuffer({ ...list, text: t })).sections.map((s) => s.id);
+    expect(ids(text)).toEqual([...ids(list.text)].reverse());
+    expect(previewTarget(draft, openBuffer({ ...list, text: "{}" }))).toMatchObject({ stale: true, issues: [{ code: "template_sections" }] });
   });
 });
 
@@ -246,7 +286,7 @@ describe("what the preview draws", () => {
     expect(JSON.stringify(target.sections)).toContain(target.live!.nodeId);
   });
   it("puts a valid unsaved JSON section in its page, cleaned as a save cleans it", () => {
-    const row = siteTree(draft, files)[2]!.rows[0]!;
+    const row = findRow(siteTree(draft, files), pageFileId(HOME, draft.pages[0]!.content.sections[0]!.id))!;
     const open = buffer(row.id);
     const json = JSON.parse(open.text);
     json.componentTree[0].children.unshift({ id: "evil", type: "text", props: { text: "<img src=x onerror=alert(1)>hi", href: "javascript:alert(1)" }, children: [] });
@@ -257,7 +297,7 @@ describe("what the preview draws", () => {
     expect(JSON.stringify(target.sections[0])).not.toMatch(/onerror|javascript:/);
   });
   it("keeps the saved page and says what is wrong while the JSON isn't valid", () => {
-    const row = siteTree(draft, files)[2]!.rows[0]!;
+    const row = findRow(siteTree(draft, files), pageFileId(HOME, draft.pages[0]!.content.sections[0]!.id))!;
     const open = buffer(row.id);
     const broken = previewTarget(draft, { ...open, text: "{\n  oops" });
     expect(broken).toMatchObject({ stale: true, issues: [{ code: "json_invalid", line: 2 }] });

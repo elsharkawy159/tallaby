@@ -2836,7 +2836,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Fix the container layout as the container is on right a little (on RTL, and on left a little for LTR) … make container wider to be centered … for new users, the Upgrade to pro that on side bar make it \"جهز متجرك لأول 150 طلب\" Top-up your wallet now, and show the Trial period … for topped-up wallet after 24 hours show Upgrade" | F-191 | **Built** 2026-12-30, not deployed; no migration. Every page fills the 1360px frame (`narrow` is gone). The sidebar card is amber with the first top-up until 24 hours after it, then teal with the paid plans (`sidebar-offer.lib.ts`) |
 | 2026-12-30 | "remove the \"Next step\" … on header, move the search input on desktop to be centered … put the profile avatar or logo and dropdown … remove \"Delete account\", Log out in red, add Sign in to another account, notification settings and profile … show the plan badge Free, Plus, Pro … remove that popover trigger from the sidebar" | F-191 | **Built** 2026-12-30, not deployed; no migration. The header's account menu (`components/layout/account-menu.client.tsx`) replaces the sidebar's store and profile menu, switching stores included. New page `/settings/account` (Profile & account) holds Delete account, which Google Play needs in the app. "Sign in to another account" signs out of this browser only; it doesn't keep two accounts signed in. Changelog entry the day it goes live |
 | 2026-12-30 | "make the card a bit smaller … I need to make the sidebar items less for better UX … merge Connect AI and api keys & webhooks into one nav item called \"Developers\" … Remove \"Tallaby Souq\" tab … Contact, Policies, Languages are already on General … Round Prices … maybe it can be just an app … delivery prices can be Shipping and delivery page … remove \"Try a cart\" … How to use, make it a dropdown … Social links can be on Contact section … Move Top loader to Brand & Style" | F-191 | **Built** 2026-12-30, not deployed; no migration. Owner's choices: Contact and Policies on General, Round prices as an app, Domain only in the main menu. Changelog entry the day it goes live |
-| 2026-12-30 | "make our Store code editor UI/UX to be similar to … VSCode/Cursor UI and behaviour … formatted code and colors, options, same shortcuts … component preview live on side (can be collabsed), interface mode: light, dark, grey"; "Instead of making a separated page called \"Edit Store design\", make the Edit Store button … linked with a side chevron bottom dropdown to give options Edit with AI, Edit Code"; "no need for the section \"إدارة موقعك\""; "on the website preview, add tabs to show Published and Drafted versions … drafted version is the default selected if there's any drafted changes" | F-119 | Approved 2026-12-30 (Monaco; phones keep the old editor). Overview built (F-119i), Code Editor in progress (F-119j) |
+| 2026-12-30 | "make our Store code editor UI/UX to be similar to … VSCode/Cursor UI and behaviour … formatted code and colors, options, same shortcuts … component preview live on side (can be collabsed), interface mode: light, dark, grey"; "Instead of making a separated page called \"Edit Store design\", make the Edit Store button … linked with a side chevron bottom dropdown to give options Edit with AI, Edit Code"; "no need for the section \"إدارة موقعك\""; "on the website preview, add tabs to show Published and Drafted versions … drafted version is the default selected if there's any drafted changes" | F-119 | Approved 2026-12-30 (Monaco; phones keep the old editor). Built, not deployed: overview (F-119i), Code Editor (F-119j) |
+| 2026-12-30 | "ensure to make the folder structure and files like in the attachement"; "make a small icon to the folder like this" (Code Editor) | F-119 | Built, not deployed (F-119j) |
 
 ---
 
@@ -3525,7 +3526,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-119g UI Blocks (2026-12-02)
 - [ ] F-119h Review and fixes done 2026-12-02; left: one signed-in test on a real store, then the owner turns `code_blocks` on
 - [x] F-119i Website overview: Edit button with a menu, Draft and Published tabs, no chooser page (2026-12-30)
-- [ ] F-119j Code Editor like VS Code, on Monaco
+- [x] F-119j Code Editor like VS Code, on Monaco (2026-12-30; not deployed)
 - [x] F-120a Several pixels per platform (2026-12-02)
 - [x] F-120b Tracking tools sidebar group and pages (2026-12-02)
 - [ ] F-120c Signed-in check with real pixels after the deploy
@@ -3645,6 +3646,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
 
 ## 7. Log
+
+### 2026-12-30 — F-119j Code Editor like VS Code, on Monaco (owner request; no migration; not deployed)
+
+- **Computer (1024 px and wider):** Monaco with an icon bar, Explorer, tabs, path, minimap, status bar, the File to Help menu, a right-click menu, the command list (`Ctrl Shift P`), `Ctrl P` with `>` `%` `@` `:` `?`, VS Code's shortcuts, Format file (Prettier), Light, Dark and Grey, auto save, word wrap, minimap and text size (kept on the device), and a preview that resizes and hides. The layout is left to right in Arabic too, with Arabic words. Close file is `Alt W`: the browser keeps `Ctrl W`.
+- **Folders** a theme developer knows: `blocks`, `config`, `sections` (flat, by name), `snippets` and `templates`, under the store's name, with coloured icons, refresh, collapse all and Outline. `templates/index.json` and `templates/page.<slug>.json` are new: a page's sections in order, to move or hide them; a list that loses a section isn't saved. Only the editor shows these paths (`ide-paths.lib.ts`); file ids, the server and the theme ZIP are unchanged. No `assets`, `layout` or `locales`: Tallaby has nothing to put in them.
+- **Phone:** the CodeMirror editor as before; it never downloads Monaco. A test keeps Monaco and Prettier out of the first bundle.
+- **Production build:** Monaco's worker must be a plain one. The Turbopack build's worker file uses `importScripts`, which a module worker can't run, and `next dev --webpack` doesn't show it. A test guards it.
+- **Checked** on a throwaway page with a made-up store, in development and in a production build: Arabic and English at 1440 px, the phone at 360 px, read only, a file with a problem. **Not checked:** a signed-in seller's real store.
+- **Next:** the changelog entry on the day it goes live.
 
 ### 2026-12-30 — F-119i Website overview: one Edit button, Draft and Published tabs (owner request; no migration; not deployed)
 

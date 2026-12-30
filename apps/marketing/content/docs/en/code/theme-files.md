@@ -27,6 +27,8 @@ You can upload the same ZIP to another store.
 
 ## The folders
 
+The ZIP keeps each page in its own folder. The Code Editor shows the same files in `sections` and `templates`.
+
 | Path | What is in it |
 | --- | --- |
 | `tallaby.json` | The format, and the language your texts are written in first |

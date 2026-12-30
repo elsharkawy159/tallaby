@@ -15,7 +15,7 @@ On this page you build a real Tallaby section with code, "How to order", in four
 ## Before you start
 
 1. Open **Online store › Overview**, press the arrow beside **Edit website**, then **Edit code**.
-2. Press the plus next to `pages/home` and choose **Blank code section**.
+2. Press **Blank code section** above the files and choose **New section in Home page**.
 3. Delete everything in the new file.
 
 ## Step 1: a file that shows something

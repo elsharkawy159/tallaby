@@ -7,6 +7,7 @@
  * - A `.json` file: the page it is on, with the unsaved section in it once its
  *   JSON parses and passes the same validation and cleaning a save does.
  *   Until then the saved page stays (`stale`).
+ * - A page's list (`templates/`): the page, in the list's order.
  */
 import { validatePageContent, type ComponentNode, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
@@ -16,6 +17,7 @@ import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
 import { applyFile, parseFileId, validatorIssues, withSectionHidden, type SiteDraft, type SiteDraftPage } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView } from "../adapter.types";
 import { readBlocks, readSettings } from "../code/code-file.lib";
+import { applyTemplate, templatePageId } from "./ide-paths.lib";
 import type { IdeBuffer } from "./ide-sync.lib";
 
 export type PreviewFile = Pick<IdeBuffer, "id" | "kind" | "text">;
@@ -91,6 +93,14 @@ export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, bann
     live,
     alone: true,
   });
+
+  const listOf = buffer && templatePageId(buffer.id);
+  if (buffer && listOf) {
+    const page = draft.pages.find((p) => p.id === listOf) ?? null;
+    const applied = page && applyTemplate(draft, page.id, buffer.text);
+    if (!page || !applied) return wholePage(home);
+    return "issues" in applied ? { ...wholePage(page), issues: applied.issues, stale: true } : wholePage({ ...page, content: applied.content });
+  }
 
   const ref = buffer && parseFileId(buffer.id);
   if (!buffer || !ref) return wholePage(home);

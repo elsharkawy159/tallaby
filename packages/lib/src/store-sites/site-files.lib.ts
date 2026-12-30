@@ -86,6 +86,8 @@ export const SITE_FILE_ISSUE_CODES = [
   "zip_same_page",
   "zip_too_many_pages",
   "zip_page_too_big",
+  /** The Code Editor's list of a page's sections: one is missing, unknown or there twice. */
+  "template_sections",
   /** Last in a list cut at `MAX_FILE_ISSUES`: `params.count` more problems aren't in it. */
   "more_issues",
 ] as const;
@@ -211,6 +213,9 @@ function sectionNames(instance: SectionInstance, code: ComponentNode | null, def
   const title = named ?? namesOf(design.replace(/-/g, " ")) ?? { ar: instance.sectionId, en: instance.sectionId };
   return { title, slug: design || (named ? fileSlug(named.en) || fileSlug(named.ar) : "") };
 }
+
+/** The name a section's file is made from; "" when it has none. */
+export const sectionFileSlug = (instance: SectionInstance, defaultLocale: SiteLocale): string => sectionNames(instance, codeSectionNode(instance.componentTree), defaultLocale).slug;
 
 /** Names already used in one folder: a second "hero" is "hero-2", with no name "section", then "section-2". */
 function folder() {

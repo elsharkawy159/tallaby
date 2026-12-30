@@ -21,7 +21,8 @@ Developers know VS Code. The Code Editor should work the way their hands already
 - **Shortcuts:** VS Code's own. A browser keeps `Ctrl W`, `Ctrl N` and `Ctrl Tab`, so closing a tab is `Alt W`.
 - **Options:** format, auto save, word wrap, font size, minimap. Colours: Light, Dark, Grey. Kept on the device.
 - **Phones** (under 1024 px) keep the CodeMirror editor.
-- **Unchanged:** the file folders, saving, conflicts, problems, the preview and the rule against seller JavaScript.
+- **Folders (owner, 2026-12-30, second request):** `blocks`, `config`, `sections` (flat, by name), `snippets`, `templates` (one JSON list per page, in page order), under the store's name, with coloured folder icons, refresh, collapse all and Outline. Only the editor shows them (`ide-paths.lib.ts`): file ids, the server and the ZIP are unchanged. No `assets`, `layout` or `locales`: Tallaby has nothing to put in them.
+- **Unchanged:** saving, conflicts, problems, the preview and the rule against seller JavaScript.
 
 ## Approaches
 

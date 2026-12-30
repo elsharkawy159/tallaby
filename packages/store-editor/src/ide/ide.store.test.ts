@@ -4,6 +4,7 @@ import { chromeToCode } from "@workspace/store-sections/code-from-tree";
 import { ABOUT, BLOCK, HOME, fakeHost } from "./fake-host.test-utils";
 import { createIdeStore, type IdeStore } from "./ide.store";
 import { canKeepMine } from "./ide-sync.lib";
+import { templateFileId } from "./ide-paths.lib";
 import { starterPart } from "./starters.lib";
 import { findRow, siteTree } from "./site-tree.lib";
 
@@ -60,6 +61,40 @@ describe("saving", () => {
     ide.open("theme");
     expect((await ide.saveAll()).ok).toBe(false);
     expect(ide.getState().tabs.active).toBe(PROMO);
+  });
+
+  it("saves a page's list as the page in its new order, and keeps every file's name and folder", async () => {
+    const { host, ide } = setup();
+    const LIST = templateFileId(HOME);
+    const before = host.draft.pages[0]!.content.sections.map((s) => s.id);
+    const paths = () => Object.fromEntries(ide.getState().files.map((f) => [f.id, f.path]));
+    const named = paths();
+    ide.open(LIST);
+    const { sections } = JSON.parse(textOf(ide, LIST)) as { sections: unknown[] };
+    ide.setText(LIST, JSON.stringify({ sections: sections.slice(1) }));
+    expect(await ide.save(LIST)).toEqual({ ok: false, reason: "issues" });
+    expect(host.calls).toEqual([]);
+    ide.setText(LIST, JSON.stringify({ sections: [...sections].reverse() }));
+    expect(await ide.save(LIST)).toEqual({ ok: true });
+    expect(ide.hasUnsaved()).toBe(false);
+    expect(host.draft.pages[0]!.content.sections.map((s) => s.id)).toEqual([...before].reverse());
+    expect(ide.getState().site.versions).toEqual(host.site().versions);
+    expect(paths()).toEqual(named);
+    // The host names files its own way; the tab keeps this editor's folder.
+    edit(ide, PROMO, "40px", "49px");
+    expect(await ide.save(PROMO)).toEqual({ ok: true });
+    expect(ide.getState().buffers[PROMO]!.path).toBe("sections/summer-offer.liquid");
+  });
+
+  it("saves a page's list over someone else's change to one of its sections", async () => {
+    const { host, ide } = setup();
+    const LIST = templateFileId(HOME);
+    ide.open(LIST);
+    const { sections } = JSON.parse(textOf(ide, LIST)) as { sections: unknown[] };
+    ide.setText(LIST, JSON.stringify({ sections: [...sections].reverse() }));
+    host.editPage(HOME, (c) => ({ ...c, sections: c.sections.map((s) => (s.id === "s-promo" ? { ...s, customCss: ".x { color: red; }" } : s)) }));
+    expect(await ide.save(LIST)).toEqual({ ok: true });
+    expect(host.draft.pages[0]!.content.sections[0]).toMatchObject({ id: "s-promo", customCss: ".x { color: red; }" });
   });
 
   it("merges every page's version after a card save, so the next save is no conflict", async () => {

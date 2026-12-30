@@ -1,12 +1,12 @@
 /**
  * The Code Editor's file list and what can be done with each file (ROADMAP
- * F-119f, code-blocks design §7.2). Pure: rows come from `siteFiles`, in its
- * order, which is the order on the page.
+ * F-119f, code-blocks design §7.2; folders: F-119j). Pure.
  */
 import { chromeCodeNode } from "@workspace/store-sections/config";
 import { findCodeCard } from "@workspace/lib/store-sites/blocks";
-import { parseFileId, type SiteDraft, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { blockFileId, pageFileId, type SiteDraft, type SiteDraftPage, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import type { IdePart, IdePartState } from "./ide-adapter.types";
+import { templateFileId } from "./ide-paths.lib";
 
 export type TreeRow = {
   id: string;
@@ -18,64 +18,48 @@ export type TreeRow = {
   part?: { key: IdePart; state: IdePartState };
   /** Page sections only: its place on the page. */
   place?: { pageId: string; sectionId: string; index: number; count: number };
+  /** `templates/` only: the page whose sections it lists. */
+  page?: TreePage;
   blockId?: string;
 };
-export type TreeFolder = {
-  key: string;
-  /** "theme", "parts", "blocks" or "pages/<page>". */
-  path: string;
-  /** Page folders only. */
-  pageId?: string;
-  rows: TreeRow[];
-};
+export type TreePage = Pick<SiteDraftPage, "id" | "slug" | "isHome">;
+/** `path`: one of `ide-paths.lib.ts`'s folders. */
+export type TreeFolder = { path: string; rows: TreeRow[] };
 
 const PARTS: IdePart[] = ["header", "footer", "card"];
-const PART_NAMES: Record<IdePart, string> = { header: "header", footer: "footer", card: "product-card" };
+const PART_NAMES: Record<IdePart, string> = { header: "header.liquid", footer: "footer.liquid", card: "product-card.liquid" };
 
 export const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
-const dirName = (path: string) => path.slice(0, path.lastIndexOf("/"));
 
 export function partState(draft: SiteDraft, part: IdePart): IdePartState {
   const code = part === "card" ? findCodeCard(draft.pages).node : chromeCodeNode(draft[part]);
   return code ? "code" : "original";
 }
 
+const byName = (a: TreeRow, b: TreeRow) => a.name.localeCompare(b.name, "en", { numeric: true });
+
+/** The folders by name and the files in each by name, as a code editor lists them. `files`: from `ideFiles`. */
 export function siteTree(draft: SiteDraft, files: readonly SiteFile[]): TreeFolder[] {
   const byId = new Map(files.map((file) => [file.id, file]));
   const row = (file: SiteFile): TreeRow => ({ id: file.id, name: baseName(file.path), file, hidden: file.hidden === true });
+  const rowsOf = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? []).map(row);
 
-  const theme = byId.get("theme");
-  const folders: TreeFolder[] = theme ? [{ key: "theme", path: "theme", rows: [row(theme)] }] : [];
+  const [header, footer, card] = PARTS.map((key): TreeRow => {
+    const file = byId.get(key) ?? null;
+    return { id: key, name: file ? baseName(file.path) : PART_NAMES[key], file, hidden: false, part: { key, state: partState(draft, key) } };
+  }) as [TreeRow, TreeRow, TreeRow];
+  const sections = draft.pages.flatMap(({ id: pageId, content }) =>
+    content.sections.flatMap(({ id: sectionId }, index) => rowsOf([pageFileId(pageId, sectionId)]).map((own) => ({ ...own, place: { pageId, sectionId, index, count: content.sections.length } }))),
+  );
+  const blocks = draft.blocks.flatMap((block) => rowsOf([blockFileId(block.id)]).map((own) => ({ ...own, blockId: block.id })));
 
-  folders.push({
-    key: "parts",
-    path: "parts",
-    rows: PARTS.map((key) => {
-      const file = byId.get(key) ?? null;
-      return { id: key, name: file ? baseName(file.path) : PART_NAMES[key], file, hidden: false, part: { key, state: partState(draft, key) } };
-    }),
-  });
-
-  for (const page of draft.pages) {
-    const own = files.flatMap((file) => {
-      const ref = parseFileId(file.id);
-      return ref?.type === "page" && ref.pageId === page.id ? [{ file, sectionId: ref.sectionId }] : [];
-    });
-    folders.push({
-      key: `page:${page.id}`,
-      // An empty page has no file to take its folder from.
-      path: own[0] ? dirName(own[0].file.path) : `pages/${page.isHome ? "home" : page.slug}`,
-      pageId: page.id,
-      rows: own.map(({ file, sectionId }, index) => ({ ...row(file), place: { pageId: page.id, sectionId, index, count: own.length } })),
-    });
-  }
-
-  const blocks = files.flatMap((file) => {
-    const ref = parseFileId(file.id);
-    return ref?.type === "block" ? [{ ...row(file), blockId: ref.blockId }] : [];
-  });
-  if (blocks.length) folders.push({ key: "blocks", path: "blocks", rows: blocks });
-  return folders;
+  return [
+    ...(blocks.length ? [{ path: "blocks", rows: blocks.sort(byName) }] : []),
+    { path: "config", rows: rowsOf(["theme"]) },
+    { path: "sections", rows: [header, footer, ...sections].sort(byName) },
+    { path: "snippets", rows: [card] },
+    { path: "templates", rows: draft.pages.flatMap(({ id, slug, isHome }) => rowsOf([templateFileId(id)]).map((own) => ({ ...own, page: { id, slug, isHome } }))).sort(byName) },
+  ];
 }
 
 /**
@@ -93,7 +77,7 @@ export const findRow = (folders: readonly TreeFolder[], id: string | null): Tree
   (id !== null && folders.flatMap((f) => f.rows).find((r) => r.id === id)) || null;
 
 /** Every action of a file's menu, in the order it shows them. */
-export const FILE_ACTIONS = ["convertToCode", "replaceWithCode", "backToOriginal", "newBelow", "duplicate", "rename", "moveUp", "moveDown", "hide", "show", "delete"] as const;
+export const FILE_ACTIONS = ["convertToCode", "replaceWithCode", "backToOriginal", "newSection", "newBelow", "duplicate", "rename", "moveUp", "moveDown", "hide", "show", "delete"] as const;
 export type FileAction = (typeof FILE_ACTIONS)[number];
 /** A separator goes before each of these when something is above it. */
 export const ACTION_GROUP_STARTS: ReadonlySet<FileAction> = new Set<FileAction>(["newBelow", "moveUp", "delete"]);
@@ -111,6 +95,7 @@ export function fileActions(row: TreeRow): FileAction[] {
     offered.add("newBelow").add("duplicate").add("rename").add(row.hidden ? "show" : "hide").add("delete");
     if (row.place.index > 0) offered.add("moveUp");
     if (row.place.index < row.place.count - 1) offered.add("moveDown");
-  } else if (row.blockId) offered.add("rename").add("delete");
+  } else if (row.page) offered.add("newSection");
+  else if (row.blockId) offered.add("rename").add("delete");
   return FILE_ACTIONS.filter((action) => offered.has(action));
 }

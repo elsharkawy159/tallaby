@@ -79,7 +79,7 @@ export function IdeSearch({
         <div className="flex items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-(--s-faint)" aria-hidden />
-            <Input autoFocus dir="auto" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("placeholder")} aria-label={t("placeholder")} className="h-9 ps-9 text-[13px]" />
+            <Input autoFocus dir="auto" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("placeholder")} aria-label={t("placeholder")} className="h-9 ps-9 text-[13px] [&::-webkit-search-cancel-button]:hidden" />
           </div>
           <button
             type="button"
