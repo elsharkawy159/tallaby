@@ -10,6 +10,8 @@ describe("careers email", () => {
     const out = await render(createElement(CareersEmail, { kind: "application_received", locale, job: "B2B <b>Sales</b>", url: URL }));
     expect(out).toContain(URL);
     expect(out).toContain("B2B &lt;b&gt;Sales&lt;/b&gt;");
+    // In the letter itself, and again among the icons below it.
+    expect(out.split('href="https://www.linkedin.com/company/tallaby"')).toHaveLength(3);
     expect(out).toMatch(locale === "ar" ? /<html[^>]*dir="rtl"/ : /<html[^>]*dir="ltr"/);
     expect(out).not.toMatch(/undefined|null|\[object/);
     expect(careersEmailSubject({ kind: "application_received", job: "Designer" }, locale)).toContain("Designer");

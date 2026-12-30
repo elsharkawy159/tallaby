@@ -1,5 +1,6 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
+import { EMAIL_SOCIAL_LINKS } from "./theme/tokens.js";
 import { Block, Callout, CodeBox, Cta, emailFrame, EmailShell, H1, InlineLink, Lead, MetaGrid, Pill, SellerHelpLine, Text } from "./kit/components.js";
 
 /*
@@ -74,7 +75,7 @@ const copy: Record<
   {
     pill: string;
     /** A plain letter: no heading, no button. */
-    received: { subject: (job: string) => string; greeting: string; lead: (job: string) => string; next: string; see: string; cta: string; regards: string; team: string; notYou: string };
+    received: { subject: (job: string) => string; greeting: string; lead: (job: string) => string; next: string; see: string; cta: string; follow: [before: string, link: string, after: string]; regards: string; team: string; notYou: string };
     code: { subject: string; heading: string; lead: string; valid: (minutes: number) => string; notYou: string };
   }
 > = {
@@ -87,6 +88,7 @@ const copy: Record<
       next: "إذا كان طلبك مناسبًا للوظيفة، فسنتواصل معك لنخبرك بالخطوة التالية.",
       see: "يمكنك في أي وقت أن ترى طلبك أو تسحبه من هنا:",
       cta: "عرض طلبي",
+      follow: ["تابعنا على ", "LinkedIn", " لتعرف الفرص القادمة."],
       regards: "مع خالص التحية،",
       team: "فريق التوظيف في طلبي",
       notYou: "لم تقدّم على هذه الوظيفة؟ كتب شخص آخر بريدك بالخطأ. افتح الرابط لترى الطلب وتحذفه.",
@@ -108,6 +110,7 @@ const copy: Record<
       next: "If your application is a good match for the position, we will contact you about the next step.",
       see: "You can see or withdraw your application at any time here:",
       cta: "See my application",
+      follow: ["Follow us on ", "LinkedIn", " for future opportunities."],
       regards: "Kind regards,",
       team: "The Tallaby hiring team",
       notYou: "Didn't apply for this job? Someone typed your email by mistake. Open the link to see the application and delete it.",
@@ -221,6 +224,8 @@ function MessageEmail({ locale, subject, body, url }: MessageEmailProps & { loca
   );
 }
 
+const LINKEDIN = EMAIL_SOCIAL_LINKS.find(({ id }) => id === "linkedin")!.href;
+
 /** A letter, only text: the applicant knows we have it and that people will read it. */
 function ReceivedEmail({ locale, job, url }: { locale: EmailLocale; job: string; url: string }) {
   const f = emailFrame(PLATFORM_BRAND, locale);
@@ -240,6 +245,13 @@ function ReceivedEmail({ locale, job, url }: { locale: EmailLocale; job: string;
           <InlineLink f={f} href={url}>
             {t.cta}
           </InlineLink>
+        </Text>
+        <Text f={f} pad={16}>
+          {t.follow[0]}
+          <InlineLink f={f} href={LINKEDIN}>
+            {t.follow[1]}
+          </InlineLink>
+          {t.follow[2]}
         </Text>
         <Text f={f} pad={16}>
           {t.regards}
