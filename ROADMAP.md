@@ -2075,7 +2075,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-148 Premium Liquid themes and scroll motion — P1 · Owner request 2026-12-16
 
 **What:** bring the Liquid theme system and its motion to the level of the best Shopify themes: Liquid kit sections on the platform's motion engine with scroll-based effects (reveals, masks, parallax, pinned scenes, horizontal scroll, scroll-scrubbed video, page transitions), a richer Liquid engine (platform snippets, theme and nested blocks, `visible_if`, more setting types, colour schemes, a theme settings schema, every page kind as a template, a Liquid product page, section groups), a theme platform (theme library, references instead of copies, theme updates, theme check) and 3–5 flagship premium themes. Gap analysis and plan: [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md).
-**Status:** [Building] 2026-12-16: owner said "go"; motion levels for **new templates only** (current templates unchanged), no animated gallery cards (D-8 no). F-148a done on `main`, not pushed, no migration; D-2 … D-7 open until their phases. Nothing is live: docs updated with the code, changelog when it ships (rules 22, 24). 2026-12-30: theme files (shared sections, snippets, every shop page and the product page in Liquid) built on **Tallaby Classic only**, behind the `theme_files` switch (off); migration `0238` waits for the owner; not deployed (§7).
+**Status:** [Building] 2026-12-16: owner said "go"; motion levels for **new templates only** (current templates unchanged), no animated gallery cards (D-8 no). F-148a done on `main`, not pushed, no migration; D-2 … D-7 open until their phases. Nothing is live: docs updated with the code, changelog when it ships (rules 22, 24). 2026-12-30: theme files (shared sections, snippets, every shop page and the product page in Liquid) built on **Tallaby Classic only**, behind the `theme_files` switch (off); migration `0238` waits for the owner; not deployed (§7). Classic finished the same day: header, footer, sign-in and account frames, a page of all categories, theme settings, `layout/theme.liquid`, and adding, copying, renaming and deleting files in the Code Editor.
 
 - **F-148a · P1** [x] 2026-12-16 (32cffa18e, ef1d8dcea, fb05f3fff) M1 Motion contract for Liquid: `data-tl-*` attributes, `--tl-progress` scroll variables, section Motion settings, motion levels, kit sections off load-time keyframes, hero visible at paint.
 - **F-148b · P1** M2 Pinned scenes, sticky stack, highlight text, page transitions (`<ViewTransition>`), add-to-cart fly, editor Play motion.
@@ -2848,6 +2848,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Work on apps.tallaby.com, improve its design and UI/UX and features … analyze apps.shopify.com and app pages and apps.vondera.app … review/rate app, installs times, app price, tallaby talent can create an app and upload it … add more apps that useful … most of dropshipping apps are downloaded by many people … suggest features, plan, ask me questions" | F-124, F-93d, F-99 | **Researched** 2026-12-30, nothing built. The owner chose dropshipping first (2026-12-30); the store redesign with prices and reviews waits, then outside developers. F-99 design approved 2026-12-30, stage 1 planned |
 
 ---
+| 2026-12-30 | "so now we have only the classic template that fully customizable using Liquid files ? everything on the storefront should be customizable, all pages, all design system, etc" | F-148 | **Built** on Classic 2026-12-30, not deployed (§7). Checkout stays Tallaby's own page. The other templates wait for the owner |
+| 2026-12-30 | "make editing website store and creating themes are fully customizable from the code editor, check code editor performance to be light and developer-friendly, ensure that classic theme is fully customizable … drag/drop … for non-developer … theme folder structure is like Vondera and Shopify … later, we will work together on converting all themes to follow same structure of classic theme, even all pre-built sections" | F-148 | **Built** on Classic 2026-12-30, not deployed (§7). **Later, with the owner:** convert the other themes and the ready-made sections |
 
 ## 6. Checklist
 
@@ -3590,7 +3592,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-143f AI builder and gallery accept Liquid themes — 2026-12-13, not deployed
 - [x] F-143g Pilot themes fashion-luxe, pure, loaf — 2026-12-13, not deployed
 - [ ] F-143h Liquid product page (options, quantity, buy and reviews elements)
-- [ ] F-143i F-134 header and footer settings reach Liquid chrome
+- [ ] F-143i F-134 header and footer settings reach Liquid chrome (done on Tallaby Classic 2026-12-30, `82242d895`, not deployed; the other themes wait)
 - [x] F-143j Platform category carousel fill rule — 2026-12-15 (07e14503; lead decision on the owner item: honour columns, short rows grow to fill), not deployed
 - [x] F-143k Batches by industry: the other ~80 templates — 2026-12-15 (9eea514d … e0ba7997, F-146h), not deployed
 - [ ] F-143l Six native Liquid themes, Classic copy, retire the trees — Classic v11 Liquid pages done 2026-12-15 (ccab4d70); tree templates retired (test-only tree fixtures remain); the six native themes are not yet moved onto the kit
@@ -3658,6 +3660,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 ## 7. Log
 
 ### 2026-12-30 — F-148 Theme files on Tallaby Classic: folders, shop pages and product page in Liquid (owner approved; migration `0238`; not deployed; no changelog yet)
+
+### 2026-12-30 — F-148 Tallaby Classic finished as a theme of files (owner approved; migration `0238`; not deployed; no changelog yet)
+
+- **Built:** header and footer as Liquid files that read the Header & footer page; theme sections around sign-in and account; `/categories`; theme settings and three colour sets; `layout/theme.liquid`; add, copy, rename and delete files; folders `assets`, `config`, `layout`, `locales`, `sections`, `snippets`, `templates`. The shop pages draw the theme's own product card file.
+- **Not customizable, on purpose:** checkout and payment, the sign-in and account forms, the cart drawer, any seller JavaScript. The Tallaby credit is drawn after the footer file, in a row of its own.
+- **Code Editor:** less than half the script time per key (about 60 to 26 ms, development build); reopening a file asks the server nothing.
+- **Checks:** old and new Classic compared page by page on local made-up stores; adding to the cart and the checkout page look the same with either; editing, saving and publishing a file tried in a browser. No order was placed. Not checked: a real signed-in store.
+- **Fixed on the way:** turning off the announcement bar now hides Classic's welcome strip (F-134, `fc841712f`). That bug is live today.
+- **At deploy:** `0238` first, then the storefront with or before the dashboard, then turn on `theme_files`.
+- **Left:** the other themes and the ready-made sections, with the owner. The AI does not edit the header, footer, snippets, layout, CSS or JSON files.
 
 - **Built:** a theme's shared files (`sections`, `snippets`, `config`, `locales`, `assets/theme.css`) that pages point to by name; all products and categories, search, cart, blog, article, page not found and the product page as editable Liquid pages; saving, publishing, undo, versions, ZIP, the Code Editor, Drag & Drop and the AI all know them.
 - **Safety:** the `theme_files` switch is off. The gallery, options, buy box, cart and filters stay Tallaby's own parts placed by Liquid; a page that is missing or can't draw them shows today's fixed page. No seller JavaScript, nothing on checkout. Existing stores and other themes don't change.
