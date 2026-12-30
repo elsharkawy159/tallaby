@@ -150,7 +150,7 @@
       "payment": "Getting paid, and what you can lose",
       "payout": "Your earnings are money, never store credit. Once your balance reaches {minimum} you withdraw all of it at once, with one open request at a time.",
       "account": "We pay only to a bank account or Vodafone Cash in your own name, and refuse any other. If we ask for your ID before your first withdrawal, you can withdraw only after we confirm it.",
-      "fake": "You can't refer yourself. We cancel commissions from fake accounts, and you can't withdraw while your account is suspended.",
+      "fake": "You can't refer yourself. We cancel commissions from fake accounts, and take any you already withdrew out of your later earnings. You can't withdraw while your account is suspended.",
       "close": "A closed account earns nothing. When yours is closed, you lose any balance you haven't asked to withdraw, and opening it again doesn't bring it back."
     },
     "accept": "I accept the program terms",
