@@ -1,13 +1,14 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
 import { Block, Callout, CodeBox, Cta, emailFrame, EmailShell, FooterLink, FooterLines, H1, Lead, Pill, SellerHelpLine, Strong, Text } from "./kit/components.js";
-import { formatInsightsMoney } from "./SellerWeeklyInsightsEmail.js";
+import { withoutContacts } from "./kit/no-links.js";
 
 /*
  * Tallaby Partners, partners.tallaby.com (ROADMAP.md F-202a): what happened to a
  * partner's merchants, ID and withdrawals, and the code that closes the account.
  * In the partner's own language. No email holds a merchant's email or phone, an
- * ID number or a payout account.
+ * ID number or a payout account: a store name or an admin's reason that holds a
+ * link, an email or a long number is left out (./kit/no-links).
  */
 
 export type PartnerNoticeKind = "merchant_signed_up" | "first_payment" | "identity_verified" | "identity_rejected" | "payout_paid" | "payout_rejected";
@@ -32,6 +33,8 @@ type Copy = {
   noName: string;
   noAmount: string;
   reason: string;
+  /** In place of a reason that can't be shown. Both refusals are explained on that page. */
+  reasonOnSite: string;
   switchOff: string;
   settings: string;
   close: { subject: string; lead: string; valid: (minutes: number) => string; notYou: string };
@@ -76,6 +79,7 @@ const copy: Record<EmailLocale, Copy> = {
     noName: "أحد التجار",
     noAmount: "مبلغ السحب",
     reason: "السبب",
+    reasonOnSite: "ستجد السبب في صفحة السحب.",
     switchOff: "يمكنك إيقاف هذه الرسائل من",
     settings: "الإعدادات",
     close: {
@@ -123,6 +127,7 @@ const copy: Record<EmailLocale, Copy> = {
     noName: "A merchant",
     noAmount: "your withdrawal",
     reason: "Reason",
+    reasonOnSite: "You'll find the reason on your payouts page.",
     switchOff: "You can turn these emails off in",
     settings: "Settings",
     close: {
@@ -137,14 +142,11 @@ const copy: Record<EmailLocale, Copy> = {
 const REFUSALS: readonly PartnerEmailKind[] = ["identity_rejected", "payout_rejected"];
 
 const NAME_MAX = 60;
-/** A link, an email or a phone number: mail apps make them tappable, and a merchant chooses their own name. */
-const CONTACT = /@|:\/\/|www\.|[\p{L}\p{N}]\.\p{L}{2,}|\p{Nd}(?:[\s().+-]*\p{Nd}){6,}/iu;
 
-/** The store's name as plain text; null when there is none to show. */
-function safeName(name: string | null): string | null {
-  // Invisible characters could hide a link from the check. U+200C stays: Persian words use it.
-  const text = (name ?? "").replace(/(?!\u200C)\p{Cf}/gu, "").replace(/\s+/g, " ").trim();
-  if (!text || CONTACT.test(text)) return null;
+/** The store's name as one line of plain text; null when there is none to show. */
+function shownName(name: string | null): string | null {
+  const text = withoutContacts((name ?? "").replace(/\s+/g, " "));
+  if (!text) return null;
   const letters = [...text];
   return letters.length > NAME_MAX ? `${letters.slice(0, NAME_MAX - 1).join("")}…` : text;
 }
@@ -157,9 +159,9 @@ export type PartnerEmailProps = { locale?: EmailLocale } & (
   | {
       kind: PartnerNoticeKind;
       merchantName: string | null;
-      /** EGP, as the database writes it: "700.00". */
+      /** Formatted by the sender: "1,250 جنيه", "EGP 1,250". */
       amount: string | null;
-      /** The admin's reason, shown as written, for a refusal. */
+      /** The admin's reason for a refusal. */
       reason: string | null;
       url: string;
       settingsUrl: string;
@@ -207,10 +209,10 @@ export function PartnerEmail(props: PartnerEmailProps) {
   }
 
   const notice = t.notices[props.kind];
-  const name = safeName(props.merchantName);
+  const name = shownName(props.merchantName);
   const lead = notice.lead({
     merchant: name ? t.quoted(name) : t.noName,
-    amount: props.amount ? formatInsightsMoney(Math.round(Number(props.amount) * 100), "EGP", locale) : t.noAmount,
+    amount: props.amount ?? t.noAmount,
   });
   const footer = (
     <>
@@ -233,11 +235,11 @@ export function PartnerEmail(props: PartnerEmailProps) {
           {subject}
         </H1>
         <Lead f={f}>{lead}</Lead>
-        {refused && props.reason ? (
+        {refused ? (
           <Callout f={f}>
             <Strong>{t.reason}</Strong>
             <div dir="auto" style={{ whiteSpace: "pre-line" }}>
-              {props.reason}
+              {withoutContacts(props.reason ?? "") || t.reasonOnSite}
             </div>
           </Callout>
         ) : null}

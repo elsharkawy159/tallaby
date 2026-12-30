@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { inspect } from "node:util";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, emailDeliveries, eq, inArray, partnerCloseCodes, partnerNotifications, partners, sql } from "@workspace/db";
 import { closePartner, createCloseCode, ringPartner, type PartnerBell } from "@workspace/lib/partners/server";
@@ -16,6 +17,7 @@ vi.mock("../resend", () => ({
   },
 }));
 
+import { app } from "../../api/hono-app";
 import { sendPartnerCloseCode, sendPartnerEmails } from "./partner-email";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("partner emails (database)", { timeout: 60_000 }, () => {
@@ -98,6 +100,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("partner emails (database)", { t
     }
   });
 
+  it("writes an amount with the digits of the other emails", async () => {
+    const [ar, en] = [await makePartner({ locale: "ar" }), await makePartner({ locale: "en" })];
+    for (const id of [ar, en]) await ring(id, "payout_paid", { amount: "1250.50" });
+    await sendPartnerEmails();
+    expect(mailsTo(ar)[0]!.content.props.amount).toBe("1,250.50 جنيه");
+    expect(mailsTo(en)[0]!.content.props.amount).toBe("EGP 1,250.50");
+  });
+
   it("two backends at once send it once", async () => {
     const id = await makePartner();
     await ring(id, "payout_paid", { amount: "700.00" });
@@ -133,7 +143,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("partner emails (database)", { t
       await sendPartnerEmails();
       expect(triesTo(failing)).toBe(tries);
     }
-    expect(errors.mock.calls.flat().map((part: unknown) => JSON.stringify(part)).join()).not.toContain(address(failing));
+    expect(inspect(errors.mock.calls, { depth: null })).not.toContain(address(failing));
   });
 
   it("a worker that stopped after sending leaves nothing to send twice", async () => {
@@ -204,6 +214,81 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("partner emails (database)", { t
       expect(await closePartner(id, last.code, SECRET)).toEqual({ success: true });
       expect(await sendPartnerCloseCode(last)).toEqual(skipped);
       expect(triesTo(id)).toBe(0);
+    });
+
+    describe("over HTTP", () => {
+      const API_SECRET = "qa-api-secret";
+      beforeEach(() => {
+        vi.stubEnv("INTERNAL_API_SECRET", API_SECRET);
+      });
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+      const post = async (body: unknown, secret = API_SECRET) => {
+        const response = await app.request("/api/emails/partner-close-code", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-internal-api-secret": secret },
+          body: typeof body === "string" ? body : JSON.stringify(body),
+        });
+        return { status: response.status, text: await response.text() };
+      };
+
+      it("sends the code, and never answers with it or with the address", async () => {
+        const id = await makePartner();
+        const made = await makeCode(id);
+        const { status, text } = await post({ ...made, locale: "ar" });
+        expect(status).toBe(200);
+        expect(mailsTo(id)).toHaveLength(1);
+        for (const secret of [made.code, address(id)]) expect(text).not.toContain(secret);
+      });
+
+      it("refuses a caller without the secret, and a bad request", async () => {
+        const id = await makePartner();
+        const made = await makeCode(id);
+        const refused = await post(made, "wrong");
+        expect(refused.status).toBe(401);
+        const bad = await Promise.all(["not json", {}, { code: made.code }, { ...made, codeId: "1" }, { ...made, code: "12345" }, { ...made, locale: "x".repeat(11) }].map((body) => post(body)));
+        expect(bad.map(({ status }) => status)).toEqual(Array(6).fill(400));
+        for (const { text } of [refused, ...bad]) expect(text).not.toContain(made.code);
+        expect(triesTo(id)).toBe(0);
+      });
+
+      it("answers 404 for a used, expired or unknown code and for a closed account", async () => {
+        const id = await makePartner();
+        const [used, expired, last] = [await makeCode(id), await makeCode(id), await makeCode(id)];
+        await db.update(partnerCloseCodes).set({ usedAt: sql`now()` }).where(eq(partnerCloseCodes.id, used.codeId));
+        await db.update(partnerCloseCodes).set({ expiresAt: sql`now() - interval '1 second'` as unknown as string }).where(eq(partnerCloseCodes.id, expired.codeId));
+        const answers = [await post(used), await post(expired), await post({ codeId: randomUUID(), code: "123456" })];
+        expect(await closePartner(id, last.code, SECRET)).toEqual({ success: true });
+        answers.push(await post(last));
+        expect(answers).toEqual(Array(4).fill({ status: 404, text: JSON.stringify({ error: "Code not found" }) }));
+        expect(triesTo(id)).toBe(0);
+      });
+
+      it("a database failure logs neither the address nor the code", async () => {
+        const id = await makePartner();
+        const made = await makeCode(id);
+        // The claim of this one address fails in Postgres, so the error is Drizzle's own, with its parameters.
+        const name = sql.identifier(`qa_refuse_${id.replaceAll("-", "")}`);
+        await db.execute(sql`CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'qa: refused'; END $$`);
+        await db.execute(sql`CREATE TRIGGER ${name} BEFORE INSERT ON email_deliveries FOR EACH ROW WHEN (NEW.recipient = ${sql.raw(`'${address(id)}'`)}) EXECUTE FUNCTION ${name}()`);
+        try {
+          const error = await sendPartnerCloseCode(made).catch((e: unknown) => e);
+          expect(String((error as Error).message)).toContain(address(id));
+
+          const { status, text } = await post(made);
+          expect(status).toBe(500);
+          const log = inspect(errors.mock.calls, { depth: null });
+          expect(errors).toHaveBeenCalledExactlyOnceWith("[referrals] partner close code failed", { codeId: made.codeId, error: expect.objectContaining({ message: "qa: refused" }) });
+          for (const secret of [made.code, address(id)]) {
+            expect(log).not.toContain(secret);
+            expect(text).not.toContain(secret);
+          }
+        } finally {
+          await db.execute(sql`DROP TRIGGER ${name} ON email_deliveries`);
+          await db.execute(sql`DROP FUNCTION ${name}()`);
+        }
+      });
     });
   });
 });

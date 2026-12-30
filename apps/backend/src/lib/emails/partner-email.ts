@@ -3,8 +3,10 @@ import { and, db, eq, gt, isNotNull, isNull, partnerCloseCodes, partners, sql } 
 import { logServerError } from "@workspace/db/log";
 import { emailPathPrefix, PartnerEmail, partnerEmailSubject, resolveEmailLocale } from "@workspace/emails";
 import { finishPartnerMail, PARTNER_CLOSE_CODE_MINUTES, takePartnerMail, type PartnerMail, type PartnerMailType } from "@workspace/lib/partners/server";
+import { toPiastres } from "@workspace/lib/referrals";
 import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { EMAIL_TYPES } from "../email-delivery";
+import { egpAmountText } from "./format";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
 const PAGES: Record<PartnerMailType, string> = {
@@ -20,6 +22,7 @@ const textOrNull = (value: unknown) => (typeof value === "string" && value.trim(
 
 /** True once the email is with the provider, now or from an earlier try. */
 async function sendOne({ id, type, data, locale, email }: PartnerMail): Promise<boolean> {
+  const amount = textOrNull(data.amount);
   const site = `${partnersOrigin()}${emailPathPrefix(locale)}`;
   const result = await sendOnce({
     emailType: `partner_${type}`,
@@ -32,7 +35,7 @@ async function sendOne({ id, type, data, locale, email }: PartnerMail): Promise<
       kind: type,
       locale,
       merchantName: textOrNull(data.merchantName),
-      amount: textOrNull(data.amount),
+      amount: amount && egpAmountText(toPiastres(amount), locale),
       reason: textOrNull(data.reason),
       url: `${site}${PAGES[type]}`,
       settingsUrl: `${site}/settings`,

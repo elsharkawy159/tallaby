@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { logServerError } from "@workspace/db/log";
 import { sendEmail } from "../lib/resend";
 import { WelcomeEmail, getEmailMessages, resolveEmailLocale } from "@workspace/emails";
 import { decideEmail } from "@workspace/lib/emails/policy";
@@ -258,7 +259,8 @@ app.post("/partner-close-code", async (c) => {
     if (result.status === "skipped") return c.json({ error: "Code not found" }, 404);
     return c.json({ success: true, result });
   } catch (error) {
-    console.error("Error sending partner close code:", error instanceof Error ? error.message : String(error));
+    // Not the message: a database error repeats its parameters, the address among them.
+    logServerError("referrals", "partner close code failed", { codeId: parsed.data.codeId }, error);
     return c.json({ error: "Failed to send partner close code" }, 500);
   }
 });
