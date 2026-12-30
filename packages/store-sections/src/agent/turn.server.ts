@@ -10,6 +10,7 @@
  */
 import type { SectionInstance } from "../config/schema";
 import { validatePageContent } from "../config/validate";
+import type { ThemeFiles } from "../config/theme-files";
 import { CODE_SERVER_CHECKS } from "../code/code-node.server";
 import { prepareCodePreview } from "../code/preview-code.server";
 import { joinSectionFile } from "../code/section-file";
@@ -39,6 +40,8 @@ export type EditorAgentModelCall = (args: { system: string; text: string; attemp
 
 export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues" | "previousLookIssues"> & {
   allowCode: boolean;
+  /** The store's theme files (F-148): `content` holds their code, and the checks know them. */
+  theme?: ThemeFiles | null;
   /** Limits the ops the model is offered and the engine applies (default: all; `[]`: answer only). */
   allowedOps?: readonly SectionOpName[];
   /** What the ops apply to: the page outline with the targeted section in place, or the header or footer alone. Already validated. */
@@ -121,14 +124,17 @@ export function buildAgentContent(input: {
 }
 
 /** File to props with the full server checks; issues positioned in the file (as the Code tab shows it). */
-export const serverCodeProps: CodePropsBuilder = (file, rest) => {
-  const prepared = prepareCodePreview({ nodeId: "agent", file, name: rest.name, settings: rest.settings, blocks: rest.blocks });
-  return { props: prepared.props, issues: prepared.issues };
-};
+const themeCodeProps =
+  (theme?: ThemeFiles | null): CodePropsBuilder =>
+  (file, rest) => {
+    const prepared = prepareCodePreview({ nodeId: "agent", file, name: rest.name, settings: rest.settings, blocks: rest.blocks, theme });
+    return { props: prepared.props, issues: prepared.issues };
+  };
+export const serverCodeProps = themeCodeProps();
 
 /** `validatePageContent` with the server checks, as issues (null when valid). */
-export function validateAgentContent(content: { sections: SectionInstance[] }): AgentIssue[] | null {
-  const result = validatePageContent(content, { serverChecks: CODE_SERVER_CHECKS });
+export function validateAgentContent(content: { sections: SectionInstance[] }, theme?: ThemeFiles | null): AgentIssue[] | null {
+  const result = validatePageContent(content, { serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) });
   if (result.success) return null;
   return result.issues.map((issue) => ({
     code: issue.code,
@@ -270,8 +276,8 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     defaultLocale: req.store.defaultLocale,
     allowCode: req.allowCode,
     ...(req.allowedOps && { allowedOps: req.allowedOps }),
-    codeProps: serverCodeProps,
-    validate: validateAgentContent,
+    codeProps: themeCodeProps(req.theme),
+    validate: (content) => validateAgentContent(content, req.theme),
     ...(req.makeId && { makeId: req.makeId }),
     // The server never takes a photo it can't vouch for: without the host's check only the section's own photos.
     allowImage: req.allowImage ?? (() => null),

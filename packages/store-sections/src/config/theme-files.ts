@@ -12,7 +12,7 @@
  * Pure and browser-safe. What the Liquid and CSS say is checked in `validate.ts`.
  */
 import { z } from "zod";
-import type { ComponentNode, PageContent, SectionInstance, SiteConfig } from "./schema";
+import type { ComponentNode, PageContent, SectionInstance } from "./schema";
 
 export const THEME_FILE_NAME = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const MAX_THEME_SECTIONS = 80;
@@ -71,7 +71,7 @@ const usesFiles = (nodes: readonly ComponentNode[] | undefined): boolean => (nod
 export const drawsThemeFiles = (sections: readonly (SectionInstance | null | undefined)[]): boolean => sections.some((section) => usesFiles(section?.componentTree));
 
 type MapProps = Parameters<typeof mapFileNodes>[1];
-const mapSection = <T extends SectionInstance | null>(section: T, map: MapProps): T =>
+const mapSection = <T extends SectionInstance | null | undefined>(section: T, map: MapProps): T =>
   section?.componentTree && usesFiles(section.componentTree) ? { ...section, componentTree: mapFileNodes(section.componentTree, map) } : section;
 function mapContent(content: PageContent, map: MapProps): PageContent {
   const injected = content.injectedChildren;
@@ -81,7 +81,9 @@ function mapContent(content: PageContent, map: MapProps): PageContent {
     ...(injected && { injectedChildren: Object.fromEntries(Object.entries(injected).map(([key, nodes]) => [key, mapFileNodes(nodes, map)])) }),
   };
 }
-const mapSite = <T extends Pick<SiteConfig, "header" | "footer" | "pages">>(site: T, map: MapProps): T => ({
+/** A site config, or an editor's draft of one. */
+type SiteParts = { header?: SectionInstance | null; footer?: SectionInstance | null; pages: { content: PageContent }[] };
+const mapSite = <T extends SiteParts>(site: T, map: MapProps): T => ({
   ...site,
   header: mapSection(site.header, map),
   footer: mapSection(site.footer, map),
@@ -98,12 +100,12 @@ const fill =
 const strip: MapProps = ({ source: _source, css: _css, schema: _schema, ...props }) => props;
 
 /** A site with its section files' code in the nodes that name them. Without a theme, the same site. */
-export const withThemeFiles = <T extends Pick<SiteConfig, "header" | "footer" | "pages"> & { theme?: ThemeFiles }>(site: T): T => (site.theme ? mapSite(site, fill(site.theme)) : site);
+export const withThemeFiles = <T extends SiteParts & { theme?: ThemeFiles | null }>(site: T): T => (site.theme ? mapSite(site, fill(site.theme)) : site);
 /** The site as it is stored: a node that names a file holds none of its code. */
-export const withoutThemeFiles = <T extends Pick<SiteConfig, "header" | "footer" | "pages">>(site: T): T => mapSite(site, strip);
+export const withoutThemeFiles = <T extends SiteParts>(site: T): T => mapSite(site, strip);
 
 /** The same for one page, as the editor loads and saves it. */
-export const contentWithThemeFiles = (content: PageContent, theme: ThemeFiles): PageContent => mapContent(content, fill(theme));
+export const contentWithThemeFiles = (content: PageContent, theme: ThemeFiles | null | undefined): PageContent => (theme ? mapContent(content, fill(theme)) : content);
 export const contentWithoutThemeFiles = (content: PageContent): PageContent => mapContent(content, strip);
 
 /** The names of the section files these sections draw. */

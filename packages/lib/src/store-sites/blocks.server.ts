@@ -22,6 +22,7 @@ import {
   chromeCodeNode,
   componentNodeSchema,
   designSystemSchema,
+  drawsThemeFiles,
   sectionInstanceSchema,
   validatePageContent,
   type PageContent,
@@ -38,12 +39,14 @@ import {
   saveStoreChrome,
   saveStoreDesignSystem,
   saveStorePageDraft,
+  saveStoreThemeFiles,
   writableStore,
   type BuilderOptions,
   type SiteResult,
 } from "./server";
 import { codeTemplateConfig } from "./template-rows.server";
 import { ensureTemplateForms } from "./templates.server";
+import { loadTheme } from "./theme-files.server";
 import {
   MAX_BLOCK_BYTES,
   MAX_SAVED_BLOCKS,
@@ -77,8 +80,10 @@ import {
   parseFileId,
   siteFiles,
   siteVersions,
+  themeIssues,
   validatorIssues,
   withSectionHidden,
+  withSharedFiles,
   type CodeValues,
   type SiteDraft,
   type SiteFile,
@@ -150,10 +155,11 @@ async function blocksOf(q: Queryable, storeId: string): Promise<SavedBlock[]> {
 }
 
 /** A block's content through the draft validator and the full code checks, as one section. */
-function validateBlock(instance: unknown, options: BuilderOptions): SiteResult<SectionInstance, "invalid_content" | "block_too_large"> {
+async function validateBlock(instance: unknown, options: BuilderOptions, q: Queryable, storeId: string): Promise<SiteResult<SectionInstance, "invalid_content" | "block_too_large">> {
   if (!instance || typeof instance !== "object" || Array.isArray(instance)) return { success: false, error: "invalid_content" };
   if (jsonBytes(instance) > MAX_BLOCK_BYTES) return { success: false, error: "block_too_large" };
-  const validated = validatePageContent({ sections: [instance] }, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS });
+  const theme = drawsThemeFiles([instance as SectionInstance]) ? await loadTheme(q, storeId) : null;
+  const validated = validatePageContent({ sections: [instance] }, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) });
   if (!validated.success) return { success: false, error: "invalid_content", issues: validated.issues };
   const section = validated.data.sections[0]!;
   // Normalising can add defaults, so the stored form is measured too.
@@ -189,7 +195,7 @@ export async function saveBlock(
   if (!name) return { success: false, error: "invalid_name" };
   const found = await writableStore(q, sellerId, storeId);
   if ("error" in found) return { success: false, error: found.error };
-  const validated = validateBlock(input.instance, options);
+  const validated = await validateBlock(input.instance, options, q, storeId);
   if (!validated.success) return validated;
   try {
     const row = await q.transaction(async (tx) => {
@@ -219,7 +225,7 @@ export async function updateSavedBlock(
   if (!UUID_RE.test(blockId)) return { success: false, error: "not_found" };
   const found = await writableStore(q, sellerId, storeId);
   if ("error" in found) return { success: false, error: found.error };
-  const validated = validateBlock(instance, options);
+  const validated = await validateBlock(instance, options, q, storeId);
   if (!validated.success) return validated;
   const own = and(isBlock(storeId), eq(savedBlocks.id, blockId));
   if (typeof clientUpdatedAt === "string" && TIMESTAMP_RE.test(clientUpdatedAt)) {
@@ -592,14 +598,15 @@ async function loadDraft(q: Queryable, sellerId: string, storeId: string): Promi
   if (!editor) return null;
   const { version: designVersion, ...design } = editor.designSystem;
   const designSystem = designSystemSchema.safeParse(design);
-  const draft: SiteDraft = {
+  const draft: SiteDraft = withSharedFiles({
     defaultLocale: asLocale(editor.store.defaultLocale),
     designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
     header: asInstance(editor.store.sharedHeader),
     footer: asInstance(editor.store.sharedFooter),
-    pages: editor.pages.map((page) => ({ id: page.id, slug: page.slug, isHome: page.isHome, content: asContent(page.draftContent) })),
+    pages: editor.pages.map((page) => ({ id: page.id, slug: page.slug, isHome: page.isHome, ...(page.kind && { kind: page.kind }), content: asContent(page.draftContent) })),
     blocks: await blocksOf(q, storeId),
-  };
+    ...(editor.theme && { theme: editor.theme }),
+  });
   const pages = Object.fromEntries(editor.pages.map((page) => [page.id, page.draftVersion]));
   return { draft, versions: siteVersions(draft, { pages, chromeVersion: editor.store.chromeVersion, designVersion }) };
 }
@@ -650,6 +657,7 @@ export async function saveSiteFile(
   if (!applied.success) return applied;
   const saved = await saveChange(sellerId, storeId, applied.change, baseVersion, options, q);
   if (saved.success) return saved;
+  if (saved.issues && applied.change.type === "files") return { success: false, error: saved.error, issues: themeIssues(fileId, text, saved.issues) };
   const kind = siteFiles(draft).find((file) => file.id === fileId)?.kind ?? "json";
   const within = applied.change.type === "page" ? ["sections", applied.change.sectionIndex] : ["sections", 0];
   return { success: false, error: saved.error, ...(saved.issues && { issues: validatorIssues({ kind, text }, saved.issues, within) }) };
@@ -703,6 +711,12 @@ async function saveChange(
   if (change.type === "theme") {
     const saved = await saveStoreDesignSystem(sellerId, storeId, change.designSystem, clientVersion, q);
     return saved.success ? { success: true, data: { versions: { designVersion: saved.data.version } } } : saved;
+  }
+  if (change.type === "files") {
+    const saved = await saveStoreThemeFiles(sellerId, storeId, change.files, clientVersion, options, q);
+    if (saved.success) return { success: true, data: { versions: { designVersion: saved.data.version } } };
+    // Nothing here removes a file, so none can be refused for being in use.
+    return { ...saved, error: saved.error === "file_in_use" ? "invalid_content" : saved.error };
   }
   if (change.type === "chrome") {
     const { part, instance } = change;

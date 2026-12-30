@@ -36,9 +36,9 @@ export function checkCodeNode(props: CodeNodeProps, snippets?: ReadonlySet<strin
  * Liquid, `{% stylesheet %}`, `{% schema %}`), normalised and fully checked.
  * `rest` carries the node's current `name`, `settings` and `blocks`, which
  * the file doesn't hold. Issues from splitting the file are positioned in the
- * file; the others in the stored `source` or `css`.
+ * file; the others in the stored `source` or `css`. `snippets`: the theme's.
  */
-export function codeNodeFromFile(file: string, rest: { name?: unknown; settings?: unknown; blocks?: unknown } = {}): {
+export function codeNodeFromFile(file: string, rest: { name?: unknown; settings?: unknown; blocks?: unknown } = {}, snippets?: ReadonlySet<string>): {
   props: CodeNodeProps;
   issues: CodeNodeIssue[];
 } {
@@ -49,7 +49,7 @@ export function codeNodeFromFile(file: string, rest: { name?: unknown; settings?
   );
   return {
     props: normalized.props,
-    issues: [...split.issues, ...normalized.issues, ...checkCodeNode(normalized.props)],
+    issues: [...split.issues, ...normalized.issues, ...checkCodeNode(normalized.props, snippets)],
   };
 }
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { ThemeFiles } from "../config/theme-files";
 import type { ProductSummary } from "../core/types";
 import { codeArticlesKey, codeProductsKey } from "../elements/data";
-import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderCodePreview, renderPreparedCardPreview, type CodePreviewEnv } from "./preview-code.server";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderCodePreview, renderPreparedCardPreview, snippetIssues, stylesheetIssues, type CodePreviewEnv } from "./preview-code.server";
 import { joinSectionFile } from "./section-file";
 
 const SCHEMA = {
@@ -149,5 +150,33 @@ describe("renderCodePreview", () => {
     expect(bad.issues.some((i) => i.code === "invalid_node")).toBe(true);
     const garbage = renderCodePreview({ nodeId: "code1", file: 42 as unknown as string, settings: [1], blocks: {}, ...env() });
     expect(garbage.html).toBe("");
+  });
+});
+
+describe("a preview with a theme's shared files (F-148)", () => {
+  const theme: ThemeFiles = { sections: {}, snippets: { badge: "<b>{{ settings.word }}</b>" }, settings: { schema: [], values: {} }, words: { ar: {}, en: { hi: "Hello" } }, css: ".x { color: red; }" };
+  const draw = (source: string, over: Partial<ThemeFiles> = {}) => {
+    const files = { ...theme, ...over };
+    return renderCodePreview({ nodeId: "code1", file: file(source, ".x { color: blue; }"), settings: {}, blocks: [], ...env({ theme: files }) });
+  };
+
+  it("draws snippets, and puts the theme's styles before the section's own", () => {
+    const { html, css, issues } = draw(`<p>{% render 'badge' %}</p>`, { snippets: { badge: "<b>new</b>" } });
+    expect(issues).toEqual([]);
+    expect(html).toContain("<b>new</b>");
+    expect(css.indexOf("red")).toBeGreaterThan(-1);
+    expect(css.indexOf("red")).toBeLessThan(css.indexOf("blue"));
+  });
+
+  it("reports a snippet that isn't there, and one without a theme", () => {
+    expect(draw(`{% render 'nope' %}`).issues[0]?.code).toBe("snippet_unknown");
+    expect(preview(`{% render 'badge' %}`).issues.length).toBeGreaterThan(0);
+  });
+
+  it("checks an unsaved snippet and stylesheet in their own text", () => {
+    expect(snippetIssues(theme, "badge")).toEqual([]);
+    expect(snippetIssues({ ...theme, snippets: { badge: "ok\n{% if %}" } }, "badge")[0]?.line).toBe(2);
+    expect(stylesheetIssues(theme.css)).toEqual([]);
+    expect(stylesheetIssues("@import url(https://evil.test/a.css);").length).toBeGreaterThan(0);
   });
 });

@@ -11,19 +11,41 @@
  *   section around it, are not in the file and stay as they are.
  * - Every other section is `.json`: the whole section without its id.
  * - `theme.json` is the design system.
+ * - A store on theme files (F-148) also has the files its pages share: section
+ *   files, snippets, the theme's settings, words and stylesheet. Its draft
+ *   holds their code in every node that names one (`withThemeFiles`), as a
+ *   published site is read. A page section that draws a shared file is `.json`:
+ *   it holds only its own values.
  *
  * Ids are stable (`theme`, `header`, `footer`, `card`,
- * `page:<pageId>:<sectionId>`, `block:<blockId>`); paths come from names and
+ * `page:<pageId>:<sectionId>`, `block:<blockId>`, and `THEME_FILE_IDS`,
+ * `section:<name>`, `snippet:<name>` for the shared files); paths come from names and
  * order, so they may change when a section is renamed or moved.
  */
 import type { ComponentNode, DesignSystem, PageContent, SectionInstance, SiteConfigIssue, SiteLocale } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { MAX_NODES_PER_SECTION, chromeCodeNode, designSystemSchema, sectionInstanceSchema } from "@workspace/store-sections/config";
+import {
+  MAX_NODES_PER_SECTION,
+  applyThemeChange,
+  chromeCodeNode,
+  designSystemSchema,
+  isThemeFileName,
+  sectionInstanceSchema,
+  themeChangeSchema,
+  themeFileOf,
+  withThemeFiles,
+  withoutThemeFiles,
+  type PageKind,
+  type ThemeChange,
+  type ThemeFiles,
+  type ThemeSection,
+} from "@workspace/store-sections/config";
 import { describeJsonError, joinSectionFile, sectionFilePositions, splitSectionFile } from "@workspace/store-sections/code-file";
 import { positionAt, positionsIn, type CodeIssue } from "@workspace/store-sections/code-issues";
 import { cardVersion, findCodeCard, replaceCards, withCodeProps, type ChromePartKey, type CodeProps, type MakeId, type SavedBlock } from "./blocks.lib";
 
-export type SiteDraftPage = { id: string; slug: string; isHome: boolean; content: PageContent };
+/** `kind`: absent for a normal page; else the shop page it is the layout of. */
+export type SiteDraftPage = { id: string; slug: string; isHome: boolean; kind?: PageKind; content: PageContent };
 
 export type SiteDraft = {
   defaultLocale: SiteLocale;
@@ -32,13 +54,15 @@ export type SiteDraft = {
   footer: SectionInstance | null;
   pages: SiteDraftPage[];
   blocks: SavedBlock[];
+  /** The store's theme files; the header, footer and pages hold their code. Absent: every section has its own code. */
+  theme?: ThemeFiles | null;
 };
 
 export type SiteFile = {
   id: string;
   path: string;
-  kind: "liquid" | "json";
-  /** The section's or block's name; null for `theme`, `header`, `footer` and `card`, which the editor names. */
+  kind: "liquid" | "json" | "css";
+  /** The section's or block's name; null for the theme's own files and the parts, which the editor names by their path. */
   title: { ar: string; en: string } | null;
   /** Page sections only: hidden on every device. */
   hidden?: boolean;
@@ -67,6 +91,7 @@ export type SiteVersionsPatch = Partial<SiteVersions>;
 export const SITE_FILE_ISSUE_CODES = [
   "json_invalid",
   "json_not_object",
+  "json_not_list",
   "invalid_schema",
   "invalid_config",
   "unsupported_version",
@@ -86,6 +111,7 @@ export const SITE_FILE_ISSUE_CODES = [
   "zip_same_page",
   "zip_too_many_pages",
   "zip_page_too_big",
+  "zip_shared_files",
   /** The Code Editor's list of a page's sections: one is missing, unknown or there twice. */
   "template_sections",
   /** Last in a list cut at `MAX_FILE_ISSUES`: `params.count` more problems aren't in it. */
@@ -115,13 +141,25 @@ const MAX_JSON_DEPTH = 100;
 export type SiteFileRef =
   | { type: "theme" | "header" | "footer" | "card" }
   | { type: "page"; pageId: string; sectionId: string }
-  | { type: "block"; blockId: string };
+  | { type: "block"; blockId: string }
+  /** The theme's shared files (F-148). They are saved together with the design system, so they share its version. */
+  | { type: "section" | "snippet"; name: string }
+  | { type: "settings-schema" | "settings-data" | "css" }
+  | { type: "words"; locale: SiteLocale };
+
+/** The files every theme has, whatever its sections and snippets are. */
+export const THEME_FILE_IDS = ["settings-schema", "settings-data", "words:ar", "words:en", "css"] as const;
+export const sectionFileId = (name: string) => `section:${name}`;
+export const snippetFileId = (name: string) => `snippet:${name}`;
 
 export const pageFileId = (pageId: string, sectionId: string) => `page:${pageId}:${sectionId}`;
 export const blockFileId = (blockId: string) => `block:${blockId}`;
 
 export function parseFileId(id: string): SiteFileRef | null {
-  if (id === "theme" || id === "header" || id === "footer" || id === "card") return { type: id };
+  if (id === "theme" || id === "header" || id === "footer" || id === "card" || id === "settings-schema" || id === "settings-data" || id === "css") return { type: id };
+  if (id === "words:ar" || id === "words:en") return { type: "words", locale: id === "words:ar" ? "ar" : "en" };
+  const shared = /^(section|snippet):(.+)$/.exec(id);
+  if (shared) return isThemeFileName(shared[2]) ? { type: shared[1] as "section" | "snippet", name: shared[2] } : null;
   // A section id may itself hold ":".
   const page = /^page:([^:]+):(.+)$/.exec(id);
   if (page) return { type: "page", pageId: page[1]!, sectionId: page[2]! };
@@ -134,6 +172,12 @@ export function fileVersion(id: string, versions: SiteVersions): number | string
   const ref = parseFileId(id);
   switch (ref?.type) {
     case "theme":
+    case "section":
+    case "snippet":
+    case "settings-schema":
+    case "settings-data":
+    case "words":
+    case "css":
       return versions.designVersion;
     case "header":
     case "footer":
@@ -300,10 +344,34 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 /** The `.liquid` file text of a code element, exactly as `siteFiles` writes it. */
 export const codeFileText = (node: ComponentNode): string => joinSectionFile({ source: str(node.props.source), css: str(node.props.css), schema: node.props.schema });
 
-const contentOf = (instance: SectionInstance, code: ComponentNode | null): Pick<SiteFile, "kind" | "text"> =>
-  code ? { kind: "liquid", text: codeFileText(code) } : { kind: "json", text: sectionJson(instance) };
+/** The code element a section's own `.liquid` file is made from; null for a tree, and for a section that draws a shared file. */
+function ownCodeNode(instance: SectionInstance | null | undefined): ComponentNode | null {
+  const node = codeSectionNode(instance?.componentTree);
+  return node && themeFileOf(node) === null ? node : null;
+}
 
-/** Every file of the draft: the theme, the parts, the pages in order, then My Blocks. */
+const contentOf = (instance: SectionInstance, code: ComponentNode | null): Pick<SiteFile, "kind" | "text"> =>
+  code ? { kind: "liquid", text: codeFileText(code) } : { kind: "json", text: sectionJson(withoutThemeFiles({ header: instance, pages: [] }).header) };
+
+const sharedSectionText = ({ source, css, schema }: ThemeSection): string => joinSectionFile({ source, css: css ?? "", schema });
+
+/** The files of a theme that its pages share (F-148). */
+function themeFiles(theme: ThemeFiles): SiteFile[] {
+  const file = (id: string, path: string, text: string): SiteFile => ({ id, path, kind: path.endsWith(".liquid") ? "liquid" : path.endsWith(".css") ? "css" : "json", title: null, text });
+  const byName = <T>(files: Record<string, T>) => Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1));
+  // The words by name: the database keeps no order of its own.
+  return [
+    file("settings-schema", "config/settings_schema.json", toJson(theme.settings.schema)),
+    file("settings-data", "config/settings_data.json", toJson(theme.settings.values)),
+    file("words:ar", "locales/ar.json", toJson(Object.fromEntries(byName(theme.words.ar)))),
+    file("words:en", "locales/en.json", toJson(Object.fromEntries(byName(theme.words.en)))),
+    file("css", "assets/theme.css", theme.css),
+    ...byName(theme.sections).map(([name, section]) => file(sectionFileId(name), `sections/${name}.liquid`, sharedSectionText(section))),
+    ...byName(theme.snippets).map(([name, source]) => file(snippetFileId(name), `snippets/${name}.liquid`, source)),
+  ];
+}
+
+/** Every file of the draft: the theme and its shared files, the parts, the pages in order, then My Blocks. */
 export function siteFiles(draft: SiteDraft): SiteFile[] {
   const files: SiteFile[] = [
     {
@@ -313,6 +381,7 @@ export function siteFiles(draft: SiteDraft): SiteFile[] {
       title: null,
       text: toJson(inOrder(draft.designSystem, ["colors", "typography", "spacing", "motion"])),
     },
+    ...(draft.theme ? themeFiles(draft.theme) : []),
   ];
   for (const part of ["header", "footer"] as const) {
     const instance = draft[part];
@@ -331,7 +400,7 @@ export function siteFiles(draft: SiteDraft): SiteFile[] {
     for (const section of page.content.sections) {
       const code = codeSectionNode(section.componentTree);
       const { title, slug } = sectionNames(section, code, draft.defaultLocale);
-      const content = contentOf(section, code);
+      const content = contentOf(section, ownCodeNode(section));
       files.push({
         id: pageFileId(page.id, section.id),
         path: `${dir}/${fileName(slug)}.${content.kind}`,
@@ -366,10 +435,12 @@ export type SiteFileChange =
   | { type: "chrome"; part: ChromePartKey; instance: SectionInstance }
   | { type: "card"; code: CodeProps }
   | { type: "page"; pageId: string; sectionIndex: number; content: PageContent }
-  | { type: "block"; blockId: string; instance: SectionInstance };
+  | { type: "block"; blockId: string; instance: SectionInstance }
+  /** Some of the theme's shared files. */
+  | { type: "files"; files: ThemeChange };
 
-/** A section file's text into a code element's props, keeping what the file doesn't hold. The server passes the full check. */
-export type CodeFromFile = (file: string, rest: { name?: unknown; settings?: unknown; blocks?: unknown }) => { props: CodeProps; issues: (CodeIssue & { field?: string })[] };
+/** A section file's text into a code element's props, keeping what the file doesn't hold. The server passes the full check. `snippets`: those the code may draw. */
+export type CodeFromFile = (file: string, rest: { name?: unknown; settings?: unknown; blocks?: unknown }, snippets?: ReadonlySet<string>) => { props: CodeProps; issues: (CodeIssue & { field?: string })[] };
 
 /** Splits the file and reports its block and schema JSON problems; the server's `codeNodeFromFile` also checks the code itself. */
 const splitOnly: CodeFromFile = (file, rest) => {
@@ -393,11 +464,13 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
   const ref = parseFileId(fileId);
   const codeFromFile = options.codeFromFile ?? splitOnly;
   const tooLarge = options.stored ? null : fileTooLarge(text);
+  const theme = draft.theme ?? null;
+  const snippets = theme ? new Set(Object.keys(theme.snippets)) : undefined;
 
   const code = (node: ComponentNode): { props: CodeProps } | { issues: CodeIssue[] } => {
     if (tooLarge) return { issues: [tooLarge] };
     const { name, settings, blocks } = node.props;
-    const result = codeFromFile(text, { name, settings, blocks });
+    const result = codeFromFile(text, { name, settings, blocks }, snippets);
     return result.issues.length ? { issues: issuesInFile(text, result.issues) } : { props: result.props };
   };
   const section = (current: SectionInstance, node: ComponentNode | null): { instance: SectionInstance } | { issues: CodeIssue[] } => {
@@ -414,7 +487,40 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
   };
   const invalid = (issues: CodeIssue[]): ApplyFileResult => ({ success: false, error: "invalid_content", issues });
 
+  /** One shared file as a theme change. `at`: where its text is in the change, for the schema's problems. */
+  const shared = (change: unknown, at: readonly string[]): ApplyFileResult => {
+    const checked = themeChangeSchema.safeParse(change);
+    if (checked.success) return { success: true, change: { type: "files", files: checked.data } };
+    return invalid(schemaIssues(ref?.type === "snippet" || ref?.type === "css" ? "" : text, checked.error.issues.map((issue) => ({ ...issue, path: issue.path.slice(at.length) }))));
+  };
+
   switch (ref?.type) {
+    case "section": {
+      const current = theme && Object.hasOwn(theme.sections, ref.name) ? theme.sections[ref.name] : undefined;
+      if (!current) break;
+      if (tooLarge) return invalid([tooLarge]);
+      const { props, issues } = codeFromFile(text, {}, snippets);
+      if (issues.length) return invalid(issuesInFile(text, issues));
+      const { source, css, schema } = props as Partial<ThemeSection>;
+      return shared({ sections: { [ref.name]: { source: source ?? "", ...(css && { css }), schema: schema ?? {} } } }, ["sections", ref.name]);
+    }
+    case "snippet":
+      if (!theme || !Object.hasOwn(theme.snippets, ref.name)) break;
+      return tooLarge ? invalid([tooLarge]) : shared({ snippets: { [ref.name]: text } }, ["snippets", ref.name]);
+    case "css":
+      if (!theme) break;
+      return tooLarge ? invalid([tooLarge]) : shared({ css: text }, ["css"]);
+    case "settings-schema":
+    case "settings-data":
+    case "words": {
+      if (!theme) break;
+      if (tooLarge) return invalid([tooLarge]);
+      const parsed = parseJson(text, undefined, ref.type === "settings-schema");
+      if ("issue" in parsed) return invalid([parsed.issue]);
+      if (ref.type === "words") return shared({ words: { [ref.locale]: parsed.value } }, ["words", ref.locale]);
+      const key = ref.type === "settings-schema" ? "schema" : "values";
+      return shared({ settings: { ...theme.settings, [key]: parsed.value } }, ["settings", key]);
+    }
     case "theme": {
       if (tooLarge) return invalid([tooLarge]);
       const parsed = parseJson(text);
@@ -440,7 +546,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
       const sectionIndex = page?.content.sections.findIndex((s) => s.id === ref.sectionId) ?? -1;
       if (!page || sectionIndex < 0) break;
       const current = page.content.sections[sectionIndex]!;
-      const built = section(current, codeSectionNode(current.componentTree));
+      const built = section(current, ownCodeNode(current));
       if ("issues" in built) return invalid(built.issues);
       const sections = page.content.sections.map((s, i) => (i === sectionIndex ? built.instance : s));
       return { success: true, change: { type: "page", pageId: page.id, sectionIndex, content: { ...page.content, sections } } };
@@ -448,7 +554,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
     case "block": {
       const block = draft.blocks.find((b) => b.id === ref.blockId);
       if (!block) break;
-      const built = section(block.instance, codeSectionNode(block.instance.componentTree));
+      const built = section(block.instance, ownCodeNode(block.instance));
       return "issues" in built ? invalid(built.issues) : { success: true, change: { type: "block", blockId: block.id, instance: built.instance } };
     }
   }
@@ -462,7 +568,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
 /** What the seller fills in: a code element's settings and blocks, without its code. */
 export type CodeValues = { settings: unknown; blocks: unknown };
 
-/** The code element a `.liquid` file is made from; null for any other file. */
+/** The code element a `.liquid` file is made from, or that a page's section draws a shared file with; null for any other file. */
 export function codeNodeOfFile(draft: SiteDraft, fileId: string): ComponentNode | null {
   const ref = parseFileId(fileId);
   switch (ref?.type) {
@@ -502,13 +608,25 @@ export function applyCodeValues(draft: SiteDraft, fileId: string, values: CodeVa
     }
     case "block":
       return { type: "block", blockId: ref.blockId, instance: withCodeProps(draft.blocks.find((b) => b.id === ref.blockId)!.instance, code)! };
-    case "theme":
+    default:
       return null;
   }
 }
 
+/** A draft whose sections and saved blocks hold the code of the shared files they draw. */
+export function withSharedFiles<T extends SiteDraft>(draft: T): T {
+  if (!draft.theme) return draft;
+  const instances = withThemeFiles({ pages: [{ content: { sections: draft.blocks.map((block) => block.instance) } }], theme: draft.theme }).pages[0]!.content.sections;
+  return { ...withThemeFiles(draft), blocks: draft.blocks.map((block, index) => ({ ...block, instance: instances[index]! })) };
+}
+
 /** The draft with one change in it, as its service will store it. `makeId`: ids of product cards the change adds. */
 export function draftWithChange(draft: SiteDraft, change: SiteFileChange, makeId: MakeId): SiteDraft {
+  // A changed shared file changes in every section that draws it, and a changed section may draw another file.
+  return withSharedFiles(changedDraft(draft, change, makeId));
+}
+
+function changedDraft(draft: SiteDraft, change: SiteFileChange, makeId: MakeId): SiteDraft {
   switch (change.type) {
     case "theme":
       return { ...draft, designSystem: change.designSystem };
@@ -521,6 +639,8 @@ export function draftWithChange(draft: SiteDraft, change: SiteFileChange, makeId
       return { ...draft, pages: draft.pages.map((p) => ({ ...p, content: replaceCards(p.content, change.code, makeId).content })) };
     case "block":
       return { ...draft, blocks: draft.blocks.map((b) => (b.id === change.blockId ? { ...b, instance: change.instance } : b)) };
+    case "files":
+      return { ...draft, ...(draft.theme && { theme: applyThemeChange(draft.theme, change.files) }) };
   }
 }
 
@@ -562,8 +682,8 @@ function oversized(value: Record<string, unknown>, maxValues: number): Pick<Site
   return elements > MAX_NODES_PER_SECTION ? { code: "tree_too_large", message: `> ${MAX_NODES_PER_SECTION} elements`, path: ["componentTree"] } : null;
 }
 
-/** One JSON object, or why the text isn't one (also far too many values or levels, before a schema looks at them). */
-export function parseJson(text: string, maxValues = MAX_JSON_VALUES): { value: Record<string, unknown> } | { issue: CodeIssue } {
+/** One JSON object (`list`: a list), or why the text isn't one (also far too many values or levels, before a schema looks at them). */
+export function parseJson(text: string, maxValues = MAX_JSON_VALUES, list = false): { value: Record<string, unknown> } | { issue: CodeIssue } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -571,7 +691,8 @@ export function parseJson(text: string, maxValues = MAX_JSON_VALUES): { value: R
     const { offset, message } = describeJsonError(error, text);
     return { issue: { code: "json_invalid", message: `This file's JSON is invalid: ${message}.`, params: { detail: message }, ...positionAt(text, offset ?? 0) } };
   }
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (list && !Array.isArray(value)) return { issue: { code: "json_not_list", message: "This file must hold one JSON list: [ … ].", line: 1, column: 1 } };
+  if (!list && (!value || typeof value !== "object" || Array.isArray(value))) {
     return { issue: { code: "json_not_object", message: "This file must hold one JSON object: { … }.", line: 1, column: 1 } };
   }
   const refused = oversized(value as Record<string, unknown>, maxValues);
@@ -631,6 +752,24 @@ export function validatorIssues(file: Pick<SiteFile, "kind" | "text">, issues: r
         return { code: detail ?? code, message, ...(inside ? { path: path.slice(within.length) } : { path: null, where: path.join(".") }) };
       }),
     ),
+  );
+}
+
+/**
+ * The validator's issues of a save of theme files as this file's own. An issue
+ * in another file, or about all of them together, says where and has no position.
+ */
+export function themeIssues(fileId: string, text: string, issues: readonly SiteConfigIssue[]): CodeIssue[] {
+  const ref = parseFileId(fileId);
+  const at: readonly string[] =
+    ref?.type === "section" ? ["theme", "sections", ref.name] : ref?.type === "snippet" ? ["theme", "snippets", ref.name] : ref?.type === "css" ? ["theme", "css"] : ["theme", "settings"];
+  const positions = sectionFilePositions(text);
+  return limited(issues, (shown) =>
+    shown.map(({ code, detail, message, path, line, column = 1 }) => {
+      const inside = at.every((key, i) => path[i] === key);
+      const place = !inside || line === undefined ? {} : ref?.type !== "section" ? { line, column } : path[at.length] === "css" ? positions.fromCss(line, column) : positions.fromSource(line, column);
+      return { code: detail ?? code, message, params: { detail: message, ...(!inside && { path: path.slice(1).join(".") }) }, ...place };
+    }),
   );
 }
 

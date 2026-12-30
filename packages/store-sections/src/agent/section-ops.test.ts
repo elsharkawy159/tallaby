@@ -849,3 +849,33 @@ describe("liquidTextSettings", () => {
     expect(liquidTextSettings({ id: "s2", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "r", type: "section", props: {}, children: [] }] } as SectionInstance)).toBeNull();
   });
 });
+
+describe("a section drawn from a theme's shared file (F-148)", () => {
+  const split = splitSectionFile(FAQ_FILE);
+  const { props } = normalizeCodeNodeProps({ source: split.source, css: split.css, schema: split.schema, settings: {}, blocks: [] });
+  const made = codeSectionInstance({ ...props, file: "faq" } as never, { sectionId: "s-faq", codeNodeId: "n-code", makeNodeId: () => "n-root" })!.instance;
+  const run = (op: Record<string, unknown>) => applySectionOps({ sections: [made] }, [{ sectionId: "s-faq", ...op }], { target: { kind: "page" }, defaultLocale: "ar", allowCode: true });
+
+  it("keeps the link to the file when its values change", () => {
+    for (const op of [
+      { op: "set_section_settings", values: { title: { ar: "س", en: "Q" } } },
+      { op: "update_code_section", settings: { title: { ar: "س", en: "Q" } } },
+    ]) {
+      const { applied, content } = run(op);
+      expect(applied, op.op).toHaveLength(1);
+      expect(applied[0]!.op).not.toHaveProperty("file");
+      expect(codeSectionNode(content.sections[0]!.componentTree)!.props).toMatchObject({ file: "faq", settings: { title: { ar: "س", en: "Q" } } });
+    }
+  });
+
+  it("never changes the code other pages draw", () => {
+    for (const op of [
+      { op: "update_code_section", file: FAQ_FILE.replace("<h2>", "<h3>").replace("</h2>", "</h3>") },
+      { op: "patch_code_section", edits: [{ find: '<div class="faq">', replace: '<div class="faq new">' }] },
+    ]) {
+      const { applied, rejected, content } = run(op);
+      expect([applied.length, rejected[0]?.code], op.op).toEqual([0, "not_allowed"]);
+      expect(content.sections).toEqual([made]);
+    }
+  });
+});

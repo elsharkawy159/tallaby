@@ -12,7 +12,9 @@
  * - Every issue position is in the joined file the Code tab shows.
  * - Logs nothing: the template and values are the seller's.
  */
-import type { CatalogQuery, ContentItemSummary, ContentQuery, ProductDetail, ProductSummary } from "../core/types";
+import type { TemplatePageKind } from "../config/product-page.lib";
+import { MAX_THEME_CSS_BYTES, type ThemeFiles } from "../config/theme-files";
+import type { CatalogQuery, ContentItemSummary, ContentQuery, ProductDetail, ProductSummary, TemplatePageInfo } from "../core/types";
 import { DEMO_PRODUCT } from "../core/demo-product";
 import { SITE_ROOT_CLASS } from "../core/theme";
 import { nodeCodeCatalogQueries, nodeCodeContentQueries, type DataRecord } from "../elements/data";
@@ -20,10 +22,10 @@ import { codeKeyframePrefix } from "../elements/style";
 import type { CodeIssue, CodeIssueParams, CodeIssueReason } from "./code-issues";
 import { cleanCodeOutput, type CodeOutput } from "./code-output";
 import type { CodeNodeIssue, CodeNodeProps } from "./code-node";
-import { codeNodeFromFile } from "./code-node.server";
+import { CODE_SERVER_CHECKS, codeNodeFromFile } from "./code-node.server";
 import { readCodeProps } from "./code-props";
 import { renderLiquid, type LiquidRenderError } from "./liquid.server";
-import { buildCodeScope, type CodeScopeContext } from "./render-code.server";
+import { buildCodeScope, themeWords, type CodeScopeContext } from "./render-code.server";
 import { scopeCss } from "./scope-css";
 import { sectionFilePositions } from "./section-file";
 
@@ -36,6 +38,8 @@ export type CodePreviewDraft = {
   name?: unknown;
   settings: unknown;
   blocks: unknown;
+  /** The theme's files the code is drawn with (F-148). */
+  theme?: ThemeFiles | null;
 };
 
 /** The draft, normalised against its own schema, with every issue positioned in the file. */
@@ -63,6 +67,11 @@ export type CodePreviewEnv = {
   currencyIcon?: string;
   /** The rows `codePreviewQueries` and `codePreviewContentQueries` asked for, of this store only: an id of another store is simply absent. */
   catalog: CodeScopeContext["catalog"] & { articles?: Record<string, ContentItemSummary[]> };
+  /** The theme's files, as `CodePreviewDraft.theme`: its settings, words, snippets and stylesheet. */
+  theme?: ThemeFiles | null;
+  /** One of the theme's shop pages is drawn, and what it is about (Liquid's `page`). */
+  templatePage?: TemplatePageKind;
+  pageInfo?: TemplatePageInfo;
   /** The product page canvas's product; on the product page without one, the demo product (as the canvas draws). */
   product?: ProductDetail | null;
   /** A stored image path or URL to a URL. */
@@ -96,10 +105,19 @@ function inFile(issue: CodeNodeIssue, positions: ReturnType<typeof sectionFilePo
 /** Normalises the draft (`codeNodeFromFile`) and maps its issues into the file. Never throws. */
 export function prepareCodePreview(draft: CodePreviewDraft): PreparedCodePreview {
   const file = typeof draft.file === "string" ? draft.file : "";
-  const { props, issues } = codeNodeFromFile(file, { name: draft.name, settings: draft.settings, blocks: draft.blocks });
+  const { props, issues } = codeNodeFromFile(file, { name: draft.name, settings: draft.settings, blocks: draft.blocks }, draft.theme ? new Set(Object.keys(draft.theme.snippets)) : undefined);
   const positions = sectionFilePositions(file);
   return { nodeId: draft.nodeId, props, issues: issues.map((issue) => inFile(issue, positions)) };
 }
+
+/** What is wrong with an unsaved snippet, positioned in its own text. `theme`: with this text in it. */
+export function snippetIssues(theme: ThemeFiles, name: string): CodeIssue[] {
+  const file = theme.snippets[name] ?? "";
+  const { issues } = codeNodeFromFile(file, {}, new Set(Object.keys(theme.snippets)));
+  return issues.map(({ field: _field, ...issue }) => issue);
+}
+/** The same for an unsaved theme stylesheet. */
+export const stylesheetIssues = (css: string): CodeIssue[] => CODE_SERVER_CHECKS.checkCss(css, MAX_THEME_CSS_BYTES).map((issue) => ({ code: "css_invalid", ...issue }));
 
 /**
  * The catalog queries the prepared node's picks need (picked products, picked
@@ -176,10 +194,12 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         catalog: env.catalog,
         content: { items: env.catalog.articles ?? {} },
         formatDate: (iso) => previewDate(iso, env.locale),
+        ...(env.templatePage && { templatePage: env.templatePage }),
+        ...(env.pageInfo && { pageInfo: env.pageInfo }),
       };
-      const cs = { pageType: env.pageType, currency: env.currency, designSystem: designSystemOf(env.designSystem), defaultLocale: env.defaultLocale };
+      const cs = { pageType: env.pageType, currency: env.currency, designSystem: designSystemOf(env.designSystem), defaultLocale: env.defaultLocale, theme: env.theme ?? undefined };
       const data = buildCodeScope({ id: nodeId }, code, ctx, cs, scope, { designMode: true });
-      const result = renderLiquid(code.source, data, { locale: env.locale, currency: env.currency, currencyLabel: env.currencyLabel, currencyIcon: env.currencyIcon });
+      const result = renderLiquid(code.source, data, { locale: env.locale, currency: env.currency, currencyLabel: env.currencyLabel, currencyIcon: env.currencyIcon, words: themeWords(cs, env.locale) }, env.theme ? new Map(Object.entries(env.theme.snippets)) : undefined);
       if (result.error) {
         // A parse error is already an issue from the check; limits and render errors are new.
         if (result.error.kind !== "parse") {
@@ -194,14 +214,15 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         if (cleaned.issue) issues.push(cleaned.issue);
       }
     }
-    let css = "";
-    if (props.css) {
+    const scoped = (css: string | undefined, keyframePrefix: string) => {
       try {
-        css = scopeCss(props.css, { scope: `.${SITE_ROOT_CLASS} [data-node-id="${nodeId}"]`, keyframePrefix: codeKeyframePrefix(nodeId) }).css;
+        return css ? scopeCss(css, { scope: `.${SITE_ROOT_CLASS} [data-node-id="${nodeId}"]`, keyframePrefix }).css : "";
       } catch {
-        css = "";
+        return "";
       }
-    }
+    };
+    // The theme's stylesheet first, as on the store, so the section's own wins.
+    const css = scoped(env.theme?.css, "theme-") + scoped(props.css, codeKeyframePrefix(nodeId));
     return { props, issues, ...output, css };
   } catch {
     return { ...empty, issues: [...issues, { code: "render_failed", message: "The section couldn't be drawn." }] };

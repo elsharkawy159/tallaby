@@ -400,6 +400,9 @@ export function codeSectionNode(nodes: readonly ComponentNode[] | undefined): Co
   return only.length === 1 && only[0]!.type === "code" ? only[0]! : null;
 }
 
+/** The theme file a code element draws (F-148), as its props hold it; null for one with code of its own. */
+const sharedFileOf = (node: ComponentNode): { file: string } | null => (typeof node.props.file === "string" ? { file: node.props.file } : null);
+
 /**
  * A code element's name in one language: the seller's own name, else the name
  * its file's schema gives ("Categories"), else "" (also for the schema's
@@ -873,7 +876,7 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
       const file = joinSectionFile({ source: current.source, css: current.css ?? "", schema });
       const built = codeProps(file, { name: current.name, settings: next.settings ?? current.settings, blocks: next.blocks ?? blocks });
       if (built.issues.length) return reject("invalid_code", issuesOf(built.issues));
-      const tree = updateNode(section.componentTree ?? [], node.id, (n) => ({ ...n, props: built.props as unknown as Bag }));
+      const tree = updateNode(section.componentTree ?? [], node.id, (n) => ({ ...n, props: { ...built.props, ...sharedFileOf(n) } as Bag }));
       return { ok: true, sections: replace({ ...section, componentTree: tree }), op: normalized, sectionId: section.id, codeNodeId: node.id };
     };
     const blockAt = (blockId: string) => blocks.findIndex((b) => b.id === blockId);
@@ -936,7 +939,11 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     const node = codeSectionNode(section.componentTree);
     if (!node) return reject("not_code_section");
     const current = normalizeCodeNodeProps(node.props).props;
-    const file = op.file ?? joinSectionFile({ source: current.source, css: current.css ?? "", schema: current.schema });
+    const own = joinSectionFile({ source: current.source, css: current.css ?? "", schema: current.schema });
+    const file = op.file ?? own;
+    const shared = sharedFileOf(node);
+    // Its code is a file other sections draw too: only its values are this section's.
+    if (shared && file !== own) return reject("not_allowed", [{ code: "shared_file", message: "This section's code is shared with other pages. Change its settings, not its code." }]);
     const defs = schemaOfFile(file);
     const built = codeProps(file, {
       name: op.name !== undefined ? cleanName(op.name) : current.name,
@@ -945,8 +952,9 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
       blocks: mergeBlocks(defs.blocks, current.blocks, op.blocks),
     });
     if (built.issues.length) return reject("invalid_code", issuesOf(built.issues));
-    const tree = updateNode(section.componentTree ?? [], node.id, (n) => ({ ...n, props: built.props as unknown as Bag }));
-    const normalized: SectionOp = { op: "update_code_section", sectionId: section.id, ...codeOpValues(built.props) };
+    const tree = updateNode(section.componentTree ?? [], node.id, (n) => ({ ...n, props: { ...built.props, ...shared } as Bag }));
+    const { file: whole, ...values } = codeOpValues(built.props);
+    const normalized: SectionOp = { op: "update_code_section", sectionId: section.id, ...values, ...(!shared && { file: whole }) };
     return { ok: true, sections: replace({ ...section, componentTree: tree }), op: normalized, sectionId: section.id, codeNodeId: node.id };
   }
 

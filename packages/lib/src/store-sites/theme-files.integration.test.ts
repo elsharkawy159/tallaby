@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
-import { drawsThemeFiles, type PageContent } from "@workspace/store-sections";
+import { drawsThemeFiles, themeFilesUsed, type PageContent } from "@workspace/store-sections";
 import { contentOverrideKeys, storeSectionRegistry } from "@workspace/store-sections/render";
 import { createIsolationWorld, type IsolationWorld } from "../stores/isolation.fixtures";
 import {
@@ -19,6 +19,8 @@ import {
   saveStorePageDraft,
   saveStoreThemeFiles,
 } from "./server";
+import { getSavedBlock, loadSiteFiles, removeSavedBlock, saveBlock, saveSiteFile } from "./blocks.server";
+import { fileVersion, sectionFileId, snippetFileId } from "./site-files.lib";
 import { applyStoreTemplate, undoStoreTemplate } from "./templates.server";
 
 /** Theme files in a store's draft (ROADMAP F-148, 0238). Skipped without TEST_DATABASE_URL. */
@@ -120,6 +122,32 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
     expect(results.find((result) => !result.success)).toEqual({ success: false, error: "version_conflict" });
   });
 
+  it("the Code Editor saves a shared file, and a page's list, each at its own version", async () => {
+    const read = async () => {
+      const loaded = await loadSiteFiles(w.a.sellerId, w.a.a2, db);
+      if (!loaded.success) throw new Error(loaded.error);
+      return loaded.data;
+    };
+    const put = (id: string, text: string, version: number | string, seller = w.a.sellerId) => saveSiteFile(seller, w.a.a2, id, text, version, OPTIONS, db);
+    const { files, versions } = await read();
+    const text = (id: string) => files.find((file) => file.id === id)!.text;
+    const id = sectionFileId("main-cart");
+    const version = fileVersion(id, versions)!;
+
+    expect(await put(id, `<!-- other -->\n${text(id)}`, version, w.b.sellerId)).toEqual({ success: false, error: "not_found" });
+    const saved = await put(id, `<!-- mine -->\n${text(id)}`, version);
+    expect(saved).toMatchObject({ success: true, data: { versions: { designVersion: Number(version) + 1 } } });
+    expect(await put(id, text(id), version)).toEqual({ success: false, error: "version_conflict" });
+    const after = await read();
+    expect(after.files.find((file) => file.id === id)!.text).toContain("mine");
+    expect(after.versions.pages).toEqual(versions.pages);
+
+    // A mistake is reported in the file it is in, and nothing is saved.
+    const broken = await put(snippetFileId("price"), "ok\n{% if %}", after.versions.designVersion);
+    expect(broken).toMatchObject({ success: false, issues: [{ line: 2 }] });
+    expect((await read()).versions).toEqual(after.versions);
+  });
+
   it("a page save drops file code the browser sent, and shop pages are not deleted or counted in the menu order", async () => {
     const cart = (await editor()).pages.find((page) => page.kind === "cart")!;
     const content = structuredClone(cart.draftContent) as PageContent;
@@ -158,6 +186,20 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
     expect(drawsThemeFiles((mixed.pages.find((page) => page.slug === "lookbook")!.draftContent as PageContent).sections)).toBe(true);
     expect(Object.keys(mixed.theme!.sections).sort()).toEqual(["page-header", "rich-text"]);
     expect(kinds(mixed.pages)).toEqual(["product"]);
+  });
+
+  it("a block saved from a shared file keeps that file when the template changes", async () => {
+    await apply();
+    const home = (await editor()).pages.find((page) => page.isHome)!.draftContent as PageContent;
+    const instance = home.sections.find((section) => drawsThemeFiles([section]))!;
+    const saved = await saveBlock(w.a.sellerId, w.a.a2, { name: "Mine", instance }, OPTIONS, db);
+    if (!saved.success) throw new Error(JSON.stringify(saved));
+    await apply("kasr");
+    const block = (await getSavedBlock(w.a.sellerId, w.a.a2, saved.data.id, db))!;
+    const { theme, pages } = await editor();
+    expect(Object.keys(theme!.sections)).toEqual(expect.arrayContaining([...themeFilesUsed([block.instance])]));
+    expect(kinds(pages)).toEqual(["product"]);
+    await removeSavedBlock(w.a.sellerId, w.a.a2, saved.data.id, db);
   });
 
   it("a caller that takes no Liquid (the AI Store Builder) and a store with the switch off get Classic as before", async () => {

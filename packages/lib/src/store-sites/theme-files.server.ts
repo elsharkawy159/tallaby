@@ -3,7 +3,7 @@
  * 0238), shared by saving, publishing, templates and theme ZIPs. Callers have
  * checked that the store is the session seller's.
  */
-import { and, db, eq, sql, storeDesignSystems, storePages } from "@workspace/db";
+import { and, db, eq, savedBlocks, sql, storeDesignSystems, storePages } from "@workspace/db";
 import { isTemplatePage, storedTheme, themeFilesUsed, type SectionInstance } from "@workspace/store-sections";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -28,12 +28,14 @@ export function pagesInUse<T extends { kind: string; draftContent: unknown }>(pa
 
 type KeptPage = { kind: string; content: unknown };
 
-/** The current theme files when one of these pages (that a new design leaves as they are) draws them, with only the section files it needs, else null. */
+/** The current theme files when one of these pages (that a new design leaves as they are) or a saved block draws them, with only the section files it needs, else null. */
 export async function themeKeptFor(tx: Queryable, storeId: string, kept: readonly KeptPage[]) {
   const sections = kept.filter((page) => !isTemplatePage(page)).flatMap((page) => (page.content as { sections?: SectionInstance[] } | null)?.sections ?? []);
-  const used = themeFilesUsed(sections);
-  const theme = used.size ? await loadTheme(tx, storeId) : null;
-  return theme && { ...theme, sections: Object.fromEntries(Object.entries(theme.sections).filter(([name]) => used.has(name))) };
+  const theme = await loadTheme(tx, storeId);
+  if (!theme) return null;
+  const blocks = await tx.select({ content: savedBlocks.content }).from(savedBlocks).where(eq(savedBlocks.storeId, storeId));
+  const used = themeFilesUsed([...sections, ...blocks.map(({ content }) => content as SectionInstance | null)]);
+  return used.size ? { ...theme, sections: Object.fromEntries(Object.entries(theme.sections).filter(([name]) => used.has(name))) } : null;
 }
 
 /** Takes a shop page's sections away: the shop then draws its fixed page there. */

@@ -19,7 +19,8 @@ import { CODE_SERVER_CHECKS, codeNodeFromFile } from "@workspace/store-sections/
 import { ORIGINAL_BLOCK_TYPES, stableJson } from "./blocks.lib";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { SiteError, getStoreForEditor, writableStore, type BuilderOptions, type SiteResult } from "./server";
-import { MAX_SITE_FILE_BYTES, MAX_THEME_ZIP_BYTES } from "./site-files.lib";
+import { isSwitchOn } from "../stores/platform-switches.server";
+import { MAX_SITE_FILE_BYTES, MAX_THEME_ZIP_BYTES, withSharedFiles } from "./site-files.lib";
 import { pagesInUse } from "./theme-files.server";
 import type { PreviousDraft } from "./templates.server";
 import { packageFileUse, packagePaths, planThemeImport, themePackageFiles, type FileProblem, type SkippedFile, type ThemeImportResult, type ThemeImportSummary } from "./theme-package.lib";
@@ -79,7 +80,7 @@ export function readThemeZip(zip: Uint8Array): SiteResult<ReadZip, ZipError> {
   }
 }
 
-const TEXT_NAME = /\.(?:json|liquid)$/i;
+const TEXT_NAME = /\.(?:json|liquid|css)$/i;
 
 /** Every name in the ZIP, with the bytes of those that can be package files. */
 function unpack(zip: Uint8Array): Map<string, Uint8Array> {
@@ -139,8 +140,10 @@ async function loadPackageDraft(q: Queryable, sellerId: string, storeId: string)
   if (!editor) return null;
   const { version: designVersion, ...design } = editor.designSystem;
   const designSystem = designSystemSchema.safeParse(design);
+  const filesOn = (await isSwitchOn("theme_files", q)) && (await isSwitchOn("code_sections", q));
   return {
-    draft: {
+    templatePages: filesOn,
+    draft: withSharedFiles({
       defaultLocale: editor.store.defaultLocale === "en" ? ("en" as const) : ("ar" as const),
       designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
       header: asInstance(editor.store.sharedHeader),
@@ -155,7 +158,8 @@ async function loadPackageDraft(q: Queryable, sellerId: string, storeId: string)
         content: asContent(draftContent),
       })),
       blocks: [],
-    },
+      ...(editor.theme && { theme: editor.theme }),
+    }),
     versions: stableJson({ designVersion, chrome: editor.store.chromeVersion, pages: Object.fromEntries(editor.pages.map((page) => [page.id, page.draftVersion])) }),
   };
 }
@@ -193,15 +197,15 @@ export async function importThemeZip(
   const loaded = await loadPackageDraft(q, sellerId, storeId);
   if (!loaded) return { success: false, error: "not_found" };
 
-  const { writes, summary } = await planThemeImport(read.data.files, loaded.draft, {
+  const { writes, summary } = await planThemeImport(read.data.files, { ...loaded.draft, templatePages: loaded.templatePages }, {
     makeId,
     pause,
     codeFromFile: codeNodeFromFile,
-    validate: (content) => validatePageContent(content, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS }),
+    validate: (content, theme) => validatePageContent(content, { allowedSections: options.allowedSections, serverChecks: CODE_SERVER_CHECKS, ...(theme && { theme }) }),
   });
   summary.problems.unshift(...read.data.problems);
   summary.skipped.unshift(...read.data.skipped);
-  if (!summary.problems.length && !writes.pages.length && !writes.designSystem && !writes.header && !writes.footer) return { success: false, error: "zip_empty" };
+  if (!summary.problems.length && !writes.pages.length && !writes.designSystem && !writes.theme && !writes.header && !writes.footer) return { success: false, error: "zip_empty" };
   const answer: ThemeImportSummary = { ...summary, problems: summary.problems.slice(0, MAX_LISTED), skipped: summary.skipped.slice(0, MAX_LISTED) };
   if (!apply || summary.problems.length) return { success: true, data: { applied: false, summary: answer } };
 
@@ -221,10 +225,10 @@ export async function importThemeZip(
       const now = stableJson({ designVersion: design?.version ?? 0, chrome: store.chromeVersion, pages: Object.fromEntries(pagesInUse(pages, storedTheme(design?.theme)).map((page) => [page.id, page.draftVersion])) });
       if (now !== loaded.versions) throw new SiteError("version_conflict");
 
-      if (writes.designSystem) {
+      if (writes.designSystem || writes.theme) {
         await tx
           .update(storeDesignSystems)
-          .set({ ...designSystemColumns(writes.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
+          .set({ ...(writes.designSystem && designSystemColumns(writes.designSystem)), ...(writes.theme && { theme: writes.theme }), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
           .where(eq(storeDesignSystems.storeId, storeId));
       }
       if (writes.header || writes.footer) {
