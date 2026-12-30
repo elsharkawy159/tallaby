@@ -99,23 +99,28 @@ export function partnerWithdrawBlock(i: {
     if (state === "submitted") return "id_pending";
     if (state === "rejected") return "id_rejected";
   }
-  // A checked name binds every later account too, paid before or not.
-  if (state === "verified" && i.holderName !== null && !holderMatchesLegalName(i.holderName, legalName ?? "")) {
+  // Once the check is on, a checked name binds every later account, paid before or not. Before that nobody is refused.
+  if (i.identityRequired && state === "verified" && i.holderName !== null && !holderMatchesLegalName(i.holderName, legalName ?? "")) {
     return "name_mismatch";
   }
   return null;
 }
 
-const collapse = (s: string) => s.trim().replace(/\s+/g, " ");
+// Text pasted from WhatsApp carries invisible format characters. U+200C stays inside names: Persian words use it.
+const cleanName = (s: string) =>
+  s
+    .replace(/(?!\u200C)\p{Cf}/gu, "")
+    .replace(/^[\s\u200C]+|[\s\u200C]+$/g, "")
+    .replace(/\s+/g, " ");
 
 export const identitySchema = z
   .object({
-    legalName: z.string().transform(collapse).pipe(z.string().min(2).max(200)),
+    legalName: z.string().transform(cleanName).pipe(z.string().min(2).max(200)),
     idType: z.enum(["national_id", "passport"]),
     idNumber: z
       .string()
       .max(80)
-      .transform((s) => asciiDigits(s).replace(/[\s-]+/g, "").toUpperCase()),
+      .transform((s) => asciiDigits(s).replace(/[\s\p{Cf}-]+/gu, "").toUpperCase()),
   })
   .superRefine((v, ctx) => {
     const format = v.idType === "national_id" ? /^[0-9]{14}$/ : /^[A-Z0-9]{6,20}$/;
@@ -131,7 +136,7 @@ export function maskIdNumber(value: string): string {
 const PARTNER_PHONE_RE = /^(01[0125][0-9]{8}|\+[1-9][0-9]{7,14})$/;
 
 export const joinSchema = z.object({
-  name: z.string().transform(collapse).pipe(z.string().min(1).max(100)),
+  name: z.string().transform(cleanName).pipe(z.string().min(1).max(100)),
   phone: z.string().max(40).transform(normalizeTallabyPayPhone).pipe(z.string().regex(PARTNER_PHONE_RE)),
   acceptTerms: z.literal(true),
 });

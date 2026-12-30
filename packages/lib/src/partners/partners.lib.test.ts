@@ -146,6 +146,10 @@ describe("partnerWithdrawBlock", () => {
     expect(block({ verifiedAs: "أحمد علي", holderName: "Mona Said", paidBefore: true })).toBe("name_mismatch");
   });
 
+  it("leaves the name alone until the ID check is on", () => {
+    expect(block({ identityRequired: false, verifiedAs: "أحمد علي", holderName: "Mona Said" })).toBeNull();
+  });
+
   it("answers in order: suspended, open request, minimum", () => {
     expect(block({ partnerStatus: "closed", available: 0 })).toBe("suspended");
     expect(block({ partnerStatus: "suspended" })).toBe("suspended");
@@ -164,6 +168,11 @@ describe("identitySchema", () => {
     expect(parse("national_id", "۲۹۸۰۱۰۱ ۰۱۲۳-۴۵۶").data?.idNumber).toBe("29801010123456");
   });
 
+  it("drops the invisible marks pasted with a number", () => {
+    expect(parse("national_id", "\u200F\u206629801010123456\u2069\u200F").data?.idNumber).toBe("29801010123456");
+    expect(parse("passport", "\u202Aa123\u200B4567\u061C").data?.idNumber).toBe("A1234567");
+  });
+
   it("needs 14 digits for a national ID", () => {
     expect(parse("national_id", "2980101012345").success).toBe(false);
     expect(parse("national_id", "2980101012345A").success).toBe(false);
@@ -180,6 +189,12 @@ describe("identitySchema", () => {
     expect(parse("passport", "A1234567", "  Mona   Said ").data?.legalName).toBe("Mona Said");
     expect(parse("passport", "A1234567", " M ").success).toBe(false);
     expect(parse("passport", "A1234567", "M".repeat(201)).success).toBe(false);
+  });
+
+  it("drops invisible marks from the legal name, keeping the one inside Persian words", () => {
+    expect(parse("passport", "A1234567", "\u200FMona\u2069 Said\u200E").data?.legalName).toBe("Mona Said");
+    expect(parse("passport", "A1234567", "علی\u200Cرضا").data?.legalName).toBe("علی\u200Cرضا");
+    expect(parse("passport", "A1234567", "\u200E\u200E").success).toBe(false);
   });
 
   it("refuses an ID type it doesn't know", () => {
@@ -211,6 +226,12 @@ describe("joinSchema", () => {
   it("refuses other numbers", () => {
     for (const phone of ["", "12345678", "966501234567", "+1234567", "+1234567890123456", "+20 123", "0101234567"]) {
       expect(parse(phone).success, phone).toBe(false);
+    }
+  });
+
+  it("refuses a name of invisible marks only", () => {
+    for (const name of ["\u200E", "\u200C\u200C", "\u200F \u200C"]) {
+      expect(parse("01012345678", name).success, JSON.stringify(name)).toBe(false);
     }
   });
 
