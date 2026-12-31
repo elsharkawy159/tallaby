@@ -11,7 +11,7 @@ import { FULL_TIME_RULES, PART_TIME_RULES, payRulesSchema } from "./rules.lib";
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0247_sales_team.sql"), "utf8");
-const TABLES = ["admin_grants", "sales_member_periods", "sales_members", "sales_plan_private", "sales_plan_versions", "sales_template_private", "sales_templates"];
+const TABLES = ["admin_grants", "sales_member_periods", "sales_members", "sales_plan_history", "sales_plan_private", "sales_plan_versions", "sales_template_private", "sales_templates"];
 const PART_TIME = "5a1e5000-0000-4000-8000-000000000001";
 const FULL_TIME = "5a1e5000-0000-4000-8000-000000000002";
 
@@ -50,7 +50,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team migration (integration)", { 
     for (const table of TABLES) all[table] = [...(await tx`SELECT t::text AS row FROM ${tx(table)} t ORDER BY 1`)];
     return all;
   };
-  const dropAll = (tx: Tx) => tx.unsafe(`DROP TABLE ${TABLES.join(", ")}; DROP FUNCTION sales_plan_keep_pay();`);
+  const dropAll = (tx: Tx) => tx.unsafe(`DROP TABLE ${TABLES.join(", ")}; DROP FUNCTION sales_plan_keep_pay(), sales_plan_replaced(), sales_plan_keep_history(uuid, uuid), sales_plan_history_guard();`);
 
   it("a second run of the migration changes nothing", () =>
     rolledBack(async (tx) => {
@@ -107,8 +107,9 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team migration (integration)", { 
             FROM pg_class WHERE oid = ${table}::regclass`;
         expect(row, table).toEqual({ rls: true, policies: 0, open: false });
       }
-      const [fn] = await tx`SELECT has_function_privilege('anon', 'sales_plan_keep_pay()', 'EXECUTE') OR has_function_privilege('authenticated', 'sales_plan_keep_pay()', 'EXECUTE') AS open`;
-      expect(fn!.open).toBe(false);
+      const functions = await tx`SELECT proname, has_function_privilege('anon', oid, 'EXECUTE') OR has_function_privilege('authenticated', oid, 'EXECUTE') AS open
+        FROM pg_proc WHERE proname LIKE 'sales_plan_%' ORDER BY 1`;
+      expect([...functions]).toEqual(["sales_plan_history_guard", "sales_plan_keep_history", "sales_plan_keep_pay", "sales_plan_replaced"].map((proname) => ({ proname, open: false })));
     }));
 
   it("gives a new version the pay of the version before it, and never the reason", () =>

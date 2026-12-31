@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 /**
  * Pay is private to Admin (F-202d, spec section 5): no import, of any kind and through
  * any number of files, leads from the partner site or from the rest of `sales` to
- * `sales/private`, or names one of its two tables.
+ * `sales/private`, or names one of its tables.
  */
 const REPO = path.resolve(__dirname, "../../../..");
 const SALES = path.join(REPO, "packages/lib/src/sales");
 const PRIVATE = path.join(SALES, "private");
 const PARTNERS = path.join(REPO, "apps/partners");
-const PRIVATE_TABLES = /\b(?:salesPlanPrivate|salesTemplatePrivate|sales_plan_private|sales_template_private)\b/;
+const PRIVATE_TABLES = /\b(?:salesPlanPrivate|salesTemplatePrivate|salesPlanHistory|sales_plan_private|sales_template_private|sales_plan_history)\b/;
 
 const EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs", ".d.ts", "/index.ts", "/index.tsx", "/index.js"];
 const isFile = (file: string) => existsSync(file) && statSync(file).isFile();

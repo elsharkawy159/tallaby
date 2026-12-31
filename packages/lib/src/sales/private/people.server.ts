@@ -13,7 +13,7 @@ import { assertUnchanged, personPatchSchema } from "../people.server";
 import { planSchema, type SavedPlan } from "../plans.server";
 import { revisionOf } from "../revision.server";
 import { applyTemplate, saveTemplate, type TemplateEffect, type TemplateInput } from "../templates.server";
-import { applyTemplatePay, savePlanWithPay, setPay, setTemplatePay, type PayInput, type PlanWithPayInput, type SalaryChange } from "./pay.server";
+import { applyTemplatePay, SALARY_AUDIT, savePlanWithPay, setPay, setTemplatePay, type PayInput, type PlanWithPayInput, type SalaryChange } from "./pay.server";
 
 const toPiastres = (value: string | null): number | null => (value === null ? null : decimalToPiastres(value));
 
@@ -60,7 +60,7 @@ export async function getPersonPay(actorId: string, memberId: string): Promise<P
           eq(adminAuditLog.action, "sales_pay_changed"),
           eq(adminAuditLog.targetType, "sales_member"),
           eq(adminAuditLog.targetId, memberId),
-          inArray(adminAuditLog.reason, ["Salary changed", "Template salary applied"]),
+          inArray(adminAuditLog.reason, Object.values(SALARY_AUDIT)),
         ),
       )
       .orderBy(desc(adminAuditLog.createdAt))

@@ -1,6 +1,6 @@
 /**
  * Salaries and admin notes of the sales team (ROADMAP.md F-202d, 0247). The only code
- * that touches `sales_plan_private` and `sales_template_private`; only Admin imports it.
+ * that touches `sales_plan_private`, `sales_template_private` and `sales_plan_history`; only Admin imports it.
  *
  * Each function checks the admin and `sales.compensation` itself, a write in its own
  * transaction. Amounts are integer piastres. No value ever goes into an error, a log or
@@ -86,6 +86,20 @@ export async function getPay(actorId: string, memberId: string, month?: string):
   });
 }
 
+/** The fixed words of the audit row of a new salary. `getPersonPay` finds who last set it by them. */
+export const SALARY_AUDIT = { changed: "Salary changed", template: "Template salary applied" } as const;
+
+/**
+ * Keeps these plans as they are, before their pay is replaced. Saving the rules does the
+ * same through a trigger (0247), since that code may not name the pay; whichever is first
+ * in a transaction counts, so one change leaves one record.
+ */
+const keepHistory = (tx: Tx, actorId: string, versionIds: string[]) =>
+  tx
+    .select({ kept: sql`public.sales_plan_keep_history(${salesPlanVersions.id}, ${actorId}::uuid)` })
+    .from(salesPlanVersions)
+    .where(inArray(salesPlanVersions.id, versionIds));
+
 /** The months whose salary changed, the version's own first. Empty when the salary stayed. */
 export type SalaryChange = { salaryMonths: string[] };
 
@@ -97,6 +111,7 @@ export type SalaryChange = { salaryMonths: string[] };
  */
 async function carrySalary(
   tx: Tx,
+  actorId: string,
   version: { memberId: string; month: string },
   { before, salary, closed }: { before: number | null; salary: number | null; closed: ReadonlySet<string> },
 ): Promise<string[]> {
@@ -109,6 +124,7 @@ async function carrySalary(
   const end = later.findIndex((next) => toPiastres(next.salary) !== before || closed.has(next.month));
   const same = end === -1 ? later : later.slice(0, end);
   if (same.length > 0) {
+    await keepHistory(tx, actorId, same.map((next) => next.id));
     await tx
       .update(salesPlanPrivate)
       .set({ monthlySalary: toDecimal(salary), updatedAt: sql`now()` })
@@ -156,13 +172,14 @@ async function savePay(tx: Tx, actorId: string, versionId: string, input: PayInp
     if (!changes && auditAs === undefined) return { salaryMonths: [] };
 
     if (changes) {
+      await keepHistory(tx, actorId, [versionId]);
       const values = { monthlySalary: toDecimal(salary), notes, ...(reason !== null && { changeReason: reason }) };
       await tx
         .insert(salesPlanPrivate)
         .values({ versionId, ...values })
         .onConflictDoUpdate({ target: salesPlanPrivate.versionId, set: { ...values, updatedAt: sql`now()` } });
     }
-    const salaryMonths = newSalary ? [version.month, ...(await carrySalary(tx, version, { before, salary, closed }))] : [];
+    const salaryMonths = newSalary ? [version.month, ...(await carrySalary(tx, actorId, version, { before, salary, closed }))] : [];
     await writeAdminAudit(tx, {
       actorId,
       sellerId: null,
@@ -173,7 +190,7 @@ async function savePay(tx: Tx, actorId: string, versionId: string, input: PayInp
       // Not `salaryMonths`: every admin reads this, and a list that ends before a later
       // plan would say that plan has another salary.
       after: { month: version.month },
-      reason: auditAs ?? (newSalary ? "Salary changed" : newNotes ? "Private notes changed" : "Private reason saved"),
+      reason: auditAs ?? (newSalary ? SALARY_AUDIT.changed : newNotes ? "Private notes changed" : "Private reason saved"),
     });
     return { salaryMonths };
   });
@@ -257,7 +274,7 @@ export async function applyTemplatePay(tx: Tx, actorId: string, templateId: stri
     const changes = [];
     for (const version of versions) {
       // The same row for everybody, or the log would show who had this salary already.
-      const change = await savePay(tx, actorId, version.id, { salary, notes: version.notes, reason: null }, "Template salary applied");
+      const change = await savePay(tx, actorId, version.id, { salary, notes: version.notes, reason: null }, SALARY_AUDIT.template);
       changes.push({ versionId: version.id, ...change });
     }
     return changes;

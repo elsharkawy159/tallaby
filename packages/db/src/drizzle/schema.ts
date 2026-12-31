@@ -7729,6 +7729,31 @@ export const salesPlanPrivate = pgTable("sales_plan_private", {
 ]);
 
 /**
+ * PRIVATE (0247): every plan as it was before somebody replaced it. Append-only, and
+ * written only by the database function `sales_plan_keep_history`. Ids are plain.
+ */
+export const salesPlanHistory = pgTable("sales_plan_history", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	versionId: uuid("version_id").notNull(),
+	memberId: uuid("member_id").notNull(),
+	/** YYYY-MM, Cairo. */
+	effectiveMonth: text("effective_month").notNull(),
+	rules: jsonb().notNull(),
+	templateId: uuid("template_id"),
+	monthlySalary: numeric("monthly_salary", { precision: 10, scale: 2 }),
+	notes: text(),
+	changeReason: text("change_reason"),
+	/** Who had saved the rules, and when the version last changed. */
+	savedBy: uuid("saved_by"),
+	savedAt: timestamp("saved_at", { withTimezone: true, mode: 'string' }).notNull(),
+	replacedBy: uuid("replaced_by"),
+	replacedAt: timestamp("replaced_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sales_plan_history_change_key").on(table.versionId, table.replacedAt),
+	index("sales_plan_history_member_idx").using("btree", table.memberId, table.effectiveMonth),
+]);
+
+/**
  * Where a merchant came from and who owns them now (0248, F-202d). Every id is plain, with no
  * foreign key: it outlives the merchant, and a sign-up never waits for somebody else's row.
  */

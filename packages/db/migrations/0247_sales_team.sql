@@ -12,6 +12,10 @@
 --   5. Trigger `sales_plan_versions_keep_pay`: a new version of a plan starts
 --      with the salary and notes of the one before, so an admin who may not see
 --      pay can change the rules without losing it, or learning anything of it.
+--   6. sales_plan_history: every plan as it was before somebody replaced it, pay
+--      included, so as private as the pay. Append-only. `sales_plan_keep_history`
+--      writes it: a trigger calls it for replaced rules, because the code that
+--      saves rules may not touch pay, and sales/private for replaced pay.
 --
 -- Only adds tables, all server-only: RLS on, no policies, nothing granted to
 -- anon or authenticated. Nothing live reads them. Idempotent: a template the
@@ -24,10 +28,11 @@
 -- changing nothing: run it again.
 --
 -- Rollback:
---   DROP TABLE public.sales_plan_private, public.sales_template_private,
+--   DROP TABLE public.sales_plan_history, public.sales_plan_private, public.sales_template_private,
 --     public.sales_plan_versions, public.sales_member_periods,
 --     public.sales_members, public.sales_templates, public.admin_grants;
---   DROP FUNCTION public.sales_plan_keep_pay();
+--   DROP FUNCTION public.sales_plan_keep_pay(), public.sales_plan_replaced(),
+--     public.sales_plan_keep_history(uuid, uuid), public.sales_plan_history_guard();
 
 -- Only a backstop: after the lock block below no statement waits for a table.
 SET LOCAL lock_timeout = '5s';
@@ -233,6 +238,81 @@ CREATE OR REPLACE TRIGGER sales_plan_versions_keep_pay
   AFTER INSERT ON public.sales_plan_versions
   FOR EACH ROW EXECUTE FUNCTION public.sales_plan_keep_pay();
 
+-- ── 6. What a plan was before it changed ─────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.sales_plan_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- Ids are plain: a record is never changed, whatever happens to what it names.
+  version_id uuid NOT NULL,
+  member_id uuid NOT NULL,
+  effective_month text NOT NULL,
+  -- As they were, with who had saved the rules, and when.
+  rules jsonb NOT NULL,
+  template_id uuid,
+  monthly_salary numeric(10,2),
+  notes text,
+  change_reason text,
+  saved_by uuid,
+  saved_at timestamptz NOT NULL,
+  replaced_by uuid,
+  replaced_at timestamptz NOT NULL DEFAULT now(),
+  -- One change can write a plan's rules and its pay: only what was there before it is kept.
+  CONSTRAINT sales_plan_history_change_key UNIQUE (version_id, replaced_at)
+);
+
+CREATE INDEX IF NOT EXISTS sales_plan_history_member_idx ON public.sales_plan_history (member_id, effective_month);
+
+-- Call it before the first write to a plan or its pay. `now()` is the time the
+-- transaction started: a version made in the same one was never in force.
+CREATE OR REPLACE FUNCTION public.sales_plan_keep_history(version uuid, actor uuid)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+  INSERT INTO public.sales_plan_history
+    (version_id, member_id, effective_month, rules, template_id, monthly_salary, notes, change_reason, saved_by, saved_at, replaced_by)
+  SELECT v.id, v.member_id, v.effective_month, v.rules, v.template_id, p.monthly_salary, p.notes, p.change_reason, v.created_by, v.updated_at, actor
+    FROM public.sales_plan_versions v
+    LEFT JOIN public.sales_plan_private p ON p.version_id = v.id
+   WHERE v.id = version AND v.created_at < now()
+  ON CONFLICT (version_id, replaced_at) DO NOTHING;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.sales_plan_replaced()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+BEGIN
+  PERFORM public.sales_plan_keep_history(old.id, new.created_by);
+  RETURN new;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.sales_plan_history_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $fn$
+BEGIN
+  RAISE EXCEPTION 'sales_plan_history is append-only (%)', TG_OP USING ERRCODE = 'check_violation';
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.sales_plan_keep_history(uuid, uuid), public.sales_plan_replaced(), public.sales_plan_history_guard()
+  FROM PUBLIC, anon, authenticated;
+
+-- Only a save of the rules: a deleted login or template empties its id here too.
+CREATE OR REPLACE TRIGGER sales_plan_versions_keep_history
+  BEFORE UPDATE OF rules ON public.sales_plan_versions
+  FOR EACH ROW WHEN (old.rules IS DISTINCT FROM new.rules OR old.template_id IS DISTINCT FROM new.template_id)
+  EXECUTE FUNCTION public.sales_plan_replaced();
+
+CREATE OR REPLACE TRIGGER sales_plan_history_append_only
+  BEFORE UPDATE OR DELETE ON public.sales_plan_history
+  FOR EACH ROW EXECUTE FUNCTION public.sales_plan_history_guard();
+
 -- ── Server-only ──────────────────────────────────────────────────────────
 DO $$
 DECLARE
@@ -240,7 +320,8 @@ DECLARE
 BEGIN
   FOREACH item IN ARRAY ARRAY[
     'admin_grants', 'sales_templates', 'sales_template_private', 'sales_members',
-    'sales_member_periods', 'sales_plan_versions', 'sales_plan_private'
+    'sales_member_periods', 'sales_plan_versions', 'sales_plan_private',
+    'sales_plan_history'
   ] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', item);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', item);
