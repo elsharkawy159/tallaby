@@ -385,10 +385,10 @@ function DockBar({ everywhere = false, children }: { everywhere?: boolean; child
   return (
     <>
       <div aria-hidden className={cn("shrink-0", !everywhere && "md:hidden")} style={{ height }} />
-      {/* data-sf-buy-bar: the site's phone bottom navigation and floating cart bar step aside for it. */}
+      {/* data-sf-buy-bar: the site's phone bottom navigation and floating cart bar step aside for it. "always": on every screen, and the chat rises above it. */}
       <div
         ref={bar}
-        data-sf-buy-bar=""
+        data-sf-buy-bar={everywhere ? "always" : ""}
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 border-t border-(--sf-line) bg-(--sf-paper) px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-(--sf-ink) shadow-[0_-6px_20px_rgba(0,0,0,0.08)]",
           !everywhere && "md:hidden",

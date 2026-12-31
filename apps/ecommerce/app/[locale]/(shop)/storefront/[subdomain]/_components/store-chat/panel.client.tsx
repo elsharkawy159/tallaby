@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import { RotateCcw, X } from "lucide-react";
 import { ChatView, createChatStore, useMediaQuery, type AiChatStore } from "@workspace/ai-chat-ui";
 import type { ChatOpening } from "@/lib/store-chat/chat-opening.types";
-import type { LauncherPlace } from "@/lib/store-chat/launcher-place.lib";
+import type { LauncherSettings } from "@/lib/store-chat/launcher.server";
 import { Link } from "@/i18n/navigation";
 import { ContactCard, DeliveryCard, ProductCards, WhatsAppLink } from "./answer-cards.client";
 import { chatTransport, openChat, toMessages, withTurnId, type ShownReply } from "./chat-client.lib";
@@ -53,7 +53,7 @@ function useVisibleHeight(active: boolean) {
  * it with Esc or Back. Each message reads in its own direction: a shopper may
  * write Arabic on an English page.
  */
-export default function ChatPanel({ open, onClose, place, labels }: { open: boolean; onClose: () => void; place: LauncherPlace; labels: LauncherLabels }) {
+export default function ChatPanel({ open, onClose, side, labels }: { open: boolean; onClose: () => void; side: LauncherSettings["side"]; labels: LauncherLabels }) {
   const locale = useLocale();
   const chatLocale = locale === "ar" ? "ar" : "en";
   const phone = useMediaQuery("(max-width: 767px)");
@@ -121,7 +121,7 @@ export default function ChatPanel({ open, onClose, place, labels }: { open: bool
       onKeyDown={(event) => {
         if (event.key === "Escape" && !phone) close();
       }}
-      style={{ ...TOKENS, ...(phone ? { height: visible?.height ?? "100dvh", top: visible?.top ?? 0 } : { [place.side]: 24, bottom: place.desktop, height: `min(620px, calc(100dvh - ${place.desktop + 24}px))` }) }}
+      style={{ ...TOKENS, ...(phone ? { height: visible?.height ?? "100dvh", top: visible?.top ?? 0 } : { [side]: 24, bottom: "var(--sf-chat-bottom)", height: "min(620px, calc(100dvh - var(--sf-chat-bottom) - 24px))" }) }}
       className="fixed inset-auto z-[47] m-0 max-h-none max-w-none flex-col overflow-hidden border-(--s-line) bg-(--s-surface) p-0 text-(--s-ink) [&_.whitespace-pre-wrap]:[unicode-bidi:plaintext] open:flex max-md:inset-x-0 max-md:w-full md:w-[380px] md:rounded-2xl md:border md:shadow-2xl"
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-(--s-line) py-2 ps-4 pe-2">
