@@ -314,11 +314,37 @@ describe.skipIf(!TEST_DATABASE_URL)("employees on the partner site (integration)
       expect(await link(login, token)).toMatchObject({ id });
     });
 
-    it("two uses at once: one link, and both hear that they are in", async () => {
+    it("two uses at once: one link, and both hear that they are in, though the first ended the second's session", async () => {
       const { login, id } = await waiting();
       const token = await tokenFor(id);
-      for (const answer of await Promise.all([link(login, token), link(login, token)])) expect(answer).toMatchObject({ id });
-      expect((await s.getSalesMember(login.id))?.id).toBe(id);
+      const alive = new Set(["a", "b"]);
+      const open = (session: string) =>
+        s.linkAtSignIn(login.id, token, "password", async () => {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          if (!alive.has(session)) throw new Error("session_not_found");
+          for (const other of alive) if (other !== session) alive.delete(other);
+        });
+      for (const answer of await Promise.all([open("a"), open("b")])) expect(answer).toMatchObject({ id });
+      expect(alive.size).toBe(1);
+    });
+
+    // Whoever asked for the change could finish it later and own the login of somebody who works here.
+    it("a change of email that waits to be confirmed refuses, until a new password ends it", async () => {
+      for (const how of ["password", "google"] as const) {
+        const { login, id } = await waiting({ password: how === "password" });
+        const token = await tokenFor(id);
+        const pending = (email: string, current: string, next: string) =>
+          d.db.execute(sql`UPDATE auth.users SET email_change = ${email}, email_change_token_current = ${current}, email_change_token_new = ${next}, email_change_sent_at = now() WHERE id = ${login.id}`);
+        for (const [current, next] of [["c", "n"], ["", "n"], ["c", ""]] as const) {
+          await pending("Stranger@Example.test", current, next);
+          expect(await link(login, token, how)).toBe("new_password");
+        }
+        await nothingLinked(login, id);
+        // As Supabase leaves it after a new password: the address stays, and the links that would confirm it are gone.
+        await pending("Stranger@Example.test", "", "");
+        expect(await link(login, token, how)).toMatchObject({ id });
+        ended.mockClear();
+      }
     });
 
     it("only while the switch is on", async () => {

@@ -46,7 +46,7 @@ function PasswordForm({ link }: { link: string | null }) {
         </form>
       )}
       <p className="flex flex-wrap justify-center gap-x-5 text-[13.5px]">
-        <Link href={useless && invitation ? `${INVITATION_PAGE}#${invitation}` : "/login"} className={AUTH_LINK}>
+        <Link href={invitation ? `${INVITATION_PAGE}#${invitation}` : "/login"} className={AUTH_LINK}>
           {t("login.submit")}
         </Link>
         <Link href={signInHref("/forgot-password", INVITATION_PAGE)} className={AUTH_LINK}>

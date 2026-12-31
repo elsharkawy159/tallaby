@@ -121,7 +121,7 @@
       "link": "This link has expired or was already used. Ask for a new one.",
       "sign_in": "Sign in to continue.",
       "password_saved": "Your password is changed. Sign in with it.",
-      "password_saved_invited": "Your password is changed. Open the invitation email again, press its button, and sign in with the new password.",
+      "password_saved_invited": "Your password is changed. Open the invitation email again, press its button, and sign in with the new password. If the page asks you to choose a password, press “Sign in” below the form.",
       "ended": "Your session ended. Sign in again.",
       "closed": "Your Partners account is closed."
     },
@@ -141,6 +141,7 @@
       "link_used": "This link has expired or was already used. Sign in, or choose a new password with “Forgot your password?”.",
       "invitation_used": "This account can't open the invitation. It may have expired, been used, or been sent to another email. Sign in with the email that received it, or ask for a new one.",
       "invitation_password": "This account has a password. Sign in with your email and password to open the invitation.",
+      "invitation_new_password": "We couldn't open the invitation this way. Choose a new password with “Forgot your password?”, then open the invitation email again.",
       "invitation_contact": "We can't open the invitation with this account. Contact the person who invited you."
     },
     "setPassword": {

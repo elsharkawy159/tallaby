@@ -104,7 +104,10 @@ export async function openInvitation(invitation: string): Promise<AuthResult> {
   if (!(await loginsPerAddress.consume(await clientIp())).ok) return refuse("rate_limited");
   const { auth } = await createClient();
   const { data } = await auth.getUser();
-  if (!data.user || !(await cameWithGoogle(auth))) return { error: null };
+  const google = data.user ? await cameWithGoogle(auth) : "no";
+  // Google again would end here again; a password they choose now doesn't.
+  if (google === "unknown") return refuse("invitation_new_password");
+  if (!data.user || google === "no") return { error: null };
   const refused = await linkEmployee(auth, data.user.id, String(invitation), "google");
   return refused ? refuse(refused) : go("/team");
 }

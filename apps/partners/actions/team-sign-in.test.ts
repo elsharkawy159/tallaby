@@ -131,7 +131,9 @@ describe("the token of the invitation, with a sign-in just now", () => {
     world.did = [];
     for (const amr of [undefined, null, "oauth", [], [null], [{}], ["oauth"], [{ method: "oauth" }], madeBy("oauth", 601), madeBy("password"), madeBy("recovery")]) {
       world.amr = amr;
-      expect(await openInvitation(OURS)).toEqual({ error: null });
+      // When Supabase doesn't say how or when, the same form again would lead nowhere: they hear another way.
+      const readable = Array.isArray(amr) && typeof (amr[0] as { timestamp?: number } | undefined)?.timestamp === "number";
+      expect(await openInvitation(OURS)).toEqual({ error: readable ? null : "invitation_new_password" });
     }
     Object.assign(world, { amr: madeBy("oauth"), session: null });
     expect(await openInvitation(OURS)).toEqual({ error: null });
@@ -140,7 +142,7 @@ describe("the token of the invitation, with a sign-in just now", () => {
 
   it("says what to do when it can't be opened", async () => {
     world.amr = madeBy("oauth");
-    for (const [refusal, error] of [["invitation", "invitation_used"], ["password", "invitation_password"], ["contact", "invitation_contact"]]) {
+    for (const [refusal, error] of [["invitation", "invitation_used"], ["password", "invitation_password"], ["new_password", "invitation_new_password"], ["contact", "invitation_contact"]]) {
       world.refusal = refusal!;
       expect(await openInvitation(OURS)).toEqual({ error });
     }

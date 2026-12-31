@@ -82,6 +82,7 @@ const SUPABASE = `
     raw_user_meta_data jsonb, raw_app_meta_data jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(),
     email_confirmed_at timestamptz, phone_confirmed_at timestamptz,
     confirmed_at timestamptz GENERATED ALWAYS AS (LEAST(email_confirmed_at, phone_confirmed_at)) STORED,
+    email_change text DEFAULT '', email_change_token_new text DEFAULT '', email_change_token_current text DEFAULT '', email_change_sent_at timestamptz,
     invited_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz, deleted_at timestamptz,
     is_sso_user boolean NOT NULL DEFAULT false, is_anonymous boolean NOT NULL DEFAULT false
   );

@@ -16,6 +16,7 @@ export type AuthError =
   | "link_used"
   | "invitation_used"
   | "invitation_password"
+  | "invitation_new_password"
   | "invitation_contact"
   | "generic";
 

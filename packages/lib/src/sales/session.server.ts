@@ -44,9 +44,10 @@ export async function getTeamMember(userId: string): Promise<TeamMember | null> 
  * Why an invitation doesn't open:
  *   invitation: it is too old, used, replaced, or was sent to another email than this login's.
  *   password: they came with Google, but the login has a password, which somebody else may know. They type it.
+ *   new_password: a change of the login's email waits to be confirmed, maybe somebody else's. A new password ends it.
  *   contact: the login can also be opened with an account that has another email. Only a person can sort that out.
  */
-export type InvitationRefusal = "invitation" | "password" | "contact";
+export type InvitationRefusal = "invitation" | "password" | "new_password" | "contact";
 
 /**
  * Gives a login the employee's record it was invited to, for the token of the invitation and
@@ -60,8 +61,11 @@ export async function linkAtSignIn(userId: string, token: string, how: "password
   try {
     const refusal = await db.transaction(async (tx): Promise<InvitationRefusal | null> => {
       const invited = await invitedLogin(tx, userId, token);
-      if (!invited) return (await getSalesMember(userId, tx)) ? null : "invitation";
+      // Also after waiting for another use of the same token: that one may have linked it, and ended this session.
+      if (await getSalesMember(userId, tx)) return null;
+      if (!invited) return "invitation";
       if (!invited.onlyTheirs || (how === "google" && !invited.google)) return "contact";
+      if (invited.changing) return "new_password";
       if (how === "google" && invited.password) return "password";
       await endOtherSessions();
       const member = await linkSalesMember(userId, invited.email, tx);
