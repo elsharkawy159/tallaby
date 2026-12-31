@@ -38,7 +38,12 @@ function connectorFor(context: ChatContext): StoreConnector {
   );
 }
 
-const toCard = ({ id, title, price, listPrice, currency, available, preorder, image, path }: ProductFact): ProductCard => ({ id, title, price, listPrice, currency, available, preorder, image, path });
+const OPTIONS_SHOWN = 6;
+
+const toCard = ({ id, title, price, listPrice, currency, available, preorder, image, path, options }: ProductFact): ProductCard => ({
+  ...{ id, title, price, listPrice, currency, available, preorder, image, path },
+  options: options.filter((option) => option.available).map((option) => option.name).slice(0, OPTIONS_SHOWN),
+});
 
 /** What the AI may see of the chat so far. Greetings and failed answers say nothing. */
 function historyOf(turns: SavedTurn[]): Pick<ChatInput, "history" | "recentProductIds"> {

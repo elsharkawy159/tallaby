@@ -33,6 +33,8 @@ import { storeCountdownBarRuns } from "@/lib/store-site/store-apps.server";
 import { CountdownBar } from "./countdown-bar.client";
 import { CodeSearchLinks } from "./store-search.client";
 import { WhatsAppButton } from "./whatsapp-button.client";
+import { StoreChat } from "./store-chat/store-chat";
+import { readChatLauncher } from "@/lib/store-chat/launcher.server";
 import { StoreOffline } from "./store-offline";
 import { AffiliateCapture } from "./affiliate-capture.client";
 import { CampaignCapture } from "./campaign-capture.client";
@@ -96,7 +98,7 @@ export async function StorefrontShell({
   const countdownText = shared || preview ? "" : countdownBarText(store.countdownBar, locale);
   const countdownEndsAt = countdownText ? store.countdownBar.endsAt : null;
   // The reads are independent, so they run together.
-  const [popupCoupons, salesFeed, whatsappInstalled, countdownRuns] = await Promise.all([
+  const [popupCoupons, salesFeed, whatsappInstalled, countdownRuns, chatLauncher] = await Promise.all([
     shared
       ? null
       : getCachedSellerPopupCoupons(store.id, store.storeId).catch((error) => {
@@ -106,6 +108,8 @@ export async function StorefrontShell({
     shared || preview ? [] : loadStoreSalesFeed(store, locale),
     whatsappDigits ? storeHasWhatsAppButton(store.id, store.storeId) : false,
     countdownEndsAt ? storeCountdownBarRuns(store.id, store.storeId, countdownEndsAt) : false,
+    // Apps › Tallaby Chat (F-206b): store pages only, and never in a draft preview.
+    shared || preview ? null : readChatLauncher(store.id, store.storeId),
   ]);
   const offer = popupCoupons ? pickStoreCouponOffer(popupCoupons) : null;
   // The theme's layout file (F-148) draws nothing on a shared page.
@@ -166,6 +170,8 @@ export async function StorefrontShell({
         {whatsappDigits && whatsappInstalled && (
           <WhatsAppButton href={whatsAppButtonHref(whatsappDigits, whatsappButton.message)} settings={whatsappButton} />
         )}
+        {/* After the WhatsApp button: its styles lift the sales pop-up above both. */}
+        {chatLauncher && <StoreChat launcher={chatLauncher} whatsapp={whatsappDigits && whatsappInstalled ? whatsappButton : null} />}
         {offer && <CouponOfferPopup fontClassName={cn(storefrontFont.variable, site && [SITE_ROOT_CLASS, storeFontVariables])} />}
       </div>
     </StoreOfferProvider>

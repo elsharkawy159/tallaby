@@ -4,7 +4,8 @@ import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { isSameOriginRequest } from "@workspace/lib/http/same-origin";
 import { allowsMessage } from "@/lib/store-chat/chat-limits.server";
-import type { ChatOpening } from "@/lib/store-chat/chat-opening.types";
+import { loadBaseMessages } from "@/i18n/messages";
+import type { ChatOpening, ChatTexts } from "@/lib/store-chat/chat-opening.types";
 import { toPageReply } from "@/lib/store-chat/chat-images.lib";
 import { cachedChatKnowledge, chatContact, openRequestChat } from "@/lib/store-chat/store-chat.server";
 
@@ -44,13 +45,16 @@ export async function GET(request: NextRequest) {
     const chat = await openRequestChat();
     if (!chat) return none(404);
     const { store, scope, settings, credit } = chat;
-    const locale = request.nextUrl.searchParams.get("locale") === "ar" ? "ar" : "en";
+    // The page can be in any store language; the AI and the products know Arabic and English.
+    const pageLocale = request.nextUrl.searchParams.get("locale") ?? "en";
+    const locale = pageLocale === "ar" ? "ar" : "en";
     const cookie = request.cookies.get(COOKIE)?.value;
     const knowledge = () => cachedChatKnowledge(scope.sellerId, scope.storeId);
-    const [entries, turns, status] = await Promise.all([
+    const [entries, turns, status, messages] = await Promise.all([
       knowledge(),
       cookie ? readChat({ ...scope, visitorHash: visitorHash(visitorId(cookie)), settings, locale, knowledge }) : [],
       createReplyQuota({ ...scope, dailyCap: settings.dailyCap }).status(),
+      loadBaseMessages(pageLocale),
     ]);
     return answer({
       name: settings.name,
@@ -60,6 +64,7 @@ export async function GET(request: NextRequest) {
       turns: turns.map((turn) => ({ ...turn, reply: toPageReply(turn.reply) })),
       closed: status.closed !== null,
       credit,
+      texts: messages.storeChat as unknown as ChatTexts,
     } satisfies ChatOpening);
   } catch (error) {
     logServerError("store-chat", "chat not opened", {}, error);

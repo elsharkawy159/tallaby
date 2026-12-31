@@ -17,7 +17,9 @@
 @source "../../../../../packages/ui/src/components";
 @source "../../../../../packages/ui/src/hooks";
 @source "../../../../../packages/store-sections/src";
+@source "../../../../../packages/ai-chat-ui/src";
 /* Not on these pages: Tallaby Souq has its own stylesheet. */
 @source not "../../../components/souq";
 @source not "../../../**/*.test.*";
 @source not "../../../../../packages/store-sections/src/**/*.test.*";
+@source not "../../../../../packages/ai-chat-ui/src/**/*.test.*";

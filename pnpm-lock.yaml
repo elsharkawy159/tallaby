@@ -537,6 +537,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.90.14
         version: 5.90.14(react@19.2.8)
+      '@workspace/ai-chat-ui':
+        specifier: workspace:*
+        version: link:../../packages/ai-chat-ui
       '@workspace/apps':
         specifier: workspace:*
         version: link:../../packages/apps
@@ -661,6 +664,9 @@ importers:
       '@workspace/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
+      esbuild:
+        specifier: ^0.25.9
+        version: 0.25.12
       eslint:
         specifier: 9.39.2
         version: 9.39.2(jiti@2.6.1)
