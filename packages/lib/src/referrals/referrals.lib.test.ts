@@ -169,6 +169,10 @@ describe("the source name of a link", () => {
     expect(cleanLinkSource("Café")).toBe("café");
     expect(partnerLinkUrl("AB3CDEF", "مُعلّم", "https://partners.tallaby.com")).toBe(`https://partners.tallaby.com/go/AB3CDEF?l=${encodeURIComponent("مُعلّم")}`);
     expect(cleanLinkSource("insta \u2764\uFE0F")).toBe("insta");
+    // An invisible or enclosing mark on a letter or digit: the same name as without it.
+    expect(cleanLinkSource("insta 1\uFE0F\u20E3")).toBe("insta-1");
+    expect(cleanLinkSource("Shop\u2122\uFE0F")).toBe("shoptm");
+    expect(cleanLinkSource("a\uFE0Eb")).toBe("ab");
   });
   it("is nothing when nothing is left", () => {
     for (const raw of ["", " ", "...", "🎉", "\u2764\uFE0F", "\u064F", null, undefined, 5, {}]) expect(cleanLinkSource(raw)).toBeNull();

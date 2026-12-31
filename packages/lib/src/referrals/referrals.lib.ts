@@ -130,8 +130,9 @@ export const LINK_SOURCE_MAX = 30;
 /** The name a partner gave a link: lower case letters with their marks («مُعلّم»), digits and dashes. Null when nothing is left. */
 export function cleanLinkSource(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const text = raw.slice(0, 200).normalize("NFKC").toLowerCase();
-  // First the marks that are on no letter, such as the invisible one after an emoji.
+  // First the invisible marks of emoji and the ones that draw a box or circle around a character: "1️⃣" is 1, "™️" is tm.
+  const text = raw.replace(/[\uFE0E\uFE0F\p{Me}]/gu, "").slice(0, 200).normalize("NFKC").toLowerCase();
+  // Then the marks that are on no letter.
   const name = text.replace(/(^|[^\p{L}\p{N}\p{M}])\p{M}+/gu, "$1").replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-/, "");
   return [...name].slice(0, LINK_SOURCE_MAX).join("").replace(/-$/, "") || null;
 }

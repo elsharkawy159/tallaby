@@ -718,7 +718,7 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 5. **The closing code:** with a test seller who earned nothing, Settings › close the account. The code arrives by email. Finish it. In **Admin › Partners**, open that partner and reopen the account.
 6. Try all of it once on a phone, in Arabic and in English. Also with one very long store name: it must not push the page sideways.
 7. **Admin › Partners:** the four tabs open for an admin. A moderator now sees only the list of partners, not withdrawals or ID checks.
-8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees once the four checks at the end of this step are done. No email is sent, and they have no pages until the sales team is open (step 14), but their code already counts the merchants who sign up with it from their joining day.
+8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees once the four checks at the end of this step are done. No email is sent, and they have no pages until the sales team is open (step 14), but their code already counts the merchants who sign up with it from their joining day. If somebody is already a partner with that email, the partner site tells them from their joining day that they are on the sales team and can't invite as a partner.
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
 
