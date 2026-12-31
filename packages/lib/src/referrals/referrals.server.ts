@@ -33,7 +33,7 @@ import {
   type SignupReferral,
   type WithdrawBlockReason,
 } from "./referrals.lib";
-import { isEmployeesCode } from "./clicks.server";
+import { employeeOfCode } from "./clicks.server";
 import { ringPartner } from "../partners/bell.server";
 import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
@@ -150,14 +150,14 @@ async function contactIsFor(tx: Tx, contact: SignupReferral["contact"], won: { p
   }
 }
 
-/** Whether a typed code is an employee's. When that can't be read it is taken as one: `claimsFor` asks again. */
-async function isTypedEmployee(tx: Tx, code: string): Promise<boolean> {
-  if (!SALES_CODE_RE.test(code)) return false;
+/** The employee of a typed code. When that can't be read, one who works here: `claimsFor` asks again. */
+async function typedEmployeeOf(tx: Tx, code: string): ReturnType<typeof employeeOfCode> {
+  if (!SALES_CODE_RE.test(code)) return null;
   try {
-    return await sideSave(tx, (sp) => isEmployeesCode(sp, code));
+    return await sideSave(tx, (sp) => employeeOfCode(sp, code));
   } catch (error) {
     logServerError("referrals", "could not check whose code was typed", {}, error);
-    return true;
+    return { worksToday: true };
   }
 }
 
@@ -165,7 +165,8 @@ async function isTypedEmployee(tx: Tx, code: string): Promise<boolean> {
  * Who a new seller account is saved with: the partner of the typed code, else of the saved
  * link, else the one whose invite is to this login's own confirmed email, with the same
  * refusals. A typed code that can't bring the merchant to its partner changes nothing, and an
- * employee's counts as their link would, opened just now: after every partner. An emptied field
+ * employee's counts as their link would, opened just now: after every partner. The code of one
+ * who doesn't work here today is only kept, for when their days are corrected. An emptied field
  * means no partner at all, so no invite is looked for either. Save all of `saved` with the row.
  * Looking for an invite never stops the sign-up: when it fails there is no partner yet,
  * `signupOrigin` says so, and `finishPartnerLook` looks again.
@@ -194,10 +195,12 @@ export async function resolveSignupReferrer(
     if (code === "") return nobody();
     const partnerId = await resolveReferrerForSignup(tx, { ...input, referralCode: code });
     if (partnerId) return broughtBy(partnerId, code);
-    if (await isTypedEmployee(tx, code)) {
+    const member = await typedEmployeeOf(tx, code);
+    if (member?.worksToday) {
       employee.typedEmployee = code;
       break;
     }
+    if (member) employee.typedEmployee ??= code;
   }
   const linked = link && (await resolveReferrerForSignup(tx, { ...input, referralCode: link }));
   if (linked) return broughtBy(linked, link);

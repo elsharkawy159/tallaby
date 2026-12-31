@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getClientCountry, getClientIp } from "./client-ip.lib";
+import { getClientCountry, getClientIp, getClientNetwork } from "./client-ip.lib";
 
 const h = (init: Record<string, string>) => new Headers(init);
 
@@ -32,6 +32,22 @@ describe("getClientIp", () => {
     expect(getClientIp(h({ "cf-connecting-ip": " 41.5.5.5 ", "x-forwarded-for": "6.6.6.6" }))).toBe("41.5.5.5");
     expect(getClientIp(h({ "x-forwarded-for": "41.1.2.3, 10.0.0.1" }))).toBe("41.1.2.3");
     expect(getClientIp(h({ "cf-connecting-ip": " ", "x-real-ip": "41.9.9.9" }))).toBe("41.9.9.9");
+  });
+});
+
+describe("getClientNetwork", () => {
+  const network = (ip: string) => getClientNetwork(h({ "x-real-ip": ip }));
+
+  it("is an IPv6 address's /56", () => {
+    for (const ip of ["2001:db8:1:12ff:9::", "2001:DB8:1:1200:aaaa:bbbb:cccc:dddd"]) expect(network(ip), ip).toBe(network("2001:db8:1:1200::1"));
+    expect(network("2001:db8:1:1300::1")).not.toBe(network("2001:db8:1:1200::1"));
+    expect(network("2001:db8::1")).toBe(network("2001:db8:0:ff::1"));
+  });
+
+  it("is the whole address otherwise, or unknown", () => {
+    expect(network("41.1.2.3")).toBe("41.1.2.3");
+    expect(network("::ffff:41.1.2.3")).toBe("::ffff:41.1.2.3");
+    expect(getClientNetwork(h({}))).toBe("unknown");
   });
 });
 

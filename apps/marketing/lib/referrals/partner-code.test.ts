@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** What the code field of a sign-up asks (F-202d). */
-const mocks = vi.hoisted(() => ({ exists: vi.fn(), ok: true }));
+const mocks = vi.hoisted(() => ({ exists: vi.fn(), ok: true, callers: [] as string[] }));
 vi.mock("@workspace/lib/referrals/server", () => ({ isLinkCode: mocks.exists }));
-vi.mock("@workspace/redis", () => ({ createSharedRateLimiter: () => ({ consume: async () => ({ ok: mocks.ok }) }) }));
+vi.mock("@workspace/redis", () => ({ createSharedRateLimiter: () => ({ consume: async (caller: string) => (mocks.callers.push(caller), { ok: mocks.ok }) }) }));
 
 const { NextRequest } = await import("next/server");
 const { GET } = await import("@/app/api/partner-code/route");
@@ -30,6 +30,14 @@ describe("the partner code question", () => {
     expect(await ask("", "tallaby_ref=ZZZZZZZ")).toEqual({ saved: null });
     expect(await ask()).toEqual({ saved: null });
     expect(mocks.exists).toHaveBeenCalledTimes(2);
+  });
+  it("counts one IPv6 connection, a /56, as one caller", async () => {
+    mocks.callers = [];
+    for (const ip of ["2001:db8:1:1200::1", "2001:db8:1:12ff:9::", "2001:db8:1:1300::1", "3.3.3.3"]) await GET(new NextRequest("http://localhost/api/partner-code?code=AAAAAAA", { headers: { "x-real-ip": ip } }));
+    const [first, same, next, v4] = mocks.callers;
+    expect(same).toBe(first);
+    expect(next).not.toBe(first);
+    expect(v4).toBe("3.3.3.3");
   });
   it("over the limit, or without the database, nothing is said about the code", async () => {
     mocks.ok = false;

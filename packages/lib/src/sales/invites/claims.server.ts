@@ -29,7 +29,7 @@ export type SignupMarks = {
   contactInvite?: string;
   /** The partner's code was typed at the sign-up, not brought by a link. */
   typedCode?: true;
-  /** An employee's code typed at the sign-up: before `emp`, the one of a link. */
+  /** An employee's code typed at the sign-up, whatever their working days: before `emp`, the one of a link. */
   typedEmployee?: string;
 };
 

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { logServerError } from "@workspace/db/log";
-import { getClientIp } from "@workspace/lib/http/client-ip";
+import { getClientNetwork } from "@workspace/lib/http/client-ip";
 import { parseReferralCookie, REFERRAL_COOKIE, type PartnerCodeCheck } from "@workspace/lib/referrals";
 import { isLinkCode } from "@workspace/lib/referrals/server";
 import { createSharedRateLimiter } from "@workspace/redis";
@@ -10,7 +10,7 @@ const limiter = createSharedRateLimiter({ name: "partner-code", limit: 60, windo
 
 async function check(code: string, request: NextRequest): Promise<PartnerCodeCheck> {
   try {
-    if (!(await limiter.consume(getClientIp(request.headers) ?? "unknown")).ok) return "unchecked";
+    if (!(await limiter.consume(getClientNetwork(request.headers))).ok) return "unchecked";
     return (await isLinkCode(code)) ? "known" : "unknown";
   } catch (error) {
     logServerError("referrals", "a partner code was not checked", {}, error);

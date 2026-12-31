@@ -23,21 +23,24 @@ type Queryable = Pick<typeof db, "select">;
 type LinkOwner = { kind: "partner" | "employee"; id: string };
 
 /** Whose link has this code today: a partner whose account isn't closed, or somebody who works here. */
-async function linkOwner(raw: unknown, q: Queryable = db): Promise<(LinkOwner & { code: string }) | null> {
+async function linkOwner(raw: unknown): Promise<(LinkOwner & { code: string }) | null> {
   const code = typeof raw === "string" ? raw.trim().toUpperCase() : "";
   if (normalizeReferralCode(code)) {
-    const [partner] = await q.select({ id: partners.id }).from(partners).where(and(eq(partners.referralCode, code), sql`${partners.status} <> 'closed'`));
+    const [partner] = await db.select({ id: partners.id }).from(partners).where(and(eq(partners.referralCode, code), sql`${partners.status} <> 'closed'`));
     return partner ? { kind: "partner", id: partner.id, code } : null;
   }
   if (!SALES_CODE_RE.test(code)) return null;
-  const [member] = await q.select({ id: salesMembers.id }).from(salesMembers).where(and(eq(salesMembers.referralCode, code), employedOn(cairoToday())));
+  const [member] = await db.select({ id: salesMembers.id }).from(salesMembers).where(and(eq(salesMembers.referralCode, code), employedOn(cairoToday())));
   return member ? { kind: "employee", id: member.id, code } : null;
 }
 
 /** Whether a partner or an employee has this code, never who: for their links and the code field of a sign-up. */
 export const isLinkCode = async (code: unknown): Promise<boolean> => (await linkOwner(code)) !== null;
-/** Whether somebody who works here today has this code. */
-export const isEmployeesCode = async (q: Queryable, code: string): Promise<boolean> => (await linkOwner(code, q))?.kind === "employee";
+/** Whether the employee with this code works here today. Null: no employee has it. */
+export async function employeeOfCode(q: Queryable, code: string): Promise<{ worksToday: boolean } | null> {
+  const [member] = await q.select({ worksToday: employedOn(cairoToday()) }).from(salesMembers).where(eq(salesMembers.referralCode, code));
+  return member ?? null;
+}
 
 /**
  * Counts one visit. `first` says whether this visitor is new for the given key (the code and the

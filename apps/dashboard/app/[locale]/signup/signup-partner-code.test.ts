@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** A partner's code in the store form, and the merchant's yes to be contacted (F-202d). */
-const mocks = vi.hoisted(() => ({ exists: vi.fn(), jar: {} as Record<string, string>, user: null as unknown, signUp: vi.fn(), updateUser: vi.fn(), ensure: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: (name: string) => (name in mocks.jar ? { value: mocks.jar[name] } : undefined) }) }));
+const mocks = vi.hoisted(() => ({ exists: vi.fn(), jar: {} as Record<string, string>, user: null as unknown, signUp: vi.fn(), updateUser: vi.fn(), ensure: vi.fn(), ip: "", callers: [] as string[] }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": mocks.ip }), cookies: async () => ({ get: (name: string) => (name in mocks.jar ? { value: mocks.jar[name] } : undefined) }) }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@workspace/redis", () => ({ createSharedRateLimiter: () => ({ consume: async () => ({ ok: true }) }) }));
+vi.mock("@workspace/redis", () => ({ createSharedRateLimiter: () => ({ consume: async (caller: string) => (mocks.callers.push(caller), { ok: true }) }) }));
 vi.mock("@workspace/lib/integrations/server", () => ({ sendSignupCapiEvent: vi.fn() }));
 vi.mock("@workspace/lib/orders", () => ({ sendStoreCreatedEmail: vi.fn() }));
 vi.mock("@workspace/lib/referrals/server", () => ({ isLinkCode: mocks.exists }));
@@ -20,7 +20,7 @@ vi.mock("./signup-intent.server", () => ({ clearSignupIntentCookie: vi.fn(), cle
 vi.mock("./signup-industry.lib", () => ({ signupIndustry: () => ({ ok: true, category: { storeCategory: null, storeCategoryAr: null } }) }));
 
 const { createStoreForCurrentUser, signUpWithEmail } = await import("./signup.server");
-const { savedPartnerCode } = await import("./partner-code.server");
+const { askPartnerCode, savedPartnerCode } = await import("./partner-code.server");
 const form = { brandName: "Noor", subdomain: "noor-store", phone: "01012345678", defaultLocale: "ar" as const, industry: "fashion" };
 const used = () => mocks.ensure.mock.calls.at(-1)![0];
 const signedIn = (user_metadata: Record<string, unknown> = {}) => void (mocks.user = { id: "u", email: "a@example.test", app_metadata: {}, user_metadata });
@@ -69,6 +69,15 @@ describe("a partner's code in the store form", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.exists.mockRejectedValue(new Error("down"));
     expect(await shown("BBBBBBB"), "nothing is said when we can't tell").toBeNull();
+  });
+
+  it("counts one IPv6 connection, a /56, as one caller", async () => {
+    mocks.callers = [];
+    for (mocks.ip of ["2001:db8:1:1200::1", "2001:db8:1:12ff:9::", "2001:db8:1:1300::1", "3.3.3.3"]) await askPartnerCode("AAAAAAA");
+    const [first, same, next, v4] = mocks.callers;
+    expect(same).toBe(first);
+    expect(next).not.toBe(first);
+    expect(v4).toBe("3.3.3.3");
   });
 
   it("changes nothing when nobody touched it, and nothing a browser sends in it stops a store", async () => {

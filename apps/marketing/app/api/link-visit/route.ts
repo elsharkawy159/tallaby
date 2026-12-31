@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { logServerError } from "@workspace/db/log";
-import { getClientIp } from "@workspace/lib/http/client-ip";
+import { getClientNetwork } from "@workspace/lib/http/client-ip";
 import { recordLinkVisit } from "@workspace/lib/referrals/server";
 import { createSharedRateLimiter, hashIdentity, redisKey, withRedis } from "@workspace/redis";
 
@@ -11,20 +11,6 @@ const SEEN_SECONDS = 25 * 3600;
 
 /** Always the same answer at once, so nobody can test here which codes exist. */
 const done = () => new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-
-/** One connection often has a whole IPv6 /56, so that is one address here. */
-function networkOf(ip: string): string {
-  if (!ip.includes(":") || ip.includes(".")) return ip;
-  const [a, b, c, d = "0"] = expandIpv6(ip);
-  return [a, b, c, parseInt(d, 16) >> 8].join(":");
-}
-function expandIpv6(ip: string): string[] {
-  const [head = "", tail] = ip.toLowerCase().split("::");
-  const before = head ? head.split(":") : [];
-  if (tail === undefined) return before;
-  const after = tail ? tail.split(":") : [];
-  return [...before, ...Array<string>(Math.max(0, 8 - before.length - after.length)).fill("0"), ...after];
-}
 
 /** Without Redis, this process remembers who came today. */
 const seen = new Map<string, number>();
@@ -58,7 +44,7 @@ export async function POST(request: Request) {
   // Checked again: the header may be missing or wrong.
   const text = await request.text().catch(() => "");
   if (!text || text.length > MAX_BODY) return done();
-  const visitor = networkOf(getClientIp(request.headers) ?? "unknown");
+  const visitor = getClientNetwork(request.headers);
   after(async () => {
     try {
       const body = JSON.parse(text) as { code?: unknown; source?: unknown } | null;

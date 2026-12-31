@@ -44,6 +44,25 @@ export function getClientIp(headers: HeaderReader): string | null {
   return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || null;
 }
 
+function expandIpv6(ip: string): string[] {
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const before = head ? head.split(":") : [];
+  if (tail === undefined) return before;
+  const after = tail ? tail.split(":") : [];
+  return [...before, ...Array<string>(Math.max(0, 8 - before.length - after.length)).fill("0"), ...after];
+}
+
+/**
+ * Who to count as one caller: the client's IP, or the /56 of an IPv6 one, which one connection
+ * often has whole. "unknown" when no header carries one.
+ */
+export function getClientNetwork(headers: HeaderReader): string {
+  const ip = getClientIp(headers) ?? "unknown";
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b, c, d = "0"] = expandIpv6(ip);
+  return [a, b, c, parseInt(d, 16) >> 8].join(":");
+}
+
 /**
  * The client's country (ISO-2, upper case), or null. Behind Cloudflare
  * (trusted) a present `CF-IPCountry` is the answer, with `XX`/`T1` as null;
