@@ -40,6 +40,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Not for api/, Next's own files, or anything with a file extension.
-  matcher: ["/((?!api/|_next/|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Not for api/, the links partners share (go/), Next's own files, or anything with a file extension.
+  matcher: ["/((?!api/|go/|_next/|.*\\.[a-zA-Z0-9]+$).*)"],
 };

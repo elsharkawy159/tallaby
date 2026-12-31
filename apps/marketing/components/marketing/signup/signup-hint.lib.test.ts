@@ -24,6 +24,13 @@ describe("signup hint", () => {
     for (const invite of ["//evil.example", "secret", true, {}]) expect(cleanSignupHint({ invite })).toBeNull();
   });
 
+  it("keeps a partner's code typed before Google, also an emptied field (F-202d)", () => {
+    expect(cleanSignupHint({ partnerCode: " bbbbbbb ", contactCode: "BBBBBBB" })).toEqual({ partnerCode: "BBBBBBB", contactCode: "BBBBBBB" });
+    expect(cleanSignupHint({ partnerCode: "" })).toEqual({ partnerCode: "" });
+    expect(cleanSignupHint({ contactCode: "" })).toBeNull();
+    expect(cleanSignupHint({ partnerCode: 5, contactCode: {} })).toBeNull();
+  });
+
   it("keeps the basic plan hint too", () => {
     expect(cleanSignupHint({ plan: "basic" })).toEqual({ plan: "basic" });
     expect(cleanPlanHint("basic")).toBe("basic");

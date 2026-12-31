@@ -52,6 +52,7 @@ const ALLOWED: Record<string, string> = {
   // Session only: the caller's own staff membership or account setup, never another user's.
   "app/[locale]/(main)/stores/shared-stores.server.ts::leaveSharedStore": "ends the caller's own membership; leaveStore filters by the session user id and store id in SQL",
   "app/[locale]/signup/signup.server.ts::checkSignupSubdomain": "pre-account step; rate limited, reads whether a subdomain is free",
+  "app/[locale]/signup/signup.server.ts::checkSignupPartnerCode": "pre-account step; rate limited, reads whether a partner's code exists, never whose",
   "app/[locale]/signup/signup.server.ts::signUpWithEmail": "creates the account; no session yet; rate limited",
   "app/[locale]/signup/signup.server.ts::createStoreForCurrentUser": "creates the caller's own seller account and first store; refuses a user who is already a seller",
   // The product sheet preview: parses the caller's file against the public Tallaby lists, writes nothing.

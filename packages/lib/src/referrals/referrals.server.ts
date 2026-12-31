@@ -30,6 +30,7 @@ import {
   withdrawBlockReason,
   type PayoutDestination,
   type ReferralProgram,
+  type SignupReferral,
   type WithdrawBlockReason,
 } from "./referrals.lib";
 import { ringPartner } from "../partners/bell.server";
@@ -38,7 +39,7 @@ import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
 import { cairoDate } from "../emails/seller-insights.lib";
 import { cairoToday } from "../products/preorder.lib";
 import { isEmployedLogin } from "../sales/employment.server";
-import { partnerInvites, savedOrigin, signupEmailHash, type Registration, type SignupMarks } from "../sales/invites/claims.server";
+import { invitePartner, partnerInvites, savedOrigin, signupEmailHash, type Registration, type SignupMarks } from "../sales/invites/claims.server";
 import type { SignupOrigin } from "../sales/origin.lib";
 import { sideSave } from "../sales/side-save.server";
 import { hashOf } from "../sales/token.server";
@@ -133,28 +134,58 @@ export async function resolveReferrerForSignup(
 }
 
 /**
- * Who a new seller account is saved with: the partner of the code or link, else the partner
- * whose invite is to this login's own confirmed email, with the same refusals. Save both
- * answers with the row. Looking for an invite never stops the sign-up: when it fails there
- * is no partner yet, `signupOrigin` says so, and `finishPartnerLook` looks again.
+ * Whether the merchant's yes to be contacted is for the partner who got them. A yes for an
+ * invite is asked about here; when that fails, no yes is saved, which never shows a number.
+ */
+async function contactIsFor(tx: Tx, contact: SignupReferral["contact"], won: { partnerId: string; code?: string | null }): Promise<boolean> {
+  if (!contact) return false;
+  if ("code" in contact) return contact.code === won.code;
+  try {
+    return (await sideSave(tx, (sp) => invitePartner(sp, contact.inviteId))) === won.partnerId;
+  } catch (error) {
+    logServerError("referrals", "could not check whose invite the contact permission is for", { partnerId: won.partnerId }, error);
+    return false;
+  }
+}
+
+/**
+ * Who a new seller account is saved with: the partner of the code that counts (typed, else
+ * the saved link's: `signupReferral`), else the partner whose invite is to this login's own
+ * confirmed email, with the same refusals. An emptied code field means no partner, so no
+ * invite is looked for either. Save all of `saved` with the row. Looking for an invite never
+ * stops the sign-up: when it fails there is no partner yet, `signupOrigin` says so, and
+ * `finishPartnerLook` looks again.
  */
 export async function resolveSignupReferrer(
   tx: Tx,
-  input: SignupPerson & { referralCode: unknown; origin: SignupOrigin },
-): Promise<{ partnerId: string | null; signupOrigin: SQL }> {
-  const { userId, phone, origin } = input;
-  const answer = (partnerId: string | null, marks: SignupMarks = {}) => ({ partnerId, signupOrigin: savedOrigin(userId, { ...origin, ...marks }) });
+  input: SignupPerson & Partial<Omit<SignupReferral, "referralCode">> & { referralCode: unknown; origin: SignupOrigin },
+): Promise<{ partnerId: string | null; saved: Pick<typeof sellers.$inferInsert, "referralSource"> & { signupOrigin: SQL; partnerContactConsentAt?: SQL } }> {
+  const { userId, phone, origin, referralBy = "link", referralSource, contact } = input;
+  const nobody = (marks: SignupMarks = {}) => ({ partnerId: null, saved: { signupOrigin: savedOrigin(userId, { ...origin, ...marks }) } });
+  if (referralBy === "none") return nobody();
   const byCode = await resolveReferrerForSignup(tx, input);
-  if (byCode) return answer(byCode);
+  if (byCode) {
+    const yes = await contactIsFor(tx, contact, { partnerId: byCode, code: normalizeReferralCode(input.referralCode) });
+    return {
+      partnerId: byCode,
+      saved: {
+        signupOrigin: savedOrigin(userId, { ...origin, ...(referralBy === "code" && { typedCode: true }) }),
+        referralSource,
+        ...(yes && { partnerContactConsentAt: sql`now()` }),
+      },
+    };
+  }
   let inviting: Awaited<ReturnType<typeof invitingPartners>>;
   try {
     inviting = await sideSave(tx, (sp) => invitingPartners(sp, { userId, phone, opened: origin.invite }));
   } catch (error) {
     logServerError("referrals", "could not look for a partner's invite", { merchantId: userId }, error);
-    return answer(null, { partnerLookFailed: true });
+    return nobody({ partnerLookFailed: true, ...(contact && "inviteId" in contact && { contactInvite: contact.inviteId }) });
   }
   const winner = await firstNotEmployed(tx, inviting);
-  return winner ? answer(winner.id, { partnerInvite: winner.inviteId }) : answer(null);
+  if (!winner) return nobody();
+  const yes = await contactIsFor(tx, contact, { partnerId: winner.id });
+  return { partnerId: winner.id, saved: { signupOrigin: savedOrigin(userId, { ...origin, partnerInvite: winner.inviteId }), ...(yes && { partnerContactConsentAt: sql`now()` }) } };
 }
 
 /**
@@ -170,21 +201,24 @@ export async function finishPartnerLook(tx: Tx, merchantId: string): Promise<voi
       phone: sellers.supportPhone,
       at: sql<string>`coalesce(${sellers.createdAt}, now())::text`,
       opened: sql<string | null>`${sellers.signupOrigin}->>'invite'`,
+      contactInvite: sql<string | null>`${sellers.signupOrigin}->>'contactInvite'`,
       emailHash: signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` }),
     })
     .from(sellers)
     .where(and(eq(sellers.id, merchantId), sql`${sellers.signupOrigin} ? 'partnerLookFailed'`))
     .for("update");
   if (!merchant) return;
-  const { at, emailHash, opened } = merchant;
+  const { at, emailHash, opened, contactInvite } = merchant;
   const inviting = merchant.referrerId ? [] : await invitingPartners(tx, { userId: merchantId, phone: merchant.phone ?? "", opened, made: { at, emailHash } });
   const winner = await notEmployedOn(tx, inviting, cairoDate(new Date(at)));
   const marks: SignupMarks = winner ? { partnerInvite: winner.inviteId } : {};
+  const allowed = winner && contactInvite !== null && (await invitePartner(tx, contactInvite)) === winner.id;
   await tx
     .update(sellers)
     .set({
       ...(winner && { referredBySellerId: winner.id, referredAt: at }),
-      signupOrigin: sql`(${sellers.signupOrigin} - 'partnerLookFailed') || ${JSON.stringify(marks)}::jsonb`,
+      ...(allowed && { partnerContactConsentAt: at }),
+      signupOrigin: sql`(${sellers.signupOrigin} - 'partnerLookFailed' - 'contactInvite') || ${JSON.stringify(marks)}::jsonb`,
     })
     .where(eq(sellers.id, merchantId));
   if (winner) await notifyMerchantSignedUp(tx, { partnerId: winner.id, merchantId });

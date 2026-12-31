@@ -21,6 +21,7 @@ import { AuthField } from "../login/auth-field.client";
 import { AuthShell } from "../login/auth-shell.client";
 import { AUTH_LINK, AuthHeading, PRIMARY_BUTTON } from "../login/auth-ui";
 import { IndustryPicker } from "./industry-picker.client";
+import { PartnerCodeFields, useStorePartnerCode, type SavedPartnerCode } from "./partner-code-field.client";
 import { PhoneField } from "./phone-field.client";
 import { addressFromBrandName } from "./signup-address.lib";
 import type { SignupErrorKey, StoreLanguage } from "./signup.dto";
@@ -73,6 +74,7 @@ export function StoreSetup({
   initialSubdomain = "",
   afterSignup = null,
   phoneCountry = "EG",
+  partnerCode: savedPartnerCode = null,
 }: {
   signedInEmail: string;
   initialError: SignupErrorKey | null;
@@ -82,6 +84,8 @@ export function StoreSetup({
   afterSignup?: string | null;
   /** The visitor's country, for the phone field. */
   phoneCountry?: PhoneCountry;
+  /** The partner's code that counts unless they change it. */
+  partnerCode?: SavedPartnerCode;
 }) {
   const t = useTranslations("signup");
   const locale = useLocale();
@@ -90,6 +94,7 @@ export function StoreSetup({
   const [available, setAvailable] = useState(false);
   // Stays on the page beside the button, as well as the toast: these name no field.
   const [formError, setFormError] = useState<SignupErrorKey | null>(null);
+  const partnerCode = useStorePartnerCode(savedPartnerCode);
   const lastFilled = useRef("");
   // The link field stays folded under the name until the seller asks, or the address needs a look.
   const [editAddress, setEditAddress] = useState(false);
@@ -157,7 +162,7 @@ export function StoreSetup({
     setFormError(null);
     startTransition(async () => {
       // Answers only with an error: once the store exists the server redirects.
-      const result = await createStoreForCurrentUser(values, afterSignup);
+      const result = await createStoreForCurrentUser({ ...values, ...partnerCode.values() }, afterSignup);
       if (result?.status !== "error") return;
       const field = ERROR_FIELD[result.error];
       if (field) form.setError(field, { message: t(`errors.${result.error}`) });
@@ -261,6 +266,7 @@ export function StoreSetup({
                 {t("switchLanguage", { language: otherLanguage.label })}
               </button>
             </p>
+            <PartnerCodeFields field={partnerCode} disabled={isPending} />
           </div>
           {formError && (
             <div role="alert">

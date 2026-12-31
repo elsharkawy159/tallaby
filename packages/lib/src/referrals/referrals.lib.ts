@@ -124,12 +124,108 @@ export function generateReferralCode(random: () => number = Math.random): string
   return code;
 }
 
-/** The code the proxy should store, or null. The first valid link wins. */
-export function referralCookieToSet(searchRef: string | null | undefined, existingCookie: string | null | undefined): string | null {
+/** Of a link's source name, such as `instagram` (F-202d). */
+export const LINK_SOURCE_MAX = 30;
+
+/** The name a partner gave a link: lower case letters, digits and dashes. Null when nothing is left. */
+export function cleanLinkSource(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.slice(0, 200).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-/, "");
+  return [...name].slice(0, LINK_SOURCE_MAX).join("").replace(/-$/, "") || null;
+}
+
+export type SavedLink = { code: string; source: string | null };
+
+/** What `tallaby_ref` holds, and `signup_ref` at an email sign-up: `CODE`, or `CODE.source` when the link had a name. */
+export function parseReferralCookie(raw: unknown): SavedLink | null {
+  if (typeof raw !== "string") return null;
+  const [first, ...rest] = raw.split(".");
+  const code = normalizeReferralCode(first);
+  return code ? { code, source: cleanLinkSource(rest.join(".")) } : null;
+}
+
+const savedLinkValue = ({ code, source }: SavedLink) => (source ? `${code}.${source}` : code);
+
+/** The code (and the link's source, `?l=`) the proxy should store, or null. The first valid link wins. */
+export function referralCookieToSet(searchRef: string | null | undefined, existingCookie: string | null | undefined, searchSource?: string | null): string | null {
   const code = normalizeReferralCode(searchRef);
   if (!code) return null;
-  if (normalizeReferralCode(existingCookie)) return null;
-  return code;
+  if (parseReferralCookie(existingCookie)) return null;
+  return savedLinkValue({ code, source: cleanLinkSource(searchSource) });
+}
+
+/** What came from the code field: `""` when it was emptied, undefined when nobody touched it. Not checked yet. */
+export function cleanTypedCode(raw: unknown): string | undefined {
+  return typeof raw === "string" ? raw.trim().toUpperCase().slice(0, 40) : undefined;
+}
+
+/** What a sign-up form learns about a typed code. `unchecked`: over the limit, or we couldn't ask. */
+export type PartnerCodeCheck = "known" | "unknown" | "unchecked";
+
+/** The two fields of a sign-up form about a partner, as its server action keeps them. Both optional. */
+export type ReferralChoice = {
+  /** The code field: `""` when they emptied it, absent when they never touched it. */
+  partnerCode?: string;
+  /** The code beside the ticked contact box; `""` when the box is off. */
+  contactCode?: string;
+};
+
+/** Cleans, never refuses: nothing in these fields may stop a sign-up. */
+export function cleanReferralChoice(raw: unknown): ReferralChoice {
+  const { partnerCode, contactCode } = (raw ?? {}) as Record<string, unknown>;
+  const code = cleanTypedCode(partnerCode);
+  return { ...(code !== undefined && { partnerCode: code }), ...(typeof contactCode === "string" && { contactCode: normalizeReferralCode(contactCode) ?? "" }) };
+}
+
+/** What a sign-up says about its partner. `resolveSignupReferrer` decides who gets the merchant. */
+export type SignupReferral = {
+  /** The one code that counts, or null. */
+  referralCode: string | null;
+  /** `code`: typed in the field, also a wrong one. `none`: the field was emptied, so no partner at all. */
+  referralBy: "code" | "link" | "none";
+  referralSource: string | null;
+  /** The merchant lets the partner of this code, or the one who sent this invite, see their phone number. */
+  contact?: { code: string } | { inviteId: string };
+};
+
+/** Everything here comes from a browser, or from an account's `user_metadata`. */
+type SignupChoices = {
+  /** The code field, this time. */
+  typed?: unknown;
+  /** The code beside the ticked contact box, this time. */
+  contactCode?: unknown;
+  /** `signup_ref`, `signup_code` and `signup_contact` of an email sign-up, which may be confirmed in another browser. */
+  metadata?: Record<string, unknown> | null;
+  /** `tallaby_ref`. */
+  cookie?: string | null;
+};
+
+/**
+ * Which code a sign-up counts for: the typed one, and only without one the saved link
+ * (this browser's, then the one the account remembers). A wrong code counts for nobody: it
+ * never falls back to the link it replaced.
+ */
+export function signupReferral({ typed, contactCode, metadata, cookie }: SignupChoices): SignupReferral {
+  const link = parseReferralCookie(cookie) ?? parseReferralCookie(metadata?.signup_ref);
+  const field = cleanTypedCode(typed) ?? cleanTypedCode(metadata?.signup_code);
+  const yes = normalizeReferralCode(contactCode ?? metadata?.signup_contact);
+  const contact = yes ? { contact: { code: yes } } : {};
+  if (field === "") return { referralCode: null, referralBy: "none", referralSource: null };
+  if (field !== undefined && field !== link?.code) return { referralCode: normalizeReferralCode(field), referralBy: "code", referralSource: null, ...contact };
+  return { referralCode: link?.code ?? null, referralBy: "link", referralSource: link?.source ?? null, ...contact };
+}
+
+/** The same choices for an email sign-up's `user_metadata`, so another browser can confirm it. Only what there is. */
+export function referralMetadata({ typed, contactCode, cookie }: Omit<SignupChoices, "metadata">): { signup_ref?: string; signup_code?: string; signup_contact?: string } {
+  const link = parseReferralCookie(cookie);
+  const field = cleanTypedCode(typed);
+  const yes = normalizeReferralCode(contactCode);
+  return { ...(link && { signup_ref: savedLinkValue(link) }), ...(field !== undefined && { signup_code: field }), ...(yes && { signup_contact: yes }) };
+}
+
+/** For `updateUser` once the choices are with the account, or every session would carry them. Empty when there were none. */
+export function clearedReferralMetadata(metadata: Record<string, unknown> | null | undefined): { signup_code?: null; signup_contact?: null } {
+  return { ...(metadata?.signup_code != null && { signup_code: null }), ...(metadata?.signup_contact != null && { signup_contact: null }) };
 }
 
 /**
@@ -150,6 +246,12 @@ export function referralCookieOptions(domain?: string | null) {
 
 export function referralShareUrl(code: string, base = "https://tallaby.com"): string {
   return `${base.replace(/\/$/, "")}/?ref=${encodeURIComponent(code)}`;
+}
+
+/** The link partners share, `/go/<code>` on their own site (`partnersOrigin()`). `source` names it. */
+export function partnerLinkUrl(code: string, source: string | null, base: string): string {
+  const name = cleanLinkSource(source);
+  return `${base.replace(/\/$/, "")}/go/${encodeURIComponent(code)}${name ? `?l=${encodeURIComponent(name)}` : ""}`;
 }
 
 const holderName = z.string().trim().min(2).max(100);

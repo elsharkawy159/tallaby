@@ -5,7 +5,7 @@ import { signupMethodOf, signupRequestContext, type SignupMethod } from "@worksp
 import { sendSignupCapiEvent } from "@workspace/lib/integrations/server";
 import { ensureSellerAccount, type EnsureSellerAccountResult } from "@workspace/lib/sellers/server";
 import { sendStoreCreatedEmail } from "@workspace/lib/orders";
-import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { REFERRAL_COOKIE, clearedReferralMetadata, referralMetadata, signupReferral, type ReferralChoice } from "@workspace/lib/referrals";
 import { originForAccount } from "@workspace/lib/sales/origin";
 import { storeUrl } from "@workspace/lib/storefront";
 import { isIntakeId, isIntakeToken } from "@workspace/lib/store-builds";
@@ -24,26 +24,37 @@ import { clearSignupIntentCookie } from "./signup-intent.server";
  *
  * `inviteId`: the invite they opened (F-202d), found by its token on the server. It replaces any
  * that the login remembers. Who the merchant counts for is still decided by their confirmed email.
+ * `inviteContact`: they allowed the partner who sent it to see their phone number.
  */
 export async function completeSignup(
   user: Pick<User, "id" | "email" | "app_metadata" | "user_metadata">,
   intent: SignupIntent,
   inviteId?: string,
+  inviteContact = false,
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod; intakeId?: string }> {
-  // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email signup.
+  // The partner's code they typed, else the link that brought them (F-37, F-202d).
   const cookieStore = await cookies();
-  const referralCode =
-    normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value) ??
-    normalizeReferralCode((user.user_metadata as Record<string, unknown> | undefined)?.signup_ref);
+  const { contact, ...referral } = signupReferral({
+    typed: intent.partnerCode,
+    contactCode: intent.contactCode,
+    metadata: user.user_metadata,
+    cookie: cookieStore.get(REFERRAL_COOKIE)?.value,
+  });
+  // An invite's page asks for itself.
+  const allowed = inviteId ? (inviteContact ? { inviteId } : undefined) : contact;
   const result = await ensureSellerAccount({
     userId: user.id,
     email: user.email,
     subdomain: intent.subdomain,
     phone: intent.phone,
-    referralCode,
+    ...referral,
+    ...(allowed && { contact: allowed }),
     origin: { ...originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value), ...(inviteId && { invite: inviteId }) },
   });
-  if (!result.success) return result;
+  if (!result.success) {
+    await keepReferralChoice(intent);
+    return result;
+  }
 
   await clearSignupIntentCookie();
 
@@ -64,6 +75,7 @@ export async function completeSignup(
       ...(intent.intakeId ? { store_build_intake: null } : {}),
       // With the account now: every session would carry the copy.
       ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}),
+      ...clearedReferralMetadata(user.user_metadata),
     },
   });
   if (error) console.error("[marketing signup] failed to update user metadata", error.message);
@@ -82,6 +94,18 @@ export async function completeSignup(
     await sendSignupCapiEvent({ userId: user.id, email: user.email, phone: intent.phone, method, context });
   });
   return { ...result, ...intakeResult, storeUrl: storeUrl(result.data.subdomain), signup: method };
+}
+
+/** Keeps the partner's code they typed for the dashboard's store form. Never stops anything. */
+export async function keepReferralChoice({ partnerCode, contactCode }: ReferralChoice): Promise<void> {
+  const data = referralMetadata({ typed: partnerCode, contactCode });
+  if (!Object.keys(data).length) return;
+  try {
+    const { error } = await (await createClient()).auth.updateUser({ data });
+    if (error) console.error("[marketing signup] partner code not kept", error.message);
+  } catch (error) {
+    console.error("[marketing signup] partner code not kept", error instanceof Error ? error.message : error);
+  }
 }
 
 /**

@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AlertCircle, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { cleanLinkSource, LINK_SOURCE_MAX } from "@workspace/lib/referrals";
 import { INVITE_DAYS, partnerInviteSchema, type InviteLocale, type PartnerInviteInput } from "@workspace/lib/sales/invites";
 import { Dialog, DialogContent, DialogTrigger } from "@workspace/ui/components/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { inviteMerchant, type InviteAnswer } from "@/actions/invites";
 import { CopyField, ShareOnWhatsapp } from "@/components/share-link.client";
-import { Button, Field, invalidProps, Note } from "@/components/ui";
+import { Button, Field, invalidProps, Note, TextInput } from "@/components/ui";
 import { PhoneField } from "@/components/ui/phone-field.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
@@ -154,13 +155,22 @@ export function InviteDialog({ ways, place, again, label }: Props) {
 
 const Lead = ({ children }: { children: React.ReactNode }) => <p className="text-[13px] leading-[1.7] text-pretty text-(--s-muted)">{children}</p>;
 
-function Share({ ways: { url, code } }: { ways: Ways }) {
+function Share({ ways: { url: plain, code } }: { ways: Ways }) {
   const t = useTranslations("invite.share");
+  const id = useId();
+  const [source, setSource] = useState("");
+  const name = cleanLinkSource(source);
+  // As `partnerLinkUrl` writes it.
+  const url = name ? `${plain}?l=${encodeURIComponent(name)}` : plain;
+  const tInvite = useTranslations("invite");
   const tLink = useTranslations("overview.link");
   return (
     <>
       <Lead>{t("body")}</Lead>
-      <CopyField value={url} label={tLink("title")} texts="overview.link">
+      <Field label={t("source")} hint={tInvite("optional")} note={t("sourceNote")} htmlFor={id}>
+        <TextInput id={id} value={source} maxLength={LINK_SOURCE_MAX} autoComplete="off" autoCapitalize="none" spellCheck={false} dir="auto" onChange={(event) => setSource(event.target.value)} />
+      </Field>
+      <CopyField key={url} value={url} label={tLink("title")} texts="overview.link">
         <ShareOnWhatsapp url={url} />
         <Button asChild variant="outline" className="max-[600px]:flex-1">
           <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">

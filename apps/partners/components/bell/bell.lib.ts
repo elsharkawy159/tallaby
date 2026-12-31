@@ -16,6 +16,10 @@ export function bellText({ type, data }: Pick<PartnerBellRow, "type" | "data">, 
     case "merchant_signed_up":
     case "first_payment":
       return { title: t(type, { merchant }), reason: null };
+    case "trial_ending": {
+      const ends = text(data.endsAt);
+      return { title: ends && !Number.isNaN(Date.parse(ends)) ? t(type, { merchant, date: formatDate(ends, locale) }) : t("trial_ending_plain", { merchant }), reason: null };
+    }
     case "commission_earned":
       return { title: amount && Number.isInteger(data.count) ? t(type, { count: Number(data.count), amount }) : t("commission_earned_plain"), reason: null };
     case "identity_verified":
@@ -29,10 +33,11 @@ export function bellText({ type, data }: Pick<PartnerBellRow, "type" | "data">, 
   }
 }
 
-/** The page each one opens, as in its email (apps/backend/src/lib/emails/partner-email.ts). */
+/** The page each one opens, as in its email (apps/backend/src/lib/emails/partner-email.ts) where it has one. */
 const PAGE: Record<PartnerBellRow["type"], string> = {
   merchant_signed_up: "/merchants",
   first_payment: "/commissions",
+  trial_ending: "/merchants",
   commission_earned: "/commissions",
   identity_verified: "/payouts",
   identity_rejected: "/payouts",

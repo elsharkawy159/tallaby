@@ -74,7 +74,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Affiliate link (F-37): remember ?ref= for 60 days; the first link wins.
-  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
+  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value, request.nextUrl.searchParams.get("l"));
   if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
 
   // The first page they open, and an employee's ?ref= (F-202d).

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { Partner } from "@workspace/lib/partners/server";
-import { referralShareUrl } from "@workspace/lib/referrals";
+import { partnerLinkUrl } from "@workspace/lib/referrals";
+import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { isSwitchOnForRender } from "@workspace/lib/stores/switches/server";
 import { findEmployee } from "@/lib/auth/link-employee.server";
 import type { Ways } from "./invite-dialog.client";
@@ -20,7 +21,7 @@ export async function mayCancelInvites({ status }: Pick<Partner, "status">): Pro
 /** What the window for inviting needs, or null when there is no window. */
 export async function inviteWays(partner: Pick<Partner, "id" | "status" | "code">): Promise<Ways | null> {
   if (await invitingOff(partner)) return null;
-  const url = referralShareUrl(partner.code);
+  const url = partnerLinkUrl(partner.code, null, partnersOrigin());
   const [ar, en] = await Promise.all((["ar", "en"] as const).map((locale) => getTranslations({ locale, namespace: "invite.whatsapp" })));
   return { url, code: partner.code, messages: { ar: ar!("message", { url }), en: en!("message", { url }) } };
 }

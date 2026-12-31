@@ -506,6 +506,10 @@ export const sellers = pgTable("sellers", {
 	referralExcludedAt: timestamp("referral_excluded_at", { withTimezone: true, mode: 'string' }),
 	/** What the sign-up knew of where they came from: SignupOrigin (@workspace/lib/sales/origin), written once, never trusted (0248). */
 	signupOrigin: jsonb("signup_origin"),
+	/** The source name of the partner's link that brought them, for the partner's lists (0254). */
+	referralSource: text("referral_source"),
+	/** When they allowed the partner of `referredBySellerId` to see their phone number; NULL: not allowed (0254). */
+	partnerContactConsentAt: timestamp("partner_contact_consent_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
@@ -5008,7 +5012,7 @@ export const partnerNotifications = pgTable("partner_notifications", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	partnerId: uuid("partner_id").notNull(),
 	storeId: uuid("store_id"),
-	/** merchant_signed_up | first_payment | commission_earned | identity_verified | identity_rejected | payout_paid | payout_rejected */
+	/** merchant_signed_up | first_payment | commission_earned | identity_verified | identity_rejected | payout_paid | payout_rejected | trial_ending (0254) */
 	type: text().notNull(),
 	data: jsonb().$type<Record<string, unknown>>().default({}).notNull(),
 	dedupeKey: text("dedupe_key").notNull(),
@@ -5025,7 +5029,23 @@ export const partnerNotifications = pgTable("partner_notifications", {
 	index("partner_notifications_mail_idx").using("btree", table.createdAt).where(sql`type <> 'commission_earned' AND email_attempts < 3 AND (emailed_at IS NULL OR email_attempts > 0)`),
 	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_notifications_partner_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "partner_notifications_store_id_fkey" }).onDelete("set null"),
-	check("partner_notifications_type_check", sql`type IN ('merchant_signed_up', 'first_payment', 'commission_earned', 'identity_verified', 'identity_rejected', 'payout_paid', 'payout_rejected')`),
+	check("partner_notifications_type_check", sql`type IN ('merchant_signed_up', 'first_payment', 'commission_earned', 'identity_verified', 'identity_rejected', 'payout_paid', 'payout_rejected', 'trial_ending')`),
+]);
+
+/**
+ * Visits a partner's link brought on a Cairo day, by the link's source name ('' = none) (0254).
+ * Nothing about a visitor. Server-only: RLS on, no policies.
+ */
+export const partnerLinkClicks = pgTable("partner_link_clicks", {
+	partnerId: uuid("partner_id").notNull(),
+	source: text().default('').notNull(),
+	day: date().notNull(),
+	clicks: integer().default(1).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.partnerId, table.source, table.day], name: "partner_link_clicks_pkey" }),
+	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_link_clicks_partner_id_fkey" }).onDelete("cascade"),
+	check("partner_link_clicks_source_check", sql`char_length(source) <= 30`),
+	check("partner_link_clicks_clicks_check", sql`clicks > 0`),
 ]);
 
 /** The codes that confirm closing a partner account (0242), as `sellerAccountDeletionCodes`. */
@@ -7963,6 +7983,18 @@ export const merchantFirstPayments = pgTable("merchant_first_payments", {
 	index("merchant_first_payments_credited_idx").using("btree", table.creditedAt),
 	check("merchant_first_payments_amount_check", sql`amount > 0`),
 	check("merchant_first_payments_kind_check", sql`kind IN ('top_up', 'subscription')`),
+]);
+
+/** `partnerLinkClicks` for the link of a sales employee (0254); `memberId` is plain. Server-only: RLS on, no policies. */
+export const salesLinkClicks = pgTable("sales_link_clicks", {
+	memberId: uuid("member_id").notNull(),
+	source: text().default('').notNull(),
+	day: date().notNull(),
+	clicks: integer().default(1).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.memberId, table.source, table.day], name: "sales_link_clicks_pkey" }),
+	check("sales_link_clicks_source_check", sql`char_length(source) <= 30`),
+	check("sales_link_clicks_clicks_check", sql`clicks > 0`),
 ]);
 
 /**

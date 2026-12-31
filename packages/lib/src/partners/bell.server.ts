@@ -18,8 +18,9 @@ export type PartnerBell =
   | "identity_verified"
   | "identity_rejected"
   | "payout_paid"
-  | "payout_rejected";
-export type PartnerMailType = Exclude<PartnerBell, "commission_earned">;
+  | "payout_rejected"
+  | "trial_ending";
+export type PartnerMailType = Exclude<PartnerBell, "commission_earned" | "trial_ending">;
 
 /** The setting each email follows: `partners.email_merchants` or `partners.email_payouts`. */
 const MERCHANT_EMAILS: PartnerMailType[] = ["merchant_signed_up", "first_payment"];
@@ -37,7 +38,7 @@ const MAIL_CLAIM_MINUTES = 15;
  * Never for a seller who didn't join: they can't reach the settings that switch it off.
  */
 const wantsEmail = (type: ReturnType<typeof sql>) =>
-  sql`(p.terms_accepted_at IS NOT NULL AND CASE WHEN ${type} IN ${MERCHANT_EMAILS} THEN p.email_merchants ELSE p.email_payouts END)`;
+  sql`(p.terms_accepted_at IS NOT NULL AND CASE WHEN ${type} IN ${MERCHANT_EMAILS} THEN p.email_merchants WHEN ${type} IN ${PAYOUT_EMAILS} THEN p.email_payouts ELSE false END)`;
 
 /**
  * One bell for a partner; nothing for a closed account or an id with no partner.

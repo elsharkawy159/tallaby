@@ -1,6 +1,7 @@
 // Copied from apps/dashboard/app/signup (P2-03). Keep both in sync, except the
-// optional hero intake (F-82d), which only the marketing site carries.
+// optional hero intake (F-82d) and partner's code (F-202d), which only the marketing site carries.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cleanReferralChoice, type ReferralChoice } from "@workspace/lib/referrals";
 
 /**
  * The signup choices (store address + phone) carried across the Google OAuth
@@ -16,7 +17,7 @@ export type SignupIntent = {
   /** The hero composer intake (F-82d): claimed for the new seller at signup. */
   intakeId?: string;
   intakeToken?: string;
-};
+} & ReferralChoice;
 
 export const SIGNUP_INTENT_TTL_MS = 15 * 60 * 1000;
 const MIN_SECRET_LENGTH = 32;
@@ -34,6 +35,7 @@ export function signSignupIntent(intent: SignupIntent, secret: string, now = Dat
     subdomain: intent.subdomain,
     phone: intent.phone,
     ...(intent.intakeId && intent.intakeToken ? { intakeId: intent.intakeId, intakeToken: intent.intakeToken } : {}),
+    ...cleanReferralChoice(intent),
     exp: now + SIGNUP_INTENT_TTL_MS,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -58,7 +60,7 @@ export function verifySignupIntent(token: string, secret: string, now = Date.now
       typeof payload.intakeId === "string" && typeof payload.intakeToken === "string"
         ? { intakeId: payload.intakeId, intakeToken: payload.intakeToken }
         : {};
-    return { subdomain: payload.subdomain, phone: payload.phone, ...intake };
+    return { subdomain: payload.subdomain, phone: payload.phone, ...intake, ...cleanReferralChoice(payload) };
   } catch {
     return null;
   }

@@ -11,6 +11,7 @@ import { AuthSkeleton } from "../login/auth-ui";
 import { SignupForm } from "./signup.client";
 import { StoreSetup } from "./store-setup.client";
 import { afterSignupPath } from "./signup.dto";
+import { savedPartnerCode } from "./partner-code.server";
 import { cleanSubdomainPrefill, readSignupPrefillCookie } from "./signup-intent.server";
 
 export const instant = true;
@@ -71,6 +72,7 @@ async function SignupContent({ searchParams }: { searchParams: Promise<SearchPar
     <StoreSetup
       {...shared}
       signedInEmail={user.email ?? ""}
+      partnerCode={await savedPartnerCode(user)}
       phoneCountry={toPhoneCountry(getClientCountry(requestHeaders) ?? requestHeaders.get("cf-ipcountry"))}
     />
   );

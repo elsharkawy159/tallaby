@@ -6,16 +6,22 @@ import {
   REFERRAL_RATE_PERCENT,
   REFERRAL_SIGNUP_BONUS_PIASTRES,
   availablePiastres,
+  cleanLinkSource,
+  cleanTypedCode,
   commissionPiastres,
   fromPiastres,
   generateReferralCode,
   maskDestination,
   normalizeEgyptianPhone,
   normalizeReferralCode,
+  parseReferralCookie,
+  partnerLinkUrl,
   payoutRequestSchema,
   referralCookieToSet,
+  referralMetadata,
   referralShareUrl,
   signupBonusCrossed,
+  signupReferral,
   toPiastres,
   topUpsPiastres,
   withdrawBlockReason,
@@ -145,5 +151,80 @@ describe("payout request", () => {
   it("masks the destination", () => {
     expect(maskDestination({ method: "vodafone_cash", holderName: "Omar", phone: "01012345678" })).toBe("•••••••5678");
     expect(maskDestination({ method: "bank", holderName: "Omar", bankName: "CIB", accountNumber: "EG3800190005" })).toBe("CIB •••• 0005");
+  });
+});
+
+describe("the source name of a link", () => {
+  it("keeps lower case letters, digits and dashes, 30 at most", () => {
+    expect(cleanLinkSource(" Instagram ")).toBe("instagram");
+    expect(cleanLinkSource("My  Blog__2026!")).toBe("my-blog-2026");
+    expect(cleanLinkSource("--a--b--")).toBe("a-b");
+    expect(cleanLinkSource("إنستجرام القاهرة")).toBe("إنستجرام-القاهرة");
+    expect(cleanLinkSource("<script>")).toBe("script");
+    expect(cleanLinkSource("a".repeat(40))).toBe("a".repeat(30));
+    expect(cleanLinkSource(`${"a".repeat(29)} b`), "no dash left at the cut").toBe("a".repeat(29));
+  });
+  it("is nothing when nothing is left", () => {
+    for (const raw of ["", " ", "...", "🎉", null, undefined, 5, {}]) expect(cleanLinkSource(raw)).toBeNull();
+  });
+  it("goes in the link a partner shares, and never another destination", () => {
+    expect(partnerLinkUrl("AB3CDEF", null, "https://partners.tallaby.com")).toBe("https://partners.tallaby.com/go/AB3CDEF");
+    expect(partnerLinkUrl("AB3CDEF", "Insta Gram", "https://partners.tallaby.com/")).toBe("https://partners.tallaby.com/go/AB3CDEF?l=insta-gram");
+  });
+});
+
+describe("the saved link", () => {
+  it("is the code, with the source its link had", () => {
+    expect(parseReferralCookie("AB3CDEF")).toEqual({ code: "AB3CDEF", source: null });
+    expect(parseReferralCookie("AB3CDEF.instagram")).toEqual({ code: "AB3CDEF", source: "instagram" });
+    expect(parseReferralCookie("ab3cdef.My Blog")).toEqual({ code: "AB3CDEF", source: "my-blog" });
+    for (const raw of ["", "bad", "bad.instagram", ".instagram", null, undefined, 7]) expect(parseReferralCookie(raw)).toBeNull();
+  });
+  it("is saved once, and the first link stays, with or without a source", () => {
+    expect(referralCookieToSet("ab3cdef", undefined, "Instagram")).toBe("AB3CDEF.instagram");
+    expect(referralCookieToSet("ab3cdef", undefined, "...")).toBe("AB3CDEF");
+    expect(referralCookieToSet("AB3CDEF", "ZZZZZZZ.facebook", "x")).toBeNull();
+    expect(referralCookieToSet("AB3CDEF", "ZZZZZZZ", "x")).toBeNull();
+  });
+});
+
+describe("which code counts at a sign-up", () => {
+  const cookie = "AAAAAAA.instagram";
+  it("the saved link when nobody touched the field, as before", () => {
+    expect(signupReferral({ cookie })).toEqual({ referralCode: "AAAAAAA", referralBy: "link", referralSource: "instagram" });
+    expect(signupReferral({ metadata: { signup_ref: "BBBBBBB" } })).toEqual({ referralCode: "BBBBBBB", referralBy: "link", referralSource: null });
+    expect(signupReferral({ cookie, metadata: { signup_ref: "BBBBBBB" } }).referralCode, "this browser's link first, as before").toBe("AAAAAAA");
+    expect(signupReferral({})).toEqual({ referralCode: null, referralBy: "link", referralSource: null });
+  });
+  it("a typed code beats a saved link", () => {
+    expect(signupReferral({ typed: " bbbbbbb ", cookie })).toEqual({ referralCode: "BBBBBBB", referralBy: "code", referralSource: null });
+  });
+  it("also one typed before the email was confirmed in another browser", () => {
+    expect(signupReferral({ cookie, metadata: { signup_ref: "CCCCCCC", signup_code: "BBBBBBB" } })).toEqual({ referralCode: "BBBBBBB", referralBy: "code", referralSource: null });
+    expect(signupReferral({ typed: "DDDDDDD", metadata: { signup_code: "BBBBBBB" } }).referralCode, "the last one typed").toBe("DDDDDDD");
+  });
+  it("the link's own code typed again keeps the link's source", () => {
+    expect(signupReferral({ typed: "aaaaaaa", cookie })).toEqual({ referralCode: "AAAAAAA", referralBy: "link", referralSource: "instagram" });
+  });
+  it("an emptied field means no partner, and a wrong code never falls back to the link", () => {
+    expect(signupReferral({ typed: "", cookie })).toEqual({ referralCode: null, referralBy: "none", referralSource: null });
+    expect(signupReferral({ cookie, metadata: { signup_code: "" } }).referralBy).toBe("none");
+    expect(signupReferral({ typed: "nonsense!", cookie })).toEqual({ referralCode: null, referralBy: "code", referralSource: null });
+  });
+  it("a yes to be contacted is for the code it was given for", () => {
+    expect(signupReferral({ typed: "BBBBBBB", contactCode: "bbbbbbb", cookie })).toMatchObject({ contact: { code: "BBBBBBB" } });
+    expect(signupReferral({ cookie, metadata: { signup_contact: "AAAAAAA" } })).toMatchObject({ contact: { code: "AAAAAAA" } });
+    for (const contactCode of ["x", "", null, true, 4]) expect(signupReferral({ cookie, contactCode })).not.toHaveProperty("contact");
+  });
+  it("takes anything from a browser without failing", () => {
+    for (const typed of [null, 5, {}, [], true]) expect(cleanTypedCode(typed)).toBeUndefined();
+    expect(cleanTypedCode("x".repeat(500))).toHaveLength(40);
+    expect(signupReferral({ typed: {}, cookie, metadata: { signup_code: 5, signup_ref: {}, signup_contact: [] } }).referralCode).toBe("AAAAAAA");
+  });
+  it("travels in the account's metadata until the email is confirmed", () => {
+    expect(referralMetadata({})).toEqual({});
+    expect(referralMetadata({ cookie: "AAAAAAA" })).toEqual({ signup_ref: "AAAAAAA" });
+    expect(referralMetadata({ cookie, typed: "bbbbbbb", contactCode: "BBBBBBB" })).toEqual({ signup_ref: "AAAAAAA.instagram", signup_code: "BBBBBBB", signup_contact: "BBBBBBB" });
+    expect(referralMetadata({ cookie, typed: "" })).toEqual({ signup_ref: "AAAAAAA.instagram", signup_code: "" });
   });
 });

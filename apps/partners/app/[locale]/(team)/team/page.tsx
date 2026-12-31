@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { CirclePause, Hash, UserRoundX } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { referralShareUrl } from "@workspace/lib/referrals";
+import { partnerLinkUrl } from "@workspace/lib/referrals";
 import { can } from "@workspace/lib/sales";
 import type { TeamMember } from "@workspace/lib/sales/server";
+import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { AuthHeading } from "@/components/auth/auth-parts";
 import { CopyField, ShareLink } from "@/components/share-link.client";
 import { Button, Note, PageContainer, PageHeader, SectionCard } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function TeamPage() {
   return (
     <PageContainer>
       <PageHeader title={t.rich("welcome", { name: () => <bdi>{member.name}</bdi> })} description={t(`roles.${member.role}`)} />
-      <ShareLink url={referralShareUrl(member.code)} title={t("link.title")} description={t("link.body", { date: formatDate(`${member.joinedOn}T12:00:00Z`, locale) })} />
+      <ShareLink url={partnerLinkUrl(member.code, null, partnersOrigin())} title={t("link.title")} description={t("link.body", { date: formatDate(`${member.joinedOn}T12:00:00Z`, locale) })} />
       <SectionCard icon={Hash} title={t("code.title")} description={t("code.body")}>
         <CopyField value={member.code} label={t("code.title")} texts="team.code" />
       </SectionCard>

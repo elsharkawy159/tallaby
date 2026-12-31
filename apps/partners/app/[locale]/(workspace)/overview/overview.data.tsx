@@ -1,7 +1,8 @@
-import { BadgePercent, Calculator as CalculatorIcon, ChartColumn, Coins, HandCoins, Store, UserPlus, Users, Wallet } from "lucide-react";
+import { BadgePercent, Calculator as CalculatorIcon, ChartColumn, Coins, HandCoins, MousePointerClick, Store, UserPlus, Users, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getPartnerOverview, type PartnerOverview } from "@workspace/lib/partners/server";
 import { REFERRAL_EARN_MONTHS, toPiastres } from "@workspace/lib/referrals";
+import { getLinkClicks } from "@workspace/lib/referrals/server";
 import { BalanceNotes } from "@/components/balance-notes";
 import { Calculator } from "@/components/calculator.client";
 import { BarChart } from "@/components/chart/bar-chart.client";
@@ -16,13 +17,17 @@ import { programNumbers } from "@/lib/program.lib";
 /** The numbers of /overview, or how to start for a partner who has none yet. */
 export async function OverviewData({ partnerId, days }: { partnerId: string; days: 7 | 30 }) {
   const overview = await getPartnerOverview(partnerId, days);
+  const { total: visits } = await getLinkClicks(partnerId, { from: overview.days[0]!.day, to: overview.days.at(-1)!.day });
   return (
     <>
       {overview.isNew ? (
-        <FirstSteps />
+        <>
+          {visits > 0 && <Numbers overview={overview} days={days} visits={visits} />}
+          <FirstSteps />
+        </>
       ) : (
         <>
-          <Numbers overview={overview} days={days} />
+          <Numbers overview={overview} days={days} visits={visits} />
           <BalanceNotes available={toPiastres(overview.available)} forfeited={toPiastres(overview.forfeited)} />
           <div className="grid grid-cols-2 items-start gap-(--s-gap-page) max-[1020px]:grid-cols-1">
             <EarningsChart months={overview.months} />
@@ -63,12 +68,14 @@ async function FirstSteps() {
   );
 }
 
-async function Numbers({ overview, days }: { overview: PartnerOverview; days: number }) {
+async function Numbers({ overview, days, visits }: { overview: PartnerOverview; days: number; visits: number }) {
   const [t, locale] = await Promise.all([getTranslations("overview.numbers"), getLocale()]);
   const { signUps, converted, activeMerchants, earnedAllTime, available } = overview;
   const inDays = t("inDays", { days });
   return (
-    <KpiGrid>
+    // Six cards: one row, then three, then two a row, with none left alone.
+    <KpiGrid className="min-[1181px]:grid-cols-6 max-[600px]:[&>:last-child]:col-span-1">
+      <KpiCard label={t("visits")} icon={MousePointerClick} value={formatNumber(visits, locale)} note={t("visitsNote", { days: inDays })} />
       <KpiCard label={t("signUps")} icon={UserPlus} value={formatNumber(signUps, locale)} note={inDays} />
       <KpiCard label={t("active")} icon={Store} tone="success" value={formatNumber(activeMerchants, locale)} note={t("now")} />
       <KpiCard label={t("earned")} icon={Coins} tone="accent" value={formatEgp(toPiastres(earnedAllTime), locale)} note={t("allTime")} />

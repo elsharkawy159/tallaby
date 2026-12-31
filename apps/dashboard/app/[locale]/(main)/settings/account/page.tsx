@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { ChevronRight, CreditCard, ReceiptText, Store, UserX, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { effectivePlanId } from "@workspace/lib/billing";
+import { getPartnerContact } from "@workspace/lib/partners/server";
 import { PlanBadge } from "@/components/dashboard/plan-badge";
 import { PageContainer, PageHeader, SellerCard } from "@/components/seller-ui";
 import { StoreLogo } from "@/components/stores/store-logo.client";
@@ -12,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { cn } from "@/lib/utils";
+import { PartnerContactSwitch } from "./partner-contact.client";
 
 export const instant = true;
 
@@ -37,6 +39,10 @@ export default function AccountPage() {
           <AccountIdentity />
         </Suspense>
       </SellerCard>
+      {/* Few merchants came from a partner, so nothing holds its place. */}
+      <Suspense>
+        <PartnerContact />
+      </Suspense>
       <SellerCard className="overflow-hidden p-2">
         <AccountLink href="/settings/plan" icon={CreditCard} title={tNav("planUsage")} description={t("planLine")} />
         <AccountLink href="/settings/billing" icon={ReceiptText} title={tBilling("title")} description={t("billingLine")} />
@@ -45,6 +51,13 @@ export default function AccountPage() {
       </SellerCard>
     </PageContainer>
   );
+}
+
+/** Only for a merchant a partner brought (F-202d). */
+async function PartnerContact() {
+  const { userId } = await requireSeller();
+  const contact = await getPartnerContact(userId);
+  return contact && <PartnerContactSwitch allowed={contact.allowed} />;
 }
 
 async function AccountIdentity() {

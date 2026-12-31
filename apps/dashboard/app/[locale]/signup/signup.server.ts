@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { and, db, eq, sellers, sql, stores } from "@workspace/db";
-import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { REFERRAL_COOKIE, cleanReferralChoice, referralMetadata, type PartnerCodeCheck, type ReferralChoice } from "@workspace/lib/referrals";
 import { originMetadata } from "@workspace/lib/sales/origin";
 import { storeNameSchema } from "@workspace/lib/stores";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
@@ -13,6 +13,7 @@ import { withQuery } from "@/lib/auth/after-signup.lib";
 import { addIndustryBanners } from "@/lib/stores/industry-banners.server";
 import { createClient } from "@/supabase/server";
 import { createSharedRateLimiter } from "@workspace/redis";
+import { askPartnerCode } from "./partner-code.server";
 import { completeSignup } from "./signup-complete.server";
 import { signupIndustry } from "./signup-industry.lib";
 import { clearSignupIntentCookie, cleanSubdomainPrefill, setSignupPrefillCookie } from "./signup-intent.server";
@@ -85,6 +86,11 @@ export async function checkSignupSubdomain(input: string): Promise<SubdomainChec
   return checkStoreSubdomain(user?.id ?? NO_SELLER, String(input ?? "").slice(0, 64));
 }
 
+/** The partner code field of the store form. */
+export async function checkSignupPartnerCode(code: string): Promise<PartnerCodeCheck> {
+  return askPartnerCode(code);
+}
+
 /**
  * Step 1, email: only the account (email + password). The store is set up in
  * step 2 on /signup once signed in: right away when Supabase returns a
@@ -101,10 +107,10 @@ export async function signUpWithEmail(input: EmailSignupInput, next?: string | n
   const origin = (await headers()).get("origin");
   // Keeps the affiliate link (F-37) when the email is confirmed in another browser.
   const cookieStore = await cookies();
-  const ref = normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value);
+  const partner = referralMetadata({ cookie: cookieStore.get(REFERRAL_COOKIE)?.value });
   // And where they came from (F-202d).
   const originMeta = originMetadata((name) => cookieStore.get(name)?.value);
-  const meta = { ...(prefill ? { signup_subdomain: prefill } : {}), ...(ref ? { signup_ref: ref } : {}), ...originMeta };
+  const meta = { ...(prefill ? { signup_subdomain: prefill } : {}), ...partner, ...originMeta };
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -152,7 +158,7 @@ async function startStoreStep(prefill: string | null) {
  * action sets cookies, so returning would re-render /signup, which sends a
  * seller to the home without `signup`.
  */
-export async function createStoreForCurrentUser(input: StoreSetupInput, next?: string | null): Promise<SignupResult> {
+export async function createStoreForCurrentUser(input: StoreSetupInput & ReferralChoice, next?: string | null): Promise<SignupResult> {
   if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   const { user } = await sessionUser();
   if (!user) return fail("notSignedIn");
@@ -166,7 +172,7 @@ export async function createStoreForCurrentUser(input: StoreSetupInput, next?: s
   if (!language.success) return fail("invalidInput");
   const choice = await checkChoice(input, user.id);
   if (!choice.ok) return fail(choice.error);
-  const done = await completeSignup(user, choice.intent, { name: brandName.data, defaultLocale: language.data, category: industry.category });
+  const done = await completeSignup(user, { ...choice.intent, ...cleanReferralChoice(input) }, { name: brandName.data, defaultLocale: language.data, category: industry.category });
   if (!done.success) return fail(done.error === "taken" ? "subdomainTaken" : "generic");
   await setSignupPrefillCookie(null);
 

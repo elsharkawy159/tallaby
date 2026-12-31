@@ -158,6 +158,11 @@ export function talentOrigin(): string {
   return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_TALENT_PORT}` : platformOrigin(TALENT_SUBDOMAIN);
 }
 
+/** tallaby.com itself, where the links of partners and employees lead. */
+export function mainSiteOrigin(): string {
+  return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_MARKETING_PORT}` : `https://${storefrontRootDomain()}`;
+}
+
 /** `https://partners.tallaby.com` (no trailing slash). In development, plain localhost, as Talent. */
 export function partnersOrigin(): string {
   return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_PARTNERS_PORT}` : platformOrigin(PARTNERS_SUBDOMAIN);

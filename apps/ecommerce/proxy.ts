@@ -270,7 +270,7 @@ async function routeRequest(request: NextRequest) {
 
   const response = handleI18nRouting(request);
   // Affiliate link on tallaby.com (F-37): remember ?ref= for 60 days; the first link wins.
-  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
+  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value, request.nextUrl.searchParams.get("l"));
   if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
   // The same for the first page they open and an employee's link (F-202d): never on a store, whose checkout and sign-in also come here.
   if (isPlatformHost(host) && !storeSubdomain) rememberOrigin(request, response);

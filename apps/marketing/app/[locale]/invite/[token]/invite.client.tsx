@@ -9,6 +9,7 @@ import { cameBackUnfinished, keepToken, takeToken, tokenHere } from "@/component
 import {
   FieldLabel, GoogleButton, Hint, inputBox, inputEl, NewPasswordHint, PasswordField, PhoneField, SlugField, useStoreSlug,
 } from "@/components/marketing/signup/signup-fields.client";
+import { ContactBox } from "@/components/marketing/signup/partner-code-field.client";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { answerOr } from "@/lib/answer-or.lib";
 import type { InviteAnswer, InviteError, InviteMode, InviteView } from "@/lib/invites/invite.types";
@@ -169,7 +170,7 @@ function OpenInvite({ view, onDone, onEnded }: { view: OpenView; onDone: (done: 
       <Title>{t("title")}</Title>
       <Text>{from.name ? t.rich(`from.${from.kind}`, { name: from.name, who: (text) => <bdi className="wrap-anywhere">{text}</bdi> }) : t(from.kind === "partner" ? "from.aPartner" : "from.tallaby")}</Text>
       <Text className="mt-0.5 mb-5">{t("promise")}</Text>
-      <StoreForm email={view.email} mode={mode} onMode={setAnswered} onDone={onDone} onEnded={onEnded} />
+      <StoreForm email={view.email} byPartner={from.kind === "partner"} mode={mode} onMode={setAnswered} onDone={onDone} onEnded={onEnded} />
     </>
   );
 }
@@ -209,13 +210,14 @@ function SomebodyElse({ current, email, focus, onEnded }: { current: string | nu
 
 type FormMode = Extract<InviteMode, { kind: "new" | "sign_in" | "signed_in" }>;
 
-function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mode: FormMode; onMode: (mode: InviteMode) => void; onDone: (done: Done) => void; onEnded: () => void }) {
+function StoreForm({ email, byPartner, mode, onMode, onDone, onEnded }: { email: string; byPartner: boolean; mode: FormMode; onMode: (mode: InviteMode) => void; onDone: (done: Done) => void; onEnded: () => void }) {
   const t = useTranslations("invite");
   const ts = useTranslations("signup");
   const locale = useLocale();
   const store = useStoreSlug();
   const [password, setPassword] = React.useState("");
   const [phone, setPhone] = React.useState("");
+  const [contact, setContact] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
   const [error, setError] = React.useState<ShownError | null>(null);
   const [linkSent, setLinkSent] = React.useState(false);
@@ -276,7 +278,7 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
     ).find(([ok]) => !ok);
     if (firstBad) return firstBad[1].current?.focus();
     startTransition(async () => {
-      const answer = await answerOr<InviteAnswer | typeof LOST>(openStore(tokenHere(), { password: asksPassword ? password : "", subdomain: store.slug, phone }), LOST);
+      const answer = await answerOr<InviteAnswer | typeof LOST>(openStore(tokenHere(), { password: asksPassword ? password : "", subdomain: store.slug, phone, contact }), LOST);
       if (answer.status === "done") onDone(answer);
       else refused(answer);
     });
@@ -398,6 +400,7 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
             bad={touched && !phone}
             refused={phoneError}
           />
+          {byPartner && <ContactBox checked={contact} onChange={setContact} className="mt-1 mb-2" />}
         </>
       ) : null}
 

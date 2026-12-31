@@ -1,5 +1,5 @@
 import { logServerError } from "@workspace/db/log";
-import { repairMissingCommissions } from "@workspace/lib/partners/server";
+import { repairMissingCommissions, ringEndingTrials } from "@workspace/lib/partners/server";
 import { approveDueCredits, emptyOldInvites, repairAcquisitions, repairFirstPayments } from "@workspace/lib/sales/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
@@ -89,13 +89,23 @@ async function emptyInvites(): Promise<void> {
   }
 }
 
-/** What a payment or a sign-up couldn't save that day, then the credits that are due and the invites that are old. Origins go first: a commission's partner and a payment's owner come from there. */
+/** The partners' bells for merchants whose trial ends soon (F-202d). Needs 0254. */
+async function ringTrials(): Promise<void> {
+  try {
+    await ringEndingTrials();
+  } catch (error) {
+    logServerError("referrals", "the bells of ending trials failed", {}, error);
+  }
+}
+
+/** What a payment or a sign-up couldn't save that day, then the credits that are due, the invites that are old and the trials that end soon. Origins go first: a commission's partner and a payment's owner come from there. */
 async function repairMissed(): Promise<void> {
   await saveMissedOrigins();
   await addMissedCommissions();
   await saveMissedFirstPayments();
   await approveCredits();
   await emptyInvites();
+  await ringTrials();
 }
 
 export function startBackgroundLoops(): { stop: () => Promise<void> } {

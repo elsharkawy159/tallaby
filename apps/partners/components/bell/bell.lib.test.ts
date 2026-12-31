@@ -11,6 +11,7 @@ const say = (locale: "ar" | "en", type: PartnerBell, data: Record<string, unknow
 const DATA: Record<PartnerBell, Record<string, unknown>> = {
   merchant_signed_up: { merchantName: "Glow" },
   first_payment: { merchantName: "Glow" },
+  trial_ending: { merchantName: "Glow", endsAt: "2027-01-03T10:00:00.000Z" },
   commission_earned: { count: 3, amount: "1239.80" },
   identity_verified: {},
   identity_rejected: { reason: "The name is cut off" },
@@ -38,9 +39,14 @@ describe("bellText", () => {
     expect(say("en", "first_payment", DATA.first_payment).title).toContain("first payment that earned you a commission");
   });
 
+  it("a trial that ends says when", () => {
+    expect(say("en", "trial_ending", DATA.trial_ending).title).toContain("ends on 3 Jan 2027");
+    expect(say("en", "trial_ending", { merchantName: "Glow", endsAt: "soon" }).title).toContain("Glow's free trial ends soon");
+  });
+
   it("still reads well when the data is missing or odd", () => {
     for (const type of Object.keys(DATA) as PartnerBell[]) {
-      for (const data of [{}, { merchantName: 5, amount: "x", count: "many", reason: {} }]) {
+      for (const data of [{}, { merchantName: 5, amount: "x", count: "many", reason: {}, endsAt: 7 }]) {
         const { title, reason } = say("en", type, data);
         expect(title).not.toMatch(/NaN|undefined|\[object|bell\.|[{}]/);
         expect(reason).toBeNull();

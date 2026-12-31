@@ -12,6 +12,7 @@ import { CtaButton } from "@/components/marketing/site/cta-button";
 import { answerOr } from "@/lib/answer-or.lib";
 import { trackSignupComplete } from "@/lib/meta/meta.client";
 import { FieldLabel, GoogleButton, Hint, inputBox, inputEl, NewPasswordHint, PasswordField, PhoneField, SlugField, useStoreSlug } from "./signup-fields.client";
+import { PartnerCodeFields, useSignupPartnerCode } from "./partner-code-field.client";
 import { resendSignupConfirmation, signUpWithEmail, startGoogleSignup } from "./signup.server";
 import type { SignupErrorKey, SignupIntakeRef, SignupResult } from "./signup.dto";
 import { PRO_PLAN_PATH, type SignupPlanHint } from "./signup-hint.lib";
@@ -133,6 +134,7 @@ function SignupForm({
   const [password, setPassword] = React.useState("");
   /** Its stored form; empty until it is a full, valid number. */
   const [phone, setPhone] = React.useState("");
+  const partnerCode = useSignupPartnerCode();
   const [touched, setTouched] = React.useState(false);
   const [formError, setFormError] = React.useState<SignupErrorKey | null>(initialError);
   const [pending, startTransition] = React.useTransition();
@@ -211,7 +213,7 @@ function SignupForm({
     setFormError(null);
     if (!formValid()) return;
     startTransition(async () => {
-      handleResult(await answerOr(signUpWithEmail({ subdomain: slug, phone, email: email.trim(), password }, intake, plan), LOST));
+      handleResult(await answerOr(signUpWithEmail({ subdomain: slug, phone, email: email.trim(), password, ...partnerCode.values() }, intake, plan), LOST));
     });
   };
 
@@ -237,7 +239,7 @@ function SignupForm({
     }
     setGooglePending(true);
     // The server checks both again; an address alone only pre-fills the dashboard's store step.
-    const result = await answerOr(startGoogleSignup(slug ? { subdomain: slug, phone } : null, intake, plan), LOST);
+    const result = await answerOr(startGoogleSignup({ ...(slug ? { subdomain: slug, phone } : null), ...partnerCode.values() }, intake, plan), LOST);
     if (result.status !== "ok") {
       setGooglePending(false);
       handleResult(result);
@@ -407,6 +409,7 @@ function SignupForm({
         />
         {slugField}
         {phoneField}
+        <PartnerCodeFields field={partnerCode} />
         {errorLine}
         <div className="mt-1.5">{googleButton}</div>
         {terms}
@@ -447,6 +450,8 @@ function SignupForm({
       </PasswordField>
 
       {phoneField}
+
+      <PartnerCodeFields field={partnerCode} />
 
       {errorLine}
 

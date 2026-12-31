@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { REFERRAL_COOKIE, clearedReferralMetadata, signupReferral } from "@workspace/lib/referrals";
 import { notifyMerchantSignedUp, resolveSignupReferrer } from "@workspace/lib/referrals/server";
 import { originForAccount } from "@workspace/lib/sales/origin";
 import { recordAcquisition } from "@workspace/lib/sales/server";
@@ -117,14 +117,13 @@ export const submitSellerApplication = async (
     // 5. Seller + role + fulfillment request, atomically.
     const cookieStore = await cookies();
     // The partner's link: this browser's cookie, or the copy saved at an email sign-up.
-    const referralCode =
-      normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value) ?? normalizeReferralCode(user.user_metadata?.signup_ref);
+    const referral = signupReferral({ metadata: user.user_metadata, cookie: cookieStore.get(REFERRAL_COOKIE)?.value });
     // Where they came from (F-202d): saved with an email sign-up first, then this browser's cookies.
     const signupOrigin = originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value);
     await db.transaction(async (tx) => {
       // Affiliate attribution (F-37), only at account creation.
       const referrer = await resolveSignupReferrer(tx, {
-        referralCode,
+        ...referral,
         userId: user.id,
         phone: business.data.supportPhone ?? "",
         email: user.email,
@@ -132,7 +131,7 @@ export const submitSellerApplication = async (
       });
       await tx.insert(sellers).values({
         ...(referrer.partnerId ? { referredBySellerId: referrer.partnerId, referredAt: now } : {}),
-        signupOrigin: referrer.signupOrigin,
+        ...referrer.saved,
         id: user.id,
         businessName: business.data.businessName,
         displayName: createDisplayName(business.data.businessName),
@@ -188,7 +187,7 @@ export const submitSellerApplication = async (
   // service-role key needed - and a failure is logged, not surfaced.
   const { error: metadataError } = await supabase.auth.updateUser({
     // The copy of where they came from is with the account now: every session would carry it.
-    data: { is_seller: true, ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}) },
+    data: { is_seller: true, ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}), ...clearedReferralMetadata(user.user_metadata) },
   });
   if (metadataError) {
     console.error("[onboarding] failed to set is_seller metadata", metadataError);

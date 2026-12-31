@@ -9,6 +9,7 @@
  * when its email went out.
  */
 import { sql } from "@workspace/db";
+import { isUuid } from "../../admin/saas.lib";
 import type { SQL } from "drizzle-orm";
 import type { Queryable, Tx } from "../access.server";
 import type { SignupOrigin } from "../origin.lib";
@@ -24,6 +25,10 @@ export type SignupMarks = {
   partnerInvite?: string;
   /** Nobody could look for one: no owner is saved until `finishPartnerLook` has. */
   partnerLookFailed?: true;
+  /** The look failed, and the merchant allowed the partner of this invite to contact them. `finishPartnerLook` saves it. */
+  contactInvite?: string;
+  /** The partner's code was typed at the sign-up, not brought by a link. */
+  typedCode?: true;
 };
 
 /** The hash of a login's email in lower case, as `merchant_invites.email_hash` has it. Null: it isn't confirmed. */
@@ -64,6 +69,13 @@ export async function partnerInvites(q: Queryable, { userId, opened, made }: Reg
         FROM ${validInvites({ userId: id, emailHash, at })} AND i.sender_kind = 'partner'
        ORDER BY ${bestFirst(sql`${opened ?? null}::text`)} LIMIT 10`)),
   ];
+}
+
+/** The partner who sent this invite, or null. `inviteId` may be anything a sign-up saved. */
+export async function invitePartner(q: Queryable, inviteId: string): Promise<string | null> {
+  if (!isUuid(inviteId)) return null;
+  const [invite] = await q.execute<{ id: string }>(sql`SELECT sender_id AS id FROM merchant_invites WHERE id = ${inviteId}::uuid AND sender_kind = 'partner'`);
+  return invite?.id ?? null;
 }
 
 /**

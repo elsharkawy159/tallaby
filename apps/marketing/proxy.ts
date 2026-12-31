@@ -19,7 +19,7 @@ const handleI18nRouting = createMiddleware(routing);
 
 /** Affiliate link on tallaby.com (F-37): remember ?ref= for 60 days; the first link wins. */
 function rememberReferral(request: NextRequest, response: NextResponse): NextResponse {
-  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
+  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value, request.nextUrl.searchParams.get("l"));
   if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
   return response;
 }

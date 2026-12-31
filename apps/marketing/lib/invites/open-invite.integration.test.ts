@@ -82,7 +82,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
   }
   const look = (browser: Browser, token: string) => noting(inBrowser(browser, () => page.viewInvite(token)));
   const subdomain = () => `inv-${randomUUID().slice(0, 12)}`;
-  const submit = (browser: Browser, token: string, input: Partial<{ password: string; subdomain: string; phone: string; email: string }> = {}) =>
+  const submit = (browser: Browser, token: string, input: Partial<{ password: string; subdomain: string; phone: string; email: string; contact: boolean }> = {}) =>
     noting(inBrowser(browser, () => action.openStore(token, { password: PASSWORD, subdomain: subdomain(), phone: PHONE, ...input })));
 
   async function employee() {
@@ -459,6 +459,19 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
       const [login] = await logins(first.email);
       expect(await sellerOf(login!.id)).toMatchObject({ referredBySellerId: named.id });
       expect(await acquisitionOf(login!.id)).toMatchObject({ source: "partner_invite", ownerKind: "partner" });
+    });
+
+    it("the partner who sent it sees the phone only with the box ticked; an employee's invite takes no yes", async () => {
+      const inviter = await partner();
+      const [yes, no] = [await invite({ kind: "partner", id: inviter.id }), await invite({ kind: "partner", id: inviter.id })];
+      const byEmployee = await invited();
+      expect(await submit(visitor(), yes.token, { contact: true })).toMatchObject({ status: "done" });
+      expect(await submit(visitor(), no.token, { contact: "yes" as never })).toMatchObject({ status: "done" });
+      expect(await submit(visitor(), byEmployee.token, { contact: true })).toMatchObject({ status: "done" });
+      const seen = async (email: string) => (await sellerOf((await logins(email))[0]!.id))!;
+      expect(await seen(yes.email)).toMatchObject({ referredBySellerId: inviter.id, partnerContactConsentAt: expect.any(String) });
+      expect(await seen(no.email)).toMatchObject({ referredBySellerId: inviter.id, partnerContactConsentAt: null });
+      expect(await seen(byEmployee.email)).toMatchObject({ referredBySellerId: null, partnerContactConsentAt: null });
     });
 
     it("a partner's cookie in this browser still wins over an employee's invite", async () => {

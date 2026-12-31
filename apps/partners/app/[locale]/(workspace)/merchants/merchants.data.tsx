@@ -1,10 +1,12 @@
 import { Search, SearchX, Store } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { customerWhatsAppUrl } from "@workspace/lib/customers";
 import { listPartnerMerchants, PARTNER_PAGE_SIZE, type PartnerMerchant } from "@workspace/lib/partners/server";
 import { planName } from "@workspace/lib/plans";
 import { toPiastres } from "@workspace/lib/referrals";
 import type { InviteGroup } from "@workspace/lib/sales/invites";
 import { listInvites } from "@workspace/lib/sales/server";
+import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { FilterForm } from "@/components/filter-form.client";
 import { CancelInvite } from "@/components/invite/cancel-invite.client";
 import { InviteDialog, type Ways } from "@/components/invite/invite-dialog.client";
@@ -75,6 +77,27 @@ export async function MerchantsData({ partnerId, query, invitesQuery, ways, mayC
       ),
     },
     { key: "stage", header: t("columns.stage"), phone: "end", cell: (row) => <StageBadge stage={row.stage} notCounted={row.notCounted} /> },
+    {
+      key: "phone",
+      header: t("columns.phone"),
+      phone: "half",
+      className: "whitespace-nowrap",
+      // Only while the merchant allows it: the row has no number otherwise.
+      cell: ({ phone, name }) =>
+        phone && (
+          <a
+            href={customerWhatsAppUrl(phone.replace(/\D/g, ""))}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("contact", { merchant: name || tStages("unnamed"), phone })}
+            className="inline-flex min-h-8 items-center gap-1.5 font-semibold text-(--s-link)"
+          >
+            <WhatsAppIcon aria-hidden className="size-4 shrink-0" />
+            <bdi dir="ltr">{phone}</bdi>
+          </a>
+        ),
+    },
+    { key: "source", header: t("columns.source"), phone: "half", cell: ({ source }) => source && <bdi className="[overflow-wrap:anywhere]">{source}</bdi> },
     { key: "plan", header: t("columns.plan"), phone: "third", cell: (row) => planName(row.plan) },
     { key: "signedUp", header: t("columns.signedUp"), phone: "third", className: "whitespace-nowrap", cell: (row) => formatDate(row.signedUpAt, locale) },
     { key: "trialEnd", header: t("columns.trialEnd"), phone: "third", className: "whitespace-nowrap", cell: (row) => formatDate(row.trialEndsAt, locale) },

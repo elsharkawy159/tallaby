@@ -4695,6 +4695,17 @@
       "passwordTooLong": "Use at most 72 characters.",
       "passwordMismatch": "The passwords don't match."
     },
+    "partner": {
+      "ask": "Have a partner code?",
+      "saved": "Partner code:",
+      "edit": "Change",
+      "editLabel": "Change the partner code",
+      "label": "Partner code (optional)",
+      "known": "This code works.",
+      "unknown": "We don't know this code. Check it, or create your store without it.",
+      "contact": "Let the partner who invited me contact me",
+      "contactNote": "The partner sees your phone number, but not your email. You can turn this off at any time in your account settings."
+    },
     "confirmSpamHint": "Can't find it? Check your spam or promotions folder.",
     "resend": "Resend email",
     "resendIn": "Resend in {seconds}s",
@@ -13011,7 +13022,10 @@
     "planLine": "What your plan includes and how much you've used.",
     "billingLine": "Your renewal, invoices and billing details.",
     "storesLine": "Every store in this account.",
-    "deleteLine": "Close your account and all its stores."
+    "deleteLine": "Close your account and all its stores.",
+    "partnerContact": "Let the partner who invited me contact me",
+    "partnerContactLine": "The partner sees your phone number while this is on. They never see your email.",
+    "partnerContactFailed": "The change wasn't saved. Try again."
   },
   "deleteAccount": {
     "title": "Delete account",

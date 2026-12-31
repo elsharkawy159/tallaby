@@ -5,7 +5,7 @@ import { signupMethodOf, signupRequestContext, type SignupMethod } from "@worksp
 import { sendSignupCapiEvent } from "@workspace/lib/integrations/server";
 import { ensureSellerAccount, type EnsureSellerAccountResult } from "@workspace/lib/sellers/server";
 import { sendStoreCreatedEmail } from "@workspace/lib/orders";
-import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { REFERRAL_COOKIE, clearedReferralMetadata, signupReferral, type ReferralChoice } from "@workspace/lib/referrals";
 import { originForAccount } from "@workspace/lib/sales/origin";
 import { storeUrl } from "@workspace/lib/storefront";
 import { createClient } from "@/supabase/server";
@@ -19,16 +19,19 @@ import { clearSignupIntentCookie } from "./signup-intent.server";
  */
 export async function completeSignup(
   user: Pick<User, "id" | "email" | "app_metadata" | "user_metadata">,
-  intent: SignupIntent,
+  intent: SignupIntent & ReferralChoice,
   /** Chosen on /signup. The auth callback has none: the name then comes from the address, the language is the default. */
   store: { name?: string; defaultLocale?: "ar" | "en"; category?: { storeCategory: string | null; storeCategoryAr: string | null } } = {},
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod }> {
-  // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email
-  // signup when the link is confirmed in another browser.
+  // The partner's code they typed here or on tallaby.com, else the link that brought
+  // them: this browser's, or the copy of an email signup (F-37, F-202d).
   const cookieStore = await cookies();
-  const referralCode =
-    normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value) ??
-    normalizeReferralCode((user.user_metadata as Record<string, unknown> | undefined)?.signup_ref);
+  const referral = signupReferral({
+    typed: intent.partnerCode,
+    contactCode: intent.contactCode,
+    metadata: user.user_metadata,
+    cookie: cookieStore.get(REFERRAL_COOKIE)?.value,
+  });
   const result = await ensureSellerAccount({
     userId: user.id,
     email: user.email,
@@ -37,7 +40,7 @@ export async function completeSignup(
     displayName: store.name,
     defaultLocale: store.defaultLocale,
     category: store.category,
-    referralCode,
+    ...referral,
     origin: originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value),
   });
   if (!result.success) return result;
@@ -52,8 +55,13 @@ export async function completeSignup(
   // authorizes on it, so a failure is logged, not surfaced.
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({
-    // The origin is with the account now: every session would carry the copy.
-    data: { is_seller: true, phone: intent.phone, ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}) },
+    data: {
+      is_seller: true,
+      phone: intent.phone,
+      // These are with the account now: every session would carry the copy.
+      ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}),
+      ...clearedReferralMetadata(user.user_metadata),
+    },
   });
   if (error) console.error("[signup] failed to update user metadata", error.message);
 

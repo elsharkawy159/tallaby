@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { getTranslations } from "next-intl/server";
 import { AnimationObserver } from "@workspace/motion";
 import { MetaPixel } from "@/components/meta/meta-pixel";
+import { LinkVisit } from "@/components/marketing/referrals/link-visit.client";
 import { MarketingThemeProvider } from "@/components/marketing/site/theme-provider.client";
 import { NextIntlClientProvider } from "next-intl";
 import { loadAllMessages } from "@/i18n/messages";
@@ -50,6 +51,7 @@ export default async function MarketingLayout({
       <MarketingThemeProvider>{children}</MarketingThemeProvider>
       <AnimationObserver />
       <MetaPixel />
+      <LinkVisit />
     </NextIntlClientProvider>
   );
 }

@@ -170,7 +170,7 @@ export async function openStoreFrom(token: string, input: InviteInput): Promise<
       if (ready === "taken_over") await endOtherSessions(auth, user.id);
     }
 
-    const result = await completeSignup(visitor.user, choice.intent, invite.inviteId);
+    const result = await completeSignup(visitor.user, choice.intent, invite.inviteId, invite.from.kind === "partner" && input.contact === true);
     if (result.success) return { status: "done", subdomain: result.data.subdomain, ...(result.signup && { signup: result.signup }) };
     return await refuse(result.error === "taken" ? "subdomainTaken" : failed("no store", new Error(result.error)));
   } catch (error) {

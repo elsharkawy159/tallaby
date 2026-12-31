@@ -43,6 +43,8 @@ export type Merchant = {
   partnerInviteId: string | null;
   /** The sign-up couldn't look for a partner's invite: `partnerId` isn't known yet. */
   partnerLookFailed: boolean;
+  /** Their partner's code was typed at the sign-up; false: a link brought it. */
+  typedCode: boolean;
   /** Every invite to their address that was good when they registered: the opened one first, then the oldest. */
   invites: ValidInvite[];
   emails: string[];
@@ -68,6 +70,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     partner_id: string | null;
     partner_invite: string | null;
     look_failed: boolean;
+    typed_code: boolean;
     invites: ValidInvite[];
     support_email: string | null;
     email: string | null;
@@ -76,7 +79,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     phone: string | null;
   }>(sql`
     SELECT ${merchantNameSql("s")} AS name, coalesce(s.created_at, now()) AS at, s.signup_origin AS origin, s.referred_by_seller_id AS partner_id,
-           s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, ${merchantInvitesSql} AS invites,
+           s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, coalesce(s.signup_origin ? 'typedCode', false) AS typed_code, ${merchantInvitesSql} AS invites,
            s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone
       FROM sellers s LEFT JOIN users u ON u.id = s.id
      WHERE s.id = ${merchantId}`);
@@ -89,6 +92,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     partnerId: row.partner_id,
     partnerInviteId: row.partner_id && row.partner_invite,
     partnerLookFailed: row.look_failed,
+    typedCode: row.typed_code,
     invites: row.invites,
     emails: asEmails(row.support_email, row.email, row.login_email),
     phones: asPhones(row.support_phone, row.phone),
@@ -117,7 +121,7 @@ export async function isOwnShop(q: Queryable, member: { userId: string | null; e
 export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim[]> {
   const claims: Claim[] = [];
   if (merchant.partnerId) {
-    const how = merchant.partnerInviteId ? ({ source: "partner_invite", method: "invite", inviteId: merchant.partnerInviteId } as const) : ({ source: "partner_link", method: "link" } as const);
+    const how = merchant.partnerInviteId ? ({ source: "partner_invite", method: "invite", inviteId: merchant.partnerInviteId } as const) : ({ source: "partner_link", method: merchant.typedCode ? "code" : "link" } as const);
     claims.push({ kind: "partner", partnerId: merchant.partnerId, ...how });
   }
   const invites = merchant.invites.filter((invite) => invite.kind === "employee");

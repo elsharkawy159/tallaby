@@ -1,3 +1,5 @@
+import { cleanReferralChoice, type ReferralChoice } from "@workspace/lib/referrals";
+
 /**
  * Marketing-site only: hints that ride along a signup but never decide
  * anything. `subdomain` is the store address typed before a Google signup
@@ -6,11 +8,12 @@
  * `"basic"` (a paid plan's button) only sends the new seller to the dashboard's Plans page;
  * the upgrade itself is the seller's own click there. `invite` (F-202d) brings
  * somebody who left an invite's page for Google back to it, in its language: the
- * invite's token waits in the tab, never here. All are untrusted and cleaned on
+ * invite's token waits in the tab, never here. A partner's code typed before Google
+ * (F-202d) goes into the account for the dashboard's store step. All are untrusted and cleaned on
  * every read.
  */
 export type SignupPlanHint = "pro" | "basic";
-export type SignupHint = { subdomain?: string; plan?: SignupPlanHint; invite?: "ar" | "en" };
+export type SignupHint = { subdomain?: string; plan?: SignupPlanHint; invite?: "ar" | "en" } & ReferralChoice;
 
 export function cleanPlanHint(value: unknown): SignupPlanHint | undefined {
   return value === "pro" || value === "basic" ? value : undefined;
@@ -28,8 +31,9 @@ export function cleanSignupHint(value: unknown): SignupHint | null {
   const subdomain = cleanSubdomainHint(raw.subdomain);
   const plan = cleanPlanHint(raw.plan);
   const invite = raw.invite === "ar" || raw.invite === "en" ? raw.invite : undefined;
-  if (!subdomain && !plan && !invite) return null;
-  return { ...(subdomain ? { subdomain } : {}), ...(plan ? { plan } : {}), ...(invite ? { invite } : {}) };
+  const referral = cleanReferralChoice(raw);
+  if (!subdomain && !plan && !invite && referral.partnerCode === undefined && !referral.contactCode) return null;
+  return { ...(subdomain ? { subdomain } : {}), ...(plan ? { plan } : {}), ...(invite ? { invite } : {}), ...referral };
 }
 
 /** Marks Google's return to an invite, so that an ordinary sign-up's link never takes that way. */

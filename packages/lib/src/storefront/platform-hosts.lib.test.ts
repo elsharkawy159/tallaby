@@ -3,6 +3,7 @@ import {
   accountOrigin,
   appsOrigin,
   docsOrigin,
+  mainSiteOrigin,
   partnersOrigin,
   talentOrigin,
   isAccountHost,
@@ -191,5 +192,12 @@ describe("Tallaby Partners (F-202)", () => {
     expect(partnersOrigin()).toBe("https://partners.tallaby.com");
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
     expect(partnersOrigin()).toBe("http://localhost:3006");
+  });
+
+  it("tallaby.com itself never comes from a request", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "https://www.tallaby.com/");
+    expect(mainSiteOrigin()).toBe("https://tallaby.com");
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    expect(mainSiteOrigin()).toBe("http://localhost:3004");
   });
 });

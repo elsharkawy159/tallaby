@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { signupEventId } from "@workspace/lib/integrations";
-import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { REFERRAL_COOKIE, cleanReferralChoice, referralMetadata, type ReferralChoice } from "@workspace/lib/referrals";
 import { originMetadata } from "@workspace/lib/sales/origin";
 import { isStoreBuildIntakeOpen } from "@workspace/lib/store-builds/server";
 import { createSharedRateLimiter } from "@workspace/redis";
@@ -54,7 +54,7 @@ async function withIntake(intent: StoreChoiceInput, intake: SignupIntakeRef | nu
  * `plan`: the Pro button's hint, only where the seller lands afterwards (the Plans page).
  */
 export async function signUpWithEmail(
-  input: EmailSignupInput,
+  input: EmailSignupInput & ReferralChoice,
   intake?: SignupIntakeRef | null,
   plan?: unknown,
 ): Promise<SignupResult> {
@@ -64,13 +64,14 @@ export async function signUpWithEmail(
 
   const choice = await checkStoreChoice(parsed.data);
   if (!choice.ok) return fail(choice.error);
-  const intent = await withIntake(choice.intent, intake);
+  const referral = cleanReferralChoice(input);
+  const intent = { ...(await withIntake(choice.intent, intake)), ...referral };
   const planHint = cleanPlanHint(plan);
 
   const supabase = await createClient();
-  // Keeps the affiliate link (F-37) when the email is confirmed in another browser.
+  // Keeps the affiliate link (F-37) and a typed code when the email is confirmed in another browser.
   const cookieStore = await cookies();
-  const ref = normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value);
+  const partner = referralMetadata({ typed: referral.partnerCode, contactCode: referral.contactCode, cookie: cookieStore.get(REFERRAL_COOKIE)?.value });
   // And where they came from (F-202d).
   const origin = originMetadata((name) => cookieStore.get(name)?.value);
   const { data, error } = await supabase.auth.signUp({
@@ -82,7 +83,7 @@ export async function signUpWithEmail(
       data: {
         signup_subdomain: intent.subdomain,
         phone: intent.phone,
-        ...(ref ? { signup_ref: ref } : {}),
+        ...partner,
         ...origin,
         // Only a landing hint for the confirmation callback (another browser has no cookie).
         ...(planHint ? { signup_plan: planHint } : {}),
@@ -154,12 +155,13 @@ export async function resendSignupConfirmation(email: string): Promise<{ error: 
  * the Plans page.
  */
 export async function startGoogleSignup(
-  choice?: Partial<StoreChoiceInput> | null,
+  choice?: (Partial<StoreChoiceInput> & ReferralChoice) | null,
   intake?: SignupIntakeRef | null,
   plan?: unknown,
 ): Promise<SignupResult> {
   if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   const planHint = cleanPlanHint(plan);
+  const referral = cleanReferralChoice(choice);
   const typed = Boolean(choice?.subdomain || choice?.phone || intake);
   const checked = typed
     ? await checkStoreChoice({ subdomain: String(choice?.subdomain ?? ""), phone: String(choice?.phone ?? "") })
@@ -167,11 +169,11 @@ export async function startGoogleSignup(
   if (!checked?.ok) {
     if (intake && checked) return fail(checked.error);
     await clearSignupIntentCookie();
-    await setSignupHintCookie({ subdomain: choice?.subdomain, plan: planHint });
+    await setSignupHintCookie({ subdomain: choice?.subdomain, plan: planHint, ...referral });
     return { status: "ok" };
   }
   try {
-    await setSignupIntentCookie(await withIntake(checked.intent, intake));
+    await setSignupIntentCookie({ ...(await withIntake(checked.intent, intake)), ...referral });
   } catch (e) {
     console.error("[marketing signup] cannot sign intent cookie (SIGNUP_INTENT_SECRET?)", e);
   }

@@ -7,6 +7,7 @@ import {
   claimSignupIntake,
   completeSignup,
   intakeFromMetadata,
+  keepReferralChoice,
   signupIntentFromMetadata,
 } from "@/components/marketing/signup/signup-complete.server";
 import { cleanPlanHint, dashboardSignupQuery, inviteBackPath, PRO_PLAN_PATH } from "@/components/marketing/signup/signup-hint.lib";
@@ -53,6 +54,7 @@ async function finish(origin: string, user: User | null) {
   const intent = cookieIntent ?? signupIntentFromMetadata(user);
   // Signed in but no pending choice: the dashboard signup asks for the store.
   if (!intent) {
+    if (cookieHint) await keepReferralChoice(cookieHint);
     return NextResponse.redirect(`${DASHBOARD_URL}signup${dashboardSignupQuery({ subdomain: cookieHint?.subdomain, plan })}`);
   }
 

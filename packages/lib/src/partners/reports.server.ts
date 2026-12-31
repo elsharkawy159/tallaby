@@ -2,7 +2,8 @@
  * What a partner sees of their merchants and money (ROADMAP.md F-202a). Server-only, never cached.
  *
  * The partner id comes from the session and every query filters by it. A merchant's
- * email, phone, orders, sales and customers are never selected here.
+ * email, orders, sales and customers are never selected here, and their phone only while
+ * they allow it (`partner_contact_consent_at`).
  */
 import { and, count, db, desc, eq, partners, referralCommissions, referralPayouts, sellers, sql } from "@workspace/db";
 import { z } from "zod";
@@ -35,6 +36,10 @@ export type PartnerMerchant = {
   totalPaid: string;
   commission: string;
   earningDaysLeft: number;
+  /** The source name of the link that brought them. */
+  source: string | null;
+  /** Null unless the merchant allows it. */
+  phone: string | null;
 };
 
 /** `merchantName` is "" when it was never saved and the account is gone. */
@@ -72,6 +77,8 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
     last_paid_at: string | null;
     total_paid: string;
     commission: string;
+    source: string | null;
+    phone: string | null;
   }>(sql`
     WITH mine AS (
       SELECT ${MERCHANT_ID} AS merchant_id, sum(c.amount) AS commission
@@ -90,7 +97,9 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
       ${trialEndSql(sql`r.created_at`)}::text AS trial_ends_at,
       (SELECT max(t.created_at) FROM seller_wallet_top_ups t WHERE t.seller_id = r.id AND t.status = 'succeeded')::text AS last_paid_at,
       ${toppedUpEgpSql("r")}::text AS total_paid,
-      coalesce(mine.commission, 0)::numeric(12,2)::text AS commission
+      coalesce(mine.commission, 0)::numeric(12,2)::text AS commission,
+      r.referral_source AS source,
+      CASE WHEN r.partner_contact_consent_at IS NOT NULL THEN nullif(btrim(r.support_phone), '') END AS phone
     FROM sellers r
     LEFT JOIN mine ON mine.merchant_id = r.id
     WHERE r.referred_by_seller_id = ${partnerId}
@@ -119,6 +128,8 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
       totalPaid: row.total_paid,
       commission: row.commission,
       earningDaysLeft: daysLeft,
+      source: row.source,
+      phone: row.phone,
       hasPaid: row.last_paid_at !== null,
       signedUpDay: row.signed_up_day,
       followUp: !row.not_counted && needsFollowUp({ stage, trialEndsAt, earningDaysLeft: daysLeft, now }),
@@ -126,8 +137,10 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
   });
 }
 
+type PartnerFollowUp = Omit<PartnerMerchant, "id" | "source" | "phone">;
+
 /** Only the fields a partner may see: what is worked out on the way stays here. */
-const toFollowUp = (m: LoadedMerchant): Omit<PartnerMerchant, "id"> => ({
+const toFollowUp = (m: LoadedMerchant): PartnerFollowUp => ({
   name: m.name,
   stage: m.stage,
   notCounted: m.notCounted,
@@ -139,8 +152,8 @@ const toFollowUp = (m: LoadedMerchant): Omit<PartnerMerchant, "id"> => ({
   commission: m.commission,
   earningDaysLeft: m.earningDaysLeft,
 });
-/** With the id, which the list needs to open the merchant's commissions. */
-const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({ id: m.id, ...toFollowUp(m) });
+/** With what only the list shows; it needs the id to open the merchant's commissions. */
+const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({ id: m.id, ...toFollowUp(m), source: m.source, phone: m.phone });
 
 /** The `length` Cairo days up to `today` (YYYY-MM-DD), oldest first. */
 function lastDays(today: string, length: number): string[] {
@@ -168,7 +181,7 @@ export type PartnerOverview = {
   months: { month: string; earned: string }[];
   days: { day: string; signUps: number; firstPayments: number }[];
   /** The newest sign-ups to get in touch with. */
-  followUp: Omit<PartnerMerchant, "id">[];
+  followUp: PartnerFollowUp[];
 };
 
 /** `signUps`, `converted` and `days` are of the last `days` Cairo days, today included; the rest is of all time. */

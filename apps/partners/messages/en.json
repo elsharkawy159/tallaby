@@ -38,6 +38,8 @@
     "someMerchant": "A merchant",
     "merchant_signed_up": "{merchant} joined Tallaby from your link.",
     "first_payment": "{merchant} made the first payment that earned you a commission.",
+    "trial_ending": "{merchant}'s free trial ends on {date}. A message from you now can help them keep going.",
+    "trial_ending_plain": "{merchant}'s free trial ends soon. A message from you now can help them keep going.",
     "commission_earned": "{count, plural, one {You earned a commission} other {You earned # commissions}}: {amount}.",
     "commission_earned_plain": "You earned a new commission.",
     "identity_verified": "We confirmed your ID. You can withdraw once your balance reaches the minimum.",
@@ -287,7 +289,9 @@
       "now": "Right now",
       "allTime": "All time",
       "conversionOf": "Only of those who joined in this period: {converted} of {signUps} paid",
-      "nobody": "Nobody joined in the last {days, plural, one {# day} other {# days}}"
+      "nobody": "Nobody joined in the last {days, plural, one {# day} other {# days}}",
+      "visits": "Link visits",
+      "visitsNote": "{days}, one per visitor a day"
     },
     "earnings": {
       "title": "Monthly earnings",
@@ -350,6 +354,8 @@
     "notCountedNote": "\"Not counted\" is an account we found isn't a real merchant. It's left out of your numbers and earns you nothing.",
     "columns": {
       "name": "Store",
+      "source": "Link name",
+      "phone": "Phone",
       "stage": "Stage",
       "plan": "Plan",
       "signedUp": "Signed up",
@@ -376,7 +382,8 @@
       "title": "No merchants in this stage",
       "body": "Merchants move between stages with their trial and payments."
     },
-    "invited": "Invited"
+    "invited": "Invited",
+    "contact": "Contact {merchant} on WhatsApp: {phone}"
   },
   "commissions": {
     "title": "Commissions",
@@ -588,7 +595,9 @@
       "tab": "Your link",
       "body": "Everyone who signs up from your link counts for you.",
       "facebook": "Facebook",
-      "code": "Your code"
+      "code": "Your code",
+      "source": "Name of the link",
+      "sourceNote": "Type where you'll post it, such as instagram. The name is part of the link, and shows beside each merchant who signs up from it."
     },
     "code": {
       "copy": "Copy code",

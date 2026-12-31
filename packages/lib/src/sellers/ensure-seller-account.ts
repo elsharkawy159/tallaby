@@ -14,6 +14,7 @@
  *   user's Supabase session).
  */
 import { and, db, eq, isNull, or, sellers, stores, sql, users } from "@workspace/db";
+import type { SignupReferral } from "../referrals/referrals.lib";
 import { notifyMerchantSignedUp, resolveSignupReferrer } from "../referrals/referrals.server";
 import { parseSignupOrigin } from "../sales/origin.lib";
 import { recordAcquisition } from "../sales/origin.server";
@@ -41,11 +42,10 @@ export type EnsureSellerAccountInput = {
    * trade's photos and words (ROADMAP F-139).
    */
   category?: { storeCategory: string | null; storeCategoryAr: string | null };
-  /** Affiliate code from the tallaby_ref cookie or user_metadata (F-37). Used only when the account is created. */
-  referralCode?: string | null;
   /** Where the visitor came from, from the cookies and user_metadata (F-202d). Anything: it is parsed here, and never stops a sign-up. */
   origin?: unknown;
-};
+  /** The partner's code that counts and what goes with it, from `signupReferral` (F-37, F-202d). Used only when the account is created. */
+} & Partial<SignupReferral>;
 
 export type EnsureSellerAccountError = "invalid_input" | "taken" | "no_user";
 
@@ -101,7 +101,16 @@ export async function ensureSellerAccount(
       const [slugOwner] = await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.slug, subdomain)).limit(1);
       // Affiliate attribution (F-37): only here, at creation, never changed later.
       const origin = parseSignupOrigin(input.origin);
-      const referrer = await resolveSignupReferrer(tx, { referralCode: input.referralCode, userId: input.userId, phone, email: input.email, origin });
+      const referrer = await resolveSignupReferrer(tx, {
+        referralCode: input.referralCode,
+        referralBy: input.referralBy,
+        referralSource: input.referralSource,
+        contact: input.contact,
+        userId: input.userId,
+        phone,
+        email: input.email,
+        origin,
+      });
 
       const slug = slugOwner ? `${subdomain}-${input.userId.slice(0, 6)}` : subdomain;
 
@@ -123,7 +132,7 @@ export async function ensureSellerAccount(
           // Ends at the USD switch (F-55b): an explicit true would outlive its new default.
           welcomeGiftEligible: sql`coalesce((SELECT NOT billing_live FROM billing_settings WHERE id), true)`,
           ...(referrer.partnerId ? { referredBySellerId: referrer.partnerId, referredAt: sql`now()` } : {}),
-          signupOrigin: referrer.signupOrigin,
+          ...referrer.saved,
         })
         .onConflictDoNothing({ target: sellers.id })
         .returning({ id: sellers.id });

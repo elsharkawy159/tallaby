@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { referralShareUrl } from "@workspace/lib/referrals";
+import { partnerLinkUrl } from "@workspace/lib/referrals";
 import { PARTNERS_WHATSAPP_GROUP } from "@workspace/lib/partners/server";
+import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { cn } from "@workspace/ui/lib/utils";
 import { InviteDialog } from "@/components/invite/invite-dialog.client";
 import { inviteWays } from "@/components/invite/inviting.server";
@@ -51,7 +52,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <ShareLink url={referralShareUrl(partner.code)} title={t("link.title")} description={t("link.body", programNumbers(locale))} />
+      <ShareLink url={partnerLinkUrl(partner.code, null, partnersOrigin())} title={t("link.title")} description={t("link.body", programNumbers(locale))} />
       <Suspense fallback={<LoadingCards label={t("loading")} cards={3} />}>
         <OverviewData partnerId={partner.id} days={days} />
       </Suspense>

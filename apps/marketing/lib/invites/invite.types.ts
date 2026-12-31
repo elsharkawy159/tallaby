@@ -29,7 +29,13 @@ export type InviteError =
   | "invalidSubdomain"
   | "subdomainTaken";
 
-export type InviteInput = { password: string; subdomain: string; phone: string };
+export type InviteInput = {
+  password: string;
+  subdomain: string;
+  phone: string;
+  /** The partner who invited them may see their phone number. */
+  contact?: boolean;
+};
 export type InviteAnswer =
   /** `signup`: the account is new, for the dashboard's welcome. */
   | { status: "done"; subdomain: string; signup?: "email" | "google" }
