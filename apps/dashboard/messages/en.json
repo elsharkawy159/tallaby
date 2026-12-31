@@ -1811,6 +1811,7 @@
         "badCondition": "the condition isn't known. Choose it from the list",
         "duplicateSku": "SKU {sku} is in the file twice",
         "skuUsed": "SKU {sku} is already used by another product",
+        "notHidden": "the product was added but shows in your store. Hide it on the products page",
         "notSaved": "the product couldn't be saved. Try again"
       }
     },

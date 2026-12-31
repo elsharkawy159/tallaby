@@ -842,7 +842,11 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
         if (photos?.failed) results.photosMissing.push(rec.row);
 
         const productId = res.data.id as string;
-        if (rec.product.keepDraft && res.data.status === "active") await setProductPublished(storeId, productId, false);
+        if (rec.product.keepDraft && res.data.status === "active") {
+          const hidden = await setProductPublished(storeId, productId, false);
+          // Never leave the seller thinking a product they wanted hidden is hidden.
+          if (!hidden.success) results.errors.push({ row: rec.row, message: t("notHidden") });
+        }
 
         if (rec.qa && rec.qa.length) {
           for (const qa of rec.qa) {
