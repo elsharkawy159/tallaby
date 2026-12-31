@@ -1,0 +1,33 @@
+{
+  "name": "@workspace/chat-agent",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Server-only Tallaby Chat (ROADMAP.md F-206): answers a store's shoppers from that store's own data, on @workspace/agent/core",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "ISC",
+  "packageManager": "pnpm@10.4.1",
+  "dependencies": {
+    "@workspace/agent": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "@workspace/lib": "workspace:*",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

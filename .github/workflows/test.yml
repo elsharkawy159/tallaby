@@ -49,7 +49,7 @@ jobs:
           - name: database, apps and jobs
             run: |
               failed=0
-              pnpm --filter @workspace/db --filter @workspace/redis --filter @workspace/cache --filter backend --no-bail --workspace-concurrency=1 run test || failed=1
+              pnpm --filter @workspace/db --filter @workspace/redis --filter @workspace/cache --filter @workspace/chat-agent --filter backend --no-bail --workspace-concurrency=1 run test || failed=1
               for app in dashboard ecommerce admin marketing; do
                 pnpm --filter "$app" exec vitest run .integration.test --no-file-parallelism || failed=1
               done

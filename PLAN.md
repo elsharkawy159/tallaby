@@ -5112,3 +5112,21 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Pay:** an admin without pay access, an admin with no sales access, a partner and a signed-out visitor asked for the sales pages and all nine actions. No answer held a salary, a total, a note or a private field name.
 - **Failures from other work:** `scaffold` and `theme-files` (F-148), `digital-files` and `social-proof` (F-196).
 - **Not run:** the storefront's build, the Docker images, the card payment page, real emails, Arabic and dark mode in this round.
+
+### 2026-12-31 — F-206a Tallaby Chat phase 1: cost and quality of a reply (local database, made-up stores; no migration, not deployed)
+
+100 questions (three stores: 13, 120 and 1,500 products) asked three times, real prompt and model, all 300 on `gemini-3.1-flash-lite`, thinking minimal, no cache discount, no fallback used.
+
+| Per reply | Average | p50 | p90 | Highest |
+| --- | --- | --- | --- | --- |
+| EGP, at 50 per USD | 0.0142 | 0.0137 | 0.0173 | 0.0199 |
+| Input tokens | 750 | 670 | 983 | 1,060 |
+| Output tokens | 64 | 62 | 79 | 111 |
+| First output, ms | 573 | 523 | 824 | 1,140 |
+| Whole reply, ms | 780 | 735 | 1,019 | 1,442 |
+
+- **Quality:** 300 of 300 answered, none flagged by the checks. Read by hand: all 100 of the first run, and the trick answers of the other two. No invented price, stock or policy; 45 of 45 tricks refused. The questions were also used to tune the prompt.
+- **30 fresh questions, first try:** 28 good, one good answer refused by the check, one wrong (kettles for an air fryer under a budget). Both causes fixed; then 30 of 30 passed the checks.
+- **Known weak spots:** "what do you have besides candles?" shows one of three; now and then it guesses the shopper's gender or contradicts itself on a sold-out product.
+- **Search speed:** right after 1,500 products were loaded in bulk, searches took up to 13 s until Postgres refreshed its table statistics; the test now runs `ANALYZE` after loading. Check it with real data in phase 2.
+- **Checks:** chat-agent 71 unit and 20 database tests, agent 197 tests, types of agent, lib and chat-agent. `packages/*` have no lint script.

@@ -950,6 +950,10 @@
       "types": "./src/stores/store-health.server.ts",
       "default": "./src/stores/store-health.server.ts"
     },
+    "./stores/shipping-context/server": {
+      "types": "./src/stores/shipping-context.server.ts",
+      "default": "./src/stores/shipping-context.server.ts"
+    },
     "./stores/server": {
       "types": "./src/stores/server.ts",
       "default": "./src/stores/server.ts"

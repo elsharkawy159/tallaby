@@ -1,0 +1,68 @@
+/**
+ * What the chat may read of one store. Tallaby is the first implementation.
+ * Every method answers for the connector's own store only, whatever ids it gets.
+ * Nothing here holds a cost price, a stock count or another shopper's data.
+ */
+
+/** One wanted thing in every spelling that counts as it: ["جزمه", "حذاء", "shoes"]. */
+export type SearchGroup = string[];
+
+export type ProductQuery = {
+  /** Empty: what the store shows first. */
+  groups: SearchGroup[];
+  maxPrice?: number;
+  sort?: "cheapest" | "dearest";
+  limit: number;
+};
+
+export type ProductOption = { name: string; available: boolean; price: number };
+
+export type ProductFact = {
+  id: string;
+  title: string;
+  price: number;
+  /** The price before the discount, only when it is higher. */
+  listPrice: number | null;
+  currency: string;
+  available: boolean;
+  preorder: boolean;
+  options: ProductOption[];
+  /** The seller's own description, as plain text. */
+  summary: string;
+};
+
+export type DeliveryArea = { name: string; price: number; daysMin: number | null; daysMax: number | null; freeOver: number | null };
+
+export type DeliveryFact = {
+  currency: string;
+  /** The place the shopper named, or null. */
+  place: string | null;
+  /** The named place's delivery; null when the store doesn't deliver there or no place was named. */
+  area: DeliveryArea | null;
+  /** With no place named: the store's areas. Empty when the fee is set per governorate. */
+  areas: DeliveryArea[];
+  /** The cart can change the fee (delivery rules), so checkout has the last word. */
+  estimate: boolean;
+};
+
+export type PaymentMethod = "cash_on_delivery" | "card" | "instapay" | "vodafone_cash" | "e_cash" | "we_pay" | "orange_cash" | "bank_transfer";
+
+export type StoreInfo = {
+  name: string;
+  about: string | null;
+  currency: string;
+  returnPolicy: string | null;
+  shippingPolicy: string | null;
+  payment: { methods: PaymentMethod[]; cashMaxOrder: number | null; depositRequired: boolean };
+  hasWhatsapp: boolean;
+};
+
+export type StoreConnector = {
+  /** Live price and stock, best match first. */
+  findProducts(query: ProductQuery): Promise<ProductFact[]>;
+  /** Read again, live. Ids that aren't this store's shown products are left out. */
+  productsByIds(ids: readonly string[]): Promise<ProductFact[]>;
+  info(): Promise<StoreInfo>;
+  /** Delivery for the place named in the shopper's words, if any. */
+  delivery(text: string): Promise<DeliveryFact>;
+};
