@@ -201,7 +201,8 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
           const saved = JSON.stringify(logged);
           expect(saved).toContain("merchant origin not saved");
           expect(saved).toContain(code);
-          expect(saved, "no values in the log").not.toMatch(/01012340000|@example|E\d{6}/i);
+          // Without the ids: one in thirty has something like an employee's code in it.
+          expect(saved.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "id"), "no values in the log").not.toMatch(/01012340000|@example|E\d{6}/i);
         });
       });
 
