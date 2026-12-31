@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import * as DB_SCHEMA from "@workspace/db/schema";
 import { createStore } from "../stores/server";
-import { findActiveCustomDomainForSubdomain, findSubdomainForCustomDomain } from "./custom-domains.server";
+import { findActiveCustomDomainForSubdomain, findRenamedStoreHost, findSubdomainForCustomDomain } from "./custom-domains.server";
 
 /**
  * Host → store resolution for custom domains (PLAN.md P5-00). Against the
@@ -55,6 +55,17 @@ describe.skipIf(!TEST_DATABASE_URL)("custom domain → store (integration)", () 
   it("finds the custom domain of that store, and none for the seller's other store", async () => {
     expect(await findActiveCustomDomainForSubdomain(`res-${tag}-two`, db)).toBe(domain);
     expect(await findActiveCustomDomainForSubdomain(`res-${tag}`, db)).toBeNull();
+  });
+
+  it("finds a renamed store by its old name, with its domain, and never a store by its own name", async () => {
+    const old = `res-${tag}-old`;
+    await db.insert(s.sellerSubdomainRedirects).values([
+      { subdomain: old, sellerId, storeId: secondStore },
+      { subdomain: `res-${tag}-two`, sellerId, storeId: secondStore },
+    ]);
+    expect(await findRenamedStoreHost(old, db)).toMatchObject({ subdomain: `res-${tag}-two`, customDomain: domain });
+    expect(await findRenamedStoreHost(`res-${tag}-two`, db)).toBeNull();
+    expect(await findRenamedStoreHost(`res-${tag}-none`, db)).toBeNull();
   });
 
   it("stops resolving when the store is archived", async () => {

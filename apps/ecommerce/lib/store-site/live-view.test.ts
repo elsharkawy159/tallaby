@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
 
 vi.mock("@/lib/custom-domain-lookup", () => ({
+  renamedStoreHost: async () => null,
   storeHostForSubdomain: vi.fn(async () => null),
   storeHostForCustomDomain: vi.fn(async () => null),
   readyStoreLanguages: vi.fn(async () => []),

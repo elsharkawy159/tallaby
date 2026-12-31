@@ -7,6 +7,7 @@
  */
 
 import {
+  findRenamedStoreHost,
   findStoreHostByCustomDomain,
   findStoreHostBySubdomain,
   type StoreHostInfo,
@@ -73,6 +74,9 @@ export type { StoreHostInfo };
  * subdomain forwards to, and the store's languages. Null for no such store.
  */
 export const storeHostForSubdomain = memo(findStoreHostBySubdomain);
+
+/** A name a store had before it was renamed → that store. Asked only when no store has the name now. */
+export const renamedStoreHost = memo(findRenamedStoreHost);
 
 /** `faster-eg.com` → its store ("faster" and its languages), for an active custom domain of an approved store. */
 export const storeHostForCustomDomain = memo(findStoreHostByCustomDomain);

@@ -9,6 +9,7 @@ const storeProductAt = vi.hoisted(() => vi.fn(async (key: string) => (/\/(?:bag|
 
 // The proxy's database lookups and Supabase session refresh are not what these tests cover.
 vi.mock("@/lib/custom-domain-lookup", () => ({
+  renamedStoreHost: async () => null,
   storeHostForSubdomain: vi.fn(async () => null),
   // faster-eg.com is stored as the apex (today's rows); www.ward-eg.com is a
   // store kept on its www. host (a DNS host with no apex ALIAS).

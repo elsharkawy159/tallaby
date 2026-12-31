@@ -30,6 +30,7 @@ import { isInternalAffiliatePath, routeAffiliateRequest } from "@/lib/affiliate-
 import { isInternalSouqPath, routeSouqRequest } from "@/lib/souq-routing";
 import {
   readyStoreLanguages,
+  renamedStoreHost,
   storeHostForCustomDomain,
   storeHostForSubdomain,
   storeProductAt,
@@ -221,6 +222,15 @@ async function routeRequest(request: NextRequest) {
     // One cached lookup per store (custom-domain-lookup.ts): its own domain
     // and its languages, which decide what an unprefixed address shows.
     const storeHost = await storeHostForSubdomain(storeSubdomain);
+    // A renamed store: the same page on its new address, for good, so Google moves each page over.
+    const renamed = storeHost ? null : await renamedStoreHost(storeSubdomain);
+    if (renamed) {
+      const { pathname, search } = request.nextUrl;
+      return NextResponse.redirect(legacyStoreRedirectTarget(renamed.subdomain, `${pathname}${search}`, renamed.customDomain), {
+        status: legacyRedirectStatus(request.method),
+        headers: legacyRedirectHeaders(pathname),
+      });
+    }
     // A store that has its own domain lives there; the subdomain forwards
     // (not in local development: the custom domain is production).
     const customDomain = isLocalHost(host) ? null : storeHost?.customDomain;

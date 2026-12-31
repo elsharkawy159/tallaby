@@ -5,7 +5,7 @@
  */
 
 import type { SQL } from "drizzle-orm";
-import { db, and, eq, isNull, or, sql, sellerCustomDomains, sellers, stores } from "@workspace/db";
+import { db, and, eq, isNull, or, sql, sellerCustomDomains, sellerSubdomainRedirects, sellers, stores } from "@workspace/db";
 import {
   CustomDomainProviderError,
   customDomainProvider,
@@ -144,6 +144,18 @@ export async function findStoreHostBySubdomain(subdomain: string, q: Queryable =
     )
     .limit(1);
   return row ?? null;
+}
+
+/** The store that used to be at `subdomain` and was renamed since, as `findStoreHostBySubdomain` returns it, or null. */
+export async function findRenamedStoreHost(subdomain: string, q: Queryable = db): Promise<StoreHostInfo | null> {
+  const [row] = await q
+    .select({ subdomain: stores.subdomain })
+    .from(sellerSubdomainRedirects)
+    .innerJoin(stores, eq(stores.id, sellerSubdomainRedirects.storeId))
+    .where(and(eq(sellerSubdomainRedirects.subdomain, subdomain), isNull(stores.deletedAt)))
+    .limit(1);
+  // The same name again would redirect a store to itself.
+  return row && row.subdomain !== subdomain ? findStoreHostBySubdomain(row.subdomain, q) : null;
 }
 
 /** The store an active custom domain serves at its public host `domain`, with its languages, or null. */

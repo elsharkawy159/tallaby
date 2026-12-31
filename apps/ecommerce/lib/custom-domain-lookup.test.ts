@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const query = vi.hoisted(() => vi.fn<() => Promise<string[]>>());
 const findHost = vi.hoisted(() => vi.fn<(host: string) => Promise<{ subdomain: string } | null>>());
-vi.mock("@workspace/lib/storefront/server", () => ({ findStoreHostByCustomDomain: findHost, findStoreHostBySubdomain: vi.fn() }));
+vi.mock("@workspace/lib/storefront/server", () => ({ findStoreHostByCustomDomain: findHost, findStoreHostBySubdomain: vi.fn(), findRenamedStoreHost: vi.fn() }));
 vi.mock("@workspace/lib/i18n/storefront-ui/server", () => ({ queryReadyStorefrontUiLanguages: query }));
 
 describe("readyStoreLanguages (F-144a)", () => {
