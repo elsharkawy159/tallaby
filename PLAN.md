@@ -5095,3 +5095,20 @@ On `e2f32c32c` plus this commit. Builds ran in a clean copy with no `.env` file,
 - **Failures from other work:** the 13 dashboard ones (`digital-files`, `social-proof`) use a session with no `actor`, which F-196 needs; `scaffold` expects 7 shop pages and F-148 makes 10; the one Admin test that failed once (`audited-actions`) reads two rows without an order, and passes alone.
 - **Fixed here:** the WhatsApp icon broke Admin's invoice test (it didn't import React); the health check asked no Arabic page; a cookie test used a value the browser layer drops.
 - **Not run:** the Docker image, Google sign-in, real emails, the tests that need Redis. Step 11 of `docs/ops/partners-setup.md` covers the first three on the real site.
+
+### 2026-12-31 — Sales platform, phases 1 to 3: every check before going live (ROADMAP.md F-202d; not deployed)
+
+On `b8d0a9e52`, on local databases and real local builds.
+
+| Check | Result |
+| --- | --- |
+| Types and lint | Pass, older warnings only |
+| Unit tests | Pass, except the backend's `housekeeping.test.ts` (its database stand-in lacks `sql`, F-203) |
+| Database tests | Library 1,554 pass, 3 fail; dashboard 95 pass, 13 fail; db 83, backend 62, Admin 104, storefront 47, marketing 2 pass. No sales, partner or money test fails |
+| Production builds | Marketing, dashboard, partners, Admin and the backend's Node bundle build |
+| Setup page | All 30 boxes run in order on a local copy at production's state, and wrong moves tried. Every partner's sums stay equal |
+
+- **By hand, in a browser (390 and 1440 px, English):** an admin added an employee from the part-time template and changed the salary, a target and the extra; a merchant signed up from the employee's link and topped up EGP 300 with a receipt: the credit waits. One hour short of 14 days it still waited, at 14 days the backend approved it. A second top-up gave no second credit. Partners' merchants earned the usual 20 % and no employee credit.
+- **Pay:** an admin without pay access, an admin with no sales access, a partner and a signed-out visitor asked for the sales pages and all nine actions. No answer held a salary, a total, a note or a private field name.
+- **Failures from other work:** `scaffold` and `theme-files` (F-148), `digital-files` and `social-proof` (F-196).
+- **Not run:** the storefront's build, the Docker images, the card payment page, real emails, Arabic and dark mode in this round.
