@@ -84,6 +84,7 @@ import trustBadges from "./trust-badges";
 import countdownBar from "./countdown-bar";
 import labelPrinter from "./label-printer";
 import seoAudit from "./seo-audit";
+import orderRules from "./order-rules";
 
 export const MANIFESTS = [
   aiAssistants,
@@ -137,6 +138,7 @@ export const MANIFESTS = [
   ownRiders,
   labelPrinter,
   seoAudit,
+  orderRules,
   metaPixel,
   googleAnalytics,
   googleTagManager,

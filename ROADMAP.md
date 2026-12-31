@@ -2548,13 +2548,21 @@ The seller's own ShipBlu account, connected with its key. An order goes to ShipB
 
 A free built-in app that checks the store's search settings and its published products (photo, description, title) each time it opens, with a button to fix each problem. Computed in code, no AI; nothing is stored (`apps/dashboard/lib/seo-audit`).
 
+### F-212 Order rules — P2 · Owner request 2026-12-31
+
+**Status:** [Labels built 2026-12-31, not deployed; no migration]
+
+A free built-in app: up to five rules (order total, items, payment, product name) put a coloured label on matching orders. Worked out when orders are shown, from `stores.settings.orderRules`; no order is changed.
+
+- **Needs the owner's approval:** rules that act by themselves, such as confirming an order. Confirming can message the customer and charge the wallet.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208 to F-211 | Labels, five gateways, ShipBlu and SEO audit **built** 2026-12-31, not deployed (§7) |
+| 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208 to F-212 | Labels, five gateways, ShipBlu, SEO audit and Order rules **built** 2026-12-31, not deployed (§7) |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
@@ -3758,8 +3766,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-210 Deploy: apply `0257` first, try it with a ShipBlu account, add the changelog entry
 - [x] F-211 SEO audit app (2026-12-31)
 - [ ] F-211 Deploy: add the changelog entry
+- [x] F-212 Order rules: labels (2026-12-31)
+- [ ] F-212 Deploy: add the changelog entry
+- [ ] F-212 Rules that act by themselves (needs approval)
 
 ## 7. Log
+
+### 2026-12-31 — F-212 Order rules (owner request; no migration; not deployed; no changelog yet)
+
+- **Built:** Apps › Order rules, and the labels on the Orders page (list, card and order panel). The rules come with the store settings the page already reads, so there is no extra query.
+- **Tests:** unit tests of the matching, the save and broken settings.
+- **Not checked:** the pages in a browser (no test sign-in).
 
 ### 2026-12-31 — F-211 SEO audit (owner request; no migration; not deployed; no changelog yet)
 

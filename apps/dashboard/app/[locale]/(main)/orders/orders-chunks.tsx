@@ -33,6 +33,7 @@ import { OrderCard } from "./order-card.client";
 import { ListPager } from "./list-pager.client";
 import { OrderDetailsDialog } from "./order-details-dialog.client";
 import { OrderRiskBadges } from "./order-risk.client";
+import { OrderRuleLabels } from "./order-rule-labels";
 import { OrderStageBadge } from "./order-stage-badge";
 import { MANUAL_CAME_FROM, isManualCameFrom } from "@workspace/lib/orders/manual";
 import { PILL_SELECT, PhoneText, SearchPill } from "./orders-ui";
@@ -169,6 +170,7 @@ function OrdersTable({
               </div>
             )}
             <OrderRiskBadges order={row.original} className="mt-0.5" />
+            <OrderRuleLabels order={row.original} className="mt-0.5" />
             {row.original.address?.area && (
               <div className="truncate text-xs text-(--s-subtle)">{row.original.address.area}</div>
             )}

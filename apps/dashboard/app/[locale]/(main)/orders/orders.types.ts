@@ -1,5 +1,6 @@
 import type { CheckoutAnswer } from "@workspace/lib/orders/checkout-answers";
 import type { OrderRisk } from "@workspace/lib/customers";
+import type { OrderRuleLabel } from "@/lib/order-rules/order-rules.lib";
 import type { SellerOrderFlow } from "./order-flow.lib";
 import type { DepositStatus } from "@workspace/lib/orders/cod-deposit";
 import type { ManualCameFrom } from "@workspace/lib/orders/manual";
@@ -75,6 +76,8 @@ export interface SellerOrderRow {
   storeName: string | null;
   customerName: string;
   customerPhone: string | null;
+  /** Labels of the store's own rules this order matches (F-212). */
+  ruleLabels?: OrderRuleLabel[];
   /** The seller blocked this phone on the order's store (ROADMAP.md F-02). */
   customerBlocked: boolean;
   /** The phone refused orders on this store before, or ordered again within minutes (ROADMAP.md F-02d); null when neither. */

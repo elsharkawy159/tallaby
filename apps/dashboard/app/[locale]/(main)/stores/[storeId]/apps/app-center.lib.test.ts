@@ -153,6 +153,7 @@ describe("features that were apps (F-192, F-193)", () => {
       "myfatoorah",
       "mylerz",
       "opay",
+      "order_rules",
       "paylink",
       "paymob",
       "paypal",

@@ -15,6 +15,7 @@ import { BostaChip, canShipWithBosta, ShipWithBostaButton } from "./bosta-ship.c
 import { canShipWithShipblu, ShipbluChip, ShipWithShipbluButton } from "./shipblu-ship.client";
 import { OrderActions } from "./order-actions.client";
 import { OrderRiskBadges } from "./order-risk.client";
+import { OrderRuleLabels } from "./order-rule-labels";
 import { orderQuickContacts } from "./order-quick-actions.lib";
 import { OrderStageBadge } from "./order-stage-badge";
 import type { SellerOrderRow } from "./orders.types";
@@ -131,6 +132,7 @@ export function OrderCard({
         <div className="flex flex-col gap-1">
           <p className="break-words text-sm font-bold text-(--s-text)">{order.customerName || t("guest")}</p>
           <OrderRiskBadges order={order} />
+          <OrderRuleLabels order={order} />
           {order.address?.area && (
             <p className="flex items-start gap-1.5 text-xs text-(--s-subtle)">
               <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

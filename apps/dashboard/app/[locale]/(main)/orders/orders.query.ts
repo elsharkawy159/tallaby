@@ -42,6 +42,7 @@ import {
   resolveCustomerName,
   resolveCustomerPhone,
 } from "./orders.lib";
+import { orderRuleLabels, readOrderRules } from "@/lib/order-rules/order-rules.lib";
 import type { OrderSummary, SellerOrderBosta, SellerOrderRow } from "./orders.types";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
 
@@ -353,6 +354,7 @@ export async function loadSellerOrders(
       },
     ]),
   );
+  const rulesByStore = new Map(storeConfirm.map((row) => [row.id, readOrderRules(row.settings)]));
   const now = Date.now();
   const blockedKeys = new Set(blocked.map((b) => `${b.storeId}:${b.phone}`));
   const isBlocked = (storeId: string | null, phone: string | null) => {
@@ -419,6 +421,12 @@ export async function loadSellerOrders(
       storeName: store?.name ?? null,
       customerName: resolveCustomerName(o, ""),
       customerPhone,
+      ruleLabels: orderRuleLabels((o.storeId && rulesByStore.get(o.storeId)) || [], {
+        total: o.totalAmount ?? 0,
+        items: mine.reduce((n, i) => n + (i.quantity ?? 1), 0),
+        paymentMethod: o.paymentMethod,
+        products: mine.map((i) => i.productName),
+      }),
       customerBlocked: Boolean(store) && isBlocked(o.storeId, customerPhone),
       risk: (() => {
         const risk = risks.get(o.id);

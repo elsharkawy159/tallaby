@@ -67,6 +67,7 @@ sources:
 | رسائل الطلبات إلى العملاء | [واتساب](/apps/whatsapp-order-notifications) و[البريد](/apps/order-notifications) |
 | بوابات الدفع | [Paymob وKashier وPayTabs وغيرها](/payments/card-gateways) |
 | مشكلات ظهور متجرك في البحث | [فحص SEO لمتجرك](/apps/seo-audit) |
+| علامات على الطلبات المهمة | [تمييز الطلبات بالقواعد](/apps/order-rules) |
 | ملصقات السعر والباركود | [طباعة ملصقات المنتجات](/apps/product-labels) |
 | شركات الشحن | [بوسطة](/orders/bosta) و[شيب بلو](/orders/shipblu) و[البريد المصري](/orders/egypt-post) |
 | البكسل وGoogle Analytics وTag Manager | [التتبع](/connect/tracking) |

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { getLocale } from "next-intl/server";
 import { appPaths, builtInArea, type AppManifest, type AppSettingsRoute } from "@workspace/apps";
 import { asc, db, sellerProductCategories } from "@workspace/db";
-import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
+import { DEFAULT_CURRENCY, currencyLabelText, parseStoreCurrency } from "@workspace/lib";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { isIntegrationProvider } from "@workspace/lib/integrations";
 import { cartReminderChannelOf } from "@workspace/lib/cart-reminders";
@@ -47,6 +47,8 @@ import { IntegrationSettings } from "./integration-settings.client";
 import { PriceRoundingApp } from "./price-rounding/price-rounding.client";
 import { StoreQrCodesScreen } from "./qr-codes/qr-codes.data";
 import { LabelPrinterApp } from "./label-printer/label-printer.client";
+import { readOrderRules } from "@/lib/order-rules/order-rules.lib";
+import { OrderRulesApp } from "./order-rules/order-rules.client";
 import { SeoAuditScreen } from "./seo-audit/seo-audit.data";
 import { SizeChartApp } from "./size-chart/size-chart.client";
 import { COUNTDOWN_BAR_APP, parseStoreCountdownBar } from "@workspace/lib/stores/countdown-bar";
@@ -225,6 +227,15 @@ export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettings
   qr_codes: async ({ store }) => <StoreQrCodesScreen store={store} />,
   // F-208: nothing is saved; the labels print from /print/labels.
   label_printer: async ({ store }) => <LabelPrinterApp storeId={store.id} currency={parseStoreCurrency(store.settings).label} />,
+  // F-212: labels on matching orders; the rules live in stores.settings.orderRules.
+  order_rules: async ({ store, readOnly }) => (
+    <OrderRulesApp
+      storeId={store.id}
+      currency={currencyLabelText(parseStoreCurrency(store.settings).label, await getLocale())}
+      initial={readOrderRules(store.settings)}
+      readOnly={readOnly}
+    />
+  ),
   // F-211: read when opened; nothing is saved.
   seo_audit: async ({ store, staff = false }) => <SeoAuditScreen store={store} staff={staff} />,
 

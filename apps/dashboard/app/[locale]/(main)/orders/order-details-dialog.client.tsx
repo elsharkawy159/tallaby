@@ -16,6 +16,7 @@ import { Money } from "@/components/money";
 import { humanizeStatus, translateStatus } from "@/lib/i18n/status";
 import { BlockCustomerButton } from "./block-customer.client";
 import { BostaDeliveryCard, canShipWithBosta, ShipWithBostaButton } from "./bosta-ship.client";
+import { OrderRuleLabels } from "./order-rule-labels";
 import { canShipWithShipblu, ShipbluDeliveryCard, ShipWithShipbluButton } from "./shipblu-ship.client";
 import { PROGRESS_STEPS, progressIndex } from "./order-flow.lib";
 import { OrderActions } from "./order-actions.client";
@@ -232,6 +233,7 @@ export function OrderDetailsDialog({
                   {t("unconfirmedFor", { hours: order.unconfirmedHours })}
                 </Note>
               )}
+              <OrderRuleLabels order={order} />
               <OrderRiskNote order={order} />
               <FlowNote order={order} />
               <BostaDeliveryCard order={order} />

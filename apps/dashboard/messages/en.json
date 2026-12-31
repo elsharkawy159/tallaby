@@ -6638,6 +6638,45 @@
       }
     }
   },
+  "orderRules": {
+    "title": "Order rules",
+    "description": "Orders that match a rule show its label on the Orders page. Nothing else changes.",
+    "empty": "No rules yet",
+    "emptyHint": "Add a rule to mark the orders you want to notice.",
+    "rule": "Rule {number}",
+    "remove": "Remove rule {number}",
+    "label": "Label",
+    "labelPlaceholder": "Big order",
+    "colour": "Colour",
+    "tones": {
+      "info": "Blue",
+      "success": "Green",
+      "warning": "Yellow",
+      "danger": "Red"
+    },
+    "when": "When the order has all of these. Leave a field empty to skip it.",
+    "minTotal": "Total of at least ({currency})",
+    "minItems": "Items, at least",
+    "payment": "Payment",
+    "payments": {
+      "cash": "Cash on delivery",
+      "online": "Any other way"
+    },
+    "product": "Product name contains",
+    "any": "Any",
+    "add": "Add a rule",
+    "max": "You can have up to {count} rules.",
+    "saved": "Rules saved",
+    "errors": {
+      "needsLabel": "Write a label for each rule.",
+      "needsCondition": "Fill in at least one condition for each rule.",
+      "tooMany": "You can’t add more rules.",
+      "readOnly": "This store can’t be changed now.",
+      "notFound": "You can’t change this store.",
+      "rateLimited": "Too many changes. Wait a few minutes and try again.",
+      "generic": "Couldn’t save. Try again."
+    }
+  },
   "labelPrinter": {
     "title": "Product labels",
     "products": "Choose products",

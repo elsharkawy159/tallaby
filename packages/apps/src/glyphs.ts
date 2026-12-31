@@ -229,6 +229,7 @@ export const APP_GLYPHS: Record<AppId, { path: string }> = {
   min_order: LAYERS_ICON,
   label_printer: { path: "M3 5h2v14H3zm4 0h1v14H7zm3 0h3v14h-3zm5 0h1v14h-1zm3 0h3v14h-3z" },
   seo_audit: { path: "M10.5 3a7.5 7.5 0 1 0 4.55 13.46l4.74 4.75 1.42-1.42-4.75-4.74A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm-1 8.4 4.2-4.2-1.4-1.4-2.8 2.8-1.3-1.3-1.4 1.4z" },
+  order_rules: { path: "M3 4h11l7 8-7 8H3V4zm2 2v12h8.1l5.25-6-5.25-6H5zm2.5 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" },
   downsell: DOWNSELL_ICON,
   cross_sell: CROSS_SELL_ICON,
   sales_popup: TOAST_ICON,
