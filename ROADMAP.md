@@ -2519,12 +2519,27 @@ careers.tallaby.com (`apps/careers`, rules in `packages/lib/src/careers`): Talla
 
 Every shipping company and payment gateway is listed in **Apps** and connected from its app, so new ones are added there. Tallaby Pay is the only built-in gateway: Store settings › Payment methods. This replaces the owner's 2026-12-02 choice to keep both out of the list. Payment methods still shows the connected gateway, and Shipping & delivery the connected companies.
 
+### F-208 Product labels — P2 · Owner request 2026-12-31
+
+**Status:** [Built 2026-12-31, not deployed; no migration]
+
+A free built-in app that prints name, price and barcode labels on A4 sheets or a label printer.
+
+### F-209 More payment gateways — P1 · Owner request 2026-12-31
+
+**Status:** [XPay, PayTabs, Fawaterak, MyFatoorah and OPay built 2026-12-31, not deployed; migration `0255` before its code; not tried on a live account]
+
+The seller's own account, connected with its keys. The gateway's message only names a payment; its own status answer, fetched with that store's key, is what marks an order paid (`packages/lib/src/payments/hosted-gateways.*`).
+
+- **Not built:** Geidea (its hosted page isn't confirmed for Egypt), Fawry (docs unreachable), Tap, Telr, Moyasar, Paylink and PayPal (no confirmed EGP), Checkout.com, Tabby and Flash (they ask us to contact them), Adyen, VPay.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208, F-209 | Labels and five gateways **built** 2026-12-31, not deployed (§7) |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
@@ -3720,8 +3735,19 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - [x] F-207 List them in Apps, Tallaby Pay built in, Payment methods and Delivery show what is connected
 - [ ] F-207 Deploy: add the changelog entry
+- [x] F-208 Product labels app (2026-12-31)
+- [ ] F-208 Deploy: add the changelog entry
+- [x] F-209 XPay, PayTabs, Fawaterak, MyFatoorah and OPay (2026-12-31)
+- [ ] F-209 Deploy: apply `0255` first, try each gateway with a test account, add the changelog entry
 
 ## 7. Log
+
+### 2026-12-31 — F-208 Product labels, F-209 five payment gateways (owner request; migration `0255`; not deployed; no changelog yet)
+
+- **F-208:** Apps › Product labels. Nothing is stored; the print page reads only the store's own products.
+- **F-209:** connect, checkout and webhook for XPay, PayTabs, Fawaterak, MyFatoorah and OPay, on the path the other gateways use. The code that marks an order paid (`applyGatewayEvent`, `claimGatewayPayment`) is unchanged.
+- **Tests:** unit tests, and a database test of each gateway from connecting to a paid order (forged, repeated, wrong amount, another store's order).
+- **Not checked:** a live or sandbox account at any of the five; the pages in a browser (no test sign-in).
 
 ### 2026-12-31 — F-207 Shipping companies and payment gateways are apps (owner request; no migration; not deployed; no changelog yet)
 

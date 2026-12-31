@@ -283,6 +283,13 @@ export const GATEWAY_CURRENCIES: Record<OrderGatewayMeta["provider"], readonly s
   easykash: ["EGP"],
   // Tallaby Pay runs on Tallaby's EasyKash account: EGP stores only in v1 (F-100).
   tallaby_pay: ["EGP"],
+  // F-209: two-decimal currencies only, since amounts are counted in hundredths.
+  xpay: ["EGP", "USD", "EUR", "GBP", "SAR", "AED", "QAR"],
+  // What a PayTabs profile really takes is set in the seller's account.
+  paytabs: ["EGP", "SAR", "AED", "USD"],
+  fawaterak: ["EGP"],
+  myfatoorah: ["EGP"],
+  opay: ["EGP"],
 };
 
 export function gatewaySupportsCurrency(provider: string | null | undefined, currency: string): boolean {
@@ -507,6 +514,12 @@ const GATEWAY_FOOTER_KEYS: Record<OrderGatewayMeta["provider"], GatewayFooterKey
   easykash: ["visa", "mastercard"],
   // Tallaby's EasyKash account takes cards, Meeza and mobile wallets (and cash at Fawry and Aman, which has no footer logo yet).
   tallaby_pay: ["visa", "mastercard", "meeza", "mobile_wallets"],
+  // The other methods depend on what the seller's account has: cards only.
+  xpay: ["visa", "mastercard"],
+  paytabs: ["visa", "mastercard"],
+  fawaterak: ["visa", "mastercard"],
+  myfatoorah: ["visa", "mastercard"],
+  opay: ["visa", "mastercard"],
 };
 
 /**

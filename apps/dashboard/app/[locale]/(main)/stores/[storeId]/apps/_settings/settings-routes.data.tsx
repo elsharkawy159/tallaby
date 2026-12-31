@@ -46,6 +46,7 @@ import { DownsellApp } from "./downsell/downsell.client";
 import { IntegrationSettings } from "./integration-settings.client";
 import { PriceRoundingApp } from "./price-rounding/price-rounding.client";
 import { StoreQrCodesScreen } from "./qr-codes/qr-codes.data";
+import { LabelPrinterApp } from "./label-printer/label-printer.client";
 import { SizeChartApp } from "./size-chart/size-chart.client";
 import { COUNTDOWN_BAR_APP, parseStoreCountdownBar } from "@workspace/lib/stores/countdown-bar";
 import { TRUST_BADGES_APP, parseStoreTrustBadges } from "@workspace/lib/stores/trust-badges";
@@ -214,6 +215,8 @@ export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettings
     );
   },
   qr_codes: async ({ store }) => <StoreQrCodesScreen store={store} />,
+  // F-208: nothing is saved; the labels print from /print/labels.
+  label_printer: async ({ store }) => <LabelPrinterApp storeId={store.id} currency={parseStoreCurrency(store.settings).label} />,
 
   // WhatsApp button (owner, 2026-11-27): install switch and settings in stores.settings.whatsappButton.
   whatsapp_button: async ({ store, state, readOnly }) => {

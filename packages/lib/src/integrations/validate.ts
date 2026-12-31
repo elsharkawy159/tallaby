@@ -139,6 +139,11 @@ const DETAIL_KEYS: Partial<Record<IntegrationProvider, Array<keyof IntegrationPu
   paymob: ["keyHint", "mode", "webhookVerifiedAt"],
   kashier: ["keyHint", "mode", "webhookVerifiedAt"],
   easykash: ["keyHint", "mode", "webhookVerifiedAt"],
+  xpay: ["keyHint", "mode", "webhookVerifiedAt"],
+  paytabs: ["keyHint", "mode", "webhookVerifiedAt"],
+  fawaterak: ["keyHint", "mode", "webhookVerifiedAt"],
+  myfatoorah: ["keyHint", "mode", "webhookVerifiedAt"],
+  opay: ["keyHint", "mode", "webhookVerifiedAt"],
   tallaby_pay: ["mode", "termsVersion", "termsAcceptedAt", "enabledAt"],
   wassalha: ["postId", "merchantName", "warehouseName"],
 };

@@ -35,6 +35,8 @@ const ERRORS: Record<string, GatewayErrorKey> = {
   invalid_merchant_id: "invalidMerchantId",
   invalid_api_key: "invalidApiKey",
   invalid_mode: "invalidMode",
+  invalid_profile_id: "invalidProfileId",
+  invalid_region: "invalidRegion",
   keys_rejected: "keysRejected",
   gateway_unreachable: "gatewayUnreachable",
   other_gateway_connected: "otherGatewayConnected",
@@ -65,9 +67,10 @@ export async function connectGateway(
 
     // Only the fields a gateway form has, as strings; validated in @workspace/lib.
     const clean: Record<string, string> = {};
-    for (const key of ["secretKey", "publicKey", "hmacSecret", "cardIntegrationId", "walletIntegrationId", "merchantId", "paymentApiKey", "apiKey", "mode"]) {
+    for (const key of ["secretKey", "publicKey", "hmacSecret", "cardIntegrationId", "walletIntegrationId", "merchantId", "paymentApiKey", "apiKey", "mode", "profileId", "serverKey", "region", "vendorKey", "webhookSecret"]) {
       const value = input?.[key];
-      if (typeof value === "string") clean[key] = value.slice(0, 600);
+      // MyFatoorah's API key is the long one.
+      if (typeof value === "string") clean[key] = value.slice(0, 2000);
     }
 
     const result = await connectStoreGateway(seller.sellerId, seller.userId, store.id, String(provider), clean);

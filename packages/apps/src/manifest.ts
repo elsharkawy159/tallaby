@@ -49,6 +49,10 @@ export const APP_IDS = [
   "kashier",
   "easykash",
   "paytabs",
+  "xpay",
+  "fawaterak",
+  "myfatoorah",
+  "opay",
   "moyasar",
   "paylink",
   "tabby",
@@ -85,6 +89,7 @@ export const APP_IDS = [
   "countdown_bar",
   "cart_reminders_whatsapp",
   "cart_reminders_email",
+  "label_printer",
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 
@@ -155,6 +160,7 @@ export const APP_SETTINGS_ROUTES = [
   "whatsapp_button",
   "trust_badges",
   "countdown_bar",
+  "label_printer",
   // A feature that has its own dashboard page: the app screen says where it is and opens it (`opens`).
   "feature_page",
 ] as const;

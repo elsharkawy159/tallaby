@@ -71,6 +71,16 @@ import {
   type TallabyPayGatewayConfig,
 } from "./store-gateways.lib";
 import { isTallabyPayFeePayer, type TallabyPayFeePayer } from "../tallaby-pay/fee.lib";
+import { gatewaySupportsCurrency } from "./store-methods";
+import { isHostedGatewayProvider, readHostedNotice, type HostedGatewayProvider, type HostedGatewaySecret, type XpaySecret } from "./hosted-gateways.lib";
+import {
+  HostedGatewayError,
+  createHostedCheckout,
+  fetchHostedPayment,
+  registerXpayWebhook,
+  removeXpayWebhook,
+  verifyHostedGateway,
+} from "./hosted-gateways.server";
 
 /**
  * The seller's own payment gateway (ROADMAP.md F-39). Server-only. Modelled
@@ -257,23 +267,42 @@ export async function connectStoreGateway(
 
   // Webhooks are the only way an order is marked paid; without a public URL
   // a connected gateway would take money that Tallaby never sees.
-  const resultUrl =
-    provider === "easykash"
-      ? easykashCallbackUrl(sellerId)
-      : storeGatewayWebhookUrl(existing?.id ?? "00000000-0000-0000-0000-000000000000");
+  // The row's id is chosen now: XPay is told the address before the row is saved.
+  const integrationId = existing?.id ?? randomUUID();
+  const resultUrl = provider === "easykash" ? easykashCallbackUrl(sellerId) : storeGatewayWebhookUrl(integrationId);
   if (!resultUrl) return { success: false, error: "webhooks_not_configured" };
 
   // Checked outside the transaction: a slow gateway must not hold the store row lock.
   const check = await verifyGatewayKeys(provider, validated.secret, validated.mode, callOptions);
   if (check !== "ok") return { success: false, error: check };
 
-  return q.transaction(async (tx) => {
+  // XPay takes the address per account, not per payment: register it once per key.
+  const savedXpay = provider === "xpay" ? (saved as XpaySecret | null) : null;
+  let registered: XpaySecret | null = null;
+  if (provider === "xpay") {
+    const { secretKey } = validated.secret as XpaySecret;
+    if (savedXpay?.secretKey === secretKey) {
+      validated.secret = savedXpay;
+    } else {
+      try {
+        registered = await registerXpayWebhook(secretKey, resultUrl, callOptions);
+      } catch (error) {
+        return { success: false, error: error instanceof HostedGatewayError && error.rejected ? "keys_rejected" : "gateway_unreachable" };
+      }
+      validated.secret = registered;
+    }
+  }
+
+  const result = await q.transaction(async (tx): Promise<IntegrationResult<StoreGatewayOverview, ConnectGatewayError>> => {
     const locked = await ownStoreStatus(tx, sellerId, storeId, true);
     if (!locked) return { success: false, error: "not_found" } as const;
     if (locked.status !== "active") return { success: false, error: "store_read_only" } as const;
     if (await hasOtherGateway(tx, storeId, sellerId, others)) return { success: false, error: "other_gateway_connected" } as const;
 
-    const previous = readGatewayConfig((await readRow(tx, storeId, sellerId, provider))?.config);
+    const current = await readRow(tx, storeId, sellerId, provider);
+    // Connected from another tab meanwhile: XPay was told an address that isn't this row's.
+    if (registered && current && current.id !== integrationId) return { success: false, error: "gateway_unreachable" } as const;
+    const previous = readGatewayConfig(current?.config);
     const sameKeys = saved && JSON.stringify(saved) === JSON.stringify(validated.secret) && previous?.mode === validated.mode;
     const config: StoreGatewayConfig = {
       mode: validated.mode,
@@ -286,6 +315,7 @@ export async function connectStoreGateway(
     const [row] = await tx
       .insert(storeIntegrations)
       .values({
+        id: integrationId,
         storeId,
         sellerId,
         provider,
@@ -324,7 +354,16 @@ export async function connectStoreGateway(
       success: true,
       data: { connected: { ...toIntegrationSummary(provider, row!), provider }, webhooksReady: true, tallabyPay: await getTallabyPaySettings(tx) },
     } as const;
+  }).catch(async (error: unknown) => {
+    if (registered) await removeXpayWebhook(registered, callOptions);
+    throw error;
   });
+  // Clean up in the seller's XPay account: the new address if nothing was saved, else the old key's.
+  if (registered) {
+    const unused = result.success ? savedXpay : registered;
+    if (unused) await removeXpayWebhook(unused, callOptions);
+  }
+  return result;
 }
 
 /**
@@ -344,7 +383,8 @@ export async function disconnectStoreGateway(
   // Tallaby Pay's row is kept when it is turned off (disableTallabyPay).
   if (!isStoreGatewayProvider(provider) || provider === "tallaby_pay") return { success: false, error: "unsupported" };
 
-  return q.transaction(async (tx) => {
+  let xpay: XpaySecret | null = null;
+  const result = await q.transaction(async (tx) => {
     const store = await ownStoreStatus(tx, sellerId, storeId, true);
     if (!store) return { success: false, error: "not_found" } as const;
     if (store.status !== "active") return { success: false, error: "store_read_only" } as const;
@@ -357,8 +397,9 @@ export async function disconnectStoreGateway(
           eq(storeIntegrations.provider, provider),
         ),
       )
-      .returning({ id: storeIntegrations.id });
+      .returning({ id: storeIntegrations.id, secret: storeIntegrations.credentialsEncrypted });
     if (deleted.length > 0) {
+      if (provider === "xpay") xpay = decryptSecret(provider, storeId, deleted[0]!.secret) as XpaySecret | null;
       await tx.insert(storeSettingsAudit).values({
         storeId,
         sellerId,
@@ -370,6 +411,8 @@ export async function disconnectStoreGateway(
     }
     return { success: true, data: null } as const;
   });
+  if (xpay) await removeXpayWebhook(xpay as XpaySecret);
+  return result;
 }
 
 /**
@@ -600,6 +643,7 @@ export async function verifyGatewayKeys(
   mode: GatewayMode,
   options: GatewayCallOptions = {},
 ): Promise<"ok" | "keys_rejected" | "gateway_unreachable"> {
+  if (isHostedGatewayProvider(provider)) return verifyHostedGateway(provider, secret as HostedGatewaySecret, mode, options);
   switch (provider) {
     case "paymob":
     case "kashier":
@@ -764,6 +808,7 @@ async function loadGatewayAccount(integrationId: string, q: Queryable = db): Pro
 
 /** Where the gateway posts payment results for this account, or null without a public https backend. */
 function gatewayResultUrl(account: GatewayAccount): string | null {
+  if (isHostedGatewayProvider(account.provider)) return storeGatewayWebhookUrl(account.integrationId);
   switch (account.provider) {
     case "paymob":
     case "kashier":
@@ -851,6 +896,28 @@ export async function createStoreGatewayCheckout(input: {
   const amount = isDeposit ? (order.depositAmount ?? "0") : order.totalAmount;
 
   try {
+    if (isHostedGatewayProvider(account.provider)) {
+      if (!gatewaySupportsCurrency(account.provider, currency)) return { success: false, error: "gateway_missing" };
+      const address = order.userAddress_shippingAddressId;
+      const checkoutUrl = await createHostedCheckout(account.provider, account.secret as HostedGatewaySecret, account.config.mode, {
+        amountPiastres: toPiastres(amount),
+        currency,
+        reference,
+        description,
+        webhookUrl,
+        // Path form: these gateways add their own query, and PayTabs comes back with a POST.
+        returnUrl: `${siteUrl}/api/store-payments/return/${encodeURIComponent(order.id)}`,
+        locale: input.locale,
+        buyer: {
+          name: address?.fullName || order.user?.fullName,
+          email: order.user?.email,
+          phone: address?.phone || order.user?.phone,
+          city: address?.city,
+          address: address?.addressLine1,
+        },
+      });
+      return { success: true, data: { checkoutUrl } };
+    }
     switch (account.provider) {
       case "paymob": {
         const secret = account.secret as PaymobSecret;
@@ -1101,6 +1168,8 @@ export async function handleStoreGatewayWebhook(integrationId: string, req: Gate
   // Unknown or disconnected: ack, so the gateway stops retrying a dead URL.
   if (!account) return { status: 200, body: { received: true, outcome: "ignored" } };
 
+  if (isHostedGatewayProvider(account.provider)) return handleHostedNotice(account, account.provider, req);
+
   let parsed: ReturnType<typeof parsePaymobWebhook>;
   switch (account.provider) {
     case "paymob":
@@ -1139,6 +1208,51 @@ export async function handleStoreGatewayWebhook(integrationId: string, req: Gate
     body: { received: true, outcome },
     ...(outcome === "paid" && { paidOrderId: orderId }),
   };
+}
+
+/**
+ * XPay, PayTabs, Fawaterak, MyFatoorah and OPay (F-209): the message only says
+ * which payment to look at. The gateway's own answer, fetched with this store's
+ * key, says what was paid; anything but paid changes nothing. An answer we
+ * can't get or read is a 500, so the gateway sends the message again.
+ */
+async function handleHostedNotice(
+  account: GatewayAccount,
+  provider: HostedGatewayProvider,
+  req: GatewayWebhookRequest,
+): Promise<GatewayWebhookResult> {
+  const { integrationId } = account;
+  const secret = account.secret as HostedGatewaySecret;
+  const notice = readHostedNotice(provider, secret, req);
+  if (notice.kind === "invalid_signature") {
+    console.error("[store-gateway] webhook signature failed", { provider, integrationId });
+    return { status: 401, body: { error: "Invalid signature" } };
+  }
+  if (notice.kind === "invalid_payload") return { status: 400, body: { error: "Invalid webhook payload" } };
+  if (notice.kind === "ignored") return { status: 200, body: { received: true, outcome: "ignored" } };
+  await markWebhookVerified(account);
+
+  let payment: Awaited<ReturnType<typeof fetchHostedPayment>> = null;
+  try {
+    payment = await fetchHostedPayment(provider, secret, account.config.mode, notice.id);
+  } catch (error) {
+    console.error("[store-gateway] payment status failed", {
+      provider,
+      integrationId,
+      status: error instanceof HostedGatewayError ? error.status : undefined,
+      name: (error as Error)?.name,
+    });
+  }
+  if (!payment) return { status: 500, body: { error: "Payment status unavailable" } };
+  if (payment === "not_paid") return { status: 200, body: { received: true, outcome: "not_paid" } };
+
+  // Not a payment we started (the seller uses the account elsewhere too).
+  const orderId = parseGatewayReference(payment.reference);
+  if (!orderId) return { status: 200, body: { received: true, outcome: "ignored" } };
+  const outcome = await applyGatewayEvent(account, orderId, payment);
+  if (outcome === "mismatch") console.error("[store-gateway] payment not applied", { provider, integrationId, orderId });
+  // Always an ack: these gateways repeat anything that isn't a 2xx.
+  return { status: 200, body: { received: true, outcome }, ...(outcome === "paid" && { paidOrderId: orderId }) };
 }
 
 const IGNORED: GatewayWebhookResult = { status: 200, body: { received: true, outcome: "ignored" } };

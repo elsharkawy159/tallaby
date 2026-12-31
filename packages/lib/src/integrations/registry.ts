@@ -3,7 +3,8 @@
  *
  * Every provider listed here exists in the `store_integrations.provider`
  * CHECK (0056; `bosta` from 0106; `paymob`, `kashier` and `wassalha` from 0130;
- * `easykash` from 0174; `tallaby_pay` from 0175; `taager` from 0239).
+ * `easykash` from 0174; `tallaby_pay` from 0175; `taager` from 0239; `xpay`,
+ * `paytabs`, `fawaterak`, `myfatoorah` and `opay` from 0255).
  * Where each one shows up in the dashboard is catalog.ts. Public identifiers live in `config`; secrets only ever go
  * through `encryptCredentials` (crypto.server.ts).
  */
@@ -24,6 +25,11 @@ export const INTEGRATION_PROVIDERS = [
   "easykash",
   "tallaby_pay",
   "taager",
+  "xpay",
+  "paytabs",
+  "fawaterak",
+  "myfatoorah",
+  "opay",
 ] as const;
 
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
@@ -89,6 +95,12 @@ export const INTEGRATIONS: Record<IntegrationProvider, IntegrationDefinition> = 
   // that the seller turned it on and accepted the terms. Turned on and off only
   // through enableTallabyPay / disableTallabyPay (payments/store-gateways.server.ts).
   tallaby_pay: { provider: "tallaby_pay", category: "payments", kind: "settings", availability: "available" },
+  // The seller's own account at these gateways (ROADMAP.md F-209, payments/hosted-gateways.*).
+  xpay: { provider: "xpay", category: "payments", kind: "credentials", availability: "available" },
+  paytabs: { provider: "paytabs", category: "payments", kind: "credentials", availability: "available" },
+  fawaterak: { provider: "fawaterak", category: "payments", kind: "credentials", availability: "available" },
+  myfatoorah: { provider: "myfatoorah", category: "payments", kind: "credentials", availability: "available" },
+  opay: { provider: "opay", category: "payments", kind: "credentials", availability: "available" },
   // Supplier apps (ROADMAP.md F-99, suppliers/). Not offered anywhere until the
   // supplier agrees and its adapter exists (stage 2).
   taager: { provider: "taager", category: "supplier", kind: "credentials", availability: "soon" },

@@ -17,8 +17,15 @@ import { buildKashierOrderReference, parseKashierOrderReference, verifyKashierWe
 import { paymobMerchantOrderId, verifyPaymobTransactionHmac } from "../paymob/paymob.lib";
 import type { PaymobTransactionObj } from "../paymob/paymob.types";
 import { isTallabyPayFeePayer, type TallabyPayFeePayer } from "../tallaby-pay/fee.lib";
+import {
+  HOSTED_GATEWAY_PROVIDERS,
+  isCompleteHostedSecret,
+  isHostedGatewayProvider,
+  validateHostedGateway,
+  type HostedGatewaySecret,
+} from "./hosted-gateways.lib";
 
-export const STORE_GATEWAY_PROVIDERS = ["paymob", "kashier", "easykash", "tallaby_pay"] as const;
+export const STORE_GATEWAY_PROVIDERS = ["paymob", "kashier", "easykash", "tallaby_pay", ...HOSTED_GATEWAY_PROVIDERS] as const;
 export type StoreGatewayProvider = (typeof STORE_GATEWAY_PROVIDERS)[number];
 
 export function isStoreGatewayProvider(value: unknown): value is StoreGatewayProvider {
@@ -55,7 +62,7 @@ export type EasykashSecret = {
   hmacSecret: string;
 };
 
-export type StoreGatewaySecret = PaymobSecret | KashierSecret | EasykashSecret;
+export type StoreGatewaySecret = PaymobSecret | KashierSecret | EasykashSecret | HostedGatewaySecret;
 
 /** Compile-time guard: a provider added to STORE_GATEWAY_PROVIDERS must be handled in every switch. */
 export function assertNeverProvider(provider: never): never {
@@ -68,6 +75,7 @@ export function assertNeverProvider(provider: never): never {
  * which owes the seller their share through the earnings ledger.
  */
 export function gatewayCollector(provider: StoreGatewayProvider): "seller" | "tallaby" {
+  if (isHostedGatewayProvider(provider)) return "seller";
   switch (provider) {
     case "paymob":
     case "kashier":
@@ -98,6 +106,8 @@ export type GatewayInputError =
   | "invalid_merchant_id"
   | "invalid_api_key"
   | "invalid_mode"
+  | "invalid_profile_id"
+  | "invalid_region"
   /** Tallaby Pay has no keys: it is turned on with its own action (enableTallabyPay). */
   | "no_credentials";
 
@@ -135,6 +145,7 @@ export function validateGatewayInput(
   const input = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const pick = (key: string) => str(input[key]) || str((saved as Record<string, unknown> | null)?.[key]);
 
+  if (isHostedGatewayProvider(provider)) return validateHostedGateway(provider, pick, str(input.mode));
   switch (provider) {
     case "paymob":
       return validatePaymob(input, saved as Partial<PaymobSecret> | null, pick);
@@ -211,6 +222,7 @@ function validateEasykash(pick: Pick): ValidatedGateway {
 export function isCompleteSecret(provider: StoreGatewayProvider, secret: unknown): secret is StoreGatewaySecret {
   if (!secret || typeof secret !== "object") return false;
   const s = secret as Record<string, unknown>;
+  if (isHostedGatewayProvider(provider)) return isCompleteHostedSecret(provider, s);
   switch (provider) {
     case "paymob":
       return (
@@ -501,9 +513,11 @@ export type ParsedGatewayWebhook =
 
 export type GatewayWebhookRequest = {
   body: unknown;
+  /** The bytes as sent: PayTabs and XPay sign them, so the parsed body is not enough. */
+  rawBody?: string;
   /** Paymob sends its HMAC as `?hmac=`. */
   query: Record<string, string | undefined>;
-  /** Kashier sends `x-kashier-signature`. */
+  /** Lower-case names: Kashier sends `x-kashier-signature`, the hosted gateways their own. */
   headers: Record<string, string | undefined>;
 };
 

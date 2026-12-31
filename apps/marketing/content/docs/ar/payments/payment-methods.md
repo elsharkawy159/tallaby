@@ -18,8 +18,8 @@ sources:
 | **إنستاباي** | حسابك | مصر |
 | **فودافون كاش** و**اتصالات كاش** و**أورنج كاش** و**وي باي** | محفظتك | مصر |
 | [طلبي باي](/payments/tallaby-pay) | أرباح طلبي باي، ثم تسحبها | متاجر الجنيه المصري، في Plus وPro |
-| [Paymob أو EasyKash](/payments/card-gateways) | حسابك لدى البوابة | متاجر الجنيه المصري |
-| [Kashier](/payments/card-gateways) | حسابك لدى البوابة | بالجنيه أو بعملة متجرك |
+| [Paymob أو EasyKash أو Fawaterak أو MyFatoorah أو OPay](/payments/card-gateways) | حسابك لدى البوابة | متاجر الجنيه المصري |
+| [Kashier أو XPay أو PayTabs](/payments/card-gateways) | حسابك لدى البوابة | بالجنيه أو بعملة متجرك |
 
 طلبي باي موجود في متجرك. أضف البوابات الأخرى من **التطبيقات**.
 

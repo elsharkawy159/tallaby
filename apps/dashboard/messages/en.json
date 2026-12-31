@@ -5890,7 +5890,12 @@
         "walletIntegrationId": "Mobile wallet integration ID",
         "merchantId": "Merchant ID",
         "paymentApiKey": "Payment API key",
-        "apiKey": "API Key"
+        "apiKey": "API Key",
+        "region": "Account country",
+        "profileId": "Profile ID",
+        "serverKey": "Server Key",
+        "vendorKey": "Vendor Key",
+        "webhookSecret": "Webhook secret key"
       },
       "providers": {
         "paymob": {
@@ -5924,6 +5929,58 @@
             "invalidHmacSecret": "The HMAC Secret Key doesn't look right. Copy it again from Settings › Integration Settings in EasyKash. It appears after you press Save.",
             "keysRejected": "EasyKash didn't accept this API Key. Check that you copied all of it and that Direct Payment is on for your account."
           }
+        },
+        "xpay": {
+          "whereToFind": "In your XPay dashboard, open the API keys page and copy the Secret key. It starts with sk_live_ or sk_test_.",
+          "howItWorks": {
+            "verify": "We check your key with XPay without creating any payment, then add our address to your XPay webhooks."
+          },
+          "errors": {
+            "invalidSecretKey": "The Secret key starts with sk_live_ or sk_test_. Copy it again from XPay."
+          }
+        },
+        "paytabs": {
+          "whereToFind": "In your PayTabs dashboard: Developers › Key management for the Server Key. The Profile ID is on the same dashboard.",
+          "regions": {
+            "egypt": "Egypt",
+            "saudi": "Saudi Arabia",
+            "uae": "UAE",
+            "global": "Global"
+          },
+          "howItWorks": {
+            "verify": "We check your keys with PayTabs without creating any payment."
+          },
+          "errors": {
+            "invalidSecretKey": "The Server Key doesn't look right. Copy it again from PayTabs.",
+            "keysRejected": "PayTabs didn't accept these keys. Check the Server Key, the Profile ID and the account country."
+          }
+        },
+        "fawaterak": {
+          "whereToFind": "In your Fawaterak account, open Integration and copy the API key and the Vendor Key. Pay the fees yourself: if they're added on the buyer, paid orders won't be confirmed automatically.",
+          "howItWorks": {
+            "verify": "We check your API key with Fawaterak without creating any payment. The Vendor Key is confirmed by your first payment."
+          },
+          "errors": {
+            "invalidApiKey": "The API key doesn't look right. Copy it again from Fawaterak.",
+            "invalidHmacSecret": "The Vendor Key doesn't look right. Copy it again from Fawaterak."
+          }
+        },
+        "myfatoorah": {
+          "whereToFind": "In your MyFatoorah Egypt account: copy the API key, then turn on the webhook and its secure key, and copy that secret key too.",
+          "howItWorks": {
+            "verify": "We check your API key with MyFatoorah without creating any payment. The webhook secret key is confirmed by your first payment."
+          },
+          "errors": {
+            "invalidApiKey": "The API key doesn't look right. Copy it again from MyFatoorah.",
+            "invalidHmacSecret": "The webhook secret key doesn't look right. Copy it again from the webhook page in MyFatoorah."
+          }
+        },
+        "opay": {
+          "whereToFind": "In your OPay merchant dashboard, copy the Merchant ID, the Public key and the Secret key.",
+          "errors": {
+            "invalidMerchantId": "The Merchant ID is a long number. Copy it again from OPay.",
+            "invalidSecretKey": "The Secret key doesn't look right, or it's the same as the Public key. Copy it again from OPay."
+          }
         }
       },
       "errors": {
@@ -5947,7 +6004,9 @@
         "readOnly": "This store is read-only.",
         "notFound": "Store not found.",
         "rateLimited": "Too many attempts. Please wait a minute and try again.",
-        "generic": "Something went wrong. Please try again."
+        "generic": "Something went wrong. Please try again.",
+        "invalidProfileId": "The Profile ID is a number. Copy it again from your PayTabs dashboard.",
+        "invalidRegion": "Choose the country of your PayTabs account."
       },
       "testModeWarning": "Test mode: customers can \"pay\" with test cards and their orders are confirmed, but no money arrives. Switch to live keys before you sell."
     }
@@ -6410,6 +6469,46 @@
       "prices": "Delivery prices",
       "companies": "Shipping companies"
     }
+  },
+  "labelPrinter": {
+    "title": "Product labels",
+    "products": "Choose products",
+    "productsHint": "A product with options has a label for each option.",
+    "search": "Search by name, SKU or barcode",
+    "loading": "Loading products",
+    "searchError": "Couldn’t load products. Change your search and try again.",
+    "noProducts": "No matching products",
+    "add": "Add",
+    "added": "Added",
+    "remove": "Remove",
+    "limit": "One print takes up to {items} products and {labels} labels.",
+    "labels": "Your labels",
+    "labelsCount": "{count, plural, =0 {No labels yet} one {# label} other {# labels}}",
+    "quantityOf": "Number of labels for {name}",
+    "empty": "No labels yet",
+    "emptyHint": "Add a product from the list above.",
+    "size": "Label size",
+    "sizes": {
+      "a4_65": "A4 sheet, 65 labels (38 × 21 mm)",
+      "a4_24": "A4 sheet, 24 labels (70 × 37 mm)",
+      "a4_21": "A4 sheet, 21 labels (63.5 × 38 mm)",
+      "roll_40x25": "Label printer, 40 × 25 mm",
+      "roll_50x30": "Label printer, 50 × 30 mm",
+      "roll_100x50": "Label printer, 100 × 50 mm"
+    },
+    "sheetNote": "In the print window, choose A4, 100% scale and no margins.",
+    "rollNote": "In the print window, choose your label printer and the same paper size, with no margins.",
+    "show": "Show on the label",
+    "showOne": "Choose at least one.",
+    "parts": {
+      "name": "Name",
+      "price": "Price",
+      "barcode": "Barcode"
+    },
+    "noBarcode": "{count, plural, one {“{name}” prints without a barcode} other {# products print without a barcode}}. Give it a short SKU in English letters and numbers, or choose a larger label.",
+    "print": "Print",
+    "close": "Close",
+    "nothingToPrint": "No labels to print."
   },
   "qrCodes": {
     "title": "QR codes",
@@ -7501,10 +7600,30 @@
         "vendor": "EasyKash",
         "description": "Cards, mobile wallets, cash at Fawry and Aman, and instalments on your store, paid straight to your own EasyKash account."
       },
+      "xpay": {
+        "name": "XPay",
+        "vendor": "XPay",
+        "description": "Card and Fawry payments on your store, paid straight to your own XPay account."
+      },
       "paytabs": {
         "name": "PayTabs",
         "vendor": "PayTabs",
-        "description": "Card payments in several currencies, paid straight to your own PayTabs account. Coming soon."
+        "description": "Card payments on your store, paid straight to your own PayTabs account."
+      },
+      "fawaterak": {
+        "name": "Fawaterak",
+        "vendor": "Fawaterak",
+        "description": "Card and Fawry payments on your store, paid straight to your own Fawaterak account."
+      },
+      "myfatoorah": {
+        "name": "MyFatoorah",
+        "vendor": "MyFatoorah",
+        "description": "Card payments on your store, paid straight to your own MyFatoorah Egypt account."
+      },
+      "opay": {
+        "name": "OPay",
+        "vendor": "OPay",
+        "description": "Card and mobile wallet payments on your store, paid straight to your own OPay account."
       },
       "moyasar": {
         "name": "Moyasar",

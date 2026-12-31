@@ -8,7 +8,6 @@
     "bundles",
     "cart-reminders-email",
     "cart-reminders-whatsapp",
-    "catalog-share",
     "checkout-form",
     "cod-deposit",
     "countdown-bar",
@@ -24,6 +23,7 @@
     "downsell",
     "easykash",
     "email-campaigns",
+    "fawaterak",
     "forms",
     "free-shipping",
     "google-analytics",
@@ -33,14 +33,17 @@
     "inventory",
     "jt-express",
     "kashier",
+    "label-printer",
     "languages",
     "meta-capi",
     "meta-pixel",
     "min-order",
     "missed-orders",
     "moyasar",
+    "myfatoorah",
     "mylerz",
     "newsletter-subscribers",
+    "opay",
     "order-protection",
     "own-riders",
     "paylink",
@@ -73,6 +76,7 @@
     "trust-badges",
     "wassalha",
     "whatsapp",
-    "whatsapp-button"
+    "whatsapp-button",
+    "xpay"
   ]
 }

@@ -46,7 +46,7 @@ describe("store apps catalog", () => {
     expect(isStoreAppLive(getStoreApp("tiktok_pixel")!)).toBe(true);
     expect(isStoreAppLive(getStoreApp("snapchat_pixel")!)).toBe(true);
     expect(isStoreAppLive(getStoreApp("tallaby_pay")!)).toBe(true);
-    for (const key of ["mylerz", "jt_express", "aramex", "paytabs", "moyasar", "paylink", "tabby", "paypal"]) {
+    for (const key of ["mylerz", "jt_express", "aramex", "moyasar", "paylink", "tabby", "paypal"]) {
       expect(isStoreAppLive(getStoreApp(key)!), key).toBe(false);
     }
   });
@@ -54,7 +54,7 @@ describe("store apps catalog", () => {
   it("groups carriers and gateways for the Shipping and Payment methods pages", () => {
     expect(storeAppsInGroup("shipping").map((a) => a.key)).toEqual(["bosta", "wassalha", "mylerz", "jt_express", "aramex"]);
     // Tallaby Pay first among the payment gateways (owner, 2026-11-18; F-100b).
-    expect(storeAppsInGroup("payments").map((a) => a.key)).toEqual(["tallaby_pay", "paymob", "kashier", "easykash", "paytabs", "moyasar", "paylink", "tabby", "paypal"]);
+    expect(storeAppsInGroup("payments").map((a) => a.key)).toEqual(["tallaby_pay", "paymob", "kashier", "easykash", "xpay", "paytabs", "fawaterak", "myfatoorah", "opay", "moyasar", "paylink", "tabby", "paypal"]);
   });
 
   it("links every app to its App Center page, and built ones to their settings (F-93)", () => {
@@ -126,6 +126,7 @@ describe("store apps catalog", () => {
       { key: "staff", group: "orders", kind: "account", live: true, pricing: FREE, defaultInstalled: true },
       { key: "phone_alerts", group: "orders", kind: "notifications", live: true, pricing: FREE, defaultInstalled: true },
       { key: "own_riders", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "label_printer", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "meta_pixel", group: "tracking", kind: "script", provider: "meta_pixel", pricing: FREE },
       { key: "google_analytics", group: "tracking", kind: "script", provider: "google_analytics", pricing: FREE },
       { key: "google_tag_manager", group: "tracking", kind: "script", provider: "google_tag_manager", pricing: FREE },
@@ -144,7 +145,12 @@ describe("store apps catalog", () => {
       { key: "paymob", group: "payments", kind: "gateway", provider: "paymob", pricing: FREE },
       { key: "kashier", group: "payments", kind: "gateway", provider: "kashier", pricing: FREE },
       { key: "easykash", group: "payments", kind: "gateway", provider: "easykash", pricing: FREE },
-      { key: "paytabs", group: "payments", kind: "gateway", pricing: FREE },
+      // F-209.
+      { key: "xpay", group: "payments", kind: "gateway", provider: "xpay", pricing: FREE },
+      { key: "paytabs", group: "payments", kind: "gateway", provider: "paytabs", pricing: FREE },
+      { key: "fawaterak", group: "payments", kind: "gateway", provider: "fawaterak", pricing: FREE },
+      { key: "myfatoorah", group: "payments", kind: "gateway", provider: "myfatoorah", pricing: FREE },
+      { key: "opay", group: "payments", kind: "gateway", provider: "opay", pricing: FREE },
       { key: "moyasar", group: "payments", kind: "gateway", pricing: FREE },
       { key: "paylink", group: "payments", kind: "gateway", pricing: FREE },
       { key: "tabby", group: "payments", kind: "gateway", pricing: FREE },
@@ -213,6 +219,7 @@ describe("store apps catalog", () => {
       "staff",
       "phone_alerts",
       "own_riders",
+      "label_printer",
       "product_feeds",
       "google_search_console",
       "store_visits",

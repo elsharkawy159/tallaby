@@ -3,7 +3,7 @@ title: الإلغاء والمرتجعات
 description: ماذا تفعل في طلبي إذا ألغى العميل أو لم يستلم أو أعاد الطلب، ومن يرد المبلغ في كل طريقة دفع.
 order: 30
 group: الطلبات والعملاء
-updated: 2026-12-03
+updated: 2026-12-31
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/order-flow.lib.ts
   - apps/dashboard/app/[locale]/(main)/orders/orders.server.ts
@@ -25,7 +25,7 @@ sources:
 ## من يرد المبلغ؟
 
 - **الدفع عند الاستلام أو التحويل:** أنت، إذا كنت استلمت المبلغ.
-- **Paymob أو Kashier أو EasyKash:** من لوحة تحكم البوابة.
+- **بوابتك الخاصة، مثل Paymob أو Kashier:** من لوحة تحكم البوابة.
 - **طلبي باي:** طلبي قبل التوصيل، وأنت بعده. راجع [طلبي باي](/payments/tallaby-pay).
 
 لا يوجد زر إلغاء للطلب المدفوع مقدمًا. تواصل مع دعم طلبي.

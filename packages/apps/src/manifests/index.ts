@@ -38,6 +38,10 @@ import paylink from "./paylink";
 import paymob from "./paymob";
 import paypal from "./paypal";
 import paytabs from "./paytabs";
+import xpay from "./xpay";
+import fawaterak from "./fawaterak";
+import myfatoorah from "./myfatoorah";
+import opay from "./opay";
 import priceRounding from "./price-rounding";
 import productFeeds from "./product-feeds";
 import qrCodes from "./qr-codes";
@@ -77,6 +81,7 @@ import storeVisits from "./store-visits";
 import productImport from "./product-import";
 import trustBadges from "./trust-badges";
 import countdownBar from "./countdown-bar";
+import labelPrinter from "./label-printer";
 
 export const MANIFESTS = [
   aiAssistants,
@@ -128,6 +133,7 @@ export const MANIFESTS = [
   staff,
   phoneAlerts,
   ownRiders,
+  labelPrinter,
   metaPixel,
   googleAnalytics,
   googleTagManager,
@@ -147,7 +153,11 @@ export const MANIFESTS = [
   paymob,
   kashier,
   easykash,
+  xpay,
   paytabs,
+  fawaterak,
+  myfatoorah,
+  opay,
   moyasar,
   paylink,
   tabby,

@@ -23,7 +23,7 @@ import { APP_DRAWER_CLASS, APP_DRAWER_FOOTER_CLASS } from "../../apps/app-drawer
 import { appCategoryHref } from "../../apps/app-home.lib";
 import { AppLogo } from "../../apps/app-logo";
 import { chooseTallabyPayFeePayer, connectGateway, disconnectGateway, turnOffTallabyPay, turnOnTallabyPay } from "./gateways.server";
-import { GATEWAY_FIELDS } from "./gateways.dto";
+import { GATEWAYS_WITH_MODE, GATEWAY_FIELDS, PAYTABS_REGIONS } from "./gateways.dto";
 
 /** Tallaby Pay first, then the gateways of the App Center: the catalog's payments group. */
 const GATEWAYS = storeAppsInGroup("payments");
@@ -519,7 +519,7 @@ function GatewaySheet({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await connectGateway(storeId, provider, { ...values, ...(provider === "kashier" && { mode }) });
+      const result = await connectGateway(storeId, provider, { ...values, ...(GATEWAYS_WITH_MODE.includes(provider) && { mode }) });
       if (result.success) onConnected(result.data);
       else setError(providerText(`errors.${result.error}`));
     });
@@ -540,11 +540,27 @@ function GatewaySheet({
         </SheetHeader>
 
         <form id="gateway-form" onSubmit={submit} noValidate autoComplete="off" className="flex flex-1 flex-col gap-4 overflow-y-auto p-[18px]">
-          {provider === "kashier" && (
+          {GATEWAYS_WITH_MODE.includes(provider) && (
             <Field label={t("fields.mode")}>
               <OptionCards className="grid-cols-2">
                 {(["live", "test"] as const).map((m) => (
                   <OptionCard key={m} name="gateway-mode" title={t(m === "live" ? "modeLive" : "modeTest")} checked={mode === m} onChange={() => setMode(m)} />
+                ))}
+              </OptionCards>
+            </Field>
+          )}
+
+          {provider === "paytabs" && (
+            <Field label={t("fields.region")} hint={isUpdate ? t("optional") : undefined}>
+              <OptionCards className="grid-cols-2">
+                {PAYTABS_REGIONS.map((region) => (
+                  <OptionCard
+                    key={region}
+                    name="gateway-region"
+                    title={t(`providers.paytabs.regions.${region}`)}
+                    checked={values.region === region}
+                    onChange={() => setValues((v) => ({ ...v, region }))}
+                  />
                 ))}
               </OptionCards>
             </Field>

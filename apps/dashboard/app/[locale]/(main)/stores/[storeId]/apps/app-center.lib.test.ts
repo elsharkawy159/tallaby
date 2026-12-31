@@ -144,11 +144,15 @@ describe("features that were apps (F-192, F-193)", () => {
       "cart_reminders_whatsapp",
       "customer_notifications",
       "easykash",
+      "fawaterak",
       "google_sheets",
       "jt_express",
       "kashier",
+      "label_printer",
       "moyasar",
+      "myfatoorah",
       "mylerz",
+      "opay",
       "paylink",
       "paymob",
       "paypal",
@@ -160,6 +164,7 @@ describe("features that were apps (F-192, F-193)", () => {
       "wassalha",
       "whatsapp",
       "whatsapp_button",
+      "xpay",
     ]);
   });
 });

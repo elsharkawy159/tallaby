@@ -65,7 +65,8 @@ sources:
 | الأداة | الشرح |
 | --- | --- |
 | رسائل الطلبات إلى العملاء | [واتساب](/apps/whatsapp-order-notifications) و[البريد](/apps/order-notifications) |
-| بوابات الدفع | [Paymob وKashier وEasyKash](/payments/card-gateways) |
+| بوابات الدفع | [Paymob وKashier وPayTabs وغيرها](/payments/card-gateways) |
+| ملصقات السعر والباركود | [طباعة ملصقات المنتجات](/apps/product-labels) |
 | شركات الشحن | [بوسطة](/orders/bosta) و[البريد المصري](/orders/egypt-post) |
 | البكسل وGoogle Analytics وTag Manager | [التتبع](/connect/tracking) |
 | Google Sheets وكتالوج المنتجات ومساعدات الذكاء الاصطناعي | [ما يمكنك ربطه](/connect/overview) |

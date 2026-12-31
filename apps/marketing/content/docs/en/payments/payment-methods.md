@@ -18,8 +18,8 @@ You choose your Tallaby store's payment methods under **Store settings › Payme
 | **InstaPay** | Your account | Egypt |
 | **Vodafone Cash**, **e& Cash**, **Orange Cash** and **WE Pay** | Your wallet | Egypt |
 | [Tallaby Pay](/payments/tallaby-pay) | Tallaby Pay earnings, then you withdraw | Stores in Egyptian pounds, on Plus and Pro |
-| [Paymob or EasyKash](/payments/card-gateways) | Your gateway account | Stores in Egyptian pounds |
-| [Kashier](/payments/card-gateways) | Your gateway account | Egyptian pounds or your store's currency |
+| [Paymob, EasyKash, Fawaterak, MyFatoorah or OPay](/payments/card-gateways) | Your gateway account | Stores in Egyptian pounds |
+| [Kashier, XPay or PayTabs](/payments/card-gateways) | Your gateway account | Egyptian pounds or your store's currency |
 
 Tallaby Pay is built in. Add the other gateways from **Apps**.
 

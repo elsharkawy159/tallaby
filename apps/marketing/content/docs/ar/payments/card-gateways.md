@@ -1,14 +1,15 @@
 ---
 title: بوابات الدفع بالبطاقة
-description: اربط حسابك على Paymob أو Kashier أو EasyKash بمتجرك على طلبي لتصل مدفوعات البطاقات إلى حسابك مباشرة.
+description: اربط حسابك في بوابة الدفع، مثل Paymob أو Kashier أو PayTabs، بمتجرك على طلبي لتصل مدفوعات البطاقات إليك مباشرة.
 order: 30
 updated: 2026-12-31
 sources:
   - packages/lib/src/payments/store-gateways.lib.ts
+  - packages/lib/src/payments/hosted-gateways.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
 ---
 
-إذا كان لديك حساب على Paymob أو Kashier أو EasyKash، فاربطه بمتجرك على طلبي ليدفع عملاؤك بالبطاقة وتصل الأموال إلى حسابك هناك. ليس لديك حساب؟ استخدم [طلبي باي](/payments/tallaby-pay).
+إذا كان لديك حساب على Paymob أو Kashier أو EasyKash أو XPay أو PayTabs أو Fawaterak أو MyFatoorah أو OPay، فاربطه بمتجرك على طلبي ليدفع عملاؤك بالبطاقة وتصل الأموال إلى حسابك هناك. ليس لديك حساب؟ استخدم [طلبي باي](/payments/tallaby-pay).
 
 ## اربط Paymob أو Kashier
 
@@ -26,6 +27,21 @@ sources:
 4. اختر أن تتحمل الرسوم أنت. إذا أُضيفت على المشتري، فلن تتأكد الطلبات المدفوعة تلقائيًا.
 5. انسخ API Key وHMAC Secret Key إلى طلبي واربط الحساب.
 
+## اربط بوابة أخرى
+
+افتح **التطبيقات** واختر البوابة، ثم افتح **الإعدادات** واضغط **ربط**، والصق مفاتيحها:
+
+| البوابة | ما تحتاج إليه |
+| --- | --- |
+| XPay | المفتاح السري (Secret key)، ومنه نعرف هل هو فعلي أم للتجربة |
+| PayTabs | رقم الملف (Profile ID) ومفتاح الخادم (Server Key) وبلد حسابك |
+| Fawaterak | مفتاح API ومفتاح التاجر (Vendor Key) |
+| MyFatoorah | مفتاح API والمفتاح السري للـ Webhook، من حساب مصري |
+| OPay | رقم التاجر والمفتاح العام والمفتاح السري |
+
+- **Fawaterak:** اجعل الرسوم عليك. إذا أُضيفت على المشتري، فلن تتأكد الطلبات المدفوعة تلقائيًا.
+- **MyFatoorah:** فعّل الـ Webhook والمفتاح السري الخاص به في حسابك أولًا.
+
 ## بعد الربط
 
 قد تبقى الحالة **في انتظار أول دفعة** حتى تصل أول عملية. جرّب طلبًا حقيقيًا صغيرًا.
@@ -35,7 +51,7 @@ sources:
 ## ما يجب معرفته
 
 - تعمل بوابة واحدة فقط في الوقت نفسه، وطلبي باي منها.
-- Paymob وEasyKash لمتاجر الجنيه المصري. Kashier يعمل بعملات أخرى أيضًا.
+- Paymob وEasyKash وFawaterak وMyFatoorah وOPay لمتاجر الجنيه المصري. تعمل Kashier وXPay وPayTabs بعملات أخرى أيضًا إذا كانت مفعّلة في حسابك.
 - الرسوم والاسترداد من لوحة تحكم البوابة.
 
 ## الخطوة التالية

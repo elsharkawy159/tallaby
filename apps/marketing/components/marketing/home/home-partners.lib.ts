@@ -63,6 +63,11 @@ const PAYMENTS: readonly Partner[] = [
   { id: "e-cash", name: same("e& Cash"), method: "e_cash", mark: { kind: "mark", src: "/icons/payments/e-cash.png" } },
   { id: "we-pay", name: same("WE Pay"), method: "we_pay", mark: null },
   { id: "orange-cash", name: same("Orange Cash"), method: "orange_cash", mark: null },
+  { id: "xpay", name: same("XPay"), app: "xpay", mark: null },
+  { id: "paytabs", name: same("PayTabs"), app: "paytabs", mark: null },
+  { id: "fawaterak", name: same("Fawaterak"), app: "fawaterak", mark: null },
+  { id: "myfatoorah", name: same("MyFatoorah"), app: "myfatoorah", mark: null },
+  { id: "opay", name: same("OPay"), app: "opay", mark: null },
 ];
 
 const SHIPPING: readonly Partner[] = [

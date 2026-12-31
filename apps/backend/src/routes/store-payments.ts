@@ -45,19 +45,29 @@ app.post("/easykash/:sellerId", async (c) => {
 });
 
 /**
- * The seller's own Paymob / Kashier gateway (ROADMAP.md F-39), one URL per
+ * The seller's own gateway (Paymob and Kashier, ROADMAP.md F-39; XPay, PayTabs,
+ * Fawaterak, MyFatoorah and OPay, F-209), one URL per
  * store integration; we pass it to the gateway with every checkout. The
  * signature is checked with that store's keys inside the handler, and only
  * that store's orders can change. Paymob sends `?hmac=`, Kashier
- * `x-kashier-signature`; 200/409 are acks, 401 for a forged call.
+ * `x-kashier-signature`, PayTabs and XPay sign the raw body; 200/409 are acks, 401 for a forged call.
  */
+const SIGNATURE_HEADERS = ["x-kashier-signature", "xpay-signature", "signature", "myfatoorah-signature"] as const;
+
 app.post("/:integrationId", async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const rawBody = await c.req.text().catch(() => "");
+  let body: unknown = null;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    // Not JSON: the handler answers 400 or 401.
+  }
   try {
     const result = await handleStoreGatewayWebhook(c.req.param("integrationId"), {
       body,
+      rawBody,
       query: { hmac: c.req.query("hmac") },
-      headers: { "x-kashier-signature": c.req.header("x-kashier-signature") },
+      headers: Object.fromEntries(SIGNATURE_HEADERS.map((name) => [name, c.req.header(name)])),
     });
     await afterGatewayPayment(result);
     return c.json(result.body, result.status);
