@@ -2555,6 +2555,7 @@ A free built-in app that checks the store's search settings and its published pr
 A free built-in app: up to five rules (order total, items, payment, product name) put a coloured label on matching orders. Worked out when orders are shown, from `stores.settings.orderRules`; no order is changed.
 
 - **Needs the owner's approval:** rules that act by themselves, such as confirming an order. Confirming can message the customer and charge the wallet.
+- **Other apps of the request, not built:** Printful and Gelato (the supplier engine, F-99, is for suppliers who collect the cash; Printful charges the seller once an order is confirmed, so this needs a money decision; delivery to Egypt isn't confirmed, and Gelato's docs couldn't be read). Msweq, Safka, Taager, Printlet, Scorix, Vrobo and Yozo have no public API we found. AliExpress must approve our app first.
 
 ## 5. Owner feature requests (intake)
 
