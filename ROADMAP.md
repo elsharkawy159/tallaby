@@ -2496,9 +2496,11 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): anyone can join the affiliate program, with or without a store, see what they earn, and withdraw it. Design: [`docs/superpowers/specs/2026-12-30-partners-design.md`](docs/superpowers/specs/2026-12-30-partners-design.md). Going live: [`docs/ops/partners-setup.md`](docs/ops/partners-setup.md).
 
 - **F-202a · P1 · deps: F-37i** Accounts and money: the database, sign-in, join, Overview, Merchants, Commissions, Payouts, ID check, Settings, the WhatsApp group, emails, Admin › Partners, the short card in the dashboard.
-- **F-202b · P1 · deps: F-202a** Invites and reports.
-- **F-202c · P1 · deps: F-202b** Launch: landing page, partner kit, redirect from `/affiliates`, help pages, changelog.
-- **F-202d · P1 · deps: F-202a** The sales platform for our own team and partners: [`docs/superpowers/specs/2026-12-30-sales-platform-design.md`](docs/superpowers/specs/2026-12-30-sales-platform-design.md). It takes in the invites, sources and reports of F-202b.
+- **F-202b · P1 · deps: F-202a** Invites and reports. Now part of F-202d: invites in its phase 4, reports in its phase 7.
+- **F-202c · P1 · deps: F-202b** Launch: landing page, partner kit, redirect from `/affiliates`, help pages, changelog. Now part of F-202d, phase 8.
+- **F-202d · P1 · deps: F-202a** The sales platform for our own team and partners: [`docs/superpowers/specs/2026-12-30-sales-platform-design.md`](docs/superpowers/specs/2026-12-30-sales-platform-design.md). It takes in the invites, sources and reports of F-202b. It takes in F-202b and F-202c.
+  - **Status:** phases 1 to 3 of 8 [Built, not deployed] 2026-12-31: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits. Migrations `0247`, `0248` and `0249` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
+  - **Next:** 4 invites and employee sign-in ([plan](docs/superpowers/plans/2026-12-31-sales-platform-invites.md)), 5 leads, 6 employee and manager pages, 7 months and reports, 8 launch. Until phase 4 employees have no pages. No page shows credits or a merchant's origin yet.
 - **Rules:** money goes only to an account in the partner's own name, after an ID check. An admin can't decide on their own partner account. Closing an account gives up its balance.
 
 ### F-203 Tallaby Careers — P2 · Approved (owner, 2026-12-30)
@@ -2518,7 +2520,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
-| 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202 | Being designed: `docs/superpowers/specs/2026-12-30-sales-platform-design.md`. Built after F-202a; takes in the invites, sources and reports of the partners design |
+| 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
 | 2026-12-30 | "refund isn't allowed for sellers so no need for the badge" · "don't translate it as محسوبه, more formal" · "use Whatsapp logo everywhere we use the message icon" | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "work on themes.tallaby.com make the theme page similar to the attached one, no more to open theme in a separated tab … Maximize icon … auto play carousel … Theme price/free/included in plan, theme review, theme screenshots, theme creator" | F-122j, F-122f, F-122k | Page, protection, pictures and moving rows **built** 2026-12-30, not deployed (§7); reviews approved and **built** 2026-12-30, not deployed (§7); creators: design waits for the owner |
 | 2026-12-30 | "Rename the plan name "Basic" to be "Plus"" | F-55 | **Built** 2026-12-30, not deployed; no migration (§7) |
@@ -3685,9 +3687,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
 - [x] F-202a Tallaby Partners step 1: accounts and money, migrations 0242 and 0243 (2026-12-30; not deployed)
 - [ ] F-202a go live: `docs/ops/partners-setup.md`, with the owner
-- [ ] F-202b Invites and reports
-- [ ] F-202c Launch: landing page, partner kit, help pages, changelog
-- [ ] F-202d Sales platform
+- [ ] F-202b Invites and reports (built as F-202d phases 4 and 7)
+- [ ] F-202c Launch: landing page, partner kit, help pages, changelog (built as F-202d phase 8)
+- [x] F-202d phases 1 to 3: pay plans, Admin › Sales team, merchant origin, first payments, migrations 0247 to 0249 (2026-12-31; not deployed)
+- [ ] F-202d go live with F-202a: `docs/ops/partners-setup.md`, with the owner
+- [ ] F-202d phase 4: invites and employee sign-in
+- [ ] F-202d phase 5: leads
+- [ ] F-202d phase 6: employee and manager pages
+- [ ] F-202d phase 7: closing months, adjustments, reports
+- [ ] F-202d phase 8: launch
 - [x] F-203a Database, roles and rules, migration 0244 (2026-12-30; not deployed)
 - [x] F-203b Careers site, job editor, form builder, applying, applicants' own pages, emails (2026-12-30; not deployed)
 - [x] F-203c Applications table, answer filters, saved views, board, profile, scorecards, comparison, export (2026-12-30; not deployed)
@@ -3699,6 +3707,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-203h Automation, calendars, self-scheduling, AI, leave
 
 ## 7. Log
+
+### 2026-12-31 — F-202d Sales platform, phases 1 to 3 (migrations `0247`, `0248`, `0249`; not deployed; no changelog yet)
+
+- **Built:** `packages/lib/src/sales` (roles, bonus calculation, team, versioned pay plans, templates, origin, credits), Admin › Sales team (People, Templates, Access), the first-visit and employee-link cookies on tallaby.com, the dashboard and Souq, and a daily repair and approval in the worker.
+- **Pay is private:** salaries sit in their own tables, read only by `sales/private`. Only an admin with "Sales team and pay" gets them.
+- **One reward per merchant:** a partner's link wins over an employee's. An employee's credit for a payment waits 14 days. Partners' commissions are unchanged, except that an employee's own partner link takes no new merchants.
+- **Different from the request:** a paying merchant is the first top-up of at least EGP 300 for both cases, because Plus costs EGP 499; there is no refund state, because sellers are never refunded.
+- **Checks:** PLAN.md §23, 2026-12-31.
+- **At deploy:** `0247`, `0248` and `0249` before the push, then the owner's pay access. The steps are in `docs/ops/partners-setup.md`.
+- **Left:** phases 4 to 8. No page shows credits, conflicts or the settings yet. Admin › Sales team is in English only.
 
 ### 2026-12-30 — F-203e Careers interviews and messages (migrations `0245`, `0246`; not deployed; no changelog)
 
