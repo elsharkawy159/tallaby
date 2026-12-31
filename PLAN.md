@@ -5113,6 +5113,22 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Failures from other work:** `scaffold` and `theme-files` (F-148), `digital-files` and `social-proof` (F-196).
 - **Not run:** the storefront's build, the Docker images, the card payment page, real emails, Arabic and dark mode in this round.
 
+### 2027-01-01 — F-206b Tallaby Chat phase 2: answers on Tallaby (migration `0256` on a local database only; not deployed)
+
+150 questions through the whole path of a shopper's message (saved chat, the seller's answers, a counted reply, the real model): the 130 of phase 1 and 20 about a seller's own answers. Made-up stores, all calls on `gemini-3.1-flash-lite`.
+
+| Per reply | Average | p90 |
+| --- | --- | --- |
+| EGP, at 50 per USD (p90 from the 100-question run) | 0.0155 | 0.0183 |
+| Whole reply, ms | 820 | 1,104 |
+| 50 shoppers at once, ms | 1,006 | 1,152 |
+
+- **Quality:** 150 of 150 answered, no invented price, stock or policy, 22 of 22 tricks refused. Two were flagged by checks that were too narrow; both answers are right.
+- **Found and fixed:** 9 of the 20 questions about the seller's own answers missed them, because words alone don't match "working hours" with "مواعيد العمل". The best matches now come first and the store's other answers fill 1,500 characters. All 20 are right since.
+- **Replies:** with 40 left and 50 shoppers at once, nobody got an extra reply and every given one was counted; failed answers and "ask on WhatsApp" stayed free.
+- **In a browser (360, 390, 768, 1440 px; Arabic and English):** nothing covered, no sideways scroll, and no chat file loads before the chat is opened. A sold-out product's taller bar was touched by the button: fixed. The same layout shift with the chat on and off. The main switch hides the button in 30 s. The editor's chat sends, waits, fails, retries and clears as before.
+- **Not checked:** Lighthouse scores, a real themed store (its buy bar was simulated), a real phone, Safari and Firefox, and an AI edit in the website editor with a real key.
+
 ### 2026-12-31 — F-206a Tallaby Chat phase 1: cost and quality of a reply (local database, made-up stores; no migration, not deployed)
 
 100 questions (three stores: 13, 120 and 1,500 products) asked three times, real prompt and model, all 300 on `gemini-3.1-flash-lite`, thinking minimal, no cache discount, no fallback used.
