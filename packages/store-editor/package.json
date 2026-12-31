@@ -56,6 +56,7 @@
     "@dnd-kit/utilities": "3.2.2",
     "@lezer/highlight": "1.2.5",
     "@shopify/prettier-plugin-liquid": "1.11.9",
+    "@workspace/ai-chat-ui": "workspace:*",
     "@workspace/lib": "workspace:*",
     "@workspace/store-sections": "workspace:*",
     "@workspace/ui": "workspace:*",

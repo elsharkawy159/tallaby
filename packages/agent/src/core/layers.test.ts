@@ -56,6 +56,13 @@ describe("AI layers", () => {
     expect(imports.length).toBeGreaterThan(5);
   });
 
+  it("the shared chat screens know no product, app or language file", () => {
+    const allowed = new Set(["react", "zustand", "zustand/vanilla", "lucide-react", "@workspace/ui/lib/utils"]);
+    const imports = outsideImports(path.join(PACKAGES, "ai-chat-ui/src/index.ts"));
+    expect(imports.filter(([, name]) => !allowed.has(name))).toEqual([]);
+    expect(imports.length).toBeGreaterThan(5);
+  });
+
   it("sees every way to import", () => {
     expect(importsOf('import a from "a";\nimport type {\n  B,\n} from "b";\nexport * from "c";\nimport "d";\nconst e = await import("e");')).toEqual(["a", "b", "c", "d", "e"]);
   });

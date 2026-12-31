@@ -1,10 +1,10 @@
 "use client";
 
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
-import { useTranslations } from "next-intl";
 import { ArrowUp, Square } from "lucide-react";
-import { composerKeyAction } from "../lib/editor-agent.lib";
-import { useMediaQuery } from "../state/use-media-query.client";
+import { composerKeyAction } from "./composer-key.lib";
+import type { ChatLabels } from "./labels.types";
+import { useMediaQuery } from "./use-media-query.client";
 
 const MAX_HEIGHT = 200;
 
@@ -12,10 +12,11 @@ const MAX_HEIGHT = 200;
  * The message box: Enter sends on a keyboard (Shift+Enter is a new line),
  * Ctrl/⌘+Enter always sends, Enter is a new line on a touch screen, and
  * Escape stops a running turn (`composerKeyAction`). While a turn runs the
- * seller can write the next message: Enter then sends nothing and keeps the
+ * person can write the next message: Enter then sends nothing and keeps the
  * text, and the send button is Stop.
  */
-export function AiChatComposer({
+export function ChatComposer({
+  labels,
   value,
   onChange,
   onSend,
@@ -26,6 +27,7 @@ export function AiChatComposer({
   placeholder,
   slot,
 }: {
+  labels: ChatLabels;
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
@@ -37,7 +39,6 @@ export function AiChatComposer({
   /** Beside the send button (a credits chip, an attach button…). */
   slot?: ReactNode;
 }) {
-  const t = useTranslations("storeEditor.aiChat");
   const touch = useMediaQuery("(pointer: coarse)");
   const canSend = !pending && value.trim().length > 0;
 
@@ -61,8 +62,8 @@ export function AiChatComposer({
         rows={1}
         value={value}
         maxLength={maxLength}
-        aria-label={t("inputLabel")}
-        placeholder={placeholder ?? t("placeholder")}
+        aria-label={labels.input}
+        placeholder={placeholder ?? labels.placeholder}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           const action = composerKeyAction(
@@ -91,14 +92,14 @@ export function AiChatComposer({
       <div className="flex items-center justify-between gap-2 ps-1">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {slot}
-          {!slot && !touch && <p className="truncate text-[11px] text-(--s-subtle)">{t("hintKeys")}</p>}
+          {!slot && !touch && <p className="truncate text-[11px] text-(--s-subtle)">{labels.hintKeys}</p>}
         </div>
         {pending ? (
           <button
             type="button"
             onClick={onStop}
-            aria-label={t("stop")}
-            title={t("stopHint")}
+            aria-label={labels.stop}
+            title={labels.stopHint}
             className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-(--s-ink) text-(--s-surface) transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-primary) motion-reduce:transition-none max-lg:size-9"
           >
             <Square className="size-3 fill-current" aria-hidden />
@@ -107,8 +108,8 @@ export function AiChatComposer({
           <button
             type="submit"
             disabled={!canSend}
-            aria-label={t("send")}
-            title={t("send")}
+            aria-label={labels.send}
+            title={labels.send}
             className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-primary) disabled:cursor-default disabled:opacity-35 max-lg:size-9"
           >
             <ArrowUp className="size-4" aria-hidden />
