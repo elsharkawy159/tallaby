@@ -47,7 +47,8 @@ describe("the list", () => {
   });
 
   it("who works here is promised nothing: a paused one can't invite from the team's page", () => {
-    for (const { invite } of [ar, en]) for (const words of [invite.off.employee, invite.errors.works_here]) expect(words).not.toMatch(/invite merchants from|ادعُ التجار/i);
+    for (const { invite } of [ar, en]) for (const words of [invite.off.employee, invite.off.works_here, invite.errors.works_here]) expect(words).not.toMatch(/invite merchants from|ادعُ التجار/i);
+    for (const { invite, team } of [ar, en]) for (const words of [invite.off.works_here, team.partnerLinkPaused]) expect(words, "no way to a page they may not have").not.toMatch(/<link>|page|صفحة/);
     expect(en.invite.list.empty.waiting.body).toContain("signs up from it");
   });
 

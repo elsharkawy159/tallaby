@@ -43,6 +43,10 @@ vi.mock("@/supabase/server", () => ({
   }),
 }));
 vi.mock("@workspace/lib/sales/server", () => ({
+  worksHereToday: async () => {
+    if (world.linkFails) throw new Error("database down");
+    return true;
+  },
   getTeamMember: async () => {
     if (world.linkFails) throw new Error("database down");
     return world.member;
@@ -68,7 +72,7 @@ import { NextRequest } from "next/server";
 import { logServerError } from "@workspace/db/log";
 import { GET } from "@/app/api/auth/callback/route";
 import { GET as home } from "@/app/api/auth/home/route";
-import { findEmployee } from "@/lib/auth/link-employee.server";
+import { findEmployee, worksHere } from "@/lib/auth/link-employee.server";
 import { choosePassword, logIn, openInvitation, resetPassword, sendResetLink } from "./auth";
 
 const TOKEN = "a".repeat(56);
@@ -208,9 +212,9 @@ describe("somebody who was last in the team", () => {
 });
 
 it("a partner's pages open without the team's part when looking for the employee fails", async () => {
-  expect(await findEmployee("a")).toEqual(world.member);
+  expect([await findEmployee("a"), await worksHere("a")]).toEqual([world.member, true]);
   world.linkFails = true;
-  expect(await findEmployee("a")).toBeNull();
+  expect([await findEmployee("a"), await worksHere("a")]).toEqual([null, false]);
   expect(logServerError).toHaveBeenCalledWith("sales", expect.any(String), { userId: "a" }, expect.any(Error));
 });
 
@@ -226,10 +230,10 @@ describe("choosePassword, from an invitation", () => {
     expect(world.did.slice(-2)).toEqual([refused(), "out others"]);
   });
 
-  it("somebody who isn't an employee any more goes where everybody goes", async () => {
+  it("an invitation that ended meanwhile says so on the page, and leads nowhere without a word", async () => {
     world.refusal = "invitation";
-    await choosePassword("a new password", LINK, false);
-    expect(world.did.at(-1)).toBe("go /overview");
+    expect(await choosePassword("a new password", LINK, false)).toEqual({ error: "invitation_used", opened: true });
+    expect(world.did.slice(-2)).toEqual([refused(), "out others"]);
   });
 
   it("a short password doesn't use up the link", async () => {

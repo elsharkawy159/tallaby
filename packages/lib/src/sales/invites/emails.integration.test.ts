@@ -120,6 +120,16 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
     }
   });
 
+  it("a late word that it failed ends an invite only before it was opened", async () => {
+    const [sent, opened] = [await mailed(address()), await mailed(address())];
+    const queued = ((await send(await partner(), address())) as { inviteId: string }).inviteId;
+    expect(await i.readInvite(opened.token)).toMatchObject({ state: "open" });
+    for (const id of [queued, sent.inviteId, opened.inviteId]) await e.endInviteByProvider(id, "failed");
+    for (const id of [queued, sent.inviteId]) expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed" });
+    expect(await row(opened.inviteId)).toMatchObject({ state: "opened", notDeliveredReason: null, endedAt: null });
+    expect(await i.readInvite(opened.token)).toMatchObject({ state: "open" });
+  });
+
   it("only the newest try of a worker may write a link, and no link ends another", async () => {
     const made = await send(await partner(), address());
     const id = (made as { inviteId: string }).inviteId;
@@ -235,7 +245,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
       try {
         await e.emptyOldInvites();
         const [gone, back] = people;
-        expect(await row(gone!.invite.id)).toMatchObject({ email: null, phone: null, notes: null, website: null, socialLinks: null, merchantName: "Hoda Ali" });
+        expect(await row(gone!.invite.id)).toMatchObject(EMPTY);
         expect(await row(back!.invite.id)).toEqual(back!.invite);
       } finally {
         for (const { merchant } of people) await d.db.execute(sql`DELETE FROM seller_account_deletions WHERE seller_id = ${merchant}`);

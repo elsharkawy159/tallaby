@@ -390,8 +390,8 @@ export async function bringBackMember(actorId: string, input: z.input<typeof bri
 const inviteSchema = z.strictObject({ memberId: z.uuid() });
 
 /**
- * For a record whose login was deleted: whoever confirms its email next gets it, once. The
- * admin checks first that the email is still this person's, or changes it (`updateMember`).
+ * For a record whose login was deleted: whoever opens its next invitation, from its email, gets
+ * it, once. The admin checks first that the email is still this person's, or changes it (`updateMember`).
  */
 export async function inviteMemberAgain(actorId: string, input: z.input<typeof inviteSchema>, q: Queryable = db): Promise<Result> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {

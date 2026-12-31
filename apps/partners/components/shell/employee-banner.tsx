@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-/** On every partner page of somebody who works at Tallaby now: their partner link takes no new merchants meanwhile (sales design §4). */
+/** On every partner page of somebody who works at Tallaby now: no new merchant counts for them as a partner meanwhile (sales design §4). */
 export async function EmployeeBanner() {
   const t = await getTranslations("team");
   return (

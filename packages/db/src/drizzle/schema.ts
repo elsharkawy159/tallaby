@@ -8023,7 +8023,7 @@ export const merchantInvites = pgTable("merchant_invites", {
 	source: text(),
 	/** queued | sent | not_delivered | opened | registered | cancelled */
 	state: text().notNull(),
-	/** account | opted_out | bounced | failed | other_partner | team. Never leaves ./sales/invites. */
+	/** account | opted_out | bounced | failed | other_partner | team | not_allowed. Never leaves ./sales/invites. */
 	notDeliveredReason: text("not_delivered_reason"),
 	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
 	remindedAt: timestamp("reminded_at", { withTimezone: true, mode: 'string' }),

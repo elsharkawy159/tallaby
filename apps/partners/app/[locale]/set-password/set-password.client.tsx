@@ -29,11 +29,12 @@ function PasswordForm({ link }: { link: string | null }) {
   });
   // Somebody who has a password by now signs in with the invitation's own token, the part after the dot.
   const invitation = link?.split(".")[1];
-  const useless = !opened && (link === "" || result?.error === "link_used");
+  // Nothing more to send: the link doesn't open, or the invitation ended while they chose a password.
+  const over = result?.error === "invitation_used" ? "invitation_used" : !opened && (link === "" || result?.error === "link_used") ? "link_used" : null;
   return (
     <>
-      {useless ? (
-        <AuthErrorNote error="link_used" />
+      {over ? (
+        <AuthErrorNote error={over} />
       ) : (
         <form method="post" onSubmit={onSubmitFields((field) => run(field("password"), link ?? "", opened))} className="flex flex-col gap-4">
           <Field label={t("password")} htmlFor={id("password")} note={t("passwordNote")}>

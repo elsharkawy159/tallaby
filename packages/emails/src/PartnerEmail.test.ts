@@ -39,6 +39,13 @@ describe("partner email", () => {
     expect(await notice("first_payment", { locale: "ar" })).toContain("أول دفعة تستحق عنها عمولة");
   });
 
+  it("a merchant came through the partner: by link, code or invite, so no email says which", async () => {
+    expect(await notice("merchant_signed_up")).toContain("opened a store on Tallaby through you.");
+    const ar = await notice("merchant_signed_up", { locale: "ar" });
+    expect(ar).toContain("متجرًا على طلبي من خلالك.");
+    expect(ar).not.toContain("رابطك");
+  });
+
   it.each(["shop.example.com", "me@example.com", "٠١٠/١٢٣٤_٥٦٧٨"])("leaves out a store name with a link, an email or a phone: %s", async (merchantName) => {
     const out = await notice("merchant_signed_up", { merchantName });
     expect(out).not.toContain(merchantName);

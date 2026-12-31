@@ -10,6 +10,7 @@ export type { CreateMemberInput, EmploymentType, SalesMember, SalesMemberStatus,
 export { getTeamMember, linkAtSignIn } from "./session.server";
 export type { InvitationRefusal, TeamMember } from "./session.server";
 export { makeInvitationToken, sendTeamInvitation } from "./invitation.server";
+export { worksHereToday } from "./employment.server";
 export type { CreditChange } from "./working-days.server";
 export { rulesFor, savePlan } from "./plans.server";
 export type { PlanInput, SavedPlan } from "./plans.server";

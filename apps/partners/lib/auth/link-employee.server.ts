@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { logServerError } from "@workspace/db/log";
 import { endOtherSessions } from "@workspace/lib/auth";
-import { getTeamMember, linkAtSignIn, type InvitationRefusal, type TeamMember } from "@workspace/lib/sales/server";
+import { getTeamMember, linkAtSignIn, worksHereToday, type InvitationRefusal, type TeamMember } from "@workspace/lib/sales/server";
 import type { createClient } from "@/supabase/server";
 import type { AuthError } from "./auth.lib";
 
@@ -33,6 +33,19 @@ export const findEmployee = cache(async (userId: string): Promise<TeamMember | n
   } catch (error) {
     logServerError("sales", "looking for an employee failed", { userId }, error);
     return null;
+  }
+});
+
+/**
+ * Whether this partner works at Tallaby today, so that no new merchant counts for them. Also
+ * true for somebody `findEmployee` doesn't find yet, who has no team pages. Asked once for a page.
+ */
+export const worksHere = cache(async (userId: string): Promise<boolean> => {
+  try {
+    return await worksHereToday(userId);
+  } catch (error) {
+    logServerError("sales", "asking whether a partner works here failed", { userId }, error);
+    return false;
   }
 });
 

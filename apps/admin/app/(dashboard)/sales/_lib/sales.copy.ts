@@ -369,7 +369,7 @@ export const COPY = {
     invite: {
       button: "Invite again",
       title: (name: string) => `Invite ${name} again?`,
-      text: (email: string) => `Their login was deleted. Whoever owns ${email} can sign in to this record next, with its link and merchants. Check that the email is still theirs. No email is sent yet.`,
+      text: (email: string) => `Their login was deleted. After this, send a new invitation: whoever opens it from ${email} gets this record, with its link and merchants. Check that the email is still theirs. No email is sent yet.`,
       note: "Their login was deleted, so they can't sign in.",
       done: "Saved. Once the sales team is open, send them the invitation.",
     },

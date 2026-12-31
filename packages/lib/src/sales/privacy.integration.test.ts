@@ -169,6 +169,12 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen).not.toBeNull();
       return seen;
     },
+    worksHereToday: async (p) => {
+      await s.linkSalesMember(p.userId, p.email);
+      const answers = [await s.worksHereToday(p.userId), await s.worksHereToday(randomUUID())];
+      expect(answers, "a yes or a no, and nothing of the record").toEqual([true, false]);
+      return answers;
+    },
     linkAtSignIn: async (p) => {
       const refused = await s.linkAtSignIn(p.userId, "a".repeat(43), "password", async () => {});
       await s.linkSalesMember(p.userId, p.email);

@@ -3,13 +3,13 @@ import type { Partner } from "@workspace/lib/partners/server";
 import { partnerLinkUrl } from "@workspace/lib/referrals";
 import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { isSwitchOnForRender } from "@workspace/lib/stores/switches/server";
-import { findEmployee } from "@/lib/auth/link-employee.server";
+import { findEmployee, worksHere } from "@/lib/auth/link-employee.server";
 import type { Ways } from "./invite-dialog.client";
 
-/** Whether this partner is offered inviting: null when they are, else why not. `employee`: they work here, by the rule of `EmployeeBanner`, so they invite for the team. The rules decide again on every press. */
-export async function invitingOff({ id, status }: Pick<Partner, "id" | "status">): Promise<"suspended" | "employee" | "closed" | null> {
+/** Whether this partner is offered inviting: null when they are, else why not. Who works here can't: `employee` has team pages to go to, `works_here` none yet. The rules decide again on every press. */
+export async function invitingOff({ id, status }: Pick<Partner, "id" | "status">): Promise<"suspended" | "employee" | "works_here" | "closed" | null> {
   if (status !== "active") return "suspended";
-  if ((await findEmployee(id))?.employed) return "employee";
+  if (await worksHere(id)) return (await findEmployee(id)) ? "employee" : "works_here";
   return (await isSwitchOnForRender("partners_open")) ? null : "closed";
 }
 

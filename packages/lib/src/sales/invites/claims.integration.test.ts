@@ -569,17 +569,19 @@ describe.skipIf(!TEST_DATABASE_URL)("who an invite counts for (integration)", { 
     expect(await acquisition(login.id)).toMatchObject({ ownerMemberId: member.id });
   });
 
-  it("a deleted merchant's address, phone and note go from every invite, and who they count for stays", async () => {
+  it("a deleted merchant's names, address, phone and note go from every invite, and who they count for stays", async () => {
     const [partner, member, other, login] = [await makePartner(), await makeMember(), await makeMember(), await makeLogin()];
-    const team = { phone: "010", notes: "Calls back", businessName: "Shop", industry: "fashion", website: "https://shop.test/", socialLinks: "https://instagram.com/hoda" };
-    const ids = [await invite("partner", partner.id, login.email, { sentAt: at(1) }), await invite("employee", member.id, login.email, team), await invite("employee", other.id, login.email, { ...team, sentAt: at(-0.5) })];
+    const team = { merchantName: "Hoda Ali", phone: "010", notes: "Calls back", businessName: "Shop", industry: "fashion", website: "https://shop.test/", socialLinks: "https://instagram.com/hoda" };
+    const ids = [await invite("partner", partner.id, login.email, { merchantName: "Hoda Ali", sentAt: at(1) }), await invite("employee", member.id, login.email, team), await invite("employee", other.id, login.email, { ...team, sentAt: at(-0.5) })];
     const stays = await invite("employee", other.id, `stays-${randomUUID()}@example.test`, team);
     await signUp({ login });
     await changeEmail(login.id, `moved-${randomUUID()}@example.test`);
     const later = await invite("employee", other.id, await emailNow(login.id), team);
     await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, login.id));
-    for (const id of [...ids, later]) expect(await row(id)).toMatchObject({ email: null, phone: null, notes: null, industry: null, website: null, socialLinks: null, emailHash: expect.any(String) });
+    for (const id of [...ids, later]) expect(await row(id)).toMatchObject({ merchantName: null, businessName: null, email: null, phone: null, notes: null, industry: null, website: null, socialLinks: null, emailHash: expect.any(String) });
     expect(await row(stays)).toMatchObject({ email: expect.any(String), ...team });
+    for (const sender of [{ kind: "partner", id: partner.id }, { kind: "employee", id: member.id }] as const)
+      expect((await s.listInvites(sender, { page: 1, state: null })).rows, "the list still opens").toMatchObject([{ merchantName: null, email: null }]);
 
     await d.db.delete(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, login.id));
     await forget(login.id);

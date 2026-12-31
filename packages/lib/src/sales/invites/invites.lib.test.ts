@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NICHE_INDUSTRY_NAMES } from "@workspace/store-sections/niches";
-import { INVITE_INDUSTRIES, inviteLastDay, partnerInviteSchema, sourceName, teamInviteSchema } from "./invites.lib";
+import { INVITE_INDUSTRIES, inviteLastDay, partnerInviteSchema, teamInviteSchema } from "./invites.lib";
 
 const partner = (values: object) => partnerInviteSchema.safeParse({ channel: "email", email: "hoda@example.test", locale: "ar", ...values });
 const note = { channel: "whatsapp", locale: "en", noteKey: "6f1c1c9e-8a53-4b7e-9d0e-2f3b1a4c5d6e" } as const;
@@ -84,6 +84,7 @@ describe("what a sender may send", () => {
   });
 
   it("cleans a source name", () => {
-    expect([" Facebook Group #2 ", "انستجرام", "--", "x".repeat(40)].map(sourceName)).toEqual(["facebook-group-2", "انستجرام", null, "x".repeat(30)]);
+    const saved = (source: string) => partnerInviteSchema.parse({ channel: "email", email: "a@b.test", locale: "ar", source }).source;
+    expect([" Facebook Group #2 ", "مُعلّم", "--", "x".repeat(40)].map(saved)).toEqual(["facebook-group-2", "مُعلّم", null, "x".repeat(30)]);
   });
 });

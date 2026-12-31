@@ -32,11 +32,11 @@
     "title": "Notifications",
     "openUnread": "Notifications, {count} new",
     "new": "New",
-    "empty": "No notifications yet. We'll tell you here when a merchant joins from your link or you earn a commission.",
+    "empty": "No notifications yet. We'll tell you here when a merchant joins through you or you earn a commission.",
     "failed": "Notifications couldn't refresh. Close and open them again.",
     "reason": "Reason: {reason}",
     "someMerchant": "A merchant",
-    "merchant_signed_up": "{merchant} joined Tallaby from your link.",
+    "merchant_signed_up": "{merchant} joined Tallaby through you.",
     "first_payment": "{merchant} made the first payment that earned you a commission.",
     "trial_ending": "{merchant}'s free trial ends on {date}.",
     "trial_ending_plain": "{merchant}'s free trial ends soon.",
@@ -99,6 +99,7 @@
       "signUp": "Create an account"
     },
     "signup": {
+      "closed": "Joining isn't open to everyone yet, but you can create your account now. Have a Tallaby store? Sign in and join today.",
       "title": "Create your account",
       "subtitle": "Free, and takes a minute.",
       "submit": "Create account",
@@ -167,7 +168,7 @@
     "termsTitle": "Program terms",
     "terms": {
       "earning": "What you earn",
-      "earn": "You earn {rate} of every amount a merchant who signed up from your link pays Tallaby, as a top-up or for a plan, for {months, plural, one {# month} other {# months}} after they sign up.",
+      "earn": "You earn {rate} of every amount a merchant who signed up through your link, code or invite pays Tallaby, as a top-up or for a plan, for {months, plural, one {# month} other {# months}} after they sign up.",
       "once": "Each amount counts once: when a merchant tops up and then pays for a plan from their wallet, you earn on the top-up only.",
       "link": "Your link is remembered for {days, plural, one {# day} other {# days}}. If a merchant opens links from two partners, the first one counts.",
       "payment": "Getting paid, and what you can lose",
@@ -339,7 +340,7 @@
   },
   "merchants": {
     "title": "Merchants",
-    "body": "Everyone who signed up to Tallaby from your link.",
+    "body": "Everyone who signed up to Tallaby through you.",
     "loading": "Loading your merchants...",
     "tabs": "Merchant stages",
     "all": "All",
@@ -366,7 +367,7 @@
     },
     "empty": {
       "title": "No merchants yet",
-      "body": "Share your link, and everyone who signs up from it shows up here.",
+      "body": "Everyone who signs up through your link, code or invite shows up here.",
       "action": "Copy your link"
     },
     "noMatch": {
@@ -414,7 +415,7 @@
     },
     "empty": {
       "title": "No commissions yet",
-      "body": "Your first one shows up here when a merchant from your link pays.",
+      "body": "Your first one shows up here when a merchant who signed up through your link, code or invite pays.",
       "action": "Copy your link"
     },
     "noMatch": {
@@ -607,7 +608,7 @@
     },
     "email": {
       "tab": "Email",
-      "body": "We send the merchant an email with a button that opens their store. The button works for {days, plural, one {# day} other {# days}}.",
+      "body": "We send the merchant an email with a button to create their store. The button works for {days, plural, one {# day} other {# days}}.",
       "address": "Email",
       "addressWrong": "Enter a valid email.",
       "locale": "Language of the message",
@@ -681,7 +682,8 @@
     "off": {
       "suspended": "You can't invite merchants because your account is suspended.",
       "closed": "Inviting merchants isn't available right now. You can still share your link.",
-      "employee": "You're on the Tallaby sales team, so you can't invite new merchants as a partner. <link>Open the team's page</link>"
+      "employee": "You're on the Tallaby sales team, so you can't invite new merchants as a partner. <link>Open the team's page</link>",
+      "works_here": "You're on the Tallaby sales team, so you can't invite new merchants as a partner."
     },
     "errors": {
       "not_open": "Inviting merchants isn't available right now. Try again later.",
@@ -703,7 +705,7 @@
     "toTeam": "Sales team",
     "toPartner": "Partner account",
     "finishPartner": "Finish your partner account",
-    "partnerLinkPaused": "You're on the Tallaby sales team, so your partner link brings you no new merchants while you work with us. Your commissions from earlier merchants continue.",
+    "partnerLinkPaused": "You're on the Tallaby sales team, so new merchants don't count for you as a partner while you work with us, whether they come from your link, code or invite. Your commissions from earlier merchants continue.",
     "nav": {
       "label": "Menu",
       "home": "Home",
@@ -744,7 +746,7 @@
     },
     "invites": {
       "title": "Invite a merchant",
-      "body": "We send the merchant an email with a button that opens their store. The button works for {days, plural, one {# day} other {# days}}.",
+      "body": "We send the merchant an email with a button to create their store. The button works for {days, plural, one {# day} other {# days}}.",
       "private": "The phone, industry, links and notes are only for you and your team. The merchant doesn't see them.",
       "business": "Store or company name",
       "phone": "Phone",

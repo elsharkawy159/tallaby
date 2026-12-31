@@ -148,7 +148,8 @@ export async function failInviteMail(mail: InviteMail, token: string, q: Queryab
 /**
  * What the provider said after it took the email. `bounced`: there is no such mailbox.
  * `complained`: the reader called it spam, so they get no invite from anybody again. `failed`:
- * it was never sent on. A merchant who signed up keeps their invite.
+ * it was never sent on, unless it was opened: then the email did arrive, and the invite stays.
+ * A merchant who signed up keeps their invite.
  */
 export async function endInviteByProvider(inviteId: string, what: "bounced" | "complained" | "failed", q: Queryable = db): Promise<void> {
   await withoutAddresses(() =>
@@ -164,7 +165,7 @@ export async function endInviteByProvider(inviteId: string, what: "bounced" | "c
           endedAt: sql`coalesce(${merchantInvites.endedAt}, now())`,
           updatedAt: sql`now()`,
         })
-        .where(and(eq(merchantInvites.id, inviteId), what === "failed" ? sql`${merchantInvites.state} IN ('queued', 'sent', 'opened')` : sql`${merchantInvites.state} <> 'registered'`));
+        .where(and(eq(merchantInvites.id, inviteId), what === "failed" ? sql`${merchantInvites.state} IN ('queued', 'sent')` : sql`${merchantInvites.state} <> 'registered'`));
     }),
   );
 }

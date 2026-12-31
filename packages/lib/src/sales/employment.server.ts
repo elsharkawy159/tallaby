@@ -2,7 +2,7 @@
  * Who worked for Tallaby on a given day (ROADMAP.md F-202d, 0247). Server-only, and it
  * imports nothing of the sales team, so the referral code can ask too.
  */
-import { and, eq, isNull, or, salesMembers, sql } from "@workspace/db";
+import { and, db, eq, isNull, or, salesMembers, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { cairoDate } from "../emails/seller-insights.lib";
 import type { Queryable } from "./access.server";
@@ -30,7 +30,7 @@ export async function worked(q: Queryable, memberId: string, at: Date): Promise<
  * only a record that waits for its first sign-in: one linked before, whose login was deleted,
  * is never given to whoever has that email now.
  */
-export async function isEmployedLogin(q: Queryable, login: { userId: string; email: string | null }, day: string): Promise<boolean> {
+export async function isEmployedLogin(q: Queryable, login: { userId: string; email: string | null | SQL }, day: string): Promise<boolean> {
   const [row] = await q
     .select({ id: salesMembers.id })
     .from(salesMembers)
@@ -43,3 +43,10 @@ export async function isEmployedLogin(q: Queryable, login: { userId: string; ema
     .limit(1);
   return row !== undefined;
 }
+
+/**
+ * Whether this login works here today, by the rule that decides who gets a merchant: also before
+ * the sales team opens and before they open their invitation. One query, and only yes or no.
+ */
+export const worksHereToday = (userId: string, q: Queryable = db): Promise<boolean> =>
+  isEmployedLogin(q, { userId, email: sql`(SELECT au.email FROM auth.users au WHERE au.id = ${userId})` }, cairoDate(new Date()));

@@ -116,7 +116,8 @@ export const submitSellerApplication = async (
   try {
     // 5. Seller + role + fulfillment request, atomically.
     const cookieStore = await cookies();
-    // The partner's link: this browser's cookie, or the copy saved at an email sign-up.
+    // Who brought them: the partner's link (this browser's cookie, or the copy saved at an email sign-up),
+    // and from that sign-up also a typed code and whether the partner may contact them.
     const referral = signupReferral({ metadata: user.user_metadata, cookie: cookieStore.get(REFERRAL_COOKIE)?.value });
     // Where they came from (F-202d): saved with an email sign-up first, then this browser's cookies.
     const signupOrigin = originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value);

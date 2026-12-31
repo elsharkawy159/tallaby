@@ -127,10 +127,12 @@ export function generateReferralCode(random: () => number = Math.random): string
 /** Of a link's source name, such as `instagram` (F-202d). */
 export const LINK_SOURCE_MAX = 30;
 
-/** The name a partner gave a link: lower case letters, digits and dashes. Null when nothing is left. */
+/** The name a partner gave a link: lower case letters with their marks («مُعلّم»), digits and dashes. Null when nothing is left. */
 export function cleanLinkSource(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const name = raw.slice(0, 200).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-/, "");
+  const text = raw.slice(0, 200).normalize("NFKC").toLowerCase();
+  // First the marks that are on no letter, such as the invisible one after an emoji.
+  const name = text.replace(/(^|[^\p{L}\p{N}\p{M}])\p{M}+/gu, "$1").replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-/, "");
   return [...name].slice(0, LINK_SOURCE_MAX).join("").replace(/-$/, "") || null;
 }
 

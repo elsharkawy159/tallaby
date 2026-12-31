@@ -174,7 +174,7 @@ export async function choosePassword(password: string, link: string, opened: boo
   if (!refused) return go("/team");
   // Linking ends the other sessions by itself. Without it they still go: the password is new.
   await signOutOthers();
-  return refused === "invitation_used" ? go("/overview") : { error: refused, opened: true };
+  return { error: refused, opened: true };
 }
 
 /** From the settings page: this device stays signed in. Once the password is saved the answer says so, whatever happens to the other devices. */

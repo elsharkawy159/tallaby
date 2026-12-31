@@ -555,6 +555,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 **The rest**
 
 - [ ] The privacy page is ready and goes out with this push: [below](#the-privacy-page-of-this-push)
+- [ ] A help page in Arabic and English about the partner code and the switch "Let the partner who invited me contact me" is ready, with its changelog entry, and both go out with this push. Sellers see the two from the push on, also while both switches are off. Ask Claude to write them
 - [ ] The changelog entry of the 20 % program is ready, and a second admin exists: [Before you start](#before-you-start)
 - [ ] No rule in Cloudflare caches pages: further down in this step
 - [ ] Both switches are off. The box below says so
@@ -710,7 +711,7 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 
 `partners_open` is still off, so a new person can sign up but not join: "joining opens soon" is right. A seller can join.
 
-1. **Sign up** with a new email. The confirmation email arrives, and its link opens partners.tallaby.com.
+1. **Sign up** with a new email. Above the form, the page must say that joining isn't open to everyone yet. The confirmation email arrives, and its link opens partners.tallaby.com.
 2. **Google sign-in.** Never tried before this day: it can't be tested on our computers.
 3. **Password reset.** The link opens partners.tallaby.com, and the new password works.
 4. **A seller:** open partners.tallaby.com while signed in to the dashboard. Accept the terms. The merchants and earnings match **Affiliate program** in the dashboard.
@@ -759,6 +760,7 @@ Ask Claude to update these in Arabic and English, and deploy them before the swi
 - **tallaby.com/affiliates** and **tallaby.com/delete-account**. Today they say you need a seller account.
 - **The program's terms** (on `/affiliates`). Add:
   - anyone can join, with no store
+  - a merchant counts through the partner's link, code or invite
   - money goes only to an account in the partner's own name
   - we check an ID before the first withdrawal
   - what happens to a suspended and to a closed account

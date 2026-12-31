@@ -15,7 +15,7 @@ import { currentNext } from "@/lib/auth/current-next.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
-export function SignUp({ legal }: { legal: React.ReactNode }) {
+export function SignUp({ note, legal }: { note: React.ReactNode; legal: React.ReactNode }) {
   const t = useTranslations("auth");
   const { id } = useFields();
   const { pending, result, run } = useServerAction(signUp, { error: "generic" });
@@ -40,6 +40,7 @@ export function SignUp({ legal }: { legal: React.ReactNode }) {
   return (
     <>
       <AuthHeading title={t("signup.title")} subtitle={t("signup.subtitle")} />
+      {note}
       <GoogleSignIn />
       <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         <Field label={t("email")} htmlFor={id("email")}>

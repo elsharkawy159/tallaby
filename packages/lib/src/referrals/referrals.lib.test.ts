@@ -164,8 +164,14 @@ describe("the source name of a link", () => {
     expect(cleanLinkSource("a".repeat(40))).toBe("a".repeat(30));
     expect(cleanLinkSource(`${"a".repeat(29)} b`), "no dash left at the cut").toBe("a".repeat(29));
   });
+  it("keeps the marks on letters, and a mark on nothing isn't a name", () => {
+    expect(cleanLinkSource("مُعلّم الرياضة")).toBe("مُعلّم-الرياضة");
+    expect(cleanLinkSource("Café")).toBe("café");
+    expect(partnerLinkUrl("AB3CDEF", "مُعلّم", "https://partners.tallaby.com")).toBe(`https://partners.tallaby.com/go/AB3CDEF?l=${encodeURIComponent("مُعلّم")}`);
+    expect(cleanLinkSource("insta \u2764\uFE0F")).toBe("insta");
+  });
   it("is nothing when nothing is left", () => {
-    for (const raw of ["", " ", "...", "🎉", null, undefined, 5, {}]) expect(cleanLinkSource(raw)).toBeNull();
+    for (const raw of ["", " ", "...", "🎉", "\u2764\uFE0F", "\u064F", null, undefined, 5, {}]) expect(cleanLinkSource(raw)).toBeNull();
   });
   it("goes in the link a partner shares, and never another destination", () => {
     expect(partnerLinkUrl("AB3CDEF", null, "https://partners.tallaby.com")).toBe("https://partners.tallaby.com/go/AB3CDEF");

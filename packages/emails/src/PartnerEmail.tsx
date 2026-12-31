@@ -46,7 +46,7 @@ const copy: Record<EmailLocale, Copy> = {
     notices: {
       merchant_signed_up: {
         subject: "انضم تاجر جديد من خلالك",
-        lead: ({ merchant }) => `فتح ${merchant} متجرًا على طلبي من رابطك. ساعده على البدء، وعندما يدفع لطلبي تظهر عمولتك في حسابك.`,
+        lead: ({ merchant }) => `فتح ${merchant} متجرًا على طلبي من خلالك. ساعده على البدء، وعندما يدفع لطلبي تظهر عمولتك في حسابك.`,
         cta: "افتح صفحة التجار",
       },
       first_payment: {
@@ -94,7 +94,7 @@ const copy: Record<EmailLocale, Copy> = {
     notices: {
       merchant_signed_up: {
         subject: "A new merchant joined through you",
-        lead: ({ merchant }) => `${merchant} opened a store on Tallaby from your link. Help them get started. When they pay Tallaby, your commission shows in your account.`,
+        lead: ({ merchant }) => `${merchant} opened a store on Tallaby through you. Help them get started. When they pay Tallaby, your commission shows in your account.`,
         cta: "Open your merchants",
       },
       first_payment: {

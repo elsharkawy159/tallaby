@@ -167,6 +167,30 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       }
     });
 
+    it.each([
+      ["linked, while the team isn't open", true, false],
+      ["before they open the invitation", false, true],
+      ["before they open the invitation, while the team isn't open", false, false],
+    ])("works here by the dates alone, as for who gets the merchant: %s", async (_, linked, teamOpen) => {
+      const works = async (values: Parameters<typeof makeEmployee>[0]) => {
+        switches.off = new Set();
+        const p = await partner();
+        const waits = await sent(p, address());
+        // The login's email has capitals, the record's hasn't.
+        expect(p.email).not.toBe(p.email.toLowerCase());
+        await employee({ email: p.email.toLowerCase(), ...(linked ? { userId: p.id, linkedAt: new Date().toISOString() } : { status: "invited" }), ...values });
+        if (!teamOpen) switches.off.add("sales_team_open");
+        const answers = [await send(p, address()), await note(p)].map((answer) => (answer.ok ? "sent" : answer.error));
+        return [...answers, (await i.makeInviteToken(waits)) ? "goes out" : (await row(waits)).state];
+      };
+      const [no, yes] = [["works_here", "works_here", "queued"], ["sent", "sent", "goes out"]];
+      expect(await works({ joinedOn: today }), "the joining day").toEqual(no);
+      expect(await works({ status: "paused" }), "paused").toEqual(no);
+      expect(await works({ status: "ended", endedOn: today }), "the last day").toEqual(no);
+      expect(await works({ joinedOn: addCalendarDays(today, 1) }), "the day before joining").toEqual(yes);
+      expect(await works({ status: "ended", endedOn: addCalendarDays(today, -1) }), "the day after the last day").toEqual(yes);
+    });
+
     it("a partner who works here can still cancel what they sent before", async () => {
       const p = await partner();
       const [mail, noted] = [await send(p, address()), await note(p)] as { inviteId: string }[];

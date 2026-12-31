@@ -20,9 +20,8 @@ import { pgCode } from "../../partners/partners.server";
 import { cairoToday } from "../../products/preorder.lib";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "../access.server";
-import { employedOn } from "../employment.server";
+import { employedOn, worksHereToday } from "../employment.server";
 import { can, type SalesRole } from "../roles.lib";
-import { getTeamMember } from "../session.server";
 import { sideSave } from "../side-save.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { signupEmailHash } from "./claims.server";
@@ -79,8 +78,8 @@ const lock = (tx: Tx, what: `sender:${string}` | `address:${string}` | "partners
 
 export const isOpenFor = (sender: Pick<InviteSender, "kind">, tx: Tx) => isSwitchOn(sender.kind === "partner" ? "partners_open" : "sales_team_open", tx);
 
-/** A partner who works at Tallaby, by the same rule as the banner that says their partner link is paused. */
-export const worksHere = async (sender: Pick<InviteSender, "kind" | "id">, tx: Tx): Promise<boolean> => sender.kind === "partner" && (await getTeamMember(sender.id, tx))?.employed === true;
+/** A partner who works at Tallaby, by the rule that decides who gets a merchant: no invite of theirs could count for them. */
+export const worksHere = async (sender: Pick<InviteSender, "kind" | "id">, tx: Tx): Promise<boolean> => sender.kind === "partner" && (await worksHereToday(sender.id, tx));
 
 /** The sender's own addresses, or null when they can't invite today. */
 async function senderEmails(tx: Tx, { kind, id }: InviteSender): Promise<string[] | null> {
@@ -444,21 +443,21 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
 /* ------------------------------------------------------------ forgetting */
 
 /**
- * Empties the address, phone, note and web addresses of the merchants `s` in every invite, whoever sent it.
+ * Empties the names, address, phone, note and web addresses of the merchants `s` in every invite, whoever sent it.
  * The hash stays, so the limits and who a merchant counts for stay as they were.
  */
 export const forgetMerchants = (q: Queryable, which: SQL) =>
   q.execute(sql`
-    UPDATE merchant_invites i SET email = NULL, phone = NULL, notes = NULL, industry = NULL, website = NULL, social_links = NULL, updated_at = now()
+    UPDATE merchant_invites i SET email = NULL, merchant_name = NULL, business_name = NULL, phone = NULL, notes = NULL, industry = NULL, website = NULL, social_links = NULL, updated_at = now()
       FROM sellers s
-     WHERE ${which} AND i.channel = 'email' AND num_nonnulls(i.email, i.phone, i.notes, i.industry, i.website, i.social_links) > 0
+     WHERE ${which} AND i.channel = 'email' AND num_nonnulls(i.email, i.merchant_name, i.business_name, i.phone, i.notes, i.industry, i.website, i.social_links) > 0
        AND (i.merchant_account_id = s.id
             OR i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
             OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id))`);
 
 /**
- * A merchant deleted their account: their address, phone and note go from every invite, whoever
- * sent it. Runs in the transaction that records the deletion and never stops it; the daily
+ * A merchant deleted their account: their names, address, phone and note go from every invite,
+ * whoever sent it. Runs in the transaction that records the deletion and never stops it; the daily
  * `emptyOldInvites` repeats it.
  */
 export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise<void> {

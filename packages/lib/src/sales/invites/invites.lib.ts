@@ -3,6 +3,7 @@
  * employee (../invitation.server). Pure, safe on the client.
  */
 import { z } from "zod";
+import { cleanLinkSource } from "../../referrals/referrals.lib";
 
 export type InviteSender = { kind: "partner" | "employee"; id: string };
 export type InviteLocale = "ar" | "en";
@@ -158,12 +159,8 @@ const web = (max: number) => (lines: string[], context: z.RefinementCtx): string
   return addresses;
 };
 
-/** A partner's name for where they shared something, as it can stand in a link. Null: nothing is left of it. */
-export function sourceName(typed: string): string | null {
-  const words = typed.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+/, "");
-  return Array.from(words).slice(0, 30).join("").replace(/-+$/, "") || null;
-}
-const source = z.string().max(200).optional().transform((typed) => (typed ? sourceName(typed) : null));
+/** The same name as in the partner's link. */
+const source = z.string().max(200).optional().transform(cleanLinkSource);
 
 /** A phone number typed as a name. The partner is told that the number stays with them. */
 const hasNumber = (text: string) => (text.match(/\p{Nd}/gu)?.length ?? 0) >= 7;
