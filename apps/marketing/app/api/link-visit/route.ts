@@ -12,8 +12,12 @@ const SEEN_SECONDS = 25 * 3600;
 /** Always the same answer at once, so nobody can test here which codes exist. */
 const done = () => new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 
-/** One home or phone often has a whole IPv6 /64, so that is one address here. */
-const networkOf = (ip: string) => (ip.includes(":") && !ip.includes(".") ? expandIpv6(ip).slice(0, 4).join(":") : ip);
+/** One connection often has a whole IPv6 /56, so that is one address here. */
+function networkOf(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b, c, d = "0"] = expandIpv6(ip);
+  return [a, b, c, parseInt(d, 16) >> 8].join(":");
+}
 function expandIpv6(ip: string): string[] {
   const [head = "", tail] = ip.toLowerCase().split("::");
   const before = head ? head.split(":") : [];
@@ -50,6 +54,8 @@ const isFirst = (visitor: string) => (codeAndDay: string) => {
  */
 export async function POST(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return done();
+  if (Number(request.headers.get("content-length")) > MAX_BODY) return done();
+  // Checked again: the header may be missing or wrong.
   const text = await request.text().catch(() => "");
   if (!text || text.length > MAX_BODY) return done();
   const visitor = networkOf(getClientIp(request.headers) ?? "unknown");

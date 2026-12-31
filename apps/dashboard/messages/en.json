@@ -4701,10 +4701,10 @@
       "edit": "Change",
       "editLabel": "Change the partner code",
       "label": "Partner code (optional)",
-      "known": "This code works.",
-      "unknown": "We don't know this code. Check it, or create your store without it.",
+      "known": "This code is registered with Tallaby.",
+      "unknown": "We don't know this code. Check it, or continue without it.",
       "contact": "Let the partner who invited me contact me",
-      "contactNote": "The partner sees your phone number, but not your email. You can turn this off at any time in your account settings."
+      "contactNote": "The partner will see your phone number. You can turn this off at any time in your account settings."
     },
     "confirmSpamHint": "Can't find it? Check your spam or promotions folder.",
     "resend": "Resend email",
@@ -13024,7 +13024,7 @@
     "storesLine": "Every store in this account.",
     "deleteLine": "Close your account and all its stores.",
     "partnerContact": "Let the partner who invited me contact me",
-    "partnerContactLine": "The partner sees your phone number while this is on. They never see your email.",
+    "partnerContactLine": "The partner sees your phone number while this is on.",
     "partnerContactFailed": "The change wasn't saved. Try again."
   },
   "deleteAccount": {

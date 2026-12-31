@@ -7,11 +7,12 @@ import { trialEndSql } from "../billing/order-lock.server";
 import { merchantNameSql } from "../referrals/referrals.server";
 import { ringPartner } from "./bell.server";
 
-const DAYS_BEFORE = 3;
+/** A new trial lasts 3 days (`ORDER_GRACE_DAYS_NEW`), so never on the day they sign up. */
+const DAYS_BEFORE = 2;
 const PAGE = 100;
 
 /**
- * Rings once for each merchant who never paid and whose trial ends in the next 3 days, so a
+ * Rings once for each merchant who never paid and whose trial ends in the next 2 days, so a
  * day the job missed is caught up. Only merchants that count, and partners who can still
  * earn from them. Safe to repeat: the bell's key is the merchant. Returns how many it rang.
  */

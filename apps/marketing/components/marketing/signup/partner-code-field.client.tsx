@@ -44,6 +44,7 @@ export function PartnerCodeFields({ field }: { field: PartnerCodeField }) {
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
+              aria-invalid={status === "unknown"}
               aria-describedby="signup-partner-hint"
               className={cn(inputEl, "font-latin font-semibold text-ink-900")}
             />
@@ -71,7 +72,7 @@ export function PartnerCodeFields({ field }: { field: PartnerCodeField }) {
           )}
         </p>
       )}
-      {status === "known" && <ContactBox checked={field.contact} onChange={field.setContact} />}
+      {field.canContact && <ContactBox checked={field.contact} onChange={field.setContact} />}
     </div>
   );
 }

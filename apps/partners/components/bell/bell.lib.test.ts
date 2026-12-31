@@ -40,8 +40,8 @@ describe("bellText", () => {
   });
 
   it("a trial that ends says when", () => {
-    expect(say("en", "trial_ending", DATA.trial_ending).title).toContain("ends on 3 Jan 2027");
-    expect(say("en", "trial_ending", { merchantName: "Glow", endsAt: "soon" }).title).toContain("Glow's free trial ends soon");
+    expect(say("en", "trial_ending", DATA.trial_ending).title).toBe("Glow's free trial ends on 3 Jan 2027.");
+    expect(say("en", "trial_ending", { merchantName: "Glow", endsAt: "soon" }).title).toBe("Glow's free trial ends soon.");
   });
 
   it("still reads well when the data is missing or odd", () => {

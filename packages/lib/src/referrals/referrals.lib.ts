@@ -154,12 +154,20 @@ export function referralCookieToSet(searchRef: string | null | undefined, existi
   return savedLinkValue({ code, source: cleanLinkSource(searchSource) });
 }
 
-/** What came from the code field: `""` when it was emptied, undefined when nobody touched it. Not checked yet. */
+/** Stands for typed text that no code can be. It isn't a code itself. */
+const WRONG_CODE = "WRONG";
+
+/**
+ * What came from the code field: `""` when it was emptied, undefined when nobody touched it.
+ * Else 1 to 40 letters and digits, so it can be saved anywhere. Not checked yet.
+ */
 export function cleanTypedCode(raw: unknown): string | undefined {
-  return typeof raw === "string" ? raw.trim().toUpperCase().slice(0, 40) : undefined;
+  if (typeof raw !== "string") return undefined;
+  const code = raw.trim().toUpperCase();
+  return /^[A-Z0-9]{0,40}$/.test(code) ? code : WRONG_CODE;
 }
 
-/** What a sign-up form learns about a typed code. `unchecked`: over the limit, or we couldn't ask. */
+/** What a sign-up form learns about a typed code, a partner's or an employee's. `unchecked`: over the limit, or we couldn't ask. */
 export type PartnerCodeCheck = "known" | "unknown" | "unchecked";
 
 /** The two fields of a sign-up form about a partner, as its server action keeps them. Both optional. */
@@ -177,12 +185,13 @@ export function cleanReferralChoice(raw: unknown): ReferralChoice {
   return { ...(code !== undefined && { partnerCode: code }), ...(typeof contactCode === "string" && { contactCode: normalizeReferralCode(contactCode) ?? "" }) };
 }
 
-/** What a sign-up says about its partner. `resolveSignupReferrer` decides who gets the merchant. */
+/** What a sign-up says about who brought them. `resolveSignupReferrer` decides who gets the merchant. */
 export type SignupReferral = {
-  /** The one code that counts, or null. */
+  /** From the code field, the last one first, not checked. `""`: it was emptied. */
+  typedCodes: string[];
+  /** The saved link's code, or null. */
   referralCode: string | null;
-  /** `code`: typed in the field, also a wrong one. `none`: the field was emptied, so no partner at all. */
-  referralBy: "code" | "link" | "none";
+  /** The saved link's source name. */
   referralSource: string | null;
   /** The merchant lets the partner of this code, or the one who sent this invite, see their phone number. */
   contact?: { code: string } | { inviteId: string };
@@ -201,18 +210,14 @@ type SignupChoices = {
 };
 
 /**
- * Which code a sign-up counts for: the typed one, and only without one the saved link
- * (this browser's, then the one the account remembers). A wrong code counts for nobody: it
- * never falls back to the link it replaced.
+ * Everything a sign-up knows about who brought them: what was typed now, then before an email
+ * was confirmed, and the saved link (this browser's, else the one the account remembers).
  */
 export function signupReferral({ typed, contactCode, metadata, cookie }: SignupChoices): SignupReferral {
   const link = parseReferralCookie(cookie) ?? parseReferralCookie(metadata?.signup_ref);
-  const field = cleanTypedCode(typed) ?? cleanTypedCode(metadata?.signup_code);
+  const codes = [cleanTypedCode(typed), cleanTypedCode(metadata?.signup_code)].filter((code) => code !== undefined);
   const yes = normalizeReferralCode(contactCode ?? metadata?.signup_contact);
-  const contact = yes ? { contact: { code: yes } } : {};
-  if (field === "") return { referralCode: null, referralBy: "none", referralSource: null };
-  if (field !== undefined && field !== link?.code) return { referralCode: normalizeReferralCode(field), referralBy: "code", referralSource: null, ...contact };
-  return { referralCode: link?.code ?? null, referralBy: "link", referralSource: link?.source ?? null, ...contact };
+  return { typedCodes: [...new Set(codes)], referralCode: link?.code ?? null, referralSource: link?.source ?? null, ...(yes && { contact: { code: yes } }) };
 }
 
 /** The same choices for an email sign-up's `user_metadata`, so another browser can confirm it. Only what there is. */

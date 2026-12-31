@@ -1,19 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
-import { normalizeReferralCode, parseReferralCookie, REFERRAL_COOKIE, type PartnerCodeCheck } from "@workspace/lib/referrals";
-import { isPartnerCode } from "@workspace/lib/referrals/server";
+import { parseReferralCookie, REFERRAL_COOKIE, type PartnerCodeCheck } from "@workspace/lib/referrals";
+import { isLinkCode } from "@workspace/lib/referrals/server";
 import { createSharedRateLimiter } from "@workspace/redis";
 
 // One limit with the dashboard's sign-up.
 const limiter = createSharedRateLimiter({ name: "partner-code", limit: 60, windowMs: 10 * 60_000 });
 
-async function check(raw: string, request: NextRequest): Promise<PartnerCodeCheck> {
-  const code = normalizeReferralCode(raw);
-  if (!code) return "unknown";
+async function check(code: string, request: NextRequest): Promise<PartnerCodeCheck> {
   try {
     if (!(await limiter.consume(getClientIp(request.headers) ?? "unknown")).ok) return "unchecked";
-    return (await isPartnerCode(code)) ? "known" : "unknown";
+    return (await isLinkCode(code)) ? "known" : "unknown";
   } catch (error) {
     logServerError("referrals", "a partner code was not checked", {}, error);
     return "unchecked";

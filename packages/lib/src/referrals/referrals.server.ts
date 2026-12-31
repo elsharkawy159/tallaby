@@ -33,11 +33,13 @@ import {
   type SignupReferral,
   type WithdrawBlockReason,
 } from "./referrals.lib";
+import { isEmployeesCode } from "./clicks.server";
 import { ringPartner } from "../partners/bell.server";
 import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
 import { cairoDate } from "../emails/seller-insights.lib";
 import { cairoToday } from "../products/preorder.lib";
+import { SALES_CODE_RE } from "../sales/code.lib";
 import { isEmployedLogin } from "../sales/employment.server";
 import { invitePartner, partnerInvites, savedOrigin, signupEmailHash, type Registration, type SignupMarks } from "../sales/invites/claims.server";
 import type { SignupOrigin } from "../sales/origin.lib";
@@ -148,33 +150,57 @@ async function contactIsFor(tx: Tx, contact: SignupReferral["contact"], won: { p
   }
 }
 
+/** Whether a typed code is an employee's. When that can't be read it is taken as one: `claimsFor` asks again. */
+async function isTypedEmployee(tx: Tx, code: string): Promise<boolean> {
+  if (!SALES_CODE_RE.test(code)) return false;
+  try {
+    return await sideSave(tx, (sp) => isEmployeesCode(sp, code));
+  } catch (error) {
+    logServerError("referrals", "could not check whose code was typed", {}, error);
+    return true;
+  }
+}
+
 /**
- * Who a new seller account is saved with: the partner of the code that counts (typed, else
- * the saved link's: `signupReferral`), else the partner whose invite is to this login's own
- * confirmed email, with the same refusals. An emptied code field means no partner, so no
- * invite is looked for either. Save all of `saved` with the row. Looking for an invite never
- * stops the sign-up: when it fails there is no partner yet, `signupOrigin` says so, and
- * `finishPartnerLook` looks again.
+ * Who a new seller account is saved with: the partner of the typed code, else of the saved
+ * link, else the one whose invite is to this login's own confirmed email, with the same
+ * refusals. A typed code that can't bring the merchant to its partner changes nothing, and an
+ * employee's counts as their link would, opened just now: after every partner. An emptied field
+ * means no partner at all, so no invite is looked for either. Save all of `saved` with the row.
+ * Looking for an invite never stops the sign-up: when it fails there is no partner yet,
+ * `signupOrigin` says so, and `finishPartnerLook` looks again.
  */
 export async function resolveSignupReferrer(
   tx: Tx,
   input: SignupPerson & Partial<Omit<SignupReferral, "referralCode">> & { referralCode: unknown; origin: SignupOrigin },
 ): Promise<{ partnerId: string | null; saved: Pick<typeof sellers.$inferInsert, "referralSource"> & { signupOrigin: SQL; partnerContactConsentAt?: SQL } }> {
-  const { userId, phone, origin, referralBy = "link", referralSource, contact } = input;
-  const nobody = (marks: SignupMarks = {}) => ({ partnerId: null, saved: { signupOrigin: savedOrigin(userId, { ...origin, ...marks }) } });
-  if (referralBy === "none") return nobody();
-  const byCode = await resolveReferrerForSignup(tx, input);
-  if (byCode) {
-    const yes = await contactIsFor(tx, contact, { partnerId: byCode, code: normalizeReferralCode(input.referralCode) });
+  const { userId, phone, origin, typedCodes = [], referralSource, contact } = input;
+  const link = normalizeReferralCode(input.referralCode);
+  const employee: SignupMarks = {};
+  const nobody = (marks: SignupMarks = {}) => ({ partnerId: null, saved: { signupOrigin: savedOrigin(userId, { ...origin, ...employee, ...marks }) } });
+  const broughtBy = async (partnerId: string, code: string) => {
+    const typed = code !== link;
+    const yes = await contactIsFor(tx, contact, { partnerId, code });
     return {
-      partnerId: byCode,
+      partnerId,
       saved: {
-        signupOrigin: savedOrigin(userId, { ...origin, ...(referralBy === "code" && { typedCode: true }) }),
-        referralSource,
+        signupOrigin: savedOrigin(userId, { ...origin, ...employee, ...(typed && { typedCode: true }) }),
+        referralSource: typed ? null : referralSource,
         ...(yes && { partnerContactConsentAt: sql`now()` }),
       },
     };
+  };
+  for (const code of typedCodes) {
+    if (code === "") return nobody();
+    const partnerId = await resolveReferrerForSignup(tx, { ...input, referralCode: code });
+    if (partnerId) return broughtBy(partnerId, code);
+    if (await isTypedEmployee(tx, code)) {
+      employee.typedEmployee = code;
+      break;
+    }
   }
+  const linked = link && (await resolveReferrerForSignup(tx, { ...input, referralCode: link }));
+  if (linked) return broughtBy(linked, link);
   let inviting: Awaited<ReturnType<typeof invitingPartners>>;
   try {
     inviting = await sideSave(tx, (sp) => invitingPartners(sp, { userId, phone, opened: origin.invite }));
@@ -185,7 +211,8 @@ export async function resolveSignupReferrer(
   const winner = await firstNotEmployed(tx, inviting);
   if (!winner) return nobody();
   const yes = await contactIsFor(tx, contact, { partnerId: winner.id });
-  return { partnerId: winner.id, saved: { signupOrigin: savedOrigin(userId, { ...origin, partnerInvite: winner.inviteId }), ...(yes && { partnerContactConsentAt: sql`now()` }) } };
+  const { saved } = nobody({ partnerInvite: winner.inviteId });
+  return { partnerId: winner.id, saved: { ...saved, ...(yes && { partnerContactConsentAt: sql`now()` }) } };
 }
 
 /**

@@ -1,27 +1,23 @@
 "use client";
 
 import * as React from "react";
-
-type Check = "known" | "unknown" | "unchecked";
-const LENGTH = 7;
+import { readPartnerCode, type PartnerCodeAnswer } from "../lib/partner-code";
 
 /**
  * The optional partner code of the two sign-up forms (tallaby.com and the dashboard, ROADMAP.md F-202d)
  * and the box that lets that partner contact them. Nothing here ever keeps a form from being sent.
  * `saved`: the working code of the link that brought them; it may arrive after the form.
  */
-export function usePartnerCode({ saved, savedContact = false, check }: { saved: string | null; savedContact?: boolean; check: (code: string) => Promise<Check> }) {
+export function usePartnerCode({ saved, savedContact = false, check }: { saved: string | null; savedContact?: boolean; check: (code: string) => Promise<PartnerCodeAnswer> }) {
   /** Null until they touch the field, so a sign-up that never did sends nothing of it. */
   const [typed, setTyped] = React.useState<string | null>(null);
-  const [answers, setAnswers] = React.useState<Partial<Record<string, Check>>>({});
+  const [answers, setAnswers] = React.useState<Partial<Record<string, PartnerCodeAnswer>>>({});
   const [open, setOpen] = React.useState(false);
   const [left, setLeft] = React.useState(false);
   /** The code whose box is ticked: another code starts without a yes. */
   const [yesTo, setYesTo] = React.useState<string | null>(savedContact ? saved : null);
 
-  const value = typed ?? saved ?? "";
-  const known = value !== "" && value === saved;
-  const status = !value ? "idle" : known ? "known" : (answers[value] ?? (value.length === LENGTH ? "checking" : left ? "unknown" : "idle"));
+  const { value, status, canContact, contact, values } = readPartnerCode({ typed, saved, answers, left, yesTo });
   const toCheck = status === "checking" ? value : null;
 
   const ask = React.useEffectEvent(check);
@@ -29,7 +25,7 @@ export function usePartnerCode({ saved, savedContact = false, check }: { saved: 
     if (!toCheck) return;
     let current = true;
     void ask(toCheck)
-      .catch((): Check => "unchecked")
+      .catch((): PartnerCodeAnswer => "unchecked")
       .then((answer) => {
         if (current) setAnswers((before) => ({ ...before, [toCheck]: answer }));
       });
@@ -38,7 +34,6 @@ export function usePartnerCode({ saved, savedContact = false, check }: { saved: 
     };
   }, [toCheck]);
 
-  const contact = status === "known" && yesTo === value;
   return {
     value,
     status,
@@ -49,10 +44,10 @@ export function usePartnerCode({ saved, savedContact = false, check }: { saved: 
       setTyped(raw.trim().toUpperCase().slice(0, 40));
     },
     onBlur: () => setLeft(true),
+    canContact,
     contact,
     setContact: (yes: boolean) => setYesTo(yes ? value : null),
-    /** For the server action. `partnerCode: ""` is an emptied field: no partner at all. */
-    values: () => ({ partnerCode: typed === null || (typed === "" && !saved) ? undefined : typed, contactCode: contact ? value : "" }),
+    values: () => values,
   };
 }
 

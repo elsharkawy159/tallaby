@@ -46,7 +46,7 @@ describe("a partner's code at sign-up", () => {
     // Another browser: neither cookie, only the account.
     mocks.jar = {};
     await complete(saved());
-    expect(used()).toMatchObject({ referralCode: "BBBBBBB", referralBy: "code", contact: { code: "BBBBBBB" } });
+    expect(used()).toMatchObject({ typedCodes: ["BBBBBBB"], referralCode: "AAAAAAA", referralSource: "instagram", contact: { code: "BBBBBBB" } });
     // They aren't carried in every session after that.
     expect(mocks.updateUser.mock.calls[0]![0].data).toMatchObject({ signup_code: null, signup_contact: null });
   });
@@ -55,7 +55,13 @@ describe("a partner's code at sign-up", () => {
     mocks.jar = { tallaby_ref: "AAAAAAA" };
     await signUpWithEmail({ ...account, partnerCode: "" });
     await complete(saved());
-    expect(used()).toMatchObject({ referralCode: null, referralBy: "none" });
+    expect(used()).toMatchObject({ typedCodes: [""] });
+  });
+
+  it("an employee's code survives an email confirmed in another browser", async () => {
+    await signUpWithEmail({ ...account, partnerCode: "e012345" });
+    await complete(saved());
+    expect(used()).toMatchObject({ typedCodes: ["E012345"], origin: {} });
   });
 
   it("changes nothing when nobody touched the field", async () => {
@@ -63,15 +69,16 @@ describe("a partner's code at sign-up", () => {
     expect(Object.keys(saved()).sort()).toEqual(["phone", "signup_subdomain"]);
     mocks.jar = { tallaby_ref: "AAAAAAA" };
     await complete({});
-    expect(used()).toMatchObject({ referralCode: "AAAAAAA", referralBy: "link" });
+    expect(used()).toMatchObject({ typedCodes: [], referralCode: "AAAAAAA" });
     expect(used()).not.toHaveProperty("contact");
     expect(Object.keys(mocks.updateUser.mock.calls[0]![0].data).sort()).toEqual(["is_seller", "phone"]);
   });
 
   it("nothing a browser sends in it stops a sign-up", async () => {
-    for (const partnerCode of ["ZZZZZZZ", "x".repeat(5000), 5, null, {}, []]) {
+    for (const partnerCode of ["ZZZZZZZ", "x".repeat(5000), "a\0b", "\ud800", 5, null, {}, []]) {
       expect(await signUpWithEmail({ ...account, partnerCode, contactCode: partnerCode } as never)).toEqual({ status: "confirm_email" });
       expect(await startGoogleSignup({ ...choice, partnerCode, contactCode: partnerCode } as never)).toEqual({ status: "ok" });
+      expect(JSON.stringify([mocks.signUp.mock.calls, mocks.setIntent.mock.calls])).not.toMatch(/\\u|x{41}/i);
     }
   });
 
@@ -79,7 +86,7 @@ describe("a partner's code at sign-up", () => {
     await startGoogleSignup({ ...choice, partnerCode: "bbbbbbb", contactCode: "BBBBBBB" });
     expect(mocks.setIntent.mock.calls[0]![0]).toMatchObject({ partnerCode: "BBBBBBB", contactCode: "BBBBBBB" });
     await complete({}, mocks.setIntent.mock.calls[0]![0]);
-    expect(used()).toMatchObject({ referralCode: "BBBBBBB", contact: { code: "BBBBBBB" } });
+    expect(used()).toMatchObject({ typedCodes: ["BBBBBBB"], contact: { code: "BBBBBBB" } });
     // Without a phone there is no store yet.
     await startGoogleSignup({ subdomain: "noor-store", phone: "", partnerCode: "BBBBBBB" });
     expect(mocks.setHint.mock.calls.at(-1)![0]).toMatchObject({ subdomain: "noor-store", partnerCode: "BBBBBBB" });

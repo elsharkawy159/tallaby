@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** What the code field of a sign-up asks (F-202d). */
 const mocks = vi.hoisted(() => ({ exists: vi.fn(), ok: true }));
-vi.mock("@workspace/lib/referrals/server", () => ({ isPartnerCode: mocks.exists }));
+vi.mock("@workspace/lib/referrals/server", () => ({ isLinkCode: mocks.exists }));
 vi.mock("@workspace/redis", () => ({ createSharedRateLimiter: () => ({ consume: async () => ({ ok: mocks.ok }) }) }));
 
 const { NextRequest } = await import("next/server");
@@ -15,12 +15,13 @@ const ask = async (query = "", cookie = "") => {
 
 beforeEach(() => {
   mocks.ok = true;
-  mocks.exists.mockReset().mockImplementation(async (code: string) => code === "AAAAAAA");
+  mocks.exists.mockReset().mockImplementation(async (code: string) => ["AAAAAAA", "E012345"].includes(code.toUpperCase()));
 });
 
 describe("the partner code question", () => {
   it("says only whether a code exists", async () => {
     expect(await ask("?code=aaaaaaa")).toEqual({ check: "known" });
+    expect(await ask("?code=e012345"), "an employee's too, and nothing else about it").toEqual({ check: "known" });
     expect(await ask("?code=ZZZZZZZ")).toEqual({ check: "unknown" });
     expect(await ask("?code=")).toEqual({ check: "unknown" });
   });

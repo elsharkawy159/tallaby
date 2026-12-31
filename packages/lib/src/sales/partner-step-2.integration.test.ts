@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { createPartners } from "../../../db/src/testing/auth-users";
 import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import type { Tx } from "./access.server";
+import { originForAccount, type SignupOrigin } from "./origin.lib";
 import { salesFixtures } from "./testing";
 import { hashOf } from "./token.server";
 import { signupReferral, type SignupReferral } from "../referrals/referrals.lib";
@@ -15,7 +16,18 @@ import { signupReferral, type SignupReferral } from "../referrals/referrals.lib"
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 
-const broken = vi.hoisted(() => ({ look: false }));
+const broken = vi.hoisted(() => ({ look: false, code: false }));
+vi.mock("../referrals/clicks.server", async (original) => {
+  const real = await original<typeof import("../referrals/clicks.server")>();
+  return {
+    ...real,
+    isEmployeesCode: async (...args: Parameters<typeof real.isEmployeesCode>) => {
+      // A real failed query, which would also break the transaction around it.
+      if (broken.code) await (args[0] as unknown as Tx).execute(sql`SELECT 1 / 0`);
+      return real.isEmployeesCode(...args);
+    },
+  };
+});
 vi.mock("./invites/claims.server", async (original) => {
   const real = await original<typeof import("./invites/claims.server")>();
   return {
@@ -51,7 +63,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
     vi.spyOn(console, "error").mockImplementation(() => {});
   }, 120_000);
   afterEach(() => {
-    broken.look = false;
+    Object.assign(broken, { look: false, code: false });
   });
   afterAll(async () => {
     vi.restoreAllMocks();
@@ -78,8 +90,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
       .returning();
     return row!.id;
   }
-  type SignUp = { login?: { id: string; email: string }; phone?: string; emp?: string; invite?: string } & Partial<SignupReferral>;
-  async function signUp({ login, phone, emp, invite: opened, ...referral }: SignUp = {}) {
+  type SignUp = { login?: { id: string; email: string }; phone?: string; emp?: string; invite?: string; from?: SignupOrigin } & Partial<SignupReferral>;
+  async function signUp({ login, phone, emp, invite: opened, from, ...referral }: SignUp = {}) {
     const person = login ?? (await makeLogin());
     track.merchant(person.id);
     const result = await ensure.ensureSellerAccount({
@@ -87,7 +99,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
       email: person.email,
       subdomain: `p2-${person.id.slice(0, 13)}`,
       phone: phone ?? phoneNumber(),
-      origin: { ...(emp && { emp }), ...(opened && { invite: opened }) },
+      origin: from ?? { ...(emp && { emp }), ...(opened && { invite: opened }) },
       ...referral,
     });
     expect(result).toMatchObject({ success: true, data: { created: true } });
@@ -112,54 +124,113 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
       expect(saved).toMatchObject({ ownerPartnerId: linked.id, method: "link" });
     });
 
-    it("a wrong code: a message, and the store is made", async () => {
+    it("a code we don't know changes nothing: the link's partner, with the link's source", async () => {
       const linked = await makePartner();
-      expect(await referrals.isPartnerCode("ZZZZZZZ")).toBe(false);
-      const { seller, saved } = await signUp(signupReferral({ typed: "ZZZZZZZ", cookie: linked.code }));
-      expect(seller).toMatchObject({ referredBySellerId: null, referralSource: null });
-      expect(saved).toMatchObject({ ownerKind: "none" });
+      const { seller, saved } = await signUp(signupReferral({ typed: "ZZZZZZZ", cookie: `${linked.code}.instagram` }));
+      expect(seller).toMatchObject({ referredBySellerId: linked.id, referralSource: "instagram" });
+      expect(seller.signupOrigin).not.toHaveProperty("typedCode");
+      expect(saved).toMatchObject({ ownerPartnerId: linked.id, method: "link" });
+      expect((await signUp(signupReferral({ typed: "ZZZZZZZ" }))).saved).toMatchObject({ ownerKind: "none" });
     });
 
-    it("every mix of a typed code, a link, a partner's invite, and an employee's invite and link", async () => {
+    it("the link's own code typed again keeps the link's source", async () => {
+      const linked = await makePartner();
+      const { seller, saved } = await signUp(signupReferral({ typed: linked.code, cookie: `${linked.code}.instagram` }));
+      expect(seller).toMatchObject({ referredBySellerId: linked.id, referralSource: "instagram" });
+      expect(saved).toMatchObject({ method: "link" });
+    });
+
+    it("every mix of a code field, a link, a partner's invite, and an employee's invite and link", async () => {
       const [typed, linked, inviting] = [await makePartner(), await makePartner(), await makePartner()];
-      const [inviter, linker] = [await makeMember({ joinedOn: addCalendarDays(today, -30) }), await makeMember({ joinedOn: addCalendarDays(today, -30) })];
-      const fields = { untouched: undefined, typed: typed.code, wrong: "ZZZZZZZ", emptied: "" } as const;
+      const [closed, own, employed] = [await makePartner({ status: "closed" }), await makePartner({ phone: phoneNumber() }), await makePartner()];
+      const joinedOn = addCalendarDays(today, -30);
+      const [inviter, linker, named] = [await makeMember({ joinedOn }), await makeMember({ joinedOn }), await makeMember({ joinedOn })];
+      const left = await makeMember({ joinedOn, endedOn: addCalendarDays(today, -2), status: "ended" });
+      await makeMember({ userId: employed.id, linkedAt: at(-3), joinedOn: addCalendarDays(today, -3) });
+      const [{ phone: ownPhone }] = (await d.db.select().from(d.partners).where(eq(d.partners.id, own.id))) as [{ phone: string }];
+      // Those that can't count give what an untouched field gives.
+      const fields: Record<string, string | undefined> = {
+        untouched: undefined, typed: typed.code, employee: named.referralCode, emptied: "",
+        unknown: "ZZZZZZZ", "badly formed": "a\0b", closed: closed.code, own: own.code, employed: employed.code, "left employee": left.referralCode,
+      };
       for (const [name, value] of Object.entries(fields)) {
         for (let mix = 0; mix < 16; mix++) {
           const [link, partnerInvite, employeeInvite, employeeLink] = [mix & 1, mix & 2, mix & 4, mix & 8].map(Boolean);
           const login = await makeLogin();
           if (partnerInvite) await invite("partner", inviting.id, login.email);
           if (employeeInvite) await invite("employee", inviter.id, login.email);
-          const { seller, saved } = await signUp({ login, ...(employeeLink && { emp: linker.referralCode }), ...signupReferral({ typed: value, cookie: link ? linked.code : undefined }) });
-          const partner =
-            name === "typed" ? typed.id : name === "untouched" && link ? linked.id : name !== "emptied" && partnerInvite ? inviting.id : null;
-          const member = employeeInvite ? inviter.id : employeeLink ? linker.id : null;
+          const { seller, saved } = await signUp({
+            login,
+            ...(name === "own" && { phone: ownPhone }),
+            ...(employeeLink && { emp: linker.referralCode }),
+            ...signupReferral({ typed: value, cookie: link ? `${linked.code}.x` : undefined }),
+          });
+          const partner = name === "emptied" ? null : name === "typed" ? typed.id : link ? linked.id : partnerInvite ? inviting.id : null;
+          const member = employeeInvite ? inviter.id : name === "employee" ? named.id : employeeLink ? linker.id : null;
+          const how = partner ? (name === "typed" ? "code" : link ? "link" : "invite") : !member ? null : employeeInvite ? "invite" : name === "employee" ? "code" : "link";
           const label = `${name} link:${link} partner invite:${partnerInvite} employee invite:${employeeInvite} employee link:${employeeLink}`;
           expect(seller.referredBySellerId, label).toBe(partner);
-          expect([saved.ownerKind, saved.ownerPartnerId ?? saved.ownerMemberId], label).toEqual(partner ? ["partner", partner] : member ? ["employee", member] : ["none", null]);
+          expect(seller.referralSource, label).toBe(partner === linked.id ? "x" : null);
+          expect([saved.ownerKind, saved.ownerPartnerId ?? saved.ownerMemberId, saved.method], label).toEqual([partner ? "partner" : member ? "employee" : "none", partner ?? member, how]);
           expect(saved.conflictMemberId, label).toBe(partner ? member : null);
         }
       }
-    }, 240_000);
+    }, 600_000);
 
-    it("a typed code is refused as a link is: closed, one's own, or somebody who works here; suspended still counts", async () => {
-      const closed = await makePartner({ status: "closed" });
-      const own = await makePartner({ phone: phoneNumber() });
+    it("a suspended partner's typed code still counts", async () => {
       const suspended = await makePartner({ status: "suspended" });
-      const employed = await makePartner();
-      await makeMember({ userId: employed.id, linkedAt: at(-3), joinedOn: addCalendarDays(today, -3) });
-      const [ownRow] = await d.db.select().from(d.partners).where(eq(d.partners.id, own.id));
-      expect((await signUp(signupReferral({ typed: closed.code }))).seller.referredBySellerId).toBeNull();
-      expect((await signUp({ ...signupReferral({ typed: own.code }), phone: ownRow!.phone! })).seller.referredBySellerId).toBeNull();
-      expect((await signUp(signupReferral({ typed: employed.code }))).seller.referredBySellerId).toBeNull();
       expect((await signUp(signupReferral({ typed: suspended.code }))).seller.referredBySellerId).toBe(suspended.id);
     });
 
-    it("the answer about a code says only whether it exists", async () => {
+    it("a wrong code over one typed before the email was confirmed: the earlier one counts, or its empty field", async () => {
+      const [before, linked] = [await makePartner(), await makePartner()];
+      const member = await makeMember();
+      const by = async (typed: string, signup_code: string) => (await signUp(signupReferral({ typed, cookie: linked.code, metadata: { signup_code } }))).seller.referredBySellerId;
+      expect(await by("ZZZZZZZ", before.code)).toBe(before.id);
+      expect(await by("ZZZZZZZ", "")).toBeNull();
+      expect(await by(member.referralCode, before.code), "an employee's code took its place: the link").toBe(linked.id);
+    });
+
+    it("an employee's own shop gives their typed code nothing, and the other employee's link counts", async () => {
+      const login = await makeLogin();
+      const joinedOn = addCalendarDays(today, -30);
+      const [self, linker] = [await makeMember({ userId: login.id, linkedAt: at(-3), joinedOn }), await makeMember({ joinedOn })];
+      expect((await signUp({ login, emp: linker.referralCode, ...signupReferral({ typed: self.referralCode }) })).saved).toMatchObject({ ownerMemberId: linker.id, method: "link" });
+    });
+
+    it("an employee's typed code isn't lost when the look for an invite failed", async () => {
+      const member = await makeMember();
+      broken.look = true;
+      const made = await signUp(signupReferral({ typed: member.referralCode }));
+      expect(made.saved).toBeUndefined();
+      broken.look = false;
+      await origins.repairAcquisitions();
+      const [saved] = await d.db.select().from(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, made.id));
+      expect(saved).toMatchObject({ ownerMemberId: member.id, method: "code" });
+    });
+
+    it("a typed code that couldn't be checked never stops the store, and still counts", async () => {
+      const member = await makeMember();
+      broken.code = true;
+      const { saved } = await signUp(signupReferral({ typed: member.referralCode }));
+      expect(saved).toMatchObject({ ownerMemberId: member.id, method: "code" });
+    });
+
+    it("no value in a field or in the account's metadata stops the store", async () => {
+      const odd = ["\0", "AAA\0AAA", "\ud800", "\udc00x", "x".repeat(100_000), "😀".repeat(50), {}, [], ["AAAAAAA"], 5, true, null];
+      for (const value of odd) {
+        await signUp(signupReferral({ typed: value, contactCode: value, cookie: `AAAAAAA.${String(value)}` }));
+        const metadata = { signup_ref: value, signup_code: value, signup_contact: value, signup_origin: { emp: value, invite: value, typedEmp: value, src: { at: at(0), path: value, ref: value, utm: { source: value, campaign: value } } } };
+        await signUp({ from: originForAccount(metadata, () => undefined), ...signupReferral({ metadata }) });
+      }
+    });
+
+    it("the answer about a code says only whether it exists, a partner's or an employee's", async () => {
       const [open, closed] = [await makePartner(), await makePartner({ status: "closed" })];
       const member = await makeMember();
-      expect(await referrals.isPartnerCode(open.code.toLowerCase())).toBe(true);
-      for (const code of [closed.code, member.referralCode, "ZZZZZZZ", "", "x", "' OR 1=1", null]) expect(await referrals.isPartnerCode(code), String(code)).toBe(false);
+      const left = await makeMember({ joinedOn: addCalendarDays(today, -30), endedOn: addCalendarDays(today, -2), status: "ended" });
+      for (const code of [open.code.toLowerCase(), member.referralCode.toLowerCase()]) expect(await referrals.isLinkCode(code), code).toBe(true);
+      for (const code of [closed.code, left.referralCode, "ZZZZZZZ", "", "x", "' OR 1=1", null]) expect(await referrals.isLinkCode(code), String(code)).toBe(false);
     });
   });
 
@@ -195,6 +266,16 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
       expect(await partnersServer.getPartnerContact(nobody.id)).toBeNull();
       expect(await partnersServer.setPartnerContact(nobody.id, true), "nobody to allow").toBe(false);
       expect((await d.db.select().from(d.sellers).where(eq(d.sellers.id, nobody.id)))[0]!.partnerContactConsentAt).toBeNull();
+    });
+
+    it("a yes given to a code that didn't count isn't for the link's partner, nor for an employee", async () => {
+      const [linked, closed] = [await makePartner(), await makePartner({ status: "closed" })];
+      const member = await makeMember();
+      for (const code of [closed.code, member.referralCode, "ZZZZZZZ"]) {
+        const { seller } = await signUp(signupReferral({ typed: code, contactCode: code, cookie: linked.code }));
+        expect(seller, code).toMatchObject({ referredBySellerId: linked.id, partnerContactConsentAt: null });
+      }
+      expect((await signUp(signupReferral({ typed: member.referralCode, contactCode: member.referralCode }))).seller.partnerContactConsentAt).toBeNull();
     });
 
     it("of an invite: for the partner who sent it, also when their link won, not for the partner of another link", async () => {
@@ -257,6 +338,18 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
       expect((await referrals.getLinkClicks(partner.id, allDays)).bySource.find(({ source }) => source === known!.source)!.clicks).toBe(2);
     });
 
+    it("counts the names of the last 90 days only", async () => {
+      const partner = await makePartner();
+      const old = (day: number, from: number, count: number) =>
+        d.db.insert(d.partnerLinkClicks).values(Array.from({ length: count }, (_, i) => ({ partnerId: partner.id, source: `s${from + i}`, day: addCalendarDays(today, day), clicks: 1 })));
+      await old(-91, 0, 50);
+      await visit(partner.code, "new");
+      expect((await referrals.getLinkClicks(partner.id, allDays)).bySource.map(({ source }) => source)).toContain("new");
+      await old(-89, 100, 49);
+      await visit(partner.code, "late");
+      expect((await referrals.getLinkClicks(partner.id, allDays)).bySource.map(({ source }) => source)).not.toContain("late");
+    });
+
     it("an employee's link counts apart, only while they work here; an unknown or closed code not at all", async () => {
       const login = await makePartner();
       const member = await makeMember({ userId: login.id, linkedAt: at(-3), joinedOn: addCalendarDays(today, -3) });
@@ -289,15 +382,15 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
 
     it("one bell per merchant for a trial that ends, none for a closed or suspended partner", async () => {
       const [partner, suspended, closed] = [await makePartner(), await makePartner(), await makePartner()];
-      const ending = await merchantOf(partner, 2.5);
-      await merchantOf(partner, 3.5);
+      const ending = await merchantOf(partner, 1.5);
+      await merchantOf(partner, 2.5);
       await merchantOf(partner, -0.5);
       const paid = await merchantOf(partner, 1);
       await makePayment(paid.id, { at: at(-1) });
       const fake = await merchantOf(partner, 1);
       await d.db.update(d.sellers).set({ referralExcludedAt: at(0) }).where(eq(d.sellers.id, fake.id));
-      await merchantOf(suspended, 2);
-      await merchantOf(closed, 2);
+      await merchantOf(suspended, 1);
+      await merchantOf(closed, 1);
       await d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, suspended.id));
       await d.db.update(d.partners).set({ status: "closed" }).where(eq(d.partners.id, closed.id));
 
@@ -314,7 +407,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partners, step 2 (integration)", { timeout:
 
     it("is never an email", async () => {
       const partner = await makePartner();
-      await merchantOf(partner, 2);
+      await merchantOf(partner, 1);
       await partnersServer.ringEndingTrials();
       expect(await mail(partner.id)).toMatchObject([{ emailAttempts: 3, emailedAt: null }]);
       expect((await partnersServer.takePartnerMail(500)).filter((row) => row.partnerId === partner.id).map((row) => row.type)).not.toContain("trial_ending");

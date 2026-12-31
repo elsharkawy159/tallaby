@@ -71,11 +71,58 @@ describe.skipIf(!TEST_DATABASE_URL)("the clicks and contact migration (integrati
       expect(await shape(tx)).toEqual(before);
     }));
 
-  it("locks the busy tables last, both at once, and never queues for them", () => {
+  it("locks the busy tables last, all in one try, and never queues for them", () => {
     const statements = MIGRATION.replace(/--.*$/gm, "");
     const lock = statements.indexOf("LOCK TABLE public.sellers, public.partner_notifications IN ACCESS EXCLUSIVE MODE NOWAIT");
     expect(lock).toBeGreaterThan(0);
-    expect(statements.slice(0, lock)).not.toMatch(/ALTER TABLE public\.(sellers|partner_notifications)|UPDATE |public\.sellers\b/);
+    // The weakest lock that the foreign key takes by itself.
+    expect(statements.slice(lock)).toMatch(/^LOCK TABLE public\.sellers[^;]+;\s+LOCK TABLE public\.partners IN SHARE ROW EXCLUSIVE MODE NOWAIT;\s+EXIT;/);
+    expect(statements.slice(0, lock)).not.toMatch(/REFERENCES|ALTER TABLE public\.(sellers|partner_notifications|partners)\b|UPDATE |public\.(sellers|partners)\b/);
+  });
+
+  it("a writer of partners doesn't wait while the migration waits for sellers", async () => {
+    const [migration, busy, writer] = [0, 1, 2].map(() => postgres(TEST_DATABASE_URL!, { prepare: false, max: 1, onnotice: () => {} }));
+    try {
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let holding = () => {};
+      const held = new Promise<void>((resolve) => (holding = resolve));
+      const selling = busy!.begin(async (tx) => {
+        await tx`LOCK TABLE sellers IN ROW EXCLUSIVE MODE`;
+        holding();
+        await released;
+      });
+      await held;
+      let finished = false;
+      const undone = new Error("roll back");
+      const running = migration!
+        .begin(async (tx) => {
+          await tx.unsafe(MIGRATION);
+          finished = true;
+          throw undone;
+        })
+        .catch((error) => {
+          if (error !== undone) throw error;
+        });
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const waits: number[] = [];
+      for (let i = 0; i < 10; i++) {
+        const from = performance.now();
+        await writer!.begin(async (tx) => {
+          await tx`SET LOCAL lock_timeout = '1s'`;
+          await tx`UPDATE partners SET name = name WHERE false`;
+        });
+        waits.push(performance.now() - from);
+      }
+      expect(finished, "still waiting for sellers").toBe(false);
+      expect(Math.max(...waits)).toBeLessThan(500);
+      release();
+      await selling;
+      await running;
+      expect(finished).toBe(true);
+    } finally {
+      await Promise.all([migration, busy, writer].map((c) => c!.end()));
+    }
   });
 
   it("keeps both tables to the server: RLS on, no policies, nothing for anon or authenticated", () =>

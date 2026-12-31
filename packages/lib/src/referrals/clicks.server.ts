@@ -11,28 +11,33 @@ import { SALES_CODE_RE } from "../sales/code.lib";
 import { employedOn } from "../sales/employment.server";
 import { cleanLinkSource, normalizeReferralCode } from "./referrals.lib";
 
-/** Names a link's owner can have; every later one counts as `OTHER_SOURCE`. */
+/**
+ * Names a link's owner can have in 90 days; every later one counts as `OTHER_SOURCE`. Names come
+ * from the address, so somebody with many addresses can still fill them, until those days pass.
+ */
 const LINK_SOURCES_MAX = 50;
+const LINK_SOURCES_DAYS = 90;
 export const OTHER_SOURCE = "other";
 
+type Queryable = Pick<typeof db, "select">;
 type LinkOwner = { kind: "partner" | "employee"; id: string };
 
 /** Whose link has this code today: a partner whose account isn't closed, or somebody who works here. */
-async function linkOwner(raw: unknown): Promise<(LinkOwner & { code: string }) | null> {
+async function linkOwner(raw: unknown, q: Queryable = db): Promise<(LinkOwner & { code: string }) | null> {
   const code = typeof raw === "string" ? raw.trim().toUpperCase() : "";
   if (normalizeReferralCode(code)) {
-    const [partner] = await db.select({ id: partners.id }).from(partners).where(and(eq(partners.referralCode, code), sql`${partners.status} <> 'closed'`));
+    const [partner] = await q.select({ id: partners.id }).from(partners).where(and(eq(partners.referralCode, code), sql`${partners.status} <> 'closed'`));
     return partner ? { kind: "partner", id: partner.id, code } : null;
   }
   if (!SALES_CODE_RE.test(code)) return null;
-  const [member] = await db.select({ id: salesMembers.id }).from(salesMembers).where(and(eq(salesMembers.referralCode, code), employedOn(cairoToday())));
+  const [member] = await q.select({ id: salesMembers.id }).from(salesMembers).where(and(eq(salesMembers.referralCode, code), employedOn(cairoToday())));
   return member ? { kind: "employee", id: member.id, code } : null;
 }
 
-/** Whether a partner's or an employee's link has this code. */
+/** Whether a partner or an employee has this code, never who: for their links and the code field of a sign-up. */
 export const isLinkCode = async (code: unknown): Promise<boolean> => (await linkOwner(code)) !== null;
-/** For the code field of a sign-up: only whether a partner has this code, never who. */
-export const isPartnerCode = async (code: unknown): Promise<boolean> => (await linkOwner(code))?.kind === "partner";
+/** Whether somebody who works here today has this code. */
+export const isEmployeesCode = async (q: Queryable, code: string): Promise<boolean> => (await linkOwner(code, q))?.kind === "employee";
 
 /**
  * Counts one visit. `first` says whether this visitor is new for the given key (the code and the
@@ -51,6 +56,7 @@ const tableOf = (kind: LinkOwner["kind"]) =>
 
 async function countVisit({ kind, id }: LinkOwner, day: string, source: string): Promise<void> {
   const { table, column } = tableOf(kind);
+  const since = sql`${day}::date - ${LINK_SOURCES_DAYS}::int`;
   await db.transaction(async (tx) => {
     // One at a time for each owner, so two new names at once can't both be the 50th.
     if (source) {
@@ -61,8 +67,8 @@ async function countVisit({ kind, id }: LinkOwner, day: string, source: string):
       INSERT INTO ${table} AS saved (${column}, day, source, clicks)
       SELECT ${id}::uuid, ${day}::date,
              CASE WHEN ${source} IN ('', ${OTHER_SOURCE})
-                    OR EXISTS (SELECT 1 FROM ${table} c WHERE c.${column} = ${id} AND c.source = ${source})
-                    OR (SELECT count(DISTINCT c.source) FROM ${table} c WHERE c.${column} = ${id} AND c.source NOT IN ('', ${OTHER_SOURCE})) < ${LINK_SOURCES_MAX}
+                    OR EXISTS (SELECT 1 FROM ${table} c WHERE c.${column} = ${id} AND c.day > ${since} AND c.source = ${source})
+                    OR (SELECT count(DISTINCT c.source) FROM ${table} c WHERE c.${column} = ${id} AND c.day > ${since} AND c.source NOT IN ('', ${OTHER_SOURCE})) < ${LINK_SOURCES_MAX}
                   THEN ${source} ELSE ${OTHER_SOURCE} END,
              1
       ON CONFLICT (${column}, source, day) DO UPDATE SET clicks = saved.clicks + 1`);

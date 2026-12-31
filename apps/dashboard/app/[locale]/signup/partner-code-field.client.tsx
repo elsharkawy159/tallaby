@@ -37,6 +37,7 @@ export function PartnerCodeFields({ field, disabled }: { field: ReturnType<typeo
               autoCapitalize="characters"
               spellCheck={false}
               disabled={disabled}
+              aria-invalid={status === "unknown"}
               aria-describedby="partner-code-hint"
               className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[15px] font-semibold text-(--s-text) outline-none"
             />
@@ -60,7 +61,7 @@ export function PartnerCodeFields({ field, disabled }: { field: ReturnType<typeo
           {t("ask")}
         </button>
       )}
-      {status === "known" && <CheckRow label={t("contact")} description={t("contactNote")} checked={field.contact} onChange={(event) => field.setContact(event.target.checked)} disabled={disabled} />}
+      {field.canContact && <CheckRow label={t("contact")} description={t("contactNote")} checked={field.contact} onChange={(event) => field.setContact(event.target.checked)} disabled={disabled} />}
     </div>
   );
 }

@@ -29,6 +29,8 @@ export type SignupMarks = {
   contactInvite?: string;
   /** The partner's code was typed at the sign-up, not brought by a link. */
   typedCode?: true;
+  /** An employee's code typed at the sign-up: before `emp`, the one of a link. */
+  typedEmployee?: string;
 };
 
 /** The hash of a login's email in lower case, as `merchant_invites.email_hash` has it. Null: it isn't confirmed. */

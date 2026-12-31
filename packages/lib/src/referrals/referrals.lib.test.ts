@@ -191,25 +191,24 @@ describe("the saved link", () => {
 describe("which code counts at a sign-up", () => {
   const cookie = "AAAAAAA.instagram";
   it("the saved link when nobody touched the field, as before", () => {
-    expect(signupReferral({ cookie })).toEqual({ referralCode: "AAAAAAA", referralBy: "link", referralSource: "instagram" });
-    expect(signupReferral({ metadata: { signup_ref: "BBBBBBB" } })).toEqual({ referralCode: "BBBBBBB", referralBy: "link", referralSource: null });
+    expect(signupReferral({ cookie })).toEqual({ typedCodes: [], referralCode: "AAAAAAA", referralSource: "instagram" });
+    expect(signupReferral({ metadata: { signup_ref: "BBBBBBB" } })).toEqual({ typedCodes: [], referralCode: "BBBBBBB", referralSource: null });
     expect(signupReferral({ cookie, metadata: { signup_ref: "BBBBBBB" } }).referralCode, "this browser's link first, as before").toBe("AAAAAAA");
-    expect(signupReferral({})).toEqual({ referralCode: null, referralBy: "link", referralSource: null });
+    expect(signupReferral({})).toEqual({ typedCodes: [], referralCode: null, referralSource: null });
   });
-  it("a typed code beats a saved link", () => {
-    expect(signupReferral({ typed: " bbbbbbb ", cookie })).toEqual({ referralCode: "BBBBBBB", referralBy: "code", referralSource: null });
+  it("keeps the link beside a typed code, so a code that can't count changes nothing", () => {
+    expect(signupReferral({ typed: " bbbbbbb ", cookie })).toEqual({ typedCodes: ["BBBBBBB"], referralCode: "AAAAAAA", referralSource: "instagram" });
+    expect(signupReferral({ typed: "e012345", cookie })).toMatchObject({ typedCodes: ["E012345"], referralCode: "AAAAAAA" });
+    expect(signupReferral({ typed: "nonsense!", cookie })).toMatchObject({ typedCodes: ["WRONG"], referralCode: "AAAAAAA" });
   });
-  it("also one typed before the email was confirmed in another browser", () => {
-    expect(signupReferral({ cookie, metadata: { signup_ref: "CCCCCCC", signup_code: "BBBBBBB" } })).toEqual({ referralCode: "BBBBBBB", referralBy: "code", referralSource: null });
-    expect(signupReferral({ typed: "DDDDDDD", metadata: { signup_code: "BBBBBBB" } }).referralCode, "the last one typed").toBe("DDDDDDD");
+  it("also one typed before the email was confirmed in another browser, after the one typed now", () => {
+    expect(signupReferral({ cookie, metadata: { signup_ref: "CCCCCCC", signup_code: "BBBBBBB" } })).toMatchObject({ typedCodes: ["BBBBBBB"], referralCode: "AAAAAAA" });
+    expect(signupReferral({ typed: "DDDDDDD", metadata: { signup_code: "BBBBBBB" } }).typedCodes).toEqual(["DDDDDDD", "BBBBBBB"]);
+    expect(signupReferral({ typed: "BBBBBBB", metadata: { signup_code: "BBBBBBB" } }).typedCodes).toEqual(["BBBBBBB"]);
   });
-  it("the link's own code typed again keeps the link's source", () => {
-    expect(signupReferral({ typed: "aaaaaaa", cookie })).toEqual({ referralCode: "AAAAAAA", referralBy: "link", referralSource: "instagram" });
-  });
-  it("an emptied field means no partner, and a wrong code never falls back to the link", () => {
-    expect(signupReferral({ typed: "", cookie })).toEqual({ referralCode: null, referralBy: "none", referralSource: null });
-    expect(signupReferral({ cookie, metadata: { signup_code: "" } }).referralBy).toBe("none");
-    expect(signupReferral({ typed: "nonsense!", cookie })).toEqual({ referralCode: null, referralBy: "code", referralSource: null });
+  it("an emptied field is kept as one", () => {
+    expect(signupReferral({ typed: "", cookie }).typedCodes).toEqual([""]);
+    expect(signupReferral({ cookie, metadata: { signup_code: "" } }).typedCodes).toEqual([""]);
   });
   it("a yes to be contacted is for the code it was given for", () => {
     expect(signupReferral({ typed: "BBBBBBB", contactCode: "bbbbbbb", cookie })).toMatchObject({ contact: { code: "BBBBBBB" } });
@@ -218,7 +217,9 @@ describe("which code counts at a sign-up", () => {
   });
   it("takes anything from a browser without failing", () => {
     for (const typed of [null, 5, {}, [], true]) expect(cleanTypedCode(typed)).toBeUndefined();
-    expect(cleanTypedCode("x".repeat(500))).toHaveLength(40);
+    expect(cleanTypedCode("x".repeat(40))).toBe("X".repeat(40));
+    for (const typed of ["x".repeat(41), "a\0b", "\ud800", "AAAA AAA", "AAA-AAAA", "كود", "'--"]) expect(cleanTypedCode(typed), typed).toBe("WRONG");
+    expect(normalizeReferralCode("WRONG")).toBeNull();
     expect(signupReferral({ typed: {}, cookie, metadata: { signup_code: 5, signup_ref: {}, signup_contact: [] } }).referralCode).toBe("AAAAAAA");
   });
   it("travels in the account's metadata until the email is confirmed", () => {

@@ -45,6 +45,8 @@ export type Merchant = {
   partnerLookFailed: boolean;
   /** Their partner's code was typed at the sign-up; false: a link brought it. */
   typedCode: boolean;
+  /** An employee's code typed at the sign-up. */
+  typedEmployee: string | null;
   /** Every invite to their address that was good when they registered: the opened one first, then the oldest. */
   invites: ValidInvite[];
   emails: string[];
@@ -71,6 +73,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     partner_invite: string | null;
     look_failed: boolean;
     typed_code: boolean;
+    typed_employee: string | null;
     invites: ValidInvite[];
     support_email: string | null;
     email: string | null;
@@ -79,7 +82,8 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     phone: string | null;
   }>(sql`
     SELECT ${merchantNameSql("s")} AS name, coalesce(s.created_at, now()) AS at, s.signup_origin AS origin, s.referred_by_seller_id AS partner_id,
-           s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, coalesce(s.signup_origin ? 'typedCode', false) AS typed_code, ${merchantInvitesSql} AS invites,
+           s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, coalesce(s.signup_origin ? 'typedCode', false) AS typed_code,
+           s.signup_origin->>'typedEmployee' AS typed_employee, ${merchantInvitesSql} AS invites,
            s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone
       FROM sellers s LEFT JOIN users u ON u.id = s.id
      WHERE s.id = ${merchantId}`);
@@ -93,6 +97,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     partnerInviteId: row.partner_id && row.partner_invite,
     partnerLookFailed: row.look_failed,
     typedCode: row.typed_code,
+    typedEmployee: row.typed_employee,
     invites: row.invites,
     emails: asEmails(row.support_email, row.email, row.login_email),
     phones: asPhones(row.support_phone, row.phone),
@@ -115,8 +120,8 @@ export async function isOwnShop(q: Queryable, member: { userId: string | null; e
 
 /**
  * Everyone with a claim to a new merchant, the strongest first (spec, section 8): a
- * partner's code or link, a partner's invite, an employee's invite, an employee's link, a
- * lead. The sign-up chose the partner already. Leads don't exist yet: their task adds them here.
+ * partner's code or link, a partner's invite, an employee's invite, an employee's typed code,
+ * else their link, a lead. The sign-up chose the partner already. Leads don't exist yet: their task adds them here.
  */
 export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim[]> {
   const claims: Claim[] = [];
@@ -137,13 +142,16 @@ export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim
       break;
     }
   }
-  if (merchant.origin.emp) {
+  for (const [code, method] of [[merchant.typedEmployee, "code"], [merchant.origin.emp, "link"]] as const) {
+    if (!code) continue;
     const [member] = await q
       .select({ id: salesMembers.id, userId: salesMembers.userId, email: salesMembers.email, phone: salesMembers.phone })
       .from(salesMembers)
-      .where(and(eq(salesMembers.referralCode, merchant.origin.emp), employedOn(cairoDate(merchant.registeredAt))))
+      .where(and(eq(salesMembers.referralCode, code), employedOn(cairoDate(merchant.registeredAt))))
       .limit(1);
-    if (member && !(await isOwnShop(q, member, merchant))) claims.push({ kind: "employee", memberId: member.id, source: "employee_link", method: "link" });
+    if (!member || (await isOwnShop(q, member, merchant))) continue;
+    claims.push({ kind: "employee", memberId: member.id, source: "employee_link", method });
+    break;
   }
   return claims;
 }
@@ -248,7 +256,7 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
 }
 
 /**
- * Merchants who signed up from this employee's link or invite on a day that wrongly didn't count:
+ * Merchants who signed up from this employee's link, code or invite on a day that wrongly didn't count:
  * they have no owner, and now get the one the sign-up would have given them. Not a move, so
  * no event. One a partner has, or an admin moved, stays as it is. Returns their ids.
  */
@@ -262,7 +270,7 @@ export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL
       and(
         eq(merchantAcquisitions.ownerKind, "none"),
         registered,
-        sql`(${sellers.signupOrigin}->>'emp' = ${salesMembers.referralCode} OR EXISTS (
+        sql`(${salesMembers.referralCode} IN (${sellers.signupOrigin}->>'emp', ${sellers.signupOrigin}->>'typedEmployee') OR EXISTS (
           SELECT 1 FROM merchant_invites i
            WHERE i.email_hash = ${signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` })} AND i.sender_kind = 'employee' AND i.sender_id = ${salesMembers.id}))`,
         sql`NOT EXISTS (SELECT 1 FROM ${merchantAcquisitionEvents} e WHERE e.merchant_account_id = ${merchantAcquisitions.merchantAccountId})`,

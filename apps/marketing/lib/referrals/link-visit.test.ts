@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** One visit of a partner's or an employee's link (F-202d). */
@@ -6,7 +7,7 @@ vi.mock("next/server", async (original) => ({ ...(await original<typeof import("
 vi.mock("@workspace/lib/referrals/server", () => ({ recordLinkVisit: mocks.record }));
 vi.mock("@workspace/redis", () => ({
   createSharedRateLimiter: () => ({ consume: async () => ({ ok: mocks.ok }) }),
-  hashIdentity: (value: string) => `hash(${value.length})`,
+  hashIdentity: (value: string) => `hash(${createHash("sha256").update(value).digest("hex")})`,
   redisKey: (...parts: string[]) => parts.join(":"),
   withRedis: (work: (redis: unknown) => unknown, fallback: () => unknown) => (mocks.redis ? work(mocks.redis) : fallback()),
 }));
@@ -40,6 +41,21 @@ describe("a visit's report", () => {
     await send(JSON.stringify({ code: "AAAAAAA" }), { "sec-fetch-site": "cross-site" });
     await send(JSON.stringify({ code: "AAAAAAA", source: "x".repeat(2000) }));
     expect(mocks.record).not.toHaveBeenCalled();
+  });
+
+  it("doesn't read a body that says it is too long", async () => {
+    const text = vi.fn(async () => "{}");
+    const response = await POST({ headers: new Headers({ "content-length": "1001" }), text } as never);
+    expect(response.status).toBe(204);
+    expect(text).not.toHaveBeenCalled();
+  });
+
+  it("one IPv6 connection, a /56, is one visitor", async () => {
+    const firsts: boolean[] = [];
+    mocks.record.mockImplementation(async ({ first }) => void firsts.push(await first("BBBBBBB:2026-12-31")));
+    const hashes = ["2001:db8:1:1200::1", "2001:db8:1:12ff:9::", "2001:DB8:1:1200:aaaa:bbbb:cccc:dddd", "2001:db8:1:1300::1", "2001:db8::1", "2001:db8:0:ff::1"];
+    for (const ip of hashes) await send(JSON.stringify({ code: "BBBBBBB" }), { "x-real-ip": ip });
+    expect(firsts).toEqual([true, false, false, true, true, false]);
   });
 
   it("one visit per code, address and day, also without Redis", async () => {

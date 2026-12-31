@@ -431,6 +431,14 @@ You see: how many emails there are, and a short code, the same two on all four. 
 
 From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
 
+**One more value, still before the push.** Open **Terminal** in `tallaby-marketing` and run:
+
+```bash
+[ -n "$REVALIDATE_SECRET" ] && echo set || echo missing
+```
+
+You see: `set`. The value itself is never shown. **If it says `missing`,** copy it from `tallaby-dashboard` in Coolify and redeploy. For a day, tallaby.com remembers who opened a partner's link as a hash of their address, made with this value. Without it, anybody who can read Redis could guess the addresses back.
+
 **Undo of `0254`:** the "Rollback" lines at its top, with Claude, only while the old code runs. The visits, the names of links and the permissions are lost.
 
 **Undo of `0253`:** the "Rollback" lines at its top, with Claude, only while the old code runs. What employees noted is lost, and which undelivered invites a partner cancelled.
@@ -484,6 +492,8 @@ You see: every image workflow green in GitHub › Actions, and `test` too.
 **Undo:** redeploy the previous image of an app in Coolify (`:sha-…`). Safe until step 10.
 
 ## 6. Coolify, right after the image is built
+
+**This app is deployed last.** Create it now, but press **Deploy** only when the other six run the new code: do step 8 for `tallaby-storefront`, `tallaby-marketing`, `tallaby-dashboard`, `tallaby-admin`, `tallaby-backend` and `tallaby-worker` first. Only this app makes links with a name, such as "instagram". The old code reads the cookie of such a link as no code at all, so a merchant who signs up there would lose their partner, and nothing repairs that. For the same reason, once partners have shared links with a name, don't put an older image back on the storefront, tallaby.com or the dashboard.
 
 New app `tallaby-partners` in the "Tallaby" project, from the image above, port 3000. Copy the network and restart settings of `tallaby-dashboard`.
 

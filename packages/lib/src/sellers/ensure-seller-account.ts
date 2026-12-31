@@ -44,7 +44,7 @@ export type EnsureSellerAccountInput = {
   category?: { storeCategory: string | null; storeCategoryAr: string | null };
   /** Where the visitor came from, from the cookies and user_metadata (F-202d). Anything: it is parsed here, and never stops a sign-up. */
   origin?: unknown;
-  /** The partner's code that counts and what goes with it, from `signupReferral` (F-37, F-202d). Used only when the account is created. */
+  /** The typed codes, the saved link and what goes with them, from `signupReferral` (F-37, F-202d). Used only when the account is created. */
 } & Partial<SignupReferral>;
 
 export type EnsureSellerAccountError = "invalid_input" | "taken" | "no_user";
@@ -103,7 +103,7 @@ export async function ensureSellerAccount(
       const origin = parseSignupOrigin(input.origin);
       const referrer = await resolveSignupReferrer(tx, {
         referralCode: input.referralCode,
-        referralBy: input.referralBy,
+        typedCodes: input.typedCodes,
         referralSource: input.referralSource,
         contact: input.contact,
         userId: input.userId,
