@@ -101,7 +101,9 @@ A WhatsApp message also goes once, ever, to a seller whose stores went offline t
   would put the store online), the dashboard sends them to the wallet top-up
   page with the message: top up your wallet to bring your store back online.
 - The dashboard, the builder and the product pages keep working, so the seller
-  can keep preparing the store.
+  can keep preparing the store. Home is the normal one (setup steps, analytics):
+  a pop-up asks for the top-up, once per browser session, and the notice at the
+  top of Home stays (owner, 2026-12-31).
 
 ## 5. Coming back
 

@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatCompactNumber, formatDate, formatNumber } from "@/lib/i18n/format";
+import { prefersLightMotion } from "@/lib/utils/light-motion.lib";
 import type { SalesChartPoint } from "./sales-chart.client";
 
 const REVENUE = "var(--s-primary)";
@@ -34,6 +35,7 @@ export function SalesChartCanvas({
   const t = useTranslations("home.chart");
   const locale = useLocale();
   const rtl = locale.startsWith("ar");
+  const animated = !empty && !prefersLightMotion();
   const labelOf = (day: string) =>
     formatDate(`${day}T00:00:00`, locale, { day: "numeric", month: "short" });
   const number = { format: (v: number) => formatNumber(v, locale, { maximumFractionDigits: 0 }) };
@@ -91,7 +93,7 @@ export function SalesChartCanvas({
           fillOpacity={0.55}
           radius={3}
           maxBarSize={14}
-          isAnimationActive={!empty}
+          isAnimationActive={animated}
         />
         <Area
           yAxisId="revenue"
@@ -102,7 +104,7 @@ export function SalesChartCanvas({
           fill={REVENUE}
           fillOpacity={0.08}
           activeDot={{ r: 5, strokeWidth: 2.5, fill: "var(--card)", stroke: REVENUE }}
-          isAnimationActive={!empty}
+          isAnimationActive={animated}
         />
       </ComposedChart>
     </ResponsiveContainer>

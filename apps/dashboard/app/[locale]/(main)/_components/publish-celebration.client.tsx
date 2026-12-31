@@ -16,6 +16,7 @@ import {
 } from "@workspace/ui/components/dialog";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { Link } from "@/i18n/navigation";
+import { prefersLightMotion } from "@/lib/utils/light-motion.lib";
 import type { SetupStepKey } from "./setup-checklist.lib";
 
 export type LiveSite = { url: string; hostname: string };
@@ -133,7 +134,9 @@ export function Confetti() {
     if (!canvas || !ctx) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const dpr = window.devicePixelRatio || 1;
+    // Fewer pieces on a smaller canvas on phones and tablets.
+    const light = prefersLightMotion();
+    const dpr = light ? 1 : window.devicePixelRatio || 1;
     const resize = () => {
       canvas.width = window.innerWidth * dpr;
       canvas.height = window.innerHeight * dpr;
@@ -144,7 +147,7 @@ export function Confetti() {
 
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const pieces = Array.from({ length: 180 }, (_, i) => {
+    const pieces = Array.from({ length: light ? 60 : 180 }, (_, i) => {
       const left = i % 2 === 0;
       const angle = ((left ? -60 : -120) + (Math.random() - 0.5) * 50) * (Math.PI / 180);
       const speed = 9 + Math.random() * 11;

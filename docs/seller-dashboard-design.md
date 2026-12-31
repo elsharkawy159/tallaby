@@ -41,7 +41,7 @@ shadcn utilities are mapped to the design too and are fine to use: `bg-accent te
 
 Raw scales `--tallaby-teal-{50,100,300,500,700,900}` and `--tallaby-amber-{50,100,600,700}` exist but **do not change in dark mode**. Use them only for text sitting on amber or on a teal surface.
 
-Motion: `--t-fast` (.15s), `--t-base` (.25s), `--t-slow` (.35s). `.sui-rise` is the section entrance; stagger with `[animation-delay:.1s]`. Reduced motion is handled globally.
+Motion: `--t-fast` (.15s), `--t-base` (.25s), `--t-slow` (.35s). `.sui-rise` is the section entrance; stagger with `[animation-delay:.1s]`. Reduced motion is handled globally. Up to 1020px (owner, 2026-12-31) there is no section entrance, no looping motion, no blur and no drawer slide, and pop-ups open in .15s; motion drawn in script checks `prefersLightMotion()`.
 
 Type: Noto Kufi Arabic and Montserrat are on `body`. Numbers, money, hosts and codes use `font-montserrat tabular-nums`; wrap LTR content in `<bdi dir="ltr">`.
 

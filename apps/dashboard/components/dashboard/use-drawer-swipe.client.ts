@@ -48,7 +48,7 @@ function inHorizontalScroller(target: Element | null): boolean {
  * Swipe to open and close the mobile drawer (owner, 2026-11-28). The drawer
  * and the pushed page follow the finger through one CSS variable, `--drawer-p`
  * (0 closed … 1 open) on <html>, written once per frame, plus a
- * `data-drawer-dragging` attribute that turns their transitions off. React
+ * `data-drawer-dragging` attribute that shows the drawer meanwhile. React
  * hears about it only on release (`setOpen`), so a drag renders nothing.
  * The opening direction is the reading direction for a drawer on the start
  * side (left to right in English, right to left in Arabic), the other way for
@@ -120,7 +120,7 @@ export function useDrawerSwipe({
       frame = 0;
     };
 
-    /** Lands the drawer: the final state goes on <html> in the same frame the drag styles leave, so it animates from where the finger let go. */
+    /** Lands the drawer: the final state goes on <html> in the same frame the drag styles leave. */
     const settle = (nextOpen: boolean) => {
       root.dataset[stateKey] = nextOpen ? "open" : "closed";
       delete root.dataset[draggingKey];

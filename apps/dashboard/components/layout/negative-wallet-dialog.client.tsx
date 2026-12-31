@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
@@ -15,9 +14,7 @@ import {
 } from "@workspace/ui/components/dialog";
 import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { formatMoney, formatWalletMoney, moneyDir } from "@/lib/i18n/format";
-
-/** Per browser session: closing the pop-up hides it until the next session. */
-const DISMISSED_KEY = "tallaby:negative-wallet-dialog";
+import { useSessionPopup } from "./use-session-popup.client";
 
 /**
  * Opens by itself when the store wallet is below zero (platform fees keep
@@ -28,30 +25,10 @@ export function NegativeWalletDialog({ balance, currency }: { balance: number | 
   const t = useTranslations("negativeWalletDialog");
   const locale = useLocale();
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
 
   const negative = balance != null && balance <= -0.01;
   const onWalletPage = pathname === "/wallet" || pathname.startsWith("/wallet/");
-
-  useEffect(() => {
-    if (!negative || onWalletPage) return;
-    try {
-      if (window.sessionStorage.getItem(DISMISSED_KEY)) return;
-    } catch {
-      // Storage blocked: still show it, just not remembered.
-    }
-    setOpen(true);
-  }, [negative, onWalletPage]);
-
-  const onOpenChange = (next: boolean) => {
-    setOpen(next);
-    if (next) return;
-    try {
-      window.sessionStorage.setItem(DISMISSED_KEY, "1");
-    } catch {
-      // Storage blocked: it may show again on the next page load.
-    }
-  };
+  const [open, onOpenChange] = useSessionPopup("tallaby:negative-wallet-dialog", negative && !onWalletPage);
 
   if (!negative) return null;
 

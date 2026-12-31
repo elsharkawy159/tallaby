@@ -9,7 +9,7 @@ import { StoreLiveCelebration } from "@/app/[locale]/(main)/_components/store-li
 import { getStoreWalletBalance } from "@/app/[locale]/(main)/wallet/store-wallet.server";
 import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
 import { AFTER_SIGNUP_HEADER, afterSignupPath, withQuery } from "@/lib/auth/after-signup.lib";
-import { loadSeller } from "@/lib/auth/require-seller.server";
+import { loadOrderLock, loadSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
@@ -26,6 +26,7 @@ import { LastPageTracker } from "./last-page-tracker.client";
 import { HeardAboutUsDialog } from "./heard-about-us-dialog.client";
 import { needsHeardAboutUs } from "./heard-about-us.data";
 import { NegativeWalletDialog } from "./negative-wallet-dialog.client";
+import { StoreOfflineDialog } from "./store-offline-dialog.client";
 import { SellerAccessBlocked } from "./seller-access-blocked";
 import { AiPointsDialog } from "./ai-points-dialog.client";
 import { WelcomeGiftDialog } from "./welcome-gift-dialog.client";
@@ -180,16 +181,17 @@ export async function BottomNavData() {
  */
 const HEARD_ABOUT_US_ON = false;
 
-/** The shell's pop-ups and the Clarity session tag. One pop-up at a time: a negative wallet first, then the welcome gift, then the rest. */
+/** The shell's pop-ups and the Clarity session tag. One pop-up at a time: stores offline for no top-up first (the same top-up clears a negative wallet), then a negative wallet, the welcome gift and the rest. */
 export async function ShellDialogs() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
-  // Per-request memos shared with the access check (the seller row).
-  const [wallet, askHeardAboutUs, welcomeGift, seller] = await Promise.all([
+  // Per-request memos shared with the access check (the seller row) and the sidebar (the lock).
+  const [wallet, askHeardAboutUs, welcomeGift, seller, orderLock] = await Promise.all([
     getStoreWalletBalance(user.id),
     HEARD_ABOUT_US_ON ? needsHeardAboutUs(user.id) : false,
     loadWelcomeGiftWatch(user.id),
     loadSeller(user.id),
+    loadOrderLock(user.id),
   ]);
   const walletBalance = wallet?.balance ?? null;
   const walletNegative = walletBalance != null && walletBalance < 0;
@@ -197,7 +199,11 @@ export async function ShellDialogs() {
   const clarityPlan = enabledClarityProjectId() ? resolvePlanId(seller?.plan) : null;
   return (
     <>
-      <NegativeWalletDialog balance={walletBalance} currency={wallet?.currency ?? "EGP"} />
+      {orderLock.storeOffline ? (
+        welcomeGift.state !== "unseen" && <StoreOfflineDialog />
+      ) : (
+        <NegativeWalletDialog balance={walletBalance} currency={wallet?.currency ?? "EGP"} />
+      )}
       <HeardAboutUsDialog
         show={
           askHeardAboutUs &&

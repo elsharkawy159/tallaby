@@ -1,6 +1,7 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { prefersLightMotion } from "@/lib/utils/light-motion.lib";
 import type { FunnelStep } from "./reports.lib";
 import type { GovernorateChartRow } from "./reports.client";
 
@@ -42,7 +43,7 @@ export function FunnelBars({
             return tooltip(step);
           }}
         />
-        <Bar dataKey="value" radius={6} maxBarSize={30} minPointSize={2}>
+        <Bar dataKey="value" radius={6} maxBarSize={30} minPointSize={2} isAnimationActive={!prefersLightMotion()}>
           {data.map((s) => (
             <Cell key={s.key} fill={s.fill} />
           ))}
@@ -86,7 +87,7 @@ export function GovernorateBars({
           }}
         />
         {series.map((s) => (
-          <Bar key={s.key} dataKey={s.key} stackId="outcome" fill={s.fill} maxBarSize={20} />
+          <Bar key={s.key} dataKey={s.key} stackId="outcome" fill={s.fill} maxBarSize={20} isAnimationActive={!prefersLightMotion()} />
         ))}
       </BarChart>
     </ResponsiveContainer>

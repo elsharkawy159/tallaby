@@ -86,7 +86,8 @@
  * Publish buttons (home setup checklist "Publish now", Website › Overview
  * "Publish changes" and the go-live switch), once they can be pressed, send
  * out a soft accent ring and a light sheen every few seconds so a seller
- * spots them. Stops on hover and focus; off with reduced motion.
+ * spots them. Stops on hover and focus; off with reduced motion, and on
+ * phones and tablets (it repaints without end).
  */
 @keyframes publish-ring {
   0% {
@@ -118,7 +119,7 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 1021px) {
   .publish-attention {
     position: relative;
     overflow: hidden;
@@ -542,10 +543,10 @@
  * around it ([data-drawer-card]) and the bottom nav, so they never drift
  * apart. data-drawer on <html> mirrors the store; while a finger drags, the
  * swipe hook writes --drawer-p inline on <html> and sets data-drawer-dragging,
- * which turns the transitions off. The page gets a translate only while open
+ * which shows the drawer. The page gets a translate only while open
  * or dragging: a transform makes it the containing block of its fixed bars.
- * Only translate and opacity animate. Reduced motion: the shell-wide rule
- * under "Motion" makes every transition instant.
+ * No open or close animation, and none inside the drawer (owner, 2026-12-31:
+ * lighter on phones): it follows the finger, then lands at once.
  */
 :root {
   --drawer-p: 0;
@@ -565,8 +566,7 @@
   }
 }
 
-/* visibility moves with the slide, so the drawer hides only once it is out,
-   and its links leave the tab order while closed. */
+/* Hidden while closed, so its links leave the tab order. */
 [data-dark-frame] {
   color-scheme: dark;
 }
@@ -574,23 +574,20 @@
 [data-mobile-drawer] {
   translate: calc((var(--drawer-p) - 1) * 100% * var(--drawer-dir)) 0;
   visibility: hidden;
-  transition:
-    translate 340ms var(--drawer-ease),
-    visibility 340ms;
 }
 :root[data-drawer="open"] [data-mobile-drawer],
 :root[data-drawer-dragging] [data-mobile-drawer] {
   visibility: visible;
+}
+[data-mobile-drawer] * {
+  animation: none;
+  transition: none;
 }
 
 [data-drawer-card] {
   visibility: hidden;
   opacity: 0;
   translate: calc(var(--drawer-p) * var(--drawer-w) * var(--drawer-dir)) 0;
-  transition:
-    translate 340ms var(--drawer-ease),
-    opacity 340ms var(--drawer-ease),
-    visibility 340ms;
 }
 :root[data-drawer="open"] [data-drawer-card],
 :root[data-drawer-dragging] [data-drawer-card] {
@@ -601,8 +598,7 @@
 
 /* A dark wash over the pushed page (owner, 2026-11-28): darkest at the drawer's
    edge (the right in Arabic, the left in English), fading to clear at the far
-   side, and as strong as the drawer is open, so it follows the finger and the
-   open/close animation. */
+   side, and as strong as the drawer is open, so it follows the finger. */
 [data-drawer-card]::before {
   content: "";
   position: absolute;
@@ -615,7 +611,6 @@
     transparent
   );
   opacity: var(--drawer-p);
-  transition: opacity 340ms var(--drawer-ease);
 }
 :root[dir="rtl"] [data-drawer-card]::before {
   background: linear-gradient(
@@ -625,31 +620,17 @@
     transparent
   );
 }
-:root[data-drawer-dragging] [data-drawer-card]::before {
-  transition: none;
-}
-/* The shell-wide reduced-motion rule matches elements only, not this pseudo-element. */
-@media (prefers-reduced-motion: reduce) {
-  [data-drawer-card]::before {
-    transition: none;
-  }
-}
 
 @media (max-width: 1020px) {
-  [data-shell-content] {
-    transition: translate 340ms var(--drawer-ease);
-  }
   :root[data-drawer="open"] [data-shell-content],
   :root[data-drawer-dragging] [data-shell-content] {
     translate: calc(var(--drawer-p) * var(--drawer-w) * var(--drawer-dir)) 0;
+  }
+  /* Only while a finger moves it: a layer the size of the page is costly to keep. */
+  :root[data-drawer-dragging] [data-shell-content] {
     will-change: translate;
   }
-  /* The bottom nav slides down and fades: it would float over the drawer. */
-  [data-bottom-nav] {
-    transition:
-      translate 340ms var(--drawer-ease),
-      opacity 340ms var(--drawer-ease);
-  }
+  /* The bottom nav steps aside: it would float over the drawer. */
   :root[data-drawer="open"] [data-bottom-nav],
   :root[data-drawer-dragging] [data-bottom-nav] {
     translate: 0 calc(var(--drawer-p) * (100% + 24px));
@@ -657,12 +638,6 @@
   }
 }
 
-:root[data-drawer-dragging] [data-mobile-drawer],
-:root[data-drawer-dragging] [data-drawer-card],
-:root[data-drawer-dragging] [data-shell-content],
-:root[data-drawer-dragging] [data-bottom-nav] {
-  transition: none;
-}
 :root[data-drawer-dragging] [data-mobile-drawer] {
   will-change: translate;
 }
@@ -676,8 +651,9 @@
  * edge while MainContentWrapper makes room. Up to 1020px: a push drawer, the
  * page slides toward the start as a rounded card ([data-mate-card]) and the
  * bottom nav steps aside, as with the sidebar drawer. Swipe to close:
- * use-drawer-swipe.client.ts with data-mate-dragging. Only translate and
- * opacity animate; reduced motion is instant (the shell-wide rule).
+ * use-drawer-swipe.client.ts with data-mate-dragging. It slides on desktop
+ * only (reduced motion: instant, the shell-wide rule); up to 1020px it opens
+ * and closes at once, like the sidebar drawer.
  */
 :root {
   --mate-p: 0;
@@ -690,9 +666,6 @@
 [data-mate-panel] {
   translate: calc((1 - var(--mate-p)) * 100% * var(--drawer-dir)) 0;
   visibility: hidden;
-  transition:
-    translate 340ms var(--drawer-ease),
-    visibility 340ms;
 }
 :root[data-mate-drawer="open"] [data-mate-panel],
 :root[data-mate-dragging] [data-mate-panel] {
@@ -711,10 +684,6 @@
   visibility: hidden;
   opacity: 0;
   translate: calc(var(--mate-p) * var(--mate-w) * var(--drawer-dir) * -1) 0;
-  transition:
-    translate 340ms var(--drawer-ease),
-    opacity 340ms var(--drawer-ease),
-    visibility 340ms;
 }
 :root[data-mate-drawer="open"] [data-mate-card],
 :root[data-mate-dragging] [data-mate-card] {
@@ -735,7 +704,6 @@
     transparent
   );
   opacity: var(--mate-p);
-  transition: opacity 340ms var(--drawer-ease);
 }
 :root[dir="rtl"] [data-mate-card]::before {
   background: linear-gradient(
@@ -745,19 +713,13 @@
     transparent
   );
 }
-:root[data-mate-dragging] [data-mate-card]::before {
-  transition: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-mate-card]::before {
-    transition: none;
-  }
-}
 
 @media (max-width: 1020px) {
   :root[data-mate-drawer="open"] [data-shell-content],
   :root[data-mate-dragging] [data-shell-content] {
     translate: calc(var(--mate-p) * var(--mate-w) * var(--drawer-dir) * -1) 0;
+  }
+  :root[data-mate-dragging] [data-shell-content] {
     will-change: translate;
   }
   :root[data-mate-drawer="open"] [data-bottom-nav],
@@ -767,12 +729,6 @@
   }
 }
 
-:root[data-mate-dragging] [data-mate-panel],
-:root[data-mate-dragging] [data-mate-card],
-:root[data-mate-dragging] [data-shell-content],
-:root[data-mate-dragging] [data-bottom-nav] {
-  transition: none;
-}
 :root[data-mate-dragging] [data-mate-panel] {
   will-change: translate;
 }
@@ -890,7 +846,7 @@
 
   :root:has(.seller-shell) [data-slot="dialog-content"]:not(.sui-no-sheet)[data-state="open"],
   :root:has(.seller-shell) [data-slot="alert-dialog-content"]:not(.sui-no-sheet)[data-state="open"] {
-    animation: sui-sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+    animation: sui-sheet-up 0.15s ease-out;
   }
 
   /* The grab bar: the sheet closes when it is pulled down (packages/ui lib/sheet-swipe.ts). */
@@ -940,7 +896,7 @@
     border-width: 0 !important;
     border-radius: 24px 24px 0 0 !important;
     padding-bottom: env(safe-area-inset-bottom);
-    animation: sui-sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+    animation: sui-sheet-up 0.15s ease-out !important;
   }
 }
 
@@ -1035,7 +991,8 @@
 
 /* ── Motion ───────────────────────────────────────────────────────────────── */
 
-/* A section's entrance. `backwards` so nothing stays promoted once it ends. */
+/* Desktop only (owner, 2026-12-31): on phones and tablets a page's sections show at once.
+   A section's entrance. `backwards` so nothing stays promoted once it ends. */
 @keyframes sui-rise {
   from {
     opacity: 0;
@@ -1043,8 +1000,10 @@
   }
 }
 
-.sui-rise {
-  animation: sui-rise 0.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+@media (min-width: 1021px) {
+  .sui-rise {
+    animation: sui-rise 0.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+  }
 }
 
 @keyframes sui-live-pulse {
@@ -1065,7 +1024,38 @@
   border-radius: 50%;
   border: 2px solid currentColor;
   opacity: 0;
-  animation: sui-live-pulse 2s infinite;
+}
+@media (min-width: 1021px) {
+  .sui-live-dot::after {
+    animation: sui-live-pulse 2s infinite;
+  }
+}
+
+/*
+ * Phones and tablets (owner, 2026-12-31): pop-ups and sheets open quickly, and
+ * the bars that stay on screen are solid instead of blurring the page behind
+ * them, which is repainted on every scroll frame.
+ */
+@media (max-width: 1020px) {
+  :root:has(.seller-shell) {
+    --s-glass: var(--s-surface);
+    --s-glass-nav: var(--s-surface);
+    --s-topbar: var(--background);
+  }
+  :root:has(.seller-shell) [class*="backdrop-blur"] {
+    backdrop-filter: none;
+  }
+  :root:has(.seller-shell)
+    :is(
+      [data-slot="sheet-content"],
+      [data-slot="sheet-overlay"],
+      [data-slot="dialog-content"],
+      [data-slot="dialog-overlay"],
+      [data-slot="alert-dialog-content"],
+      [data-slot="alert-dialog-overlay"]
+    ) {
+    animation-duration: 0.15s;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

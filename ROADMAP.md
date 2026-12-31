@@ -1367,6 +1367,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-84h · P1 · deps: F-84a** (owner, 2026-11-16) No order visible before activation, the first one included: `ordersLocked` from the start, `firstOrderId` always null; each new order gives a masked bell row and push ("You received a new order, top up to see your orders", no order number, amount or customer, linking to `/wallet/top-up`), the retired `first_order_top_up` row is no longer shown or pushed, the seller's new-order and cancelled-order emails are held, and the home strip shows the order count with a top-up hint. No migration. Done 2026-11-16 (§7).
 - **F-84i · P1 · deps: F-84h** (owner, 2026-11-17; rules in [`docs/seller-top-up-rules.md`](docs/seller-top-up-rules.md), which replaces the earlier grace rules) When the trial days end without a top-up, every seller's stores go offline, not only the 7-day ones: 14 days for sellers from before 2026-11-16 Cairo (never counted from before 2026-11-09), 7 days for the rest; the length is the only difference. `storeOffline`, `grace.offlineAt` (now always set) and `storeMayBeBillingOffline` no longer read `isShortGraceSeller`; the dashboard countdown shows for everyone. AI stops (0 requests, the existing "no credits" answer) once the days are over, also while a manual top-up is in review (`trialDaysOver`). A seller whose stores are offline for billing can't publish: `publishStoreSite` refuses with `top_up_required` for the Publish button, the "Website live" switch, the AI Store Builder and the automatic publish (silent), and the dashboard sends the seller to `/wallet` with "Top up your wallet to bring your store back online." The storefront answers an activated seller from a day-long cached "activated by money" boolean, so their requests pay no query. No migration, no money logic. Done 2026-11-17 (§7).
 - **F-84j · P1 · deps: F-84i, F-106a** (owner, 2026-11-25) Make the offline stores obvious. Admin › Sellers: the trial badge under the status shows the whole days left before every store goes offline ("3 days left · offline <date>", amber at 2 days or less) and, once offline, "Trial ended · stores offline since <date>" (`sellerTrialBadge`). Dashboard home: while `storeOffline`, only the greeting and one card with the reason and the top-up button (to the same wallet page as a refused Publish); no analytics, setup or other card renders, so their queries don't run. Display only, no migration. Done 2026-11-25 (§7).
+- **F-84k · P1 · deps: F-84j** (owner, 2026-12-31; replaces the Home part of F-84j) While every store is offline because the trial ended, Home is the normal one again (setup steps, analytics, all cards). A pop-up on Home (`StoreOfflineDialog`), once per browser session, gives the reason and the top-up; the notice at the top of Home stays after it is closed. Done 2026-12-31 (§7).
 
 ### F-85 Website › Domain and Website › SEO pages, keywords, defaults and AI writing — P1 · owner request
 
@@ -2877,6 +2878,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-31 | "Can you convert all themes to be code editor friendly?" | F-148 | **Built** 2026-12-31 (§7), not deployed; no migration of its own (`0238` first) |
 | 2026-12-30 | "we need to remove the weak templates to make the total themes less so it be easier to improve their UI/UX, so remove the themes that doesn't follow our plan, repeated or duplicated or similar themes"; "update our themes plans and make good folder structure for themes and its plan to act like a studio for implementing future themes following the plan"; with a premium UI plan to check | F-179, F-148 | 11 themes left the gallery 2026-12-30, 52 wait for the flagships' pictures; studio in [`docs/themes/`](docs/themes/README.md); premium plan checked ([result](docs/themes/premium-plan-check.md)). Not deployed |
 | 2026-12-30 | "We need to implement careers.tallaby.com" (with a long prompt: careers site, applying, applicant tracking, then offers, contracts, employees, onboarding, reports and a link to the sales platform) | F-203 | **Steps a to c built** 2026-12-30, not deployed; `0244` waits for the owner |
+| 2026-12-31 | "make the dashboard on mobile screen to be lighter and better performance, so disable the animation of sidebar sheet, and make animations less on mobile"; "for trial ended store, keep showing the normal dashboard homepage as before (setup steps + analytics, etc) but show a pop-up to top-up his wallet to reactivate the store" | F-84 (F-84k), F-145 | **Built** 2026-12-31, not deployed; no migration (§7) |
 
 ---
 
@@ -3487,6 +3489,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-84i Publish / "Website live" / AI builder / automatic publish refused while offline for billing, redirect to the wallet top-up with the message (2026-11-17; uncommitted; not seen in a browser; no migration)
 - [ ] F-84i Owner: update the copy that still promises 14 days for new sellers or a store that stays online (tallaby.com pricing and FAQ, emails, skill fact files; list in §7, 2026-11-17)
 - [x] F-84j Admin days-left / offline-since trial badge; dashboard home shows only the offline reason and the top-up while every store is offline (2026-11-25; uncommitted; no migration; not seen in a browser)
+- [x] F-84k Normal Home while the stores are offline, with a top-up pop-up (2026-12-31; not deployed; no migration)
 - [x] F-85a Website › Domain and Website › SEO split; nav, help, overview, old URLs redirect (2026-11-09; uncommitted)
 - [x] F-85b SEO keywords for the store and each page, rendered on the storefront (2026-11-09; uncommitted)
 - [x] F-85c Shared SEO defaults, meters, preview, checklist, Pages SEO sheet (2026-11-09; uncommitted; not seen in a browser)
@@ -3707,6 +3710,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-203h Automation, calendars, self-scheduling, AI, leave
 
 ## 7. Log
+
+### 2026-12-31 — F-84k Normal Home after the trial, and a lighter dashboard on phones (owner request; no migration; not deployed; no changelog yet)
+
+- **Trial ended:** Home shows the setup steps and analytics again. A pop-up asks for the top-up (once per browser session, Home only), and the notice at the top of the page stays. It takes the place of the negative-wallet pop-up and waits for an unseen welcome gift, so two never stack.
+- **Phones and tablets (up to 1020px):** the sidebar drawer opens and closes at once, with no motion inside it; it still follows a swipe. Tallaby Mate's drawer too. No section entrance, looping motion, chart animation or blurred bars; pop-ups open in 0.15 s; less confetti. Desktop is unchanged.
+- **Checked:** types, lint, unit tests. In the browser, on a temporary page with sample data: the drawer and the pop-up at 360 px (Arabic, light and dark) and the pop-up at 1440 px (English).
+- **Not checked:** the real Home of a seller whose trial ended (no test sign-in), and speed on a real phone.
+- **At deploy:** add the changelog entry.
 
 ### 2026-12-31 — F-202d Sales platform, phases 1 to 3 (migrations `0247`, `0248`, `0249`; not deployed; no changelog yet)
 

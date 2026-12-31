@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCompactNumber, formatDate, formatNumber } from "@/lib/i18n/format";
+import { prefersLightMotion } from "@/lib/utils/light-motion.lib";
 import type { TrendMetric, TrendPoint } from "./home-trends.lib";
 
 const LINE = "var(--s-primary)";
@@ -88,7 +89,7 @@ export function DailyTrendsCanvas({
           fillOpacity={0.08}
           dot={dots && !empty ? { r: 2.5, strokeWidth: 0, fill: LINE, fillOpacity: 1 } : false}
           activeDot={{ r: 5, strokeWidth: 2.5, fill: "var(--card)", stroke: LINE }}
-          isAnimationActive={!empty}
+          isAnimationActive={!empty && !prefersLightMotion()}
         />
       </AreaChart>
     </ResponsiveContainer>
