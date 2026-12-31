@@ -30,6 +30,7 @@ describe("email policy", () => {
       "partner_merchant_signed_up",
       "partner_payout_paid",
       "partner_payout_rejected",
+      "sales_team_invitation",
       "seller_account_deletion_code",
       "seller_first_week",
       "seller_setup_reminder_day1",

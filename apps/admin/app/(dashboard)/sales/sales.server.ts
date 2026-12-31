@@ -12,6 +12,7 @@ import {
   inviteMemberAgain,
   savePerson,
   saveTemplate,
+  sendTeamInvitation,
   setMemberStatus,
   undone,
   updateMember,
@@ -120,6 +121,11 @@ export async function personStepAction(input: { memberId: string; revision: stri
     });
     return result.ok ? { ok: true } : result;
   });
+}
+
+/** Emails somebody who hasn't signed in yet how to. The email's link never comes back here. */
+export async function sendInvitationAction(memberId: string): Promise<SalesAnswer> {
+  return act<object>("send invitation", (actorId) => sendTeamInvitation(actorId, memberId));
 }
 
 /** A change of somebody's working days, before it is saved. */

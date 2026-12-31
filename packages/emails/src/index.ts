@@ -25,4 +25,5 @@ export * from "./StoreStaffAddedEmail.js";
 export * from "./FreelancerServiceReviewedEmail.js";
 export * from "./TalentEmail.js";
 export * from "./PartnerEmail.js";
+export * from "./SalesInvitationEmail.js";
 export * from "./CareersEmail.js";

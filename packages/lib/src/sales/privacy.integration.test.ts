@@ -46,6 +46,10 @@ describe("the search itself", () => {
   );
 });
 
+// The employees' pages are open, and no backend is asked to send anything.
+vi.mock("../stores/platform-switches.server", async (original) => ({ ...(await original<object>()), isSwitchOn: async () => true }));
+vi.mock("../orders/notify", async (original) => ({ ...(await original<object>()), sendSalesInvitationEmail: async () => ({ success: false }) }));
+
 describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
@@ -145,6 +149,14 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${p.userId}`);
       return [refused, await s.inviteMemberAgain(runner, { memberId: p.memberId })];
     },
+    getTeamMember: async (p) => {
+      await s.linkSalesMember(p.userId, p.email);
+      const seen = await s.getTeamMember(p.userId);
+      expect(seen).not.toBeNull();
+      return seen;
+    },
+    linkAtSignIn: (p) => s.linkAtSignIn(p.userId, p.email),
+    sendTeamInvitation: async (p) => [await s.sendTeamInvitation(runner, p.memberId), await s.sendTeamInvitation(runner, p.memberId), await s.sendTeamInvitation(owner, "98765.43")],
     savePlan: async (p) => [
       await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }),
       await s.savePlan(owner, { memberId: p.memberId, rules: PART_TIME_RULES }),

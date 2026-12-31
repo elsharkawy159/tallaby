@@ -65,6 +65,9 @@ export const PLATFORM_SWITCHES = [
   // Joining Tallaby Partners at partners.tallaby.com (F-202a). Off until every app runs its code and 0243 is applied: the
   // older sign-up code looks for a referral code only among sellers. A missing row reads as off.
   "partners_open",
+  // Tallaby's own sales employees on partners.tallaby.com (F-202d): signing in to /team and the email that invites them.
+  // Their links count without it. Off until the owner opens it (docs/ops/partners-setup.md). A missing row reads as off.
+  "sales_team_open",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

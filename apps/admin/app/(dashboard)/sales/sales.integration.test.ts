@@ -20,6 +20,10 @@ vi.mock("@/supabase/server", () => ({
     return { auth: { getUser: async () => ({ data: { user: { id: session.id } }, error: null }) }, from: () => profile };
   },
 }));
+// The employees' pages are open or not, and no backend is asked to send anything.
+const mail = vi.hoisted(() => ({ open: true, sent: [] as object[] }));
+vi.mock("../../../../../packages/lib/src/stores/platform-switches.server", async (original) => ({ ...(await original<object>()), isSwitchOn: async () => mail.open }));
+vi.mock("../../../../../packages/lib/src/orders/notify", async (original) => ({ ...(await original<object>()), sendSalesInvitationEmail: async (ids: object) => (mail.sent.push(ids), { success: true }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {}, unstable_cache: (fn: unknown) => fn }));
 
@@ -140,6 +144,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Sales team (integration)", { time
         const preview = await actions.previewTemplateAction({ templateId: t.templateId, memberIds: [t.memberId], month: next });
         return actions.applyTemplateAction({ templateId: t.templateId, memberIds: [t.memberId], month: next, revision: preview.ok ? preview.revision : "" });
       },
+      sendInvitationAction: (t) => actions.sendInvitationAction(t.memberId),
       giveAccessAction: () => actions.giveAccessAction({ userId: outsider, permission: "sales.manage" }),
       removeAccessAction: () => actions.removeAccessAction({ userId: owner, permission: "sales.compensation" }),
     };
@@ -223,6 +228,21 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Sales team (integration)", { time
       expect(await step({ step: "invite" })).toEqual({ ok: true });
       expect(await step({ step: "delete" })).toEqual({ ok: false, error: "invalid" });
       expect(await actions.personStepAction({ memberId, revision: "old", step: "pause" })).toEqual({ ok: false, error: "changed" });
+    });
+
+    it("send the invitation to somebody who hasn't signed in, and answer neither the address nor a link", async () => {
+      const memberId = await addPaid();
+      mail.sent = [];
+      as(outsider);
+      expect(await actions.sendInvitationAction(memberId)).toEqual({ ok: false, error: "not_allowed" });
+      as(runner);
+      mail.open = false;
+      expect(await actions.sendInvitationAction(memberId)).toEqual({ ok: false, error: "team_closed" });
+      mail.open = true;
+      expect(mail.sent).toEqual([]);
+      expect(await actions.sendInvitationAction(memberId)).toEqual({ ok: true });
+      expect(mail.sent).toEqual([{ memberId, invitationId: expect.any(String) }]);
+      expect(await actions.sendInvitationAction(memberId)).toEqual({ ok: false, error: "sent_recently" });
     });
 
     it("preview the credits of other working days, and save nothing", async () => {

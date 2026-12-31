@@ -21,6 +21,7 @@ import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-co
 import { sendAffiliateSignInCode } from "../lib/emails/affiliate-code-email";
 import { sendCareersSignInCode } from "../lib/emails/careers-email";
 import { sendPartnerCloseCode } from "../lib/emails/partner-email";
+import { sendSalesInvitation } from "../lib/emails/sales-invitation-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
 import { sendTalentEmail } from "../lib/emails/talent-email";
@@ -263,6 +264,24 @@ app.post("/partner-close-code", async (c) => {
     // Not the message: a database error repeats its parameters, the address among them.
     logServerError("referrals", "partner close code failed", { codeId: parsed.data.codeId }, error);
     return c.json({ error: "Failed to send partner close code" }, 500);
+  }
+});
+
+const salesInvitationSchema = z.object({ memberId: z.string().uuid(), invitationId: z.string().uuid() });
+
+/** Invites a sales employee to partners.tallaby.com (F-202d). Never logs or answers the address or the link. */
+app.post("/sales-invitation", async (c) => {
+  const parsed = salesInvitationSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendSalesInvitation(parsed.data);
+    if (result.status === "skipped") return c.json({ error: "Nobody to invite" }, 404);
+    return c.json({ success: true });
+  } catch (error) {
+    logServerError("referrals", "sales invitation failed", parsed.data, error);
+    return c.json({ error: "Failed to send the invitation" }, 500);
   }
 });
 

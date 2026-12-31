@@ -136,7 +136,12 @@
       "signed_out": "Your session ended. Sign in again.",
       "rate_limited": "Too many tries. Wait a little, then try again.",
       "generic": "Something went wrong. Try again.",
-      "unavailable": "We couldn't check your session just now. Nothing changed, so try again."
+      "unavailable": "We couldn't check your session just now. Nothing changed, so try again.",
+      "link_used": "This link has expired or was already used. Sign in, or choose a new password with “Forgot your password?”."
+    },
+    "setPassword": {
+      "title": "Choose your password",
+      "subtitle": "You'll sign in to your Tallaby account with it."
     }
   },
   "join": {
@@ -552,5 +557,49 @@
     "join": "Join the group",
     "later": "Not now",
     "close": "Close"
+  },
+  "team": {
+    "title": "Sales team",
+    "welcome": "Welcome, <name></name>",
+    "toTeam": "Sales team",
+    "toPartner": "Partner account",
+    "partnerLinkPaused": "You're on the Tallaby sales team, so your partner link brings you no new merchants while you work with us. Your commissions from earlier merchants continue.",
+    "nav": {
+      "label": "Menu",
+      "home": "Home",
+      "settings": "Settings"
+    },
+    "roles": {
+      "specialist": "Sales specialist",
+      "manager": "Sales manager"
+    },
+    "link": {
+      "title": "Your link",
+      "body": "Share it with anyone who wants a store. It counts from your joining day: {date}."
+    },
+    "code": {
+      "title": "Your code",
+      "body": "The same one as in your link.",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "copyFailed": "The browser didn't allow copying. The code is selected, so press Ctrl+C, or ⌘C on a Mac.",
+      "copyFailedTouch": "The browser didn't allow copying. Press and hold the code to copy it."
+    },
+    "soon": "Your leads and numbers will appear here soon.",
+    "paused": {
+      "title": "Your team account is paused",
+      "body": "You can't open the team's pages now. Ask your manager about it."
+    },
+    "ended": {
+      "title": "You no longer work with the team",
+      "body": "Your last day was {date}. If you have a question, contact your former manager."
+    },
+    "settings": {
+      "body": "The site's language and look, and your account's security.",
+      "name": "Your name",
+      "nameNote": "To change it, ask your manager.",
+      "look": "Language and look",
+      "lookNote": "On this device."
+    }
   }
 }

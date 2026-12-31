@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { referralShareUrl } from "@workspace/lib/referrals";
 import { PARTNERS_WHATSAPP_GROUP } from "@workspace/lib/partners/server";
 import { cn } from "@workspace/ui/lib/utils";
+import { ShareLink } from "@/components/share-link.client";
 import { LoadingCards, PageContainer, PageHeader } from "@/components/ui";
 import { WhatsappPrompt } from "@/components/whatsapp-prompt.client";
 import { Link } from "@/i18n/navigation";
@@ -11,7 +12,6 @@ import { requirePartner } from "@/lib/auth/session.server";
 import { listHref, overviewDays, type AddressParams } from "@/lib/list-query.lib";
 import { programNumbers } from "@/lib/program.lib";
 import { OverviewData } from "./overview.data";
-import { PartnerLink } from "./partner-link.client";
 
 export const instant = false;
 
@@ -46,7 +46,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </nav>
         }
       />
-      <PartnerLink url={referralShareUrl(partner.code)} {...programNumbers(locale)} />
+      <ShareLink url={referralShareUrl(partner.code)} title={t("link.title")} description={t("link.body", programNumbers(locale))} />
       <Suspense fallback={<LoadingCards label={t("loading")} cards={3} />}>
         <OverviewData partnerId={partner.id} days={days} />
       </Suspense>

@@ -9,7 +9,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 | Database, first half | 1 to 3 | Yes |
 | The site | 4 to 8 | Yes |
 | Database, second half | 9 and 10 | **No old version of any app from here on.** Fix forward |
-| Test and open | 11 to 13 | The switch can be turned off. Everything else: fix forward |
+| Test and open | 11 to 14 | The switch can be turned off. Everything else: fix forward |
 
 ## Before you start
 
@@ -441,7 +441,7 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 5. **The closing code:** with a test seller who earned nothing, Settings › close the account. The code arrives by email. Finish it. In **Admin › Partners**, open that partner and reopen the account.
 6. Try all of it once on a phone, in Arabic and in English. Also with one very long store name: it must not push the page sideways.
 7. **Admin › Partners:** the four tabs open for an admin. A moderator now sees only the list of partners, not withdrawals or ID checks.
-8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees from now on. No email is sent, and they have no pages of their own yet, but their code already counts the merchants who sign up with it from their joining day.
+8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees from now on. No email is sent, and they have no pages until the sales team is open (step 14), but their code already counts the merchants who sign up with it from their joining day.
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
 
@@ -483,6 +483,26 @@ psql "$PROD" -c "UPDATE platform_switches SET enabled = false, changed_at = now(
 ```
 
 Nobody new can join, the dashboard's old page is back, and withdrawals ask for no ID. Partners who already joined keep their account and their money. Don't go back further than this: the money of partners with no store can't be linked to a seller.
+
+## 14. Open the sales team
+
+This is a switch of its own: it needs the sites running (step 11), not step 13. Until it is on, an employee sees the same as anybody else, and Admin refuses to send an invitation.
+
+The **backend** makes the link of the invitation, so it needs `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, next to `INTERNAL_API_SECRET`. Admin needs `BACKEND_API_URL` and `INTERNAL_API_SECRET`. Without them the button says "The email didn't go out".
+
+```bash
+psql "$PROD" -c "INSERT INTO platform_switches (key, enabled, changed_at) VALUES ('sales_team_open', true, now()) ON CONFLICT (key) DO UPDATE SET enabled = true, changed_at = now()"
+```
+
+You see: `INSERT 0 1`. Then, with a test employee whose email is yours: **Admin › Sales team › People**, open the person, **Send the invitation**. The email arrives, its button opens "Choose your password", and saving it leads to partners.tallaby.com/team with their link and code. An employee who already has a Tallaby account is only asked to sign in.
+
+**Undo:**
+
+```bash
+psql "$PROD" -c "UPDATE platform_switches SET enabled = false, changed_at = now() WHERE key = 'sales_team_open'"
+```
+
+Their pages close and no invitation goes out. Their links keep counting.
 
 ## Every day after
 

@@ -1,12 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { localePath, resolveLocale } from "@/i18n/routing";
-import { nextPath } from "@/lib/auth/next-path.lib";
+import { linkEmployee } from "@/lib/auth/link-employee.server";
+import { landingPage, nextPath, SIDE_COOKIE } from "@/lib/auth/next-path.lib";
 import { createClient } from "@/supabase/server";
 
 /**
  * Where Google and the emails (confirm, new password) come back. It only turns
- * the code into a session. It never reads or writes sellers, stores or wallets:
+ * the code into a session, and links an employee of ours to their record. It never reads or writes sellers, stores or wallets:
  * a partner is a plain account, and a seller who signs in here stays as they were.
  */
 export async function GET(request: NextRequest) {
@@ -22,8 +23,11 @@ export async function GET(request: NextRequest) {
   if (!code) return signIn(params.has("error_code") ? "link" : "sign_in");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (!error) return go(next);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (!error) {
+    const member = await linkEmployee(data.user);
+    return go(landingPage(next, request.cookies.get(SIDE_COOKIE)?.value, member));
+  }
   // The link works only in the browser that asked for it. A confirmed email can still sign in from here.
   return signIn(next === "/reset-password" ? "link" : "sign_in");
 }

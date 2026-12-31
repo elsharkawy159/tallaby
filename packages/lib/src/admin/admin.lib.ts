@@ -201,6 +201,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "sales_member_returned",
   "sales_member_last_day_set",
   "sales_member_invited_again",
+  "sales_member_invitation_sent",
+  "sales_member_invitation_failed",
   "sales_plan_saved",
   "sales_pay_changed",
   "sales_template_saved",

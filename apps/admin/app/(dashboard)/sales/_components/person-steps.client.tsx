@@ -13,15 +13,15 @@ import { atDay } from "../_lib/form-errors.lib";
 import type { PersonPage } from "../_lib/sales-pages.server";
 import { refusalOf } from "../_lib/sales-form.lib";
 import { COPY, ERRORS, PROBLEMS } from "../_lib/sales.copy";
-import { personStepAction, type DaysChange, type PersonStep } from "../sales.server";
+import { personStepAction, sendInvitationAction, type DaysChange, type PersonStep } from "../sales.server";
 import { AskDialog } from "./ask-dialog.client";
 import { CreditChange } from "./credit-change.client";
 
 const text = COPY.actions;
-type Step = PersonStep["step"];
+type Step = PersonStep["step"] | "send";
 type Fields = { day: string; never: boolean; reason: string };
 
-/** Pause, resume, end, correct, bring back, invite again: each says what it does before it does it. */
+/** Send the invitation, pause, resume, end, correct, bring back, invite again: each says what it does before it does it. */
 export function PersonSteps({ page, today, waiting }: { page: PersonPage; today: string; waiting: boolean }) {
   const { person, revision } = page;
   const [step, setStep] = useState<Step | null>(null);
@@ -49,7 +49,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
   const run = async (): Promise<string | null> => {
     if (!step) return null;
     setWrong(null);
-    let input: PersonStep;
+    let input: PersonStep | null = null;
     if (step === "end") {
       if (!notStarted && !fields.day) return fail("day", PROBLEMS.day);
       input = notStarted ? { step } : { step, endedOn: fields.day };
@@ -60,9 +60,9 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
     } else if (step === "back") {
       if (!fields.day) return fail("day", PROBLEMS.day);
       input = { step, joinedOn: fields.day };
-    } else input = { step };
+    } else if (step !== "send") input = { step };
 
-    const answer = await personStepAction({ memberId: person.id, revision, ...input }).catch(() => ({ ok: false as const, error: "failed" as const }));
+    const answer = await (input ? personStepAction({ memberId: person.id, revision, ...input }) : sendInvitationAction(person.id)).catch(() => ({ ok: false as const, error: "failed" as const }));
     if (!answer.ok) {
       if (atDay(answer.error, asksDay)) return fail("day", ERRORS[answer.error]);
       return refusalOf(answer).error;
@@ -74,13 +74,13 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
   const buttons: Step[] =
     person.status === "ended"
       ? ["correct", "back"]
-      : [...(page.loginDeleted ? (["invite"] as const) : []), person.status === "paused" ? "resume" : "pause", "end"];
+      : [...(!page.hasLogin && !page.loginDeleted ? (["send"] as const) : []), ...(page.loginDeleted ? (["invite"] as const) : []), person.status === "paused" ? "resume" : "pause", "end"];
   const copy = step && text[step];
   const askTitle = !copy ? "" : typeof copy.title === "function" ? copy.title(name) : copy.title;
   const askText = !step
     ? ""
-    : step === "invite"
-      ? text.invite.text(isolate(person.email))
+    : step === "invite" || step === "send"
+      ? text[step].text(isolate(person.email))
       : step === "end"
         ? `${notStarted ? `${text.end.neverStarted} ` : ""}${text.end.text}${page.teamSize > 0 ? text.end.team(page.teamSize) : ""}`
         : text[step].text;

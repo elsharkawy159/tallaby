@@ -72,6 +72,7 @@ These send only for a store that installed the app `cart_reminders_email`, while
 | Campaign test send | `store_campaign_test` | A seller clicks send test |
 | Affiliate sign-in code (Arabic or English) | `affiliate_sign_in_code` | Someone asks for a code on affiliate.tallaby.com (ROADMAP.md F-199, 0237); only to an email a store added as an affiliate, one email per code |
 | Partner account closing code (Arabic or English) | `partner_close_code` | A partner asks to close their account in Settings on partners.tallaby.com (ROADMAP.md F-202a, 0242); to the login email, one email per code |
+| Sales team invitation (Arabic or English) | `sales_team_invitation` | An admin presses “Send the invitation” in Admin › Sales team (ROADMAP.md F-202d); to the employee's own email, only while `sales_team_open` is on, at most once every ten minutes. Holds a one-time link that sets a password, or “sign in” for an email that already has a login. The link is made by the backend and is never logged or shown in Admin |
 | Careers sign-in code (Arabic or English) | `careers_sign_in_code` | An applicant asks to see their applications on careers.tallaby.com (ROADMAP.md F-203, 0244); only to an email that applied, one email per code |
 | Sign-up confirmation, password reset | Supabase Auth | Not sent by this code |
 

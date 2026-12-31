@@ -65,6 +65,8 @@ export const EMAIL_RULES = {
   partner_payout_rejected: "keep",
   // The code that closes a partner account: one email per code
   partner_close_code: "keep",
+  // An admin invites one of our own sales employees (F-202d): one email per press, at most one every ten minutes
+  sales_team_invitation: "keep",
   // Tallaby Careers (F-203, 0244): "we got your application", and the code that opens the applicant's own page
   careers_application_received: "keep",
   careers_sign_in_code: "keep",

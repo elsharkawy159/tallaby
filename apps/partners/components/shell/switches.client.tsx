@@ -19,7 +19,7 @@ export function useSwitchLocale() {
   const switchTo = (locale: AppLocale) =>
     start(async () => {
       await setLocale(locale);
-      router.replace(`${getPathname({ href: pathname, locale })}${window.location.search}`);
+      router.replace(`${getPathname({ href: pathname, locale })}${window.location.search}${window.location.hash}`);
     });
   return { switchTo, pending };
 }

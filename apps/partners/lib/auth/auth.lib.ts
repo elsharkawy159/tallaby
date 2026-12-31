@@ -13,6 +13,7 @@ export type AuthError =
   | "signed_out"
   | "unavailable"
   | "rate_limited"
+  | "link_used"
   | "generic";
 
 export const PASSWORD_MIN = 8;

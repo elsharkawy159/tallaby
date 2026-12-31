@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { DirectionProvider } from "@workspace/ui/components/direction";
 import { Toaster } from "@workspace/ui/components/sonner";
 import "@workspace/ui/globals.css";
@@ -25,12 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RootLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
+  // The words of the employees' pages stay out of everybody else's: `(team)/layout.tsx` adds them.
+  const messages: Record<string, unknown> = { ...(await getMessages({ locale })) };
+  delete messages.team;
   const dir = locale === "ar" ? "rtl" : "ltr";
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
       <body className={FONT_CLASS}>
         <DirectionProvider dir={dir}>
-          <NextIntlClientProvider>
+          <NextIntlClientProvider messages={messages}>
             <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
               {children}
               <Toaster />

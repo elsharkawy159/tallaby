@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 // eslint-disable-next-line no-restricted-imports -- to Google, outside this site
 import { redirect as redirectOut } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -10,7 +10,8 @@ import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
 import { authError, isPassword, readEmail, type AuthError } from "@/lib/auth/auth.lib";
-import { nextPath } from "@/lib/auth/next-path.lib";
+import { linkEmployee } from "@/lib/auth/link-employee.server";
+import { landingPage, nextPath, SIDE_COOKIE } from "@/lib/auth/next-path.lib";
 import { saysNothing } from "@/lib/auth/unreachable.lib";
 import { createClient } from "@/supabase/server";
 
@@ -49,8 +50,10 @@ export async function logIn(input: { email: string; password: string; next?: str
   const ip = await clientIp();
   if (!(await loginsPerAddress.consume(ip)).ok || !(await loginsPerAccount.consume(`${ip}:${email}`)).ok) return refuse("rate_limited");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
-  return error ? failed("login", error) : go(nextPath(input.next));
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
+  if (error) return failed("login", error);
+  const member = await linkEmployee(data.user);
+  return go(landingPage(input.next, (await cookies()).get(SIDE_COOKIE)?.value, member));
 }
 
 /** Without email confirmation Supabase signs them in at once; with it, `error: null` means "check your email". */
@@ -112,6 +115,34 @@ export async function resetPassword(password: string): Promise<AuthResult> {
   if (result.error) return result;
   await (await createClient()).auth.signOut({ scope: "global" });
   return go("/login?notice=password_saved");
+}
+
+/** `opened`: the link did its work and can't be used again, so the page sends the next try without it. */
+export type InvitationResult = AuthResult & { opened: boolean };
+
+/**
+ * From the invitation of an employee (F-202d). The link is opened here, together with the
+ * password, and not when the page opens: a mail scanner that follows links would use it up.
+ * `token` is null on another try after `opened`: the session it gave is asked instead.
+ */
+export async function choosePassword(password: string, token: string | null): Promise<InvitationResult> {
+  if (!isPassword(password)) return { error: "password_short", opened: false };
+  const supabase = await createClient();
+  if (token !== null) {
+    if (typeof token !== "string" || !/^[\w-]{20,200}$/.test(token)) return { error: "link_used", opened: false };
+    if (!(await loginsPerAddress.consume(await clientIp())).ok) return { error: "rate_limited", opened: false };
+    const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: "invite" });
+    if (error) return { error: error.status === 429 ? "rate_limited" : saysNothing(error) ? "unavailable" : "link_used", opened: false };
+  }
+  const { error } = await changePassword(password);
+  if (error) {
+    // Somebody else may have made an account with this email before, never confirmed. It is confirmed now, so their password must not stay.
+    if (token !== null) await supabase.auth.updateUser({ password: `${crypto.randomUUID()}${crypto.randomUUID()}` });
+    return { error, opened: true };
+  }
+  await signOutOthers();
+  const { data } = await supabase.auth.getUser();
+  return go((await linkEmployee(data.user)) ? "/team" : "/overview");
 }
 
 /** From the settings page: this device stays signed in. Once the password is saved the answer says so, whatever happens to the other devices. */

@@ -83,6 +83,8 @@ export const EMAIL_TYPES = {
   partnerPayoutRejected: "partner_payout_rejected",
   /** reference_id = partner_close_codes.id: one email per code. */
   partnerCloseCode: "partner_close_code",
+  /** Invites one of our own sales employees (F-202d). reference_id = the invitation's id in the audit log: one email each. */
+  salesTeamInvitation: "sales_team_invitation",
   /** Tallaby Careers (F-203, 0244). reference_id = hr_emails.id: one email per application. */
   careersApplicationReceived: "careers_application_received",
   /** reference_id = hr_sign_in_codes.id: one email per code. */

@@ -38,6 +38,13 @@ export type SalesErrorCode =
   | "month_closed"
   /** The record already has its login. */
   | "has_login"
+  /** The record's login was deleted: an admin checks the email and invites again first. */
+  | "login_deleted"
+  /** `sales_team_open` is off. */
+  | "team_closed"
+  /** The invitation: sent less than ten minutes ago, or it didn't go out. */
+  | "sent_recently"
+  | "not_sent"
   | "not_admin"
   | "last_holder"
   /** The merchant's first payment isn't recorded: they haven't paid enough yet, or it waits for the daily repair. */

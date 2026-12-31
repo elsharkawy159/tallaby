@@ -1,4 +1,5 @@
 import type { Partner } from "@workspace/lib/partners/server";
+import type { TeamMember } from "@workspace/lib/sales/server";
 import { SESSION_ENDED } from "./page-access.lib";
 
 export type Entry = "signed_out" | "join" | "closed" | "ready";
@@ -15,3 +16,24 @@ export const partnerPageRedirect = (entry: Entry) => (entry === "ready" ? null :
 
 /** The same for /join, which tells a closed partner what to do. */
 export const joinPageRedirect = (entry: Entry) => (entry === "ready" ? "/overview" : entry === "signed_out" ? SESSION_ENDED : null);
+
+/** A partner's page, /join, /team itself, or a page under it. */
+export type Page = "partner" | "join" | "team_home" | "team";
+export type Person = { signedIn: boolean; partner: Partner | null; member: TeamMember | null };
+
+/** Somebody who doesn't work here gets the page of an unknown address, so they never learn that this one exists. */
+export const NOT_FOUND = "not_found";
+
+/**
+ * The one place that decides who sees what: where a page sends this person, or null to show
+ * it. An employee is never sent to /join, only somebody who left may open it. Who is paused
+ * or left has one page, /team, that says so. `member` is null while `sales_team_open` is off.
+ */
+export function elsewhere(page: Page, { signedIn, partner, member }: Person): string | null {
+  const entry = entryFor(partner, signedIn);
+  if (entry === "signed_out") return SESSION_ENDED;
+  if (page === "partner") return entry !== "ready" && member ? "/team" : partnerPageRedirect(entry);
+  if (page === "join") return entry !== "ready" && member && member.status !== "ended" ? "/team" : joinPageRedirect(entry);
+  if (!member) return NOT_FOUND;
+  return page === "team" && member.status !== "active" ? "/team" : null;
+}

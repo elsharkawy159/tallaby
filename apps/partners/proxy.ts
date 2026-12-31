@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { localePath, LOCALE_COOKIE, routing, type AppLocale } from "@/i18n/routing";
-import { nextPath, signInHref } from "@/lib/auth/next-path.lib";
+import { askedPage, nextPath, SIDE_COOKIE, signInHref } from "@/lib/auth/next-path.lib";
 import { pageRedirect } from "@/lib/auth/page-access.lib";
 import { englishRedirect } from "@/lib/i18n/english-redirect.lib";
 import { refreshSession } from "@/supabase/proxy";
@@ -29,9 +29,11 @@ export async function proxy(request: NextRequest) {
   if (!target || !["GET", "HEAD"].includes(request.method)) return response;
 
   // Someone who is already signed in goes on to where the sign-in page was leading.
-  // Someone who has to sign in first comes back to the page they asked for, when it is one of `nextPath`'s.
-  const to = target === "/overview" ? nextPath(request.nextUrl.searchParams.get("next")) : signInHref(target, nextPath(path, "") || null);
-  const redirect = NextResponse.redirect(new URL(localePath(to, locale), request.url));
+  // Someone who has to sign in first comes back to the page they asked for, when it is one of `askedPage`'s.
+  const to = target === "/overview" ? nextPath(request.nextUrl.searchParams.get("next")) : signInHref(target, askedPage(path));
+  // Last in the team: only the database knows whether they still work here, so api/auth/home decides.
+  const home = to === "/overview" && request.cookies.get(SIDE_COOKIE)?.value === "team";
+  const redirect = NextResponse.redirect(new URL(home ? `/api/auth/home?locale=${locale}` : localePath(to, locale), request.url));
   // A session refreshed on the way (or an ended one) must still reach the browser.
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;

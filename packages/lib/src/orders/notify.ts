@@ -138,6 +138,17 @@ export async function sendPartnerCloseCodeEmail(params: {
 }
 
 /**
+ * Invites an employee to partners.tallaby.com (F-202d). Only ids: the backend reads the
+ * address and makes the link, so neither passes through Admin. One email per invitation id.
+ */
+export async function sendSalesInvitationEmail(params: {
+  memberId: string
+  invitationId: string
+}): Promise<EmailResult> {
+  return postEmail('sales-invitation', params, CONFIRMED_EMAIL_TIMEOUT_MS)
+}
+
+/**
  * The code that opens an applicant's own page on careers.tallaby.com (0244, F-203).
  * The backend re-reads the open code's row and mails that candidate's email, once.
  */

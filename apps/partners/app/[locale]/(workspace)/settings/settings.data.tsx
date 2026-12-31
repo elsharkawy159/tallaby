@@ -4,14 +4,14 @@ import { getTranslations } from "next-intl/server";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { getClosing, getSavedAccount, PARTNER_CLOSE_CODE_MINUTES, type Partner } from "@workspace/lib/partners/server";
 import { toPhoneCountry } from "@workspace/lib/sellers/phone";
+import { PasswordForm } from "@/components/account/password-form.client";
+import { SignOutOthers } from "@/components/account/sign-out-others.client";
 import { SavedAccountText } from "@/components/saved-account";
 import { Button, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CloseAccount } from "./close-account.client";
 import { EmailToggle } from "./email-toggle.client";
-import { PasswordForm } from "./password-form.client";
 import { ProfileForm } from "./profile-form.client";
-import { SignOutOthers } from "./sign-out-others.client";
 
 export async function SettingsData({ partner }: { partner: Partner }) {
   const [t, account, closing, requestHeaders] = await Promise.all([getTranslations("settings"), getSavedAccount(partner.id), getClosing(partner.id), headers()]);

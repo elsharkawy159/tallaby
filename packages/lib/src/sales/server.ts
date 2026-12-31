@@ -7,6 +7,8 @@ export { assertSalesAdmin, hasGrant, SALES_PERMISSIONS, SalesAccessError, SalesE
 export type { Result, SalesErrorCode, SalesPermission } from "./access.server";
 export { bringBackMember, correctLastDay, createMember, EMPLOYMENT_TYPES, getSalesMember, inviteMemberAgain, linkSalesMember, setMemberStatus, updateMember } from "./members.server";
 export type { CreateMemberInput, EmploymentType, SalesMember, SalesMemberStatus, SetStatusInput, UpdateMemberInput } from "./members.server";
+export { getTeamMember, linkAtSignIn, sendTeamInvitation } from "./session.server";
+export type { TeamMember } from "./session.server";
 export type { CreditChange } from "./working-days.server";
 export { rulesFor, savePlan } from "./plans.server";
 export type { PlanInput, SavedPlan } from "./plans.server";

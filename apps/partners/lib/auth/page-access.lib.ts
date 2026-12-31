@@ -1,6 +1,9 @@
 /** Pages for people who aren't signed in. Everything else needs a session. */
 const SIGNED_OUT_PAGES = ["/", "/login", "/signup", "/forgot-password"];
 
+/** For everybody: the link of an invitation signs its reader in, whoever is signed in here now. */
+const OPEN_PAGES = ["/set-password"];
+
 /** Where a page sends someone it finds signed out. */
 export const SESSION_ENDED = "/login?notice=ended";
 
@@ -13,6 +16,7 @@ export const SESSION_ENDED = "/login?notice=ended";
  * they can still make an account or reset the password.
  */
 export function pageRedirect(path: string, signedIn: boolean, notice: string | null = null): "/overview" | "/login" | null {
+  if (OPEN_PAGES.includes(path)) return null;
   const signedOutPage = SIGNED_OUT_PAGES.includes(path);
   if (!signedIn) return signedOutPage ? null : "/login";
   if (signedOutPage && path !== "/" && notice === "ended") return null;
