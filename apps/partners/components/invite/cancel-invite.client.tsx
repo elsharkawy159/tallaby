@@ -1,39 +1,45 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { DAYS_BETWEEN_PARTNER_INVITES } from "@workspace/lib/sales/invites";
 import { Dialog, DialogContent, DialogTrigger } from "@workspace/ui/components/dialog";
 import { cancelMerchantInvite, cancelTeamInvite, type InviteAnswer } from "@/actions/invites";
 import { Button } from "@/components/ui";
 import { useServerAction } from "@/lib/use-server-action.client";
-import { InviteErrorNote, useInviteError, WindowTitle, type Words } from "./invite-parts.client";
+import { InviteErrorNote, SlowNote, useInviteError, useInviteWindow, useSlow, WindowTitle, type Words } from "./invite-parts.client";
 
 type Props = { inviteId: string; /** Whose row it is, for who can't see the row. */ label: string; /** A WhatsApp message has no link of its own to stop. */ isNote: boolean };
 
 const FAILED: InviteAnswer = { error: "generic" };
 
-function CancelWindow({ inviteId, label, isNote, cancel, team }: Props & { cancel: typeof cancelMerchantInvite; team?: Words }) {
-  const t = useTranslations("invite.cancel");
+function CancelWindow({ inviteId, label, isNote, cancel, body, team }: Props & { cancel: typeof cancelMerchantInvite; /** What cancelling an email does. */ body: string; team?: Words }) {
+  const [tInvite, tNote] = [useTranslations("invite.cancel"), useTranslations("invite.cancel.note")];
+  const t = (key: "open" | "title" | "keep") => (isNote ? tNote(key) : tInvite(key));
   const tCommon = useTranslations("common");
   const say = useInviteError(team);
-  const [open, setOpen] = useState(false);
   // The row leaves this half of the list, so the focus goes to the list instead of back to its button.
   const list = useRef<HTMLElement>(null);
   const done = useRef(false);
-  const { pending, result, run, reset } = useServerAction(cancel, FAILED, ({ error }) => {
-    if (error !== null) return;
-    done.current = true;
-    setOpen(false);
+  const keep = useRef<HTMLButtonElement>(null);
+  const { open, busy, setBusy, onOpenChange, onAnswer, close } = useInviteWindow();
+  const { pending, result, run, reset } = useServerAction(cancel, FAILED, (answer) => {
+    onAnswer(answer);
+    done.current = answer.error === null || answer.error === "not_open_invite";
+    if (answer.error === null) close();
   });
+  const slow = useSlow(pending, setBusy);
+  const over = !pending && result?.error === "not_open_invite";
+  // The button that was pressed is gone.
+  useEffect(() => {
+    if (over) keep.current?.focus();
+  }, [over]);
+  const change = (next: boolean) => {
+    if (!busy) reset();
+    onOpenChange(next);
+  };
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (pending) return;
-        reset();
-        setOpen(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>
         <Button variant="mini" size="sm" aria-label={label} onClick={(event) => void (list.current = event.currentTarget.closest<HTMLElement>("[data-list-region]"))}>
           {t("open")}
@@ -48,14 +54,17 @@ function CancelWindow({ inviteId, label, isNote, cancel, team }: Props & { cance
           list.current?.focus({ preventScroll: true });
         }}
       >
-        <WindowTitle title={t("title")} body={t(isNote ? "noteBody" : "body")} />
+        <WindowTitle title={t("title")} body={isNote ? tNote("body") : body} />
         <InviteErrorNote error={pending ? null : result?.error} say={say} />
+        <SlowNote slow={slow} />
         <div className="flex flex-wrap gap-2 [&>*]:flex-1">
-          <Button variant="danger" disabled={pending} aria-busy={pending} onClick={() => run(inviteId)}>
-            {t("open")}
-          </Button>
-          <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
-            {t("keep")}
+          {!over && (
+            <Button variant="danger" aria-disabled={pending || undefined} aria-busy={pending} onClick={() => !pending && run(inviteId)}>
+              {t("open")}
+            </Button>
+          )}
+          <Button ref={keep} variant="outline" aria-disabled={(pending && !slow) || undefined} onClick={() => change(false)}>
+            {slow || over ? tCommon("close") : t("keep")}
           </Button>
         </div>
       </DialogContent>
@@ -63,9 +72,11 @@ function CancelWindow({ inviteId, label, isNote, cancel, team }: Props & { cance
   );
 }
 
-export const CancelInvite = (props: Props) => <CancelWindow {...props} cancel={cancelMerchantInvite} />;
+export function CancelInvite(props: Props) {
+  return <CancelWindow {...props} cancel={cancelMerchantInvite} body={useTranslations("invite.cancel")("body", { days: DAYS_BETWEEN_PARTNER_INVITES })} />;
+}
 
 /** The same on the team's page, which has words of its own for some answers. */
 export function CancelTeamInvite(props: Props) {
-  return <CancelWindow {...props} cancel={cancelTeamInvite} team={useTranslations("team.invites.errors")} />;
+  return <CancelWindow {...props} cancel={cancelTeamInvite} body={useTranslations("team.invites")("cancelBody")} team={useTranslations("team.invites.errors")} />;
 }

@@ -1,6 +1,6 @@
 import { MailX } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { INVITES_PAGE_SIZE, type InviteGroup, type InviteRow } from "@workspace/lib/sales/invites";
+import { INVITE_DAYS, INVITES_PAGE_SIZE, type InviteGroup, type InviteRow } from "@workspace/lib/sales/invites";
 import type { listInvites } from "@workspace/lib/sales/server";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { ListRegion } from "@/components/list-link.client";
@@ -19,8 +19,8 @@ type Actions = {
 };
 
 /**
- * Somebody's own invites in two halves: waiting, and ended. An email that didn't arrive looks the
- * same whatever the reason, with the same button, and has no other date than the day it was made.
+ * Somebody's own invites in two halves: waiting, and ended. A partner's emails all look the same,
+ * with the same button, whatever became of them: only a sign-up, a cancel and the end date show.
  */
 export async function InviteList({
   invites: { rows, total, counts },
@@ -28,6 +28,7 @@ export async function InviteList({
   path,
   keep,
   actions,
+  forTeam = false,
 }: {
   invites: Awaited<ReturnType<typeof listInvites>>;
   query: { show: InviteGroup; page: number };
@@ -36,8 +37,11 @@ export async function InviteList({
   keep?: Record<string, string>;
   /** Null while this person can't invite: the list stays, to read. */
   actions: Actions | null;
+  /** The team has words of its own: it sees what became of each email. */
+  forTeam?: boolean;
 }) {
-  const [t, tStates, tTeam, locale] = await Promise.all([getTranslations("invite"), getTranslations("invite.states"), getTranslations("team.invites"), getLocale()]);
+  const [t, tStates, tTeam, tTeamStates, locale] = await Promise.all([getTranslations("invite"), getTranslations("invite.states"), getTranslations("team.invites"), getTranslations("team.invites.states"), getLocale()]);
+  const empty = (part: "title" | "body") => (forTeam ? tTeam(`empty.${show}.${part}`) : t(`list.empty.${show}.${part}`, { days: INVITE_DAYS.partner }));
   const nameOf = ({ merchantName, email, team }: InviteRow) => team?.businessName ?? merchantName ?? email;
 
   const columns: (Column<InviteRow> | false)[] = [
@@ -72,7 +76,7 @@ export async function InviteList({
       phone: "end",
       cell: (row) => {
         const word = stateWord(row);
-        return <StatusBadge tone={word === "noted" ? "muted" : STATE_TONES[row.state]}>{word === "opened" ? tTeam("opened") : tStates(word)}</StatusBadge>;
+        return <StatusBadge tone={STATE_TONES[row.state]}>{forTeam ? tTeamStates(word as Parameters<typeof tTeamStates>[0]) : tStates(word as Parameters<typeof tStates>[0])}</StatusBadge>;
       },
     },
     { key: "created", header: t("list.created"), phone: "half", className: "whitespace-nowrap", cell: (row) => formatDate(row.createdAt, locale) },
@@ -85,7 +89,7 @@ export async function InviteList({
       className: "max-[720px]:[&>button]:mt-1",
       cell: (row) => {
         const merchant = nameOf(row) ?? t("list.unnamed");
-        if (canCancel(row)) return actions.cancel({ inviteId: row.id, label: t("cancel.openFor", { merchant }), isNote: row.channel === "whatsapp" });
+        if (canCancel(row)) return actions.cancel({ inviteId: row.id, label: t(row.channel === "whatsapp" ? "cancel.note.openFor" : "cancel.openFor", { merchant }), isNote: row.channel === "whatsapp" });
         return canInviteAgain(row) ? actions.again({ again: againValues(row), label: t("againFor", { merchant }) }) : null;
       },
     },
@@ -104,7 +108,7 @@ export async function InviteList({
       </div>
       <ListRegion label={t("list.title")}>
         {total === 0 ? (
-          <EmptyState icon={MailX} title={t(`list.empty.${show}.title`)} description={t(`list.empty.${show}.body`)} />
+          <EmptyState icon={MailX} title={empty("title")} description={empty("body")} />
         ) : (
           <DataTable label={t("list.title")} columns={columns.filter((column) => column !== false)} rows={rows} rowKey={(row) => row.id} />
         )}

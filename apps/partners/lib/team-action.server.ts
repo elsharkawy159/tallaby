@@ -23,9 +23,10 @@ export async function teamAction<T>(
     if (tries && !(await tries.consume(userId)).ok) return { error: "rate_limited" };
     const member = await getTeamMember(userId);
     if (member?.status !== "active") {
-      // The page was open before that: it now says why, instead of offering this.
+      if (member?.status !== "paused") return { error: "team_closed" };
+      // The page was open before that: it now says why, instead of offering this. A closed one couldn't: it is gone.
       refresh();
-      return { error: member?.status === "paused" ? "team_paused" : "team_closed" };
+      return { error: "team_paused" };
     }
     if (!can(member.role, capability)) return { error: "not_allowed" };
     return await work(member.id);

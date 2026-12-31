@@ -37,6 +37,7 @@ export default async function TeamInvitesPage({ searchParams }: { searchParams: 
           invites={invites}
           query={query}
           path="/team/invites"
+          forTeam
           actions={{ cancel: (props) => <CancelTeamInvite {...props} />, again: (props) => <TeamInviteAgain {...props} /> }}
         />
       </Card>

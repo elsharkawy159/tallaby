@@ -46,9 +46,11 @@ export type InviteErrorCode =
   | "not_open"
   /** This sender can't invite now: suspended, closed, paused, or not working here today. */
   | "not_allowed"
+  /** A partner who works at Tallaby: they invite as an employee, because their partner link brings nobody meanwhile. */
+  | "works_here"
   | "invalid"
   | "own_address"
-  /** The same partner invited this address less than 30 days ago, and the email went out or still may. */
+  /** The same partner invited this address less than 30 days ago, whatever became of it. */
   | "invited_recently"
   | "daily_limit"
   /** All partners together reached the day's limit. */
@@ -57,7 +59,7 @@ export type InviteErrorCode =
   | "try_again"
   /** To cancel: not this sender's, or not open any more. */
   | "not_open_invite"
-  /** These four are for employees only: a partner's invite is saved as not delivered instead. */
+  /** These four are for employees only: a partner's invite is saved as not delivered, and reads "invited" like any other. */
   | "already_on_tallaby"
   | "team_invited"
   | "opted_out"
@@ -65,13 +67,18 @@ export type InviteErrorCode =
 export type InviteResult<T = object> = ({ ok: true } & T) | { ok: false; error: InviteErrorCode; fields?: string[] };
 
 /**
- * What a list shows. `opened` only to employees; `not_delivered` is one word for every reason.
- * `unconfirmed`: the last try got no answer. It isn't sent again, and its link works if it arrived.
+ * What an employee's list shows; `not_delivered` is one word for every reason. `unconfirmed`:
+ * the last try got no answer. It isn't sent again, and its link works if it arrived.
  */
-export const INVITE_STATES = ["queued", "unconfirmed", "sent", "opened", "registered", "expired", "not_delivered", "cancelled"] as const;
-export type InviteState = (typeof INVITE_STATES)[number];
+export const TEAM_INVITE_STATES = ["queued", "unconfirmed", "sent", "opened", "registered", "expired", "not_delivered", "cancelled"] as const;
+/**
+ * What a partner's list shows. An email is `invited` whatever became of it, or they would learn
+ * who has an account. A WhatsApp note is `noted`, and after INVITE_DAYS.partner an `old_note`.
+ */
+export const PARTNER_INVITE_STATES = ["invited", "noted", "old_note", "registered", "expired", "cancelled"] as const;
+export type InviteState = (typeof TEAM_INVITE_STATES)[number] | (typeof PARTNER_INVITE_STATES)[number];
 /** The two halves of a list: nobody signed up from it yet, or nothing more comes of it. */
-export const WAITING_STATES = ["queued", "unconfirmed", "sent", "opened"] as const satisfies readonly InviteState[];
+export const WAITING_STATES = ["queued", "unconfirmed", "sent", "opened", "invited", "noted"] as const satisfies readonly InviteState[];
 export type InviteGroup = "waiting" | "ended";
 
 export type InviteRow = {
@@ -83,6 +90,7 @@ export type InviteRow = {
   source: string | null;
   state: InviteState;
   createdAt: string;
+  /** Of the email, so always null for a partner, as is `remindedAt`. */
   sentAt: string | null;
   remindedAt: string | null;
   registeredAt: string | null;
@@ -151,10 +159,13 @@ export function sourceName(typed: string): string | null {
 }
 const source = z.string().max(200).optional().transform((typed) => (typed ? sourceName(typed) : null));
 
-/** A WhatsApp invite is only a note in the partner's list, so it takes no number. */
+/** A phone number typed as a name. The partner is told that the number stays with them. */
+const hasNumber = (text: string) => (text.match(/\p{Nd}/gu)?.length ?? 0) >= 7;
+
+/** A WhatsApp invite is only a note in the partner's list, so it takes no number. `noteKey` is made by the page, once for each note: sent again, it saves nothing new. */
 export const partnerInviteSchema = z.discriminatedUnion("channel", [
   z.strictObject({ channel: z.literal("email"), email, merchantName: name.optional().transform(orNull), locale, source }),
-  z.strictObject({ channel: z.literal("whatsapp"), merchantName: name.optional().transform(orNull), locale, source }),
+  z.strictObject({ channel: z.literal("whatsapp"), merchantName: name.refine((text) => !hasNumber(text)).optional().transform(orNull), locale, source, noteKey: z.uuid() }),
 ]);
 export const teamInviteSchema = z.strictObject({
   email,

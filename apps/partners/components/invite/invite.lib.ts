@@ -1,5 +1,5 @@
 import {
-  INVITE_DETAILS_DAYS, WAITING_STATES,
+  DAYS_BETWEEN_PARTNER_INVITES, INVITE_DETAILS_DAYS, WAITING_STATES,
   type InviteErrorCode, type InviteGroup, type InviteIndustry, type InviteLocale, type InviteRow, type InviteState, type PartnerInviteInput,
 } from "@workspace/lib/sales/invites";
 import type { BadgeTone } from "@/components/ui";
@@ -10,17 +10,25 @@ export const TEAM_ONLY_ERRORS = ["already_on_tallaby", "team_invited", "opted_ou
 /** What is about the address, so said at its field. */
 export const FIELD_ERRORS: readonly string[] = ["own_address", "invited_recently", ...TEAM_ONLY_ERRORS];
 
+/** What can't be mended in an open window. It says so, and the page is asked for again when it closes. */
+export const STALE_ERRORS: readonly string[] = ["not_open", "not_allowed", "works_here", "team_closed", "not_open_invite"];
+
 /** The text says it, the colour only helps. */
 export const STATE_TONES: Record<InviteState, BadgeTone> = {
   queued: "info", unconfirmed: "warning", sent: "info", opened: "info", registered: "success", expired: "muted", not_delivered: "danger", cancelled: "muted",
+  invited: "info", noted: "muted", old_note: "muted",
 };
 
-/** Nobody knows whether a WhatsApp message was sent, so its note never says so. */
-export const stateWord = ({ channel, state }: Pick<InviteRow, "channel" | "state">) => (channel === "whatsapp" && state === "sent" ? "noted" : state);
+/** The word of a state. Nobody knows what became of a WhatsApp message, so its note is only a note, also when it is old, and is removed instead of cancelled. */
+export const stateWord = ({ channel, state }: Pick<InviteRow, "channel" | "state">) => (state === "old_note" ? "noted" : channel === "whatsapp" && state === "cancelled" ? "removed" : state);
 
 const isWaiting = (state: InviteState) => (WAITING_STATES as readonly InviteState[]).includes(state);
 export const canCancel = ({ state }: Pick<InviteRow, "state">) => isWaiting(state);
-export const canInviteAgain = ({ state }: Pick<InviteRow, "state">) => !isWaiting(state) && state !== "registered";
+/** A partner's email invite holds its address for 30 days, also when it was cancelled: offered sooner, it would only be refused. */
+export function canInviteAgain({ state, channel, createdAt, team }: Pick<InviteRow, "state" | "channel" | "createdAt" | "team">, now = Date.now()): boolean {
+  if (isWaiting(state) || state === "registered") return false;
+  return team !== undefined || channel === "whatsapp" || now - new Date(createdAt).getTime() > DAYS_BETWEEN_PARTNER_INVITES * 86_400_000;
+}
 
 /** An old invite, or one of a merchant who deleted their account, says nothing of the person any more. A note may never have had a name. */
 export function detailsRemoved({ channel, email, merchantName, createdAt }: InviteRow, now = Date.now()): boolean {
@@ -46,11 +54,11 @@ export const againValues = ({ channel, merchantName, email, locale, team }: Invi
 
 /**
  * A message the partner sends themselves: the address that opens WhatsApp with it, and what our server is told.
- * The number is only ever in the first. `number` is as `PhoneField` gives it: Egypt's without its code.
+ * `noteKey` is new for each message, so telling our server twice saves one note. The number is only ever in the first. `number` is as `PhoneField` gives it: Egypt's without its code.
  */
-export function whatsappInvite({ number, name, locale, text }: { number: string; name: string; locale: InviteLocale; text: string }): { href: string; note: PartnerInviteInput } {
+export function whatsappInvite({ number, name, locale, text, noteKey }: { number: string; name: string; locale: InviteLocale; text: string; noteKey: string }): { href: string; note: PartnerInviteInput } {
   const digits = number.startsWith("+") ? number.slice(1) : `20${number.replace(/^0/, "")}`;
-  return { href: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`, note: { channel: "whatsapp", merchantName: name, locale } };
+  return { href: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`, note: { channel: "whatsapp", merchantName: name, locale, noteKey } };
 }
 
 /** Which half of the invites a page shows. */

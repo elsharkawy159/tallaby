@@ -4,7 +4,7 @@ import { cn } from "@workspace/ui/lib/utils";
 /* Buttons with the seller dashboard's look (apps/dashboard/components/seller-ui/buttons.tsx). */
 
 const BASE =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold no-underline transition-[background-color,color,border-color,box-shadow,transform] duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold no-underline transition-[background-color,color,border-color,box-shadow,transform] duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 const VARIANTS = {
   /** The page's main action. One per screen. */

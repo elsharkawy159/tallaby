@@ -121,6 +121,17 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       await expect(stop({ token_hash: "b".repeat(64), email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invite_stop_links_hash_check");
       await expect(add({ ...whatsapp, phone: "010" }), "a partner's WhatsApp number").rejects.toThrow("merchant_invites_sender_check");
       await expect(add({ ...whatsapp, sender_kind: "employee" })).rejects.toThrow("merchant_invites_sender_check");
+      // A partner's own cancel, on whatever became of the email.
+      for (const state of [{ state: "cancelled", ended_at: "2026-12-31" }, { state: "not_delivered", not_delivered_reason: "bounced", ended_at: "2026-12-31" }, { state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() }]) {
+        await add({ ...email, ...state, cancelled_at: "2026-12-31" });
+        await expect(add({ ...email, ...state, cancelled_at: "2026-12-31", sender_kind: "employee" })).rejects.toThrow("merchant_invites_cancelled_check");
+      }
+      await expect(add({ ...email, cancelled_at: "2026-12-31" }), "still to be emailed").rejects.toThrow("merchant_invites_cancelled_check");
+      const noteKey = randomUUID();
+      await add({ ...whatsapp, note_key: noteKey });
+      await add({ ...whatsapp, note_key: noteKey, sender_id: randomUUID() });
+      await expect(add({ ...whatsapp, note_key: noteKey }), "the same note twice").rejects.toThrow("merchant_invites_note_key_idx");
+      await expect(add({ ...email, note_key: randomUUID() })).rejects.toThrow("merchant_invites_note_key_check");
       const link = (row: Record<string, string>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invite_links ${inner(row)}`);
       await link({ token_hash: HASH, invite_id: randomUUID() });
       await expect(link({ token_hash: "a".repeat(43), invite_id: randomUUID() }), "a token, not its hash").rejects.toThrow("merchant_invite_links_hash_check");

@@ -347,7 +347,7 @@ fi
 
 You see: `0252 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
-Right after `0252`, and before the push: `0253`. It adds three columns to those invites, which only sales employees fill in: the industry, the website and the social accounts of a merchant. Rehearse it:
+Right after `0252`, and before the push: `0253`. It adds five columns to those invites. Only sales employees fill in three: the industry, the website and the social accounts of a merchant. The other two are for the partners' own list. Rehearse it:
 
 ```bash
 REHEARSED_0253=no
@@ -364,11 +364,11 @@ You see: `rehearsal ok: yes`. Then run it:
 if [ "$REHEARSED_0253" != yes ]; then echo "STOP: the rehearsal above must say yes first"
 else
   psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0253_merchant_invite_details.sql && echo "0253 done"
-  psql "$PROD" -Atc "SELECT count(*) || ' of 3 columns' FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'merchant_invites' AND column_name IN ('industry', 'website', 'social_links')"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 5 columns' FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'merchant_invites' AND column_name IN ('industry', 'website', 'social_links', 'cancelled_at', 'note_key')"
 fi
 ```
 
-You see: `0253 done` and `3 of 3 columns`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+You see: `0253 done` and `5 of 5 columns`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
 **Then Resend, for the invites of merchants.** An invite goes to somebody who didn't ask for it, so some will bounce and some people will press "spam". Resend then stops **every** email of the same Resend account to that person: their order emails and their sign-in codes too. A second domain in the same account doesn't help, because the list is of the whole account. So invites have settings of their own, and until they are set no invite goes out: it waits, and the worker's log says "no invite of a merchant is sent until…". An invite ends 60 days after it was made (an employee's after 14), also while it waits. Choose one:
 
@@ -397,7 +397,7 @@ You see: how many emails there are, and a short code, the same two on all four. 
 
 From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
 
-**Undo of `0253`:** the "Rollback" lines at its top, with Claude, only while the old code runs. What employees noted in the three columns is lost.
+**Undo of `0253`:** the "Rollback" lines at its top, with Claude, only while the old code runs. What employees noted is lost, and which undelivered invites a partner cancelled.
 
 **Undo of `0252`:** the "Rollback" lines at its top, with Claude, only while the old code runs.
 
@@ -562,11 +562,13 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 5. **The closing code:** with a test seller who earned nothing, Settings › close the account. The code arrives by email. Finish it. In **Admin › Partners**, open that partner and reopen the account.
 6. Try all of it once on a phone, in Arabic and in English. Also with one very long store name: it must not push the page sideways.
 7. **Admin › Partners:** the four tabs open for an admin. A moderator now sees only the list of partners, not withdrawals or ID checks.
-8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees from now on. No email is sent, and they have no pages until the sales team is open (step 14), but their code already counts the merchants who sign up with it from their joining day.
+8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees once the four checks at the end of this step are done. No email is sent, and they have no pages until the sales team is open (step 14), but their code already counts the merchants who sign up with it from their joining day.
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
 
 **Then the page that an invited merchant opens**, before step 13 and before step 14. It makes their login, so `tallaby-marketing` needs `SUPABASE_SERVICE_ROLE_KEY`, which no page there used before. In Coolify, open `tallaby-marketing` › **Environment Variables**. If the name is missing, copy its value from `tallaby-backend` yourself, leave **Build Variable** off, and redeploy. Without it every new merchant with an invite reads "Something went wrong. Try again."
+
+**Add nobody else in Admin › Sales team › People before the four checks at the end of this step are done**, although the button already works (point 8 above).
 
 In Supabase › Authentication › URL Configuration › **Redirect URLs**, look at the entry of tallaby.com. Google's return to this page is `https://tallaby.com/api/auth/signup-callback?from=google`, and Supabase compares the whole address. An entry that ends in `/**` covers it (the same for `www`, if it is there). One that ends in `signup-callback` doesn't: add `https://tallaby.com/**`.
 

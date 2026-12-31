@@ -43,7 +43,8 @@ describe("teamAction", () => {
   ])("answers %s", async (error, state) => {
     Object.assign(now, state);
     expect(await run()).toEqual({ error });
-    if (error.startsWith("team")) expect(refresh, "the page then says why").toHaveBeenCalled();
+    // A paused person's page says why; a closed one is gone, so the words come first.
+    expect(vi.mocked(refresh).mock.calls.length).toBe(error === "team_paused" ? 1 : 0);
   });
 
   it("answers instead of throwing", async () => {

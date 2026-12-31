@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { AlertCircle, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { INVITE_DAYS, partnerInviteSchema, type InviteLocale, type PartnerInviteInput } from "@workspace/lib/sales/invites";
 import { Dialog, DialogContent, DialogTrigger } from "@workspace/ui/components/dialog";
@@ -9,15 +9,50 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/componen
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { inviteMerchant, type InviteAnswer } from "@/actions/invites";
 import { CopyField, ShareOnWhatsapp } from "@/components/share-link.client";
-import { Button, Field, invalidProps } from "@/components/ui";
+import { Button, Field, invalidProps, Note } from "@/components/ui";
 import { PhoneField } from "@/components/ui/phone-field.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 import { FacebookIcon } from "./facebook-icon";
 import { FIELD_ERRORS, whatsappInvite, type InviteValues } from "./invite.lib";
-import { AnotherButton, EmailField, InviteDone, InviteErrorNote, LocaleField, NameField, SUBMIT, useInviteError, WindowTitle } from "./invite-parts.client";
+import { AnotherButton, EmailField, InviteDone, InviteErrorNote, isAwaited, LocaleField, NameField, SlowNote, SUBMIT, SubmitInvite, useInviteError, useInviteWindow, useSlow, WindowTitle } from "./invite-parts.client";
 
 const FAILED: InviteAnswer = { error: "generic" };
+type Message = ReturnType<typeof whatsappInvite>;
+
+/**
+ * The note of a WhatsApp message that was opened, kept beside the window: one that wasn't saved
+ * is still there, and said, on another tab and when the window opens again.
+ */
+function useWhatsappNote(onAnswer: (answer: InviteAnswer) => void) {
+  const [opened, setOpened] = useState<Message | null>(null);
+  const [tries, setTries] = useState(0);
+  const { pending: running, result, run, reset } = useServerAction(inviteMerchant, FAILED, onAnswer);
+  const pending = isAwaited(running, result);
+  const [waiting, setWaiting] = useState(false);
+  const slow = useSlow(pending, setWaiting);
+  return {
+    opened,
+    pending,
+    slow,
+    /** It must be waited for. */
+    waiting,
+    tries,
+    error: pending ? null : result?.error,
+    /** Not saved, or not yet since it failed. */
+    unsaved: opened !== null && Boolean(result?.error),
+    save(message: Message) {
+      setOpened(message);
+      setTries(tries + 1);
+      run(message.note);
+    },
+    clear() {
+      setOpened(null);
+      reset();
+    },
+  };
+}
+type WhatsappNote = ReturnType<typeof useWhatsappNote>;
 
 /** A partner's own link and code, and the WhatsApp message with that link in each language. */
 export type Ways = { url: string; code: string; messages: Record<InviteLocale, string> };
@@ -39,10 +74,20 @@ const PANEL = "flex flex-col gap-4 data-[state=inactive]:hidden";
 export function InviteDialog({ ways, place, again, label }: Props) {
   const t = useTranslations("invite");
   const tCommon = useTranslations("common");
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const say = useInviteError();
+  const { open, busy, setBusy, onOpenChange, onAnswer } = useInviteWindow();
+  const note = useWhatsappNote(onAnswer);
+  const [tab, setTab] = useState<string>(again?.channel ?? "share");
+  const change = (next: boolean) => {
+    if (busy || note.waiting) return;
+    if (next) {
+      if (!note.pending && !note.unsaved) note.clear();
+      setTab(again?.channel ?? "share");
+    }
+    onOpenChange(next);
+  };
   return (
-    <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>
         {place === "again" ? (
           <Button variant="mini" size="sm" aria-label={label}>
@@ -62,7 +107,24 @@ export function InviteDialog({ ways, place, again, label }: Props) {
       </DialogTrigger>
       <DialogContent closeLabel={tCommon("close")} className="gap-4 max-[600px]:p-4 sm:max-w-[520px]">
         <WindowTitle title={t("title")} body={t("body")} />
-        <Tabs defaultValue={again?.channel ?? "share"} className="gap-4">
+        {tab !== "whatsapp" && note.opened && note.error && (
+          <div className="flex flex-col items-start gap-2">
+            <Note role="alert" tone="danger" icon={AlertCircle}>
+              {t("whatsapp.notSaved")} {say(note.error)}
+            </Note>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setTab("whatsapp");
+                note.save(note.opened!);
+              }}
+            >
+              {t("whatsapp.saveAgain")}
+            </Button>
+          </div>
+        )}
+        <Tabs value={tab} onValueChange={setTab} className="gap-4">
           <TabsList aria-label={t("tabs")} className="h-auto w-full justify-start gap-1.5 border-0 bg-transparent p-1 sm:w-full md:h-auto">
             <TabsTrigger value="share" className={TAB}>
               {t("share.tab")}
@@ -79,10 +141,10 @@ export function InviteDialog({ ways, place, again, label }: Props) {
             <Share ways={ways} />
           </TabsContent>
           <TabsContent forceMount value="email" className={PANEL}>
-            <ByEmail initial={again?.channel === "email" ? again : undefined} onBusy={setBusy} />
+            <ByEmail initial={again?.channel === "email" ? again : undefined} onBusy={setBusy} onAnswer={onAnswer} />
           </TabsContent>
           <TabsContent forceMount value="whatsapp" className={PANEL}>
-            <ByWhatsapp initial={again?.channel === "whatsapp" ? again : undefined} messages={ways.messages} />
+            <ByWhatsapp initial={again?.channel === "whatsapp" ? again : undefined} messages={ways.messages} note={note} />
           </TabsContent>
         </Tabs>
       </DialogContent>
@@ -115,13 +177,14 @@ function Share({ ways: { url, code } }: { ways: Ways }) {
   );
 }
 
-function ByEmail({ initial, onBusy }: { initial?: InviteValues; onBusy: (busy: boolean) => void }) {
+function ByEmail({ initial, onBusy, onAnswer }: { initial?: InviteValues; onBusy: (busy: boolean) => void; onAnswer: (answer: InviteAnswer) => void }) {
   const t = useTranslations("invite.email");
   const fields = useFields();
   const say = useInviteError();
   // Another one starts with an empty form.
   const [first, setFirst] = useState(true);
-  const { pending, result, run, reset } = useServerAction(inviteMerchant, FAILED, () => onBusy(false));
+  const { pending, result, run, reset } = useServerAction(inviteMerchant, FAILED, onAnswer);
+  const slow = useSlow(isAwaited(pending, result), onBusy);
   const error = pending ? null : result?.error;
   if (result?.error === null) {
     return (
@@ -149,7 +212,6 @@ function ByEmail({ initial, onBusy }: { initial?: InviteValues; onBusy: (busy: b
         if (pending) return;
         const input: PartnerInviteInput = { channel: "email", email: field("email"), merchantName: field("merchantName"), locale: field("locale") as InviteLocale };
         if (!fields.accepts(partnerInviteSchema, input, form)) return;
-        onBusy(true);
         run(input);
       })}
     >
@@ -158,15 +220,14 @@ function ByEmail({ initial, onBusy }: { initial?: InviteValues; onBusy: (busy: b
       <NameField fields={fields} initial={first ? initial?.merchantName : ""} />
       <LocaleField fields={fields} initial={initial?.locale} />
       <InviteErrorNote error={error} say={say} />
-      <Button type="submit" disabled={pending} aria-busy={pending} className={`self-start ${SUBMIT}`}>
-        {t(pending ? "sending" : "send")}
-      </Button>
+      <SlowNote slow={slow} />
+      <SubmitInvite pending={pending} />
     </form>
   );
 }
 
 /** Opens WhatsApp first, inside the press, or the browser would block it; the note is saved either way. The number stays in this browser: its field has no name, so no form can send it. */
-function ByWhatsapp({ initial, messages }: { initial?: InviteValues; messages: Ways["messages"] }) {
+function ByWhatsapp({ initial, messages, note }: { initial?: InviteValues; messages: Ways["messages"]; note: WhatsappNote }) {
   const t = useTranslations("invite.whatsapp");
   const fields = useFields();
   const say = useInviteError();
@@ -175,15 +236,17 @@ function ByWhatsapp({ initial, messages }: { initial?: InviteValues; messages: W
   const [first, setFirst] = useState(true);
   const [number, setNumber] = useState("");
   const [numberWrong, setNumberWrong] = useState(false);
-  const [opened, setOpened] = useState<ReturnType<typeof whatsappInvite> | null>(null);
-  const { pending, result, run, reset } = useServerAction(inviteMerchant, FAILED);
   const numberId = fields.id("number");
   const error = numberWrong && t("numberWrong");
 
+  const { opened, pending, error: failed } = note;
   if (opened) {
-    const failed = !pending && result?.error;
     return (
-      <InviteDone tone={failed ? "danger" : pending ? "default" : "success"} message={failed ? `${t("notSaved")} ${say(failed)}` : t(pending ? "saving" : "done")}>
+      <InviteDone
+        key={note.tries}
+        tone={failed ? "danger" : pending ? "default" : "success"}
+        message={failed ? `${t("notSaved")} ${say(failed)}` : t(pending ? "saving" : "done")}
+      >
         <Button asChild variant="outline">
           <a href={opened.href} target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon aria-hidden />
@@ -191,19 +254,19 @@ function ByWhatsapp({ initial, messages }: { initial?: InviteValues; messages: W
           </a>
         </Button>
         {failed ? (
-          <Button variant="outline" onClick={() => run(opened.note)}>
+          <Button variant="outline" onClick={() => note.save(opened)}>
             {t("saveAgain")}
           </Button>
-        ) : (
+        ) : pending ? null : (
           <AnotherButton
             onClick={() => {
               setFirst(false);
               setNumber("");
-              setOpened(null);
-              reset();
+              note.clear();
             }}
           />
         )}
+        <SlowNote slow={note.slow} />
       </InviteDone>
     );
   }
@@ -214,14 +277,13 @@ function ByWhatsapp({ initial, messages }: { initial?: InviteValues; messages: W
       className="flex flex-col gap-4"
       onInput={fields.onInput}
       onSubmit={onSubmitFields((field, form) => {
-        const invite = whatsappInvite({ number, name: field("merchantName"), locale, text: messages[locale] });
+        const invite = whatsappInvite({ number, name: field("merchantName"), locale, text: messages[locale], noteKey: crypto.randomUUID() });
         const nameIsFine = fields.accepts(partnerInviteSchema, invite.note, form);
         setNumberWrong(!number);
         if (!number) return document.getElementById(numberId)?.focus();
         if (!nameIsFine) return;
         window.open(invite.href, "_blank", "noopener,noreferrer");
-        setOpened(invite);
-        run(invite.note);
+        note.save(invite);
       })}
     >
       <Lead>{t("body")}</Lead>
@@ -230,6 +292,7 @@ function ByWhatsapp({ initial, messages }: { initial?: InviteValues; messages: W
           id={numberId}
           autoFocus={!first}
           defaultCountry="EG"
+          autoComplete="off"
           onValueChange={(value) => {
             setNumber(value);
             setNumberWrong(false);
@@ -237,7 +300,7 @@ function ByWhatsapp({ initial, messages }: { initial?: InviteValues; messages: W
           {...invalidProps(numberId, error)}
         />
       </Field>
-      <NameField fields={fields} initial={first ? initial?.merchantName : ""} />
+      <NameField inNote fields={fields} initial={first ? initial?.merchantName : ""} />
       <LocaleField fields={fields} initial={locale} onPick={setLocale} />
       <div className="flex flex-col gap-2">
         <b className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("preview")}</b>

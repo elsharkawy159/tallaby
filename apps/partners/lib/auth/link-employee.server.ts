@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { logServerError } from "@workspace/db/log";
 import { endOtherSessions } from "@workspace/lib/auth";
 import { getTeamMember, linkAtSignIn, type InvitationRefusal, type TeamMember } from "@workspace/lib/sales/server";
@@ -25,15 +26,15 @@ export async function linkEmployee(auth: Auth, userId: string, token: string, ho
   }
 }
 
-/** The employee behind a login, for what a page can do without: trouble is logged and counts as nobody. */
-export async function findEmployee(userId: string): Promise<TeamMember | null> {
+/** The employee behind a login, for what a page can do without: trouble is logged and counts as nobody. Asked once for a page. */
+export const findEmployee = cache(async (userId: string): Promise<TeamMember | null> => {
   try {
     return await getTeamMember(userId);
   } catch (error) {
     logServerError("sales", "looking for an employee failed", { userId }, error);
     return null;
   }
-}
+});
 
 const GOOGLE_MINUTES = 10;
 

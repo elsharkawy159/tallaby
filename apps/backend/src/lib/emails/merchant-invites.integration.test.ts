@@ -273,9 +273,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       expect(mails()).toEqual([]);
       if (fail === "down") return;
       expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", sentAt: null });
-      // Nobody got an email, so the same partner may invite them again.
+      // Nobody got an email, which the partner doesn't learn: the 30 days hold them like any other. Another partner's goes out.
+      expect((await listInvites(p, { page: 1, state: null })).rows).toMatchObject([{ id, state: "invited" }]);
+      expect(await createInvite(p, { channel: "email", email, locale: "ar" })).toEqual({ ok: false, error: "invited_recently" });
       box.fail = null;
-      await invite(p, email);
+      await invite(await partner(), email);
       await sendInviteEmails();
       expect(mails()).toHaveLength(1);
     });
@@ -301,14 +303,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       expect([tries().length, mails().length]).toEqual([10, 1]);
       expect(await row(id)).toMatchObject({ state: "queued", sentAt: null, endedAt: null, notDeliveredReason: null });
       const shown = async () => (await listInvites(p, { page: 1, state: null })).rows[0]!.state;
-      expect(await shown()).toBe("unconfirmed");
-      expect((await listInvites(p, { page: 1, state: "unconfirmed" })).total).toBe(1);
-      expect((await listInvites(p, { page: 1, state: "queued" })).total).toBe(0);
+      expect(await shown()).toBe("invited");
       // It may have arrived, so it holds its sender to the 30 days.
       expect(await createInvite(p, { channel: "email", email, locale: "ar" })).toEqual({ ok: false, error: "invited_recently" });
       expect(await opens(mails()[0])).toBe("open");
       expect(await row(id)).toMatchObject({ state: "opened", sentAt: expect.any(String) });
-      expect(await shown()).toBe("sent");
+      expect(await shown()).toBe("invited");
     });
 
     it("an event also counts one with a lost last answer as sent", async () => {
@@ -447,13 +447,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
     });
 
     it.each(["INVITE_RESEND_API_KEY", "INVITE_EMAIL_FROM"])("without %s nothing is sent, nothing is counted, and the log says so once", async (name) => {
-      const id = await invite(await partner());
+      const p = await partner();
+      const id = await invite(p);
       vi.stubEnv(name, "");
       const from = printed.length;
       await sendInviteEmails();
       await sendInviteEmails();
       expect(tries()).toEqual([]);
       expect(await row(id)).toMatchObject({ state: "queued", emailTries: 0, nextEmailAt: null });
+      expect((await listInvites(p, { page: 1, state: null })).rows, "the partner sees nothing of it").toMatchObject([{ id, state: "invited", sentAt: null }]);
       expect(printed.slice(from).length).toBeLessThanOrEqual(1);
       said.push(...printed.slice(from));
       vi.stubEnv(name, SETTINGS[name as keyof typeof SETTINGS]);

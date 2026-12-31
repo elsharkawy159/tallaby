@@ -6,7 +6,7 @@
 import { db, eq, salesInvitations } from "@workspace/db";
 import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { withoutValues } from "./access.server";
+import { withoutValues, type Queryable } from "./access.server";
 import { invitedLogin } from "./invitation.server";
 import { getSalesMember, linkSalesMember } from "./members.server";
 import type { SalesRole } from "./roles.lib";
@@ -30,12 +30,12 @@ export type TeamMember = {
 const DAYS_AFTER_LEAVING = 90;
 
 /** The employee behind a login, or null. Asks for the record first: for everybody else it is one lookup. */
-export async function getTeamMember(userId: string): Promise<TeamMember | null> {
-  const member = await getSalesMember(userId);
+export async function getTeamMember(userId: string, q: Queryable = db): Promise<TeamMember | null> {
+  const member = await getSalesMember(userId, q);
   if (!member || member.status === "invited") return null;
   const today = cairoDate(new Date());
   if (member.endedOn && today > addCalendarDays(member.endedOn, DAYS_AFTER_LEAVING)) return null;
-  if (!(await isSwitchOn("sales_team_open"))) return null;
+  if (!(await isSwitchOn("sales_team_open", q))) return null;
   const { id, name, role, status, referralCode, managerId, joinedOn, endedOn } = member;
   return { id, name, role, status, code: referralCode, managerId, joinedOn, endedOn, employed: joinedOn <= today && (endedOn === null || today <= endedOn) };
 }

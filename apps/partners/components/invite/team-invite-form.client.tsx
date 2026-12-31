@@ -10,13 +10,13 @@ import { fieldClass } from "@/components/ui/fields";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 import { FIELD_ERRORS, type InviteValues } from "./invite.lib";
-import { AnotherButton, EmailField, InviteDone, InviteErrorNote, LocaleField, NameField, SUBMIT, useInviteError, WindowTitle } from "./invite-parts.client";
+import { AnotherButton, EmailField, InviteDone, InviteErrorNote, isAwaited, LocaleField, NameField, SlowNote, SubmitInvite, useInviteError, useInviteWindow, useSlow, WindowTitle } from "./invite-parts.client";
 
 const FAILED: InviteAnswer = { error: "generic" };
 const AREA = `${fieldClass} h-auto min-h-[76px] resize-y py-2.5 leading-[1.7]`;
 
 /** An employee's form: the email the merchant gets, and what the employee knows of them. */
-export function TeamInviteForm({ initial, onBusy }: { initial?: InviteValues; onBusy?: (busy: boolean) => void }) {
+export function TeamInviteForm({ initial, onBusy, onAnswer }: { initial?: InviteValues; onBusy?: (busy: boolean) => void; onAnswer?: (answer: InviteAnswer) => void }) {
   const t = useTranslations("team.invites");
   const tInvite = useTranslations("invite");
   const fields = useFields();
@@ -24,12 +24,13 @@ export function TeamInviteForm({ initial, onBusy }: { initial?: InviteValues; on
   const say = useInviteError(useTranslations("team.invites.errors"));
   // Another one starts with an empty form.
   const [first, setFirst] = useState(true);
-  const { pending, result, run, reset } = useServerAction(inviteMerchantAsTeam, FAILED, () => onBusy?.(false));
+  const { pending, result, run, reset } = useServerAction(inviteMerchantAsTeam, FAILED, onAnswer);
+  const slow = useSlow(isAwaited(pending, result), onBusy);
   const error = pending ? null : result?.error;
   const known = first ? initial : undefined;
   if (result?.error === null) {
     return (
-      <InviteDone message={tInvite("email.done")}>
+      <InviteDone message={t("done")}>
         <AnotherButton
           onClick={() => {
             setFirst(false);
@@ -67,7 +68,6 @@ export function TeamInviteForm({ initial, onBusy }: { initial?: InviteValues; on
           note: field("note"),
         };
         if (!fields.accepts(teamInviteSchema, input, form)) return;
-        onBusy?.(true);
         run(input);
       })}
     >
@@ -108,9 +108,8 @@ export function TeamInviteForm({ initial, onBusy }: { initial?: InviteValues; on
         </Field>
       </FieldRow>
       <InviteErrorNote error={error} say={say} />
-      <Button type="submit" disabled={pending} aria-busy={pending} className={`self-start ${SUBMIT}`}>
-        {tInvite(pending ? "email.sending" : "email.send")}
-      </Button>
+      <SlowNote slow={slow} />
+      <SubmitInvite pending={pending} />
     </form>
   );
 }
@@ -120,10 +119,9 @@ export function TeamInviteAgain({ again, label }: { again: InviteValues; label: 
   const t = useTranslations("team.invites");
   const tInvite = useTranslations("invite");
   const tCommon = useTranslations("common");
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { open, onOpenChange, setBusy, onAnswer } = useInviteWindow();
   return (
-    <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="mini" size="sm" aria-label={label}>
           {tInvite("again")}
@@ -131,7 +129,7 @@ export function TeamInviteAgain({ again, label }: { again: InviteValues; label: 
       </DialogTrigger>
       <DialogContent closeLabel={tCommon("close")} className="gap-4 max-[600px]:p-4 sm:max-w-[640px]">
         <WindowTitle title={t("title")} body={t("private")} />
-        <TeamInviteForm initial={again} onBusy={setBusy} />
+        <TeamInviteForm initial={again} onBusy={setBusy} onAnswer={onAnswer} />
       </DialogContent>
     </Dialog>
   );

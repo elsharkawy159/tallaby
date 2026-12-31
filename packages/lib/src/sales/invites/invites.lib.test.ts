@@ -3,6 +3,7 @@ import { NICHE_INDUSTRY_NAMES } from "@workspace/store-sections/niches";
 import { INVITE_INDUSTRIES, partnerInviteSchema, sourceName, teamInviteSchema } from "./invites.lib";
 
 const partner = (values: object) => partnerInviteSchema.safeParse({ channel: "email", email: "hoda@example.test", locale: "ar", ...values });
+const note = { channel: "whatsapp", locale: "en", noteKey: "6f1c1c9e-8a53-4b7e-9d0e-2f3b1a4c5d6e" } as const;
 const nameOf = (merchantName: string) => partner({ merchantName }).data?.merchantName;
 
 describe("the merchant's name in an invite", () => {
@@ -22,14 +23,21 @@ describe("the merchant's name in an invite", () => {
   it("may be left out", () => {
     expect(partner({}).data?.merchantName).toBeNull();
     expect(partner({ merchantName: "  " }).data?.merchantName).toBeNull();
-    expect(partnerInviteSchema.safeParse({ channel: "whatsapp", merchantName: "Hoda", locale: "en" }).success).toBe(true);
-    expect(partnerInviteSchema.parse({ channel: "whatsapp", locale: "en" })).toMatchObject({ merchantName: null });
+    expect(partnerInviteSchema.safeParse({ ...note, merchantName: "Hoda" }).success).toBe(true);
+    expect(partnerInviteSchema.parse(note)).toMatchObject({ merchantName: null });
+  });
+
+  it("of a WhatsApp note holds no phone number, in any digits", () => {
+    const fine = (merchantName: string) => partnerInviteSchema.safeParse({ ...note, merchantName }).success;
+    expect(["Hoda 2026", "Shop 123456", "هدى ٢٠٢٦"].map(fine)).toEqual([true, true, true]);
+    expect(["01012345678", "Hoda 0101 234 5678", "+20-10-1234", "هدى ٠١٠١٢٣٤٥٦٧٨", "۰۱۰۱۲۳۴۵۶۷۸", "٠١٠1234"].map(fine)).toEqual(Array(6).fill(false));
+    expect(partner({ merchantName: "Shop 1234567" }).success, "an email needs no such rule").toBe(true);
   });
 });
 
 describe("what a sender may send", () => {
   it("refuses a WhatsApp number, a sender and team fields from a partner", () => {
-    expect(partnerInviteSchema.safeParse({ channel: "whatsapp", merchantName: "Hoda", locale: "en", phone: "01012345678" }).success).toBe(false);
+    expect(partnerInviteSchema.safeParse({ ...note, phone: "01012345678" }).success).toBe(false);
     for (const extra of [{ note: "x" }, { senderId: "x" }, { businessName: "Shop" }, { industry: "fashion" }, { website: "https://shop.test" }, { socialLinks: [] }]) expect(partner(extra).success).toBe(false);
   });
 

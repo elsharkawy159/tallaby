@@ -63,10 +63,17 @@ describe("inviting a merchant", () => {
     expect(calls.createInvite).not.toHaveBeenCalled();
   });
 
-  it("the switch is off: the page is shown again, to say so", async () => {
-    now.refuse = "not_open" satisfies InviteErrorCode;
-    expect(await inviteMerchant(email)).toEqual({ error: "not_open" });
-    expect(refresh).toHaveBeenCalled();
+  it("a refusal never takes the open window away: it says why first", async () => {
+    for (const reason of ["not_open", "not_allowed", "works_here", "invited_recently"] satisfies InviteErrorCode[]) {
+      now.refuse = reason;
+      expect([await inviteMerchant(email), await inviteMerchantAsTeam(fromTeam)]).toEqual([{ error: reason }, { error: reason }]);
+    }
+    calls.cancelInvite.mockResolvedValue({ ok: false, error: "not_open_invite" });
+    expect(await cancelMerchantInvite("x")).toEqual({ error: "not_open_invite" });
+    expect(refresh).not.toHaveBeenCalled();
+    now.refuse = null;
+    await inviteMerchant(email);
+    expect(refresh, "the list has one more").toHaveBeenCalledTimes(1);
   });
 
   it("a partner never hears an answer that is for employees", async () => {

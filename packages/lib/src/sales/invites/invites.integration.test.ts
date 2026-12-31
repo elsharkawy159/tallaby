@@ -57,6 +57,8 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
     senders.push(row.id);
     return { kind: "employee", id: row.id, email: row.email };
   }
+  /** A WhatsApp note, each with a key of its own unless `extra` has one. */
+  const note = (sender: InviteSender, extra: object = {}) => i.createInvite({ kind: sender.kind, id: sender.id }, { channel: "whatsapp", merchantName: "Hoda", locale: "ar", noteKey: randomUUID(), ...extra });
   const input = (email: string) => ({ email, merchantName: "Hoda Ali", locale: "ar" as const });
   const send = (sender: InviteSender, email: string, extra: object = {}) =>
     i.createInvite({ kind: sender.kind, id: sender.id }, { ...(sender.kind === "partner" && { channel: "email" }), ...input(email), ...extra });
@@ -125,12 +127,44 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
 
     it("a partner's WhatsApp invite is a note without a number, an address or a token", async () => {
       const p = await partner();
-      const made = await i.createInvite(p, { channel: "whatsapp", merchantName: "Hoda", locale: "en" });
+      const made = await note(p);
       expect(made).toMatchObject({ ok: true });
       const id = (made as { inviteId: string }).inviteId;
       expect(await row(id)).toMatchObject({ channel: "whatsapp", state: "sent", email: null, phone: null, expiresAt: null });
       expect(await i.makeInviteToken(id)).toBeNull();
-      expect(await i.createInvite(p, { channel: "whatsapp", merchantName: "Hoda", locale: "en", phone: "01012345678" })).toEqual({ ok: false, error: "invalid", fields: [""] });
+      expect(await note(p, { phone: "01012345678" })).toEqual({ ok: false, error: "invalid", fields: [""] });
+      expect(await note(p, { merchantName: "Hoda ٠١٠١٢٣٤٥٦٧٨" }), "a number typed as the name").toEqual({ ok: false, error: "invalid", fields: ["merchantName"] });
+    });
+
+    it("a note whose answer was lost is saved once, also when the day is full or both arrive together", async () => {
+      const [p, other] = [await partner(), await partner()];
+      const noteKey = randomUUID();
+      const both = await Promise.all([note(p, { noteKey }), note(p, { noteKey })]);
+      expect(both[0]).toEqual({ ok: true, inviteId: expect.any(String) });
+      expect(both[1]).toEqual(both[0]);
+      await fill(p, 99, { channel: "whatsapp", email: null, emailHash: null, expiresAt: null });
+      expect(await note(p, { noteKey })).toEqual(both[0]);
+      expect(await note(p)).toEqual({ ok: false, error: "daily_limit" });
+      const theirs = await note(other, { noteKey });
+      expect(theirs, "the same key of somebody else is another note").toMatchObject({ ok: true });
+      expect(theirs).not.toEqual(both[0]);
+      expect((await i.listInvites(p, { page: 1, state: null })).total).toBe(100);
+      expect(await i.createInvite(p, { channel: "whatsapp", locale: "ar" } as never), "a page without a key").toEqual({ ok: false, error: "invalid", fields: ["noteKey"] });
+    });
+
+    it("a partner who works here is told so, and invites as an employee", async () => {
+      const works = async (values: Parameters<typeof makeEmployee>[0]) => {
+        const p = await partner();
+        await employee({ userId: p.id, linkedAt: new Date().toISOString(), ...values });
+        return [await send(p, address()), await note(p)];
+      };
+      const no = Array(2).fill({ ok: false, error: "works_here" });
+      expect(await works({})).toEqual(no);
+      expect(await works({ status: "paused" }), "still works here").toEqual(no);
+      expect(await works({ status: "ended", endedOn: today }), "the last day").toEqual(no);
+      for (const values of [{ status: "ended", endedOn: addCalendarDays(today, -1) }, { joinedOn: addCalendarDays(today, 1) }] as const) {
+        expect((await works(values)).map(({ ok }) => ok)).toEqual([true, true]);
+      }
     });
 
     it("the sender's own address is refused", async () => {
@@ -272,24 +306,27 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       await i.markInviteSent(randomUUID());
     });
 
-    it("a partner waits 30 days, whatever became of the first, unless it was cancelled before its email", async () => {
+    it("a partner waits 30 days, whatever became of the first", async () => {
       const p = await partner();
       const email = address();
       const first = await sent(p, email);
       expect(await send(p, email)).toEqual({ ok: false, error: "invited_recently" });
       expect(await i.cancelInvite(p, first)).toEqual({ ok: true });
+      expect(await send(p, email), "cancelled before its email").toEqual({ ok: false, error: "invited_recently" });
+      await change(first, { createdAt: daysAgo(31) });
       const second = await sent(p, email);
-      await token(second);
-      await i.cancelInvite(p, second);
-      expect(await send(p, email), "its email may have gone out").toEqual({ ok: false, error: "invited_recently" });
-      await change(second, { createdAt: daysAgo(31), state: "sent", endedAt: null });
+      await emailed(second);
+      await change(second, { createdAt: daysAgo(31) });
       const third = await sent(p, email);
       await emailed(third);
       expect([(await row(second)).state, (await row(third)).state]).toEqual(["cancelled", "sent"]);
+      // They didn't cancel it, so nothing tells them that the newer email went out.
+      expect((await i.listInvites(p, { page: 1, state: null })).rows.map(({ id, state }) => [id, state])).toEqual([[third, "invited"], [second, "invited"], [first, "cancelled"]]);
+      expect(await i.cancelInvite(p, second)).toEqual({ ok: true });
 
       const taken = address();
       await makeMerchant({ email: taken });
-      await sent(p, taken);
+      await change(await sent(p, taken), { notDeliveredReason: "failed" });
       expect(await send(p, taken), "the same for one that wasn't delivered").toEqual({ ok: false, error: "invited_recently" });
     });
   });
@@ -310,14 +347,13 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       const two = await Promise.all([send(p, address()), send(p, address())]);
       expect(two.filter((result) => result.ok)).toHaveLength(1);
       expect(two.find((result) => !result.ok)).toEqual({ ok: false, error: "daily_limit" });
-      expect(await i.createInvite(p, { channel: "whatsapp", merchantName: "Hoda", locale: "ar" })).toMatchObject({ ok: true });
+      expect(await note(p)).toMatchObject({ ok: true });
     });
 
     it("the 101st WhatsApp note of a partner's day is refused, also when two arrive together, and emails don't count", async () => {
       const p = await partner();
       await fill(p, 99, { channel: "whatsapp", email: null, emailHash: null, expiresAt: null });
-      const note = () => i.createInvite(p, { channel: "whatsapp", merchantName: "Hoda", locale: "ar" });
-      const two = await Promise.all([note(), note()]);
+      const two = await Promise.all([note(p), note(p)]);
       expect(two.filter((result) => result.ok)).toHaveLength(1);
       expect(two.find((result) => !result.ok)).toEqual({ ok: false, error: "daily_limit" });
       expect(await send(p, address())).toMatchObject({ ok: true });
@@ -362,11 +398,12 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
 
     it("the 501st of all partners is refused, also when two partners arrive together", async () => {
       const [a, b, other] = [await partner(), await partner(), await partner()];
-      // An employee's don't count, nor what was never emailed.
+      // An employee's don't count. One that wasn't emailed does: a free place would tell that it wasn't.
       await fill(await employee(), 30);
       await fill(other, 5, { state: "not_delivered", notDeliveredReason: "account", endedAt: daysAgo(0) });
+      await fill(other, 1, { state: "cancelled", endedAt: daysAgo(0), cancelledAt: daysAgo(0) });
       await d.db.insert(d.merchantInvites).values(
-        Array.from({ length: 499 }, () => {
+        Array.from({ length: 493 }, () => {
           const email = address();
           return { senderKind: "partner", senderId: other.id, channel: "email", email, emailHash: hash(email), state: "sent", expiresAt: daysAgo(-10) };
         }),
@@ -393,36 +430,6 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
   });
 
   describe("what a partner may learn", () => {
-    it("existing account, opted out, bounced and another partner's look the same", async () => {
-      const [p, other] = [await partner(), await partner()];
-      const cases = { account: address(), opted_out: address(), bounced: address(), other_partner: address(), later: address() };
-      await makeMerchant({ email: cases.account });
-      optedOut.push(hash(cases.opted_out));
-      await d.db.insert(d.merchantInviteOptOuts).values({ emailHash: hash(cases.opted_out) });
-      const earlier = await sent(other, cases.bounced);
-      await token(earlier);
-      await change(earlier, { state: "not_delivered", notDeliveredReason: "bounced", sentAt: daysAgo(40), endedAt: daysAgo(40), createdAt: daysAgo(40) });
-      await sent(other, cases.other_partner);
-
-      const ids: string[] = [];
-      for (const [reason, email] of Object.entries(cases)) {
-        const answer = await send(p, email);
-        expect(answer, reason).toEqual({ ok: true, inviteId: expect.any(String) });
-        ids.push((answer as { inviteId: string }).inviteId);
-      }
-      // The last one was emailed, reminded and opened first, and came back.
-      await change(ids[4]!, { state: "not_delivered", notDeliveredReason: "bounced", sentAt: daysAgo(0), remindedAt: daysAgo(0), openedAt: daysAgo(0), endedAt: daysAgo(0) });
-      expect((await Promise.all(ids.map(row))).map((r) => r.notDeliveredReason), "the reasons are saved").toEqual(["account", "opted_out", "bounced", "other_partner", "bounced"]);
-
-      const { rows, total } = await i.listInvites(p, { page: 1, state: null });
-      expect(total).toBe(5);
-      const alike = rows.map(({ id, email, createdAt, ...rest }) => { expect([id, email, createdAt].every(Boolean)).toBe(true); return rest; });
-      expect(alike).toEqual(Array(5).fill({ channel: "email", merchantName: "Hoda Ali", locale: "ar", source: null, state: "not_delivered", sentAt: null, remindedAt: null, registeredAt: null, expiresAt: null }));
-      expect(JSON.stringify(rows)).not.toMatch(/reason|account|opted|bounce|other|token|hash/i);
-      expect(await Promise.all(ids.map((id) => i.cancelInvite(p, id)))).toEqual(Array(5).fill({ ok: false, error: "not_open_invite" }));
-      expect(await Promise.all(ids.map((id) => i.makeInviteToken(id)))).toEqual(Array(5).fill(null));
-    });
-
     it("the database is asked the same for each of them as for an address that is free", async () => {
       const [p, other] = [await partner(), await partner()];
       const cases = { free: address(), account: address(), opted_out: address(), other_partner: address() };
@@ -445,7 +452,7 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       expect(asked.slice(1)).toEqual([asked[0], asked[0], asked[0]]);
     });
 
-    it("a second partner inviting the same address within 30 days gets Not delivered, after 30 days it goes out", async () => {
+    it("a second partner inviting the same address within 30 days isn't emailed, after 30 days it goes out", async () => {
       const [a, b] = [await partner(), await partner()];
       const email = address();
       const [first, second] = await Promise.all([sent(a, email), sent(b, email.toUpperCase())]);
@@ -539,29 +546,56 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
 
     it("counts what nobody signed up from yet apart from what ended", async () => {
       const p = await partner();
-      expect(await i.createInvite(p, { channel: "whatsapp", locale: "ar" })).toMatchObject({ ok: true });
+      expect(await note(p)).toMatchObject({ ok: true });
       await sent(p, address());
       await fill(p, 1, { state: "opened", openedAt: daysAgo(0) });
       await fill(p, 1, { emailTries: 10, state: "queued" });
       await fill(p, 1, { state: "sent", expiresAt: daysAgo(1) });
       await fill(p, 1, { state: "not_delivered", notDeliveredReason: "account", endedAt: daysAgo(0) });
-      await fill(p, 1, { state: "cancelled", endedAt: daysAgo(0) });
+      await fill(p, 1, { state: "cancelled", endedAt: daysAgo(0), cancelledAt: daysAgo(0) });
       const merchant = await makeLogin();
       await fill(p, 1, { state: "registered", registeredAt: daysAgo(0), merchantAccountId: merchant.id });
       const waiting = await i.listInvites(p, { page: 1, state: "waiting" });
-      expect(waiting).toMatchObject({ total: 4, counts: { waiting: 4, ended: 4 } });
-      expect(waiting.rows.map((r) => r.state).sort()).toEqual(["queued", "sent", "sent", "unconfirmed"]);
+      expect(waiting).toMatchObject({ total: 5, counts: { waiting: 5, ended: 3 } });
+      expect(waiting.rows.map((r) => r.state).sort()).toEqual(["invited", "invited", "invited", "invited", "noted"]);
       const ended = await i.listInvites(p, { page: 1, state: "ended" });
-      expect(ended).toMatchObject({ total: 4, counts: { waiting: 4, ended: 4 } });
-      expect(ended.rows.map((r) => r.state).sort()).toEqual(["cancelled", "expired", "not_delivered", "registered"]);
-      expect((await i.listInvites(p, { page: 9, state: "ended" })).rows, "a page past the end is the last one").toHaveLength(4);
+      expect(ended).toMatchObject({ total: 3, counts: { waiting: 5, ended: 3 } });
+      expect(ended.rows.map((r) => r.state).sort()).toEqual(["cancelled", "expired", "registered"]);
+      expect((await i.listInvites(p, { page: 9, state: "ended" })).rows, "a page past the end is the last one").toHaveLength(3);
     });
 
-    it("a partner sees an opened invite as sent, and no team fields", async () => {
+    it("a WhatsApp note waits 60 days, then it is an old one; removing it is cancelling it", async () => {
       const p = await partner();
-      await fill(p, 1, { state: "opened", openedAt: daysAgo(0), sentAt: daysAgo(0) });
-      const { rows } = await i.listInvites(p, { page: 1, state: "sent" });
-      expect(rows).toEqual([expect.objectContaining({ state: "sent", sentAt: expect.any(String) })]);
+      const [fresh, old] = [((await note(p)) as { inviteId: string }).inviteId, ((await note(p)) as { inviteId: string }).inviteId];
+      await change(old, { createdAt: daysAgo(60.1) });
+      const list = async () => (await i.listInvites(p, { page: 1, state: null })).rows.map(({ id, state }) => [id, state]);
+      expect(await list()).toEqual([[fresh, "noted"], [old, "old_note"]]);
+      expect((await i.listInvites(p, { page: 1, state: null })).counts).toEqual({ waiting: 1, ended: 1 });
+      expect([await i.cancelInvite(p, fresh), await i.cancelInvite(p, old)]).toEqual([{ ok: true }, { ok: false, error: "not_open_invite" }]);
+      expect(await list()).toEqual([[fresh, "cancelled"], [old, "old_note"]]);
+    });
+
+    it("an employee still sees what became of each email", async () => {
+      const e = await employee();
+      await fill(e, 1, { state: "opened", openedAt: daysAgo(0), sentAt: daysAgo(0) });
+      await fill(e, 1, { emailTries: 10, state: "queued" });
+      await fill(e, 1, { state: "not_delivered", notDeliveredReason: "bounced", endedAt: daysAgo(0) });
+      const { rows, counts } = await i.listInvites(e, { page: 1, state: null });
+      expect(rows.map(({ state }) => state).sort()).toEqual(["not_delivered", "opened", "unconfirmed"]);
+      expect(counts).toEqual({ waiting: 2, ended: 1 });
+      // For them nothing changed: a cancelled one can be sent again at once.
+      const email = address();
+      const id = await sent(e, email);
+      await i.cancelInvite(e, id);
+      expect((await row(id)).cancelledAt).toBeNull();
+      expect(await send(e, email)).toMatchObject({ ok: true });
+    });
+
+    it("a partner's rows have no team fields, and no time of an email", async () => {
+      const p = await partner();
+      await fill(p, 1, { state: "opened", openedAt: daysAgo(0), sentAt: daysAgo(0), remindedAt: daysAgo(0) });
+      const { rows } = await i.listInvites(p, { page: 1, state: "invited" });
+      expect(rows).toEqual([expect.objectContaining({ state: "invited", sentAt: null, remindedAt: null })]);
       expect(rows[0]).not.toHaveProperty("team");
       expect(rows[0]).not.toHaveProperty("openedAt");
     });
@@ -629,7 +663,7 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       await token(stuck); // Its first try failed at the provider.
       await suspend(p);
       expect(await why(stuck)).toBe("not_allowed");
-      expect((await i.listInvites(p, { page: 1, state: null })).rows).toMatchObject([{ id: stuck, state: "not_delivered", expiresAt: null }]);
+      expect((await i.listInvites(p, { page: 1, state: null })).rows).toMatchObject([{ id: stuck, state: "invited" }]);
       expect((await row(await sent(other, email))).state, "the 30 days of other partners").toBe("queued");
 
       const shared = address();
@@ -651,14 +685,15 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       expect(await why(emptied), "its merchant deleted their account").toBe("account");
     });
 
-    it("it leaves the day's 500 of all partners too", async () => {
+    it("it keeps its place in the day's 500 of all partners: a free one would tell", async () => {
       const [filler, p, other] = [await partner(), await partner(), await partner()];
       await fill(filler, 499);
       const stuck = await sent(p, address());
       expect(await send(other, address())).toEqual({ ok: false, error: "busy_today" });
       await d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, p.id));
       await i.makeInviteToken(stuck);
-      expect(await send(other, address())).toMatchObject({ ok: true });
+      expect((await row(stuck)).state).toBe("not_delivered");
+      expect(await send(other, address())).toEqual({ ok: false, error: "busy_today" });
     });
 
     it("a switch that is off ends nothing, and an invite whose email went out stays as it is", async () => {

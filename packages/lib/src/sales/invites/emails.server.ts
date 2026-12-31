@@ -181,6 +181,8 @@ export async function stopInvites(token: string, q: Queryable = db): Promise<boo
   });
 }
 
+/** When an email invite ended, as its sender sees it. */
+const ENDED = sql`coalesce(registered_at, CASE sender_kind WHEN 'partner' THEN cancelled_at ELSE ended_at END, expires_at)`;
 const BATCH = 500;
 /** A day's work at most: what is left waits for tomorrow. */
 const BATCHES = 20;
@@ -188,9 +190,10 @@ const BATCHES = 20;
 /**
  * Every day: empties what is known of a person 90 days after their invite ended, or after a
  * partner's WhatsApp note was made, and what a deleted merchant's invites still say when that
- * failed on the day. Then the links of what ended 90 days ago, and the address in the records of
- * those emails. Hashes of addresses, times and states stay, and so do the "Don't email me again"
- * links. Returns how many invites it emptied.
+ * failed on the day. A partner's email invite ends for them with the sign-up, their own cancel or
+ * its end date: counted from a bounce, the emptied row would tell of it. Then the links of what
+ * ended 90 days ago, and the address in the records of those emails. Hashes of addresses, times
+ * and states stay, and so do the "Don't email me again" links. Returns how many invites it emptied.
  */
 export async function emptyOldInvites(q: Queryable = db): Promise<number> {
   return withoutAddresses(async () => {
@@ -201,7 +204,7 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
          WHERE id IN (
            SELECT id FROM merchant_invites
             WHERE num_nonnulls(merchant_name, business_name, email, phone, notes, industry, website, social_links) > 0
-              AND CASE channel WHEN 'whatsapp' THEN created_at ELSE coalesce(registered_at, ended_at, expires_at) END < now() - make_interval(days => ${INVITE_DETAILS_DAYS})
+              AND CASE channel WHEN 'whatsapp' THEN created_at ELSE ${ENDED} END < now() - make_interval(days => ${INVITE_DETAILS_DAYS})
             LIMIT ${BATCH}
               FOR UPDATE SKIP LOCKED)
         RETURNING id`);
@@ -211,7 +214,7 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
     await forgetMerchants(q, sql`s.id IN (SELECT gone.seller_id FROM seller_account_deletions gone WHERE gone.status = 'pending')`);
     await q.execute(sql`
       DELETE FROM merchant_invite_links link USING merchant_invites i
-       WHERE i.id = link.invite_id AND coalesce(i.registered_at, i.ended_at, i.expires_at) < now() - make_interval(days => ${INVITE_DETAILS_DAYS})`);
+       WHERE i.id = link.invite_id AND ${ENDED} < now() - make_interval(days => ${INVITE_DETAILS_DAYS})`);
 
     for (let batch = 0; batch < BATCHES; batch++) {
       const erased = await q.execute(sql`

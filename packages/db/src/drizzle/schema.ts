@@ -8017,12 +8017,19 @@ export const merchantInvites = pgTable("merchant_invites", {
 	website: text(),
 	/** One address a line, five at most. */
 	socialLinks: text("social_links"),
+	/** When a partner cancelled it themselves, whatever became of its email (0253). */
+	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),
+	/** Made by the page, once for each WhatsApp note, so a lost answer doesn't save it twice (0253). */
+	noteKey: uuid("note_key"),
 }, (table) => [
 	index("merchant_invites_sender_idx").using("btree", table.senderKind, table.senderId, table.createdAt),
 	index("merchant_invites_email_idx").using("btree", table.emailHash, table.createdAt).where(sql`email_hash IS NOT NULL`),
 	index("merchant_invites_partner_day_idx").using("btree", table.createdAt).where(sql`sender_kind = 'partner' AND channel = 'email'`),
 	index("merchant_invites_queued_idx").using("btree", table.createdAt).where(sql`state = 'queued'`),
 	index("merchant_invites_reminder_idx").using("btree", table.sentAt).where(sql`sender_kind = 'partner' AND channel = 'email' AND state IN ('sent', 'opened') AND reminded_at IS NULL`),
+	uniqueIndex("merchant_invites_note_key_idx").using("btree", table.senderId, table.noteKey).where(sql`note_key IS NOT NULL`),
+	check("merchant_invites_cancelled_check", sql`cancelled_at IS NULL OR sender_kind = 'partner' AND state IN ('cancelled', 'not_delivered', 'registered')`),
+	check("merchant_invites_note_key_check", sql`note_key IS NULL OR channel = 'whatsapp'`),
 	check("merchant_invites_sender_check", sql`sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL AND industry IS NULL AND website IS NULL AND social_links IS NULL OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL`),
 	check("merchant_invites_channel_check", sql`channel = 'email' AND email_hash IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_hash IS NULL AND expires_at IS NULL`),
 	check("merchant_invites_text_check", sql`char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32 AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254 AND char_length(industry) <= 40 AND char_length(website) <= 300 AND char_length(social_links) <= 1504`),

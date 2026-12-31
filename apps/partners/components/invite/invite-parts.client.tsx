@@ -1,17 +1,73 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, Clock3 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DAYS_BETWEEN_PARTNER_INVITES, INVITE_NAME_MAX, type InviteLocale } from "@workspace/lib/sales/invites";
 import { DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
-import type { InviteError } from "@/actions/invites";
+import type { InviteAnswer, InviteError } from "@/actions/invites";
 import { Button, Field, invalidProps, Note, SelectInput, TextInput } from "@/components/ui";
 import type { useFields } from "@/lib/use-fields.client";
-import { FIELD_ERRORS } from "./invite.lib";
+import { useRouter } from "@/i18n/navigation";
+import { FIELD_ERRORS, STALE_ERRORS } from "./invite.lib";
 
 export type Fields = ReturnType<typeof useFields>;
 export type Words = ReturnType<typeof useTranslations<"team.invites.errors">>;
+
+/** After this long without an answer a window can be closed again. */
+const SLOW_MS = 10_000;
+
+/** After a yes an action still runs until the page behind the window is fresh: nothing to wait for. */
+export const isAwaited = (pending: boolean, result: InviteAnswer | null) => pending && result?.error !== null;
+
+/** Whether an answer has been awaited for too long. `onBusy` hears when a window must stay open: while one is awaited, but not for ever. */
+export function useSlow(pending: boolean, onBusy?: (busy: boolean) => void): boolean {
+  const [late, setLate] = useState(false);
+  const slow = pending && late;
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setLate(true), SLOW_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [pending]);
+  useEffect(() => onBusy?.(pending && !slow), [pending, slow, onBusy]);
+  return slow;
+}
+
+/** An open window: it doesn't close while an answer is awaited. When an answer said that the page is old, it asks for the page again as it closes, not before anybody could read why. */
+export function useInviteWindow() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const stale = useRef(false);
+  const close = () => {
+    setOpen(false);
+    if (stale.current) router.refresh();
+    stale.current = false;
+  };
+  return { open, busy, setBusy, close, onOpenChange: (next: boolean) => void (busy || (next ? setOpen(true) : close())), onAnswer: ({ error }: InviteAnswer) => void (stale.current ||= error !== null && STALE_ERRORS.includes(error)) };
+}
+
+export function SlowNote({ slow }: { slow: boolean }) {
+  const t = useTranslations("invite");
+  return (
+    <div role="status" className="contents">
+      {slow && <Note icon={Clock3}>{t("slow")}</Note>}
+    </div>
+  );
+}
+
+/** Keeps the focus while it waits, so a keyboard isn't sent back to the top: the form ignores a second press. */
+export function SubmitInvite({ pending }: { pending: boolean }) {
+  const t = useTranslations("invite.email");
+  return (
+    <Button type="submit" aria-disabled={pending || undefined} aria-busy={pending} className={`self-start ${SUBMIT}`}>
+      {t(pending ? "sending" : "send")}
+    </Button>
+  );
+}
 
 /** The words of a refusal: the team's own first, then those of every invite, then the site's. */
 export function useInviteError(team?: Words) {
@@ -33,23 +89,30 @@ export function InviteErrorNote({ error, say }: { error: InviteError | null | un
   );
 }
 
-export function NameField({ fields: { id, isWrong }, initial, note }: { fields: Fields; initial?: string; note?: string }) {
+/** `inNote`: a note's name may not hold a phone number either. */
+export function NameField({ fields: { id, isWrong }, initial, inNote }: { fields: Fields; initial?: string; inNote?: boolean }) {
   const t = useTranslations("invite");
-  const error = isWrong("merchantName") && t("nameWrong", { max: INVITE_NAME_MAX });
+  const error = isWrong("merchantName") && t(inNote ? "whatsapp.nameWrong" : "nameWrong", { max: INVITE_NAME_MAX });
   return (
-    <Field label={t("name")} hint={t("optional")} note={note} htmlFor={id("merchantName")} error={error}>
+    <Field label={t("name")} hint={t("optional")} htmlFor={id("merchantName")} error={error}>
       <TextInput id={id("merchantName")} name="merchantName" defaultValue={initial} autoComplete="off" {...invalidProps(id("merchantName"), error)} />
     </Field>
   );
 }
 
-/** `refused` is what the server said about this address. `focused`: the form came back in place of the button that was pressed. */
+/** `refused` is what the server said about this address: the field takes the focus, as on a phone it is far above the button. `focused`: the form came back in place of the button that was pressed. */
 export function EmailField({ fields: { id, isWrong }, initial, refused, focused }: { fields: Fields; initial?: string; refused?: string | false | null; focused?: boolean }) {
   const t = useTranslations("invite.email");
   const error = isWrong("email") ? t("addressWrong") : refused;
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!refused) return;
+    input.current?.focus({ preventScroll: true });
+    input.current?.scrollIntoView({ block: "center" });
+  }, [refused]);
   return (
     <Field label={t("address")} htmlFor={id("email")} error={error}>
-      <TextInput id={id("email")} name="email" type="email" autoFocus={focused} dir="ltr" inputMode="email" autoComplete="off" maxLength={254} defaultValue={initial} className="text-start" {...invalidProps(id("email"), error)} />
+      <TextInput ref={input} id={id("email")} name="email" type="email" autoFocus={focused} dir="ltr" inputMode="email" autoComplete="off" maxLength={254} defaultValue={initial} className="text-start" {...invalidProps(id("email"), error)} />
     </Field>
   );
 }

@@ -72,6 +72,7 @@ export function PhoneInput({
   pickerClassName,
   inputClassName,
   disabled,
+  autoComplete = "tel",
   ...inputProps
 }: PhoneInputProps) {
   const [initial] = React.useState(() => (defaultValue ? adapter.parse(defaultValue, defaultCountry) : null));
@@ -128,7 +129,7 @@ export function PhoneInput({
         {...inputProps}
         type="tel"
         inputMode="tel"
-        autoComplete="tel"
+        autoComplete={autoComplete}
         value={text}
         disabled={disabled}
         placeholder={hint}

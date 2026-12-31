@@ -604,7 +604,7 @@
       "locale": "Language of the message",
       "send": "Send the invite",
       "sending": "Saving...",
-      "done": "We saved the invite. It goes out within a few minutes, and you can follow it in your invites."
+      "done": "We saved the invite. You can follow it in your invites."
     },
     "whatsapp": {
       "tab": "WhatsApp",
@@ -619,26 +619,31 @@
       "done": "Finish sending it in WhatsApp. We added a note to your list.",
       "notSaved": "You can finish sending it in WhatsApp, but the note wasn't saved in your list.",
       "reopen": "Open WhatsApp again",
-      "saveAgain": "Save the note"
+      "saveAgain": "Save the note",
+      "nameWrong": "Enter a name of up to {max} characters, with no links or phone number."
     },
     "cancel": {
       "open": "Cancel invite",
       "openFor": "Cancel the invite of {merchant}",
       "title": "Cancel this invite?",
-      "body": "The link in the email stops working.",
-      "noteBody": "The note moves to your ended invites. Your link in the WhatsApp message keeps working.",
-      "keep": "Keep the invite"
+      "body": "The link in the email stops working. You can't invite this email again until {days, plural, one {# day} other {# days}} after this invite.",
+      "keep": "Keep the invite",
+      "note": {
+        "open": "Remove note",
+        "openFor": "Remove the note of {merchant}",
+        "title": "Remove this note?",
+        "body": "The note moves to your ended invites. Your link in the WhatsApp message keeps working.",
+        "keep": "Keep the note"
+      }
     },
     "againFor": "Invite {merchant} again",
     "states": {
-      "queued": "Being sent",
-      "unconfirmed": "Not sure it arrived",
-      "sent": "Sent",
+      "invited": "Invited",
       "noted": "WhatsApp note",
       "registered": "Signed up",
       "expired": "Expired",
-      "not_delivered": "Not delivered",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "removed": "Note removed"
     },
     "list": {
       "title": "Invites",
@@ -652,21 +657,22 @@
       "actions": "Action",
       "unnamed": "No name",
       "removed": "The merchant's details were removed",
-      "notMerchants": "These people haven't signed up yet, so they don't count among your merchants.",
+      "notMerchants": "These are invites, not merchants, so they don't count here. We can't tell who signed up from a WhatsApp message, so remove the note yourself.",
       "empty": {
         "waiting": {
           "title": "No invites waiting",
-          "body": "Every invite nobody signed up from yet shows up here."
+          "body": "An email invite stays here until the merchant signs up or it expires. A WhatsApp note stays for {days} days, or until you remove it."
         },
         "ended": {
           "title": "No ended invites",
-          "body": "Invites that brought a merchant, were cancelled, expired or weren't delivered show up here."
+          "body": "Email invites that brought a merchant, were cancelled or expired show up here, and WhatsApp notes you removed or made over {days} days ago."
         }
       }
     },
     "off": {
       "suspended": "You can't invite merchants because your account is suspended.",
-      "closed": "Inviting merchants isn't available right now. You can still share your link."
+      "closed": "Inviting merchants isn't available right now. You can still share your link.",
+      "employee": "You're on the Tallaby sales team, so <link>invite merchants from the team's page</link>."
     },
     "errors": {
       "not_open": "Inviting merchants isn't available right now. Try again later.",
@@ -677,8 +683,10 @@
       "daily_limit": "You reached today's limit of invites. Try again tomorrow.",
       "busy_today": "All partners together reached today's limit of invites. Try again tomorrow.",
       "try_again": "The invite wasn't saved because others were inviting too. Try again now.",
-      "not_open_invite": "This invite has already ended. Refresh the page."
-    }
+      "not_open_invite": "This invite has already ended. Your list updates when you close this window.",
+      "works_here": "You're on the Tallaby sales team. Invite merchants from the team's page."
+    },
+    "slow": "No answer yet. Refresh the page and check your invites before you try again."
   },
   "team": {
     "title": "Sales team",
@@ -745,7 +753,6 @@
         "note": "Shorten the notes to 1000 characters."
       },
       "details": "Details for the team",
-      "opened": "Opened",
       "errors": {
         "already_on_tallaby": "This merchant is already on Tallaby. Invite another one.",
         "team_invited": "A colleague invited this merchant, and that invite is still open. Ask your manager.",
@@ -774,6 +781,28 @@
         "auto": "Car accessories",
         "handmade": "Handmade & gifts",
         "digital-products": "Digital products"
+      },
+      "states": {
+        "queued": "Being sent",
+        "unconfirmed": "Not sure it arrived",
+        "sent": "Sent",
+        "registered": "Signed up",
+        "expired": "Expired",
+        "not_delivered": "Not delivered",
+        "cancelled": "Cancelled",
+        "opened": "Opened"
+      },
+      "done": "We saved the invite. It goes out within a few minutes, and you can follow it in your invites.",
+      "cancelBody": "The link in the email stops working.",
+      "empty": {
+        "waiting": {
+          "title": "No invites waiting",
+          "body": "Every invite nobody signed up from yet shows up here."
+        },
+        "ended": {
+          "title": "No ended invites",
+          "body": "Invites that brought a merchant, were cancelled, expired or weren't delivered show up here."
+        }
       }
     }
   }

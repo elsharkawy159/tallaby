@@ -16,8 +16,8 @@ const teamTries = fewTries("team-invites", 60);
 
 /** What the page hears: never the id of what was saved. */
 function answer(result: InviteResult<object>): InviteAnswer {
-  // The list changed, or the page has to say why inviting is off.
-  if (result.ok || result.error === "not_open" || result.error === "not_allowed") refresh();
+  // Only for a list that changed. After a refusal that takes the window away, it says why first and asks for the page itself (`useInviteWindow`).
+  if (result.ok) refresh();
   return result.ok ? { error: null } : { error: result.error, ...(result.fields && { fields: result.fields }) };
 }
 
