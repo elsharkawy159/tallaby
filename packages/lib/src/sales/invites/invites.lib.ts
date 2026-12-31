@@ -17,6 +17,12 @@ export const ALL_PARTNERS_INVITES_A_DAY = 500;
 export const DAYS_BETWEEN_PARTNER_INVITES = 30;
 export const INVITES_PAGE_SIZE = 20;
 
+/** The last day a link works from start to end; on the last day itself, today. */
+export function inviteLastDay(expiresAt: string, now = new Date()): Date {
+  const day = new Date(Date.parse(expiresAt) - 86_400_000);
+  return day < now ? now : day;
+}
+
 /** What the backend emails in one run, about a minute. */
 export const INVITE_EMAILS_A_RUN = 20;
 /**

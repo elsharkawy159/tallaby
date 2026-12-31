@@ -2,11 +2,11 @@ import { createElement } from "react";
 import { and, db, emailDeliveries, eq, ne, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { EMAIL_SITE_URL, emailPathPrefix, MerchantInviteEmail, merchantInviteSubject } from "@workspace/emails";
-import { INVITE_EMAIL_TRIES, INVITE_EMAILS_A_RUN } from "@workspace/lib/sales/invites";
+import { INVITE_EMAIL_TRIES, INVITE_EMAILS_A_RUN, inviteLastDay } from "@workspace/lib/sales/invites";
 import { endInviteByProvider, failInviteMail, finishInviteMail, prepareInviteMail, takeInviteMail, type InviteMail } from "@workspace/lib/sales/server";
 import { EMAIL_TYPES } from "../email-delivery";
 import { EmailNotSent, invitesSender } from "../resend";
-import { addDays, formatDate } from "./format";
+import { formatDate } from "./format";
 import { sendOnce } from "./send-once";
 
 /*
@@ -22,12 +22,6 @@ import { sendOnce } from "./send-once";
  */
 
 const EMAIL_TYPE = { invite: EMAIL_TYPES.merchantInvite, reminder: EMAIL_TYPES.merchantInviteReminder } as const;
-
-/** The last day the link works from start to end; on the last day itself, today. */
-function lastDay(expiresAt: string): Date {
-  const day = addDays(expiresAt, -1);
-  return day.getTime() < Date.now() ? new Date() : day;
-}
 
 async function sendOne(mail: InviteMail, sender: string): Promise<void> {
   // Any try before may have gone out while saving that failed.
@@ -69,7 +63,7 @@ async function sendOne(mail: InviteMail, sender: string): Promise<void> {
         from,
         senderName,
         merchantName,
-        until: formatDate(lastDay(mail.expiresAt), locale),
+        until: formatDate(inviteLastDay(mail.expiresAt), locale),
         url: `${site}/${links.token}`,
         stopUrl: `${site}/stop/${links.stopToken}`,
         reminder,

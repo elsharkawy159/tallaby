@@ -1,6 +1,6 @@
 import { MailX } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { INVITE_DAYS, INVITES_PAGE_SIZE, type InviteGroup, type InviteRow } from "@workspace/lib/sales/invites";
+import { INVITE_DAYS, inviteLastDay, INVITES_PAGE_SIZE, type InviteGroup, type InviteRow } from "@workspace/lib/sales/invites";
 import type { listInvites } from "@workspace/lib/sales/server";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { ListRegion } from "@/components/list-link.client";
@@ -81,7 +81,7 @@ export async function InviteList({
       },
     },
     { key: "created", header: t("list.created"), phone: "half", className: "whitespace-nowrap", cell: (row) => formatDate(row.createdAt, locale) },
-    show === "waiting" && { key: "expires", header: t("list.expires"), phone: "half", className: "whitespace-nowrap", cell: (row) => row.expiresAt && formatDate(row.expiresAt, locale) },
+    show === "waiting" && { key: "expires", header: t("list.expires"), phone: "half", className: "whitespace-nowrap", cell: (row) => row.expiresAt && formatDate(inviteLastDay(row.expiresAt).toISOString(), locale) },
     rows.some(({ team }) => team) && { key: "details", header: tTeam("details"), phone: "wide", cell: ({ team }) => (team && hasDetails(team) ? <TeamDetails team={team} /> : null) },
     actions !== null && (show === "waiting" || actions.again !== null) && {
       key: "actions",

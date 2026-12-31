@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { NICHE_INDUSTRY_NAMES } from "@workspace/store-sections/niches";
-import { INVITE_INDUSTRIES, partnerInviteSchema, sourceName, teamInviteSchema } from "./invites.lib";
+import { INVITE_INDUSTRIES, inviteLastDay, partnerInviteSchema, sourceName, teamInviteSchema } from "./invites.lib";
 
 const partner = (values: object) => partnerInviteSchema.safeParse({ channel: "email", email: "hoda@example.test", locale: "ar", ...values });
 const note = { channel: "whatsapp", locale: "en", noteKey: "6f1c1c9e-8a53-4b7e-9d0e-2f3b1a4c5d6e" } as const;
 const nameOf = (merchantName: string) => partner({ merchantName }).data?.merchantName;
+
+describe("until when a link works, as the email and the list say it", () => {
+  const now = new Date("2026-12-31T10:00:00Z");
+
+  it("is the last whole day, not the day it stops during", () => expect(inviteLastDay("2027-01-14T10:00:00Z", now)).toEqual(new Date("2027-01-13T10:00:00Z")));
+  it("is today once less than a day is left", () => expect(inviteLastDay("2027-01-01T09:00:00Z", now)).toEqual(now));
+});
 
 describe("the merchant's name in an invite", () => {
   it.each([
