@@ -68,7 +68,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
     expect(sneaker).toMatchObject({ title: "كوتشي رياضي رجالي", price: 850, listPrice: 1100, currency: "EGP", available: true });
     expect(sneaker!.options.find((option) => option.name === "أسود / 42")).toMatchObject({ available: false });
     expect(sneaker!.options.find((option) => option.name === "أبيض / 42")).toMatchObject({ available: true, price: 850 });
-    expect(Object.keys(sneaker!).sort()).toEqual(["available", "currency", "id", "listPrice", "options", "preorder", "price", "summary", "title"]);
+    expect(Object.keys(sneaker!).sort()).toEqual(["available", "currency", "id", "image", "listPrice", "options", "path", "preorder", "price", "summary", "title"]);
     expect(Object.keys(sneaker!.options[0]!).sort()).toEqual(["available", "name", "price"]);
 
     const id = candles.ids.get("rose")!;

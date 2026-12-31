@@ -21,6 +21,7 @@
     "@tanstack/react-query": "^5.90.14",
     "@workspace/apps": "workspace:*",
     "@workspace/cache": "workspace:*",
+    "@workspace/chat-agent": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/lib": "workspace:*",
     "@workspace/motion": "workspace:*",

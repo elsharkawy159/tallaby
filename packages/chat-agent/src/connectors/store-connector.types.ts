@@ -29,6 +29,10 @@ export type ProductFact = {
   available: boolean;
   preorder: boolean;
   options: ProductOption[];
+  /** The first photo as the store saved it: a storage path or a full address. */
+  image: string | null;
+  /** The product's page on the store, without the language. */
+  path: string;
   /** The seller's own description, as plain text. */
   summary: string;
 };

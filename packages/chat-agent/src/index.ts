@@ -1,4 +1,10 @@
-export { createChatFeature, type ChatFeature } from "./definition";
-export { chatInputSchema, type ChatAnswer, type ChatInput, type ReadyCode } from "./dto/chat.dto";
-export { createTallabyConnector } from "./connectors/tallaby/tallaby-connector.server";
-export type { DeliveryFact, ProductFact, StoreConnector, StoreInfo } from "./connectors/store-connector.types";
+export { answerShopper, readChat, type ChatContext } from "./chat/answer-message.server";
+export { visitorHash, visitorId } from "./conversations/visitor.server";
+export { shopperMessageSchema, type ShopperMessage } from "./dto/message.dto";
+export type { ChatReply, ChatTurn, ProductCard } from "./dto/reply.types";
+export { readKnowledge } from "./knowledge/knowledge.server";
+export type { KnowledgeEntry } from "./knowledge/knowledge.dto";
+export { replyAllowance } from "./quota/period.lib";
+export { createReplyQuota, type ReplyStatus } from "./quota/reply-quota.server";
+export { creditShown, readChatSettings, readSellerPlan, type ChatScope } from "./settings/settings.server";
+export { STORE_CHAT_APP, type ChatSettings } from "./settings/settings.dto";

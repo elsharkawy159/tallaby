@@ -10,6 +10,14 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./types": {
+      "types": "./src/dto/reply.types.ts",
+      "default": "./src/dto/reply.types.ts"
+    },
+    "./settings": {
+      "types": "./src/settings/settings.dto.ts",
+      "default": "./src/settings/settings.dto.ts"
     }
   },
   "scripts": {

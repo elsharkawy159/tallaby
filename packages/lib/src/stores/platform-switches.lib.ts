@@ -68,6 +68,9 @@ export const PLATFORM_SWITCHES = [
   // Tallaby's own sales employees on partners.tallaby.com (F-202d): signing in to /team and the email that invites them.
   // Their links count without it. Off until the owner opens it (docs/ops/partners-setup.md). A missing row reads as off.
   "sales_team_open",
+  // Tallaby Chat on store websites (F-206, docs/plans/tallaby-chat.md): the kill switch. While it is off no store shows the
+  // chat and its route answers 404. A store also needs a place on the pilot list (Admin). Needs 0256. A missing row reads as off.
+  "tallaby_chat",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

@@ -1,7 +1,7 @@
 import { db, sql } from "@workspace/db";
 import { getPriceFinal, getPriceList } from "@workspace/lib";
 import { availableUnits } from "@workspace/lib/orders/min-order-quantity";
-import { applyBundleAvailability } from "@workspace/lib/products/bundles/server";
+import { applyBundleAvailability, firstImage } from "@workspace/lib/products/bundles/server";
 import { aliasedProductShownInStore } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import type { ProductFact, ProductQuery, SearchGroup } from "../store-connector.types";
@@ -35,6 +35,8 @@ type Row = {
   isBundle: boolean;
   preorderEnabled: boolean;
   minOrderQuantity: number;
+  images: unknown;
+  slugs: Record<string, string | null> | null;
   options: { title: string | null; option1: string | null; option2: string | null; option3: string | null; price: unknown; stock: number | null }[] | null;
   score: number;
 };
@@ -105,9 +107,10 @@ async function readRows(scope: StoreScope, input: { ids?: readonly string[]; que
       ORDER BY place
       LIMIT ${ids ? ids.length : (query?.limit ?? 0)}
     )
-    SELECT p.id, p.price, p.quantity::text AS "quantity", p.track_stock AS "trackStock", p.is_bundle AS "isBundle",
+    SELECT p.id, p.price, p.images, p.quantity::text AS "quantity", p.track_stock AS "trackStock", p.is_bundle AS "isBundle",
       p.preorder_enabled AS "preorderEnabled", p.min_order_quantity AS "minOrderQuantity", top.score::int AS score,
       (SELECT jsonb_object_agg(pt.locale, pt.title) FROM product_translations pt WHERE pt.product_id = p.id AND pt.locale IN ('ar', 'en')) AS titles,
+      (SELECT jsonb_object_agg(pt.locale, pt.slug) FROM product_translations pt WHERE pt.product_id = p.id AND pt.locale IN ('ar', 'en')) AS slugs,
       (SELECT jsonb_object_agg(pt.locale, left(pt.description, 900)) FROM product_translations pt WHERE pt.product_id = p.id AND pt.locale IN ('ar', 'en')) AS descriptions,
       (SELECT jsonb_agg(jsonb_build_object('title', v.title, 'option1', v.option1, 'option2', v.option2, 'option3', v.option3, 'price', v.price, 'stock', v.stock) ORDER BY v.position, v.id)
         FROM product_variants v WHERE v.product_id = p.id) AS options
@@ -141,6 +144,8 @@ function toFact(row: Row, scope: StoreScope): ProductFact {
       // The cart's rule: the option's own price, else the product's.
       price: getPriceFinal(option.price) || price,
     })).filter((option) => option.name),
+    image: firstImage(row.images),
+    path: `/products/${inLocale(row.slugs, scope.locale) || row.id}`,
     summary: plainText(inLocale(row.descriptions, scope.locale)),
   };
 }

@@ -6,6 +6,9 @@ import { z } from "zod";
  * valid gets its default, so an old row never breaks a store page.
  */
 
+/** The app's key in the App Center (`store_app_installs.app_key`). */
+export const STORE_CHAT_APP = "tallaby_chat";
+
 export const VISITOR_DAILY = { min: 10, max: 100, default: 30 } as const;
 export const NAME_MAX = 40;
 export const WELCOME_MAX = 200;

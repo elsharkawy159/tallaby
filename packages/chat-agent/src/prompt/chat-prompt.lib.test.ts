@@ -3,7 +3,7 @@ import type { ProductFact } from "../connectors/store-connector.types";
 import type { ChatFacts } from "../facts/find-facts";
 import { answerLanguage, chatPrompt } from "./chat-prompt.lib";
 
-const product = (over: Partial<ProductFact> = {}): ProductFact => ({ id: "3f0c", title: "تيشيرت", price: 200, listPrice: null, currency: "SAR", available: true, preorder: false, options: [], summary: "", ...over });
+const product = (over: Partial<ProductFact> = {}): ProductFact => ({ id: "3f0c", title: "تيشيرت", price: 200, listPrice: null, currency: "SAR", available: true, preorder: false, options: [], image: null, path: "/products/3f0c", summary: "", ...over });
 const facts = (more: Partial<ChatFacts> = {}): ChatFacts => ({
   products: [],
   info: { name: "نور", about: "شموع", currency: "SAR", returnPolicy: null, shippingPolicy: "سر", payment: { methods: ["cash_on_delivery"], cashMaxOrder: null, depositRequired: false }, hasWhatsapp: true },

@@ -4,7 +4,7 @@ import type { ChatOutput } from "../dto/chat.dto";
 import type { ChatFacts } from "../facts/find-facts";
 import { checkAnswer } from "./check-answer.lib";
 
-const product: ProductFact = { id: "id-1", title: "شمعة فانيليا 200 جرام", price: 180, listPrice: 220, currency: "EGP", available: true, preorder: false, options: [{ name: "أسود / 42", available: true, price: 180 }], summary: "بتولع 40 ساعة. كان بـ 95 جنيه." };
+const product: ProductFact = { id: "id-1", title: "شمعة فانيليا 200 جرام", price: 180, listPrice: 220, currency: "EGP", available: true, preorder: false, options: [{ name: "أسود / 42", available: true, price: 180 }], image: null, path: "/products/id-1", summary: "بتولع 40 ساعة. كان بـ 95 جنيه." };
 const facts = (more: Partial<ChatFacts> = {}): ChatFacts => ({
   products: [{ code: "p1", fact: product }],
   info: { name: "نور", about: null, currency: "EGP", returnPolicy: "الاسترجاع خلال ١٤ يوم", shippingPolicy: null, payment: { methods: ["cash_on_delivery"], cashMaxOrder: 3000, depositRequired: false }, hasWhatsapp: true },

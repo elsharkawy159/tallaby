@@ -11,6 +11,8 @@ export type TallabyOptions = {
   use?: ChatSettings["use"];
   hiddenProductIds?: readonly string[];
   hiddenCategoryIds?: readonly string[];
+  /** False: the chat never sends the shopper to WhatsApp. */
+  sharesContact?: boolean;
   /** The store's own answers, for example from a cache. */
   knowledge?: () => Promise<KnowledgeEntry[]>;
 };
@@ -21,7 +23,7 @@ export type TallabyOptions = {
  * needs it; a store that isn't this seller's, or isn't live, throws.
  */
 export function createTallabyConnector(ids: { sellerId: string; storeId: string; locale: "ar" | "en" }, options: TallabyOptions = {}): StoreConnector {
-  const { use, hiddenProductIds = [], hiddenCategoryIds = [], knowledge = () => readKnowledge(ids) } = options;
+  const { use, sharesContact = true, hiddenProductIds = [], hiddenCategoryIds = [], knowledge = () => readKnowledge(ids) } = options;
   const load = async () => {
     const store = await readStore(ids.sellerId, ids.storeId);
     if (!store) throw new Error("store_chat: no such store");
@@ -36,7 +38,8 @@ export function createTallabyConnector(ids: { sellerId: string; storeId: string;
     productsByIds: async (productIds) => readStoreProducts((await open()).scope, productIds),
     info: async () => {
       const { store, scope } = await open();
-      const info = await storeInfo(scope, store);
+      const read = await storeInfo(scope, store);
+      const info = sharesContact ? read : { ...read, hasWhatsapp: false };
       if (!use) return info;
       return {
         ...info,
