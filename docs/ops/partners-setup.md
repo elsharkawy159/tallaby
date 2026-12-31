@@ -541,6 +541,8 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
 
+**Then the page that an invited merchant opens**, before step 13 and before step 14. It makes their login, so `tallaby-marketing` needs `SUPABASE_SERVICE_ROLE_KEY`, which no page there used before. In Coolify, open `tallaby-marketing` › **Environment Variables**. If the name is missing, copy its value from `tallaby-backend` yourself, leave **Build Variable** off, and redeploy. Without it every new merchant with an invite reads "Something went wrong. Try again." Supabase's Redirect URLs need nothing new.
+
 ## 12. Opening day: the pages first
 
 Ask Claude to update these in Arabic and English, and deploy them before the switch:

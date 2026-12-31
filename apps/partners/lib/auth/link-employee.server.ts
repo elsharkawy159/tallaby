@@ -1,4 +1,5 @@
 import { logServerError } from "@workspace/db/log";
+import { endOtherSessions } from "@workspace/lib/auth";
 import { getTeamMember, linkAtSignIn, type InvitationRefusal, type TeamMember } from "@workspace/lib/sales/server";
 import type { createClient } from "@/supabase/server";
 import type { AuthError } from "./auth.lib";
@@ -7,26 +8,14 @@ type Auth = Awaited<ReturnType<typeof createClient>>["auth"];
 
 const REFUSED = { invitation: "invitation_used", password: "invitation_password", new_password: "invitation_new_password", contact: "invitation_contact" } as const satisfies Record<InvitationRefusal, AuthError>;
 
-/** Supabase may not answer, and the record stays locked until it does. */
-const SECONDS_TO_END_SESSIONS = 8;
-
 /**
  * Opens an employee's record for who just signed in with the token of their invitation (F-202d).
  * Null: they are in. Their other sessions end first; when that fails nothing is linked, and
  * trying again finishes it.
  */
 export async function linkEmployee(auth: Auth, userId: string, token: string, how: "password" | "google"): Promise<AuthError | null> {
-  const endOtherSessions = async () => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<never>((_, reject) => void (timer = setTimeout(() => reject(new Error("Supabase didn't answer")), SECONDS_TO_END_SESSIONS * 1000)));
-    const { error } = await Promise.race([auth.signOut({ scope: "others" }), late]).finally(() => clearTimeout(timer));
-    if (error) throw error;
-    // The library hides a refusal (401, 403, 404), as when this session is gone itself. Then nothing was ended.
-    const { data, error: gone } = await auth.getUser();
-    if (data.user?.id !== userId) throw gone ?? new Error("The other sessions weren't ended");
-  };
   try {
-    const answer = await linkAtSignIn(userId, token, how, endOtherSessions);
+    const answer = await linkAtSignIn(userId, token, how, () => endOtherSessions(auth, userId));
     if (typeof answer !== "string") return null;
     if (answer === "contact") logServerError("sales", "an invitation wasn't opened: the login has an identity with another email", { userId });
     return REFUSED[answer];

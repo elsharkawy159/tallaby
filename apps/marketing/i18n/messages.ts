@@ -30,6 +30,7 @@ const MARKETING_GROUPS = [
   "themes",
   "apps",
   "changelog",
+  "invite",
   "inviteStop",
 ] as const;
 

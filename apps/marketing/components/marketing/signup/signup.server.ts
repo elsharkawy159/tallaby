@@ -4,9 +4,6 @@ import { cookies, headers } from "next/headers";
 import { signupEventId } from "@workspace/lib/integrations";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
 import { originMetadata } from "@workspace/lib/sales/origin";
-import { signupInputSchema } from "@workspace/lib/sellers";
-import { parseSellerPhone } from "@workspace/lib/sellers/phone";
-import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { isStoreBuildIntakeOpen } from "@workspace/lib/store-builds/server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { SITE_URL } from "@/lib/marketing/site.lib";
@@ -15,6 +12,7 @@ import { builderUrlFor, completeSignup } from "./signup-complete.server";
 import { clearSignupIntentCookie, setSignupHintCookie, setSignupIntentCookie } from "./signup-intent.server";
 import { cleanPlanHint } from "./signup-hint.lib";
 import type { SignupIntent } from "./signup-intent.lib";
+import { checkStoreChoice } from "./store-choice.server";
 import {
   emailSignupSchema,
   type EmailSignupInput,
@@ -34,25 +32,11 @@ import { getClientIp } from "@workspace/lib/http/client-ip";
 // Shared through Redis when it is on, else per instance (@workspace/redis).
 const signupLimiter = createSharedRateLimiter({ name: "marketing-signup", limit: 8, windowMs: 10 * 60_000 });
 
-const NO_SELLER = "00000000-0000-0000-0000-000000000000";
 const fail = (error: SignupErrorKey): SignupResult => ({ status: "error", error });
 
 async function clientKey(): Promise<string> {
   const h = await headers();
   return getClientIp(h) ?? "unknown";
-}
-
-async function checkChoice(input: StoreChoiceInput) {
-  // From any country, as on the dashboard's signup.
-  const phone = parseSellerPhone(input.phone);
-  if (!phone) return { ok: false as const, error: "phoneInvalid" as SignupErrorKey };
-  const parsed = signupInputSchema.safeParse({ ...input, phone: phone.value });
-  if (!parsed.success) return { ok: false as const, error: "invalidSubdomain" as SignupErrorKey };
-  const check = await checkStoreSubdomain(NO_SELLER, parsed.data.subdomain);
-  if (check.status !== "available") {
-    return { ok: false as const, error: (check.status === "taken" ? "subdomainTaken" : "invalidSubdomain") as SignupErrorKey };
-  }
-  return { ok: true as const, intent: parsed.data };
 }
 
 /**
@@ -78,7 +62,7 @@ export async function signUpWithEmail(
   const parsed = emailSignupSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
 
-  const choice = await checkChoice(parsed.data);
+  const choice = await checkStoreChoice(parsed.data);
   if (!choice.ok) return fail(choice.error);
   const intent = await withIntake(choice.intent, intake);
   const planHint = cleanPlanHint(plan);
@@ -178,7 +162,7 @@ export async function startGoogleSignup(
   const planHint = cleanPlanHint(plan);
   const typed = Boolean(choice?.subdomain || choice?.phone || intake);
   const checked = typed
-    ? await checkChoice({ subdomain: String(choice?.subdomain ?? ""), phone: String(choice?.phone ?? "") })
+    ? await checkStoreChoice({ subdomain: String(choice?.subdomain ?? ""), phone: String(choice?.phone ?? "") })
     : null;
   if (!checked?.ok) {
     if (intake && checked) return fail(checked.error);

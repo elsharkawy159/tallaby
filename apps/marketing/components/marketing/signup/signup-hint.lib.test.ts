@@ -19,6 +19,11 @@ describe("signup hint", () => {
     expect(dashboardSignupQuery({ plan: "basic" })).toBe("?next=%2Fsettings%2Fplan");
   });
 
+  it("keeps only the language of an invite's page (F-202d)", () => {
+    expect(cleanSignupHint({ invite: "en", token: "secret" })).toEqual({ invite: "en" });
+    for (const invite of ["//evil.example", "secret", true, {}]) expect(cleanSignupHint({ invite })).toBeNull();
+  });
+
   it("keeps the basic plan hint too", () => {
     expect(cleanSignupHint({ plan: "basic" })).toEqual({ plan: "basic" });
     expect(cleanPlanHint("basic")).toBe("basic");

@@ -4,11 +4,13 @@
  * without a valid phone (no full intent), pre-filled on the dashboard's store
  * step, which checks it live and on submit like a typed one. `plan: "pro"` or
  * `"basic"` (a paid plan's button) only sends the new seller to the dashboard's Plans page;
- * the upgrade itself is the seller's own click there. Both are untrusted and
- * cleaned on every read.
+ * the upgrade itself is the seller's own click there. `invite` (F-202d) brings
+ * somebody who left an invite's page for Google back to it, in its language: the
+ * invite's token waits in the tab, never here. All are untrusted and cleaned on
+ * every read.
  */
 export type SignupPlanHint = "pro" | "basic";
-export type SignupHint = { subdomain?: string; plan?: SignupPlanHint };
+export type SignupHint = { subdomain?: string; plan?: SignupPlanHint; invite?: "ar" | "en" };
 
 export function cleanPlanHint(value: unknown): SignupPlanHint | undefined {
   return value === "pro" || value === "basic" ? value : undefined;
@@ -25,9 +27,13 @@ export function cleanSignupHint(value: unknown): SignupHint | null {
   const raw = value as Record<string, unknown>;
   const subdomain = cleanSubdomainHint(raw.subdomain);
   const plan = cleanPlanHint(raw.plan);
-  if (!subdomain && !plan) return null;
-  return { ...(subdomain ? { subdomain } : {}), ...(plan ? { plan } : {}) };
+  const invite = raw.invite === "ar" || raw.invite === "en" ? raw.invite : undefined;
+  if (!subdomain && !plan && !invite) return null;
+  return { ...(subdomain ? { subdomain } : {}), ...(plan ? { plan } : {}), ...(invite ? { invite } : {}) };
 }
+
+/** The page that takes them back to their invite. */
+export const inviteBackPath = (locale: "ar" | "en") => (locale === "ar" ? "/invite/back" : "/en/invite/back");
 
 /**
  * Where the marketing callback sends a signed-in user who still needs the

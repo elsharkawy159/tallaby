@@ -20,6 +20,8 @@ export type { MoveMerchantInput } from "./origin.server";
 export { cancelInvite, createInvite, forgetInvitedMerchant, listInvites, makeInviteToken, markInviteSent, readInvite } from "./invites/invites.server";
 export { emptyOldInvites, endInviteByProvider, failInviteMail, finishInviteMail, prepareInviteMail, stopInvites, takeInviteMail } from "./invites/emails.server";
 export type { InviteMail } from "./invites/emails.server";
+export { readInvitedLogin, storeFromInvite, withInvitedLogin } from "./invites/login.server";
+export type { InvitedLogin } from "./invites/login.server";
 export { recordFirstPayment, repairFirstPayments } from "./first-payment.server";
 export { approveDueCredits, decideCredit } from "./credits.server";
 export type { DecideCreditInput } from "./credits.server";

@@ -40,6 +40,9 @@ export const MARKETING_CLIENT_NAMESPACES = [
   "trackingConsent",
 ] as const;
 
+/** The page a merchant opens from an invite email (app/[locale]/invite, F-202d), with the sign-up's own fields. */
+export const INVITE_CLIENT_NAMESPACES = ["common", "invite", "signup"] as const;
+
 /** docs.tallaby.com (app/[locale]/docs-site): its own client components only. */
 export const DOCS_CLIENT_NAMESPACES = ["docs.nav", "docs.search", "docs.copy"] as const;
 

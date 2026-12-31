@@ -1,0 +1,51 @@
+{
+  "invite": {
+    "title": "Create your online store on Tallaby",
+    "from": {
+      "partner": "{name}, a Tallaby partner, invites you.",
+      "employee": "{name} from Tallaby invites you.",
+      "aPartner": "A Tallaby partner invites you.",
+      "tallaby": "Tallaby invites you."
+    },
+    "promise": "On Tallaby you create your store, add your products and take orders.",
+    "emailNote": "The invitation was sent to this email, so it can't be changed.",
+    "signIn": "This email has a Tallaby account. Enter its password to create your store.",
+    "signInOther": "This email has a Tallaby account. Sign in first to create your store.",
+    "signedIn": "You're signed in with this email. Only the store link and mobile number are left.",
+    "forgot": "Forgot your password? Email me a link to change it",
+    "choosePassword": "Email me a link to choose a password",
+    "linkSent": "We sent the link to your email. Save your new password, then open the invitation link again.",
+    "other": {
+      "title": "You're signed in with another account",
+      "body": "You're signed in as <b>{current}</b>, and the invitation is for <b>{email}</b>.",
+      "bodyNoEmail": "The invitation is for <b>{email}</b>.",
+      "button": "Sign out and continue",
+      "note": "This signs you out of Tallaby in this browser only."
+    },
+    "contact": {
+      "title": "This link can't create the store",
+      "body": "There is a problem with this email's account. Write to us at <mail>{email}</mail> and we'll help."
+    },
+    "invalid": {
+      "title": "This link no longer works",
+      "body": "The invitation may have been used or cancelled, or its time may have ended. You can create your store without one.",
+      "button": "Create your store",
+      "login": "Have a store? Log in"
+    },
+    "wait": {
+      "title": "We couldn't open the invitation",
+      "retry": "Try again"
+    },
+    "back": {
+      "title": "Opening the invitation…",
+      "lost": "Open the invitation link in your email again."
+    },
+    "errors": {
+      "busy": "Too many tries. Wait ten minutes, then try again.",
+      "failed": "Something went wrong. Try again.",
+      "wrongPassword": "The password isn't right.",
+      "passwordRules": "Choose a password of at least 8 characters that isn't too long.",
+      "weakPassword": "This password is easy to guess. Choose another one."
+    }
+  }
+}

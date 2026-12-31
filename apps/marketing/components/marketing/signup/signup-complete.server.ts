@@ -21,10 +21,14 @@ import { clearSignupIntentCookie } from "./signup-intent.server";
  * apps/dashboard/app/signup/signup-complete.server.ts. NOT a server action:
  * called by the signup actions and the auth callback with the user from
  * `supabase.auth.getUser()`, never with client input.
+ *
+ * `inviteId`: the invite they opened (F-202d), found by its token on the server. It replaces any
+ * that the login remembers. Who the merchant counts for is still decided by their confirmed email.
  */
 export async function completeSignup(
   user: Pick<User, "id" | "email" | "app_metadata" | "user_metadata">,
   intent: SignupIntent,
+  inviteId?: string,
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod; intakeId?: string }> {
   // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email signup.
   const cookieStore = await cookies();
@@ -37,7 +41,7 @@ export async function completeSignup(
     subdomain: intent.subdomain,
     phone: intent.phone,
     referralCode,
-    origin: originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value),
+    origin: { ...originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value), ...(inviteId && { invite: inviteId }) },
   });
   if (!result.success) return result;
 

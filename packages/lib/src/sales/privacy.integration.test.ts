@@ -255,6 +255,12 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen.state).toBe("open");
       return [seen, await s.readInvite("98765.43")];
     },
+    readInvitedLogin: async (p) => [await s.readInvitedLogin(p.email), await s.readInvitedLogin("98765.43")],
+    withInvitedLogin: (p) => s.withInvitedLogin(p.email, async (login) => login),
+    storeFromInvite: async (p) => {
+      const made = await s.makeInviteToken(await invite(p));
+      return [await s.storeFromInvite(made!.token, p.userId), await s.storeFromInvite("98765.43", p.userId)];
+    },
     markInviteSent: async (p) => {
       const inviteId = await invite(p);
       return [await s.markInviteSent(inviteId), await s.markInviteSent(inviteId), await s.markInviteSent(randomUUID())];

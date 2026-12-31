@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export { isPassword } from "@workspace/lib/auth";
+
 /** What a sign-in page can answer. The keys of `auth.errors` in the message files. */
 export type AuthError =
   | "invalid_email"
@@ -20,15 +22,10 @@ export type AuthError =
   | "invitation_contact"
   | "generic";
 
-export const PASSWORD_MIN = 8;
-
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
 /** The address as Supabase stores it, or null. */
 export const readEmail = (value: unknown): string | null => email.safeParse(value).data ?? null;
-
-/** bcrypt, which Supabase uses, reads 72 bytes; longer passwords are refused, never cut. */
-export const isPassword = (value: unknown): value is string => typeof value === "string" && value.length >= PASSWORD_MIN && new TextEncoder().encode(value).length <= 72;
 
 /** Supabase's error as one of ours. `code` is stable; the English text is only a fallback for old servers. */
 export function authError(error: { code?: string; message: string; status?: number }): AuthError {

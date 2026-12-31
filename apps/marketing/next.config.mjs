@@ -78,6 +78,15 @@ const nextConfig = {
         has: [{ type: "host", value: "(?:www\\.)?tallaby\\.com" }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
       })),
+      // The address of these pages holds the token of an invite email (F-202d).
+      ...["/invite/:path*", "/:locale(ar|en)/invite/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
+      })),
       // The section and template library and the WhatsApp messages page are open but never indexed (also a noindex meta).
       ...["dev-library", "whatsapp-messages"].flatMap((page) => [`/${page}`, `/${page}/:path*`, `/:locale(ar|en)/${page}`, `/:locale(ar|en)/${page}/:path*`]).map((source) => ({
         source,

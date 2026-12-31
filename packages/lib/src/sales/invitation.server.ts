@@ -8,6 +8,7 @@ import { writeAdminAudit } from "../admin/guard.server";
 import { sendSalesInvitationEmail } from "../orders/notify";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { SalesError, type Result, type SalesErrorCode, type Tx } from "./access.server";
+import { changingEmail, hasGoogle, hasPassword } from "./login-sql.server";
 import { ifUnchanged } from "./people.server";
 import { assertNotOwn, lockMember } from "./plans.server";
 import { hashOf, isToken, newToken } from "./token.server";
@@ -103,16 +104,12 @@ type InvitedLogin = { email: string; password: boolean; google: boolean; onlyThe
  * The login, when the token is the one of the last invitation, not too old, sent to the address
  * the record has now, and that is the login's own confirmed email. Else null. `onlyTheirs`: no
  * account elsewhere that opens this login (`auth.identities`; "email" is the login itself) has
- * another email, or one that is missing or not confirmed. `changing`: a change to another email can
- * still be confirmed. A new password ends that at Supabase, which empties the two tokens and leaves
- * `email_change` as it was. The record is locked until `tx` ends.
+ * another email, or one that is missing or not confirmed. The record is locked until `tx` ends.
  */
 export async function invitedLogin(tx: Tx, userId: string, token: string): Promise<InvitedLogin | null> {
   if (!isToken(token)) return null;
   const [row] = await tx.execute<InvitedLogin>(sql`
-    SELECT u.email, coalesce(u.encrypted_password, '') <> '' AS password,
-      lower(coalesce(u.email_change, '')) NOT IN ('', lower(u.email)) AND concat(u.email_change_token_current, u.email_change_token_new) <> '' AS changing,
-      EXISTS (SELECT 1 FROM auth.identities o WHERE o.user_id = u.id AND o.provider = 'google') AS google,
+    SELECT u.email, ${hasPassword} AS password, ${changingEmail} AS changing, ${hasGoogle} AS google,
       NOT EXISTS (
         SELECT 1 FROM auth.identities o WHERE o.user_id = u.id AND o.provider <> 'email'
           AND (lower(o.identity_data->>'email') = lower(u.email) AND o.identity_data->>'email_verified' = 'true') IS NOT TRUE

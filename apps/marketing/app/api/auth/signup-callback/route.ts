@@ -9,7 +9,7 @@ import {
   intakeFromMetadata,
   signupIntentFromMetadata,
 } from "@/components/marketing/signup/signup-complete.server";
-import { cleanPlanHint, dashboardSignupQuery, PRO_PLAN_PATH } from "@/components/marketing/signup/signup-hint.lib";
+import { cleanPlanHint, dashboardSignupQuery, inviteBackPath, PRO_PLAN_PATH } from "@/components/marketing/signup/signup-hint.lib";
 import {
   clearSignupHintCookie,
   clearSignupIntentCookie,
@@ -28,6 +28,8 @@ import { createClient } from "@/supabase/server";
  * The hint cookie (or `signup_plan` in user_metadata) only changes where:
  * the Plans page after a paid plan's button (Basic or Pro), and the address typed before a Google
  * signup pre-filled on the dashboard's store step (checked there again).
+ * Somebody who left an invite's page for Google (F-202d) goes back to it, whoever
+ * they came back as: that page makes the store, and only for the invited email.
  */
 async function finish(origin: string, user: User | null) {
   if (!user) return NextResponse.redirect(`${origin}/#signup`);
@@ -73,6 +75,14 @@ export async function GET(request: NextRequest) {
   const origin = requestOrigin(request);
   const code = searchParams.get("code");
   const supabase = await createClient();
+
+  const invite = (await readSignupHintCookie())?.invite;
+  if (invite) {
+    await clearSignupHintCookie();
+    // The page asks who is signed in, so a refusal needs no word here.
+    if (code) await supabase.auth.exchangeCodeForSession(code).catch(() => {});
+    return NextResponse.redirect(`${origin}${inviteBackPath(invite)}`);
+  }
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
