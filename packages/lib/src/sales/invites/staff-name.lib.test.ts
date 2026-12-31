@@ -9,12 +9,15 @@ describe("a partner's name that says Tallaby", () => {
     // Cyrillic, Greek, digits and other letters that look the same.
     "Tаllаbу", "ТАLLАВУ", "Ταllαbγ", "Ta11aby", "TaIIaby", "Ta||aby", "T4ll4by", "Tallɑby",
     "طلبي", "فريق طلبي", "طـلـبـي", "طَلَبِي", "طلبى", "طلبی", "ط ل ب ي", "طل\u200fبي", "ﻃﻠﺒﻲ", "دعم طلبي",
+    "طل بي", "طلب ي", "طلب يـ", "طلب ي\u200f", "فريقطلبي", "لطلبي", "طل المطلب بي",
+    "Tałłaby", "Taƚƚaby", "Taɫɫaby", "TΛLLΛBY", "🅃🄰🄻🄻🄰🄱🅈", "🆃🅰🅻🅻🅰🅱🆈", "🅣🅐🅛🅛🅐🅑🅨", "Tal\u3164laby",
   ])("%s", (name) => {
     expect(looksLikeStaff(name)).toBe(true);
     expect(partnerName(name)).toBeNull();
   });
 
-  it.each(["Karim Adel", "Sally Taylor", "Talal Bayoumi", "كريم عادل", "طالب بدوي", "Library Tally", "Юрий Табаков", "د. هدى طه", ""])("not %s", (name) => {
+  it.each(["Karim Adel", "Sally Taylor", "Talal Bayoumi", "كريم عادل", "طالب بدوي", "Library Tally", "Юрий Табаков", "د. هدى طه", "",
+    "عبد المطلب يوسف", "عبدالمطلب ياسر", "مطلب يحيى", "محمد طلب يوسف", "طلب ياسين", "أحمد المطلبي", "مُطلبي"])("not %s", (name) => {
     expect(looksLikeStaff(name)).toBe(false);
   });
 

@@ -8010,7 +8010,7 @@ export const merchantInvites = pgTable("merchant_invites", {
 	nextEmailAt: timestamp("next_email_at", { withTimezone: true, mode: 'string' }),
 	/** email_deliveries.reference_id of the newest try. Empty: the next one makes a new one. */
 	emailRef: uuid("email_ref"),
-	/** When that reference was first used. */
+	/** When that reference was last used. */
 	emailRefAt: timestamp("email_ref_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("merchant_invites_sender_idx").using("btree", table.senderKind, table.senderId, table.createdAt),

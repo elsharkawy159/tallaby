@@ -7,7 +7,7 @@ vi.mock("@workspace/lib/partners/server", () => ({ repairMissingCommissions: job
 vi.mock("@workspace/lib/sales/server", () => ({ repairAcquisitions: jobs.origins, repairFirstPayments: jobs.payments, approveDueCredits: jobs.credits, emptyOldInvites: jobs.empty }));
 vi.mock("@workspace/db/log", () => ({ logServerError: jobs.log }));
 vi.mock("../lib/emails/careers-email", () => ({ sendCareersEmails: async () => undefined }));
-vi.mock("../lib/emails/merchant-invites", () => ({ sendInviteEmails: jobs.invites }));
+vi.mock("../lib/emails/merchant-invites", () => ({ sendInviteEmails: jobs.invites, checkInviteSettings: () => undefined }));
 vi.mock("../lib/emails/partner-email", () => ({ sendPartnerEmails: jobs.mails }));
 vi.mock("../lib/emails/talent-unread-email", () => ({ sendUnreadChatEmails: jobs.chat }));
 vi.mock("../lib/housekeeping", () => ({ runHousekeeping: jobs.housekeeping }));

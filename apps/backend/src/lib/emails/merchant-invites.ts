@@ -37,10 +37,23 @@ async function sendOne(mail: InviteMail, sender: string): Promise<void> {
     .where(and(eq(emailDeliveries.emailType, EMAIL_TYPE[mail.kind]), sql`${emailDeliveries.metadata}->>'inviteId' = ${mail.inviteId}`, ne(emailDeliveries.status, "claimed")))
     .limit(1);
   if (before) return finishInviteMail(mail);
-  if (mail.tries > INVITE_EMAIL_TRIES) return failInviteMail(mail, null);
+  // The last try got no answer: it may have arrived, so the invite stays open.
+  if (mail.tries > INVITE_EMAIL_TRIES) return;
 
   const links = await prepareInviteMail(mail);
   if (!links) return;
+  // claimEmailDelivery leaves a claim alone after 23 hours. Ours may be used again, under the same
+  // key: when the process that died did send it, the provider may still know.
+  await db
+    .delete(emailDeliveries)
+    .where(
+      and(
+        eq(emailDeliveries.emailType, EMAIL_TYPE[mail.kind]),
+        eq(emailDeliveries.referenceId, mail.reference),
+        eq(emailDeliveries.status, "claimed"),
+        sql`${emailDeliveries.createdAt} <= now() - interval '23 hours' AND ${emailDeliveries.updatedAt} < now() - interval '10 minutes'`,
+      ),
+    );
   const { from, senderName, merchantName, locale } = mail;
   const reminder = mail.kind === "reminder";
   // www: mail services post to the one-click address themselves, and tallaby.com only redirects there.
@@ -78,6 +91,12 @@ async function sendOne(mail: InviteMail, sender: string): Promise<void> {
     throw error;
   }
   await finishInviteMail(mail);
+}
+
+/** Said once, when the loops start. Invites in the main account are heard through its webhook. */
+export function checkInviteSettings(): void {
+  const { INVITE_RESEND_API_KEY: key, RESEND_API_KEY: main, INVITE_RESEND_WEBHOOK_SECRET: secret } = process.env;
+  if (key && key !== main && !secret) console.warn("sales: INVITE_RESEND_WEBHOOK_SECRET is not set, so nobody hears of bounces and spam complaints about invites (docs/ops/partners-setup.md)");
 }
 
 let missingSaid = false;

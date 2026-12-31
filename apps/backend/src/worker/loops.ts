@@ -4,7 +4,7 @@ import { approveDueCredits, emptyOldInvites, repairAcquisitions, repairFirstPaym
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 import { sendCareersEmails } from "../lib/emails/careers-email";
-import { sendInviteEmails } from "../lib/emails/merchant-invites";
+import { checkInviteSettings, sendInviteEmails } from "../lib/emails/merchant-invites";
 import { sendPartnerEmails } from "../lib/emails/partner-email";
 import { sendUnreadChatEmails } from "../lib/emails/talent-unread-email";
 import { runHousekeeping } from "../lib/housekeeping";
@@ -148,6 +148,7 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
   every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
   every(CHAT_EMAILS_MS, sendUnreadChatEmails);
   every(PARTNER_EMAILS_MS, sendPartnerEmails);
+  checkInviteSettings();
   every(INVITE_EMAILS_MS, sendInviteEmails);
   every(CAREERS_EMAILS_MS, sendCareersEmails);
   every(DAILY_REPAIR_MS, repairMissed, DAILY_REPAIR_FIRST_MS);

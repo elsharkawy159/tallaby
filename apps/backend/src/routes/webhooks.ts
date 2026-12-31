@@ -36,13 +36,13 @@ function extractErrorMessage(event: ResendWebhookEvent): string | null {
 
 /**
  * The secret of each Resend account that may call us. Invites of merchants have their own
- * account (F-202d); without a secret of their own they are in the main one, on purpose.
+ * account (F-202d); without a secret of their own they are in the main one, on purpose. The main
+ * secret speaks for them too: some may have gone out before they got their own account.
  */
 function webhookSecrets() {
   const main = process.env.RESEND_WEBHOOK_SECRET;
   const invites = process.env.INVITE_RESEND_WEBHOOK_SECRET;
-  const apart = Boolean(invites && invites !== main);
-  return { apart, all: [...(main ? [{ of: "main", secret: main }] : []), ...(apart ? [{ of: "invites", secret: invites! }] : [])] };
+  return [...(main ? [{ of: "main", secret: main }] : []), ...(invites && invites !== main ? [{ of: "invites", secret: invites }] : [])];
 }
 
 /**
@@ -55,7 +55,7 @@ function webhookSecrets() {
  */
 app.post("/resend", async (c) => {
   const secrets = webhookSecrets();
-  if (!secrets.all.length) {
+  if (!secrets.length) {
     console.error("Resend webhook: RESEND_WEBHOOK_SECRET is not configured");
     return c.json({ error: "Webhook secret not configured" }, 500);
   }
@@ -75,7 +75,7 @@ app.post("/resend", async (c) => {
   const resend = new Resend(process.env.RESEND_API_KEY || "unused");
   let verified: { event: ResendWebhookEvent; of: string } | null = null;
   let refusal: unknown;
-  for (const { of, secret } of secrets.all) {
+  for (const { of, secret } of secrets) {
     try {
       const event = resend.webhooks.verify({
         payload: rawBody,
@@ -101,8 +101,8 @@ app.post("/resend", async (c) => {
       : new Date().toISOString();
 
     const invite = await inviteOfEvent({ resendEmailId, tags: event.data?.tags });
-    // Each account speaks only of its own emails.
-    if (secrets.apart && (of === "invites") !== Boolean(invite)) return c.json({ received: true, ignored: true });
+    // The invites' account speaks only of invites.
+    if (of === "invites" && !invite) return c.json({ received: true, ignored: true });
     // Before the event is stored: if this fails, Resend sends it again.
     if (invite) await noteInviteEvent(invite, { type: event.type, bounceType: event.data?.bounce?.type });
 

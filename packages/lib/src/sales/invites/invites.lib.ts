@@ -20,7 +20,8 @@ export const INVITES_PAGE_SIZE = 20;
 /** What the backend emails in one run, about a minute. */
 export const INVITE_EMAILS_A_RUN = 20;
 /**
- * Then an invite ends as not delivered. The waits between them (emails.server.ts) add up to
+ * Then an invite that was refused each time ends as not delivered; one that may have arrived
+ * stays open until its end date (`unconfirmed`). The waits between them (emails.server.ts) add up to
  * more than 4 days, so an outage of a weekend ends nothing.
  */
 export const INVITE_EMAIL_TRIES = 10;
@@ -55,8 +56,11 @@ export type InviteErrorCode =
   | "bounced";
 export type InviteResult<T = object> = ({ ok: true } & T) | { ok: false; error: InviteErrorCode; fields?: string[] };
 
-/** What a list shows. `opened` only to employees; `not_delivered` is one word for every reason. */
-export const INVITE_STATES = ["queued", "sent", "opened", "registered", "expired", "not_delivered", "cancelled"] as const;
+/**
+ * What a list shows. `opened` only to employees; `not_delivered` is one word for every reason.
+ * `unconfirmed`: the last try got no answer. It isn't sent again, and its link works if it arrived.
+ */
+export const INVITE_STATES = ["queued", "unconfirmed", "sent", "opened", "registered", "expired", "not_delivered", "cancelled"] as const;
 export type InviteState = (typeof INVITE_STATES)[number];
 
 export type InviteRow = {

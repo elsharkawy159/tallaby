@@ -91,7 +91,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
     expect(second).toMatchObject({ reference: slow.reference, tries: 2 });
     const links = await e.prepareInviteMail(second);
     expect(await e.prepareInviteMail(slow)).toBeNull();
-    await e.failInviteMail(slow);
+    await e.failInviteMail(slow, "x");
     expect(await row(id)).toMatchObject({ state: "queued", emailRef: second.reference });
     expect((await linksOf(id)).map((one) => one.tokenHash)).toEqual([hash(links!.token)]);
   });

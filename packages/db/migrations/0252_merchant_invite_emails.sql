@@ -37,7 +37,7 @@ ALTER TABLE public.merchant_invites
   ADD COLUMN IF NOT EXISTS next_email_at timestamptz,
   -- email_deliveries.reference_id of the newest try, and the provider's key. Empty: the next try makes a new one.
   ADD COLUMN IF NOT EXISTS email_ref uuid,
-  -- When that key was first used: the provider forgets it after a day.
+  -- When that key was last used: the provider forgets it after a day.
   ADD COLUMN IF NOT EXISTS email_ref_at timestamptz,
   -- Both take the checks that name them along: they come back below.
   DROP COLUMN IF EXISTS token_hash,

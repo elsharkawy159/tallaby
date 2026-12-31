@@ -51,8 +51,8 @@ vi.mock("resend", async (original) => ({
 vi.mock("@workspace/lib/stores/switches/server", async (original) => ({ ...(await original<object>()), isSwitchOn: async (key: string) => !box.off.has(key) }));
 
 import { app } from "../../api/hono-app";
-import { cancelInvite, createInvite, makeInviteToken, markInviteSent, readInvite, stopInvites } from "@workspace/lib/sales/server";
-import { inviteOfEvent, noteInviteEvent, sendInviteEmails } from "./merchant-invites";
+import { cancelInvite, createInvite, listInvites, makeInviteToken, markInviteSent, readInvite, stopInvites } from "@workspace/lib/sales/server";
+import { checkInviteSettings, inviteOfEvent, noteInviteEvent, sendInviteEmails } from "./merchant-invites";
 
 type Sender = { kind: "partner" | "employee"; id: string };
 
@@ -244,33 +244,110 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       expect(tries()[0]!.idempotencyKey).not.toBe(tries()[1]!.idempotencyKey);
     });
 
+    /** Runs the loop until nothing more is tried, with the times of the waits moved back as they pass. Returns the waits in minutes. */
+    async function runs(id: string, fails: (string | null)[]) {
+      const waits: number[] = [];
+      for (let n = 0; n < 14; n++) {
+        box.fail = fails[n] ?? null;
+        const before = tries().length;
+        await sendInviteEmails();
+        const saved = await row(id);
+        if (saved.state !== "queued" || tries().length === before) break;
+        const wait = Math.round((Date.parse(saved.nextEmailAt!) - Date.parse(saved.updatedAt)) / 60_000);
+        waits.push(wait);
+        await db.execute(sql`UPDATE merchant_invites SET next_email_at = now() - interval '1 second', email_ref_at = email_ref_at - make_interval(mins => ${wait}) WHERE id = ${id}`);
+      }
+      return waits;
+    }
+    const always = (fail: string) => Array<string>(14).fill(fail);
+
     it.each(["refused", "down"])("an outage of days doesn't end it: %s for at least 4 days, at most every 16 hours", async (fail) => {
       const p = await partner();
       const email = address();
       const id = await invite(p, email);
-      box.fail = fail;
-      let minutes = 0;
-      const waits: number[] = [];
-      for (;;) {
-        await sendInviteEmails();
-        const saved = await row(id);
-        if (saved.state !== "queued") break;
-        const wait = Math.round((Date.parse(saved.nextEmailAt!) - Date.parse(saved.updatedAt)) / 60_000);
-        waits.push(wait);
-        minutes += wait;
-        expect(waits.length).toBeLessThan(30);
-        await waited(id);
-      }
+      const waits = await runs(id, always(fail));
+      expect(tries()).toHaveLength(10);
       expect(waits.slice(0, 5)).toEqual([15, 60, 240, 960, 960]);
       expect(Math.max(...waits)).toBe(960);
-      expect(minutes).toBeGreaterThanOrEqual(4 * 24 * 60);
-      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", sentAt: null });
+      expect(waits.slice(0, 9).reduce((sum, wait) => sum + wait)).toBeGreaterThanOrEqual(4 * 24 * 60);
       expect(mails()).toEqual([]);
+      if (fail === "down") return;
+      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", sentAt: null });
       // Nobody got an email, so the same partner may invite them again.
       box.fail = null;
       await invite(p, email);
       await sendInviteEmails();
       expect(mails()).toHaveLength(1);
+    });
+
+    it.each([5, 7, 9])("down until try %i, whose answer was lost: one email, and its link works", async (n) => {
+      const id = await invite(await partner());
+      await runs(id, [...Array<string>(n - 1).fill("down"), "lost"]);
+      expect([tries().length, mails().length]).toEqual([n + 1, 1]);
+      expect((await row(id)).state).toBe("sent");
+      expect(await opens(mails()[0])).toBe("open");
+    });
+
+    it.each([
+      ["the last answer is lost", [...Array<string>(9).fill("down"), "lost"]],
+      ["one was lost, and the last is refused", [...Array<string>(8).fill("down"), "lost", "refused"]],
+    ])("%s: the invite stays open and isn't tried again", async (_, fails) => {
+      const p = await partner();
+      const email = address();
+      const id = await invite(p, email);
+      await runs(id, fails);
+      await waited(id);
+      await sendInviteEmails();
+      expect([tries().length, mails().length]).toEqual([10, 1]);
+      expect(await row(id)).toMatchObject({ state: "queued", sentAt: null, endedAt: null, notDeliveredReason: null });
+      const shown = async () => (await listInvites(p, { page: 1, state: null })).rows[0]!.state;
+      expect(await shown()).toBe("unconfirmed");
+      expect((await listInvites(p, { page: 1, state: "unconfirmed" })).total).toBe(1);
+      expect((await listInvites(p, { page: 1, state: "queued" })).total).toBe(0);
+      // It may have arrived, so it holds its sender to the 30 days.
+      expect(await createInvite(p, { channel: "email", email, locale: "ar" })).toEqual({ ok: false, error: "invited_recently" });
+      expect(await opens(mails()[0])).toBe("open");
+      expect(await row(id)).toMatchObject({ state: "opened", sentAt: expect.any(String) });
+      expect(await shown()).toBe("sent");
+    });
+
+    it("an event also counts one with a lost last answer as sent", async () => {
+      const id = await invite(await partner());
+      await runs(id, [...Array<string>(9).fill("down"), "lost"]);
+      await noteInviteEvent({ inviteId: id, reminder: false }, { type: "email.delivered" });
+      expect(await row(id)).toMatchObject({ state: "sent", emailTries: 0 });
+    });
+
+    it("sent at the last try, but saving that failed: it is found, not left open", async () => {
+      const id = await invite(await partner());
+      await sendInviteEmails();
+      await change(id, { state: "queued", sentAt: null, emailTries: 10, nextEmailAt: daysAgo(0.01) });
+      await sendInviteEmails();
+      expect(tries()).toHaveLength(1);
+      expect((await row(id)).state).toBe("sent");
+    });
+
+    it.each([0.02, 23.5 / 24, 3])("a process that died left its claim %d days ago: the email still goes out, once", async (days) => {
+      const id = await invite(await partner());
+      const reference = randomUUID();
+      await db.insert(emailDeliveries).values({ emailType: "merchant_invite", referenceId: reference, recipient: "x", status: "claimed", metadata: { inviteId: id }, createdAt: daysAgo(days), updatedAt: daysAgo(Math.min(days, 16 / 24)) });
+      await change(id, { emailTries: 4, emailRef: reference, emailRefAt: daysAgo(Math.min(days, 16 / 24)), nextEmailAt: daysAgo(0.001) });
+      await sendInviteEmails();
+      expect(mails()).toHaveLength(1);
+      // The same key: if the dead process did send it, the provider still knows.
+      expect(mails()[0]!.idempotencyKey).toBe(`merchant_invite:${reference}`);
+      expect((await row(id)).state).toBe("sent");
+      expect(await deliveries(id)).toHaveLength(1);
+    });
+
+    it("a claim that another worker holds now is left alone", async () => {
+      const id = await invite(await partner());
+      const reference = randomUUID();
+      await db.insert(emailDeliveries).values({ emailType: "merchant_invite", referenceId: reference, recipient: "x", status: "claimed", metadata: { inviteId: id }, createdAt: daysAgo(3), updatedAt: daysAgo(0) });
+      await change(id, { emailTries: 4, emailRef: reference, emailRefAt: daysAgo(0), nextEmailAt: daysAgo(0.001) });
+      await sendInviteEmails();
+      expect(tries()).toEqual([]);
+      expect(await deliveries(id)).toHaveLength(1);
     });
 
     it("never tries past the end date", async () => {
@@ -382,6 +459,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       vi.stubEnv(name, SETTINGS[name as keyof typeof SETTINGS]);
       await sendInviteEmails();
       expect(mails()).toHaveLength(1);
+    });
+
+    it("says at the start when nobody would hear of a bounce or a complaint", () => {
+      const lines = (settings: Partial<typeof SETTINGS>) => {
+        for (const [name, value] of Object.entries({ ...SETTINGS, ...settings })) vi.stubEnv(name, value);
+        const from = printed.length;
+        checkInviteSettings();
+        return printed.slice(from).map(String);
+      };
+      expect(lines({ INVITE_RESEND_WEBHOOK_SECRET: "" })).toEqual([expect.stringContaining("INVITE_RESEND_WEBHOOK_SECRET")]);
+      for (const fine of [{}, { INVITE_RESEND_WEBHOOK_SECRET: "", INVITE_RESEND_API_KEY: SETTINGS.RESEND_API_KEY }, { INVITE_RESEND_WEBHOOK_SECRET: "", INVITE_RESEND_API_KEY: "" }]) expect(lines(fine)).toEqual([]);
     });
     const said: unknown[][] = [];
     afterAll(() => expect(inspect(said)).toContain("INVITE_RESEND_API_KEY"));
@@ -542,19 +630,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
 
     const stored = (eventId: string) => db.select().from(emailEvents).where(eq(emailEvents.eventId, eventId));
 
-    it("each secret speaks only for its own account", async () => {
+    it("the invites' secret speaks only for invites, the main one for every email", async () => {
       const { id, resendId } = await delivered(await partner());
-      const [fromMain, orderMail, wrong] = [randomUUID(), randomUUID(), randomUUID()];
-      await tell("email.complained", resendId, { tags: { invite_id: id, email_type: "merchant_invite" } }, fromMain, "main");
-      expect(await row(id)).toMatchObject({ state: "sent" });
+      const [orderMail, wrong] = [randomUUID(), randomUUID()];
       const [order] = await db.insert(emailDeliveries).values({ emailType: "order_shipped", referenceId: randomUUID(), recipient: "x", resendEmailId: `qa-${orderMail}`, status: "sent", metadata: { inviteId: id } }).returning();
       const status = async () => (await db.select().from(emailDeliveries).where(eq(emailDeliveries.id, order!.id)))[0]!.status;
       await tell("email.bounced", `qa-${orderMail}`, { bounce: { type: "Permanent" } }, orderMail);
       expect(await status()).toBe("sent");
-      for (const eventId of [fromMain, orderMail]) expect(await stored(eventId)).toEqual([]);
+      expect(await stored(orderMail)).toEqual([]);
       await tell("email.bounced", `qa-${orderMail}`, { bounce: { type: "Permanent" } }, wrong, "main");
       expect([await status(), (await stored(wrong)).length]).toEqual(["bounced", 1]);
       expect((await row(id)).state).toBe("sent");
+      // Sent through the main account before the invites got their own.
+      await tell("email.complained", resendId, {}, randomUUID(), "main");
+      expect(await row(id)).toMatchObject({ state: "not_delivered" });
+      expect(await optedOut(id)).toBe(true);
       const before = printed.length;
       const answer = await app.request("/api/webhooks/resend", { method: "POST", headers: { "svix-id": "x", "svix-timestamp": "1", "svix-signature": "other" }, body: "{}" });
       expect(answer.status).toBe(401);

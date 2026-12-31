@@ -270,7 +270,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     },
     failInviteMail: async (p) => {
       const mail = await mailOf(p);
-      return [await s.failInviteMail(mail), await s.failInviteMail({ ...mail, tries: 9 })];
+      return [await s.failInviteMail(mail, "x"), await s.failInviteMail({ ...mail, tries: 10 }, "x")];
     },
     endInviteByProvider: async (p) => {
       const inviteId = await invite(p);

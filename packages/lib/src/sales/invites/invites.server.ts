@@ -24,7 +24,7 @@ import { sideSave } from "../side-save.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { signupEmailHash } from "./claims.server";
 import {
-  ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema, WHATSAPP_NOTES_A_DAY,
+  ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITE_EMAIL_TRIES, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema, WHATSAPP_NOTES_A_DAY,
   type InviteErrorCode, type InviteLocale, type InviteResult, type InviteRow, type InviteSender, type InviteState, type OpenInvite, type PartnerInviteInput, type TeamInviteInput,
 } from "./invites.lib";
 import { partnerName } from "./staff-name.lib";
@@ -212,6 +212,7 @@ export async function listInvites(sender: InviteSender, { page, state }: { page:
   const shown = sql<InviteState>`CASE
     WHEN ${merchantInvites.state} IN ('queued', 'sent', 'opened') AND ${merchantInvites.expiresAt} <= now() THEN 'expired'
     WHEN ${merchantInvites.state} = 'opened' AND ${!forTeam} THEN 'sent'
+    WHEN ${merchantInvites.state} = 'queued' AND ${merchantInvites.emailTries} >= ${INVITE_EMAIL_TRIES} THEN 'unconfirmed'
     ELSE ${merchantInvites.state} END`;
   const which = and(mine(sender), state ? sql`${shown} = ${state}` : undefined);
   const [all] = await withoutAddresses(() => q.select({ total: count() }).from(merchantInvites).where(which));
