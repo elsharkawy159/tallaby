@@ -190,17 +190,17 @@ You see: `rehearsal ok: yes`. Then run it:
 if [ "$REHEARSED_0247" != yes ]; then echo "STOP: the rehearsal above must say yes first"
 else
   psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0247_sales_team.sql && echo "0247 done"
-  psql "$PROD" -Atc "SELECT count(*) || ' of 7 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('admin_grants', 'sales_templates', 'sales_template_private', 'sales_members', 'sales_member_periods', 'sales_plan_versions', 'sales_plan_private')"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 8 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('admin_grants', 'sales_templates', 'sales_template_private', 'sales_members', 'sales_member_periods', 'sales_plan_versions', 'sales_plan_private', 'sales_plan_history')"
 fi
 ```
 
-You see: `0247 done`, then `7 of 7 tables, locked`. **If not,** nothing was changed: `users stayed busy for 30 seconds` means do both boxes again. With anything else, send the message to Claude.
+You see: `0247 done`, then `8 of 8 tables, locked`. **If not,** nothing was changed: `users stayed busy for 30 seconds` means do both boxes again. With anything else, send the message to Claude.
 
 Now give the owner the first access. It lets them see and set salaries, and give access to other admins. Type the email the owner signs in to Admin with:
 
 ```bash
 read -rp "Owner's email: " OWNER
-echo "INSERT INTO public.admin_grants (user_id, permission) SELECT id, 'sales.compensation' FROM public.users WHERE lower(email) = lower(:'email') AND role = 'admin' AND is_verified AND is_suspended IS NOT TRUE ON CONFLICT DO NOTHING;" | psql "$PROD" -v ON_ERROR_STOP=1 -v email="$OWNER"
+echo "INSERT INTO public.admin_grants (user_id, permission) SELECT id, 'sales.compensation' FROM public.users WHERE lower(email) = lower(:'email') AND role::text IN ('admin', 'super_admin') AND is_verified AND is_suspended IS NOT TRUE ON CONFLICT DO NOTHING;" | psql "$PROD" -v ON_ERROR_STOP=1 -v email="$OWNER"
 ```
 
 It must report 1 row: `INSERT 0 1`. **If you see `INSERT 0 0`:** nobody got access now. The email is wrong, or that account isn't a verified admin, or it already has this access. See who has it:
