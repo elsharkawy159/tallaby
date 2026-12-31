@@ -194,7 +194,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "open_talent_chat",
   "resolve_talent_chat_report",
   "stop_talent_chat",
-  // The sales team (0247, F-202d; the action check is a pattern, no migration). Never an amount in these rows, and a typed reason only for a corrected last day or a moved merchant
+  // The sales team (0247, F-202d; the action check is a pattern, no migration). Never somebody's pay in these rows, and a typed reason only for a corrected last day, a moved merchant or a decided credit
   "sales_member_created",
   "sales_member_updated",
   "sales_member_status_set",
@@ -208,6 +208,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   "sales_access_granted",
   "sales_access_revoked",
   "sales_merchant_moved",
+  // A bonus credit approved, rejected or reopened, and when a first payment counts (0249). The threshold is no pay
+  "sales_credit_decided",
+  "sales_settings_saved",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

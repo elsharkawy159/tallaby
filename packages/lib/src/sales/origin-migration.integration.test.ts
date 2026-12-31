@@ -10,6 +10,8 @@ import { afterAll, describe, expect, it } from "vitest";
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0248_merchant_origin.sql"), "utf8");
+/** Adds a column to `sales_credits`, so schema.ts is what both build. */
+const NEXT_MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0249_first_payments.sql"), "utf8");
 const TABLES = ["merchant_acquisition_events", "merchant_acquisitions", "sales_credits"];
 
 type Tx = postgres.TransactionSql;
@@ -53,6 +55,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant origin migration (integration)
       const before = await file();
       await dropAll(tx);
       await tx.unsafe(MIGRATION);
+      await tx.unsafe(NEXT_MIGRATION);
       expect(await shape(tx)).toEqual(mirrored);
       expect(await file()).toBe(before);
       expect(mirrored.columns.find((column) => column.table_name === "sellers")).toMatchObject({ is_nullable: "YES", column_default: null });

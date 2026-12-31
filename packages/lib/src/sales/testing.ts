@@ -1,5 +1,5 @@
 /** Test-only people of the sales team, for its integration suites. Never imported by app code. */
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import type { SalesPermission } from "./access.server";
@@ -56,10 +56,40 @@ export function salesFixtures(getDb: () => AppDb) {
     await d.db.update(d.users).set({ email }).where(eq(d.users.id, id));
   }
 
+  /** A real sign-up, with an employee's code or a partner's. */
+  async function makeMerchant({ emp, ref, phone, email }: { emp?: string; ref?: string; phone?: string; email?: string } = {}) {
+    const { ensureSellerAccount } = await import("../sellers/ensure-seller-account");
+    const login = await makeLogin({ email });
+    merchants.push(login.id);
+    const result = await ensureSellerAccount({
+      userId: login.id,
+      email: login.email,
+      subdomain: `sm-${login.id.slice(0, 13)}`,
+      phone: phone ?? `010${String(randomInt(1e8)).padStart(8, "0")}`,
+      referralCode: ref,
+      origin: emp ? { emp } : {},
+    });
+    if (!result.success) throw new Error("The merchant was not made");
+    return login.id;
+  }
+
+  /** A top-up credited in the past, as the tables keep it, without anything that follows a payment. */
+  async function makePayment(sellerId: string, { amount = "300.00", at, startedAt = at, plan }: { amount?: string; at: string; startedAt?: string; plan?: "basic" | "pro" }) {
+    const d = getDb();
+    const id = randomUUID();
+    const [entry] = await d.db.insert(d.walletTransactions).values({ sellerId, type: "top_up", amount, referenceType: "top_up", referenceId: id, createdAt: at }).returning({ id: d.walletTransactions.id });
+    await d.db.insert(d.sellerWalletTopUps).values({
+      id, sellerId, amount, provider: "kashier", status: "succeeded", transactionId: entry!.id, createdAt: startedAt,
+      ...(plan && { metadata: { plan: { plan, interval: "monthly" } } }),
+    });
+    return id;
+  }
+
   /** Members outlive their login, so they go by themselves. The audit rows stay: that log is append-only. */
   async function cleanUp() {
     const d = getDb();
     if (merchants.length) {
+      await d.db.delete(d.merchantFirstPayments).where(inArray(d.merchantFirstPayments.merchantAccountId, merchants));
       await d.db.delete(d.salesCredits).where(inArray(d.salesCredits.merchantAccountId, merchants));
       await d.db.delete(d.merchantAcquisitionEvents).where(inArray(d.merchantAcquisitionEvents.merchantAccountId, merchants));
       await d.db.delete(d.merchantAcquisitions).where(inArray(d.merchantAcquisitions.merchantAccountId, merchants));
@@ -68,5 +98,5 @@ export function salesFixtures(getDb: () => AppDb) {
     if (templates.length) await d.db.delete(d.salesTemplates).where(inArray(d.salesTemplates.id, templates));
   }
 
-  return { makeLogin, makeAdmin, makeEmployee, changeEmail, track, cleanUp };
+  return { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, changeEmail, track, cleanUp };
 }

@@ -11,6 +11,7 @@ import {
 } from "../paymob";
 import { sendStoreWalletTopUpEmail } from "../orders/notify";
 import { postReferralCommission } from "../referrals/referrals.server";
+import { recordFirstPayment } from "../sales/first-payment.server";
 import {
   STORE_TOP_UP_MIN_PIASTRES,
   TOP_UP_TEST_MIN_PIASTRES,
@@ -329,6 +330,8 @@ export async function applyStoreTopUpWebhook(input: {
         .where(pending);
       // The referrer's 20 % (F-37), in this transaction: never missed, never doubled. A plan bought from the wallet later earns nothing more.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
+      // Bonus credits (F-202d): in its own savepoint, never throws.
+      await recordFirstPayment(tx, topUp.sellerId);
       const plan = topUpPlan(topUp.metadata);
       if (plan) {
         const result = await startPaidForPlan(tx, topUp, plan, paidPiastres);

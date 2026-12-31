@@ -10,9 +10,10 @@
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
-  and, asc, db, eq, gte, isNull, merchantAcquisitionEvents, merchantAcquisitions, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
+  and, asc, db, eq, gte, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
+import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { cairoDate } from "../emails/seller-insights.lib";
@@ -20,6 +21,7 @@ import { merchantNameSql, paidInEarningYear } from "../referrals/referrals.serve
 import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
+import { firstState } from "./credits.server";
 import { employedOn } from "./employment.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
@@ -51,7 +53,7 @@ const present = (values: Text[]) => values.filter((value): value is string => Bo
 const asEmails = (...values: Text[]) => present(values).map((email) => email.trim().toLowerCase());
 const asPhones = (...values: Text[]) => present(values).map(normalizeTallabyPayPhone).filter(Boolean);
 
-async function readMerchant(q: Queryable, merchantId: string): Promise<Merchant | null> {
+export async function readMerchant(q: Queryable, merchantId: string): Promise<Merchant | null> {
   const [row] = await q.execute<{
     name: string;
     at: Date | string;
@@ -80,7 +82,7 @@ async function readMerchant(q: Queryable, merchantId: string): Promise<Merchant 
 }
 
 /** An employee's own second account: the same login, email or phone. It credits them nothing. */
-async function isOwnShop(q: Queryable, member: { id: string; userId: string | null; email: string; phone: string | null }, merchant: Merchant): Promise<boolean> {
+export async function isOwnShop(q: Queryable, member: { userId: string | null; email: string; phone: string | null }, merchant: Merchant): Promise<boolean> {
   if (member.userId === merchant.id) return true;
   const [login] = member.userId
     ? await q.execute<{ email: string | null; login_email: string | null; phone: string | null; shop_phone: string | null }>(sql`
@@ -121,28 +123,44 @@ async function creditMonth(tx: Tx, memberId: string, at: Date): Promise<{ month:
   return { month, note: month === own ? null : `Belongs to ${own}, which was already closed` };
 }
 
-async function creditRegistration(
+/** Gives an employee one credit. False: somebody has the merchant's credit of this kind already. */
+export async function addCredit(
   tx: Tx,
-  credit: { memberId: string; merchantId: string; at: Date; by?: { actorId: string; reason: string } },
+  credit: {
+    memberId: string;
+    merchantId: string;
+    kind: "registered" | "paying";
+    /** When the merchant registered or paid, as the database wrote it. */
+    at: string;
+    state: "pending" | "approved";
+    flag?: "account_deletion" | null;
+    by?: { actorId: string; reason: string };
+  },
 ): Promise<boolean> {
-  const { month, note } = await creditMonth(tx, credit.memberId, credit.at);
+  const { month, note } = await creditMonth(tx, credit.memberId, new Date(credit.at));
   const added = await tx
     .insert(salesCredits)
     .values({
       memberId: credit.memberId,
-      kind: "registered",
+      kind: credit.kind,
       merchantAccountId: credit.merchantId,
-      eventAt: credit.at.toISOString(),
+      eventAt: credit.at,
       month,
-      // A registration needs no waiting time.
-      state: "approved",
+      state: credit.state,
+      flag: credit.flag,
       note,
-      ...(credit.by && { reason: credit.by.reason, decidedBy: credit.by.actorId, decidedAt: sql`now()` }),
+      reason: credit.by?.reason,
+      // One that still waits isn't decided yet, whoever gave it.
+      ...(credit.by && credit.state === "approved" && { decidedBy: credit.by.actorId, decidedAt: sql`now()` }),
     })
     .onConflictDoNothing()
     .returning({ id: salesCredits.id });
   return added.length > 0;
 }
+
+/** A registration needs no waiting time. */
+const creditRegistration = (tx: Tx, credit: { memberId: string; merchantId: string; at: Date; by?: { actorId: string; reason: string } }) =>
+  addCredit(tx, { ...credit, at: credit.at.toISOString(), kind: "registered", state: "approved" });
 
 /** Saves the merchant's origin, owner and credit once. False: it was there already, or there is no such merchant. */
 async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
@@ -195,19 +213,28 @@ export async function recordAcquisition(tx: Tx, merchantId: string): Promise<voi
   }
 }
 
+/** Merchants made since 0248 ran whose origin isn't saved. */
+const missingOrigins = (q: Queryable, only?: SQL) =>
+  q
+    .select({ id: sellers.id })
+    .from(sellers)
+    .innerJoin(platformSwitches, eq(platformSwitches.key, START_KEY))
+    .leftJoin(merchantAcquisitions, eq(merchantAcquisitions.merchantAccountId, sellers.id))
+    .where(and(gte(sellers.createdAt, platformSwitches.changedAt), isNull(merchantAcquisitions.merchantAccountId), only))
+    .orderBy(asc(sellers.createdAt));
+
+/** Saves one merchant's origin when the sign-up couldn't. False: nothing was missing. */
+export async function saveMissingOrigin(tx: Tx, merchantId: string): Promise<boolean> {
+  const [missing] = await missingOrigins(tx, eq(sellers.id, merchantId));
+  return missing !== undefined && saveAcquisition(tx, merchantId);
+}
+
 /**
  * Saves the origins that failed at sign-up: same owner, same month, as it would have been
  * then. Only for merchants made since 0248 ran.
  */
 export async function repairAcquisitions(limit: number = REPAIR_LIMIT): Promise<number> {
-  const missing = await db
-    .select({ id: sellers.id })
-    .from(sellers)
-    .innerJoin(platformSwitches, eq(platformSwitches.key, START_KEY))
-    .leftJoin(merchantAcquisitions, eq(merchantAcquisitions.merchantAccountId, sellers.id))
-    .where(and(gte(sellers.createdAt, platformSwitches.changedAt), isNull(merchantAcquisitions.merchantAccountId)))
-    .orderBy(asc(sellers.createdAt))
-    .limit(limit);
+  const missing = await missingOrigins(db).limit(limit);
   let saved = 0;
   for (const { id } of missing) {
     try {
@@ -232,6 +259,7 @@ const moveSchema = z.strictObject({
   doubleReward: z.strictObject({ reason: reasonSchema }).optional(),
 });
 export type MoveMerchantInput = z.input<typeof moveSchema>;
+type CreditKind = "registered" | "paying";
 
 /** Whether a partner still earns from what this merchant pays. */
 async function partnerEarns(q: Queryable, merchantId: string): Promise<boolean> {
@@ -241,6 +269,26 @@ async function partnerEarns(q: Queryable, merchantId: string): Promise<boolean> 
     .innerJoin(partners, eq(partners.id, sellers.referredBySellerId))
     .where(eq(sellers.id, merchantId));
   return row?.earns === true;
+}
+
+/**
+ * Whether a partner earned from this payment on the day itself, by the rules of the
+ * commission (its year goes by when the top-up was started), so a payment saved days
+ * later gets the same answer. No commission is read.
+ */
+export async function partnerEarnedFrom(q: Queryable, payment: { merchantAccountId: string; topUpId: string; creditedAt: string }): Promise<boolean> {
+  const at = sql`${payment.creditedAt}::timestamptz`;
+  const [row] = await q
+    .select({
+      earned: sql<boolean>`(${sellers.referralExcludedAt} IS NULL OR ${sellers.referralExcludedAt} > ${at})
+        AND NOT (coalesce(${partners.closedAt} <= ${at}, ${partners.status} = 'closed')
+                 AND (${partners.status} = 'closed' OR coalesce(${partners.reopenedAt} > ${at}, false)))
+        AND ${paidInEarningYear(sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${payment.topUpId})`)}`,
+    })
+    .from(sellers)
+    .innerJoin(partners, eq(partners.id, sellers.referredBySellerId))
+    .where(eq(sellers.id, payment.merchantAccountId));
+  return row?.earned === true;
 }
 
 /** Why a registration can't be credited to this employee: from before 0248 ran, or on a day they didn't work here. */
@@ -256,16 +304,29 @@ async function registrationRefusal(q: Queryable, memberId: string, at: Date): Pr
   return row.employed ? null : "not_employed";
 }
 
+/** Whether this employee worked here on the Cairo day of `at`. */
+export async function worked(q: Queryable, memberId: string, at: Date): Promise<boolean> {
+  const [row] = await q.select({ employed: employedOn(cairoDate(at)) }).from(salesMembers).where(eq(salesMembers.id, memberId));
+  return row?.employed === true;
+}
+
+/** The merchant's first payment, when an employee can still be credited for it. */
+async function creditablePayment(q: Queryable, merchantId: string, memberId: string) {
+  const [payment] = await q.select().from(merchantFirstPayments).where(eq(merchantFirstPayments.merchantAccountId, merchantId));
+  if (!payment) throw new SalesError("no_payment");
+  if (!payment.rewardable) throw new SalesError("paid_before_start");
+  if (!(await worked(q, memberId, new Date(payment.creditedAt)))) throw new SalesError("not_employed");
+  return payment;
+}
+
 /**
  * Gives a merchant to an employee from now on: a claim granted, or a leaver's merchant
  * reassigned. Credits already given stay where they are, and only what the admin ticked is
  * credited now. A partner's commission doesn't change.
  */
-export async function moveMerchant(actorId: string, input: MoveMerchantInput, q: Queryable = db): Promise<Result<{ credited: "registered"[] }>> {
+export async function moveMerchant(actorId: string, input: MoveMerchantInput, q: Queryable = db): Promise<Result<{ credited: CreditKind[] }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { merchantAccountId, memberId, credit, reason, doubleReward } = parseInput(moveSchema, input);
-    // First payments aren't recorded yet (F-202d, the next task).
-    if (credit.paying) throw new SalesError("no_payment");
 
     const isOwn = await ownRecordTest(tx, actorId);
     const member = await lockMember(tx, memberId);
@@ -286,19 +347,27 @@ export async function moveMerchant(actorId: string, input: MoveMerchantInput, q:
     // An approval is for one employee: with another owner it has to be given again.
     const sameOwner = before.ownerMemberId === memberId;
     const approved = sameOwner && before.doubleRewardAt !== null;
-    const earns = await partnerEarns(tx, merchantAccountId);
+    const payment = credit.paying ? await creditablePayment(tx, merchantAccountId, memberId) : null;
+    // A payment the partner earned from stays a double reward, also when their year is over now.
+    const earns = (await partnerEarns(tx, merchantAccountId)) || (payment !== null && (await partnerEarnedFrom(tx, payment)));
     const approvesNow = doubleReward !== undefined && earns && !approved;
+    const credited: CreditKind[] = [];
     if (credit.registered) {
       const at = new Date(before.registeredAt);
       const refusal = await registrationRefusal(tx, memberId, at);
       if (refusal) throw new SalesError(refusal);
       if (earns && !approved && !approvesNow) throw new SalesError("partner_earns");
       if (!(await creditRegistration(tx, { memberId, merchantId: merchantAccountId, at, by: { actorId, reason } }))) throw new SalesError("credit_exists");
-    } else if (sameOwner && !approvesNow) {
-      throw new SalesError("no_change");
+      credited.push("registered");
     }
+    if (payment) {
+      if (earns && !approved && !approvesNow) throw new SalesError("partner_earns");
+      const start = await firstState(tx, merchantAccountId, payment.creditedAt);
+      if (!(await addCredit(tx, { memberId, merchantId: merchantAccountId, kind: "paying", at: payment.creditedAt, ...start, by: { actorId, reason } }))) throw new SalesError("credit_exists");
+      credited.push("paying");
+    }
+    if (!credited.length && sameOwner && !approvesNow) throw new SalesError("no_change");
 
-    const credited: "registered"[] = credit.registered ? ["registered"] : [];
     await tx
       .update(merchantAcquisitions)
       .set({

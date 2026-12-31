@@ -13,6 +13,11 @@ export { getPerson, ifUnchanged, listManagers, listPeople, listPickable, savePer
 export type { PeopleFilter, PersonDetail, PersonPlan, PersonRow, PickablePerson, SavePersonInput, SalesManager } from "./people.server";
 export { moveMerchant, recordAcquisition, repairAcquisitions } from "./origin.server";
 export type { MoveMerchantInput } from "./origin.server";
+export { recordFirstPayment, repairFirstPayments } from "./first-payment.server";
+export { approveDueCredits, decideCredit } from "./credits.server";
+export type { DecideCreditInput } from "./credits.server";
+export { saveSalesSettings } from "./settings.server";
+export type { SalesSettingsInput } from "./settings.server";
 export { listAccess, whoGivesAccess } from "./access-list.server";
 export type { AccessHolder, AccessPerson } from "./access-list.server";
 export { applyTemplate, listTemplates, saveTemplate } from "./templates.server";

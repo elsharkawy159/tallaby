@@ -20,6 +20,7 @@ import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, type AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
 import { postReferralCommission } from "../referrals/referrals.server";
+import { recordFirstPayment } from "../sales/first-payment.server";
 
 const MANUAL = [...MANUAL_TOP_UP_METHODS];
 
@@ -108,6 +109,8 @@ export async function reviewManualStoreTopUp(
         .where(stillPending);
       // The referrer's reward (F-37: 20 % for the first year), in this transaction.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
+      // Bonus credits (F-202d): in its own savepoint, never throws.
+      await recordFirstPayment(tx, topUp.sellerId);
       await writeAdminAudit(tx, {
         actorId,
         sellerId: topUp.sellerId,

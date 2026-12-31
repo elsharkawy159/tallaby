@@ -50,7 +50,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
   let pay: typeof import("./private");
-  const { makeLogin, makeAdmin, track, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makePayment, track, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
   let owner: string;
   let runner: string;
@@ -197,6 +197,44 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     moveMerchant: async (p) => {
       const move = { merchantAccountId: await merchantOf(p), memberId: p.memberId, credit: { registered: true, paying: false }, reason: "Brought by phone" };
       return [await s.moveMerchant(runner, move), await s.moveMerchant(owner, move), await s.moveMerchant(runner, { ...move, salary: SALARY } as never), await s.moveMerchant(runner, { ...move, credit: { registered: true, paying: true } })];
+    },
+    recordFirstPayment: async (p) => {
+      const merchant = await merchantOf(p);
+      await makePayment(merchant, { at: new Date().toISOString() });
+      // First what it prints when the save fails on the person's own row.
+      await d.db.transaction(async (tx) => {
+        await tx.execute(sql`ALTER TABLE sales_credits ADD CONSTRAINT never CHECK (kind <> 'paying') NOT VALID`);
+        await s.recordFirstPayment(tx, merchant);
+        throw new Error("undo");
+      }).catch(() => undefined);
+      expect(printed.length).toBeGreaterThan(0);
+      await d.db.transaction((tx) => s.recordFirstPayment(tx, merchant));
+      const credits = await d.db.select().from(d.salesCredits).where(inArray(d.salesCredits.merchantAccountId, [merchant]));
+      expect(credits.map((credit) => credit.kind).sort()).toEqual(["paying", "registered"]);
+      return credits;
+    },
+    repairFirstPayments: async (p) => {
+      await makePayment(await merchantOf(p), { at: new Date().toISOString() });
+      return s.repairFirstPayments();
+    },
+    approveDueCredits: async (p) => {
+      await makePayment(await merchantOf(p), { at: new Date().toISOString() });
+      await s.repairFirstPayments();
+      return s.approveDueCredits(new Date(Date.now() + 100 * 86_400_000));
+    },
+    decideCredit: async (p) => {
+      const merchant = await merchantOf(p);
+      await d.db.transaction((tx) => s.recordAcquisition(tx, merchant));
+      const [credit] = await d.db.select().from(d.salesCredits).where(inArray(d.salesCredits.merchantAccountId, [merchant]));
+      const decide = (decision: "approve" | "reject" | "reopen", extra: object = {}) => s.decideCredit(runner, { creditId: credit!.id, decision, ...extra });
+      const answers = [await decide("reject", { reason: "Fake account" }), await decide("approve"), await decide("reopen", { reason: "It is real" }), await decide("approve"), await decide("approve", { salary: SALARY })];
+      return [...answers, await d.db.select().from(d.adminAuditLog).where(inArray(d.adminAuditLog.targetId, [credit!.id]))];
+    },
+    saveSalesSettings: async () => {
+      const [before] = await d.db.select().from(d.salesSettings);
+      const answers = [await s.saveSalesSettings(owner, { firstPaymentMin: 40_000, validationDays: 10 }), await s.saveSalesSettings(runner, { firstPaymentMin: 40_000, salary: SALARY } as never)];
+      await d.db.update(d.salesSettings).set({ firstPaymentMin: before!.firstPaymentMin, validationDays: before!.validationDays });
+      return answers;
     },
     listAccess: async () => [await s.listAccess(owner), await s.listAccess(runner)],
     whoGivesAccess: async () => [await s.whoGivesAccess(owner), await s.whoGivesAccess(runner)],

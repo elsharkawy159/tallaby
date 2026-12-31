@@ -7822,6 +7822,8 @@ export const salesCredits = pgTable("sales_credits", {
 	month: text().notNull(),
 	/** pending | approved | rejected */
 	state: text().notNull(),
+	/** account_deletion | reopened: a pending credit only an admin may decide (0249). */
+	flag: text(),
 	/** Why the month isn't the event's own. */
 	note: text(),
 	/** Why it was rejected, or given by an admin. */
@@ -7833,6 +7835,7 @@ export const salesCredits = pgTable("sales_credits", {
 }, (table) => [
 	unique("sales_credits_merchant_kind_key").on(table.merchantAccountId, table.kind),
 	index("sales_credits_member_month_idx").using("btree", table.memberId, table.month),
+	index("sales_credits_pending_idx").using("btree", table.eventAt).where(sql`state = 'pending'`),
 	check("sales_credits_kind_check", sql`kind IN ('registered', 'paying')`),
 	check("sales_credits_month_check", sql`month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
 	check("sales_credits_state_check", sql`state IN ('pending', 'approved', 'rejected')`),
@@ -7840,4 +7843,47 @@ export const salesCredits = pgTable("sales_credits", {
 	check("sales_credits_reason_check", sql`char_length(reason) <= 500`),
 	check("sales_credits_rejected_check", sql`state <> 'rejected' OR reason IS NOT NULL`),
 	check("sales_credits_decided_check", sql`(decided_by IS NULL) = (decided_at IS NULL)`),
+	check("sales_credits_flag_check", sql`flag IS NULL OR (flag IN ('account_deletion', 'reopened') AND state = 'pending')`),
+]);
+
+/** One row: when a first payment counts, and how long its credit waits (0249). Server-only: RLS on, no policies. */
+export const salesSettings = pgTable("sales_settings", {
+	id: boolean().default(true).primaryKey().notNull(),
+	/** The smallest first payment that counts, EGP. */
+	firstPaymentMin: numeric("first_payment_min", { precision: 10, scale: 2 }).default('300').notNull(),
+	/** Days from the payment until its credit is approved. */
+	validationDays: smallint("validation_days").default(14).notNull(),
+	/** When 0249 first ran. Only merchants with no payment before it can be credited. */
+	firstPaymentsSince: timestamp("first_payments_since", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedBy: uuid("updated_by"),
+}, () => [
+	check("sales_settings_one_row_check", sql`id`),
+	check("sales_settings_first_payment_min_check", sql`first_payment_min >= 0.01`),
+	check("sales_settings_validation_days_check", sql`validation_days BETWEEN 0 AND 90`),
+]);
+
+/**
+ * Each merchant's first real payment, one row per account for good (0249). Plain ids and
+ * values: a deleted merchant changes nothing here. Server-only: RLS on, no policies.
+ */
+export const merchantFirstPayments = pgTable("merchant_first_payments", {
+	merchantAccountId: uuid("merchant_account_id").primaryKey().notNull(),
+	merchantName: text("merchant_name").notNull(),
+	/** The EGP paid. */
+	amount: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** top_up | subscription: the payment bought a plan. */
+	kind: text().notNull(),
+	/** When the wallet was credited. */
+	creditedAt: timestamp("credited_at", { withTimezone: true, mode: 'string' }).notNull(),
+	/** seller_wallet_top_ups.id, plain. */
+	topUpId: uuid("top_up_id").notNull(),
+	/** False: the merchant had paid before `sales_settings.first_payments_since`. */
+	rewardable: boolean().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("merchant_first_payments_top_up_key").on(table.topUpId),
+	index("merchant_first_payments_credited_idx").using("btree", table.creditedAt),
+	check("merchant_first_payments_amount_check", sql`amount > 0`),
+	check("merchant_first_payments_kind_check", sql`kind IN ('top_up', 'subscription')`),
 ]);

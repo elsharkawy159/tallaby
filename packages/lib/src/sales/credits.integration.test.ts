@@ -1,0 +1,219 @@
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import postgres from "postgres";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { salesFixtures } from "./testing";
+
+/** Approving, deciding and the settings of bonus credits (F-202d, 0249). Skipped when TEST_DATABASE_URL is unset. */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const DAY = 86_400_000;
+
+const closed = vi.hoisted(() => ({ months: new Set<string>() }));
+vi.mock("./closed-months.server", () => ({ closedMonths: async () => closed.months }));
+
+describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60_000 }, () => {
+  let d: typeof import("@workspace/db");
+  let c: typeof import("./credits.server");
+  let settings: typeof import("./settings.server");
+  const { makeAdmin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const paidAt = new Date("2026-12-10T10:00:00.000Z");
+  const after = (days: number, ms = 0) => new Date(paidAt.getTime() + days * DAY + ms);
+  let admin: string;
+  let logged: unknown[][] = [];
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    d = await import("@workspace/db");
+    c = await import("./credits.server");
+    settings = await import("./settings.server");
+    admin = (await makeAdmin("sales.manage")).id;
+    vi.spyOn(console, "error").mockImplementation((...args) => void logged.push(args));
+  }, 120_000);
+  afterEach(async () => {
+    closed.months = new Set();
+    logged = [];
+    await d.db.update(d.salesSettings).set({ firstPaymentMin: "300.00", validationDays: 14 });
+  });
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await cleanUp();
+  }, 120_000);
+
+  type Values = Partial<typeof import("@workspace/db")["salesCredits"]["$inferInsert"]>;
+  async function makeCredit(values: Values = {}) {
+    const merchantAccountId = values.merchantAccountId ?? (await makeMerchant());
+    const [row] = await d.db
+      .insert(d.salesCredits)
+      .values({ memberId: values.memberId ?? (await makeEmployee()).id, kind: "paying", merchantAccountId, eventAt: paidAt.toISOString(), month: "2026-12", state: "pending", ...values })
+      .returning();
+    return row!.id;
+  }
+  const credit = async (id: string) => (await d.db.select().from(d.salesCredits).where(eq(d.salesCredits.id, id)))[0]!;
+  const audits = (id: string) => d.db.select().from(d.adminAuditLog).where(eq(d.adminAuditLog.targetId, id));
+  const decide = (creditId: string, decision: "approve" | "reject" | "reopen", reason?: string, actor = admin) => c.decideCredit(actor, { creditId, decision, reason });
+
+  describe("the daily approval", () => {
+    it("approved on day 14, not before", async () => {
+      const id = await makeCredit();
+      await c.approveDueCredits(after(14, -1));
+      expect(await credit(id)).toMatchObject({ state: "pending", flag: null });
+      expect(await c.approveDueCredits(after(14))).toBeGreaterThanOrEqual(1);
+      expect(await credit(id)).toMatchObject({ state: "approved", flag: null, decidedBy: null, month: "2026-12" });
+      expect(await c.approveDueCredits(after(14)), "a second run").toBe(0);
+    });
+
+    it("a changed waiting time applies to credits still pending", async () => {
+      const id = await makeCredit();
+      await d.db.update(d.salesSettings).set({ validationDays: 30 });
+      await c.approveDueCredits(after(20));
+      expect((await credit(id)).state).toBe("pending");
+      await d.db.update(d.salesSettings).set({ validationDays: 0 });
+      await c.approveDueCredits(after(0));
+      expect((await credit(id)).state).toBe("approved");
+    });
+
+    it("a merchant who deleted the account is flagged, not approved", async () => {
+      const [gone, asked, cancelled] = [await makeMerchant(), await makeMerchant(), await makeMerchant()];
+      const ids = [await makeCredit({ merchantAccountId: gone }), await makeCredit({ merchantAccountId: asked }), await makeCredit({ merchantAccountId: cancelled })];
+      await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${gone}`);
+      const request = { email: "x@example.test", purgeAfter: after(400).toISOString() };
+      await d.db.insert(d.sellerAccountDeletions).values([{ ...request, sellerId: asked }, { ...request, sellerId: cancelled, status: "cancelled" }]);
+      // Long before the waiting time is over, and it stays so after it.
+      await c.approveDueCredits(after(1));
+      const states = async () => Promise.all(ids.map(async (id) => { const { state, flag } = await credit(id); return { state, flag }; }));
+      const waiting = { state: "pending", flag: "account_deletion" };
+      expect(await states()).toEqual([waiting, waiting, { state: "pending", flag: null }]);
+      await d.db.delete(d.sellerAccountDeletions).where(eq(d.sellerAccountDeletions.sellerId, asked));
+      await c.approveDueCredits(after(15));
+      expect(await states(), "also after the merchant came back").toEqual([waiting, waiting, { state: "approved", flag: null }]);
+      await d.db.delete(d.sellerAccountDeletions).where(eq(d.sellerAccountDeletions.sellerId, cancelled));
+    });
+
+    it("one bad row stops nobody, and a row an admin holds is left alone", async () => {
+      const [bad, held, good] = [await makeCredit(), await makeCredit(), await makeCredit()];
+      await d.db.execute(sql.raw(`ALTER TABLE sales_credits ADD CONSTRAINT not_this CHECK (id <> '${bad}' OR state = 'pending') NOT VALID`));
+      const other = postgres(TEST_DATABASE_URL!, { max: 1 });
+      try {
+        await other.begin(async (tx) => {
+          await tx`UPDATE sales_credits SET state = 'rejected', reason = 'Fake account' WHERE id = ${held}`;
+          await c.approveDueCredits(after(15));
+        });
+      } finally {
+        await d.db.execute(sql`ALTER TABLE sales_credits DROP CONSTRAINT not_this`);
+        await other.end();
+      }
+      expect([(await credit(bad)).state, (await credit(held)).state, (await credit(good)).state]).toEqual(["pending", "rejected", "approved"]);
+      expect(JSON.stringify(logged)).toContain("23514");
+    });
+
+    it("never changes a closed month", async () => {
+      const id = await makeCredit();
+      closed.months = new Set(["2026-12"]);
+      await c.approveDueCredits(after(15));
+      expect((await credit(id)).state).toBe("pending");
+    });
+  });
+
+  describe("an admin's decision", () => {
+    it("approves early, rejects with a reason, and writes who and why", async () => {
+      const id = await makeCredit();
+      expect(await decide(id, "approve")).toEqual({ ok: true, state: "approved" });
+      expect(await credit(id)).toMatchObject({ state: "approved", decidedBy: admin });
+      expect(await decide(id, "reject")).toMatchObject({ ok: false, error: "reason_missing" });
+      expect(await decide(id, "reject", "  ")).toMatchObject({ ok: false, error: "reason_missing" });
+      expect(await decide(id, "reject", "Fake account")).toEqual({ ok: true, state: "rejected" });
+      expect(await credit(id)).toMatchObject({ state: "rejected", reason: "Fake account", decidedBy: admin });
+      const rows = (await audits(id)).sort((a, b) => a.createdAt!.localeCompare(b.createdAt!));
+      expect(rows).toEqual([
+        expect.objectContaining({ action: "sales_credit_decided", actorId: admin, before: { state: "pending", flag: null }, after: expect.objectContaining({ state: "approved" }) }),
+        expect.objectContaining({ action: "sales_credit_decided", before: { state: "approved", flag: null }, reason: "Fake account" }),
+      ]);
+    });
+
+    it("a reopened credit waits for an admin, never for the daily run", async () => {
+      const id = await makeCredit();
+      await decide(id, "reject", "Fake account");
+      expect(await decide(id, "approve"), "a rejection is taken back first").toMatchObject({ ok: false, error: "credit_rejected" });
+      expect(await decide(id, "reopen")).toMatchObject({ ok: false, error: "reason_missing" });
+      expect(await decide(id, "reopen", "The account is real")).toEqual({ ok: true, state: "pending" });
+      await c.approveDueCredits(after(60));
+      expect(await credit(id)).toMatchObject({ state: "pending", flag: "reopened", reason: "The account is real" });
+      expect(await decide(id, "approve")).toMatchObject({ ok: true });
+      expect(await credit(id)).toMatchObject({ state: "approved", flag: null });
+    });
+
+    it.each([
+      ["approve", { state: "approved" }],
+      ["reject", { state: "rejected", reason: "Fake account" }],
+      ["reopen", { state: "pending" }],
+    ] as const)("%s twice changes nothing", async (decision, values) => {
+      const id = await makeCredit(values);
+      expect(await decide(id, decision, "Once more")).toMatchObject({ ok: false, error: "no_change" });
+      expect(await audits(id)).toEqual([]);
+    });
+
+    it("nobody approves or rejects their own credit", async () => {
+      const me = await makeAdmin("sales.manage");
+      const mine = await makeEmployee({ userId: me.id, linkedAt: new Date().toISOString() });
+      const invited = await makeEmployee({ email: me.email.toUpperCase(), userId: null, status: "invited" });
+      for (const memberId of [mine.id, invited.id]) {
+        const id = await makeCredit({ memberId });
+        for (const decision of ["approve", "reject"] as const) expect(await decide(id, decision, "My own", me.id)).toMatchObject({ ok: false, error: "own_account" });
+        await d.db.update(d.salesCredits).set({ state: "approved" }).where(eq(d.salesCredits.id, id));
+        expect(await decide(id, "reopen", "My own", me.id)).toMatchObject({ ok: false, error: "own_account" });
+        expect(await audits(id)).toEqual([]);
+        expect(await decide(id, "reject", "Fake account")).toMatchObject({ ok: true });
+      }
+    });
+
+    it("needs sales.manage, an open month and a credit that exists", async () => {
+      const id = await makeCredit();
+      expect(await decide(id, "approve", undefined, (await makeAdmin()).id)).toMatchObject({ error: "not_allowed" });
+      expect(await decide(randomUUID(), "approve")).toMatchObject({ error: "not_found" });
+      expect(await decide("x", "approve")).toMatchObject({ error: "invalid" });
+      expect(await decide(id, "reject", "x".repeat(501))).toMatchObject({ error: "invalid" });
+      closed.months = new Set(["2026-12"]);
+      expect(await decide(id, "reject", "Fake account")).toMatchObject({ error: "month_closed" });
+      expect(await credit(id)).toMatchObject({ state: "pending" });
+    });
+
+    it("beside the daily run, the decision stands", async () => {
+      const ids = await Promise.all(Array.from({ length: 6 }, () => makeCredit()));
+      const [, ...answers] = await Promise.all([c.approveDueCredits(after(15)), ...ids.map((id) => decide(id, "reject", "Fake account"))]);
+      expect(answers).toEqual(ids.map(() => ({ ok: true, state: "rejected" })));
+      for (const id of ids) expect((await credit(id)).state).toBe("rejected");
+    });
+  });
+
+  describe("the settings", () => {
+    const rows = () => d.db.select().from(d.salesSettings);
+
+    it("saves both, with an audit row, and never the start", async () => {
+      const [before] = await rows();
+      const from = new Date().toISOString();
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 45_050, validationDays: 7 })).toEqual({ ok: true, firstPaymentMin: 45_050, validationDays: 7 });
+      expect(await rows()).toEqual([expect.objectContaining({ firstPaymentMin: "450.50", validationDays: 7, updatedBy: admin, firstPaymentsSince: before!.firstPaymentsSince })]);
+      const audit = (await d.db.select().from(d.adminAuditLog).where(eq(d.adminAuditLog.actorId, admin))).filter((row) => row.action === "sales_settings_saved" && row.createdAt! >= from.replace("T", " ").slice(0, 19));
+      expect(audit).toEqual([expect.objectContaining({ before: { firstPaymentMin: "300.00", validationDays: 14 }, after: { firstPaymentMin: "450.50", validationDays: 7 } })]);
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 45_050, validationDays: 7 })).toMatchObject({ error: "no_change" });
+    });
+
+    it.each([
+      { firstPaymentMin: 0, validationDays: 14 },
+      { firstPaymentMin: 300.5, validationDays: 14 },
+      { firstPaymentMin: 30_000, validationDays: -1 },
+      { firstPaymentMin: 30_000, validationDays: 91 },
+      { firstPaymentMin: 1e12, validationDays: 14 },
+      { firstPaymentMin: 30_000 },
+    ])("refuses %j", async (input) => {
+      expect(await settings.saveSalesSettings(admin, input as never)).toMatchObject({ ok: false, error: "invalid" });
+    });
+
+    it("takes the limits, and needs sales.manage", async () => {
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 1, validationDays: 0 })).toMatchObject({ ok: true });
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 1, validationDays: 90 })).toMatchObject({ ok: true });
+      expect(await settings.saveSalesSettings((await makeAdmin()).id, { firstPaymentMin: 1, validationDays: 9 })).toMatchObject({ error: "not_allowed" });
+    });
+  });
+
+});

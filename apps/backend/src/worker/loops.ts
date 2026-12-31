@@ -1,6 +1,6 @@
 import { logServerError } from "@workspace/db/log";
 import { repairMissingCommissions } from "@workspace/lib/partners/server";
-import { repairAcquisitions } from "@workspace/lib/sales/server";
+import { approveDueCredits, repairAcquisitions, repairFirstPayments } from "@workspace/lib/sales/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 import { sendCareersEmails } from "../lib/emails/careers-email";
@@ -58,10 +58,31 @@ async function saveMissedOrigins(): Promise<void> {
   }
 }
 
-/** What a payment or a sign-up couldn't save that day. */
+/** Merchants' first payments (F-202d), when saving one failed as it was paid. Needs 0249. */
+async function saveMissedFirstPayments(): Promise<void> {
+  try {
+    const saved = await repairFirstPayments();
+    if (saved > 0) console.warn("[sales] missed first payments saved", { saved });
+  } catch (error) {
+    logServerError("sales", "first payment check failed", {}, error);
+  }
+}
+
+/** Bonus credits whose waiting time is over (F-202d). Needs 0249. */
+async function approveCredits(): Promise<void> {
+  try {
+    await approveDueCredits();
+  } catch (error) {
+    logServerError("sales", "credit approval run failed", {}, error);
+  }
+}
+
+/** What a payment or a sign-up couldn't save that day, then the credits that are due. A payment's owner comes from the origin, so origins go first. */
 async function repairMissed(): Promise<void> {
   await addMissedCommissions();
   await saveMissedOrigins();
+  await saveMissedFirstPayments();
+  await approveCredits();
 }
 
 export function startBackgroundLoops(): { stop: () => Promise<void> } {
