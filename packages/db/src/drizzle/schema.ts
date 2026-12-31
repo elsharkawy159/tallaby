@@ -7963,3 +7963,68 @@ export const merchantFirstPayments = pgTable("merchant_first_payments", {
 	check("merchant_first_payments_amount_check", sql`amount > 0`),
 	check("merchant_first_payments_kind_check", sql`kind IN ('top_up', 'subscription')`),
 ]);
+
+/**
+ * Merchants invited by a partner or by an employee of the sales team (0251, F-202d). Ids are
+ * plain. The token is only ever in the email. Server-only: RLS on, no policies.
+ */
+export const merchantInvites = pgTable("merchant_invites", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** partner | employee */
+	senderKind: text("sender_kind").notNull(),
+	/** partners.id or sales_members.id */
+	senderId: uuid("sender_id").notNull(),
+	/** email | whatsapp: only a note in the partner's list, it never wins a merchant. */
+	channel: text().notNull(),
+	merchantName: text("merchant_name"),
+	/** These three are for the team only. */
+	businessName: text("business_name"),
+	phone: text(),
+	notes: text(),
+	email: text(),
+	/** In lower case. */
+	emailNormalized: text("email_normalized"),
+	locale: text().default('ar').notNull(),
+	/** A partner's own name for where they shared it. */
+	source: text(),
+	/** SHA-256, hex. Empty until the first email is sent. */
+	tokenHash: text("token_hash"),
+	/** queued | sent | not_delivered | opened | registered | cancelled */
+	state: text().notNull(),
+	/** account | opted_out | bounced | other_partner | team. Never leaves ./sales/invites. */
+	notDeliveredReason: text("not_delivered_reason"),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
+	remindedAt: timestamp("reminded_at", { withTimezone: true, mode: 'string' }),
+	openedAt: timestamp("opened_at", { withTimezone: true, mode: 'string' }),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }),
+	/** When it was cancelled or found undeliverable. */
+	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
+	registeredAt: timestamp("registered_at", { withTimezone: true, mode: 'string' }),
+	/** sellers.id */
+	merchantAccountId: uuid("merchant_account_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("merchant_invites_token_hash_key").on(table.tokenHash),
+	index("merchant_invites_sender_idx").using("btree", table.senderKind, table.senderId, table.createdAt),
+	index("merchant_invites_email_idx").using("btree", table.emailNormalized, table.createdAt).where(sql`email_normalized IS NOT NULL`),
+	index("merchant_invites_partner_day_idx").using("btree", table.createdAt).where(sql`sender_kind = 'partner' AND channel = 'email'`),
+	check("merchant_invites_sender_check", sql`sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL`),
+	check("merchant_invites_channel_check", sql`channel = 'email' AND email IS NOT NULL AND email_normalized IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_normalized IS NULL AND expires_at IS NULL AND token_hash IS NULL`),
+	check("merchant_invites_text_check", sql`char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32 AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254`),
+	check("merchant_invites_locale_check", sql`locale IN ('ar', 'en')`),
+	check("merchant_invites_token_check", sql`token_hash ~ '^[0-9a-f]{64}$'`),
+	check("merchant_invites_state_check", sql`state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')`),
+	check("merchant_invites_reason_check", sql`(state = 'not_delivered') = (not_delivered_reason IS NOT NULL) AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'other_partner', 'team'))`),
+	check("merchant_invites_ended_check", sql`(state IN ('cancelled', 'not_delivered')) = (ended_at IS NOT NULL)`),
+	check("merchant_invites_registered_check", sql`(state = 'registered') = (registered_at IS NOT NULL) AND (registered_at IS NULL) = (merchant_account_id IS NULL)`),
+]);
+
+/** Addresses that asked for no more invites, from anybody (0251). Server-only: RLS on, no policies. */
+export const merchantInviteOptOuts = pgTable("merchant_invite_opt_outs", {
+	/** SHA-256, hex, of the address in lower case. */
+	emailHash: text("email_hash").primaryKey().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [
+	check("merchant_invite_opt_outs_hash_check", sql`email_hash ~ '^[0-9a-f]{64}$'`),
+]);

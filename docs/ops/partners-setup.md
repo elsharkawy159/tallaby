@@ -14,7 +14,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments and `0250` for the invitations of employees (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees and `0251` for the invites of merchants (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
 - **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
@@ -299,6 +299,31 @@ fi
 
 You see: `0250 done` and `1 of 1 table, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+### Then invites of merchants
+
+Right after `0250`, and before the push: `0251`. It adds two tables: the merchants invited by partners and employees, with a hash of each link and never the link itself, and the addresses that want no more emails, as hashes. Every sign-up reads the first one. Rehearse it:
+
+```bash
+REHEARSED_0251=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.sales_invitations') IS NOT NULL")" != t ]; then echo "STOP: run 0250 first"
+else
+  (echo "BEGIN;"; cat 0251_merchant_invites.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0251=yes
+  echo "rehearsal ok: $REHEARSED_0251"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run it:
+
+```bash
+if [ "$REHEARSED_0251" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0251_merchant_invites.sql && echo "0251 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 2 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('merchant_invites', 'merchant_invite_opt_outs')"
+fi
+```
+
+You see: `0251 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+
 **Then the test accounts, still before the push.** `TOP_UP_TEST_ACCOUNTS` must have the same value on four apps, or a test payment counts as a merchant's first payment and can credit an employee: `tallaby-dashboard` (which has it), `tallaby-backend` and `tallaby-admin` confirm payments, and `tallaby-worker` saves the missed ones every night. Copy the dashboard's value to the other three in Coolify, and redeploy those three. Then open **Terminal** in each of the four and run:
 
 ```bash
@@ -308,6 +333,8 @@ printf %s "$TOP_UP_TEST_ACCOUNTS" | grep -o @ | wc -l; printf %s "$TOP_UP_TEST_A
 You see: how many emails there are, and a short code, the same two on all four. No email is shown. **If one shows `0` and `e3b0c44298fc`,** the value isn't there: set it and redeploy that app. If a code differs, copy the value again. Don't push before all four are the same.
 
 From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
+
+**Undo of `0251`:** the "Rollback" line at its top, with Claude, only while the old code runs.
 
 **Undo of `0250`:** the "Rollback" line at its top, with Claude. Before the push it changes nothing; after it, first turn the sales team off (step 14).
 
@@ -327,13 +354,13 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 
 ## 5. Push
 
-First, in the same window, check that everything of step 3 is there: both names, the last Careers table and the last two sales tables.
+First, in the same window, check that everything of step 3 is there: both names, the last Careers table and the last three sales tables.
 
 ```bash
-psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners'), to_regclass('public.hr_messages') IS NOT NULL, to_regclass('public.merchant_first_payments') IS NOT NULL, to_regclass('public.sales_invitations') IS NOT NULL"
+psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners'), to_regclass('public.hr_messages') IS NOT NULL, to_regclass('public.merchant_first_payments') IS NOT NULL, to_regclass('public.sales_invitations') IS NOT NULL, to_regclass('public.merchant_invites') IS NOT NULL"
 ```
 
-You see: `t|t|t|t|t`. **Anything else: don't push.** Stop and ask Claude.
+You see: `t|t|t|t|t|t`. **Anything else: don't push.** Stop and ask Claude.
 
 Then open Cloudflare › `tallaby.com` › Caching › Cache Rules, and Rules › Page Rules. No rule may say "Cache Everything" or cache pages: from this push each page sets a cookie for its visitor, and a cached page would give one visitor's cookie to everybody. The rule for `/_next/image*` is right. **If you find another one, don't push.** Ask Claude.
 

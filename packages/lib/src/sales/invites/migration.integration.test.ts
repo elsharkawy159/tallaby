@@ -1,0 +1,96 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import postgres from "postgres";
+import { afterAll, describe, expect, it } from "vitest";
+
+/**
+ * The tables of merchants' invites (0251, F-202d). Every test runs in a transaction that
+ * rolls back. Skipped when TEST_DATABASE_URL is unset.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const MIGRATION = readFileSync(path.resolve(__dirname, "../../../../db/migrations/0251_merchant_invites.sql"), "utf8");
+const TABLES = ["merchant_invite_opt_outs", "merchant_invites"];
+const HASH = "a".repeat(64);
+
+type Tx = postgres.TransactionSql;
+
+describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration)", { timeout: 60_000 }, () => {
+  const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 1, onnotice: () => {} });
+  afterAll(() => client.end());
+
+  async function rolledBack(run: (tx: Tx) => Promise<void>) {
+    const done = new Error("roll back");
+    await client
+      .begin(async (tx) => {
+        await run(tx);
+        throw done;
+      })
+      .catch((error) => {
+        if (error !== done) throw error;
+      });
+  }
+
+  const shape = async (tx: Tx) => ({
+    columns: [
+      ...(await tx`SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = ANY(${TABLES}) ORDER BY 1, 2`),
+    ],
+    constraints: [
+      ...(await tx`SELECT conrelid::regclass::text AS on_table, conname, contype, pg_get_constraintdef(oid) AS def FROM pg_constraint
+         WHERE conrelid::regclass::text = ANY(${TABLES}) AND contype <> 'n' ORDER BY 1, 2`),
+    ],
+    indexes: [...(await tx`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = ANY(${TABLES}) ORDER BY 1`)],
+  });
+  const dropAll = (tx: Tx) => tx.unsafe(`DROP TABLE ${TABLES.join(", ")}`);
+
+  it("builds from nothing what schema.ts says, and a second run changes nothing", () =>
+    rolledBack(async (tx) => {
+      const mirrored = await shape(tx);
+      expect(new Set(mirrored.columns.map((column) => column.table_name))).toEqual(new Set(TABLES));
+      await dropAll(tx);
+      await tx.unsafe(MIGRATION);
+      expect(await shape(tx)).toEqual(mirrored);
+      await tx`INSERT INTO merchant_invite_opt_outs (email_hash) VALUES (${HASH})`;
+      await tx.unsafe(MIGRATION);
+      expect(await shape(tx)).toEqual(mirrored);
+      expect(await tx`SELECT 1 FROM merchant_invite_opt_outs WHERE email_hash = ${HASH}`).toHaveLength(1);
+      expect(mirrored.constraints.filter((row) => row.contype === "f"), "a sign-up waits for nobody else's row").toEqual([]);
+    }));
+
+  it("keeps both tables to the server: RLS on, no policies, nothing for anon or authenticated", () =>
+    rolledBack(async (tx) => {
+      // Also when the database gives new tables to both roles by default, as Supabase does.
+      await dropAll(tx);
+      await tx.unsafe(MIGRATION);
+      for (const table of TABLES) {
+        const [row] = await tx`
+          SELECT relrowsecurity AS rls,
+                 (SELECT count(*)::int FROM pg_policies WHERE schemaname = 'public' AND tablename = ${table}) AS policies,
+                 EXISTS (SELECT 1 FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+                          WHERE has_table_privilege(r, ${table}, p)) AS open
+            FROM pg_class WHERE oid = ${table}::regclass`;
+        expect(row, table).toEqual({ rls: true, policies: 0, open: false });
+      }
+    }));
+
+  it("refuses a row that says two things", () =>
+    rolledBack(async (tx) => {
+      const email = { sender_kind: "partner", sender_id: randomUUID(), channel: "email", email: "A@b.test", email_normalized: "a@b.test", state: "queued", expires_at: "2100-01-01" };
+      const whatsapp = { sender_kind: "partner", sender_id: randomUUID(), channel: "whatsapp", merchant_name: "Hoda", state: "sent" };
+      const add = (row: Record<string, string | null>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invites ${inner(row)}`);
+      await add(email);
+      await add(whatsapp);
+      await add({ ...email, sender_kind: "employee", phone: "010", notes: "Calls back", business_name: "Shop" });
+      await add({ ...email, state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
+      await expect(add({ ...whatsapp, phone: "010" }), "a partner's WhatsApp number").rejects.toThrow("merchant_invites_sender_check");
+      await expect(add({ ...whatsapp, sender_kind: "employee" })).rejects.toThrow("merchant_invites_sender_check");
+      await expect(add({ ...whatsapp, token_hash: HASH })).rejects.toThrow("merchant_invites_channel_check");
+      await expect(add({ ...email, expires_at: null })).rejects.toThrow("merchant_invites_channel_check");
+      await expect(add({ ...email, merchant_name: "x".repeat(61) })).rejects.toThrow("merchant_invites_text_check");
+      await expect(add({ ...email, token_hash: "a".repeat(43) }), "a token, not its hash").rejects.toThrow("merchant_invites_token_check");
+      await expect(add({ ...email, state: "not_delivered", ended_at: "2026-12-31" })).rejects.toThrow("merchant_invites_reason_check");
+      await expect(add({ ...email, state: "cancelled" })).rejects.toThrow("merchant_invites_ended_check");
+      await expect(add({ ...email, state: "registered", registered_at: "2026-12-31" })).rejects.toThrow("merchant_invites_registered_check");
+    }));
+});
