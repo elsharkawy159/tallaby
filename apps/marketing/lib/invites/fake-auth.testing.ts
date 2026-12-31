@@ -34,9 +34,9 @@ type Sql = ReturnType<Db["sql"]>;
 export function fakeAuth(getDb: () => Db) {
   const sql = (...query: Parameters<Db["sql"]>) => getDb().sql(...query);
   const live = new Set<string>();
-  /** `auth.users` rows made by the page, for the clean-up. */
   /** The confirmation emails that wait: link → login. */
   const emailed = new Map<string, string>();
+  /** `auth.users` rows made by the page, for the clean-up. */
   const made: string[] = [];
   const run = async (query: Sql) => [...(await getDb().db.execute<Row>(query))];
   const columns = () => sql`id, email, encrypted_password AS password, email_confirmed_at AS confirmed, raw_user_meta_data AS meta`;

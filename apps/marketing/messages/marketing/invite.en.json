@@ -43,6 +43,7 @@
     "errors": {
       "busy": "Too many tries. Wait ten minutes, then try again.",
       "failed": "Something went wrong. Try again.",
+      "passwordMissing": "Enter your password.",
       "wrongPassword": "The password isn't right.",
       "passwordRules": "Use at least 8 characters. If it is already long, make it shorter.",
       "weakPassword": "This password is easy to guess. Choose another one.",

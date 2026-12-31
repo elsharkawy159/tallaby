@@ -545,12 +545,21 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 
 In Supabase › Authentication › URL Configuration › **Redirect URLs**, look at the entry of tallaby.com. Google's return to this page is `https://tallaby.com/api/auth/signup-callback?from=google`, and Supabase compares the whole address. An entry that ends in `/**` covers it (the same for `www`, if it is there). One that ends in `signup-callback` doesn't: add `https://tallaby.com/**`.
 
-Four checks of this page on the real Supabase, before the first switch goes on. Until now they ran only against a stand-in. Use two email addresses of your own that have no Tallaby account, A and B. For checks 1 and 3 you need an invitation to A, so ask Claude how to send one while the switches are off.
+Four checks of this page on the real Supabase, before you open anything to other people. Until now they ran only against a stand-in. Use three email addresses of your own that have no Tallaby account: A, B and C, where C is a Google account. Check 1 gives A a store, so check 3 needs C.
+
+Checks 1 and 3 each need an invitation, and none goes out while both switches are off. Send them as an employee, with the sales team's switch on for a few minutes. That switch changes nothing for anybody who isn't in **Admin › Sales team › People**. Never use `partners_open` for this: it lets everybody join.
+
+- **Prepare C:** open partners.tallaby.com in a private window, press **Continue with Google** with C, and close the window at "Joining opens soon". C now has a login and no store.
+- **Prepare yourself:** do the environment values and the two Supabase settings of step 14, and the three `INVITE_…` values of step 3. In **Admin › Sales team › People** add yourself, with a fourth email of yours and today as joining day. Add nobody else before these checks are done.
+- **Switch on** with the command of step 14. Press **Send the invitation** on your own page in Admin, open that email and choose your password. At partners.tallaby.com/team/invites invite A, then C.
+- **Switch off** with the undo of step 14 once both emails have arrived, not before: an invitation that still waits isn't sent while it is off. The links in the emails keep working.
+
+The stores made here count as merchants you brought. They are tests: don't top them up.
 
 1. **Taking over a login that nobody confirmed.** In a private window, sign up on tallaby.com with A and a first password, and don't open the confirmation email. In your normal window, open the invitation to A, choose a second password and create the store. Then, in the private window, refresh and open the confirmation email. You must not be signed in there, and the first password must not work on the login page.
 2. **Signing up twice.** Sign up on tallaby.com with B, a first password and a first phone number, and don't confirm it. Sign up with B again, with another password and phone number. In Supabase › Authentication › Users, open B: the phone number in its metadata must still be the first one. Then confirm the email: only the first password works.
-3. **Google.** From an invitation to an address that has a Google login on Tallaby, press **Continue with Google** and finish. You must be back on the invitation, signed in. Do it again and cancel at Google: the page must say that the sign-in wasn't completed.
-4. **Nothing keeps the page.** In the browser's tools › Network, open any invitation link and look at the first answer: `cache-control` must hold `no-store`.
+3. **Google.** Open the invitation to C in a private window, press **Continue with Google** and cancel at Google: the page must say that the sign-in wasn't completed. Press it again and finish: you must be back on the invitation, signed in. Don't create the store before check 4.
+4. **Nothing keeps the page.** In the browser's tools › Network, open the invitation to C again and look at the first answer: `cache-control` must hold `no-store`.
 
 If one of them goes another way, leave the switches off and tell Claude.
 

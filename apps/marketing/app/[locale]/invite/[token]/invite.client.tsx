@@ -235,7 +235,10 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
   const passwordOk = mode.kind === "new" ? isPassword(password) : password !== "";
   // Each problem is said once: under its own field, or else above the button.
   const passwordError = asksPassword && isPasswordError(error) ? error : null;
+  const passwordMissing = mode.kind === "sign_in" && touched && password === "" ? "passwordMissing" : null;
+  const signInProblem = passwordError ?? passwordMissing;
   const phoneError = canCreate && error === "phoneInvalid";
+  const slugError = canCreate && error === "subdomainTaken";
 
   React.useEffect(() => {
     if (cameBackUnfinished()) setError("googleUnfinished");
@@ -361,15 +364,15 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
           }}
           autoComplete={mode.kind === "new" ? "new-password" : "current-password"}
           bad={passwordError !== null || (touched && !passwordOk)}
-          describedBy={mode.kind === "new" || passwordError ? "signup-password-hint" : undefined}
+          describedBy={mode.kind === "new" || signInProblem ? "signup-password-hint" : undefined}
         >
           {mode.kind === "new" ? (
             <NewPasswordHint value={password} touched={touched} error={passwordError ? t(`errors.${passwordError}`) : null} />
           ) : (
             <>
-              {passwordError ? (
+              {signInProblem ? (
                 <Hint id="signup-password-hint" role="alert" tone="bad">
-                  {t(`errors.${passwordError}`)}
+                  {t(`errors.${signInProblem}`)}
                 </Hint>
               ) : null}
               {passwordLink}
@@ -398,7 +401,7 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
         </>
       ) : null}
 
-      <ErrorLine error={passwordError || phoneError || error === "googleUnfinished" ? null : error} />
+      <ErrorLine error={passwordError || phoneError || slugError || error === "googleUnfinished" ? null : error} />
 
       {canCreate ? (
         <>
