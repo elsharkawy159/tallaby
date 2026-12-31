@@ -208,6 +208,8 @@ Each move is a separate commit with the same behaviour, the same points charged 
 
 ### Phase 4: external stores (owner's requirements, 2027-01-01)
 
+Implementation plan, waiting for approval: [`phase 4 plan`](../superpowers/plans/2027-01-01-tallaby-chat-phase-4.md).
+
 **The owner asked for:**
 
 - **Set up in minutes.** The seller pastes the store's link. Tallaby reads the store and builds the chat's knowledge by itself.
