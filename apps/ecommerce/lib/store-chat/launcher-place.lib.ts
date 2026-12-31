@@ -6,8 +6,8 @@ const LAUNCHER = 56;
 const PHONE = 88;
 const DESKTOP = 24;
 const GAP = 12;
-/** Above a product page's buy bar: 67 px high and 79 px up on the plain store's phone page, on the bottom edge of a themed one. */
-const PHONE_OVER_BUY_BAR = 79 + 67 + GAP;
+/** Above a product page's buy bar: up to 108 px high (sold out, three lines on a narrow phone) and 79 px up on the plain store's phone page, on the bottom edge of a themed one. */
+const PHONE_OVER_BUY_BAR = 79 + 108 + GAP;
 const DESKTOP_OVER_BUY_BAR = 88;
 
 export type LauncherPlace = {

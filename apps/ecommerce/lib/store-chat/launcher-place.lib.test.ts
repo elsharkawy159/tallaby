@@ -26,11 +26,11 @@ describe("launcherPlace", () => {
 describe("launcherCss", () => {
   it("rises above a docked buy bar, and lifts the sales pop-up over both buttons", () => {
     const css = launcherCss(launcherPlace("left", { ...whatsapp, offsetMobile: 200, size: "large" }));
-    expect(css).toContain("body:has(.sf-chat){--sf-chat-bottom:88px}body:has(.sf-chat):has([data-docked-buy]){--sf-chat-bottom:158px}");
+    expect(css).toContain("body:has(.sf-chat){--sf-chat-bottom:88px}body:has(.sf-chat):has([data-docked-buy]){--sf-chat-bottom:199px}");
     expect(css).toContain("body:has(.sf-chat):has([data-sf-buy-bar=always]){--sf-chat-bottom:88px}");
     expect(css).toContain("[data-sales-popup]{bottom:max(calc(var(--sf-chat-bottom) + 68px + env(safe-area-inset-bottom)),calc(276px + env(safe-area-inset-bottom)))}");
     // Already higher than the bar: it stays.
-    expect(launcherCss({ side: "left", phone: 300, desktop: 200, overWhatsApp: 0 })).not.toMatch(/158px|:88px/);
+    expect(launcherCss({ side: "left", phone: 300, desktop: 200, overWhatsApp: 0 })).not.toMatch(/199px|:88px/);
     expect(css.split("{")).toHaveLength(css.split("}").length);
   });
 });
