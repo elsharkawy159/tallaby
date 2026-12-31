@@ -184,9 +184,9 @@ export const COPY = {
     add: "Add this person",
     addTitle: "Add a person",
     added: "Added. No email was sent.",
-    addedNote: (email: string) => `No email was sent. They can sign in with ${email} once the sales team opens, and their link starts working then too.`,
+    addedNote: (email: string) => `No email was sent. Their link counts from their joining day. They can sign in with ${email} once the sales team opens.`,
     saved: "Saved.",
-    linkNote: "Starts working when the sales team opens.",
+    linkNote: "Counts from their joining day, even before the sales team opens.",
     code: "Their code",
     own: "This is your own record. Another admin must decide.",
     sections: {
@@ -300,6 +300,16 @@ export const COPY = {
     toNext: (left: number) => `${left} more for the next extra bonus.`,
     capped: "At the monthly limit.",
     salaryNote: "The salary isn't shared by days here.",
+  },
+
+  /** What a change of working days does to the bonus credits, before it is saved. */
+  credits: {
+    checking: "Checking their credits…",
+    change: ({ removed, added }: { removed: number; added: number }) => {
+      const count = (n: number) => `${n} credit${n === 1 ? "" : "s"}`;
+      if (removed > 0) return `${count(removed)} will be removed${added > 0 ? `, ${added} added` : ""}.`;
+      return added > 0 ? `${count(added)} will be added.` : "No credits change.";
+    },
   },
 
   actions: {

@@ -3,10 +3,11 @@
  * this, so nothing here may reach `./private`: boundary.test.ts follows the imports and
  * privacy.integration.test.ts runs every function exported here.
  */
-export { assertSalesAdmin, hasGrant, SALES_PERMISSIONS, SalesAccessError, SalesError } from "./access.server";
+export { assertSalesAdmin, hasGrant, SALES_PERMISSIONS, SalesAccessError, SalesError, undone } from "./access.server";
 export type { Result, SalesErrorCode, SalesPermission } from "./access.server";
 export { bringBackMember, correctLastDay, createMember, EMPLOYMENT_TYPES, getSalesMember, inviteMemberAgain, linkSalesMember, setMemberStatus, updateMember } from "./members.server";
 export type { CreateMemberInput, EmploymentType, SalesMember, SalesMemberStatus, SetStatusInput, UpdateMemberInput } from "./members.server";
+export type { CreditChange } from "./working-days.server";
 export { rulesFor, savePlan } from "./plans.server";
 export type { PlanInput, SavedPlan } from "./plans.server";
 export { getPerson, ifUnchanged, listManagers, listPeople, listPickable, savePerson } from "./people.server";

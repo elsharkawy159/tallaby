@@ -13,7 +13,10 @@ import {
   savePerson,
   saveTemplate,
   setMemberStatus,
+  undone,
+  updateMember,
   type CreateMemberInput,
+  type CreditChange,
   type Result,
   type SalesPermission,
   type SavePersonInput,
@@ -117,6 +120,41 @@ export async function personStepAction(input: { memberId: string; revision: stri
     });
     return result.ok ? { ok: true } : result;
   });
+}
+
+/** A change of somebody's working days, before it is saved. */
+export type DaysChange =
+  | { step: "end"; endedOn?: string }
+  | { step: "correct"; endedOn?: string; neverStarted?: true }
+  | { step: "back"; joinedOn: string }
+  | { step: "joined"; joinedOn: string };
+
+/** What the change does to the person's credits: runs the change itself and undoes it. */
+export async function previewDaysAction(input: { memberId: string; revision: string } & DaysChange): Promise<SalesAnswer<CreditChange>> {
+  const { memberId, revision } = input;
+  return act<CreditChange>(
+    "preview days",
+    async (actorId) => {
+      const result = await undone(db, (undo) =>
+        ifUnchanged<{ credits?: CreditChange }>(actorId, { memberId, revision }, async (tx) => {
+          switch (input.step) {
+            case "end":
+              return setMemberStatus(actorId, { memberId, status: "ended", endedOn: input.endedOn }, tx);
+            case "correct":
+              return correctLastDay(actorId, { memberId, endedOn: input.endedOn, neverStarted: input.neverStarted, reason: "Preview" }, tx);
+            case "back":
+              return bringBackMember(actorId, { memberId, joinedOn: input.joinedOn }, tx);
+            case "joined":
+              return updateMember(actorId, { memberId, joinedOn: input.joinedOn }, tx);
+            default:
+              return { ok: false, error: "invalid" };
+          }
+        }, undo),
+      );
+      return result.ok ? { ok: true, removed: result.credits?.removed ?? 0, added: result.credits?.added ?? 0 } : result;
+    },
+    { writes: false },
+  );
 }
 
 /** The salary of a plan already saved, above all of a past month that never had one. */

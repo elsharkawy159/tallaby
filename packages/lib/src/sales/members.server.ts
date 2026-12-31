@@ -10,12 +10,12 @@ import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import { joinSchema } from "../partners/partners.lib";
 import { pgCode } from "../partners/partners.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
-import { closedMonths } from "./closed-months.server";
 import { generateSalesCode } from "./code.lib";
 import { cairoMonth } from "./month.lib";
 import { assertNotOwn, assertTemplate, lockMember, ownRecordTest, writePlanVersion } from "./plans.server";
 import type { SalesRole } from "./roles.lib";
 import { payRulesSchema } from "./rules.lib";
+import { creditChangedDays, creditCounts, type CreditChange } from "./working-days.server";
 
 export const EMPLOYMENT_TYPES = ["full_time", "part_time", "custom"] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
@@ -211,8 +211,11 @@ const OWN_FIELDS: readonly string[] = ["name", "phone", "avatarUrl", "locale"];
 /** Every admin reads the audit log: of these it says that they changed, not to what. */
 const PERSONAL_FIELDS: readonly string[] = ["email", "name", "phone", "avatarUrl", "employeeNumber", "locale"];
 
-/** Changes the fields given and leaves the rest. The plan, the status and the pay have functions of their own. */
-export async function updateMember(actorId: string, input: UpdateMemberInput, q: Queryable = db): Promise<Result> {
+/**
+ * Changes the fields given and leaves the rest. The plan, the status and the pay have
+ * functions of their own. `credits`: what another joining day did to the credits.
+ */
+export async function updateMember(actorId: string, input: UpdateMemberInput, q: Queryable = db): Promise<Result<{ credits?: CreditChange }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { memberId, ...given } = parseInput(updateSchema, input);
     const row = await lockMember(tx, memberId);
@@ -238,6 +241,11 @@ export async function updateMember(actorId: string, input: UpdateMemberInput, q:
           .where(eq(salesMembers.id, memberId)),
       )
       .catch(refuseTaken);
+    const joinedOn = changed.includes("joinedOn") ? given.joinedOn! : null;
+    const credits = joinedOn && (await creditChangedDays(tx, actorId, memberId, {
+      ...(joinedOn < row.joinedOn ? { from: joinedOn, to: addCalendarDays(row.joinedOn, -1) } : { from: row.joinedOn, to: addCalendarDays(joinedOn, -1) }),
+      counts: joinedOn < row.joinedOn,
+    }));
     const released = row.role === "manager" && given.role === "specialist" ? await releaseTeam(tx, memberId) : 0;
 
     const open = changed.filter((key) => !PERSONAL_FIELDS.includes(key));
@@ -248,9 +256,9 @@ export async function updateMember(actorId: string, input: UpdateMemberInput, q:
       "sales_member_updated",
       "Employee edited",
       Object.fromEntries(open.map((key) => [key, before[key]])),
-      { ...Object.fromEntries(open.map((key) => [key, given[key]])), fields: changed, ...(released > 0 && { teamReleased: released }) },
+      { ...Object.fromEntries(open.map((key) => [key, given[key]])), fields: changed, ...(released > 0 && { teamReleased: released }), ...(credits && creditCounts(credits)) },
     );
-    return {};
+    return { ...(credits && { credits }) };
   });
 }
 
@@ -276,9 +284,10 @@ export type SetStatusInput = z.input<typeof statusSchema>;
 
 /**
  * Pauses, resumes or ends a person's work. Someone who never signed in goes back to
- * `invited`, not `active`. `ended` is final here: only `bringBackMember` undoes it.
+ * `invited`, not `active`. `ended` is final here: only `bringBackMember` undoes it. A last
+ * day that has passed takes the credits of the days after it.
  */
-export async function setMemberStatus(actorId: string, input: SetStatusInput, q: Queryable = db): Promise<Result<{ status: SalesMemberStatus }>> {
+export async function setMemberStatus(actorId: string, input: SetStatusInput, q: Queryable = db): Promise<Result<{ status: SalesMemberStatus; credits?: CreditChange }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { memberId, ...wanted } = parseInput(statusSchema, input);
     const row = await lockMember(tx, memberId);
@@ -289,13 +298,15 @@ export async function setMemberStatus(actorId: string, input: SetStatusInput, q:
     if (status === row.status) return { status };
     const endedOn = status === "ended" ? lastDay(row.joinedOn, wanted.endedOn) : null;
     await tx.update(salesMembers).set({ status, endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
+    const credits = endedOn && (await creditChangedDays(tx, actorId, memberId, { from: addCalendarDays(endedOn, 1), to: null, counts: false }));
     const released = status === "ended" ? await releaseTeam(tx, memberId) : 0;
     await audit(tx, actorId, memberId, "sales_member_status_set", "Employee status changed", { status: row.status }, {
       status,
       ...(endedOn && { endedOn }),
       ...(released > 0 && { teamReleased: released }),
+      ...(credits && creditCounts(credits)),
     });
-    return { status };
+    return { status, ...(credits && { credits }) };
   });
 }
 
@@ -324,9 +335,9 @@ const lastDaySchema = z
 
 /**
  * Corrects the last day of somebody who left, or says they never worked a day. They stay
- * out, and a final month keeps its days.
+ * out, and a final month keeps its days. The credits follow the days.
  */
-export async function correctLastDay(actorId: string, input: z.input<typeof lastDaySchema>, q: Queryable = db): Promise<Result> {
+export async function correctLastDay(actorId: string, input: z.input<typeof lastDaySchema>, q: Queryable = db): Promise<Result<{ credits?: CreditChange }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { memberId, reason, ...wanted } = parseInput(lastDaySchema, input);
     const row = await lockMember(tx, memberId);
@@ -335,14 +346,12 @@ export async function correctLastDay(actorId: string, input: z.input<typeof last
     const endedOn = wanted.neverStarted ? addCalendarDays(row.joinedOn, -1) : lastDay(row.joinedOn, wanted.endedOn);
     if (endedOn === row.endedOn) return {};
 
+    await tx.update(salesMembers).set({ endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
     // The days that start or stop counting: after the earlier of the two, up to the later.
     const [earlier, later] = endedOn < row.endedOn ? [endedOn, row.endedOn] : [row.endedOn, endedOn];
-    const [from, to] = [addCalendarDays(earlier, 1).slice(0, 7), later.slice(0, 7)];
-    for (const month of await closedMonths(tx, memberId)) if (month >= from && month <= to) throw new SalesError("month_closed");
-
-    await tx.update(salesMembers).set({ endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
-    await audit(tx, actorId, memberId, "sales_member_last_day_set", reason, { endedOn: row.endedOn }, { endedOn, ...(wanted.neverStarted && { neverStarted: true }) });
-    return {};
+    const credits = await creditChangedDays(tx, actorId, memberId, { from: addCalendarDays(earlier, 1), to: later, counts: endedOn > row.endedOn });
+    await audit(tx, actorId, memberId, "sales_member_last_day_set", reason, { endedOn: row.endedOn }, { endedOn, ...(wanted.neverStarted && { neverStarted: true }), ...creditCounts(credits) });
+    return { credits };
   });
 }
 
@@ -351,9 +360,10 @@ const bringBackSchema = z.strictObject({ memberId: z.uuid(), joinedOn: z.iso.dat
 /**
  * Somebody who left works here again: the same record, code, merchants and plans. The time
  * that ended goes to `sales_member_periods`, so its months still count the days worked then.
- * Someone who never started has no such time, and may start on any day.
+ * Someone who never started has no such time, and may start on any day. A first day in the
+ * past adds the credits of the days since.
  */
-export async function bringBackMember(actorId: string, input: z.input<typeof bringBackSchema>, q: Queryable = db): Promise<Result<{ status: SalesMemberStatus }>> {
+export async function bringBackMember(actorId: string, input: z.input<typeof bringBackSchema>, q: Queryable = db): Promise<Result<{ status: SalesMemberStatus; credits: CreditChange }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { memberId, joinedOn } = parseInput(bringBackSchema, input);
     const row = await lockMember(tx, memberId);
@@ -370,8 +380,9 @@ export async function bringBackMember(actorId: string, input: z.input<typeof bri
       .update(salesMembers)
       .set({ status, joinedOn, endedOn: null, ...(!keepsManager && { managerId: null }), updatedAt: sql`now()` })
       .where(eq(salesMembers.id, memberId));
-    await audit(tx, actorId, memberId, "sales_member_returned", "Employee came back", { status: "ended", joinedOn: row.joinedOn, endedOn: row.endedOn }, { status, joinedOn });
-    return { status };
+    const credits = await creditChangedDays(tx, actorId, memberId, { from: joinedOn, to: null, counts: true });
+    await audit(tx, actorId, memberId, "sales_member_returned", "Employee came back", { status: "ended", joinedOn: row.joinedOn, endedOn: row.endedOn }, { status, joinedOn, ...creditCounts(credits) });
+    return { status, credits };
   });
 }
 

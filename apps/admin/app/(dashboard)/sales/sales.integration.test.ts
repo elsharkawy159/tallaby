@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PART_TIME_RULES, FULL_TIME_RULES, cairoMonth, nextMonth } from "@workspace/lib/sales";
+import { eq } from "@workspace/db";
+import { addCalendarDays, cairoDate } from "../../../../../packages/lib/src/emails/seller-insights.lib";
 import { salesFixtures } from "../../../../../packages/lib/src/sales/testing";
 
 /**
@@ -130,6 +132,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Sales team (integration)", { time
       },
       savePersonAction: (t) => actions.savePersonAction({ memberId: t.memberId, revision: t.revision, person: { hoursPerDay: 5 }, plan: { month: next, ...plan } }),
       personStepAction: (t) => actions.personStepAction({ memberId: t.memberId, revision: t.revision, step: "pause" }),
+      previewDaysAction: (t) => actions.previewDaysAction({ memberId: t.memberId, revision: t.revision, step: "end", endedOn: `${running}-01` }),
       fillSalaryAction: (t) => actions.fillSalaryAction({ memberId: t.memberId, payRevision: "x", month: running, salary: 1, reason: null }),
       saveTemplateAction: (t) => actions.saveTemplateAction({ ...template(), id: t.templateId, revision: t.templateRevision }),
       previewTemplateAction: (t) => actions.previewTemplateAction({ templateId: t.templateId, memberIds: [t.memberId], month: next }),
@@ -220,6 +223,27 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Sales team (integration)", { time
       expect(await step({ step: "invite" })).toEqual({ ok: true });
       expect(await step({ step: "delete" })).toEqual({ ok: false, error: "invalid" });
       expect(await actions.personStepAction({ memberId, revision: "old", step: "pause" })).toEqual({ ok: false, error: "changed" });
+    });
+
+    it("preview the credits of other working days, and save nothing", async () => {
+      const memberId = await addPaid();
+      const today = cairoDate(new Date());
+      const preview = async (input: object) => actions.previewDaysAction({ memberId, revision: (await personPage(runner, memberId)).revision, ...input } as never);
+      const credit = { memberId, kind: "registered", merchantAccountId: randomUUID(), eventAt: new Date().toISOString(), month: running, state: "approved", approvedAt: new Date().toISOString() };
+      await d.db.insert(d.salesCredits).values(credit);
+      as(runner);
+      const before = await personPage(runner, memberId);
+      const never = addCalendarDays(today, 1);
+      expect(await preview({ step: "joined", joinedOn: never })).toEqual({ ok: true, removed: 1, added: 0 });
+      expect(await preview({ step: "end", endedOn: today })).toEqual({ ok: true, removed: 0, added: 0 });
+      expect(await preview({ step: "end", endedOn: "2020-01-01" })).toEqual({ ok: false, error: "before_joining" });
+      expect(await preview({ step: "back", joinedOn: today })).toEqual({ ok: false, error: "not_ended" });
+      expect(await preview({ step: "delete" })).toEqual({ ok: false, error: "invalid" });
+      expect(await actions.previewDaysAction({ memberId, revision: "old", step: "end" })).toEqual({ ok: false, error: "changed" });
+      expect(await personPage(runner, memberId)).toEqual(before);
+      await actions.personStepAction({ memberId, revision: before.revision, step: "end", endedOn: today });
+      expect(await preview({ step: "correct", neverStarted: true })).toEqual({ ok: true, removed: 1, added: 0 });
+      await d.db.delete(d.salesCredits).where(eq(d.salesCredits.memberId, memberId));
     });
 
     it("refuse an admin's own record", async () => {

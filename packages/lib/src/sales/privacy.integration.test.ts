@@ -22,7 +22,7 @@ const REASON = "moved to 98,765.43";
 const withoutIds = (text: string) =>
   text.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, "<id>").replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?/g, "<time>").replace(/\bE\d{6}\b/g, "<code>");
 const latinDigits = (text: string) => text.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660));
-const PRIVATE_NAMES = /salary|notes|change_?reason|plan_?private|template_?private/i;
+const PRIVATE_NAMES = /salary|notes|change_?reason|plan_?private|plan_?history|template_?private/i;
 
 /** Everything in a value, as text: also the hidden parts of an error (cause, detail, stack). */
 const everything = (value: unknown) => (typeof value === "string" ? value : inspect(value, { depth: 20, showHidden: true, maxArrayLength: null, maxStringLength: null, breakLength: Infinity }));
@@ -110,6 +110,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
     SalesAccessError: async () => new s.SalesAccessError(),
+    undone: (p) => s.undone(d.db, (tx) => s.setMemberStatus(owner, { memberId: p.memberId, status: "paused" }, tx)),
     hasGrant: async () => [await s.hasGrant(d.db, runner, "sales.compensation"), await s.hasGrant(d.db, owner, "sales.compensation")],
     assertSalesAdmin: async () => [await s.assertSalesAdmin(d.db, owner, "sales.compensation"), await s.assertSalesAdmin(d.db, runner, "sales.compensation").catch((error) => error)],
     getSalesMember: (p) => s.getSalesMember(p.userId),
@@ -289,7 +290,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
           expect(error, name).toBeInstanceOf(Error);
           expect((error as Error).message, name).toContain("23514");
           expectPrivate(error, `${name}'s error`);
-          expect(everything(error), name).not.toMatch(/salary|sales_plan_private/i);
+          expect(everything(error), name).not.toMatch(/salary|sales_plan_(?:private|history)/i);
         }
         throw undo;
       })

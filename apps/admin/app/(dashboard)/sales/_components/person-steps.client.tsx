@@ -13,8 +13,9 @@ import { atDay } from "../_lib/form-errors.lib";
 import type { PersonPage } from "../_lib/sales-pages.server";
 import { refusalOf } from "../_lib/sales-form.lib";
 import { COPY, ERRORS, PROBLEMS } from "../_lib/sales.copy";
-import { personStepAction, type PersonStep } from "../sales.server";
+import { personStepAction, type DaysChange, type PersonStep } from "../sales.server";
 import { AskDialog } from "./ask-dialog.client";
+import { CreditChange } from "./credit-change.client";
 
 const text = COPY.actions;
 type Step = PersonStep["step"];
@@ -85,6 +86,13 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
         : text[step].text;
   const dayLabel = step === "back" ? text.back.field : step === "correct" ? text.correct.right : text.end.field;
   const asksDay = step === "back" || (step === "correct" && !fields.never) || (step === "end" && !notStarted);
+  const daysChange = (): DaysChange | null => {
+    if (asksDay && !fields.day) return null;
+    if (step === "end") return notStarted ? { step } : { step, endedOn: fields.day };
+    if (step === "correct") return fields.never ? { step, neverStarted: true } : { step, endedOn: fields.day };
+    return step === "back" ? { step, joinedOn: fields.day } : null;
+  };
+  const change = daysChange();
 
   return (
     <div className="space-y-2">
@@ -134,6 +142,8 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
             <FieldError id="step-day-error">{wrong?.field === "day" ? wrong.text : null}</FieldError>
           </Field>
         )}
+        {/* Unchanged, there is nothing to say yet. */}
+        {change && !(step === "correct" && !fields.never && fields.day === person.endedOn) && <CreditChange memberId={person.id} revision={revision} change={change} />}
         {step === "correct" && (
           <Field className="gap-1.5" data-invalid={wrong?.field === "reason" || undefined}>
             <FieldLabel htmlFor="step-reason">{text.correct.reason}</FieldLabel>

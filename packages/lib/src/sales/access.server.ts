@@ -147,6 +147,24 @@ export async function salesChange<T extends object>(
   }
 }
 
+/**
+ * The answer of a change, with everything it wrote undone: a preview runs the change itself,
+ * so what it says is what saving will do.
+ */
+export async function undone<T extends object>(q: Queryable, run: (tx: Tx) => Promise<Result<T>>): Promise<Result<T>> {
+  const stop = new Error("undone");
+  let answer: Result<T> | undefined;
+  await q
+    .transaction(async (tx) => {
+      answer = await run(tx);
+      throw stop;
+    })
+    .catch((error) => {
+      if (error !== stop) throw withoutValues(error);
+    });
+  return answer!;
+}
+
 /** One read by an admin: the permission checked first (null: any admin), and a refusal as an answer. */
 export async function salesRead<T extends object>(q: Queryable, actorId: string, permission: SalesPermission | null, run: () => Promise<T>): Promise<Result<T>> {
   try {

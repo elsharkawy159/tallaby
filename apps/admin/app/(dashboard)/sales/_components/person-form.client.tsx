@@ -18,6 +18,7 @@ import { checkForm, emptyForm, losesEdits, monthName, sameFields, type SalesForm
 import { COPY, FIELD_LABELS, LOCALE_LABELS, ROLE_LABELS, ROLE_TEXTS, TYPE_LABELS } from "../_lib/sales.copy";
 import { addPersonAction, savePersonAction } from "../sales.server";
 import { AskDialog } from "./ask-dialog.client";
+import { CreditChange } from "./credit-change.client";
 import { ChangedMark, ChoiceInput, FormProvider, TextInput, fieldId } from "./form-context.client";
 import { FormSection, PlanSections, TwoColumns } from "./plan-sections.client";
 import { PlanStart } from "./plan-start.client";
@@ -263,6 +264,9 @@ function PersonForm({
               <TextInput field="hoursPerDay" inputMode="decimal" />
               <TextInput field="joinedOn" type="date" />
             </TwoColumns>
+            {person && !sent && form.joinedOn && form.joinedOn !== person.person.joinedOn && (
+              <CreditChange memberId={person.person.id} revision={person.revision} change={{ step: "joined", joinedOn: form.joinedOn }} />
+            )}
           </FormSection>
 
           {withPlan && <PlanSections />}
