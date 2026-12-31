@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { db, eq, inArray, sellers, sql, storeChatClaims, storeChatPeriods } from "@workspace/db";
+import { db, eq, inArray, sellers, sql, storeChatClaims, storeChatPeriods, storeChatSettings } from "@workspace/db";
 import { createIsolationWorld, type IsolationWorld } from "../../../lib/src/stores/isolation.fixtures";
-import { readChatSettings, saveChatSettings, setChatPaused, setChatPilot } from "../settings/settings.server";
+import { readChatSettings, saveChatSettings, setChatPaused } from "../settings/settings.server";
 import { DEFAULT_CHAT_SETTINGS } from "../settings/settings.dto";
 import { createReplyQuota } from "./reply-quota.server";
 
@@ -110,7 +110,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reply quota and settings (integ
   it("keeps settings per store, and writes nothing for another seller's store", async () => {
     expect(await readChatSettings(a1())).toEqual({ pilot: false, paused: false, settings: DEFAULT_CHAT_SETTINGS });
     expect(await saveChatSettings(a1(), { ...DEFAULT_CHAT_SETTINGS, name: "نور", showCredit: false })).toBe(true);
-    await setChatPilot(a1(), true);
+    // As Admin leaves it (settings/pilot-admin.integration.test.ts).
+    await db.update(storeChatSettings).set({ pilot: true }).where(eq(storeChatSettings.storeId, world.a.a1));
     await setChatPaused(a1(), true);
     // Plus can't hide the credit.
     expect(await readChatSettings(a1())).toMatchObject({ pilot: true, paused: true, settings: { name: "نور", showCredit: true } });
@@ -120,7 +121,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reply quota and settings (integ
 
     const wrong = { sellerId: world.b.sellerId, storeId: world.a.a1 };
     expect(await saveChatSettings(wrong, DEFAULT_CHAT_SETTINGS)).toBe(false);
-    expect(await setChatPilot(wrong, false)).toBe(false);
+    expect(await setChatPaused(wrong, false)).toBe(false);
     expect((await readChatSettings(wrong)).pilot).toBe(false);
     expect((await readChatSettings(a1())).pilot).toBe(true);
     expect((await readChatSettings(a2())).pilot).toBe(false);

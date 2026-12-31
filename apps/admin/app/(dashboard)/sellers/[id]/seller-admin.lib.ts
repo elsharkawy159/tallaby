@@ -67,6 +67,7 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   update_billing_settings: "Billing settings changed",
   enable_app_request: "App request enabled",
   decline_app_request: "App request declined",
+  set_store_chat_pilot: "Tallaby Chat pilot changed",
   update_theme_request: "Theme request updated",
   publish_theme_review: "Theme review published",
   hide_theme_review: "Theme review hidden",

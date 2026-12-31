@@ -23,7 +23,7 @@ export async function readSellerPlan(sellerId: string, now: Date, client: Pick<t
 }
 
 /** Writes one part of the store's row. Nothing is written when the store isn't this seller's. */
-async function save(scope: ChatScope, values: Partial<Pick<typeof storeChatSettings.$inferInsert, "pilot" | "paused" | "config">>): Promise<boolean> {
+async function save(scope: ChatScope, values: Partial<Pick<typeof storeChatSettings.$inferInsert, "paused" | "config">>): Promise<boolean> {
   const [store] = await db.select({ id: stores.id }).from(stores).where(and(eq(stores.id, scope.storeId), eq(stores.sellerId, scope.sellerId))).limit(1);
   if (!store) return false;
   await db
@@ -43,6 +43,3 @@ export async function saveChatSettings(scope: ChatScope, input: ChatSettings, no
 export const creditShown = (settings: Pick<ChatSettings, "showCredit">, plan: PlanId): boolean => settings.showCredit || !hasFeature(plan, "removeTallabyBadge");
 
 export const setChatPaused = (scope: ChatScope, paused: boolean) => save(scope, { paused });
-
-/** Admin only: puts the store on the pilot list, or takes it off. */
-export const setChatPilot = (scope: ChatScope, pilot: boolean) => save(scope, { pilot });

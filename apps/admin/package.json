@@ -23,6 +23,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@workspace/ai": "workspace:*",
     "@workspace/cache": "workspace:*",
+    "@workspace/chat-agent": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/lib": "workspace:*",
     "@workspace/redis": "workspace:*",
