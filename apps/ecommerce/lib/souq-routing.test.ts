@@ -4,6 +4,7 @@ import { isInternalSouqPath } from "./souq-routing";
 
 const storeHostForSubdomain = vi.fn(async (..._args: [string]) => null);
 vi.mock("@/lib/custom-domain-lookup", () => ({
+  renamedStoreHost: async () => null,
   storeHostForSubdomain: (subdomain: string) => storeHostForSubdomain(subdomain),
   storeHostForCustomDomain: vi.fn(async () => null),
 }));

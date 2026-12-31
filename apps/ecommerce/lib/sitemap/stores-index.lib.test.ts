@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isStoresIndexRequest, serializeStoresIndex } from "./stores-index.lib";
 
 vi.mock("@/lib/custom-domain-lookup", () => ({
+  renamedStoreHost: async () => null,
   storeHostForSubdomain: vi.fn(async () => null),
   storeHostForCustomDomain: vi.fn(async () => null),
 }));

@@ -10,7 +10,10 @@ const storeHostForSubdomain = vi.fn(async (sub: string) =>
       ? { subdomain: "plain", customDomain: null, defaultLocale: "ar", locales: ["ar", "en"] }
       : null,
 );
+// "oldplain" is now plain, "oldfaster" is now faster.
+const renamedStoreHost = vi.fn(async (sub: string) => (sub.startsWith("old") ? storeHostForSubdomain(sub.slice(3)) : null));
 vi.mock("@/lib/custom-domain-lookup", () => ({
+  renamedStoreHost: (sub: string) => renamedStoreHost(sub),
   storeHostForSubdomain: (sub: string) => storeHostForSubdomain(sub),
   storeHostForCustomDomain: vi.fn(async () => null),
   readyStoreLanguages: vi.fn(async () => new Set()),
@@ -104,6 +107,31 @@ describe("proxy on an old store address", () => {
     vi.stubEnv("NEXT_PUBLIC_STORE_ROOT_DOMAIN", "");
     const response = await send("plain.tallaby.com", "/api/feeds/google.xml");
     expect(response.headers.get("location")).toBeNull();
+  });
+});
+
+describe("proxy on a renamed store's old name", () => {
+  it.each([
+    ["/", "https://plain.mytallaby.com/"],
+    ["/en/products/shirt?color=red", "https://plain.mytallaby.com/en/products/shirt?color=red"],
+    ["/sitemap.xml", "https://plain.mytallaby.com/sitemap.xml"],
+  ])("GET %s → 301 to the same page", async (path, location) => {
+    const response = await send("oldplain.mytallaby.com", path);
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(location);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+  });
+
+  it("goes straight to the store's own domain", async () => {
+    const response = await send("oldfaster.mytallaby.com", "/products/shirt");
+    expect(response.headers.get("location")).toBe("https://faster-eg.com/products/shirt");
+  });
+
+  it("never asks for a store that has the name now, and shows an unknown name as before", async () => {
+    renamedStoreHost.mockClear();
+    expect((await send("plain.mytallaby.com", "/products")).headers.get("location")).toBeNull();
+    expect(renamedStoreHost).not.toHaveBeenCalled();
+    expect((await send("nosuchstore.mytallaby.com", "/products")).headers.get("location")).toBeNull();
   });
 });
 
