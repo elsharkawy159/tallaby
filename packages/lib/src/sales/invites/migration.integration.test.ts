@@ -5,12 +5,14 @@ import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
 /**
- * The tables of merchants' invites (0251, F-202d). Every test runs in a transaction that
+ * The tables of merchants' invites (0251 and 0252, F-202d). Every test runs in a transaction that
  * rolls back. Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const MIGRATION = readFileSync(path.resolve(__dirname, "../../../../db/migrations/0251_merchant_invites.sql"), "utf8");
-const TABLES = ["merchant_invite_opt_outs", "merchant_invites"];
+const read = (file: string) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8");
+const EMAILS = read("0252_merchant_invite_emails.sql");
+const MIGRATION = read("0251_merchant_invites.sql") + EMAILS;
+const TABLES = ["merchant_invite_opt_outs", "merchant_invite_stop_links", "merchant_invites"];
 const HASH = "a".repeat(64);
 
 type Tx = postgres.TransactionSql;
@@ -55,10 +57,13 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       await tx.unsafe(MIGRATION);
       expect(await shape(tx)).toEqual(mirrored);
       expect(await tx`SELECT 1 FROM merchant_invite_opt_outs WHERE email_hash = ${HASH}`).toHaveLength(1);
+      // 0252 alone, as the runbook runs it again after a stop.
+      await tx.unsafe(EMAILS);
+      expect(await shape(tx)).toEqual(mirrored);
       expect(mirrored.constraints.filter((row) => row.contype === "f"), "a sign-up waits for nobody else's row").toEqual([]);
     }));
 
-  it("keeps both tables to the server: RLS on, no policies, nothing for anon or authenticated", () =>
+  it("keeps the tables to the server: RLS on, no policies, nothing for anon or authenticated", () =>
     rolledBack(async (tx) => {
       // Also when the database gives new tables to both roles by default, as Supabase does.
       await dropAll(tx);
@@ -90,7 +95,10 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       await add({ ...email, email: null, sender_kind: "employee", state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
       await expect(add({ ...email, email_hash: null })).rejects.toThrow("merchant_invites_channel_check");
       await expect(add({ ...email, email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invites_token_check");
-      await expect(add({ ...email, opt_out_token_hash: "a".repeat(43) })).rejects.toThrow("merchant_invites_token_check");
+      const stop = (row: Record<string, string>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invite_stop_links ${inner(row)}`);
+      await stop({ token_hash: HASH, email_hash: HASH });
+      await expect(stop({ token_hash: "b".repeat(43), email_hash: HASH }), "a token, not its hash").rejects.toThrow("merchant_invite_stop_links_hash_check");
+      await expect(stop({ token_hash: "b".repeat(64), email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invite_stop_links_hash_check");
       await expect(add({ ...whatsapp, phone: "010" }), "a partner's WhatsApp number").rejects.toThrow("merchant_invites_sender_check");
       await expect(add({ ...whatsapp, sender_kind: "employee" })).rejects.toThrow("merchant_invites_sender_check");
       await expect(add({ ...whatsapp, token_hash: HASH })).rejects.toThrow("merchant_invites_channel_check");

@@ -1,7 +1,7 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
 import { Block, Callout, CodeBox, Cta, emailFrame, EmailShell, FooterLink, FooterLines, H1, Lead, Pill, SellerHelpLine, Strong, Text } from "./kit/components.js";
-import { withoutContacts } from "./kit/no-links.js";
+import { shownName, withoutContacts } from "./kit/no-links.js";
 
 /*
  * Tallaby Partners, partners.tallaby.com (ROADMAP.md F-202a): what happened to a
@@ -140,16 +140,6 @@ const copy: Record<EmailLocale, Copy> = {
 };
 
 const REFUSALS: readonly PartnerEmailKind[] = ["identity_rejected", "payout_rejected"];
-
-const NAME_MAX = 60;
-
-/** The store's name as one line of plain text; null when there is none to show. */
-function shownName(name: string | null): string | null {
-  const text = withoutContacts((name ?? "").replace(/\s+/g, " "));
-  if (!text) return null;
-  const letters = [...text];
-  return letters.length > NAME_MAX ? `${letters.slice(0, NAME_MAX - 1).join("")}…` : text;
-}
 
 export function partnerEmailSubject(kind: PartnerEmailKind, locale: EmailLocale = "ar"): string {
   return kind === "close_code" ? copy[locale].close.subject : copy[locale].notices[kind].subject;

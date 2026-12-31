@@ -1,0 +1,175 @@
+import { createHash, randomUUID } from "node:crypto";
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createPartners } from "../../../../db/src/testing/auth-users";
+import { salesFixtures } from "../testing";
+
+/**
+ * The emails of invites (F-202d, 0252): the way out, and emptying what is old. Sending itself
+ * is tested in the backend. Skipped when TEST_DATABASE_URL is unset.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+vi.mock("../../stores/platform-switches.server", async (original) => ({ ...(await original<object>()), isSwitchOn: async () => true }));
+
+describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout: 60_000 }, () => {
+  let d: typeof import("@workspace/db");
+  let e: typeof import("./emails.server");
+  let i: typeof import("./invites.server");
+  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const senders: string[] = [];
+  const hashes: string[] = [];
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    d = await import("@workspace/db");
+    e = await import("./emails.server");
+    i = await import("./invites.server");
+  }, 120_000);
+  afterEach(async () => {
+    await d.db.delete(d.merchantInvites).where(inArray(d.merchantInvites.senderId, senders));
+    await d.db.delete(d.merchantInviteOptOuts).where(inArray(d.merchantInviteOptOuts.emailHash, hashes));
+    await d.db.delete(d.merchantInviteStopLinks).where(inArray(d.merchantInviteStopLinks.emailHash, hashes));
+  });
+  afterAll(() => cleanUp(), 120_000);
+
+  const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+  const address = () => {
+    const email = `shop-${randomUUID()}@example.test`;
+    hashes.push(hash(email));
+    return email;
+  };
+  async function partner() {
+    const login = await makeLogin();
+    await createPartners(login.id);
+    await d.db.update(d.partners).set({ termsAcceptedAt: new Date().toISOString() }).where(eq(d.partners.id, login.id));
+    senders.push(login.id);
+    return { kind: "partner" as const, id: login.id };
+  }
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const row = async (id: string) => (await d.db.select().from(d.merchantInvites).where(eq(d.merchantInvites.id, id)))[0]!;
+  const send = (sender: Awaited<ReturnType<typeof partner>>, email: string) => i.createInvite(sender, { channel: "email", email, merchantName: "Hoda Ali", locale: "ar" });
+  /** The invite as the backend takes it, with its links. */
+  async function mailed(email: string) {
+    const made = await send(await partner(), email);
+    if (!made.ok) throw new Error(made.error);
+    const mail = (await e.takeInviteMail(100)).find((one) => one.inviteId === made.inviteId)!;
+    const links = (await e.prepareInviteMail(mail))!;
+    await e.finishInviteMail(mail);
+    return { inviteId: made.inviteId, ...links };
+  }
+
+  it("the way out stops every invite to that address, also a later one; twice gives the same answer", async () => {
+    const email = address();
+    const { inviteId, stopToken } = await mailed(email);
+    expect(await d.db.select().from(d.merchantInviteOptOuts).where(eq(d.merchantInviteOptOuts.emailHash, hash(email)))).toEqual([]);
+    expect([await e.stopInvites(stopToken), await e.stopInvites(stopToken)]).toEqual([true, true]);
+    const later = await send(await partner(), email.toUpperCase());
+    expect(await row((later as { inviteId: string }).inviteId)).toMatchObject({ state: "not_delivered" });
+    // The invite they have still opens a store, if they change their mind.
+    expect((await row(inviteId)).state).toBe("sent");
+    // It still works after the address was emptied.
+    await d.db.update(d.merchantInvites).set({ email: null }).where(eq(d.merchantInvites.id, inviteId));
+    expect(await e.stopInvites(stopToken)).toBe(true);
+  });
+
+  it("another word is one answer: no", async () => {
+    const { token } = await mailed(address());
+    for (const wrong of ["", "x", "a".repeat(43), token, `${token}'`]) expect(await e.stopInvites(wrong)).toBe(false);
+  });
+
+  it("only the newest try of a worker may write a link", async () => {
+    const made = await send(await partner(), address());
+    const id = (made as { inviteId: string }).inviteId;
+    const mine = async () => (await e.takeInviteMail(100)).find((one) => one.inviteId === id)!;
+    const slow = await mine();
+    expect(await mine()).toBeUndefined();
+    await d.db.update(d.merchantInvites).set({ nextEmailAt: null }).where(eq(d.merchantInvites.id, id));
+    const second = await mine();
+    expect(second.lastReference).toBe(slow.reference);
+    const links = await e.prepareInviteMail(second);
+    expect(await e.prepareInviteMail(slow)).toBeNull();
+    await e.failInviteMail(slow);
+    expect((await row(id)).tokenHash).toBe(hash(links!.token));
+  });
+
+  describe("emptying", () => {
+    const EMPTY = { email: null, merchantName: null, businessName: null, phone: null, notes: null };
+    async function old(values: Partial<typeof d.merchantInvites.$inferInsert>) {
+      const employee = await makeEmployee();
+      senders.push(employee.id);
+      const email = address();
+      const [saved] = await d.db
+        .insert(d.merchantInvites)
+        .values({ senderKind: "employee", senderId: employee.id, channel: "email", email, emailHash: hash(email), merchantName: "Hoda Ali", businessName: "Hoda Shop", phone: "010", notes: "Calls back", state: "sent", tokenHash: hash(randomUUID()), sentAt: daysAgo(200), expiresAt: daysAgo(-1), ...values })
+        .returning();
+      return saved!;
+    }
+
+    it("empties what is known of the person 90 days after the end, whatever the end was", async () => {
+      const gone = [
+        await old({ expiresAt: daysAgo(91) }),
+        await old({ state: "cancelled", endedAt: daysAgo(91) }),
+        await old({ state: "not_delivered", notDeliveredReason: "bounced", endedAt: daysAgo(91) }),
+        await old({ state: "registered", registeredAt: daysAgo(91), merchantAccountId: randomUUID() }),
+      ];
+      const kept = [
+        await old({ expiresAt: daysAgo(89) }),
+        await old({}),
+        await old({ state: "cancelled", endedAt: daysAgo(89), expiresAt: daysAgo(95) }),
+        await old({ state: "registered", registeredAt: daysAgo(10), merchantAccountId: randomUUID(), expiresAt: daysAgo(95) }),
+      ];
+      expect(await e.emptyOldInvites()).toBeGreaterThanOrEqual(4);
+      for (const { updatedAt, ...before } of gone) {
+        const { updatedAt: changed, ...after } = await row(before.id);
+        expect(after).toEqual({ ...before, ...EMPTY });
+        expect(changed).not.toBe(updatedAt);
+      }
+      for (const before of kept) expect(await row(before.id)).toEqual(before);
+      expect(await e.emptyOldInvites()).toBe(0);
+    });
+
+    it("the address also goes from the records of its emails", async () => {
+      const [past, open] = [await old({ expiresAt: daysAgo(91) }), await old({})];
+      const resendId = `qa-${randomUUID()}`;
+      const add = async (invite: typeof past, resendEmailId: string) => {
+        const [saved] = await d.db
+          .insert(d.emailDeliveries)
+          .values({ emailType: "merchant_invite", referenceId: randomUUID(), recipient: invite.email!, resendEmailId, status: "bounced", errorMessage: `no ${invite.email}`, metadata: { inviteId: invite.id } })
+          .returning();
+        await d.db.insert(d.emailEvents).values({ eventId: randomUUID(), resendEmailId, type: "email.sent", payload: { data: { to: [invite.email] } } });
+        return saved!.id;
+      };
+      const [erased, kept] = [await add(past, resendId), await add(open, `${resendId}-2`)];
+      try {
+        await e.emptyOldInvites();
+        const all = JSON.stringify([
+          await d.db.select().from(d.emailDeliveries).where(inArray(d.emailDeliveries.id, [erased, kept])),
+          await d.db.select().from(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, [resendId, `${resendId}-2`])),
+        ]);
+        expect(all).not.toContain(past.email);
+        expect(all.split(open.email!)).toHaveLength(4);
+      } finally {
+        await d.db.delete(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, [resendId, `${resendId}-2`]));
+        await d.db.delete(d.emailDeliveries).where(inArray(d.emailDeliveries.id, [erased, kept]));
+      }
+    });
+
+    it("finishes a deleted merchant whose details stayed that day; one who came back keeps theirs", async () => {
+      const people = [];
+      for (const status of ["pending", "cancelled"]) {
+        const email = address();
+        const merchant = await makeMerchant({ email });
+        await d.db.execute(sql`INSERT INTO seller_account_deletions (seller_id, email, purge_after, status) VALUES (${merchant}, ${email}, now() + interval '30 days', ${status})`);
+        people.push({ merchant, invite: await old({ email, emailHash: hash(email) }) });
+      }
+      try {
+        await e.emptyOldInvites();
+        const [gone, back] = people;
+        expect(await row(gone!.invite.id)).toMatchObject({ email: null, phone: null, notes: null, merchantName: "Hoda Ali" });
+        expect(await row(back!.invite.id)).toEqual(back!.invite);
+      } finally {
+        for (const { merchant } of people) await d.db.execute(sql`DELETE FROM seller_account_deletions WHERE seller_id = ${merchant}`);
+      }
+    });
+  });
+});

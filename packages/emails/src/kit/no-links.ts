@@ -23,3 +23,13 @@ export function withoutContacts(text: string): string | null {
   const plain = shown.replace(INVISIBLE, "").normalize("NFKC").replace(/。/g, ".");
   return LINK_OR_EMAIL.test(plain) || LONG_NUMBER.test(plain) ? null : shown;
 }
+
+const NAME_MAX = 60;
+
+/** A name as one line of plain text; null when there is none to show. */
+export function shownName(name: string | null): string | null {
+  const text = withoutContacts((name ?? "").replace(/\s+/g, " "));
+  if (!text) return null;
+  const letters = [...text];
+  return letters.length > NAME_MAX ? `${letters.slice(0, NAME_MAX - 1).join("")}…` : text;
+}

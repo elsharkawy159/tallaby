@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const send = vi.hoisted(() => vi.fn(async (_mail: Record<string, unknown>, _options?: unknown) => ({ data: { id: "1" }, error: null })));
 vi.mock("resend", () => ({ Resend: class { emails = { send }; } }));
 
-import { EmailNotSent, sendEmail } from "./resend";
+import { EmailNotSent, sendEmail, withoutAddresses } from "./resend";
 
 const mail = { decision: { action: "send", charge: false } as never, to: "a@example.test", subject: "Hi", content: createElement("p", null, "Hi") };
 beforeEach(() => {
@@ -27,4 +27,9 @@ it("tells a refusal from an answer that got lost: only then may the email be on 
     fail({ name: "x", message: "y", statusCode });
     expect((await attempt()) instanceof EmailNotSent, String(statusCode)).toBe(certain);
   }
+});
+
+it("takes every address out of the provider's words, and nothing else", () => {
+  expect(withoutAddresses('Invalid `to` field: "Hoda <hoda.ali+shop@example.test>", b@example.test.')).toBe('Invalid `to` field: "Hoda <<address>>", <address>');
+  expect(withoutAddresses("Too many requests")).toBe("Too many requests");
 });

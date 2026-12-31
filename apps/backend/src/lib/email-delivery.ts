@@ -85,6 +85,9 @@ export const EMAIL_TYPES = {
   partnerCloseCode: "partner_close_code",
   /** Invites one of our own sales employees (F-202d). reference_id = the invitation's id in the audit log: one email each. */
   salesTeamInvitation: "sales_team_invitation",
+  /** Invites of merchants (F-202d, 0252). reference_id = one try, merchant_invites.email_ref; metadata.inviteId is the invite. */
+  merchantInvite: "merchant_invite",
+  merchantInviteReminder: "merchant_invite_reminder",
   /** Tallaby Careers (F-203, 0244). reference_id = hr_emails.id: one email per application. */
   careersApplicationReceived: "careers_application_received",
   /** reference_id = hr_sign_in_codes.id: one email per code. */

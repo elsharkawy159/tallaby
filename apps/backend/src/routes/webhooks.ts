@@ -1,7 +1,10 @@
 import { Hono } from "hono";
 import { Resend } from "resend";
 import { db, emailEvents, eq } from "@workspace/db";
+import { logServerError } from "@workspace/db/log";
 import { applyDeliveryStatus } from "../lib/email-delivery";
+import { noteInviteEvent } from "../lib/emails/merchant-invites";
+import { withoutAddresses } from "../lib/resend";
 
 const app = new Hono();
 
@@ -79,6 +82,9 @@ app.post("/resend", async (c) => {
       ? new Date(event.created_at).toISOString()
       : new Date().toISOString();
 
+    // Before the event is stored: if this fails, Resend sends it again.
+    await noteInviteEvent({ type: event.type, resendEmailId, bounceType: event.data?.bounce?.type });
+
     const [stored] = await db
       .insert(emailEvents)
       .values({
@@ -115,14 +121,14 @@ app.post("/resend", async (c) => {
       if (status === "bounced" || status === "failed" || status === "complained") {
         console.error(
           `Resend webhook: ${event.type} for email ${resendEmailId}`,
-          extractErrorMessage(event) ?? ""
+          withoutAddresses(extractErrorMessage(event) ?? "")
         );
       }
     }
 
     return c.json({ received: true });
   } catch (error) {
-    console.error("Resend webhook: processing failed", error);
+    logServerError("email", "Resend webhook: processing failed", {}, error);
     return c.json({ error: "Webhook processing failed" }, 500);
   }
 });

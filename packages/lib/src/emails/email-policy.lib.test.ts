@@ -23,6 +23,8 @@ describe("email policy", () => {
       "careers_sign_in_code",
       "digital_delivery",
       "freelancer_service_reviewed",
+      "merchant_invite",
+      "merchant_invite_reminder",
       "partner_close_code",
       "partner_first_payment",
       "partner_identity_rejected",

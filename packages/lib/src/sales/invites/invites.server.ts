@@ -48,7 +48,7 @@ const hasStore = (email: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM sellers s JO
 const optedOut = (emailHash: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM merchant_invite_opt_outs o WHERE o.email_hash = ${emailHash})`;
 
 /** A failed query's message has its values, so also the address: only the code goes on. */
-async function withoutAddresses<T>(run: () => Promise<T>): Promise<T> {
+export async function withoutAddresses<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
@@ -63,7 +63,7 @@ const refused = <T>(error: InviteErrorCode): InviteResult<T> => ({ ok: false, er
 const lock = (tx: Tx, what: `sender:${string}` | `address:${string}` | "partners") =>
   tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`merchant-invite:${what}`}, 0))`);
 
-const isOpenFor = (sender: InviteSender, tx: Tx) => isSwitchOn(sender.kind === "partner" ? "partners_open" : "sales_team_open", tx);
+export const isOpenFor = (sender: Pick<InviteSender, "kind">, tx: Tx) => isSwitchOn(sender.kind === "partner" ? "partners_open" : "sales_team_open", tx);
 
 /** The sender's own addresses, or null when they can't invite today. */
 async function senderEmails(tx: Tx, { kind, id }: InviteSender): Promise<string[] | null> {
@@ -301,6 +301,10 @@ export async function markInviteSent(inviteId: string, q: Queryable = db): Promi
         .set({
           sentAt: sql`coalesce(${merchantInvites.sentAt}, now())`,
           state: sql`CASE WHEN ${merchantInvites.state} = 'queued' THEN 'sent' ELSE ${merchantInvites.state} END`,
+          // Its tries are over; the reminder counts its own.
+          emailTries: sql`CASE WHEN ${merchantInvites.state} = 'queued' THEN 0 ELSE ${merchantInvites.emailTries} END`,
+          nextEmailAt: sql`CASE WHEN ${merchantInvites.state} <> 'queued' THEN ${merchantInvites.nextEmailAt} END`,
+          emailRef: sql`CASE WHEN ${merchantInvites.state} <> 'queued' THEN ${merchantInvites.emailRef} END`,
           updatedAt: sql`now()`,
         })
         .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email")))
@@ -365,21 +369,26 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
 /* ------------------------------------------------------------ forgetting */
 
 /**
+ * Empties the address, phone and note of the merchants `s` in every invite, whoever sent it.
+ * The hash stays, so the limits and who a merchant counts for stay as they were.
+ */
+export const forgetMerchants = (q: Queryable, which: SQL) =>
+  q.execute(sql`
+    UPDATE merchant_invites i SET email = NULL, phone = NULL, notes = NULL, updated_at = now()
+      FROM sellers s
+     WHERE ${which} AND i.channel = 'email' AND num_nonnulls(i.email, i.phone, i.notes) > 0
+       AND (i.merchant_account_id = s.id
+            OR i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
+            OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id))`);
+
+/**
  * A merchant deleted their account: their address, phone and note go from every invite, whoever
- * sent it. The hash stays, so the limits and who the merchant counts for stay as they were.
- * Runs in the transaction that records the deletion and never stops it.
+ * sent it. Runs in the transaction that records the deletion and never stops it; the daily
+ * `emptyOldInvites` repeats it.
  */
 export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise<void> {
   try {
-    await sideSave(tx, (sp) =>
-      sp.execute(sql`
-        UPDATE merchant_invites i SET email = NULL, phone = NULL, notes = NULL, updated_at = now()
-          FROM sellers s
-         WHERE s.id = ${merchantId} AND i.channel = 'email'
-           AND (i.merchant_account_id = s.id
-                OR i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
-                OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id))`),
-    );
+    await sideSave(tx, (sp) => forgetMerchants(sp, sql`s.id = ${merchantId}`));
   } catch (error) {
     logServerError("sales", "a deleted merchant is still named in invites", { merchantId }, withoutValues(error));
   }

@@ -14,7 +14,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees and `0251` for the invites of merchants (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants and `0252` for their emails (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
 - **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
@@ -324,6 +324,31 @@ fi
 
 You see: `0251 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+Right after `0251`, and before the push: `0252`. It adds what the worker needs to send those invites by email, and the "Don't email me again" links, as hashes. Rehearse it:
+
+```bash
+REHEARSED_0252=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.merchant_invites') IS NOT NULL")" != t ]; then echo "STOP: run 0251 first"
+else
+  (echo "BEGIN;"; cat 0252_merchant_invite_emails.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0252=yes
+  echo "rehearsal ok: $REHEARSED_0252"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run it:
+
+```bash
+if [ "$REHEARSED_0252" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0252_merchant_invite_emails.sql && echo "0252 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 1 table, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname = 'merchant_invite_stop_links'"
+fi
+```
+
+You see: `0252 done` and `1 of 1 table, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+
+**Then Resend.** Open **Webhooks**, then the webhook of `tallaby-backend`. Under its events, `email.bounced`, `email.complained`, `email.failed` and `email.suppressed` must be on. Without them, an invite to an address that doesn't exist stays "sent", and a merchant who marks one as spam can be invited again.
+
 **Then the test accounts, still before the push.** `TOP_UP_TEST_ACCOUNTS` must have the same value on four apps, or a test payment counts as a merchant's first payment and can credit an employee: `tallaby-dashboard` (which has it), `tallaby-backend` and `tallaby-admin` confirm payments, and `tallaby-worker` saves the missed ones every night. Copy the dashboard's value to the other three in Coolify, and redeploy those three. Then open **Terminal** in each of the four and run:
 
 ```bash
@@ -333,6 +358,8 @@ printf %s "$TOP_UP_TEST_ACCOUNTS" | grep -o @ | wc -l; printf %s "$TOP_UP_TEST_A
 You see: how many emails there are, and a short code, the same two on all four. No email is shown. **If one shows `0` and `e3b0c44298fc`,** the value isn't there: set it and redeploy that app. If a code differs, copy the value again. Don't push before all four are the same.
 
 From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
+
+**Undo of `0252`:** the "Rollback" lines at its top, with Claude, only while the old code runs.
 
 **Undo of `0251`:** the "Rollback" line at its top, with Claude, only while the old code runs.
 

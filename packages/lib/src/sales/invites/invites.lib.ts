@@ -17,6 +17,15 @@ export const ALL_PARTNERS_INVITES_A_DAY = 500;
 export const DAYS_BETWEEN_PARTNER_INVITES = 30;
 export const INVITES_PAGE_SIZE = 20;
 
+/** What the backend emails in one run, about a minute. */
+export const INVITE_EMAILS_A_RUN = 20;
+/** Then an invite ends as not delivered. */
+export const INVITE_EMAIL_TRIES = 5;
+/** A partner's invite gets one reminder, this long after its email. */
+export const REMINDER_AFTER_DAYS = 5;
+/** Then nothing is known of the person any more, counted from the end of their invite. */
+export const INVITE_DETAILS_DAYS = 90;
+
 export const INVITE_NAME_MAX = 60;
 
 /** Why nothing was done. The pages have their own words for each. */

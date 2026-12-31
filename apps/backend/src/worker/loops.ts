@@ -1,9 +1,10 @@
 import { logServerError } from "@workspace/db/log";
 import { repairMissingCommissions } from "@workspace/lib/partners/server";
-import { approveDueCredits, repairAcquisitions, repairFirstPayments } from "@workspace/lib/sales/server";
+import { approveDueCredits, emptyOldInvites, repairAcquisitions, repairFirstPayments } from "@workspace/lib/sales/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 import { sendCareersEmails } from "../lib/emails/careers-email";
+import { sendInviteEmails } from "../lib/emails/merchant-invites";
 import { sendPartnerEmails } from "../lib/emails/partner-email";
 import { sendUnreadChatEmails } from "../lib/emails/talent-unread-email";
 import { runHousekeeping } from "../lib/housekeeping";
@@ -34,6 +35,8 @@ const SOUQ_LISTING_FIRST_MS = 10_000;
 const PARTNER_EMAILS_MS = 60_000;
 /** Emails of careers.tallaby.com (F-203). Needs 0244 and 0245. */
 const CAREERS_EMAILS_MS = 60_000;
+/** Invites of merchants and their reminders (F-202d). Needs 0252. Nothing goes out while its sender's switch is off. */
+const INVITE_EMAILS_MS = 60_000;
 /** Commissions that failed when a merchant paid, and origins that failed at sign-up. A server that restarts often still checks. */
 const DAILY_REPAIR_MS = 24 * 60 * 60 * 1000;
 const DAILY_REPAIR_FIRST_MS = 5 * 60_000;
@@ -77,12 +80,22 @@ async function approveCredits(): Promise<void> {
   }
 }
 
-/** What a payment or a sign-up couldn't save that day, then the credits that are due. Origins go first: a commission's partner and a payment's owner come from there. */
+/** What is known of people whose invite ended long ago (F-202d). Needs 0252. */
+async function emptyInvites(): Promise<void> {
+  try {
+    await emptyOldInvites();
+  } catch (error) {
+    logServerError("sales", "emptying old invites failed", {}, error);
+  }
+}
+
+/** What a payment or a sign-up couldn't save that day, then the credits that are due and the invites that are old. Origins go first: a commission's partner and a payment's owner come from there. */
 async function repairMissed(): Promise<void> {
   await saveMissedOrigins();
   await addMissedCommissions();
   await saveMissedFirstPayments();
   await approveCredits();
+  await emptyInvites();
 }
 
 export function startBackgroundLoops(): { stop: () => Promise<void> } {
@@ -135,6 +148,7 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
   every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
   every(CHAT_EMAILS_MS, sendUnreadChatEmails);
   every(PARTNER_EMAILS_MS, sendPartnerEmails);
+  every(INVITE_EMAILS_MS, sendInviteEmails);
   every(CAREERS_EMAILS_MS, sendCareersEmails);
   every(DAILY_REPAIR_MS, repairMissed, DAILY_REPAIR_FIRST_MS);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);

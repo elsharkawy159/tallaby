@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const jobs = vi.hoisted(() => ({ repair: vi.fn(), origins: vi.fn(), payments: vi.fn(), credits: vi.fn(), mails: vi.fn(), chat: vi.fn(), housekeeping: vi.fn(), souq: vi.fn(), log: vi.fn() }));
+const jobs = vi.hoisted(() => ({ repair: vi.fn(), origins: vi.fn(), payments: vi.fn(), credits: vi.fn(), empty: vi.fn(), invites: vi.fn(), mails: vi.fn(), chat: vi.fn(), housekeeping: vi.fn(), souq: vi.fn(), log: vi.fn() }));
 vi.mock("@workspace/lib/webhooks/worker", () => ({ dispatchWebhookEvents: vi.fn(), purgeOldWebhookEvents: vi.fn() }));
 vi.mock("@workspace/lib/whatsapp/server", () => ({ anyWhatsAppProviderConfigured: () => false, dispatchWhatsAppMessages: vi.fn() }));
 vi.mock("@workspace/lib/partners/server", () => ({ repairMissingCommissions: jobs.repair }));
-vi.mock("@workspace/lib/sales/server", () => ({ repairAcquisitions: jobs.origins, repairFirstPayments: jobs.payments, approveDueCredits: jobs.credits }));
+vi.mock("@workspace/lib/sales/server", () => ({ repairAcquisitions: jobs.origins, repairFirstPayments: jobs.payments, approveDueCredits: jobs.credits, emptyOldInvites: jobs.empty }));
 vi.mock("@workspace/db/log", () => ({ logServerError: jobs.log }));
 vi.mock("../lib/emails/careers-email", () => ({ sendCareersEmails: async () => undefined }));
+vi.mock("../lib/emails/merchant-invites", () => ({ sendInviteEmails: jobs.invites }));
 vi.mock("../lib/emails/partner-email", () => ({ sendPartnerEmails: jobs.mails }));
 vi.mock("../lib/emails/talent-unread-email", () => ({ sendUnreadChatEmails: jobs.chat }));
 vi.mock("../lib/housekeeping", () => ({ runHousekeeping: jobs.housekeeping }));
@@ -40,6 +41,7 @@ describe("background loops: Tallaby Partners", () => {
   it("emails every minute; the commission check 5 minutes after a start, then once a day", async () => {
     await vi.advanceTimersByTimeAsync(5 * MINUTE - 1);
     expect(jobs.mails).toHaveBeenCalledTimes(4);
+    expect(jobs.invites).toHaveBeenCalledTimes(4);
     expect(jobs.repair).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(jobs.repair).toHaveBeenCalledOnce();
@@ -78,18 +80,21 @@ describe("background loops: Tallaby Partners", () => {
     expect(jobs.repair).toHaveBeenCalledTimes(2);
   });
 
-  it("origins, commissions, first payments, credits: in that order, whatever failed before", async () => {
+  it("origins, commissions, first payments, credits, old invites: in that order, whatever failed before", async () => {
     const order: string[] = [];
     // A partner found late has the merchant before the commissions are looked for.
     jobs.repair.mockImplementation(async () => (order.push("commissions"), { posted: 0 }));
     jobs.origins.mockImplementation(async () => void order.push("origins"));
     jobs.payments.mockImplementation(async () => order.push("payments"));
     jobs.credits.mockImplementation(async () => order.push("credits"));
+    jobs.empty.mockImplementation(async () => order.push("invites"));
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
-    expect(order).toEqual(["origins", "commissions", "payments", "credits"]);
+    expect(order).toEqual(["origins", "commissions", "payments", "credits", "invites"]);
     expect(warn).toHaveBeenCalledExactlyOnceWith("[sales] missed first payments saved", { saved: 3 });
-    for (const job of [jobs.origins, jobs.payments, jobs.credits]) job.mockRejectedValue(new Error("db down"));
+    for (const job of [jobs.origins, jobs.payments, jobs.credits, jobs.empty]) job.mockRejectedValue(new Error("db down"));
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
+    expect(jobs.empty).toHaveBeenCalledTimes(2);
+    expect(jobs.log).toHaveBeenCalledWith("sales", "emptying old invites failed", {}, expect.any(Error));
     expect(jobs.credits).toHaveBeenCalledTimes(2);
     expect(jobs.log).toHaveBeenCalledWith("sales", "first payment check failed", {}, expect.any(Error));
     expect(jobs.log).toHaveBeenCalledWith("sales", "credit approval run failed", {}, expect.any(Error));

@@ -7990,8 +7990,6 @@ export const merchantInvites = pgTable("merchant_invites", {
 	source: text(),
 	/** SHA-256, hex. Empty until the first email is sent. */
 	tokenHash: text("token_hash"),
-	/** The same for the "Don't email me again" link. */
-	optOutTokenHash: text("opt_out_token_hash"),
 	/** queued | sent | not_delivered | opened | registered | cancelled */
 	state: text().notNull(),
 	/** account | opted_out | bounced | failed | other_partner | team. Never leaves ./sales/invites. */
@@ -8007,17 +8005,24 @@ export const merchantInvites = pgTable("merchant_invites", {
 	merchantAccountId: uuid("merchant_account_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** Tries of the email that is due now: the invite, later its reminder (0252). */
+	emailTries: smallint("email_tries").default(0).notNull(),
+	/** Nobody takes it before this. */
+	nextEmailAt: timestamp("next_email_at", { withTimezone: true, mode: 'string' }),
+	/** email_deliveries.reference_id of the newest try. */
+	emailRef: uuid("email_ref"),
 }, (table) => [
 	unique("merchant_invites_token_hash_key").on(table.tokenHash),
-	unique("merchant_invites_opt_out_token_hash_key").on(table.optOutTokenHash),
 	index("merchant_invites_sender_idx").using("btree", table.senderKind, table.senderId, table.createdAt),
 	index("merchant_invites_email_idx").using("btree", table.emailHash, table.createdAt).where(sql`email_hash IS NOT NULL`),
 	index("merchant_invites_partner_day_idx").using("btree", table.createdAt).where(sql`sender_kind = 'partner' AND channel = 'email'`),
+	index("merchant_invites_queued_idx").using("btree", table.createdAt).where(sql`state = 'queued'`),
+	index("merchant_invites_reminder_idx").using("btree", table.sentAt).where(sql`sender_kind = 'partner' AND channel = 'email' AND state IN ('sent', 'opened') AND reminded_at IS NULL`),
 	check("merchant_invites_sender_check", sql`sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL`),
-	check("merchant_invites_channel_check", sql`channel = 'email' AND email_hash IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_hash IS NULL AND expires_at IS NULL AND token_hash IS NULL AND opt_out_token_hash IS NULL`),
+	check("merchant_invites_channel_check", sql`channel = 'email' AND email_hash IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_hash IS NULL AND expires_at IS NULL AND token_hash IS NULL`),
 	check("merchant_invites_text_check", sql`char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32 AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254`),
 	check("merchant_invites_locale_check", sql`locale IN ('ar', 'en')`),
-	check("merchant_invites_token_check", sql`token_hash ~ '^[0-9a-f]{64}$' AND opt_out_token_hash ~ '^[0-9a-f]{64}$' AND email_hash ~ '^[0-9a-f]{64}$'`),
+	check("merchant_invites_token_check", sql`token_hash ~ '^[0-9a-f]{64}$' AND email_hash ~ '^[0-9a-f]{64}$'`),
 	check("merchant_invites_state_check", sql`state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')`),
 	check("merchant_invites_reason_check", sql`(state = 'not_delivered') = (not_delivered_reason IS NOT NULL) AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'not_allowed', 'other_partner', 'team'))`),
 	check("merchant_invites_ended_check", sql`(state IN ('cancelled', 'not_delivered')) = (ended_at IS NOT NULL)`),
@@ -8031,4 +8036,15 @@ export const merchantInviteOptOuts = pgTable("merchant_invite_opt_outs", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, () => [
 	check("merchant_invite_opt_outs_hash_check", sql`email_hash ~ '^[0-9a-f]{64}$'`),
+]);
+
+/** The "Don't email me again" link of every invite email, as a hash (0252). Server-only: RLS on, no policies. */
+export const merchantInviteStopLinks = pgTable("merchant_invite_stop_links", {
+	/** SHA-256, hex, of the token: that is only ever in the email. */
+	tokenHash: text("token_hash").primaryKey().notNull(),
+	/** The address it stops, as `merchant_invites.email_hash` has it. */
+	emailHash: text("email_hash").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [
+	check("merchant_invite_stop_links_hash_check", sql`token_hash ~ '^[0-9a-f]{64}$' AND email_hash ~ '^[0-9a-f]{64}$'`),
 ]);

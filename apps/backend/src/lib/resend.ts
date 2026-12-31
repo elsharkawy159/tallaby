@@ -32,6 +32,9 @@ export interface EmailAttachment {
   contentType: string;
 }
 
+/** The provider's own words may repeat the reader's address, and they end up in our logs. */
+export const withoutAddresses = (text: string) => text.replace(/[^\s<>"'`(),;:]+@[^\s<>"'`(),;:]+/g, "<address>");
+
 /** Nothing went out, for certain: the provider refused it, or it was never asked. Any other error may hide an email that did. */
 export class EmailNotSent extends Error {}
 
@@ -108,7 +111,7 @@ export async function sendEmail({
     const status = error.statusCode ?? 0;
     // 409: another request with this key is still open.
     const refused = status >= 400 && status < 500 && status !== 409;
-    throw new (refused ? EmailNotSent : Error)(`Resend send failed: ${error.name}: ${error.message}`);
+    throw new (refused ? EmailNotSent : Error)(`Resend send failed: ${error.name}: ${withoutAddresses(error.message)}`);
   }
 
   return { id: data?.id ?? null };

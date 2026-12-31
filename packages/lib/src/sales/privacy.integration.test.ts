@@ -118,6 +118,12 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     return made.inviteId;
   }
 
+  /** The same, taken by the backend to be sent. */
+  async function mailOf(p: Paid) {
+    const id = await invite(p);
+    return (await s.takeInviteMail(100)).find((mail) => mail.inviteId === id)!;
+  }
+
   // Each case returns everything the function can answer about a person with a salary.
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
@@ -252,6 +258,31 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     markInviteSent: async (p) => {
       const inviteId = await invite(p);
       return [await s.markInviteSent(inviteId), await s.markInviteSent(inviteId), await s.markInviteSent(randomUUID())];
+    },
+    takeInviteMail: async (p) => [await mailOf(p), await s.takeInviteMail(100)],
+    prepareInviteMail: async (p) => {
+      const mail = await mailOf(p);
+      return [await s.prepareInviteMail(mail), await s.prepareInviteMail({ ...mail, reference: randomUUID() })];
+    },
+    finishInviteMail: async (p) => {
+      const mail = await mailOf(p);
+      return [await s.finishInviteMail(mail), await s.finishInviteMail({ ...mail, kind: "reminder" })];
+    },
+    failInviteMail: async (p) => {
+      const mail = await mailOf(p);
+      return [await s.failInviteMail(mail), await s.failInviteMail({ ...mail, tries: 9 })];
+    },
+    endInviteByProvider: async (p) => {
+      const inviteId = await invite(p);
+      return [await s.endInviteByProvider(inviteId, "failed"), await s.endInviteByProvider(inviteId, "bounced"), await s.endInviteByProvider(randomUUID(), "bounced")];
+    },
+    stopInvites: async (p) => {
+      const made = await s.prepareInviteMail(await mailOf(p));
+      return [await s.stopInvites(made!.stopToken), await s.stopInvites("98765.43")];
+    },
+    emptyOldInvites: async (p) => {
+      await invite(p);
+      return s.emptyOldInvites();
     },
     forgetInvitedMerchant: async (p) => {
       const merchant = await merchantOf(p);

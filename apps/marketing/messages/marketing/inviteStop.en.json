@@ -1,0 +1,13 @@
+{
+  "inviteStop": {
+    "title": "Stop invitation emails",
+    "body": "Press the button, and you won't get more invitations to Tallaby at this email address from anyone.",
+    "button": "Stop the emails",
+    "doneTitle": "We stopped the invitation emails",
+    "doneBody": "You won't get more invitations to Tallaby at this email address.",
+    "invalid": "This link doesn't work. Open the link in the newest email you got.",
+    "busy": "Too many tries. Wait ten minutes, then try again.",
+    "failed": "We couldn't save this. Try again.",
+    "home": "Go to Tallaby"
+  }
+}
