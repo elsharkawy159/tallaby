@@ -1,3 +1,4 @@
+import { buildOptionVariants, categorySegments, isDraftCell, productSheetColumns, readCondition, readSheetOptions, variantCount, type ProductSheetKey, type SheetOption, type SheetVariant } from "@/lib/product-sheet.lib";
 import slugify from "slugify";
 import { normalizeHeaderKey } from "@/lib/product-import-headers";
 import { paragraphsToHtml, seoDescription, seoTitle } from "../ai/ai-autofill.lib";
@@ -155,7 +156,8 @@ export function buildSheetModel(rawRows: readonly (readonly unknown[])[], rowOff
   const candidate = start >= 0 ? clean[start]! : [];
   const present = candidate.filter(Boolean);
   const noDigits = present.filter((cell) => !/[\d٠-٩۰-۹]/.test(cell)).length;
-  const isHeader = present.length >= 2 && noDigits / present.length >= 0.8;
+  // Our own headers have digits ("Option 1").
+  const isHeader = present.length >= 2 && (noDigits / present.length >= 0.8 || productSheetColumns(candidate) !== null);
 
   const pad = (cells: readonly string[]) => Array.from({ length: width }, (_, i) => cells[i] ?? "");
   const headers = isHeader ? pad(candidate).map((h) => h.slice(0, BULK_LIMITS.maxHeaderChars)) : pad([]);
@@ -215,8 +217,15 @@ const TEMPLATE_FIELDS: Partial<Record<string, BulkField>> = {
 };
 const TEMPLATE_REQUIRED = ["title", "sku", "description", "category", "brand", "quantity", "baseprice", "listprice", "finalprice", "images", "condition", "isactive"];
 
-/** The mapping of a file in our own template; null for any other file. */
+const SHEET_FIELDS: Partial<Record<ProductSheetKey, BulkField>> = { titleAr: "nameAr", titleEn: "nameEn", quantity: "stock" };
+
+/** The mapping of a file in our own template, today's or the one before it; null for any other file. */
 export function templateMapping(headers: readonly string[]): ColumnMapping | null {
+  const columns = productSheetColumns(headers);
+  if (columns) {
+    const entries = Object.entries(columns).map(([key, index]) => [SHEET_FIELDS[key as ProductSheetKey] ?? key, index]);
+    return cleanMapping(Object.fromEntries(entries), headers.length);
+  }
   const keys = headers.map(normalizeHeaderKey);
   if (!TEMPLATE_REQUIRED.every((key) => keys.includes(key))) return null;
   const raw: Partial<Record<BulkField, number>> = {};
@@ -253,6 +262,17 @@ const HEADER_WORDS: Record<BulkField, readonly string[]> = {
   images: ["image", "images", "imageurl", "imageurls", "photo", "photos", "picture", "pictures", "الصوره", "الصور", "صوره", "صور", "رابطالصوره", "روابطالصور", "لينكالصوره"],
   colors: ["color", "colors", "colour", "colours", "اللون", "الالوان", "لون"],
   sizes: ["size", "sizes", "المقاس", "المقاسات", "مقاس", "الحجم"],
+  option1: ["option1", "option1name", "الخيار1"],
+  values1: ["values1", "option1values", "قيمالخيار1"],
+  option2: ["option2", "option2name", "الخيار2"],
+  values2: ["values2", "option2values", "قيمالخيار2"],
+  option3: ["option3", "option3name", "الخيار3"],
+  values3: ["values3", "option3values", "قيمالخيار3"],
+  weight: ["weightgrams", "الوزنبالجرام"],
+  condition: ["condition"],
+  seoTitle: ["seotitle", "searchtitle"],
+  seoDescription: ["seodescription", "searchdescription"],
+  status: ["status", "isactive"],
 };
 
 const FIELD_BY_WORD = new Map<string, BulkField>(
@@ -311,6 +331,16 @@ export type ValidRow = {
   images: string[];
   colors: string[];
   sizes: string[];
+  /** The template's options; its stock is then for each variant. */
+  options: SheetOption[];
+  /** The category cell when it names a path ("Men › Shirts"); `category` is its last part. */
+  categoryPath: string | null;
+  weightGrams: number | null;
+  condition: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  /** The file asks to keep it hidden. */
+  draft: boolean;
   notes: BulkNote[];
   /** A cell doesn't look like product data (`looksLikeProductName`): no AI, kept as written, saved as a draft. */
   flagged: boolean;
@@ -390,13 +420,16 @@ export function validateRow(input: MappedRow): RowCheck {
   const sku = text("sku");
   if (sku.length > BULK_LIMITS.maxSkuLength) return fail("badSku");
 
+  const options = readSheetOptions([1, 2, 3].map((slot) => ({ name: text(`option${slot}` as BulkField), values: text(`values${slot}` as BulkField) })));
+  if (!options.ok) return fail(options.problem);
+
   const links = splitImageLinks(text("images"));
   if (links.dropped > 0) notes.push("imageNotHttps");
 
   // Every other cell the prompt would carry is held to the same rule about orders.
   const flagged =
     [names.ar, names.en].some((name) => name !== null && !looksLikeProductName(name)) ||
-    (["description", "descriptionAr", "descriptionEn", "category", "brand", "colors", "sizes"] as const).some((field) => INSTRUCTION.test(text(field)));
+    (["description", "descriptionAr", "descriptionEn", "category", "brand", "colors", "sizes", "values1", "values2", "values3"] as const).some((field) => INSTRUCTION.test(text(field)));
   if (flagged) notes.push("checkName");
 
   return {
@@ -409,11 +442,18 @@ export function validateRow(input: MappedRow): RowCheck {
       salePiastres: sale,
       stock: parseStock(text("stock")),
       sku: sku || null,
-      category: lineOf(text("category").split(">").pop() ?? "", TAXONOMY_NAME_MAX) || null,
+      category: lineOf(categorySegments(text("category")).pop() ?? "", TAXONOMY_NAME_MAX) || null,
+      categoryPath: categorySegments(text("category")).length > 1 ? text("category") : null,
       brand: lineOf(text("brand"), TAXONOMY_NAME_MAX) || null,
       images: links.https,
       colors: splitList(text("colors")),
       sizes: splitList(text("sizes")),
+      options: options.options,
+      weightGrams: parseStock(text("weight")) || null,
+      condition: readCondition(text("condition")) ?? "new",
+      seoTitle: lineOf(text("seoTitle"), 60) || null,
+      seoDescription: lineOf(text("seoDescription"), 160) || null,
+      draft: isDraftCell(text("status")),
       notes,
       flagged,
     },
@@ -438,7 +478,7 @@ export function needsAiCopy(row: ValidRow): boolean {
 export const estimateCredits = (rows: readonly ValidRow[]) => creditsForItems(rows.filter(needsAiCopy).length, BULK_PRODUCTS_PER_CREDIT);
 
 /** Would be saved as a draft even if everything goes well. The category can add more; only the server knows the categories. */
-export const willBeDraft = (row: ValidRow) => row.images.length === 0 || row.stock === null || row.flagged;
+export const willBeDraft = (row: ValidRow) => row.images.length === 0 || row.stock === null || row.flagged || row.draft;
 
 export type RowsSummary = {
   found: number;
@@ -465,7 +505,7 @@ export function summarizeRows(rows: readonly MappedRow[]): RowsSummary {
       problems.push({ row: row.row, problem: "duplicateSku" });
       continue;
     }
-    const rowKey = JSON.stringify([row.name.ar, row.name.en, row.listPiastres, row.colors, row.sizes]);
+    const rowKey = JSON.stringify([row.name.ar, row.name.en, row.listPiastres, row.colors, row.sizes, row.options]);
     if (seen.has(rowKey)) {
       problems.push({ row: row.row, problem: "duplicateRow" });
       continue;
@@ -801,7 +841,11 @@ export type PlainVariant = {
  * languages. The stock count is shared evenly, the first variants taking what's
  * left over, since a sheet with one row per product can't say more.
  */
-export function buildPlainVariants(row: ValidRow, sku: string): { variants: PlainVariant[]; ignored: boolean } {
+export function buildPlainVariants(row: ValidRow, sku: string): { variants: (PlainVariant | SheetVariant)[]; ignored: boolean } {
+  if (row.options.length > 0) {
+    const prices = { price: pounds(row.salePiastres ?? row.listPiastres), listPrice: pounds(row.listPiastres) };
+    return { variants: buildOptionVariants(row.options, { sku, ...prices, stock: row.stock ?? 0 }), ignored: false };
+  }
   const options = (["colors", "sizes"] as const)
     .map((key) => ({ ...OPTION_LABELS[key], values: row[key] }))
     .filter((option) => option.values.length > 1);
@@ -861,8 +905,8 @@ export function buildProductPayload(row: ValidRow, copy: ProductCopy, ctx: Produ
     description: paragraphsToHtml(copy[locale].description),
     content: "",
     bulletPoints: copy[locale].bullets,
-    metaTitle: seoTitle(copy[locale].title),
-    metaDescription: seoDescription(copy[locale].description),
+    metaTitle: row.seoTitle ?? seoTitle(copy[locale].title),
+    metaDescription: row.seoDescription ?? seoDescription(copy[locale].description),
     metaKeywords: copy[locale].keywords,
   });
   return {
@@ -871,7 +915,7 @@ export function buildProductPayload(row: ValidRow, copy: ProductCopy, ctx: Produ
     categoryId: ctx.categoryId,
     sellerCategoryId: ctx.sellerCategoryId,
     sellerBrandId: ctx.sellerBrandId,
-    quantity: row.stock ?? 0,
+    quantity: (row.stock ?? 0) * Math.max(1, variantCount(row.options)),
     trackStock: true,
     images: ctx.imagePaths,
     price: {
@@ -882,7 +926,8 @@ export function buildProductPayload(row: ValidRow, copy: ProductCopy, ctx: Produ
       discountValue: discount > 0 ? pounds(discount) : null,
       discountEndsAt: null,
     },
-    condition: "new",
+    condition: row.condition,
+    ...(row.weightGrams ? { dimensions: { weight: row.weightGrams, weightUnit: "g" as const } } : {}),
     fulfillmentType: "seller_fulfilled",
     handlingTime: 1,
     taxClass: "standard",

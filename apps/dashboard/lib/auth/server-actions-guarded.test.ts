@@ -53,8 +53,6 @@ const ALLOWED: Record<string, string> = {
   "app/[locale]/signup/signup.server.ts::checkSignupSubdomain": "pre-account step; rate limited, reads whether a subdomain is free",
   "app/[locale]/signup/signup.server.ts::signUpWithEmail": "creates the account; no session yet; rate limited",
   "app/[locale]/signup/signup.server.ts::createStoreForCurrentUser": "creates the caller's own seller account and first store; refuses a user who is already a seller",
-  // The product sheet preview: parses the caller's file against the public Tallaby lists, writes nothing.
-  "actions/products.ts::bulkUploadProductsAction": "parses the uploaded sheet against the public category and brand lists; writes nothing (bulkInsertProductsAction, which saves, is guarded)",
   // Legacy owner reads with no caller left: each filters by the session user id (= sellers.id), so a non-seller or staff member gets nothing.
   "actions/orders.ts::getSellerOrders": "no caller; filters order items by the session user id (= sellers.id) and checks the order lock",
   "actions/orders.ts::getOrderDetails": "no caller; filters order items by the session user id (= sellers.id) and checks the order lock",

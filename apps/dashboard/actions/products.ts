@@ -12,6 +12,7 @@ import { eq, and, desc, asc, sql, inArray, isNull } from "drizzle-orm";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { getUser } from "./auth";
 import slugify from "slugify";
+import { getTranslations } from "next-intl/server";
 import { cleanKeywords } from "@/app/[locale]/(main)/stores/[storeId]/products/add/meta-keywords.lib";
 import {
   isRichTextEmpty,
@@ -31,6 +32,12 @@ import { syncProductVariants } from "@workspace/db/products";
 import { setStockContext } from "@workspace/db/inventory";
 import { normalizePrice } from "@workspace/lib";
 import { parseProductAddedVia, type ProductAddedVia } from "@workspace/lib/products/added-via";
+import { parsePriceToPiastres, parseStock } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib";
+import { sheetCategoryReader, sheetTaxonomySaver } from "@/lib/products/sheet-taxonomy.server";
+import { importRowImages, removeImages } from "@/lib/products/row-images.server";
+import { isOptimizableImage } from "@/lib/image-hosts";
+import { getServiceClient } from "@workspace/db/supabase/service";
+import { buildOptionVariants, isDraftCell, readCondition, readSheetOptions, SHEET_OPTION_SLOTS, variantCount, type SheetOption } from "@/lib/product-sheet.lib";
 import { resolveProductSlug } from "@workspace/lib/products/slug/server";
 import { getSellerAccess } from "@/lib/auth/seller-access";
 import { assertProductTaxonomyInStore, requireProductSeller, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
@@ -114,55 +121,6 @@ async function generateRandomSKU(): Promise<string> {
   }
 
   return sku;
-}
-
-function findBestCategoryMatch(
-  productText: string,
-  // Loaded once per import: re-reading all ~10k categories for every row was
-  // ~2.5 MB of egress per row (docs/egress-audit.md §8).
-  allCategories: readonly { id: string; name: string | null }[]
-): { id: string; name: string } | null {
-  if (!productText || productText.trim().length < 3) return null;
-
-  const normalizedText = productText.toLowerCase().trim();
-
-  if (allCategories.length === 0) return null;
-
-  let bestMatch: { id: string; name: string } | null = null;
-  let highestScore = 0;
-
-  for (const category of allCategories) {
-    if (!category.name) continue;
-
-    const categoryName = category.name.toLowerCase();
-    let score = 0;
-
-    // Check if category name is included in product text
-    if (normalizedText.includes(categoryName)) {
-      score = categoryName.length; // Longer matches get higher scores
-    }
-
-    // Check if any words from category name are in product text
-    const categoryWords = categoryName
-      .split(/\s+/)
-      .filter((word) => word.length > 2);
-    for (const word of categoryWords) {
-      if (normalizedText.includes(word)) {
-        score += word.length;
-      }
-    }
-
-    if (score > highestScore) {
-      highestScore = score;
-      bestMatch = {
-        id: category.id,
-        name: category.name,
-      };
-    }
-  }
-
-  // Only return if we have a reasonable match (score > 3)
-  return highestScore > 3 ? bestMatch : null;
 }
 
 // Bulk upload via Excel/CSV
@@ -363,6 +321,9 @@ function buildPriceObject(input: {
   };
 }
 
+/** The photos of one request of the import: 10 rows, five photos at a time. */
+const PHOTOS_BUDGET_MS = 25_000;
+
 export type ParsedBulkRow = {
   row: number;
   product: {
@@ -399,7 +360,18 @@ export type ParsedBulkRow = {
       weight?: number;
     };
     seo?: { title?: string; description?: string; keywords?: string[] };
+    /** The Arabic texts, when the sheet has them; the fields above are the English ones. */
+    arabic?: { title: string; description?: string; metaTitle?: string; metaDescription?: string };
+    sellerCategoryId?: string;
+    /** Not in the store's lists yet: added with the product. */
+    newCategoryName?: string;
+    brandName?: string;
+    /** Shown in the preview only. */
+    categoryLabel: string;
+    keepDraft: boolean;
   };
+  /** One row, all its variants: built from these when the row is saved. */
+  options: SheetOption[];
   variants: Array<{
     title: string;
     price: number;
@@ -416,12 +388,10 @@ export type ParsedBulkRow = {
 };
 
 // Preview only: parse file and return valid/invalid, no DB writes yet
-export async function bulkUploadProductsAction(formData: FormData) {
+export async function bulkUploadProductsAction(storeId: string, formData: FormData) {
   try {
-    const session = await getUser();
-    if (!session?.user?.id) {
-      throw new Error("Unauthorized");
-    }
+    const productStore = await requireProductStore(storeId, { read: true, staff: "products.manage" });
+    const t = await getTranslations("products.importExport.problems");
 
     const file = formData.get("file");
     if (!(file instanceof File)) {
@@ -452,21 +422,16 @@ export async function bulkUploadProductsAction(formData: FormData) {
     for (const b of allBrands)
       brandByName.set((b.name || "").toLowerCase().trim(), b.id);
 
-    // Get all categories for name resolution
-    const allCategories = await db.query.categories.findMany({
-      columns: { id: true, name: true },
-      // F-108e: imports only map to physical categories.
-      where: (categories, { and, eq, isNotNull }) => and(isNotNull(categories.name), eq(categories.productKind, "physical")),
-    });
-    const categoryByName = new Map<string, string>();
-    for (const c of allCategories)
-      categoryByName.set((c.name || "").toLowerCase().trim(), c.id);
+    const readCategory = await sheetCategoryReader(productStore);
 
     // Track used SKUs in this batch to avoid duplicates
     const usedSKUs = new Set<string>();
 
     for (let i = 0; i < rows.length; i++) {
       const raw = rows[i]!;
+      // SheetJS skips empty rows but keeps each row's own place in the sheet.
+      const row = typeof raw.__rowNum__ === "number" ? raw.__rowNum__ + 1 : i + 2;
+      const refuse = (message: string) => invalid.push({ row, message, raw });
 
       // Build a canonical object using headerMap (including nested price fields)
       const record: any = {};
@@ -482,17 +447,17 @@ export async function bulkUploadProductsAction(formData: FormData) {
         }
       }
 
-      // Required fields
-      const title = String(record.title || "").trim();
-      let sku = String(record.sku || "").trim();
-      const categoryName = String(record.category || "").trim();
+      const text = (key: string) => String(record[key] ?? "").trim();
+      const hasArabic = (value: string) => /[\u0600-\u06FF]/.test(value);
+      // A "Title" column has no language of its own: Arabic text is the Arabic name too.
+      const arabicTitle = text("titleAr") || (hasArabic(text("title")) ? text("title") : "");
+      const title = text("titleEn") || text("title") || arabicTitle;
+      const arabicDescription = text("descriptionAr") || (hasArabic(text("description")) ? text("description") : "");
+      const description = text("descriptionEn") || text("description") || arabicDescription;
+      let sku = text("sku");
 
       if (!title) {
-        invalid.push({
-          row: i + 2,
-          message: "Missing required field: title",
-          raw,
-        });
+        refuse(t("noName"));
         continue;
       }
 
@@ -504,40 +469,21 @@ export async function bulkUploadProductsAction(formData: FormData) {
 
       // Check for duplicate SKU in this batch
       if (usedSKUs.has(sku)) {
-        invalid.push({
-          row: i + 2,
-          message: `Duplicate SKU in batch: ${sku}`,
-          raw,
-        });
+        refuse(t("duplicateSku", { sku }));
         continue;
       }
       usedSKUs.add(sku);
 
-      // Resolve category by name (case-insensitive) or auto-categorize if missing
-      let categoryId = categoryByName.get(categoryName.toLowerCase()) || null;
-
-      // Auto-categorization: if category is missing or not found, automatically try to categorize
-      if (!categoryId) {
-        const productText = `${title} ${String(record.description || "").trim()}`;
-        const bestMatch = findBestCategoryMatch(productText, allCategories);
-
-        if (bestMatch) {
-          categoryId = bestMatch.id;
-          // Update the record to show the auto-assigned category
-          record.category = bestMatch.name;
-        }
+      // The store's own category, a new one, or (with an empty cell) a guess from the texts.
+      const category = readCategory(text("category"), [title, arabicTitle]);
+      if (!category) {
+        refuse(t("noCategory"));
+        continue;
       }
 
-      if (!categoryId) {
-        const errorMessage = categoryName
-          ? `Category not found: ${categoryName} (auto-categorization attempted)`
-          : "Category missing and auto-categorization failed";
-
-        invalid.push({
-          row: i + 2,
-          message: errorMessage,
-          raw,
-        });
+      const optionCells = readSheetOptions(SHEET_OPTION_SLOTS.map((slot) => ({ name: record[`option${slot}`], values: record[`values${slot}`] })));
+      if (!optionCells.ok) {
+        refuse(t(optionCells.problem));
         continue;
       }
 
@@ -548,7 +494,11 @@ export async function bulkUploadProductsAction(formData: FormData) {
         : null;
 
       // Parse numbers/booleans
-      const quantity = Number(record.quantity ?? 0) || 0;
+      const quantity = text("quantity") ? parseStock(text("quantity")) : 0;
+      if (quantity === null) {
+        refuse(t("badStock"));
+        continue;
+      }
       // Legacy Excel isActive column maps to status for bulk import
       const importStatus =
         String(record.isActive ?? "").toLowerCase() === "true" ||
@@ -558,8 +508,11 @@ export async function bulkUploadProductsAction(formData: FormData) {
       const isFeatured =
         String(record.isFeatured ?? "").toLowerCase() === "true" ||
         String(record.isFeatured).toLowerCase() === "yes";
-      const condition =
-        (String(record.condition || "new").toLowerCase() as any) || "new";
+      const condition = readCondition(record.condition);
+      if (!condition) {
+        refuse(t("badCondition"));
+        continue;
+      }
 
       // Images
       let imagesArr: string[] = [];
@@ -569,26 +522,36 @@ export async function bulkUploadProductsAction(formData: FormData) {
         else imagesArr = splitImageCell(record.images);
       }
 
-      // Price
+      // Price, in piastres until it is saved (rule 7). An empty cell is no price, never 0.
+      const priceCell = (key: "base" | "list" | "final") => {
+        const cell = record.price?.[key];
+        // 0 in an old sheet's "Final Price" means no sale.
+        if (cell === undefined || String(cell).trim() === "" || (key === "final" && Number(cell) === 0)) return undefined;
+        const piastres = typeof cell === "number" ? Math.round(cell * 100) : parsePriceToPiastres(String(cell));
+        return piastres !== null && Number.isSafeInteger(piastres) && piastres > 0 ? piastres : null;
+      };
+      const [base, list, final] = [priceCell("base"), priceCell("list"), priceCell("final")];
+      if (base === null || list === null || final === null) {
+        refuse(t("badPrice"));
+        continue;
+      }
+      const listPiastres = list ?? base ?? final;
+      if (listPiastres === undefined) {
+        refuse(t("noPrice"));
+        continue;
+      }
+      if (final !== undefined && final > listPiastres) {
+        refuse(t("saleTooHigh"));
+        continue;
+      }
       const price = buildPriceObject({
-        base:
-          record.price?.base != null ? Number(record.price.base) : undefined,
-        list:
-          record.price?.list != null ? Number(record.price.list) : undefined,
-        final:
-          record.price?.final != null ? Number(record.price.final) : undefined,
+        base: (base ?? listPiastres) / 100,
+        list: listPiastres / 100,
+        final: final === undefined ? undefined : final / 100,
         discountType: record.price?.discountType || null,
         discountValue:
           record.price?.discountValue != null
             ? Number(record.price.discountValue)
-            : null,
-        basePrice:
-          record.basePrice !== undefined && record.basePrice !== ""
-            ? Number(record.basePrice)
-            : null,
-        salePrice:
-          record.salePrice !== undefined && record.salePrice !== ""
-            ? Number(record.salePrice)
             : null,
       });
 
@@ -666,18 +629,27 @@ export async function bulkUploadProductsAction(formData: FormData) {
           (raw as any)[k1] ??
           (raw as any)[k2] ??
           (raw as any)[k1.toUpperCase()];
-        if (val !== undefined && val !== "") dimensions[p] = Number(val);
+        if (val !== undefined && val !== "" && Number.isFinite(Number(val))) dimensions[p] = Number(val);
+      }
+      if (text("weight")) {
+        const grams = parseStock(text("weight"));
+        if (!grams) {
+          refuse(t("badWeight"));
+          continue;
+        }
+        dimensions.weight = grams;
+        // Without a unit a weight is read as kilograms.
+        dimensions.weightUnit = "g";
       }
 
       // SEO: seo_title, seo_description, seo_keywords
       const seo: any = {};
-      const seoTitle = (raw as any)["seo_title"] ?? (raw as any)["SEO_TITLE"];
-      const seoDesc =
-        (raw as any)["seo_description"] ?? (raw as any)["SEO_DESCRIPTION"];
+      const seoTitle = text("seoTitle").slice(0, 60);
+      const seoDesc = text("seoDescription").slice(0, 160);
       const seoKeywords =
         (raw as any)["seo_keywords"] ?? (raw as any)["SEO_KEYWORDS"];
-      if (seoTitle) seo.title = String(seoTitle);
-      if (seoDesc) seo.description = String(seoDesc);
+      if (seoTitle) seo.title = seoTitle;
+      if (seoDesc) seo.description = seoDesc;
       if (seoKeywords)
         seo.keywords = String(seoKeywords)
           .split(/[;,\n]/)
@@ -688,16 +660,19 @@ export async function bulkUploadProductsAction(formData: FormData) {
       const slugBase = `${title}-${sku}`;
       const slug = slugify(slugBase, { lower: true, strict: true });
       valid.push({
-        row: i + 2,
+        row,
         product: {
           title,
           slug,
-          description: record.description
-            ? String(record.description)
-            : undefined,
+          description: description || undefined,
           sku,
           brandId: brandId ?? undefined,
-          categoryId,
+          ...(brandName ? { brandName } : {}),
+          categoryId: category.categoryId,
+          sellerCategoryId: category.sellerCategoryId,
+          newCategoryName: category.newCategoryName,
+          categoryLabel: category.label,
+          keepDraft: isDraftCell(record.isActive),
           price,
           quantity,
           images: imagesArr,
@@ -733,7 +708,11 @@ export async function bulkUploadProductsAction(formData: FormData) {
           bulletPoints: bullets.length ? bullets : undefined,
           dimensions: Object.keys(dimensions).length ? dimensions : undefined,
           seo: Object.keys(seo).length ? seo : undefined,
+          ...(arabicTitle || arabicDescription
+            ? { arabic: { title: arabicTitle, description: arabicDescription || undefined, metaTitle: seo.title, metaDescription: seo.description } }
+            : {}),
         },
+        options: optionCells.options,
         variants,
         qa,
       });
@@ -774,32 +753,68 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
       inserted: number;
       failed: number;
       errors: Array<{ row: number; message: string }>;
+      /** Added, but at least one of their photo links could not be copied. */
+      photosMissing: number[];
     } = {
       inserted: 0,
       failed: 0,
       errors: [],
+      photosMissing: [],
     };
 
     // A staff member of this shared store imports into the OWNER's account (F-09d);
     // createProductInStore checks the store again for each row. The owner's own id otherwise.
     const { sellerId } = await requireProductSeller(storeId, "products.manage");
     const priceRounding = await loadStorePriceRounding(sellerId, storeId);
-    for (const rec of records) {
+    const t = await getTranslations("products.importExport.problems");
+    const saveTaxonomy = sheetTaxonomySaver(storeId);
+    // Pages show photos from our own storage only, so a link to another site is copied there first.
+    const isOutside = (image: string) => /^https?:\/\//i.test(image) && !isOptimizableImage(image);
+    const storage = records.some((rec) => rec.product.images?.some(isOutside)) ? getServiceClient() : null;
+    const copied = storage
+      ? await importRowImages(storage, records.map((rec, row) => ({ row, images: (rec.product.images ?? []).filter(isOutside) })), PHOTOS_BUDGET_MS)
+      : null;
+    for (const [index, rec] of records.entries()) {
+      const photos = copied?.get(index);
+      // Nothing points at a photo whose product was not saved.
+      const dropPhotos = async () => {
+        if (storage && photos) await removeImages(storage, photos.paths);
+      };
+      let saved = false;
       try {
+        // Read again: the rows come back from the browser.
+        const checked = readSheetOptions(rec.options ?? []);
+        if (!checked.ok) throw new Error(t(checked.problem));
+        const { price, arabic, seo } = rec.product;
+        const optionVariants = buildOptionVariants(checked.options, { sku: rec.product.sku, price: price.final, listPrice: price.list, stock: rec.product.quantity });
+        const [sellerCategoryId, sellerBrandId] = await Promise.all([
+          rec.product.sellerCategoryId ?? (rec.product.newCategoryName ? saveTaxonomy("category", rec.product.newCategoryName) : null),
+          rec.product.brandName ? saveTaxonomy("brand", rec.product.brandName) : null,
+        ]);
         const res = await createProductInStore(storeId, {
           addedVia: "file",
-          title: rec.product.title,
-          slug: rec.product.slug,
-          description: rec.product.description,
+          localized: {
+            en: {
+              title: rec.product.title,
+              slug: rec.product.slug,
+              description: rec.product.description,
+              bulletPoints: rec.product.bulletPoints,
+              metaTitle: seo?.title,
+              metaDescription: seo?.description,
+              metaKeywords: seo?.keywords,
+            },
+            ar: { ...arabic },
+          },
           sku: rec.product.sku,
           brandId: rec.product.brandId,
           categoryId: rec.product.categoryId,
-          price: rec.product.price as any,
-          quantity: rec.product.quantity,
-          bulletPoints: undefined,
-          images: rec.product.images,
-          dimensions: undefined,
-          seo: undefined,
+          sellerCategoryId,
+          sellerBrandId,
+          price: price as any,
+          // With options, the stock is for each variant.
+          quantity: rec.product.quantity * Math.max(1, variantCount(checked.options)),
+          images: photos ? [...photos.paths, ...(rec.product.images ?? []).filter((image) => !isOutside(image))] : rec.product.images,
+          dimensions: rec.product.dimensions,
           condition: rec.product.condition,
           conditionDescription: undefined,
           fulfillmentType: "seller_fulfilled",
@@ -810,19 +825,24 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
           isMostSelling: false,
           isFeatured: rec.product.isFeatured,
           taxClass: "standard",
-          variants: rec.variants || [],
-        }, { stockReason: "import" }, priceRounding);
+          variants: optionVariants.length > 0 ? optionVariants : rec.variants || [],
+        } as any, { stockReason: "import", willHide: rec.product.keepDraft }, priceRounding);
 
         if (!res.success || !res.data?.id) {
           results.failed++;
           results.errors.push({
             row: rec.row,
-            message: res.error || "Failed to create product",
+            message: /\bSKU\b/.test(res.error ?? "") ? t("skuUsed", { sku: rec.product.sku }) : t("notSaved"),
           });
+          await dropPhotos();
           continue;
         }
 
+        saved = true;
+        if (photos?.failed) results.photosMissing.push(rec.row);
+
         const productId = res.data.id as string;
+        if (rec.product.keepDraft && res.data.status === "active") await setProductPublished(storeId, productId, false);
 
         if (rec.qa && rec.qa.length) {
           for (const qa of rec.qa) {
@@ -857,6 +877,7 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
 
         results.inserted++;
       } catch (err) {
+        if (!saved) await dropPhotos();
         results.failed++;
         results.errors.push({
           row: rec.row,
@@ -875,6 +896,7 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
       success: false,
       inserted: 0,
       failed: 0,
+      photosMissing: [] as number[],
       errors: [
         {
           row: 0,

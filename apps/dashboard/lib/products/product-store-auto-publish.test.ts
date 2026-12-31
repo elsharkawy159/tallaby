@@ -57,6 +57,8 @@ vi.mock("@/lib/products/product-store.server", () => ({
   requireProductStore: vi.fn(),
   requireStoreProduct: mocks.requireStoreProduct,
 }));
+vi.mock("@/lib/products/sheet-taxonomy.server", () => ({ sheetCategoryReader: vi.fn(), sheetTaxonomySaver: vi.fn() }));
+vi.mock("@/lib/products/row-images.server", () => ({ importRowImages: vi.fn(), removeImages: vi.fn() }));
 vi.mock("@/lib/stores/auto-publish-store.server", () => ({ autoPublishStoreIfReady: mocks.autoPublishStoreIfReady }));
 
 import { setProductPublished } from "@/actions/products";

@@ -2128,6 +2128,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-157c · P1** `aw-store` published with the theme and the seller's own words.
 - **F-157d · P1** Card screenshots and the theme's share image, before the deploy.
 
+### F-204 Products with options from Excel — P1 · Customer request 2026-12-31
+
+**What:** the product file has one row per product, with up to 3 options (a name, then its values with commas) that become every variant, and a styled Arabic or English template with the store's categories and one complete test product.
+**Status:** [Live] 2026-12-31 (§7). No migration. One price and one stock for all of a row's variants: "Update products from Excel" changes them one by one.
+
+- **F-204a · P1** Options, both languages, weight, search texts and draft status in "Import Products"; rows with errors named; rows added in batches.
+- **F-204b · P1** The template (`lib/products/product-template.server.ts`), and the export with the same columns.
+- **F-204c · P1** "Add many products from a file" reads the template's options.
+
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
@@ -2173,6 +2182,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-31 | A customer: "ممكن لو سمحت ملفات الاكسل بتاعت المنتجات يكون فيها option للمنتجات الى بيكون ليها variation"; "improve the excel template file to be professional and have full product data and one test product data"; "make each product in one row" | F-204 | **Live** 2026-12-31 (no migration) |
 | 2026-12-26 | "make an application for abandoned cart reminder on WhatsApp … costed application, so … seller will pay for it. Seller will put options like limitations per day or limit overall … select to send automated message to the customer within specific interval per hour, per 2 hour, every 3 hour, every 6 hours, every 24 hours, every or after 12 hours … make it simple, and also you can decide the price of it … check to value price per message and add the margin as a profit for me" | F-158 (replaces the WhatsApp part of F-03e) | Approved 2026-12-27 ("Build the apps"); built the same day, not deployed |
 | 2026-12-26 | "another application which is by email. So we send an email to customers who abandoned his cart, same as WhatsApp but for email, and it has its own cost as well, which should be same cost as the WhatsApp application" | F-158 (replaces the paused free `abandoned_cart` email) | Approved and built with the WhatsApp app, not deployed |
 | 2026-12-24 | "analyze the current Website editor AI and find gaps to improve and to be more advanced, flexible, professional and also make the output to be responsive to all screens not only for mobile screen (for example creating new section) keep working without stop and tell me what you improved" | F-142 (AI quality; F-142h look check) | **Built** 2026-12-24 on `main`, not deployed; no migration; the AI chat is still off for sellers, so no docs page or changelog yet (§7) |
@@ -3165,6 +3175,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
+- [x] F-204a–c Products with options from Excel — 2026-12-31, live
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
 - [x] F-147b Shared section style settings — 2026-12-16 (3607eeb8), not deployed; defaults byte-identical; Classic excluded (rule 12); size guards measure a section's own code, shared addition capped
 - [x] F-147c Simpler inspector — 2026-12-16 (9fecfa05), not deployed
@@ -3175,6 +3186,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-31 — F-204 Products with options from Excel (customer request; no migration; live)
+
+- **One row per product:** "Size" and "S, M, L" become the variants, each with the row's price and stock and its own SKU. Code: `apps/dashboard/lib/product-sheet.lib.ts`, shared by the import, the export, the template and "Add many products from a file".
+- **Template:** made on the server with `exceljs` (`/api/stores/[storeId]/product-template`), in Arabic or English, with the store's categories in a list. The products sheet stays first with its headers in row 1, because both importers read it that way.
+- **Import fixed on the way:** photo links cut at dots, "Is Active: false" ignored, weight and search texts dropped, the store's own categories and Arabic names not found, errors in English only, long files over the 1 MB request limit.
+- **Photos:** links to other sites are now copied into the store's own photos (`lib/products/row-images.server.ts`, shared with "Add many products from a file"). Before, only the link was saved, and the image optimizer refuses other sites. A photo that doesn't open is left out and its row is named.
+- **Old files keep working:** the previous template's columns are still read.
+- **Tests:** `product-sheet-import.integration.test.ts` imports the template, an old file and an exported file into a real database.
 
 ### 2026-12-27 — F-158a–e Cart reminder apps on WhatsApp and by email (owner request; migration `0221`; deployed, switched off)
 

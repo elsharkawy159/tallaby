@@ -30,6 +30,8 @@ import {
   type ProductsSort,
   type ProductsTab,
 } from "./products-view.lib";
+import { weightToGrams } from "@workspace/lib/shipping/weight";
+import type { ExportProduct } from "@/lib/product-excel";
 import type { VendorProduct } from "./vendor-products.section";
 
 /**
@@ -140,7 +142,7 @@ function sortOrder(sort: ProductsSort, locale: string): SQL[] {
 
 type LoadedProduct = Awaited<ReturnType<typeof loadProductsByIds>>[number];
 
-async function loadProductsByIds(sellerId: string, inStore: SQL | undefined, ids: string[], withDescription: boolean) {
+async function loadProductsByIds(sellerId: string, inStore: SQL | undefined, ids: string[]) {
   if (ids.length === 0) return [];
   return db.query.products.findMany({
     where: and(inArray(products.id, ids), ...baseConditions(sellerId, inStore)),
@@ -163,14 +165,14 @@ async function loadProductsByIds(sellerId: string, inStore: SQL | undefined, ids
       category: { columns: { name: true, nameAr: true } },
       sellerCategory: { columns: { name: true, nameAr: true } },
       productTranslations: {
-        columns: { locale: true, title: true, slug: true, description: withDescription },
+        columns: { locale: true, title: true, slug: true },
       },
     },
   });
 }
 
 function toVendorProduct(p: LoadedProduct, isArabic: boolean): Omit<VendorProduct, "storeUrl"> {
-  const translations: { locale: string; title: string; slug?: string | null; description?: string | null }[] =
+  const translations: { locale: string; title: string; slug?: string | null }[] =
     p.productTranslations ?? [];
   const en = translations.find((t) => t.locale === "en");
   const ar = translations.find((t) => t.locale === "ar");
@@ -185,8 +187,6 @@ function toVendorProduct(p: LoadedProduct, isArabic: boolean): Omit<VendorProduc
     title: preferred?.title || fallback?.title || "",
     slug,
     sku: p.sku,
-    // Only loaded for the Excel export; never a column.
-    description: richTextToPlainText(preferred?.description ?? fallback?.description) || null,
     images: Array.isArray(p.images) ? (p.images as string[]) : [],
     status: p.status ?? "pending",
     condition: p.condition ?? null,
@@ -229,8 +229,8 @@ async function selectIds(
   return rows.map((r) => r.id);
 }
 
-async function loadInOrder(sellerId: string, inStore: SQL | undefined, ids: string[], locale: string, withDescription: boolean) {
-  const rows = await loadProductsByIds(sellerId, inStore, ids, withDescription);
+async function loadInOrder(sellerId: string, inStore: SQL | undefined, ids: string[], locale: string) {
+  const rows = await loadProductsByIds(sellerId, inStore, ids);
   const byId = new Map(rows.map((p) => [p.id, p]));
   const isArabic = locale.startsWith("ar");
   return ids.flatMap((id) => {
@@ -257,13 +257,54 @@ export async function listSellerProductsPage(sellerId: string, inStore: SQL | un
   // A deleted last row or an old link can point past the end: read the last page instead.
   const page = Math.min(filters.page, pages);
   const ids = page === filters.page ? requestedIds : await pageIds(page);
-  return { products: await loadInOrder(sellerId, inStore, ids, locale, false), total, page, pages };
+  return { products: await loadInOrder(sellerId, inStore, ids, locale), total, page, pages };
 }
 
-/** Every filtered product with its description: the Excel export. */
-export async function listSellerProductsForExport(sellerId: string, inStore: SQL | undefined, filters: ListFilters, locale: string) {
+/** Every filtered product with its texts and variants: the Excel export. */
+export async function listSellerProductsForExport(sellerId: string, inStore: SQL | undefined, filters: ListFilters, locale: string): Promise<ExportProduct[]> {
   const ids = await selectIds(sellerId, inStore, filters, locale);
-  return loadInOrder(sellerId, inStore, ids, locale, true);
+  if (ids.length === 0) return [];
+  const rows = await db.query.products.findMany({
+    where: and(inArray(products.id, ids), ...baseConditions(sellerId, inStore)),
+    columns: { id: true, sku: true, images: true, status: true, condition: true, quantity: true, trackStock: true, price: true, dimensions: true },
+    with: {
+      brand: { columns: { name: true } },
+      sellerBrand: { columns: { name: true, nameAr: true } },
+      category: { columns: { name: true, nameAr: true } },
+      sellerCategory: { columns: { name: true, nameAr: true } },
+      productTranslations: { columns: { locale: true, title: true, description: true, metaTitle: true, metaDescription: true } },
+      productVariants: { columns: { position: true, stock: true, option1: true, option2: true, option3: true, localized: true } },
+    },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const isArabic = locale.startsWith("ar");
+  return ids.flatMap((id) => {
+    const p = byId.get(id);
+    if (!p) return [];
+    const text = (language: "ar" | "en") => p.productTranslations.find((t) => t.locale === language);
+    const [preferred, fallback] = isArabic ? [text("ar"), text("en")] : [text("en"), text("ar")];
+    const price = parsePriceJson(p.price);
+    const dimensions = p.dimensions as { weight?: unknown; weightUnit?: unknown } | null;
+    return [
+      {
+        title: { ar: text("ar")?.title ?? "", en: text("en")?.title ?? "" },
+        description: { ar: richTextToPlainText(text("ar")?.description), en: richTextToPlainText(text("en")?.description) },
+        seo: { title: preferred?.metaTitle || fallback?.metaTitle || "", description: preferred?.metaDescription || fallback?.metaDescription || "" },
+        sku: p.sku,
+        category: categoryLabel(p.sellerCategory ?? p.category, isArabic)?.name ?? null,
+        brand: categoryLabel(p.sellerBrand ?? (p.brand && { name: p.brand.name, nameAr: null }), isArabic)?.name ?? null,
+        images: Array.isArray(p.images) ? (p.images as string[]) : [],
+        status: p.status ?? "pending",
+        condition: p.condition,
+        quantity: Number(p.quantity) || 0,
+        trackStock: p.trackStock,
+        price: Number(price.list ?? price.base) || null,
+        salePrice: Number(price.final) || null,
+        weightGrams: weightToGrams(dimensions?.weight, dimensions?.weightUnit),
+        variants: p.productVariants,
+      },
+    ];
+  });
 }
 
 /** Every filtered product id: "select all" and "update from Excel". */

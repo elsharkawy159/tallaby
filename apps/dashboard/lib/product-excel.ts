@@ -1,73 +1,61 @@
-import type { VendorProduct } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/vendor-products.section";
+import { optionsOfVariants, PRODUCT_SHEET_HEADERS, PRODUCT_SHEET_KEYS, readCondition, SHEET_CONDITIONS, SHEET_STATUS, type ProductSheetRow, type SheetLocale } from "./product-sheet.lib";
+
+/** One product as Export reads it, with the texts of both languages. */
+export type ExportProduct = {
+  title: Record<SheetLocale, string>;
+  description: Record<SheetLocale, string>;
+  seo: { title: string; description: string };
+  sku: string | null;
+  category: string | null;
+  brand: string | null;
+  images: string[];
+  status: string;
+  condition: string | null;
+  quantity: number;
+  trackStock: boolean;
+  price: number | null;
+  salePrice: number | null;
+  weightGrams: number | null;
+  variants: { position: number | null; stock: number | null; option1: string | null; option2: string | null; option3: string | null; localized: unknown }[];
+};
 
 /**
- * The vendor product sheet contract, shared by Export and Download Template.
- *
- * Every header here normalises (lowercase, spaces stripped) to a key that
- * `bulkUploadProductsAction`'s `headerMap` already accepts, so an exported
- * sheet can be edited and imported straight back. Note the importer's key is
- * `isactive`, not `status` — hence "Is Active".
+ * Products as rows of the template, so an exported file can be edited and
+ * imported. A row has one stock for all its variants: the first one's.
  */
-export const PRODUCT_EXCEL_COLUMNS = [
-  "Title",
-  "SKU",
-  "Description",
-  "Category",
-  "Brand",
-  "Quantity",
-  "Base Price",
-  "List Price",
-  "Final Price",
-  "Images",
-  "Condition",
-  "Is Active",
-] as const;
-
-export type ProductExcelColumn = (typeof PRODUCT_EXCEL_COLUMNS)[number];
-export type ProductExcelRow = Record<ProductExcelColumn, string | number>;
-
-/** A single filled example row so vendors can see the expected shape. */
-export const PRODUCT_EXCEL_TEMPLATE_ROW: ProductExcelRow = {
-  Title: "Jsdoin Portable Handheld Fan, 5 Speeds, LED Display",
-  SKU: "PROD_132",
-  Description:
-    "Portable Jsdoin fan with 5 speeds, a rechargeable 5000mAh battery and foldable design.",
-  Category: "Fans",
-  Brand: "Jsdoin",
-  Quantity: 17,
-  "Base Price": 300,
-  "List Price": 300,
-  "Final Price": 150,
-  Images: "https://example.com/images/fan-main.jpg",
-  Condition: "new",
-  "Is Active": "true",
-};
-
-const toNumber = (value: string | number | null | undefined) => {
-  if (value == null) return "";
-  const parsed = typeof value === "string" ? parseFloat(value) : value;
-  return Number.isFinite(parsed) ? parsed : "";
-};
-
-export function productsToExcelRows(
-  products: VendorProduct[]
-): ProductExcelRow[] {
-  return products.map((product) => ({
-    Title: product.title ?? "",
-    SKU: product.sku ?? "",
-    Description: product.description ?? "",
-    Category: product.category?.name ?? "",
-    Brand: product.brand?.name ?? "",
-    // Unlimited stock (0138, F-51) has no count.
-    Quantity: product.trackStock === false ? "" : (product.quantity ?? 0),
-    "Base Price": toNumber(product.basePrice),
-    "List Price": toNumber(product.basePrice),
-    "Final Price": toNumber(product.salePrice ?? product.basePrice),
-    // The importer splits on `;` — keep one separator, no spaces.
-    Images: (product.images ?? []).join(";"),
-    Condition: product.condition ?? "new",
-    "Is Active": product.status === "active" ? "true" : "false",
-  }));
+export function productsToSheetRows(products: readonly ExportProduct[], locale: SheetLocale): Record<string, string | number>[] {
+  return products.map((product) => {
+    const options = optionsOfVariants(product.variants, locale);
+    const first = [...product.variants].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0];
+    const condition = (readCondition(product.condition) ?? "new") as keyof typeof SHEET_CONDITIONS;
+    const row: ProductSheetRow = {
+      titleAr: product.title.ar,
+      titleEn: product.title.en,
+      price: product.price ?? "",
+      salePrice: product.salePrice !== null && product.price !== null && product.salePrice < product.price ? product.salePrice : "",
+      // Unlimited stock (0138, F-51) has no count.
+      quantity: product.trackStock ? (options.length > 0 ? (first?.stock ?? 0) : product.quantity) : "",
+      option1: options[0]?.name ?? "",
+      values1: options[0]?.values.join(", ") ?? "",
+      option2: options[1]?.name ?? "",
+      values2: options[1]?.values.join(", ") ?? "",
+      option3: options[2]?.name ?? "",
+      values3: options[2]?.values.join(", ") ?? "",
+      // The importer splits on `;`: links can hold commas.
+      images: product.images.join(";"),
+      category: product.category ?? "",
+      brand: product.brand ?? "",
+      descriptionAr: product.description.ar,
+      descriptionEn: product.description.en,
+      sku: product.sku ?? "",
+      weight: product.weightGrams ?? "",
+      condition: SHEET_CONDITIONS[condition][locale],
+      seoTitle: product.seo.title,
+      seoDescription: product.seo.description,
+      status: SHEET_STATUS[product.status === "active" ? "active" : "draft"][locale],
+    };
+    return Object.fromEntries(PRODUCT_SHEET_KEYS.map((key) => [PRODUCT_SHEET_HEADERS[key][locale], row[key]]));
+  });
 }
 
 /**
@@ -96,18 +84,30 @@ export async function downloadXlsx(
   );
 
   const buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" });
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  saveFile(
+    new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+    options.fileName
+  );
+}
 
+function saveFile(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = options.fileName;
+  anchor.download = fileName;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   URL.revokeObjectURL(url);
+}
+
+/** The styled template comes from the server, with the store's own categories in it. Throws when it can't. */
+export async function downloadProductTemplate(storeId: string, locale: string) {
+  const response = await fetch(`/api/stores/${encodeURIComponent(storeId)}/product-template?locale=${locale === "en" ? "en" : "ar"}`);
+  if (!response.ok) throw new Error(`Template download failed: ${response.status}`);
+  saveFile(await response.blob(), "tallaby-products-template.xlsx");
 }
 
 export const todayStamp = () => new Date().toISOString().split("T")[0];

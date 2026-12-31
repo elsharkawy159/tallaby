@@ -17,7 +17,7 @@ import {
   loadOwnProductStatuses,
 } from "./products-list.query";
 import { parseProductsFilters, type ProductsListFilters } from "./products-view.lib";
-import type { VendorProduct } from "./vendor-products.section";
+import type { ExportProduct } from "@/lib/product-excel";
 import type { LiveSite } from "@/app/[locale]/(main)/_components/publish-celebration.client";
 
 /**
@@ -40,7 +40,7 @@ const failure = (error: unknown, label: string) => {
 export async function exportFilteredProductsAction(
   storeId: unknown,
   filters: unknown,
-): Promise<{ success: true; products: VendorProduct[] } | { success: false }> {
+): Promise<{ success: true; products: ExportProduct[] } | { success: false }> {
   try {
     // The page's store, checked against the session (F-87c slice 2): only its products are exported.
     const [{ seller, inStore }, locale] = await Promise.all([requireProductStore(storeId, { read: true, staff: "products.view" }), getLocale()]);

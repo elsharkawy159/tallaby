@@ -2,10 +2,11 @@
 title: Import products
 description: Add many products to your Tallaby store from an Excel, CSV or PDF file, or from another store.
 order: 20
-updated: 2026-12-13
+updated: 2026-12-31
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts
+  - apps/dashboard/lib/product-sheet.lib.ts
   - packages/lib/src/integrations/registry.ts
 ---
 
@@ -20,11 +21,23 @@ To add many products to your Tallaby store at once, upload your file as it is. T
 
 Every row needs a name and a price. No file? Press **Download the file template**. If text is missing, AI writes it, and you see how many credits it takes before you start.
 
+## Products with sizes and colors
+
+Write each product in one row of the template, with commas between the values:
+
+| Option 1 | Values 1 | Option 2 | Values 2 | Price | Stock per variant |
+| --- | --- | --- | --- | --- | --- |
+| Size | S, M, L | Color | Black, White | 350 | 10 |
+
+This row makes 6 variants, each with the same price and 10 pieces. Up to 3 options and 100 variants for each product.
+
+To change one variant's price or stock later, use [Update products from Excel](/products/edit-many-products).
+
 ## Limits
 
 - Excel, CSV and TSV up to 500 products and 5 MB, or a PDF up to 20 pages.
 - Photo links start with `https` and anyone can open them.
-- Put a product's sizes in one row, or each size is added as a separate product.
+- One row for each product. If each size has its own row, it is added as a separate product.
 
 ## If something goes wrong
 
