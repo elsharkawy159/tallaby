@@ -58,6 +58,42 @@ describe("firstTouchFrom", () => {
     expect(path("/en/themes/tallaby-classic")).toBe("/en/themes/tallaby-classic");
   });
 
+  const pathOf = (value: string) => firstTouchFrom(new URL(value, "https://tallaby.com"), null, NOW).path;
+  const encodeAll = (value: string) => [...new TextEncoder().encode(value)].map((byte) => `%${byte.toString(16).padStart(2, "0")}`).join("");
+
+  it("keeps an Arabic path readable, and the same when it is read again", () => {
+    for (const path of ["/category/ملابس-نسائية", "/blog/عشر-طرق-للبيع-في-2027/نصائح", "/orders/:id/pay"]) {
+      expect(pathOf(path)).toBe(path);
+      expect(parseSignupOrigin({ src: touch({ path }) }).src!.path).toBe(path);
+    }
+    const long = parseSignupOrigin({ src: touch({ path: pathOf(`/${"ملابس-".repeat(60)}`) }) }).src!.path;
+    expect(long).toHaveLength(100);
+    expect(long.startsWith("/ملابس-ملابس")).toBe(true);
+  });
+
+  it.each([
+    ["an id", "9b2f0c1e-1111-4222-8333-444455556666"],
+    ["a token", "Zx81kQpL0vTr5yBn_2w-A"],
+    ["a token with other signs", "eyJhbGciOi9.eyJzdWIiOjF9+/=="],
+    ["an email", "mona@example.test"],
+    ["a phone number", "01012345678"],
+    ["a phone number with its country", "+20 101 234-5678"],
+    ["an Arabic phone number", "٠١٠١٢٣٤٥٦٧٨"],
+    ["a phone number inside a name", "منى-01012345678"],
+    ["a phone number split by a hidden sign", "0101\u200b2345678"],
+  ])("hides %s, plain or percent-encoded", (_, secret) => {
+    const plain = secret.replaceAll("/", "");
+    for (const part of [plain, encodeURIComponent(secret), encodeAll(secret), encodeURIComponent(encodeAll(secret))]) {
+      expect(pathOf(`/x/${part}/y`), part).toBe("/x/:id/y");
+      expect(parseSignupOrigin({ src: touch({ path: `/x/${part}/y` }) }).src!.path, part).toBe("/x/:id/y");
+    }
+  });
+
+  it("hides a part that can't be decoded", () => {
+    expect(pathOf("/x/%E0%A4%A/y")).toBe("/x/:id/y");
+    expect(pathOf("/x/%ff")).toBe("/x/:id");
+  });
+
   it("cuts every text to 100 characters and drops control characters", () => {
     const long = "x".repeat(500);
     const got = firstTouchFrom(new URL(`https://tallaby.com/${long}?utm_source=${long}&utm_medium=a%00b%0Ac&utm_term=%20%20`), null, NOW);
@@ -203,6 +239,14 @@ describe("rememberOrigin", () => {
     expect(encodeURIComponent(value).length).toBeLessThanOrEqual(ORIGIN_COOKIE_MAX_LENGTH);
     expect(Object.keys(JSON.parse(value).utm)).toContain("source");
     expect(JSON.parse(value).utm).not.toHaveProperty("term");
+  });
+
+  it.each(["ع", "店"])("stays small with a long path of %s too, and is read back", (letter) => {
+    const text = encodeURIComponent(letter.repeat(100));
+    const headers = { referer: `https://${"a".repeat(60)}.${"b".repeat(30)}.com/` };
+    const { value } = visit(`https://tallaby.com/${text}?utm_source=${text}&utm_medium=${text}`, { headers })[SOURCE_COOKIE]!;
+    expect(encodeURIComponent(value).length).toBeLessThanOrEqual(ORIGIN_COOKIE_MAX_LENGTH);
+    expect(originFromCookies((name) => (name === SOURCE_COOKIE ? value : undefined)).src).toEqual(JSON.parse(value));
   });
 });
 

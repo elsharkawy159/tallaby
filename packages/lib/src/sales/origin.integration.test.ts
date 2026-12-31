@@ -177,6 +177,11 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       const waiting = await makePartner();
       await makeEmployee({ status: "invited", email: waiting.email.toUpperCase() });
       expect(await referrer(await signUp({ ref: waiting.code })), "invited, not signed in yet").toBeNull();
+
+      // Linked once, and that login was deleted: whoever has the email now is somebody else.
+      const newOwner = await makePartner();
+      await makeEmployee({ email: newOwner.email, userId: null, linkedAt: new Date().toISOString() });
+      expect(await referrer(await signUp({ ref: newOwner.code })), "the email of a record linked before").toBe(newOwner.id);
     });
   });
 
@@ -245,13 +250,18 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       // Days later, in another month, after the employee left. They worked here on the day itself.
       const then = `${addCalendarDays(today, -40)}T10:00:00.000Z`;
       const [start] = await d.db.select().from(d.platformSwitches).where(eq(d.platformSwitches.key, "sales_origin_repair"));
-      await d.db.update(d.platformSwitches).set({ changedAt: addCalendarDays(today, -60) }).where(eq(d.platformSwitches.key, "sales_origin_repair"));
       await registeredAt(byEmployee.id, then);
       await registeredAt(byPartner.id, then);
       await d.db.update(d.salesMembers).set({ status: "ended", endedOn: addCalendarDays(today, -39) }).where(eq(d.salesMembers.id, employee.id));
-      const saved = await o.repairAcquisitions();
-      const again = await o.repairAcquisitions();
-      await d.db.update(d.platformSwitches).set({ changedAt: start!.changedAt }).where(eq(d.platformSwitches.key, "sales_origin_repair"));
+      let saved = 0;
+      let again = 0;
+      try {
+        await d.db.update(d.platformSwitches).set({ changedAt: addCalendarDays(today, -60) }).where(eq(d.platformSwitches.key, "sales_origin_repair"));
+        saved = await o.repairAcquisitions();
+        again = await o.repairAcquisitions();
+      } finally {
+        await d.db.update(d.platformSwitches).set({ changedAt: start!.changedAt }).where(eq(d.platformSwitches.key, "sales_origin_repair"));
+      }
       expect(saved).toBeGreaterThanOrEqual(2);
       expect(again, "a second run").toBe(0);
       expect(await acquisition(byEmployee.id)).toMatchObject({ source: "employee_link", ownerMemberId: employee.id, utmCampaign: "winter" });
@@ -307,7 +317,6 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       };
       const numbers = { nothing: await count({}), employee: await count({ origin: { emp: employee.referralCode } }), partner: await count({ ref: partner.code }) };
       await client.end();
-      console.info("queries added by the save", numbers);
       expect(numbers).toEqual({ nothing: 5, employee: 7, partner: 9 });
     });
   });
@@ -413,14 +422,30 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       expect(seller!.referredBySellerId, "the partner keeps earning").toBe(partner.id);
       await move(id, next.id);
       expect(await acquisition(id), "the approval was for one employee").toMatchObject({ ownerMemberId: next.id, doubleRewardAt: null, doubleRewardBy: null });
+      // The first employee's credit stays, so why both were paid must stay readable too.
+      expect(await credits(id)).toEqual([expect.objectContaining({ memberId: employee.id })]);
+      const history = (await events(id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      expect(history).toEqual([
+        expect.objectContaining({ toMemberId: employee.id, actorId: admin, doubleRewardReason: "Both worked on it" }),
+        expect.objectContaining({ fromMemberId: employee.id, toMemberId: next.id, doubleRewardReason: null }),
+      ]);
     });
 
-    it("credits when the partner's year is over", async () => {
+    const monthsAgo = (months: number) => {
+      const date = new Date();
+      date.setUTCMonth(date.getUTCMonth() - months);
+      return date.toISOString();
+    };
+    it.each([
+      ["an admin excluded the merchant from the partner's commission", () => ({ referralExcludedAt: new Date().toISOString() }), { ok: true, credited: ["registered"] }],
+      ["the partner's year is over", () => ({ referredAt: monthsAgo(13) }), { ok: true, credited: ["registered"] }],
+      ["the partner's year isn't over", () => ({ referredAt: monthsAgo(11) }), { ok: false, error: "partner_earns" }],
+    ])("a credit without a second approval, when %s", async (_, change, answer) => {
       const partner = await makePartner();
       const employee = await makeEmployee();
       const id = await signUp({ ref: partner.code });
-      await d.db.update(d.sellers).set({ referralExcludedAt: new Date().toISOString() }).where(eq(d.sellers.id, id));
-      expect(await move(id, employee.id, { credit: both })).toMatchObject({ ok: true });
+      await d.db.update(d.sellers).set(change()).where(eq(d.sellers.id, id));
+      expect(await move(id, employee.id, { credit: both })).toMatchObject(answer);
     });
 
     it("refuses what can't be credited or given", async () => {

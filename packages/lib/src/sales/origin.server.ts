@@ -323,6 +323,8 @@ export async function moveMerchant(actorId: string, input: MoveMerchantInput, q:
       credited,
       actorId,
       reason,
+      // The merchant's row forgets it at the next move; the credit it explains stays.
+      doubleRewardReason: approvesNow ? doubleReward.reason : null,
     });
     await writeAdminAudit(tx, {
       actorId,

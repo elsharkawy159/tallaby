@@ -11,7 +11,7 @@
  * Everything here comes from a browser. It is parsed again wherever it is read, and never
  * decides a partner's commission.
  */
-import { sanitizeCampaignValue, sanitizeHost, sanitizePath, UTM_FIELDS } from "../campaigns/utm.lib";
+import { sanitizeCampaignValue, sanitizeHost, UTM_FIELDS } from "../campaigns/utm.lib";
 import { referralCookieOptions } from "../referrals/referrals.lib";
 import { hostnameOf, storefrontRootDomain } from "../storefront";
 import { SALES_CODE_RE } from "./code.lib";
@@ -54,13 +54,30 @@ function employeeCode(value: unknown): string | undefined {
 
 const UUID_RE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
+/** Eight digits or more of any script, also with signs between them: a phone number. */
+const LONG_NUMBER_RE = /(?:\p{Nd}[^\p{L}\p{Nd}]{0,3}){8}/u;
+
+/** One part of a path as people read it, or `:id` for what may be an id, a secret, an email or a phone number. */
+function landingPart(raw: string): string {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw).normalize("NFKC");
+  } catch {
+    return ":id";
+  }
+  // An email, or a part that is still encoded or holds another address.
+  if (/[@%/?#\\]/.test(decoded)) return ":id";
+  const part = text(decoded) ?? "";
+  const token = part.length >= 16 && /\d/.test(part) && (/[A-Z]/.test(part) || !part.includes("-"));
+  return token || UUID_RE.test(part.toLowerCase()) || LONG_NUMBER_RE.test(part) ? ":id" : part;
+}
+
 /** A path without the ids and secrets some addresses hold (an order, an invitation). */
-const landingPath = (value: unknown) =>
-  (sanitizePath(value) ?? "/")
-    .split("/")
-    .map((part) => (UUID_RE.test(part.toLowerCase()) || (part.length >= 16 && /\d/.test(part) && (/[A-Z]/.test(part) || !part.includes("-"))) ? ":id" : part))
-    .join("/")
-    .slice(0, TEXT_MAX);
+function landingPath(value: unknown): string {
+  const path = typeof value === "string" ? value.split(/[?#]/, 1)[0]!.trim() : "";
+  if (!path.startsWith("/")) return "/";
+  return path.split("/", 20).map(landingPart).join("/").slice(0, TEXT_MAX).replace(/\p{Cs}/gu, "");
+}
 
 function parseTouch(raw: unknown): FirstTouch | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
@@ -201,7 +218,7 @@ function cookieValue(touch: FirstTouch): string {
     delete kept.utm[field];
     value = JSON.stringify(kept);
   }
-  return value;
+  return encodeURIComponent(value).length <= ORIGIN_COOKIE_MAX_LENGTH ? value : JSON.stringify({ ...kept, path: "/" });
 }
 
 type PageRequest = {

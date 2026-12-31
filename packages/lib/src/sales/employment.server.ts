@@ -18,14 +18,18 @@ export const employedOn = (day: string): SQL<boolean> => sql<boolean>`(
   OR EXISTS (SELECT 1 FROM sales_member_periods p WHERE p.member_id = ${salesMembers.id} AND ${day}::date BETWEEN p.joined_on AND p.ended_on)
 )`;
 
-/** Whether this login belongs to somebody employed on that Cairo day. A record that waits for its first sign-in is found by the login's email. */
+/**
+ * Whether this login belongs to somebody employed on that Cairo day. The login's email finds
+ * only a record that waits for its first sign-in: one linked before, whose login was deleted,
+ * is never given to whoever has that email now.
+ */
 export async function isEmployedLogin(q: Queryable, login: { userId: string; email: string | null }, day: string): Promise<boolean> {
   const [row] = await q
     .select({ id: salesMembers.id })
     .from(salesMembers)
     .where(
       and(
-        or(eq(salesMembers.userId, login.userId), and(isNull(salesMembers.userId), sql`lower(${salesMembers.email}) = lower(${login.email})`)),
+        or(eq(salesMembers.userId, login.userId), and(isNull(salesMembers.userId), isNull(salesMembers.linkedAt), sql`lower(${salesMembers.email}) = lower(${login.email})`)),
         employedOn(day),
       ),
     )

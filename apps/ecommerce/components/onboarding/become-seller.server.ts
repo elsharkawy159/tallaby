@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { REFERRAL_COOKIE } from "@workspace/lib/referrals";
+import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
 import { notifyMerchantSignedUp, resolveReferrerForSignup } from "@workspace/lib/referrals/server";
 import { originForAccount } from "@workspace/lib/sales/origin";
 import { recordAcquisition } from "@workspace/lib/sales/server";
@@ -116,7 +116,9 @@ export const submitSellerApplication = async (
   try {
     // 5. Seller + role + fulfillment request, atomically.
     const cookieStore = await cookies();
-    const referralCode = cookieStore.get(REFERRAL_COOKIE)?.value;
+    // The partner's link: this browser's cookie, or the copy saved at an email sign-up.
+    const referralCode =
+      normalizeReferralCode(cookieStore.get(REFERRAL_COOKIE)?.value) ?? normalizeReferralCode(user.user_metadata?.signup_ref);
     // Where they came from (F-202d): saved with an email sign-up first, then this browser's cookies.
     const signupOrigin = originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value);
     await db.transaction(async (tx) => {
@@ -184,7 +186,8 @@ export const submitSellerApplication = async (
   // the sellers row), so it is set through the user's own session - no
   // service-role key needed - and a failure is logged, not surfaced.
   const { error: metadataError } = await supabase.auth.updateUser({
-    data: { is_seller: true },
+    // The copy of where they came from is with the account now: every session would carry it.
+    data: { is_seller: true, ...(user.user_metadata?.signup_origin ? { signup_origin: null } : {}) },
   });
   if (metadataError) {
     console.error("[onboarding] failed to set is_seller metadata", metadataError);

@@ -58,6 +58,14 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant origin migration (integration)
       expect(mirrored.columns.find((column) => column.table_name === "sellers")).toMatchObject({ is_nullable: "YES", column_default: null });
     }));
 
+  it("locks sellers last, only for its column", () => {
+    const statements = MIGRATION.replace(/--.*$/gm, "");
+    const afterLock = statements.slice(statements.indexOf("LOCK TABLE public.sellers"));
+    expect(afterLock.match(/\b(?:CREATE|ALTER|REVOKE|INSERT|UPDATE)\b[^;]*/g)).toEqual(["ALTER TABLE public.sellers ADD COLUMN IF NOT EXISTS signup_origin jsonb"]);
+    expect(statements.slice(0, -afterLock.length)).not.toMatch(/public\.sellers\b/);
+    expect(afterLock).toMatch(/^[^;]*ACCESS EXCLUSIVE MODE NOWAIT;/);
+  });
+
   it("a second run changes nothing, and never moves the day it starts", () =>
     rolledBack(async (tx) => {
       await tx`UPDATE platform_switches SET changed_at = '2026-01-02 03:04:05+00' WHERE key = 'sales_origin_repair'`;

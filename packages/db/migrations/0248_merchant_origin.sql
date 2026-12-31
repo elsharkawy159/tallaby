@@ -8,7 +8,8 @@
 --      nothing here can refuse a sign-up.
 --   2. merchant_acquisitions: one row per merchant account, with the source and
 --      the owner now (a partner, an employee or nobody).
---   3. merchant_acquisition_events: every change of owner.
+--   3. merchant_acquisition_events: every change of owner, and why an employee and
+--      a partner were both rewarded.
 --   4. sales_credits: what an employee is credited for, once per merchant and kind.
 --   5. platform_switches.sales_origin_repair: its `changed_at` is when this
 --      starts. The daily repair adds a missing row only for merchants made after
@@ -35,7 +36,8 @@
 --   DELETE FROM public.platform_switches WHERE key = 'sales_origin_repair';
 --   ALTER TABLE public.sellers DROP COLUMN signup_origin;
 
--- Only a backstop: after the lock block below no statement waits for a table.
+-- Only a backstop: everything before the lock on `sellers`, at the end, touches new
+-- tables and one row of platform_switches, and that lock never waits.
 SET LOCAL lock_timeout = '5s';
 
 -- All or nothing, as in 0242: run statement by statement, a stop below would
@@ -49,29 +51,6 @@ BEGIN
     PERFORM pg_sleep(5);
   END IF;
 END $$;
-
--- A new column locks `sellers` for the moment it takes to note it. NOWAIT, so no
--- page or sign-up ever queues behind a migration that is itself waiting.
-DO $$
-DECLARE
-  give_up timestamptz := clock_timestamp() + interval '30 seconds';
-BEGIN
-  LOOP
-    BEGIN
-      LOCK TABLE public.sellers IN ACCESS EXCLUSIVE MODE NOWAIT;
-      LOCK TABLE public.platform_switches IN ROW EXCLUSIVE MODE NOWAIT;
-      EXIT;
-    EXCEPTION WHEN lock_not_available THEN
-      IF clock_timestamp() > give_up THEN
-        RAISE EXCEPTION '0248: sellers stayed busy for 30 seconds; nothing was changed, run it again';
-      END IF;
-    END;
-    PERFORM pg_sleep(0.1);
-  END LOOP;
-END $$;
-
--- ── 1. What the sign-up knew ─────────────────────────────────────────────
-ALTER TABLE public.sellers ADD COLUMN IF NOT EXISTS signup_origin jsonb;
 
 -- ── 2. Where a merchant came from ────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.merchant_acquisitions (
@@ -150,11 +129,16 @@ CREATE TABLE IF NOT EXISTS public.merchant_acquisition_events (
   -- The admin's login, plain: the record outlives it.
   actor_id uuid NOT NULL,
   reason text NOT NULL,
+  -- This change also approved crediting the new owner although a partner earns from
+  -- this merchant: why. The merchant's own row forgets it when the owner changes again.
+  double_reward_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT merchant_acquisition_events_from_check CHECK (from_kind IN ('partner', 'employee', 'none')),
   CONSTRAINT merchant_acquisition_events_to_check CHECK (to_kind IN ('partner', 'employee', 'none')),
   CONSTRAINT merchant_acquisition_events_credited_check CHECK (credited <@ ARRAY['registered', 'paying']),
-  CONSTRAINT merchant_acquisition_events_reason_check CHECK (char_length(reason) BETWEEN 3 AND 500)
+  CONSTRAINT merchant_acquisition_events_reason_check CHECK (char_length(reason) BETWEEN 3 AND 500),
+  CONSTRAINT merchant_acquisition_events_double_reward_check CHECK (
+    double_reward_reason IS NULL OR (to_kind = 'employee' AND char_length(double_reward_reason) BETWEEN 3 AND 500))
 );
 
 CREATE INDEX IF NOT EXISTS merchant_acquisition_events_merchant_idx
@@ -207,3 +191,26 @@ END $$;
 INSERT INTO public.platform_switches (key, enabled, changed_at)
 VALUES ('sales_origin_repair', true, now())
 ON CONFLICT (key) DO NOTHING;
+
+-- ── 1. What the sign-up knew ─────────────────────────────────────────────
+-- Last, because it locks `sellers` until the end of the transaction: every page of
+-- a seller waits from here to the commit, so nothing else may come after it. NOWAIT,
+-- so no page or sign-up ever queues behind a migration that is itself waiting.
+DO $$
+DECLARE
+  give_up timestamptz := clock_timestamp() + interval '30 seconds';
+BEGIN
+  LOOP
+    BEGIN
+      LOCK TABLE public.sellers IN ACCESS EXCLUSIVE MODE NOWAIT;
+      EXIT;
+    EXCEPTION WHEN lock_not_available THEN
+      IF clock_timestamp() > give_up THEN
+        RAISE EXCEPTION '0248: sellers stayed busy for 30 seconds; nothing was changed, run it again';
+      END IF;
+    END;
+    PERFORM pg_sleep(0.1);
+  END LOOP;
+END $$;
+
+ALTER TABLE public.sellers ADD COLUMN IF NOT EXISTS signup_origin jsonb;

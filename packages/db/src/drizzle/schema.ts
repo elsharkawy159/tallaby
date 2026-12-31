@@ -7796,6 +7796,8 @@ export const merchantAcquisitionEvents = pgTable("merchant_acquisition_events", 
 	credited: text().array().default([]).notNull(),
 	actorId: uuid("actor_id").notNull(),
 	reason: text().notNull(),
+	/** This change also approved crediting the new owner although a partner earns from this merchant: why. */
+	doubleRewardReason: text("double_reward_reason"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("merchant_acquisition_events_merchant_idx").using("btree", table.merchantAccountId, table.createdAt),
@@ -7803,6 +7805,7 @@ export const merchantAcquisitionEvents = pgTable("merchant_acquisition_events", 
 	check("merchant_acquisition_events_to_check", sql`to_kind IN ('partner', 'employee', 'none')`),
 	check("merchant_acquisition_events_credited_check", sql`credited <@ ARRAY['registered', 'paying']`),
 	check("merchant_acquisition_events_reason_check", sql`char_length(reason) BETWEEN 3 AND 500`),
+	check("merchant_acquisition_events_double_reward_check", sql`double_reward_reason IS NULL OR (to_kind = 'employee' AND char_length(double_reward_reason) BETWEEN 3 AND 500)`),
 ]);
 
 /** What an employee is credited for, once per merchant and kind (0248). A month is counted from these rows only. */

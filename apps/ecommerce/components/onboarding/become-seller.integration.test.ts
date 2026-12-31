@@ -6,10 +6,10 @@ import { onboardingDefaults, toSubmission } from "./become-seller.dto";
 
 /** The marketplace's own way to become a seller saves where they came from too (F-202d). Skipped without TEST_DATABASE_URL. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const mocks = vi.hoisted(() => ({ jar: {} as Record<string, string>, user: {} as { id: string; email: string; user_metadata: object } }));
+const mocks = vi.hoisted(() => ({ jar: {} as Record<string, string>, user: {} as { id: string; email: string; user_metadata: object }, updateUser: vi.fn(async (_: { data: object }) => ({ error: null })) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), unstable_cache: (work: unknown) => work, revalidateTag: vi.fn(), updateTag: vi.fn(), cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => (name in mocks.jar ? { value: mocks.jar[name] } : undefined) }), headers: async () => new Headers() }));
-vi.mock("@/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mocks.user }, error: null }), updateUser: async () => ({ error: null }) } }) }));
+vi.mock("@/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mocks.user }, error: null }), updateUser: mocks.updateUser } }) }));
 
 const TOUCH = { at: "2026-12-30T09:00:00.000Z", path: "/", utm: {}, ref: "google.com", ad: null };
 
@@ -36,6 +36,7 @@ describe.skipIf(!TEST_DATABASE_URL)("submitSellerApplication (integration)", { t
     await d.db.insert(d.users).values({ id, email: `qa-${id}@example.test`, isGuest: false, role: "customer" });
     mocks.user = { id, email: `qa-${id}@example.test`, user_metadata: {} };
     mocks.jar = {};
+    mocks.updateUser.mockClear();
     merchants.push(id);
   });
   afterAll(async () => {
@@ -78,6 +79,31 @@ describe.skipIf(!TEST_DATABASE_URL)("submitSellerApplication (integration)", { t
     expect(await apply()).toMatchObject({ success: true });
     expect(await saved()).toMatchObject({ source: "partner_link", ownerPartnerId: id, conflictMemberId: employee });
     expect((await d.db.select().from(d.sellers).where(eq(d.sellers.id, mocks.user.id)))[0]).toMatchObject({ referredBySellerId: id });
+  });
+
+  it("both links, confirmed in another browser: the partner still wins, and the copy in the login goes", async () => {
+    const id = randomUUID();
+    await createAuthUsers(id);
+    await createPartners(id);
+    const [partner] = await d.db.select().from(d.partners).where(eq(d.partners.id, id));
+    mocks.user.user_metadata = { signup_ref: partner!.referralCode, signup_origin: { emp: await code(), src: TOUCH } };
+    expect(await apply()).toMatchObject({ success: true });
+    expect((await d.db.select().from(d.sellers).where(eq(d.sellers.id, mocks.user.id)))[0]).toMatchObject({ referredBySellerId: id });
+    expect(await saved()).toMatchObject({ source: "partner_link", ownerPartnerId: id, conflictMemberId: employee, referringSite: "google.com" });
+    expect(await d.db.select().from(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, mocks.user.id))).toEqual([]);
+    expect(mocks.updateUser.mock.calls).toEqual([[{ data: { is_seller: true, signup_origin: null } }]]);
+  });
+
+  it("this browser's own partner link comes before the one saved in the login", async () => {
+    const [now, before] = [randomUUID(), randomUUID()];
+    await createAuthUsers(now, before);
+    await createPartners(now, before);
+    const codeOf = async (id: string) => (await d.db.select().from(d.partners).where(eq(d.partners.id, id)))[0]!.referralCode;
+    mocks.jar = { tallaby_ref: await codeOf(now) };
+    mocks.user.user_metadata = { signup_ref: await codeOf(before) };
+    expect(await apply()).toMatchObject({ success: true });
+    expect((await d.db.select().from(d.sellers).where(eq(d.sellers.id, mocks.user.id)))[0]).toMatchObject({ referredBySellerId: now });
+    expect(mocks.updateUser.mock.calls).toEqual([[{ data: { is_seller: true } }]]);
   });
 
   it("the seller is made also when the save fails", async () => {

@@ -198,7 +198,16 @@ You see: one line, the owner's email and `sales.compensation`. **No line at all:
 
 ### Then where merchants come from
 
-Right after `0247`, and before the push: `0248`. It adds a column to `sellers`, and **every page of the new code that reads a seller needs it**. Without it, those pages fail after the push. Rehearse it:
+Right after `0247`, and before the push: `0248`. It adds a column to `sellers`, and **every page of the new code that reads a seller needs it**. Without it, those pages fail after the push.
+
+First look at who can read `sellers` from outside, because the new column would show there too. This changes nothing:
+
+```bash
+psql "$PROD" -Atc "SELECT 'row security: ' || CASE WHEN relrowsecurity THEN 'on' ELSE 'OFF' END FROM pg_class WHERE oid = 'public.sellers'::regclass"
+psql "$PROD" -Atc "SELECT 'policy: ' || policyname || ', ' || cmd || ', ' || array_to_string(roles, ' ') FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sellers'"
+```
+
+You see: `row security: on`, and nothing else. **If you see `OFF`, or any line with `policy:`,** stop and send it to Claude. Then rehearse:
 
 ```bash
 REHEARSED_0248=no
@@ -244,6 +253,8 @@ psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomai
 ```
 
 You see: `t|t`. **If not, don't push.** Go back to the end of step 3.
+
+Then open Cloudflare › `tallaby.com` › Caching › Cache Rules, and Rules › Page Rules. No rule may say "Cache Everything" or cache pages: from this push each page sets a cookie for its visitor, and a cached page would give one visitor's cookie to everybody. The rule for `/_next/image*` is right. **If you find another one, don't push.** Ask Claude.
 
 One push of `main`. The `partners-image` workflow builds `ghcr.io/elsharkawy159/tallaby-partners:main` with the dashboard's three public values, so there are no new ones to add. Its redeploy step is skipped until step 7.
 
