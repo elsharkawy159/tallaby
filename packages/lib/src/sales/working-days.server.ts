@@ -10,7 +10,7 @@ import { SalesError, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { creditOwner, notCreditable, ownerAt } from "./first-payment.server";
-import { addCredit } from "./origin.server";
+import { addCredit, claimLinkSignUps } from "./origin.server";
 
 /** On every credit this file removes, gives back or adds. `outside_days` marks a removed one, not these words. */
 const REASON = "Working days changed";
@@ -25,8 +25,9 @@ export const creditCounts = ({ removed, added }: CreditChange) => ({ creditsRemo
 /**
  * Days that stopped counting: the person's live credits of those days are rejected. Days
  * that count now: the credits removed that way come back, and those that were never made,
- * because the day was wrong, are made for the merchants the person had at that moment. A
- * credit an admin rejected stays rejected, and somebody else's live one stays theirs.
+ * because the day was wrong, are made for the merchants the person had at that moment, or
+ * would have had by their link. A credit an admin rejected stays rejected, and somebody
+ * else's live one stays theirs.
  * Throws `month_closed` when a day or a credit is in a final month.
  */
 export async function creditChangedDays(tx: Tx, actorId: string, memberId: string, days: ChangedDays): Promise<CreditChange> {
@@ -102,6 +103,7 @@ async function addMissing(tx: Tx, actorId: string, memberId: string, within: Wit
     sql`NOT EXISTS (SELECT 1 FROM ${salesCredits} c WHERE c.merchant_account_id = ${merchantId} AND c.kind = ${kind} AND NOT c.outside_days)`;
   let added = 0;
 
+  const claimed = await claimLinkSignUps(tx, memberId, within(sql`${merchantAcquisitions.registeredAt}`));
   const registered = await tx.execute<{ id: string; at: string }>(sql`
     SELECT m.merchant_account_id AS id, m.registered_at::text AS at FROM ${merchantAcquisitions} m
      WHERE ${within(sql`m.registered_at`)} AND ${theirs(sql`m.merchant_account_id`)} AND ${undecided(sql`m.merchant_account_id`, "registered")}
@@ -111,9 +113,11 @@ async function addMissing(tx: Tx, actorId: string, memberId: string, within: Wit
     if (await addCredit(tx, { memberId, merchantId: id, kind: "registered", at, state: "approved", by })) added++;
   }
 
+  // Nobody owned these when they paid, so a payment on any day the person worked is missing too.
+  const lost = claimed.length ? sql`p.merchant_account_id IN (${sql.join(claimed.map((id) => sql`${id}`), sql`, `)})` : sql`false`;
   const paid = await tx.execute<{ id: string; top_up_id: string; at: string }>(sql`
     SELECT p.merchant_account_id AS id, p.top_up_id, p.credited_at::text AS at FROM ${merchantFirstPayments} p
-     WHERE p.rewardable AND ${within(sql`p.credited_at`)} AND ${theirs(sql`p.merchant_account_id`)} AND ${undecided(sql`p.merchant_account_id`, "paying")}
+     WHERE p.rewardable AND (${within(sql`p.credited_at`)} OR ${lost}) AND ${theirs(sql`p.merchant_account_id`)} AND ${undecided(sql`p.merchant_account_id`, "paying")}
      ORDER BY p.credited_at`);
   for (const { id, top_up_id: topUpId, at } of paid) {
     if (await creditOwner(tx, { merchantAccountId: id, topUpId, creditedAt: at }, { memberId, by })) added++;

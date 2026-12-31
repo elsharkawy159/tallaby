@@ -157,7 +157,8 @@ describe("the border around pay", () => {
 /** A partner may not learn that an employee had a claim to their merchant (spec, section 8). */
 describe("the border around conflicts", () => {
   it("nothing of the partner site names them, nor the code it shares with partners", () => {
-    const CONFLICTS = /conflict_?(?:member|source|decided)|double_?reward|merchant_?acquisitions?\b/i;
+    const CONFLICTS = /conflict_?(?:member|source|decided|decision)|double_?reward|merchant_?acquisitions?\b/i;
+    for (const name of ["conflict_decision_reason", "conflictDecisionReason", "conflict_decided_by", "conflictMemberId"]) expect(name).toMatch(CONFLICTS);
     const shared = ["partners", "referrals"].flatMap((folder) => filesIn(path.join(REPO, "packages/lib/src", folder)));
     expect(shared.length).toBeGreaterThan(8);
     const naming = [...partnerFiles, ...shared].filter((file) => CONFLICTS.test(read(file)));

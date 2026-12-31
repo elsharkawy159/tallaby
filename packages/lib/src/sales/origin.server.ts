@@ -205,6 +205,40 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
 }
 
 /**
+ * Merchants who signed up from this employee's link on a day that wrongly didn't count:
+ * they have no owner, and now get the one the sign-up would have given them. Not a move, so
+ * no event. One a partner has, or an admin moved, stays as it is. Returns their ids.
+ */
+export async function claimLinkSignUps(tx: Tx, memberId: string, registered: SQL): Promise<string[]> {
+  const lost = await tx
+    .select({ id: merchantAcquisitions.merchantAccountId })
+    .from(merchantAcquisitions)
+    .innerJoin(sellers, eq(sellers.id, merchantAcquisitions.merchantAccountId))
+    .innerJoin(salesMembers, eq(salesMembers.id, memberId))
+    .where(
+      and(
+        eq(merchantAcquisitions.ownerKind, "none"),
+        registered,
+        sql`${sellers.signupOrigin}->>'emp' = ${salesMembers.referralCode}`,
+        sql`NOT EXISTS (SELECT 1 FROM ${merchantAcquisitionEvents} e WHERE e.merchant_account_id = ${merchantAcquisitions.merchantAccountId})`,
+      ),
+    )
+    .for("update", { of: merchantAcquisitions });
+  const claimed: string[] = [];
+  for (const { id } of lost) {
+    const merchant = await readMerchant(tx, id);
+    const [winner] = merchant ? await claimsFor(tx, merchant) : [];
+    if (winner?.kind !== "employee" || winner.memberId !== memberId) continue;
+    await tx
+      .update(merchantAcquisitions)
+      .set({ ownerKind: "employee", ownerMemberId: memberId, source: winner.source, method: winner.method, updatedAt: sql`now()` })
+      .where(eq(merchantAcquisitions.merchantAccountId, id));
+    claimed.push(id);
+  }
+  return claimed;
+}
+
+/**
  * Saves where a merchant came from. Call it last in the transaction that creates the
  * seller. It waits for nobody and never throws: what fails is logged, and the daily
  * repair saves it.

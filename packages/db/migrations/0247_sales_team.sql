@@ -262,7 +262,8 @@ CREATE TABLE IF NOT EXISTS public.sales_plan_history (
 CREATE INDEX IF NOT EXISTS sales_plan_history_member_idx ON public.sales_plan_history (member_id, effective_month);
 
 -- Call it before the first write to a plan or its pay. `now()` is the time the
--- transaction started: a version made in the same one was never in force.
+-- transaction started: a version made in the same one was never in force. One made
+-- after it, by a save this one waited for, was.
 CREATE OR REPLACE FUNCTION public.sales_plan_keep_history(version uuid, actor uuid)
 RETURNS void
 LANGUAGE sql
@@ -274,7 +275,7 @@ AS $fn$
   SELECT v.id, v.member_id, v.effective_month, v.rules, v.template_id, p.monthly_salary, p.notes, p.change_reason, v.created_by, v.updated_at, actor
     FROM public.sales_plan_versions v
     LEFT JOIN public.sales_plan_private p ON p.version_id = v.id
-   WHERE v.id = version AND v.created_at < now()
+   WHERE v.id = version AND v.created_at <> now()
   ON CONFLICT (version_id, replaced_at) DO NOTHING;
 $fn$;
 

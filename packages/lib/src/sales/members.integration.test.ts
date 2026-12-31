@@ -593,6 +593,16 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales team (integration)", { timeout: 6
       expect((await history(id)).slice(2).map((row) => [row.effectiveMonth, row.monthlySalary]).sort()).toEqual([[next, "5000.00"], [after, "5000.00"]]);
     });
 
+    it("keeps a plan made after the change that replaces it had started and waited", async () => {
+      const { id } = await add();
+      await d.db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT now()`);
+        expect(await s.savePlan(runner, { memberId: id, month: next, rules: RULES })).toMatchObject({ ok: true });
+        expect(await s.savePlan(owner, { memberId: id, month: next, rules: other }, tx)).toMatchObject({ ok: true });
+      });
+      expect(await history(id)).toEqual([expect.objectContaining({ rules: RULES, savedBy: runner, replacedBy: owner })]);
+    });
+
     it("saves nothing of a change that is undone, and is never changed itself", async () => {
       const { id } = await add();
       await s.savePlan(runner, { memberId: id, month: next, rules: RULES });

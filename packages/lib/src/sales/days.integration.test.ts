@@ -115,15 +115,18 @@ describe.skipIf(!TEST_DATABASE_URL)("credits when working days change (integrati
     expect(await rows(r9, "registered")).toEqual([expect.objectContaining({ state: "approved", approvedAt: expect.any(String), decidedBy: admin })]);
   });
 
-  it("an earlier joining day adds payments of merchants they had, and no sign-up nobody owned", async () => {
+  it("an earlier joining day adds payments of merchants they had, and the sign-ups of their link", async () => {
     const m = await worker(10);
     const had = await shop(null);
     await give(had, m, 2);
     await pay(had, noon(9));
     const byLink = await shop(m, { registered: noon(9) });
-    expect(await join(m, 1)).toEqual({ ok: true, credits: { removed: 0, added: 1 } });
-    expect(await holders([had])).toEqual([[m.id]]);
-    expect(await holders([byLink], "registered")).toEqual([[]]);
+    // Paid on a day that counted all along: only the lost sign-up kept it from them.
+    const paidLater = await shop(m, { registered: noon(8), paid: noon(12) });
+    expect(await holders([paidLater])).toEqual([[]]);
+    expect(await join(m, 1)).toEqual({ ok: true, credits: { removed: 0, added: 4 } });
+    expect(await holders([had, paidLater])).toEqual([[m.id], [m.id]]);
+    expect(await holders([byLink, paidLater], "registered")).toEqual([[m.id], [m.id]]);
   });
 
   it("coming back adds from the new first day, never the gap", async () => {
@@ -133,6 +136,62 @@ describe.skipIf(!TEST_DATABASE_URL)("credits when working days change (integrati
     expect(await holders([p14, p15])).toEqual([[], [m.id]]);
     expect(await holders([r5], "registered")).toEqual([[m.id]]);
     expect(await audit(m)).toMatchObject({ action: "sales_member_returned", after: { creditsRemoved: 0, creditsAdded: 1 } });
+  });
+
+  describe("sign-ups of their link while a wrong day stood", () => {
+    const origin = async (id: string) => (await d.db.select().from(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, id)))[0]!;
+
+    it("become theirs when the last day is corrected, once, as the preview said", async () => {
+      const m = await worker(1, 10);
+      const id = await shop(m, { registered: noon(12), paid: noon(14) });
+      const after = await shop(m, { registered: noon(21) });
+      expect(await origin(id)).toMatchObject({ ownerKind: "none", ownerMemberId: null });
+      const change = (q?: import("./access.server").Tx) => s.correctLastDay(admin, { memberId: m.id, endedOn: day(20), reason: "Typed wrong" }, q);
+      const answer = { ok: true, credits: { removed: 0, added: 2 } };
+      expect(await access.undone(d.db, change)).toEqual(answer);
+      expect(await origin(id)).toMatchObject({ ownerKind: "none" });
+      expect(await change()).toEqual(answer);
+      expect(await origin(id)).toMatchObject({ ownerKind: "employee", ownerMemberId: m.id, source: "employee_link", method: "link" });
+      expect(await d.db.$count(d.merchantAcquisitionEvents, eq(d.merchantAcquisitionEvents.merchantAccountId, id)), "no move").toBe(0);
+      expect(await origin(after)).toMatchObject({ ownerKind: "none" });
+      expect(await change()).toEqual({ ok: true });
+      expect(await correct(m, 10)).toMatchObject({ credits: { removed: 2 } });
+      expect(await correct(m, 20)).toMatchObject({ credits: { added: 2 } });
+      expect([await holders([id], "registered"), await holders([id])]).toEqual([[[m.id]], [[m.id]]]);
+      expect([await rows(id, "registered"), await rows(id)].map((list) => list.length)).toEqual([1, 1]);
+    });
+
+    it("become theirs when they were brought back late, but not those of the gap", async () => {
+      const m = await worker(1, 10);
+      const [gap, id] = [await shop(m, { registered: noon(14) }), await shop(m, { registered: noon(16) })];
+      expect(await back(m, 15)).toMatchObject({ ok: true, credits: { removed: 0, added: 1 } });
+      expect(await holders([gap, id], "registered")).toEqual([[], [m.id]]);
+    });
+
+    it("stay as they are for a partner's merchant, their own shop, one an admin moved, and another person's link", async () => {
+      const login = await makeLogin();
+      await createPartners(login.id);
+      const [partner] = await d.db.select().from(d.partners).where(eq(d.partners.id, login.id));
+      const [m, n, other] = [await worker(1, 10), await worker(), await worker(1, 10)];
+      const ids = [await shop(m, { registered: noon(12), ref: partner!.referralCode }), await shop(m, { registered: noon(12) }), await shop(m, { registered: noon(12) }), await shop(other, { registered: noon(12) })];
+      const [ofPartner, own, moved] = ids as [string, string, string];
+      await d.db.update(d.salesMembers).set({ phone: "01055518181" }).where(eq(d.salesMembers.id, m.id));
+      await d.db.update(d.sellers).set({ supportPhone: "+201055518181" }).where(eq(d.sellers.id, own));
+      await give(moved, n, 13);
+      const before = await Promise.all(ids.map(origin));
+      expect(before[0]).toMatchObject({ ownerKind: "partner", ownerPartnerId: partner!.id });
+      expect(await correct(m, 20)).toEqual({ ok: true, credits: none });
+      expect(await Promise.all(ids.map(origin))).toEqual(before);
+      expect(await holders([ofPartner, ...ids.slice(1)], "registered")).toEqual([[], [], [], []]);
+    });
+
+    it("stay as they are when the month is closed", async () => {
+      const m = await worker(1, 10);
+      const id = await shop(m, { registered: noon(12) });
+      closed.months = new Set(["2026-03"]);
+      expect(await correct(m, 20)).toEqual({ ok: false, error: "month_closed" });
+      expect(await origin(id)).toMatchObject({ ownerKind: "none" });
+    });
   });
 
   it("with two periods, moving the second leaves the first and the gap alone", async () => {
