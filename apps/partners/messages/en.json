@@ -661,7 +661,7 @@
       "empty": {
         "waiting": {
           "title": "No invites waiting",
-          "body": "An email invite stays here until the merchant signs up or it expires. A WhatsApp note stays for {days} days, or until you remove it."
+          "body": "An email invite stays here until the merchant signs up from it or it expires. A WhatsApp note stays for {days} days, or until you remove it."
         },
         "ended": {
           "title": "No ended invites",
@@ -672,7 +672,7 @@
     "off": {
       "suspended": "You can't invite merchants because your account is suspended.",
       "closed": "Inviting merchants isn't available right now. You can still share your link.",
-      "employee": "You're on the Tallaby sales team, so <link>invite merchants from the team's page</link>."
+      "employee": "You're on the Tallaby sales team, so you can't invite new merchants as a partner. <link>Open the team's page</link>"
     },
     "errors": {
       "not_open": "Inviting merchants isn't available right now. Try again later.",
@@ -684,7 +684,7 @@
       "busy_today": "All partners together reached today's limit of invites. Try again tomorrow.",
       "try_again": "The invite wasn't saved because others were inviting too. Try again now.",
       "not_open_invite": "This invite has already ended. Your list updates when you close this window.",
-      "works_here": "You're on the Tallaby sales team. Invite merchants from the team's page."
+      "works_here": "You're on the Tallaby sales team, so you can't invite new merchants as a partner."
     },
     "slow": "No answer yet. Refresh the page and check your invites before you try again."
   },

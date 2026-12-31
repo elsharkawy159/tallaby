@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createPartners } from "../../../../db/src/testing/auth-users";
+import { addCalendarDays, cairoDate } from "../../emails/seller-insights.lib";
 import { salesFixtures } from "../testing";
 
 /**
@@ -77,6 +78,46 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
   it("another word is one answer: no", async () => {
     const { token } = await mailed(address());
     for (const wrong of ["", "x", "a".repeat(43), token, `${token}'`]) expect(await e.stopInvites(wrong)).toBe(false);
+  });
+
+  it("while a partner works here nothing of theirs goes out and it all stays as it is; what waits goes on when they left", async () => {
+    const p = await partner();
+    const taken = async (inviteId: string) => (await e.takeInviteMail(100)).find((one) => one.inviteId === inviteId);
+    const due = (inviteId: string) => d.db.update(d.merchantInvites).set({ nextEmailAt: null }).where(eq(d.merchantInvites.id, inviteId));
+    const made = async () => ((await send(p, address())) as { inviteId: string }).inviteId;
+    const [waits, reminded] = [await made(), await made()];
+    const first = (await taken(reminded))!;
+    const { token } = (await e.prepareInviteMail(first))!;
+    await e.finishInviteMail(first);
+    await d.db.update(d.merchantInvites).set({ sentAt: daysAgo(8) }).where(eq(d.merchantInvites.id, reminded));
+    await due(waits);
+
+    const today = cairoDate(new Date());
+    // Paused, and on the last day: still works here, as for the banner.
+    const member = await makeEmployee({ userId: p.id, linkedAt: new Date().toISOString(), status: "paused" });
+    const set = (values: object) => d.db.update(d.salesMembers).set(values).where(eq(d.salesMembers.id, member.id));
+    for (const values of [{ status: "active" }, { status: "paused" }, { status: "ended", endedOn: today }]) {
+      await set(values);
+      for (const [id, state] of [[waits, "queued"], [reminded, "sent"]] as const) {
+        await due(id);
+        const mail = (await taken(id))!;
+        const links = (await linksOf(id)).length;
+        expect(await e.prepareInviteMail(mail), `${values.status} ${state}`).toBeNull();
+        expect(await row(id)).toMatchObject({ state, emailTries: mail.tries - 1, remindedAt: null, endedAt: null, notDeliveredReason: null });
+        expect(await linksOf(id)).toHaveLength(links);
+        expect(await taken(id), "asked again tomorrow, not every minute").toBeUndefined();
+      }
+    }
+    expect((await i.listInvites(p, { page: 1, state: null })).rows.map(({ state }) => state)).toEqual(["invited", "invited"]);
+    expect(await i.readInvite(token), "one that went out keeps its link").toMatchObject({ state: "open" });
+
+    await set({ status: "ended", endedOn: addCalendarDays(today, -1) });
+    for (const [id, kind] of [[waits, "invite"], [reminded, "reminder"]] as const) {
+      await due(id);
+      const mail = (await taken(id))!;
+      expect(mail).toMatchObject({ kind });
+      expect(await e.prepareInviteMail(mail)).toMatchObject({ token: expect.any(String) });
+    }
   });
 
   it("only the newest try of a worker may write a link, and no link ends another", async () => {

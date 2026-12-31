@@ -253,11 +253,13 @@ function ByWhatsapp({ initial, messages, note }: { initial?: InviteValues; messa
             {t("reopen")}
           </a>
         </Button>
-        {failed ? (
+        {failed && (
           <Button variant="outline" onClick={() => note.save(opened)}>
             {t("saveAgain")}
           </Button>
-        ) : pending ? null : (
+        )}
+        {/* Also after a failure, without the note: it may never be saved, as when the day is full. */}
+        {!pending && (
           <AnotherButton
             onClick={() => {
               setFirst(false);

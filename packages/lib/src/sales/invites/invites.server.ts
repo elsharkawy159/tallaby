@@ -50,7 +50,14 @@ const hasLink = sql<boolean>`EXISTS (SELECT 1 FROM merchant_invite_links link WH
 const isEmailed = sql<boolean>`(${merchantInvites.state} NOT IN ('not_delivered', 'cancelled') OR (${merchantInvites.state} = 'cancelled' OR ${merchantInvites.notDeliveredReason} = 'bounced') AND ${hasLink})`;
 const isToday = sql<boolean>`${merchantInvites.createdAt} >= date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`;
 const isRecent = sql<boolean>`${merchantInvites.createdAt} > now() - make_interval(days => ${DAYS_BETWEEN_PARTNER_INVITES})`;
-const hasStore = (email: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM sellers s JOIN auth.users au ON au.id = s.id WHERE lower(au.email) = ${email})`;
+/**
+ * Whether the address, in lower case, has a store. Supabase Auth saves addresses in lower case,
+ * and its unique index on them (`users_email_partial_key`) covers logins without SSO, which we
+ * don't use: written like this the index is used. `lower(au.email)` would read the whole table,
+ * and stop sooner for an account. The store is looked up also when nobody has the address.
+ */
+export const hasStore = (email: SQL) =>
+  sql<boolean>`EXISTS (SELECT 1 FROM sellers s WHERE s.id = coalesce((SELECT au.id FROM auth.users au WHERE au.email = ${email} AND au.is_sso_user = false), '00000000-0000-0000-0000-000000000000'::uuid))`;
 
 const optedOut = (emailHash: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM merchant_invite_opt_outs o WHERE o.email_hash = ${emailHash})`;
 
@@ -72,6 +79,9 @@ const lock = (tx: Tx, what: `sender:${string}` | `address:${string}` | "partners
 
 export const isOpenFor = (sender: Pick<InviteSender, "kind">, tx: Tx) => isSwitchOn(sender.kind === "partner" ? "partners_open" : "sales_team_open", tx);
 
+/** A partner who works at Tallaby, by the same rule as the banner that says their partner link is paused. */
+export const worksHere = async (sender: Pick<InviteSender, "kind" | "id">, tx: Tx): Promise<boolean> => sender.kind === "partner" && (await getTeamMember(sender.id, tx))?.employed === true;
+
 /** The sender's own addresses, or null when they can't invite today. */
 async function senderEmails(tx: Tx, { kind, id }: InviteSender): Promise<string[] | null> {
   if (!z.uuid().safeParse(id).success) return null;
@@ -91,7 +101,7 @@ async function senderEmails(tx: Tx, { kind, id }: InviteSender): Promise<string[
 }
 const lower = (...emails: (string | null)[]) => emails.flatMap((email) => (email ? [email.trim().toLowerCase()] : []));
 
-/** Why the email mustn't go out. One query with every question, so each answer takes the same time. */
+/** Why the email mustn't go out. One query asks every question, also after a yes, and none reads a whole table: what is found changes the time by less than an answer varies by itself. */
 async function reasonNotToSend(tx: Tx, sender: InviteSender, email: string): Promise<Reason | null> {
   const emailHash = hashOf(email);
   const invited = (which: SQL | undefined) => sql<boolean>`EXISTS (SELECT 1 FROM ${merchantInvites} WHERE ${and(eq(merchantInvites.emailHash, emailHash), which)})`;
@@ -142,8 +152,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
       await lock(tx, `sender:${sender.id}`);
       const own = await senderEmails(tx, sender);
       if (!own) return refused("not_allowed");
-      // By the same rule as the banner that says their partner link is paused.
-      if (sender.kind === "partner" && (await getTeamMember(sender.id, tx))?.employed) return refused("works_here");
+      if (await worksHere(sender, tx)) return refused("works_here");
 
       const base = { senderKind: sender.kind, senderId: sender.id, channel: typed.channel, merchantName: typed.merchantName, locale: typed.locale, source: typed.source };
       if (typed.channel === "whatsapp") {
@@ -170,7 +179,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
       }
 
       const reason = await reasonNotToSend(tx, sender, email);
-      // Also when there is a reason: the answer is the same, and takes the same time.
+      // Also when there is a reason: the answer is the same, after the same questions.
       if (sender.kind === "partner" && (await partnersDayIsFull(tx))) return refused("busy_today");
       // Pressed twice: the one before has no email yet, so this one takes its place.
       await tx
@@ -323,7 +332,8 @@ async function reasonToEnd(tx: Tx, address: string | null): Promise<"account" | 
  * Only the backend asks, right before it sends, and writes it only in that email. Null:
  * nothing may be sent now. When the sender may not invite any more, or the address has a store
  * by now or asked for no more emails, an invite that still waits for its email ends here as
- * not delivered, so it keeps nobody else waiting. While the switch is off it only waits.
+ * not delivered, so it keeps nobody else waiting. While the switch is off, or a partner works
+ * here, it only waits.
  */
 export async function makeInviteToken(inviteId: string, q: Queryable = db): Promise<{ token: string } | null> {
   return withoutAddresses(() =>
@@ -333,7 +343,7 @@ export async function makeInviteToken(inviteId: string, q: Queryable = db): Prom
         .from(merchantInvites)
         .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email"), isOpen))
         .for("update");
-      if (!invite || !(await isOpenFor(invite, tx))) return null;
+      if (!invite || !(await isOpenFor(invite, tx)) || (await worksHere(invite, tx))) return null;
       const reason = (await senderEmails(tx, invite)) ? await reasonToEnd(tx, invite.email) : "not_allowed";
       if (reason) {
         if (invite.state === "queued") {

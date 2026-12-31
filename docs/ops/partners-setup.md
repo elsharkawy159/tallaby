@@ -370,6 +370,14 @@ fi
 
 You see: `0253 done` and `5 of 5 columns`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+An invite asks whether the address has an account. This only reads, and shows that the login table can answer that quickly:
+
+```bash
+psql "$PROD" -Atc "SELECT 'index: ' || (SELECT count(*) FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid WHERE x.indrelid = 'auth.users'::regclass AND x.indisunique AND x.indisvalid AND pg_get_indexdef(x.indexrelid) LIKE '% USING btree (email) WHERE (is_sso_user = false)') || ', other addresses: ' || (SELECT count(*) FROM auth.users WHERE is_sso_user OR email <> lower(email))"
+```
+
+You see: `index: 1, other addresses: 0`. **If not,** don't push, and send the line to Claude. Never add an index to `auth` yourself: that schema is Supabase's.
+
 **Then Resend, for the invites of merchants.** An invite goes to somebody who didn't ask for it, so some will bounce and some people will press "spam". Resend then stops **every** email of the same Resend account to that person: their order emails and their sign-in codes too. A second domain in the same account doesn't help, because the list is of the whole account. So invites have settings of their own, and until they are set no invite goes out: it waits, and the worker's log says "no invite of a merchant is sent until…". An invite ends 60 days after it was made (an employee's after 14), also while it waits. Choose one:
 
 - **A second Resend account (advised).** A complaint about an invite only stops invites. Create the account, add a domain that only sends invites, such as `invites.tallaby.com`, add its DNS records in Cloudflare and wait for "Verified". Then make an API key.

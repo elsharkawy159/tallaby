@@ -5,7 +5,7 @@ vi.mock("next-intl/server", () => ({ getTranslations: async ({ locale }: { local
 vi.mock("@workspace/lib/stores/switches/server", () => ({ isSwitchOnForRender: async () => now.open }));
 vi.mock("@/lib/auth/link-employee.server", () => ({ findEmployee: async () => now.member }));
 
-import { invitingOff, inviteWays } from "./inviting.server";
+import { invitingOff, inviteWays, mayCancelInvites } from "./inviting.server";
 
 const partner = { id: "a", status: "active", code: "ABC2345" } as const;
 
@@ -26,6 +26,14 @@ describe("whether a partner is offered inviting", () => {
     Object.assign(now, state);
     expect(await invitingOff({ ...partner, ...values })).toBe(why);
     expect(await inviteWays({ ...partner, ...values })).toBeNull();
+  });
+
+  it("who works here keeps Cancel for what they sent before; suspended, or with inviting closed, nobody has it", async () => {
+    now.member = { employed: true };
+    expect(await mayCancelInvites(partner)).toBe(true);
+    expect(await mayCancelInvites({ ...partner, status: "suspended" })).toBe(false);
+    now.open = false;
+    expect(await mayCancelInvites(partner)).toBe(false);
   });
 
   it("somebody who left, or hasn't started, is a partner like any other", async () => {

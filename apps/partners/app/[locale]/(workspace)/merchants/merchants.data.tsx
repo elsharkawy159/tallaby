@@ -27,10 +27,11 @@ type Props = {
   invitesQuery: { show: InviteGroup; page: number };
   /** For inviting again. Null while this partner can't invite. */
   ways: Ways | null;
+  mayCancel: boolean;
 };
 
 /** The partner's merchants: tabs by stage, a search, and the list. One more tab holds their invites, who are no merchants yet and count in no other tab. */
-export async function MerchantsData({ partnerId, query, invitesQuery, ways }: Props) {
+export async function MerchantsData({ partnerId, query, invitesQuery, ways, mayCancel }: Props) {
   const { search } = query;
   const onInvites = query.stage === "invited";
   const stage = query.stage === "invited" ? undefined : query.stage;
@@ -127,7 +128,7 @@ export async function MerchantsData({ partnerId, query, invitesQuery, ways }: Pr
           query={invitesQuery}
           path={PATH}
           keep={{ stage: "invited" }}
-          actions={ways && { cancel: (props) => <CancelInvite {...props} />, again: (props) => <InviteDialog place="again" ways={ways} {...props} /> }}
+          actions={mayCancel ? { cancel: (props) => <CancelInvite {...props} />, again: ways ? (props) => <InviteDialog place="again" ways={ways} {...props} /> : null } : null}
         />
       ) : (
         <>

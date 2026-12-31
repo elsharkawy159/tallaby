@@ -15,7 +15,8 @@ import { againValues, canCancel, canInviteAgain, detailsRemoved, STATE_TONES, st
 type Details = NonNullable<InviteRow["team"]>;
 type Actions = {
   cancel: (props: { inviteId: string; label: string; isNote: boolean }) => React.ReactNode;
-  again: (props: { again: InviteValues; label: string }) => React.ReactNode;
+  /** Null for a partner who works here: they only cancel what they sent before. */
+  again: ((props: { again: InviteValues; label: string }) => React.ReactNode) | null;
 };
 
 /**
@@ -35,7 +36,7 @@ export async function InviteList({
   path: string;
   /** Filters set elsewhere on the page. */
   keep?: Record<string, string>;
-  /** Null while this person can't invite: the list stays, to read. */
+  /** Null while this person can do nothing here: the list stays, to read. */
   actions: Actions | null;
   /** The team has words of its own: it sees what became of each email. */
   forTeam?: boolean;
@@ -82,7 +83,7 @@ export async function InviteList({
     { key: "created", header: t("list.created"), phone: "half", className: "whitespace-nowrap", cell: (row) => formatDate(row.createdAt, locale) },
     show === "waiting" && { key: "expires", header: t("list.expires"), phone: "half", className: "whitespace-nowrap", cell: (row) => row.expiresAt && formatDate(row.expiresAt, locale) },
     rows.some(({ team }) => team) && { key: "details", header: tTeam("details"), phone: "wide", cell: ({ team }) => (team && hasDetails(team) ? <TeamDetails team={team} /> : null) },
-    actions !== null && {
+    actions !== null && (show === "waiting" || actions.again !== null) && {
       key: "actions",
       header: t("list.actions"),
       phone: "wide",
@@ -90,7 +91,7 @@ export async function InviteList({
       cell: (row) => {
         const merchant = nameOf(row) ?? t("list.unnamed");
         if (canCancel(row)) return actions.cancel({ inviteId: row.id, label: t(row.channel === "whatsapp" ? "cancel.note.openFor" : "cancel.openFor", { merchant }), isNote: row.channel === "whatsapp" });
-        return canInviteAgain(row) ? actions.again({ again: againValues(row), label: t("againFor", { merchant }) }) : null;
+        return actions.again && canInviteAgain(row) ? actions.again({ again: againValues(row), label: t("againFor", { merchant }) }) : null;
       },
     },
   ];

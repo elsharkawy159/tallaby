@@ -46,6 +46,11 @@ describe("the list", () => {
     expect([word({ state: "invited" }), word({ state: "cancelled" })]).toEqual(["invited", "cancelled"]);
   });
 
+  it("who works here is promised nothing: a paused one can't invite from the team's page", () => {
+    for (const { invite } of [ar, en]) for (const words of [invite.off.employee, invite.errors.works_here]) expect(words).not.toMatch(/invite merchants from|ادعُ التجار/i);
+    expect(en.invite.list.empty.waiting.body).toContain("signs up from it");
+  });
+
   const team: InviteRow["team"] = { businessName: null, phone: null, note: null, industry: null, website: null, socialLinks: [] };
   it("an employee cancels what waits, and invites again at once", () => {
     const which = (can: (row: InviteRow) => boolean) => TEAM_INVITE_STATES.filter((state) => can(row({ state, team })));

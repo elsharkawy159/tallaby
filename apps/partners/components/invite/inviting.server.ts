@@ -12,6 +12,11 @@ export async function invitingOff({ id, status }: Pick<Partner, "id" | "status">
   return (await isSwitchOnForRender("partners_open")) ? null : "closed";
 }
 
+/** Whether they are offered Cancel for what they sent. Who works here keeps it: only new invites are the team's. */
+export async function mayCancelInvites({ status }: Pick<Partner, "status">): Promise<boolean> {
+  return status === "active" && (await isSwitchOnForRender("partners_open"));
+}
+
 /** What the window for inviting needs, or null when there is no window. */
 export async function inviteWays(partner: Pick<Partner, "id" | "status" | "code">): Promise<Ways | null> {
   if (await invitingOff(partner)) return null;

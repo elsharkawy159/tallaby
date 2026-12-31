@@ -15,7 +15,7 @@ import { and, db, eq, isNull, merchantInviteLinks, merchantInviteOptOuts, mercha
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import type { Queryable } from "../access.server";
 import { hashOf, isToken, newToken } from "../token.server";
-import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses } from "./invites.server";
+import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses, worksHere } from "./invites.server";
 import { INVITE_DETAILS_DAYS, INVITE_EMAIL_TRIES, REMINDER_AFTER_DAYS, type InviteLocale, type InviteSender } from "./invites.lib";
 import { inviterName } from "@workspace/plain-text";
 
@@ -85,19 +85,21 @@ const newest = (mail: InviteMail) => and(eq(merchantInvites.id, mail.inviteId), 
 /**
  * The address and the links of the email, right before it is sent. Null: send nothing. An
  * invite that may not go out any more has ended by then, and a reminder isn't tried again;
- * when only the switch went off, the try is given back.
+ * when only the switch went off, or a partner works here now, the try is given back. The second
+ * is asked again a day later: what still waits goes out if they leave the team in time.
  */
 export async function prepareInviteMail(mail: InviteMail, q: Queryable = db): Promise<{ to: string; token: string; stopToken: string } | null> {
   return withoutAddresses(() =>
     q.transaction(async (tx) => {
-      const [invite] = await tx.select({ email: merchantInvites.email, emailHash: merchantInvites.emailHash }).from(merchantInvites).where(newest(mail)).for("update");
+      const [invite] = await tx.select({ sender: merchantInvites.senderId, email: merchantInvites.email, emailHash: merchantInvites.emailHash }).from(merchantInvites).where(newest(mail)).for("update");
       if (!invite) return null;
       const made = await makeInviteToken(mail.inviteId, tx);
       if (!made) {
         const open = await isOpenFor({ kind: mail.from }, tx);
+        const works = await worksHere({ kind: mail.from, id: invite.sender }, tx);
         await tx
           .update(merchantInvites)
-          .set(open ? { emailTries: INVITE_EMAIL_TRIES + 1 } : { emailTries: mail.tries - 1, nextEmailAt: null })
+          .set(open && !works ? { emailTries: INVITE_EMAIL_TRIES + 1 } : { emailTries: mail.tries - 1, nextEmailAt: works ? sql`now() + interval '1 day'` : null })
           .where(newest(mail));
         return null;
       }

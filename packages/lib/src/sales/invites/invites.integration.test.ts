@@ -167,6 +167,24 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       }
     });
 
+    it("a partner who works here can still cancel what they sent before", async () => {
+      const p = await partner();
+      const [mail, noted] = [await send(p, address()), await note(p)] as { inviteId: string }[];
+      await employee({ userId: p.id, linkedAt: new Date().toISOString() });
+      for (const { inviteId } of [mail!, noted!]) expect(await i.cancelInvite(p, inviteId)).toEqual({ ok: true });
+    });
+
+    it("the look for an account uses the login table's own index on the address, found or not", async () => {
+      // The table is small here, so Postgres would read all of it.
+      const plan = await d.db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL enable_seqscan = off`);
+        return JSON.stringify(await tx.execute(sql`EXPLAIN SELECT ${i.hasStore(sql`${"nobody@example.test"}`)}`));
+      });
+      expect(plan).toContain("users_email_partial_key");
+      expect(plan).toContain("sellers_pkey");
+      expect(plan).not.toContain("Seq Scan on users");
+    });
+
     it("the sender's own address is refused", async () => {
       const p = await partner();
       const login = await makeLogin();
