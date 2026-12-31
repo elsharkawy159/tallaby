@@ -14,8 +14,8 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant and `0254` for link visits and the permission to be contacted (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
-- **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, and `0255` to `0257` for other features (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0257`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
 
@@ -219,10 +219,17 @@ First look at who can read `sellers` from outside, because the new column would 
 
 ```bash
 psql "$PROD" -Atc "SELECT 'row security: ' || CASE WHEN relrowsecurity THEN 'on' ELSE 'OFF' END FROM pg_class WHERE oid = 'public.sellers'::regclass"
-psql "$PROD" -Atc "SELECT 'policy: ' || policyname || ', ' || cmd || ', ' || array_to_string(roles, ' ') FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sellers'"
+psql "$PROD" -Atc "SELECT 'policy: ' || policyname || ', ' || cmd || ', ' || array_to_string(roles, ' ') || ', rows: ' || coalesce(qual, '-') || ', new rows: ' || coalesce(with_check, '-') FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sellers'"
 ```
 
-You see: `row security: on`, and nothing else. **If you see `OFF`, or any line with `policy:`,** stop and send it to Claude. Then rehearse:
+You see: `row security: on`, and nothing else. That means nobody can read or change a seller from outside, only our own servers can.
+
+| You see | It means | Do |
+|---|---|---|
+| `row security: OFF` | Anybody with the public key of our sites may be able to read every seller | Don't go on and don't push. Send it to Claude. It is a problem today too, not only after the push. Turning it on is one line of SQL that Claude prepares and you approve. Our apps don't notice it, because they don't read this table through Supabase's public address |
+| a line with `policy:` | Somebody may read or change some rows. The end of the line says which ones | Don't go on and don't push. Send the whole line to Claude, who checks that nobody reaches another seller's row, and that a seller can't change their own plan |
+
+Then rehearse:
 
 ```bash
 REHEARSED_0248=no
@@ -324,6 +331,8 @@ fi
 
 You see: `0251 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+### Then the emails of those invites
+
 Right after `0251`, and before the push: `0252`. It adds what the worker needs to send those invites by email, their links and the "Don't email me again" links, as hashes. It also builds one index on `email_events`: for a moment, news from Resend waits. Rehearse it:
 
 ```bash
@@ -347,6 +356,8 @@ fi
 
 You see: `0252 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+### Then what an employee notes about a merchant
+
 Right after `0252`, and before the push: `0253`. It adds five columns to those invites. Only sales employees fill in three: the industry, the website and the social accounts of a merchant. The other two are for the partners' own list. Rehearse it:
 
 ```bash
@@ -369,6 +380,8 @@ fi
 ```
 
 You see: `0253 done` and `5 of 5 columns`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+
+### Then link visits and the permission to be contacted
 
 Right after `0253`, and before the push: `0254`. It adds two tables that count visits from the links of partners and employees, with nothing about the visitors, and two empty columns on `sellers`: the name of the link that brought a merchant, and when they let their partner see their phone number. Rehearse it:
 
@@ -394,7 +407,38 @@ fi
 
 You see: `0254 done`, `2 of 2 tables, locked` and `2 of 2 columns`. **If not,** nothing was changed: if it says the tables stayed busy, do both boxes again. With anything else, send the message to Claude, and don't push.
 
-**From the push on, every sign-up has a partner code field,** also before `partners_open` is on, and a merchant can let their partner see their phone number. So the privacy page must say that on the same day.
+### Then the other waiting migrations
+
+Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat) and `0257` (ShipBlu). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. If the list has a higher number, stop and ask Claude.
+
+```bash
+LATER="0255_more_payment_gateways.sql 0256_store_chat.sql 0257_shipblu.sql"
+```
+
+Rehearse them:
+
+```bash
+REHEARSED_LATER=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partner_link_clicks') IS NOT NULL")" != t ]; then echo "STOP: run 0254 first"
+elif [ -z "$LATER" ]; then echo "STOP: do the box above first"
+else
+  (echo "BEGIN;"; sed -E '/^(BEGIN|COMMIT);/d' $LATER; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_LATER=yes
+  echo "rehearsal ok: $REHEARSED_LATER"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run them:
+
+```bash
+if [ "$REHEARSED_LATER" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else for f in $LATER; do psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f "$f" && echo "$f done" || { echo "STOP at $f"; break; }; done; fi
+```
+
+You see: one `done` line for each file. **If not:** `lock timeout` means paste the same box again. If it says that a store already uses the address `chat`, agree a new one with its seller first. With anything else, send the message to Claude, and don't push.
+
+**After `0256`, never run the Careers boxes again.** They would put back a shorter list of reserved names, and a store could take the address `chat`. If it happened, do the two boxes above again.
+
+### The login table
 
 An invite asks whether the address has an account. This only reads, and shows that the login table can answer that quickly:
 
@@ -404,7 +448,9 @@ psql "$PROD" -Atc "SELECT 'index: ' || (SELECT count(*) FROM pg_index x JOIN pg_
 
 You see: `index: 1, other addresses: 0`. **If not,** don't push, and send the line to Claude. Never add an index to `auth` yourself: that schema is Supabase's.
 
-**Then Resend, for the invites of merchants.** An invite goes to somebody who didn't ask for it, so some will bounce and some people will press "spam". Resend then stops **every** email of the same Resend account to that person: their order emails and their sign-in codes too. A second domain in the same account doesn't help, because the list is of the whole account. So invites have settings of their own, and until they are set no invite goes out: it waits, and the worker's log says "no invite of a merchant is sent until…". An invite ends 60 days after it was made (an employee's after 14), also while it waits. Choose one:
+### Resend, for the invites of merchants
+
+An invite goes to somebody who didn't ask for it, so some will bounce and some people will press "spam". Resend then stops **every** email of the same Resend account to that person: their order emails and their sign-in codes too. A second domain in the same account doesn't help, because the list is of the whole account. So invites have settings of their own, and until they are set no invite goes out: it waits, and the worker's log says "no invite of a merchant is sent until…". An invite ends 60 days after it was made (an employee's after 14), also while it waits. Choose one:
 
 - **A second Resend account (advised).** A complaint about an invite only stops invites. Create the account, add a domain that only sends invites, such as `invites.tallaby.com`, add its DNS records in Cloudflare and wait for "Verified". Then make an API key.
 - **The main account, on purpose.** Nothing to create. But whoever presses "spam" on an invite, or whose address bounces once, gets no email from Tallaby any more until you take them off the list by hand, also if they buy from a store or open one themselves later.
@@ -421,7 +467,9 @@ In the second account, open **Webhooks** and add the address that the main accou
 
 **To let somebody get emails again:** in the Resend account that stopped them, open **Emails › Suppressions** (resend.com/emails/suppressions), search for the address, then **⋯ › Remove email address**. Do it only when they ask, and for a bounce only when the mailbox works now: another bounce or complaint puts them back. It doesn't bring invites back: Tallaby keeps its own list of who said no.
 
-**Then the test accounts, still before the push.** `TOP_UP_TEST_ACCOUNTS` must have the same value on four apps, or a test payment counts as a merchant's first payment and can credit an employee: `tallaby-dashboard` (which has it), `tallaby-backend` and `tallaby-admin` confirm payments, and `tallaby-worker` saves the missed ones every night. Copy the dashboard's value to the other three in Coolify, and redeploy those three. Then open **Terminal** in each of the four and run:
+### The test accounts
+
+Still before the push. `TOP_UP_TEST_ACCOUNTS` must have the same value on four apps, or a test payment counts as a merchant's first payment and can credit an employee: `tallaby-dashboard` (which has it), `tallaby-backend` and `tallaby-admin` confirm payments, and `tallaby-worker` saves the missed ones every night. Copy the dashboard's value to the other three in Coolify, and redeploy those three. Then open **Terminal** in each of the four and run:
 
 ```bash
 printf %s "$TOP_UP_TEST_ACCOUNTS" | grep -o @ | wc -l; printf %s "$TOP_UP_TEST_ACCOUNTS" | sha256sum | cut -c1-12
@@ -431,13 +479,19 @@ You see: how many emails there are, and a short code, the same two on all four. 
 
 From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
 
-**One more value, still before the push.** Open **Terminal** in `tallaby-marketing` and run:
+### One more value on tallaby.com
+
+Still before the push. Open **Terminal** in `tallaby-marketing` and run:
 
 ```bash
 [ -n "$REVALIDATE_SECRET" ] && echo set || echo missing
 ```
 
 You see: `set`. The value itself is never shown. **If it says `missing`,** copy it from `tallaby-dashboard` in Coolify and redeploy. For a day, tallaby.com remembers who opened a partner's link as a hash of their address, made with this value. Without it, anybody who can read Redis could guess the addresses back.
+
+### Undo of step 3
+
+**Undo of `0255` to `0257`:** none needed. The code live today works with them. Each has a "Rollback" at its top, for Claude.
 
 **Undo of `0254`:** the "Rollback" lines at its top, with Claude, only while the old code runs. The visits, the names of links and the permissions are lost.
 
@@ -465,13 +519,68 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 
 ## 5. Push
 
-First, in the same window, check that everything of step 3 is there: both names, the last Careers table and the last three sales tables.
+**Everything in this list must be true before the push.** Each line leads to its step. Values are typed in Coolify by you, and never go into a chat or a file.
+
+**The database** (steps 1 to 3)
+
+- [ ] `0232` to `0240`: [step 1](#1-open-a-terminal-then-run-0232-to-0240)
+- [ ] `0242`: [step 3](#3-run-0242-then-the-careers-migrations), then [Careers](#then-the-careers-migrations)
+- [ ] [`0247`, and the owner's access](#then-the-sales-team-migration)
+- [ ] [Nobody reads `sellers` from outside, then `0248`](#then-where-merchants-come-from)
+- [ ] [`0249`](#then-first-payments), [`0250`](#then-invitations), [`0251`](#then-invites-of-merchants), [`0252`](#then-the-emails-of-those-invites), [`0253`](#then-what-an-employee-notes-about-a-merchant), [`0254`](#then-link-visits-and-the-permission-to-be-contacted)
+- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations)
+- [ ] [The login table answers quickly](#the-login-table)
+- [ ] `0243` is **not** run yet. It comes after the push (step 9)
+
+**The settings, by app**
+
+| App | Names | Step |
+|---|---|---|
+| `tallaby-worker` | `INVITE_RESEND_API_KEY`, `INVITE_EMAIL_FROM`, `INVITE_RESEND_WEBHOOK_SECRET` | [Resend](#resend-for-the-invites-of-merchants) |
+| | `TOP_UP_TEST_ACCOUNTS` | [The test accounts](#the-test-accounts) |
+| `tallaby-backend` | the same four | the same two |
+| | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `INTERNAL_API_SECRET` | [Step 14](#14-open-the-sales-team) |
+| `tallaby-dashboard` | `TOP_UP_TEST_ACCOUNTS` (it has it) | [The test accounts](#the-test-accounts) |
+| `tallaby-admin` | `TOP_UP_TEST_ACCOUNTS` | [The test accounts](#the-test-accounts) |
+| | `BACKEND_API_URL`, `INTERNAL_API_SECRET` | [Step 14](#14-open-the-sales-team) |
+| `tallaby-marketing` | `REVALIDATE_SECRET` | [One more value](#one-more-value-on-tallabycom) |
+| | `SUPABASE_SERVICE_ROLE_KEY` | [Step 11](#the-page-that-an-invited-merchant-opens) |
+
+**Supabase**
+
+- [ ] The address of partners.tallaby.com: [step 4](#4-supabase)
+- [ ] The address of tallaby.com covers Google's return: [step 11](#the-page-that-an-invited-merchant-opens)
+- [ ] Manual linking is off, secure email change is on, and you know the "Email OTP Expiration": [step 14](#14-open-the-sales-team)
+
+**The rest**
+
+- [ ] The privacy page is ready and goes out with this push: [below](#the-privacy-page-of-this-push)
+- [ ] The changelog entry of the 20 % program is ready, and a second admin exists: [Before you start](#before-you-start)
+- [ ] No rule in Cloudflare caches pages: further down in this step
+- [ ] Both switches are off. The box below says so
+- [ ] Other features go out with this push too (Careers, Tallaby Talent, payment gateways, Tallaby Chat, ShipBlu). Ask Claude whether one of them still needs a setting
+
+### The privacy page of this push
+
+From the push on, every sign-up has a partner code field, a merchant can let their partner see their phone number, and visits of partners' links are counted. This is so even while `partners_open` is off. So tallaby.com's privacy page must say it on the same day, not on opening day. Ask Claude to write it before the push, in Arabic and English, with these points:
+
+- A merchant's partner sees their phone number only while the merchant allows it. It is off at first, and the merchant can turn it off at any time in their account settings.
+- A partner sees the store's name, its plan and stage, what it paid Tallaby, and the name of the link that brought it.
+- We count the visits of partners' and employees' links for each day. Nothing about the visitor is saved with that number. To count a visitor once a day, we keep a hash of their network address for about a day.
+- The cookie that remembers a partner's link for 60 days also holds the name of that link.
+
+### Check, then push
+
+In the same window, check that everything of step 3 is there: the three reserved names, the last Careers table, what the last sales files added, and the last two features.
 
 ```bash
 psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners'), to_regclass('public.hr_messages') IS NOT NULL, to_regclass('public.merchant_first_payments') IS NOT NULL, to_regclass('public.sales_invitations') IS NOT NULL, to_regclass('public.merchant_invites') IS NOT NULL"
+psql "$PROD" -Atc "SELECT to_regclass('public.merchant_invite_links') IS NOT NULL, to_regclass('public.partner_link_clicks') IS NOT NULL, to_regclass('public.store_chat_settings') IS NOT NULL, is_reserved_subdomain('chat'), (SELECT pg_get_constraintdef(oid) LIKE '%opay%shipblu%' FROM pg_constraint WHERE conname = 'store_integrations_provider_check' AND conrelid = 'public.store_integrations'::regclass)"
+psql "$PROD" -Atc "SELECT count(*) || ' of 4 columns' FROM information_schema.columns WHERE table_schema = 'public' AND (table_name = 'merchant_invites' AND column_name IN ('cancelled_at', 'note_key') OR table_name = 'sellers' AND column_name IN ('referral_source', 'partner_contact_consent_at'))"
+psql "$PROD" -Atc "SELECT count(*) || ' switches on' FROM platform_switches WHERE key IN ('partners_open', 'sales_team_open') AND enabled"
 ```
 
-You see: `t|t|t|t|t|t`. **Anything else: don't push.** Stop and ask Claude.
+You see: `t|t|t|t|t|t`, `t|t|t|t|t`, `4 of 4 columns` and `0 switches on`. **Anything else: don't push.** A missing column would break every page that reads a seller. Stop and ask Claude.
 
 Then open Cloudflare › `tallaby.com` › Caching › Cache Rules, and Rules › Page Rules. No rule may say "Cache Everything" or cache pages: from this push each page sets a cookie for its visitor, and a cached page would give one visitor's cookie to everybody. The rule for `/_next/image*` is right. **If you find another one, don't push.** Ask Claude.
 
@@ -612,7 +721,11 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
 
-**Then the page that an invited merchant opens**, before step 13 and before step 14. It makes their login, so `tallaby-marketing` needs `SUPABASE_SERVICE_ROLE_KEY`, which no page there used before. In Coolify, open `tallaby-marketing` › **Environment Variables**. If the name is missing, copy its value from `tallaby-backend` yourself, leave **Build Variable** off, and redeploy. Without it every new merchant with an invite reads "Something went wrong. Try again."
+### The page that an invited merchant opens
+
+The two settings here come **before the push**. The four checks come after it, before step 13 and before step 14.
+
+This page makes their login, so `tallaby-marketing` needs `SUPABASE_SERVICE_ROLE_KEY`, which no page there used before. In Coolify, open `tallaby-marketing` › **Environment Variables**. If the name is missing, copy its value from `tallaby-backend` yourself, leave **Build Variable** off, and redeploy. Without it every new merchant with an invite reads "Something went wrong. Try again."
 
 **Add nobody else in Admin › Sales team › People before the four checks at the end of this step are done**, although the button already works (point 8 above).
 
@@ -620,7 +733,9 @@ In Supabase › Authentication › URL Configuration › **Redirect URLs**, look
 
 Four checks of this page on the real Supabase, before you open anything to other people. Until now they ran only against a stand-in. Use three email addresses of your own that have no Tallaby account: A, B and C, where C is a Google account. Check 1 gives A a store, so check 3 needs C.
 
-Checks 1 and 3 each need an invitation, and none goes out while both switches are off. Send them as an employee, with the sales team's switch on for a few minutes. That switch changes nothing for anybody who isn't in **Admin › Sales team › People**. Never use `partners_open` for this: it lets everybody join.
+Checks 1 and 3 each need an invitation, and none goes out while both switches are off. Send them as an employee, with the sales team's switch on for a few minutes. That switch changes nothing for anybody who isn't in **Admin › Sales team › People**, and only you are there. Partners, sellers and visitors see no difference in those minutes.
+
+**Never use `partners_open` for this.** While it is on, everybody can join, search engines may list the site, the dashboard's Affiliate program page changes and withdrawals ask for an ID. So a **partner's** invite can't be tried before step 13. It uses the same page, the same sender and the same worker as an employee's, so these checks cover all but its words.
 
 - **Prepare C:** open partners.tallaby.com in a private window, press **Continue with Google** with C, and close the window at "Joining opens soon". C now has a login and no store.
 - **Prepare yourself:** do the environment values and the two Supabase settings of step 14, and the three `INVITE_…` values of step 3. In **Admin › Sales team › People** add yourself, with a fourth email of yours and today as joining day. Add nobody else before these checks are done.
@@ -648,7 +763,7 @@ Ask Claude to update these in Arabic and English, and deploy them before the swi
   - we check an ID before the first withdrawal
   - what happens to a suspended and to a closed account
   - closing gives up the balance, and a withdrawal refused after closing is lost
-- **The privacy page:** the ID details we keep, and what happens to payout details when an account closes.
+- **The privacy page:** the ID details we keep, and what happens to payout details when an account closes. What it says about partner links and phone numbers went out with the push already ([step 5](#the-privacy-page-of-this-push)).
 - **The changelog entry** (`changelog-entry` skill).
 
 Before the switch, **pay or refuse the withdrawals that are already waiting** in Admin › Partners › Withdrawal requests. They were asked for with no ID check, so "Checked name" is empty: compare the account holder's name with the seller's by hand.
@@ -665,7 +780,7 @@ You see: `INSERT 0 1`. **If you see `INSERT 0 0`:** nothing was opened, because 
 - **Affiliate program** in the dashboard becomes a short card that leads there.
 - Every withdrawal needs a checked ID and an account in the same name.
 
-Then join with the test email of step 11, open a new store through its link, and check that the merchant shows on the partner's page and that the email arrives.
+Then join with the test email of step 11, open a new store through its link, and check that the merchant shows on the partner's page and that the email arrives. Then press **Invite a merchant** on that partner's Merchants page, invite one more address of yours, and check that the email arrives and its link opens.
 
 **Undo:**
 

@@ -2500,8 +2500,8 @@ partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): an
 - **F-202b · P1 · deps: F-202a** Invites and reports. Now part of F-202d: invites in its phase 4, reports in its phase 7.
 - **F-202c · P1 · deps: F-202b** Launch: landing page, partner kit, redirect from `/affiliates`, help pages, changelog. Now part of F-202d, phase 8.
 - **F-202d · P1 · deps: F-202a** The sales platform for our own team and partners: [`docs/superpowers/specs/2026-12-30-sales-platform-design.md`](docs/superpowers/specs/2026-12-30-sales-platform-design.md). It takes in the invites, sources and reports of F-202b. It takes in F-202b and F-202c.
-  - **Status:** phases 1 to 3 of 8 [Built, not deployed] 2026-12-31: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits. Migrations `0247`, `0248` and `0249` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
-  - **Next:** 4 invites and employee sign-in ([plan](docs/superpowers/plans/2026-12-31-sales-platform-invites.md)), 5 leads, 6 employee and manager pages, 7 months and reports, 8 launch. Until phase 4 employees have no pages. No page shows credits or a merchant's origin yet.
+  - **Status:** phases 1 to 4 of 8 [Built, not deployed] 2027-01-01: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits; employees sign in; partners and employees invite merchants; link visits, typed codes and the permission to be contacted. Migrations `0247` to `0254` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
+  - **Next:** 5 leads, 6 employee and manager pages, 7 months and reports, 8 launch. Employees have their link, code, invites and settings, and no numbers yet. No page shows credits, conflicts or a merchant's origin to an admin or an employee yet.
 - **Rules:** money goes only to an account in the partner's own name, after an ID check. An admin can't decide on their own partner account. Closing an account gives up its balance.
 
 ### F-203 Tallaby Careers — P2 · Approved (owner, 2026-12-30)
@@ -3740,7 +3740,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-202c Launch: landing page, partner kit, help pages, changelog (built as F-202d phase 8)
 - [x] F-202d phases 1 to 3: pay plans, Admin › Sales team, merchant origin, first payments, migrations 0247 to 0249 (2026-12-31; not deployed)
 - [ ] F-202d go live with F-202a: `docs/ops/partners-setup.md`, with the owner
-- [ ] F-202d phase 4: invites and employee sign-in
+- [x] F-202d phase 4: invites and employee sign-in, migrations 0250 to 0254 (2027-01-01; not deployed)
 - [ ] F-202d phase 5: leads
 - [ ] F-202d phase 6: employee and manager pages
 - [ ] F-202d phase 7: closing months, adjustments, reports
@@ -3772,6 +3772,24 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-212 Rules that act by themselves (needs approval)
 
 ## 7. Log
+
+### 2027-01-01 — F-202d Sales platform, phase 4: invites and employee sign-in (migrations `0250` to `0254`; not deployed; no changelog yet)
+
+- **Built:** an employee opens their pages with the invitation sent from Admin (`0250`). Partners and employees invite merchants by email, and partners keep a note of whom they wrote to on WhatsApp (`0251` to `0253`). The merchant's own page on tallaby.com. Visits of links, link names, a partner code field at sign-up, and a merchant's permission to show their phone number to their partner (`0254`).
+- **Two switches, both off:** `partners_open` and `sales_team_open`. While they are off nobody new gets in and no invitation or invite is emailed.
+- **Different from the approved design:**
+  - Only the link in the invitation email opens an employee's page, with a sign-in made just then and the same confirmed email. Nothing else does, a new password included, and the person's other sessions end.
+  - An address gets one partner invite in 30 days, also from the same partner. One bounce blocks it for good. A partner can note 100 WhatsApp messages a day.
+  - Invites have their own Resend key and sender. Until those are set no invite goes out, because a complaint about one would also stop that person's order and sign-in emails.
+  - A partner sees "Invited" until a sign-up, a cancel or 60 days, and never whether the email arrived: that would tell who has an account.
+  - While a partner works at Tallaby, the invites they sent before aren't emailed.
+  - The "trial ends soon" notice comes when 2 days or less are left, not 3: a trial is 3 days long.
+  - A typed code that can't count changes nothing: the partner of the saved link stays.
+  - An employee's typed code counts like their link, after every partner.
+- **Fixed in the last check:** the list said an invite works one day longer than its email said. The setup page now covers `0255` to `0257`, checks every migration before the push and lists all settings.
+- **Checks:** PLAN.md §23, 2027-01-01.
+- **At deploy:** `0250` to `0254` before the push, and the privacy page in the same push. All in `docs/ops/partners-setup.md`; step 5 starts with the full list.
+- **Left:** phases 5 to 8. A conflict (a partner wins over an employee) is saved but no page of Admin shows it.
 
 ### 2026-12-31 — F-212 Order rules (owner request; no migration; not deployed; no changelog yet)
 

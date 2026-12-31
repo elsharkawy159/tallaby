@@ -5130,3 +5130,23 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Known weak spots:** "what do you have besides candles?" shows one of three; now and then it guesses the shopper's gender or contradicts itself on a sold-out product.
 - **Search speed:** right after 1,500 products were loaded in bulk, searches took up to 13 s until Postgres refreshed its table statistics; the test now runs `ANALYZE` after loading. Check it with real data in phase 2.
 - **Checks:** chat-agent 71 unit and 20 database tests, agent 197 tests, types of agent, lib and chat-agent. `packages/*` have no lint script.
+
+### 2027-01-01 — Sales platform, phase 4: every check of the invites before going live (ROADMAP.md F-202d; not deployed)
+
+On `390e6ace9`, on local databases and real local builds, with stand-ins for Supabase Auth and Resend.
+
+| Check | Result |
+| --- | --- |
+| Types and lint | Pass, older warnings only |
+| Library, all tests with databases | 6,302 pass, 5 fail, none about sales, partners or money |
+| Partners and backend, all tests with databases | Partners 287 pass; backend 522 pass, 1 file fails (`housekeeping.test.ts`, F-203) |
+| Unit tests | Dashboard 3,629 pass, 1 fails; Admin 570, marketing 1,241, emails 171 and plain-text 142 pass; storefront 1,236 pass, 2 time out and pass alone |
+| Database tests of sign-up, partners, sales and top-ups | Dashboard 76, Admin 172, marketing 88, storefront 4 pass |
+| Production builds | Marketing, dashboard, partners, Admin, storefront and both backend builds |
+| Setup page | Its database boxes run in order on a copy at production's state, `0247` to `0257` twice each, and wrong moves tried |
+
+- **By hand, in a browser (Arabic 390 px, English 1440 px):** an employee invited from Admin, with and without an account; a merchant invited by a partner and by an employee, by email and WhatsApp; the merchant's page up to a store; first payments (a partner's 20 % or an employee's credit, once, never both); a partner and an employee with the same merchant (the partner wins, the conflict is saved); somebody who is both; both switches off; an older seller who is a partner: link, merchant, commission and a withdrawal of EGP 600.
+- **Private data:** 2,396 answers of the partner site (40 MB) as seven people, searched for 343 values: salaries, notes, tokens, other people's merchants, emails and phones. Nothing that wasn't theirs. A partner gets the same answer for every address, and nobody can cancel another person's invite.
+- **Fixed:** the list said an invite works one day longer than its email. The setup page checked the database only up to `0251` before the push; now all of it, `0255` to `0257` too.
+- **Failures from other work:** `scaffold` and `theme-files` (F-148), and `catalog.test.ts` and `docs-links.test.ts` (another session's unfinished app catalog).
+- **Not run:** the Docker images, Google sign-in, the real Supabase, Resend and WhatsApp, Redis, a phone, Safari and Firefox.
