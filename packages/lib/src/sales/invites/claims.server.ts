@@ -4,34 +4,64 @@
  *
  * The id of an invite travels through the browser, so it proves nothing: an invite counts
  * only when its address is the merchant's own confirmed email. The id only says which of
- * several was opened. All of it is judged at the moment of the sign-up, so the daily repair
- * finds what the sign-up would have.
+ * several was opened. All of it is judged at the moment of the sign-up, with the address of
+ * that day, so the daily repair finds what the sign-up would have. An invite counts from
+ * when its email went out.
  */
 import { sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import type { Queryable, Tx } from "../access.server";
+import type { SignupOrigin } from "../origin.lib";
 
 export type ValidInvite = { id: string; kind: "partner" | "employee"; senderId: string };
 
-/** The invites `i` to the confirmed email of login `userId` that were good at `at`. */
-const validInvites = (userId: SQL, at: SQL) => sql`
-  merchant_invites i JOIN auth.users invited ON invited.id = ${userId} AND invited.email_confirmed_at IS NOT NULL AND lower(invited.email) = i.email_normalized
-  WHERE i.channel = 'email' AND i.created_at <= ${at} AND i.expires_at > ${at} AND (i.ended_at IS NULL OR i.ended_at > ${at})
+/**
+ * What the sign-up adds to `signup_origin` for the server only. `parseSignupOrigin` drops these
+ * and `emailHash`, so a browser can't send them.
+ */
+export type SignupMarks = {
+  /** The partner's invite that brought the merchant. */
+  partnerInvite?: string;
+  /** Nobody could look for one: no owner is saved until `finishPartnerLook` has. */
+  partnerLookFailed?: true;
+};
+
+/** The hash of a login's email in lower case, as `merchant_invites.email_hash` has it. Null: it isn't confirmed. */
+export const confirmedEmailHash = (userId: SQL) =>
+  sql<string | null>`(SELECT encode(sha256(convert_to(lower(login.email), 'UTF8')), 'hex') FROM auth.users login WHERE login.id = ${userId} AND login.email_confirmed_at IS NOT NULL)`;
+
+/** What a new `sellers` row keeps as `signup_origin`: also a hash of the address that is confirmed now, or null. */
+export const savedOrigin = (userId: string, origin: SignupOrigin & SignupMarks): SQL =>
+  sql`${JSON.stringify(origin)}::jsonb || jsonb_build_object('emailHash', ${confirmedEmailHash(sql`${userId}::uuid`)})`;
+
+/** The address a merchant signed up with. One from before it was kept: the address of today. */
+export const signupEmailHash = (seller: { id: SQL; origin: SQL }) =>
+  sql<string | null>`CASE WHEN ${seller.origin} ? 'emailHash' THEN ${seller.origin}->>'emailHash' ELSE ${confirmedEmailHash(seller.id)} END`;
+
+/** The invites `i` to an address that were good at `at`, and that no other merchant used. */
+const validInvites = ({ userId, emailHash, at }: { userId: SQL; emailHash: SQL; at: SQL }) => sql`
+  merchant_invites i
+  WHERE i.email_hash = ${emailHash} AND i.channel = 'email' AND i.sent_at <= ${at} AND i.expires_at > ${at} AND (i.ended_at IS NULL OR i.ended_at > ${at})
     AND (i.merchant_account_id IS NULL OR i.merchant_account_id = ${userId})`;
 /** The one that was opened, then the oldest. */
-const bestFirst = (opened: SQL) => sql`(i.id::text IS NOT DISTINCT FROM ${opened}) DESC, i.created_at, i.id`;
+const bestFirst = (opened: SQL) => sql`(i.id::text IS NOT DISTINCT FROM ${opened}) DESC, i.sent_at, i.id`;
 
 /** For a query that reads the merchant's row `s` of `sellers`: all their valid invites, as a JSON list of `ValidInvite`. */
 export const merchantInvitesSql = sql`coalesce((
   SELECT json_agg(json_build_object('id', i.id, 'kind', i.sender_kind, 'senderId', i.sender_id) ORDER BY ${bestFirst(sql`(s.signup_origin->>'invite')`)})
-    FROM ${validInvites(sql`s.id`, sql`coalesce(s.created_at, now())`)}), '[]'::json)`;
+    FROM ${validInvites({ userId: sql`s.id`, emailHash: signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` }), at: sql`coalesce(s.created_at, now())` })}), '[]'::json)`;
 
-/** The partners' invites to a login that is opening its store now, in the transaction that makes it. */
-export async function partnerInvitesNow(q: Queryable, { userId, opened }: { userId: string; opened: string | undefined }): Promise<{ id: string; partnerId: string; email: string }[]> {
+/** Whose store it is, and the moment it was made. Without one: it is being made now, in this transaction. */
+export type Registration = { userId: string; opened: string | null | undefined; made?: { at: string; emailHash: string | null } };
+
+/** The partners' invites that were good when the store was made. */
+export async function partnerInvites(q: Queryable, { userId, opened, made }: Registration): Promise<{ id: string; partnerId: string; emailHash: string }[]> {
+  const id = sql`${userId}::uuid`;
+  const [at, emailHash] = made ? [sql`${made.at}::timestamptz`, sql`${made.emailHash}::text`] : [sql`now()`, confirmedEmailHash(id)];
   return [
-    ...(await q.execute<{ id: string; partnerId: string; email: string }>(sql`
-      SELECT i.id, i.sender_id AS "partnerId", i.email_normalized AS email
-        FROM ${validInvites(sql`${userId}::uuid`, sql`now()`)} AND i.sender_kind = 'partner'
+    ...(await q.execute<{ id: string; partnerId: string; emailHash: string }>(sql`
+      SELECT i.id, i.sender_id AS "partnerId", i.email_hash AS "emailHash"
+        FROM ${validInvites({ userId: id, emailHash, at })} AND i.sender_kind = 'partner'
        ORDER BY ${bestFirst(sql`${opened ?? null}::text`)} LIMIT 10`)),
   ];
 }

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "@workspace/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthUsers, createPartners } from "../../../../packages/db/src/testing/auth-users";
@@ -102,7 +102,7 @@ describe.skipIf(!TEST_DATABASE_URL)("submitSellerApplication (integration)", { t
     await d.db.execute(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id = ${mocks.user.id}`);
     const [invite] = await d.db
       .insert(d.merchantInvites)
-      .values({ senderKind: "partner", senderId: id, channel: "email", email, emailNormalized: email, state: "sent", expiresAt: new Date(Date.now() + 86_400_000).toISOString() })
+      .values({ senderKind: "partner", senderId: id, channel: "email", email, emailHash: createHash("sha256").update(email.toLowerCase()).digest("hex"), state: "sent", sentAt: new Date(Date.now() - 60_000).toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString() })
       .returning();
     try {
       expect(await apply()).toMatchObject({ success: true });

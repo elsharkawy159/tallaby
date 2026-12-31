@@ -7981,17 +7981,20 @@ export const merchantInvites = pgTable("merchant_invites", {
 	businessName: text("business_name"),
 	phone: text(),
 	notes: text(),
+	/** The address, and the rest that is known of the person, can be emptied: the hash stays. */
 	email: text(),
-	/** In lower case. */
-	emailNormalized: text("email_normalized"),
+	/** SHA-256, hex, of the address in lower case. */
+	emailHash: text("email_hash"),
 	locale: text().default('ar').notNull(),
 	/** A partner's own name for where they shared it. */
 	source: text(),
 	/** SHA-256, hex. Empty until the first email is sent. */
 	tokenHash: text("token_hash"),
+	/** The same for the "Don't email me again" link. */
+	optOutTokenHash: text("opt_out_token_hash"),
 	/** queued | sent | not_delivered | opened | registered | cancelled */
 	state: text().notNull(),
-	/** account | opted_out | bounced | other_partner | team. Never leaves ./sales/invites. */
+	/** account | opted_out | bounced | failed | other_partner | team. Never leaves ./sales/invites. */
 	notDeliveredReason: text("not_delivered_reason"),
 	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
 	remindedAt: timestamp("reminded_at", { withTimezone: true, mode: 'string' }),
@@ -8006,16 +8009,17 @@ export const merchantInvites = pgTable("merchant_invites", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	unique("merchant_invites_token_hash_key").on(table.tokenHash),
+	unique("merchant_invites_opt_out_token_hash_key").on(table.optOutTokenHash),
 	index("merchant_invites_sender_idx").using("btree", table.senderKind, table.senderId, table.createdAt),
-	index("merchant_invites_email_idx").using("btree", table.emailNormalized, table.createdAt).where(sql`email_normalized IS NOT NULL`),
+	index("merchant_invites_email_idx").using("btree", table.emailHash, table.createdAt).where(sql`email_hash IS NOT NULL`),
 	index("merchant_invites_partner_day_idx").using("btree", table.createdAt).where(sql`sender_kind = 'partner' AND channel = 'email'`),
 	check("merchant_invites_sender_check", sql`sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL`),
-	check("merchant_invites_channel_check", sql`channel = 'email' AND email IS NOT NULL AND email_normalized IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_normalized IS NULL AND expires_at IS NULL AND token_hash IS NULL`),
+	check("merchant_invites_channel_check", sql`channel = 'email' AND email_hash IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_hash IS NULL AND expires_at IS NULL AND token_hash IS NULL AND opt_out_token_hash IS NULL`),
 	check("merchant_invites_text_check", sql`char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32 AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254`),
 	check("merchant_invites_locale_check", sql`locale IN ('ar', 'en')`),
-	check("merchant_invites_token_check", sql`token_hash ~ '^[0-9a-f]{64}$'`),
+	check("merchant_invites_token_check", sql`token_hash ~ '^[0-9a-f]{64}$' AND opt_out_token_hash ~ '^[0-9a-f]{64}$' AND email_hash ~ '^[0-9a-f]{64}$'`),
 	check("merchant_invites_state_check", sql`state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')`),
-	check("merchant_invites_reason_check", sql`(state = 'not_delivered') = (not_delivered_reason IS NOT NULL) AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'other_partner', 'team'))`),
+	check("merchant_invites_reason_check", sql`(state = 'not_delivered') = (not_delivered_reason IS NOT NULL) AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'other_partner', 'team'))`),
 	check("merchant_invites_ended_check", sql`(state IN ('cancelled', 'not_delivered')) = (ended_at IS NOT NULL)`),
 	check("merchant_invites_registered_check", sql`(state = 'registered') = (registered_at IS NOT NULL) AND (registered_at IS NULL) = (merchant_account_id IS NULL)`),
 ]);

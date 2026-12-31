@@ -36,8 +36,8 @@ export type FirstTouch = {
 };
 /**
  * What is saved with the `sellers` row (`signup_origin`). `invite` is the id of the invite they
- * opened, and proves nothing. The sign-up itself adds `partnerInvite` when a partner's invite
- * brought the merchant: it isn't here, so nobody can send it.
+ * opened, and proves nothing. The sign-up itself adds `emailHash` and `SignupMarks`
+ * (./invites/claims.server): they aren't here, so nobody can send them.
  */
 export type SignupOrigin = { emp?: string; invite?: string; src?: FirstTouch };
 

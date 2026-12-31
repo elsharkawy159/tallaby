@@ -12,7 +12,7 @@
  *   (requireSeller), never from the client. Withdrawals: ../partners/money.server.
  * - Nothing here touches a wallet table.
  */
-import { db, eq, partners, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
+import { and, db, eq, partners, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import {
@@ -35,10 +35,13 @@ import {
 import { ringPartner } from "../partners/bell.server";
 import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
+import { cairoDate } from "../emails/seller-insights.lib";
 import { cairoToday } from "../products/preorder.lib";
 import { isEmployedLogin } from "../sales/employment.server";
-import { partnerInvitesNow } from "../sales/invites/claims.server";
+import { partnerInvites, savedOrigin, signupEmailHash, type Registration, type SignupMarks } from "../sales/invites/claims.server";
+import type { SignupOrigin } from "../sales/origin.lib";
 import { sideSave } from "../sales/side-save.server";
+import { hashOf } from "../sales/token.server";
 import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -50,12 +53,17 @@ type Queryable = Tx | typeof db;
 
 type SignupPerson = { userId: string; phone: string; email?: string | null };
 
-/** The partner found by `which`, unless they can't bring this person: closed, or the person is themselves. */
-async function allowedReferrer(q: Queryable, which: SQL, person: SignupPerson) {
+/** Whether the partner's account was closed at that moment. Needs `partners` in the query. */
+export const partnerClosedAt = (at: SQL) =>
+  sql<boolean>`(coalesce(${partners.closedAt} <= ${at}, ${partners.status} = 'closed')
+                 AND (${partners.status} = 'closed' OR coalesce(${partners.reopenedAt} > ${at}, false)))`;
+
+/** The partner found by `which`, unless they can't bring this person: closed (at `at`, or now), or the person is themselves. */
+async function allowedReferrer(q: Queryable, which: SQL, person: SignupPerson, at?: string) {
   const [referrer] = await q
     .select({
       id: partners.id,
-      status: partners.status,
+      closed: at ? partnerClosedAt(sql`${at}::timestamptz`) : sql<boolean>`${partners.status} = 'closed'`,
       phone: partners.phone,
       joinedAt: partners.termsAcceptedAt,
       sellerId: sellers.id,
@@ -66,7 +74,7 @@ async function allowedReferrer(q: Queryable, which: SQL, person: SignupPerson) {
     .leftJoin(sellers, eq(sellers.id, partners.id))
     .where(which)
     .limit(1);
-  if (!referrer || referrer.status === "closed" || referrer.id === person.userId) return null;
+  if (!referrer || referrer.closed || referrer.id === person.userId) return null;
   const phone = normalizeTallabyPayPhone(person.phone);
   // A seller who never joined didn't give `partners.phone`: it is an old copy of the store's.
   const ownPhones = referrer.sellerId && !referrer.joinedAt ? [referrer.storePhone] : [referrer.phone, referrer.storePhone];
@@ -74,6 +82,37 @@ async function allowedReferrer(q: Queryable, which: SQL, person: SignupPerson) {
   const email = person.email?.trim().toLowerCase();
   if (email && email === referrer.email) return null;
   return referrer;
+}
+
+type Referrer = { id: string; email: string | null };
+
+/**
+ * The first who doesn't work here: an employee is paid through the team's plan instead
+ * (F-202d). If this can't be read, the first keeps the merchant.
+ */
+async function firstNotEmployed<T extends Referrer>(q: Queryable, referrers: T[]): Promise<T | null> {
+  const [first] = referrers;
+  if (!first) return null;
+  try {
+    return await sideSave(q, (sp) => notEmployedOn(sp, referrers, cairoToday()));
+  } catch (error) {
+    logServerError("referrals", "could not check whether the partner works here", { partnerId: first.id }, error);
+    return first;
+  }
+}
+async function notEmployedOn<T extends Referrer>(q: Queryable, referrers: T[], day: string): Promise<T | null> {
+  for (const referrer of referrers) if (!(await isEmployedLogin(q, { userId: referrer.id, email: referrer.email }, day))) return referrer;
+  return null;
+}
+
+/** The partners whose invite could bring this merchant, the best first, with the same refusals as their code. */
+async function invitingPartners(q: Queryable, { phone, ...registration }: Registration & { phone: string }): Promise<(Referrer & { inviteId: string })[]> {
+  const found: (Referrer & { inviteId: string })[] = [];
+  for (const invite of await partnerInvites(q, registration)) {
+    const referrer = await allowedReferrer(q, eq(partners.id, invite.partnerId), { userId: registration.userId, phone }, registration.made?.at);
+    if (referrer && hashOf(referrer.email ?? "") !== invite.emailHash) found.push({ id: referrer.id, email: referrer.email, inviteId: invite.id });
+  }
+  return found;
 }
 
 /**
@@ -88,40 +127,65 @@ export async function resolveReferrerForSignup(
   const code = normalizeReferralCode(input.referralCode);
   if (!code) return null;
   const referrer = await allowedReferrer(q, eq(partners.referralCode, code), input);
-  if (!referrer) return null;
-  // An employee is paid through the team's plan instead (F-202d). If this can't be read, the partner keeps the merchant.
-  try {
-    if (await sideSave(q, (sp) => isEmployedLogin(sp, { userId: referrer.id, email: referrer.email }, cairoToday()))) return null;
-  } catch (error) {
-    logServerError("referrals", "could not check whether the partner works here", { partnerId: referrer.id }, error);
-  }
-  return referrer.id;
+  return (referrer && (await firstNotEmployed(q, [referrer]))?.id) ?? null;
 }
 
 /**
  * Who a new seller account is saved with: the partner of the code or link, else the partner
- * whose invite is to this login's own confirmed email (`inviteId`), with the same refusals.
- * Looking for an invite never stops the sign-up: when it fails there is no partner, as
- * without one.
+ * whose invite is to this login's own confirmed email, with the same refusals. Save both
+ * answers with the row. Looking for an invite never stops the sign-up: when it fails there
+ * is no partner yet, `signupOrigin` says so, and `finishPartnerLook` looks again.
  */
 export async function resolveSignupReferrer(
   tx: Tx,
-  input: SignupPerson & { referralCode: unknown; openedInvite: string | undefined },
-): Promise<{ partnerId: string; inviteId: string | null } | null> {
+  input: SignupPerson & { referralCode: unknown; origin: SignupOrigin },
+): Promise<{ partnerId: string | null; signupOrigin: SQL }> {
+  const { userId, phone, origin } = input;
+  const answer = (partnerId: string | null, marks: SignupMarks = {}) => ({ partnerId, signupOrigin: savedOrigin(userId, { ...origin, ...marks }) });
   const byCode = await resolveReferrerForSignup(tx, input);
-  if (byCode) return { partnerId: byCode, inviteId: null };
+  if (byCode) return answer(byCode);
+  let inviting: Awaited<ReturnType<typeof invitingPartners>>;
   try {
-    return await sideSave(tx, async (sp) => {
-      for (const invite of await partnerInvitesNow(sp, { userId: input.userId, opened: input.openedInvite })) {
-        const referrer = await allowedReferrer(sp, eq(partners.id, invite.partnerId), { ...input, email: invite.email });
-        if (referrer && !(await isEmployedLogin(sp, { userId: referrer.id, email: referrer.email }, cairoToday()))) return { partnerId: referrer.id, inviteId: invite.id };
-      }
-      return null;
-    });
+    inviting = await sideSave(tx, (sp) => invitingPartners(sp, { userId, phone, opened: origin.invite }));
   } catch (error) {
-    logServerError("referrals", "could not look for a partner's invite", { merchantId: input.userId }, error);
-    return null;
+    logServerError("referrals", "could not look for a partner's invite", { merchantId: userId }, error);
+    return answer(null, { partnerLookFailed: true });
   }
+  const winner = await firstNotEmployed(tx, inviting);
+  return winner ? answer(winner.id, { partnerInvite: winner.inviteId }) : answer(null);
+}
+
+/**
+ * Looks for the partner's invite of a merchant whose sign-up couldn't, with the answer of that
+ * day, and takes the mark away. Does nothing without the mark, and never replaces a partner.
+ * It locks the merchant's row, so two at once save one partner. What fails is thrown and the
+ * mark stays: nobody may be given the merchant before this is done.
+ */
+export async function finishPartnerLook(tx: Tx, merchantId: string): Promise<void> {
+  const [merchant] = await tx
+    .select({
+      referrerId: sellers.referredBySellerId,
+      phone: sellers.supportPhone,
+      at: sql<string>`coalesce(${sellers.createdAt}, now())::text`,
+      opened: sql<string | null>`${sellers.signupOrigin}->>'invite'`,
+      emailHash: signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` }),
+    })
+    .from(sellers)
+    .where(and(eq(sellers.id, merchantId), sql`${sellers.signupOrigin} ? 'partnerLookFailed'`))
+    .for("update");
+  if (!merchant) return;
+  const { at, emailHash, opened } = merchant;
+  const inviting = merchant.referrerId ? [] : await invitingPartners(tx, { userId: merchantId, phone: merchant.phone ?? "", opened, made: { at, emailHash } });
+  const winner = await notEmployedOn(tx, inviting, cairoDate(new Date(at)));
+  const marks: SignupMarks = winner ? { partnerInvite: winner.inviteId } : {};
+  await tx
+    .update(sellers)
+    .set({
+      ...(winner && { referredBySellerId: winner.id, referredAt: at }),
+      signupOrigin: sql`(${sellers.signupOrigin} - 'partnerLookFailed') || ${JSON.stringify(marks)}::jsonb`,
+    })
+    .where(eq(sellers.id, merchantId));
+  if (winner) await notifyMerchantSignedUp(tx, { partnerId: winner.id, merchantId });
 }
 
 /**
@@ -137,8 +201,8 @@ export const merchantNameSql = (alias: "r" | "s") =>
 const merchantName = (sellerId: string) => sql<string>`(SELECT ${merchantNameSql("s")} FROM sellers s WHERE s.id = ${sellerId})`;
 
 /**
- * Tells a partner that a merchant they brought signed up. Called in the
- * transaction that creates the seller, right after the row. Never stops the sign-up.
+ * Tells a partner that a merchant they brought signed up, once. Called in the transaction
+ * that saves the partner with the seller, right after it. Never stops the sign-up.
  */
 export async function notifyMerchantSignedUp(tx: Tx, input: { partnerId: string; merchantId: string }): Promise<void> {
   const { partnerId, merchantId } = input;

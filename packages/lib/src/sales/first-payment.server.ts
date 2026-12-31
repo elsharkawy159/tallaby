@@ -4,7 +4,8 @@
  *
  * - `recordFirstPayment` runs inside the transaction that credits a wallet, after the
  *   partner's commission, in its own savepoint with short limits. It never stops the
- *   payment and takes no lock of the wallet, the seller or the team. What fails is saved
+ *   payment and takes no lock of the wallet, the seller or the team (only of a seller whose
+ *   sign-up couldn't look for a partner's invite, for `finishPartnerLook`). What fails is saved
  *   later by `repairFirstPayments`, with the same answer.
  * - Every answer goes by the moment the wallet was credited: who owned the merchant, who
  *   worked here, whether a partner earned. A row is never changed afterwards.

@@ -118,7 +118,7 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       const none = await signUp();
       expect(await acquisition(none)).toMatchObject({ source: "unknown", firstSeenAt: null, landingPath: null });
       const [seller] = await d.db.select().from(d.sellers).where(eq(d.sellers.id, none));
-      expect(seller!.signupOrigin).toEqual({});
+      expect(seller!.signupOrigin, "only a hash of the address they signed up with").toEqual({ emailHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
     });
 
     it("metadata with unknown keys, long text or a code that doesn't exist is dropped", async () => {

@@ -76,13 +76,20 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
 
   it("refuses a row that says two things", () =>
     rolledBack(async (tx) => {
-      const email = { sender_kind: "partner", sender_id: randomUUID(), channel: "email", email: "A@b.test", email_normalized: "a@b.test", state: "queued", expires_at: "2100-01-01" };
+      const email = { sender_kind: "partner", sender_id: randomUUID(), channel: "email", email: "A@b.test", email_hash: HASH, state: "queued", expires_at: "2100-01-01" };
       const whatsapp = { sender_kind: "partner", sender_id: randomUUID(), channel: "whatsapp", merchant_name: "Hoda", state: "sent" };
       const add = (row: Record<string, string | null>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invites ${inner(row)}`);
       await add(email);
       await add(whatsapp);
       await add({ ...email, sender_kind: "employee", phone: "010", notes: "Calls back", business_name: "Shop" });
       await add({ ...email, state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
+      await add({ ...email, state: "not_delivered", not_delivered_reason: "failed", ended_at: "2026-12-31" });
+      // Everything known of the person can be emptied; the hash stays for the limits and the claims.
+      await add({ ...email, email: null });
+      await add({ ...email, email: null, sender_kind: "employee", state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
+      await expect(add({ ...email, email_hash: null })).rejects.toThrow("merchant_invites_channel_check");
+      await expect(add({ ...email, email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invites_token_check");
+      await expect(add({ ...email, opt_out_token_hash: "a".repeat(43) })).rejects.toThrow("merchant_invites_token_check");
       await expect(add({ ...whatsapp, phone: "010" }), "a partner's WhatsApp number").rejects.toThrow("merchant_invites_sender_check");
       await expect(add({ ...whatsapp, sender_kind: "employee" })).rejects.toThrow("merchant_invites_sender_check");
       await expect(add({ ...whatsapp, token_hash: HASH })).rejects.toThrow("merchant_invites_channel_check");

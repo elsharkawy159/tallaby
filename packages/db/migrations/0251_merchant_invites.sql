@@ -38,17 +38,22 @@ CREATE TABLE IF NOT EXISTS public.merchant_invites (
   business_name text,
   phone text,
   notes text,
-  -- As it was typed, and in lower case to compare.
+  -- As it was typed.
   email text,
-  email_normalized text,
+  -- SHA-256, hex, of the address in lower case: everything that compares addresses uses it.
+  -- The address and what else is known of the person can be emptied; this stays.
+  email_hash text,
   locale text NOT NULL DEFAULT 'ar',
   -- A partner's own name for where they shared it.
   source text,
   -- SHA-256, hex. Empty until the first email is sent; a new email replaces it.
   token_hash text,
+  -- The same for the "Don't email me again" link of that email.
+  opt_out_token_hash text,
   state text NOT NULL,
-  -- Why it wasn't delivered. Never shown: a partner may not learn who has an account.
+  -- Why it wasn't delivered; `failed`: the email couldn't be sent. Never shown: a partner may not learn who has an account.
   not_delivered_reason text,
+  -- When its email went out. It counts from here.
   sent_at timestamptz,
   reminded_at timestamptz,
   opened_at timestamptz,
@@ -61,29 +66,31 @@ CREATE TABLE IF NOT EXISTS public.merchant_invites (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT merchant_invites_token_hash_key UNIQUE (token_hash),
+  CONSTRAINT merchant_invites_opt_out_token_hash_key UNIQUE (opt_out_token_hash),
   CONSTRAINT merchant_invites_sender_check CHECK (
     sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL
     OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL),
   CONSTRAINT merchant_invites_channel_check CHECK (
-    channel = 'email' AND email IS NOT NULL AND email_normalized IS NOT NULL AND expires_at IS NOT NULL
-    OR channel = 'whatsapp' AND email IS NULL AND email_normalized IS NULL AND expires_at IS NULL AND token_hash IS NULL),
+    channel = 'email' AND email_hash IS NOT NULL AND expires_at IS NOT NULL
+    OR channel = 'whatsapp' AND email IS NULL AND email_hash IS NULL AND expires_at IS NULL AND token_hash IS NULL AND opt_out_token_hash IS NULL),
   CONSTRAINT merchant_invites_text_check CHECK (
     char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32
     AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254),
   CONSTRAINT merchant_invites_locale_check CHECK (locale IN ('ar', 'en')),
-  CONSTRAINT merchant_invites_token_check CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT merchant_invites_token_check CHECK (
+    token_hash ~ '^[0-9a-f]{64}$' AND opt_out_token_hash ~ '^[0-9a-f]{64}$' AND email_hash ~ '^[0-9a-f]{64}$'),
   CONSTRAINT merchant_invites_state_check CHECK (state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')),
   CONSTRAINT merchant_invites_reason_check CHECK (
     (state = 'not_delivered') = (not_delivered_reason IS NOT NULL)
-    AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'other_partner', 'team'))),
+    AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'other_partner', 'team'))),
   CONSTRAINT merchant_invites_ended_check CHECK ((state IN ('cancelled', 'not_delivered')) = (ended_at IS NOT NULL)),
   CONSTRAINT merchant_invites_registered_check CHECK (
     (state = 'registered') = (registered_at IS NOT NULL) AND (registered_at IS NULL) = (merchant_account_id IS NULL))
 );
 
 CREATE INDEX IF NOT EXISTS merchant_invites_sender_idx ON public.merchant_invites (sender_kind, sender_id, created_at);
-CREATE INDEX IF NOT EXISTS merchant_invites_email_idx ON public.merchant_invites (email_normalized, created_at)
-  WHERE email_normalized IS NOT NULL;
+CREATE INDEX IF NOT EXISTS merchant_invites_email_idx ON public.merchant_invites (email_hash, created_at)
+  WHERE email_hash IS NOT NULL;
 -- What all partners sent today.
 CREATE INDEX IF NOT EXISTS merchant_invites_partner_day_idx ON public.merchant_invites (created_at)
   WHERE sender_kind = 'partner' AND channel = 'email';

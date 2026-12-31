@@ -77,10 +77,10 @@ async function approveCredits(): Promise<void> {
   }
 }
 
-/** What a payment or a sign-up couldn't save that day, then the credits that are due. A payment's owner comes from the origin, so origins go first. */
+/** What a payment or a sign-up couldn't save that day, then the credits that are due. Origins go first: a commission's partner and a payment's owner come from there. */
 async function repairMissed(): Promise<void> {
-  await addMissedCommissions();
   await saveMissedOrigins();
+  await addMissedCommissions();
   await saveMissedFirstPayments();
   await approveCredits();
 }

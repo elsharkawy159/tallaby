@@ -22,6 +22,7 @@ import { getServiceClient } from "@workspace/db/supabase/service";
 import { logServerError } from "@workspace/db/log";
 import { parseIntegrationKey } from "@workspace/lib/integrations/server";
 import { sendAccountDeletionCodeEmail } from "@workspace/lib/orders";
+import { forgetInvitedMerchant } from "@workspace/lib/sales/server";
 import { unpublishStoreSite } from "@workspace/lib/store-sites/server";
 import { redirect } from "@/i18n/navigation";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
@@ -217,7 +218,8 @@ export async function confirmAccountDeletion(input: unknown): Promise<ConfirmRes
 /**
  * One transaction: use the code, take every live store offline with the
  * "Website live" switch's function, record the request (idempotent on the one
- * pending row per seller) and revoke assistant and API keys.
+ * pending row per seller), revoke assistant and API keys, and empty what
+ * invites of partners and of our sales team say about them.
  */
 async function recordDeletion(account: Account, codeId: string) {
   return db.transaction(async (tx) => {
@@ -278,6 +280,7 @@ async function recordDeletion(account: Account, codeId: string) {
         .where(and(inArray(agentTokens.grantId, grants.map((grant) => grant.id)), isNull(agentTokens.revokedAt)));
     }
 
+    await forgetInvitedMerchant(tx, account.sellerId);
     return { purgeAfter, offline };
   });
 }

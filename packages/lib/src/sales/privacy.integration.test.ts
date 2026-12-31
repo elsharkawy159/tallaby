@@ -249,6 +249,14 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen.state).toBe("open");
       return [seen, await s.readInvite("98765.43")];
     },
+    markInviteSent: async (p) => {
+      const inviteId = await invite(p);
+      return [await s.markInviteSent(inviteId), await s.markInviteSent(inviteId), await s.markInviteSent(randomUUID())];
+    },
+    forgetInvitedMerchant: async (p) => {
+      const merchant = await merchantOf(p);
+      return d.db.transaction((tx) => s.forgetInvitedMerchant(tx, merchant));
+    },
     recordFirstPayment: async (p) => {
       const merchant = await merchantOf(p);
       await makePayment(merchant, { at: new Date().toISOString() });

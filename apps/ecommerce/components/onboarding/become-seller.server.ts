@@ -128,11 +128,11 @@ export const submitSellerApplication = async (
         userId: user.id,
         phone: business.data.supportPhone ?? "",
         email: user.email,
-        openedInvite: signupOrigin.invite,
+        origin: signupOrigin,
       });
       await tx.insert(sellers).values({
-        ...(referrer ? { referredBySellerId: referrer.partnerId, referredAt: now } : {}),
-        signupOrigin: referrer?.inviteId ? { ...signupOrigin, partnerInvite: referrer.inviteId } : signupOrigin,
+        ...(referrer.partnerId ? { referredBySellerId: referrer.partnerId, referredAt: now } : {}),
+        signupOrigin: referrer.signupOrigin,
         id: user.id,
         businessName: business.data.businessName,
         displayName: createDisplayName(business.data.businessName),
@@ -153,7 +153,7 @@ export const submitSellerApplication = async (
         onboardingStep: 7,
         onboardingComplete: true,
       });
-      if (referrer) await notifyMerchantSignedUp(tx, { partnerId: referrer.partnerId, merchantId: user.id });
+      if (referrer.partnerId) await notifyMerchantSignedUp(tx, { partnerId: referrer.partnerId, merchantId: user.id });
 
       // Promote plain customers only (same rule as the 0041 backfill). Any
       // other role - admin, support, and especially driver, which the shipping

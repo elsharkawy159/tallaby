@@ -78,14 +78,16 @@ describe("background loops: Tallaby Partners", () => {
     expect(jobs.repair).toHaveBeenCalledTimes(2);
   });
 
-  it("then saves first payments, then approves the credits that are due, whatever failed before", async () => {
+  it("origins, commissions, first payments, credits: in that order, whatever failed before", async () => {
     const order: string[] = [];
+    // A partner found late has the merchant before the commissions are looked for.
+    jobs.repair.mockImplementation(async () => (order.push("commissions"), { posted: 0 }));
     jobs.origins.mockImplementation(async () => void order.push("origins"));
     jobs.payments.mockImplementation(async () => order.push("payments"));
     jobs.credits.mockImplementation(async () => order.push("credits"));
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
-    expect(order).toEqual(["origins", "payments", "credits"]);
-    expect(warn).toHaveBeenCalledExactlyOnceWith("[sales] missed first payments saved", { saved: 2 });
+    expect(order).toEqual(["origins", "commissions", "payments", "credits"]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith("[sales] missed first payments saved", { saved: 3 });
     for (const job of [jobs.origins, jobs.payments, jobs.credits]) job.mockRejectedValue(new Error("db down"));
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
     expect(jobs.credits).toHaveBeenCalledTimes(2);

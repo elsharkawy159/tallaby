@@ -17,7 +17,7 @@ export { getPerson, ifUnchanged, listManagers, listPeople, listPickable, savePer
 export type { PeopleFilter, PersonDetail, PersonPlan, PersonRow, PickablePerson, SavePersonInput, SalesManager } from "./people.server";
 export { moveMerchant, recordAcquisition, repairAcquisitions } from "./origin.server";
 export type { MoveMerchantInput } from "./origin.server";
-export { cancelInvite, createInvite, listInvites, makeInviteToken, readInvite } from "./invites/invites.server";
+export { cancelInvite, createInvite, forgetInvitedMerchant, listInvites, makeInviteToken, markInviteSent, readInvite } from "./invites/invites.server";
 export { recordFirstPayment, repairFirstPayments } from "./first-payment.server";
 export { approveDueCredits, decideCredit } from "./credits.server";
 export type { DecideCreditInput } from "./credits.server";

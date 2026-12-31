@@ -8,24 +8,34 @@
  *   more emails, one that bounced and one another partner invited get the same answer and the
  *   same row: "not delivered". Why is saved, and never leaves this file.
  * - The sender always comes from the session, never from the browser.
+ * - Addresses are compared by their hash, which stays when the address itself is emptied.
  */
-import { and, count, db, desc, eq, inArray, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
+import { and, count, db, desc, eq, inArray, isNotNull, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
+import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
+import { pgCode } from "../../partners/partners.server";
 import { cairoToday } from "../../products/preorder.lib";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "../access.server";
 import { employedOn } from "../employment.server";
 import { can, type SalesRole } from "../roles.lib";
+import { sideSave } from "../side-save.server";
 import { hashOf, isToken, newToken } from "../token.server";
+import { signupEmailHash } from "./claims.server";
 import {
-  ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema,
+  ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema, WHATSAPP_NOTES_A_DAY,
   type InviteErrorCode, type InviteLocale, type InviteResult, type InviteRow, type InviteSender, type InviteState, type OpenInvite, type PartnerInviteInput, type TeamInviteInput,
 } from "./invites.lib";
 
 type Reason = "account" | "opted_out" | "bounced" | "other_partner" | "team";
 /** What an employee hears. `other_partner` is never found for them. */
 const TEAM_ANSWER = { account: "already_on_tallaby", opted_out: "opted_out", bounced: "bounced", team: "team_invited", other_partner: "not_allowed" } as const satisfies Record<Reason, InviteErrorCode>;
+
+/** How long an invite waits for each of its locks. */
+const LOCK_WAIT = "3s";
+/** Postgres stopped waiting for a lock. */
+const LOCK_NOT_AVAILABLE = "55P03";
 
 const OPEN_STATES = ["queued", "sent", "opened"];
 const isOpen = sql<boolean>`(${inArray(merchantInvites.state, OPEN_STATES)} AND (${merchantInvites.expiresAt} IS NULL OR ${merchantInvites.expiresAt} > now()))`;
@@ -34,6 +44,17 @@ const isEmailed = sql<boolean>`(${merchantInvites.tokenHash} IS NOT NULL OR ${me
 const isToday = sql<boolean>`${merchantInvites.createdAt} >= date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`;
 const isRecent = sql<boolean>`${merchantInvites.createdAt} > now() - make_interval(days => ${DAYS_BETWEEN_PARTNER_INVITES})`;
 const hasStore = (email: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM sellers s JOIN auth.users au ON au.id = s.id WHERE lower(au.email) = ${email})`;
+
+const optedOut = (emailHash: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM merchant_invite_opt_outs o WHERE o.email_hash = ${emailHash})`;
+
+/** A failed query's message has its values, so also the address: only the code goes on. */
+async function withoutAddresses<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    throw withoutValues(error);
+  }
+}
 
 const mine = (sender: InviteSender) => and(eq(merchantInvites.senderKind, sender.kind), eq(merchantInvites.senderId, sender.id));
 const refused = <T>(error: InviteErrorCode): InviteResult<T> => ({ ok: false, error });
@@ -65,11 +86,12 @@ const lower = (...emails: (string | null)[]) => emails.flatMap((email) => (email
 
 /** Why the email mustn't go out. One query with every question, so each answer takes the same time. */
 async function reasonNotToSend(tx: Tx, sender: InviteSender, email: string): Promise<Reason | null> {
-  const invited = (which: SQL | undefined) => sql<boolean>`EXISTS (SELECT 1 FROM ${merchantInvites} WHERE ${and(eq(merchantInvites.emailNormalized, email), which)})`;
+  const emailHash = hashOf(email);
+  const invited = (which: SQL | undefined) => sql<boolean>`EXISTS (SELECT 1 FROM ${merchantInvites} WHERE ${and(eq(merchantInvites.emailHash, emailHash), which)})`;
   const others = and(eq(merchantInvites.senderKind, sender.kind), sql`${merchantInvites.senderId} <> ${sender.id}`);
   const [found] = await tx.execute<Record<"account" | "opted_out" | "bounced" | "others", boolean>>(sql`
     SELECT ${hasStore(sql`${email}`)} AS account,
-           EXISTS (SELECT 1 FROM merchant_invite_opt_outs o WHERE o.email_hash = ${hashOf(email)}) AS opted_out,
+           ${optedOut(sql`${emailHash}`)} AS opted_out,
            ${invited(eq(merchantInvites.notDeliveredReason, "bounced"))} AS bounced,
            ${
              sender.kind === "partner"
@@ -82,22 +104,25 @@ async function reasonNotToSend(tx: Tx, sender: InviteSender, email: string): Pro
   return found!.others ? (sender.kind === "partner" ? "other_partner" : "team") : null;
 }
 
-/** Whether this sender, or all partners together, sent the day's last one. Read after the locks. */
-async function dailyLimit(tx: Tx, sender: InviteSender): Promise<"daily_limit" | "busy_today" | null> {
-  const [own] = await tx.select({ sent: count() }).from(merchantInvites).where(and(mine(sender), eq(merchantInvites.channel, "email"), isToday));
-  if (own!.sent >= INVITES_A_DAY[sender.kind]) return "daily_limit";
-  if (sender.kind !== "partner") return null;
+/** Whether this sender made the day's last one. Read under their lock. */
+async function ownDayIsFull(tx: Tx, sender: InviteSender, channel: InviteRow["channel"]): Promise<boolean> {
+  const [own] = await tx.select({ sent: count() }).from(merchantInvites).where(and(mine(sender), eq(merchantInvites.channel, channel), isToday));
+  return own!.sent >= (channel === "whatsapp" ? WHATSAPP_NOTES_A_DAY : INVITES_A_DAY[sender.kind]);
+}
+
+/** Whether all partners together made the day's last one. Their lock is held until the invite is saved, so ask this last. */
+async function partnersDayIsFull(tx: Tx): Promise<boolean> {
   await lock(tx, "partners");
   const [all] = await tx
     .select({ sent: count() })
     .from(merchantInvites)
     .where(and(sql`${merchantInvites.senderKind} = 'partner' AND ${merchantInvites.channel} = 'email'`, isToday, isEmailed));
-  return all!.sent >= ALL_PARTNERS_INVITES_A_DAY ? "busy_today" : null;
+  return all!.sent >= ALL_PARTNERS_INVITES_A_DAY;
 }
 
 /**
- * Saves an invite. An email one waits as `queued` for the backend to send it, and a new one
- * ends the sender's older link to that address. What isn't sent is saved too, so every
+ * Saves an invite. An email one waits as `queued` for the backend to send it; the sender's
+ * older link to that address works until then. What isn't sent is saved too, so every
  * address somebody checks is known and counts for the day.
  */
 export async function createInvite(sender: InviteSender, input: PartnerInviteInput | TeamInviteInput, q: Queryable = db): Promise<InviteResult<{ inviteId: string }>> {
@@ -106,44 +131,41 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
     const typed = team ? { ...team, channel: "email" as const, source: null } : parseInput(partnerInviteSchema, input);
     return await q.transaction(async (tx) => {
       if (!(await isOpenFor(sender, tx))) return refused("not_open");
+      await tx.execute(sql`SELECT set_config('lock_timeout', ${LOCK_WAIT}, true)`);
       await lock(tx, `sender:${sender.id}`);
       const own = await senderEmails(tx, sender);
       if (!own) return refused("not_allowed");
 
       const base = { senderKind: sender.kind, senderId: sender.id, channel: typed.channel, merchantName: typed.merchantName, locale: typed.locale, source: typed.source };
       if (typed.channel === "whatsapp") {
+        if (await ownDayIsFull(tx, sender, "whatsapp")) return refused("daily_limit");
         const [noted] = await tx.insert(merchantInvites).values({ ...base, state: "sent", sentAt: sql`now()` }).returning({ id: merchantInvites.id });
         return { ok: true, inviteId: noted!.id };
       }
 
       const email = typed.email.toLowerCase();
       if (own.includes(email)) return refused("own_address");
+      if (await ownDayIsFull(tx, sender, "email")) return refused("daily_limit");
       await lock(tx, `address:${email}`);
-      const limit = await dailyLimit(tx, sender);
-      if (limit) return refused(limit);
-      const toThem = and(mine(sender), eq(merchantInvites.emailNormalized, email));
       if (sender.kind === "partner") {
         const [recent] = await tx
           .select({ id: merchantInvites.id })
           .from(merchantInvites)
-          .where(and(toThem, isRecent, sql`NOT (${merchantInvites.state} = 'cancelled' AND ${merchantInvites.tokenHash} IS NULL)`))
+          .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), isRecent, sql`NOT (${merchantInvites.state} = 'cancelled' AND ${merchantInvites.tokenHash} IS NULL)`))
           .limit(1);
         if (recent) return refused("invited_recently");
       }
 
       const reason = await reasonNotToSend(tx, sender, email);
-      // Also when there is a reason, and then without a row to change: the answer takes the same time.
-      await tx
-        .update(merchantInvites)
-        .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(toThem, inArray(merchantInvites.state, OPEN_STATES), sql`${reason === null}`));
+      // Also when there is a reason: the answer is the same, and takes the same time.
+      if (sender.kind === "partner" && (await partnersDayIsFull(tx))) return refused("busy_today");
       const [saved] = await tx
         .insert(merchantInvites)
         .values({
           ...base,
           ...(team && { businessName: team.businessName, phone: team.phone, notes: team.note }),
           email: typed.email,
-          emailNormalized: email,
+          emailHash: hashOf(email),
           expiresAt: sql`now() + make_interval(days => ${INVITE_DAYS[sender.kind]})`,
           state: reason ? "not_delivered" : "queued",
           notDeliveredReason: reason,
@@ -155,6 +177,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
     });
   } catch (error) {
     if (error instanceof SalesError && error.code === "invalid") return { ok: false, error: "invalid", fields: error.fields };
+    if (pgCode(error) === LOCK_NOT_AVAILABLE) return refused("try_again");
     throw withoutValues(error);
   }
 }
@@ -162,15 +185,17 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
 /** Ends an open invite of this sender: its link stops working, and it gives them no merchant. */
 export async function cancelInvite(sender: InviteSender, inviteId: string, q: Queryable = db): Promise<InviteResult> {
   if (!z.uuid().safeParse(inviteId).success) return refused("not_open_invite");
-  return q.transaction(async (tx) => {
-    if (!(await isOpenFor(sender, tx))) return refused("not_open");
-    const done = await tx
-      .update(merchantInvites)
-      .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
-      .where(and(eq(merchantInvites.id, inviteId), mine(sender), isOpen))
-      .returning({ id: merchantInvites.id });
-    return done.length ? { ok: true } : refused("not_open_invite");
-  });
+  return withoutAddresses(() =>
+    q.transaction(async (tx) => {
+      if (!(await isOpenFor(sender, tx))) return refused("not_open");
+      const done = await tx
+        .update(merchantInvites)
+        .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(and(eq(merchantInvites.id, inviteId), mine(sender), isOpen))
+        .returning({ id: merchantInvites.id });
+      return done.length ? { ok: true } : refused("not_open_invite");
+    }),
+  );
 }
 
 /** The sender's own invites, newest first, 20 a page. */
@@ -181,8 +206,8 @@ export async function listInvites(sender: InviteSender, { page, state }: { page:
     WHEN ${merchantInvites.state} = 'opened' AND ${!forTeam} THEN 'sent'
     ELSE ${merchantInvites.state} END`;
   const which = and(mine(sender), state ? sql`${shown} = ${state}` : undefined);
-  const [all] = await q.select({ total: count() }).from(merchantInvites).where(which);
-  const found = await q
+  const [all] = await withoutAddresses(() => q.select({ total: count() }).from(merchantInvites).where(which));
+  const found = await withoutAddresses(() => q
     .select({
       id: merchantInvites.id,
       channel: sql<InviteRow["channel"]>`${merchantInvites.channel}`,
@@ -204,7 +229,7 @@ export async function listInvites(sender: InviteSender, { page, state }: { page:
     .where(which)
     .orderBy(desc(merchantInvites.createdAt), desc(merchantInvites.id))
     .limit(INVITES_PAGE_SIZE)
-    .offset((Math.max(1, Math.trunc(page) || 1) - 1) * INVITES_PAGE_SIZE);
+    .offset((Math.max(1, Math.trunc(page) || 1) - 1) * INVITES_PAGE_SIZE));
   const rows = found.map(({ businessName, phone, note, ...row }): InviteRow => ({
     ...row,
     // The times would tell an email that bounced from one that was never sent.
@@ -218,26 +243,73 @@ export async function listInvites(sender: InviteSender, { page, state }: { page:
 
 /**
  * A new token for the email of an open invite, which ends the one before; the end date stays.
- * Only the backend asks, right before it sends, and writes it only in that email. Null: the
- * invite isn't open any more, so nothing may be sent.
+ * Only the backend asks, right before it sends, and writes it only in that email. Null:
+ * nothing may be sent. The invite isn't open any more, its sender may not invite now (their
+ * switch counts too), or the address has a store by now or asked for no more emails.
  */
 export async function makeInviteToken(inviteId: string, q: Queryable = db): Promise<{ token: string } | null> {
-  const token = newToken();
-  const made = await q
-    .update(merchantInvites)
-    .set({ tokenHash: hashOf(token), updatedAt: sql`now()` })
-    .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email"), isOpen))
-    .returning({ id: merchantInvites.id });
-  return made.length ? { token } : null;
+  return withoutAddresses(() =>
+    q.transaction(async (tx) => {
+      const [invite] = await tx
+        .select({ kind: sql<InviteSender["kind"]>`${merchantInvites.senderKind}`, id: merchantInvites.senderId, email: merchantInvites.email })
+        .from(merchantInvites)
+        .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email"), isOpen))
+        .for("update");
+      if (!invite?.email) return null;
+      if (!(await isOpenFor(invite, tx)) || !(await senderEmails(tx, invite))) return null;
+      const email = invite.email.toLowerCase();
+      const [found] = await tx.execute<{ stop: boolean }>(sql`SELECT ${hasStore(sql`${email}`)} OR ${optedOut(sql`${hashOf(email)}`)} AS stop`);
+      if (found!.stop) return null;
+      const token = newToken();
+      await tx.update(merchantInvites).set({ tokenHash: hashOf(token), updatedAt: sql`now()` }).where(eq(merchantInvites.id, inviteId));
+      return { token };
+    }),
+  );
+}
+
+/**
+ * The email of an invite went out: from now on it counts, and the sender's older open links
+ * to that address end. The backend calls it right after each send; a second call changes
+ * nothing, and what was opened or used stays so.
+ */
+export async function markInviteSent(inviteId: string, q: Queryable = db): Promise<void> {
+  await withoutAddresses(() =>
+    q.transaction(async (tx) => {
+      const [invite] = await tx
+        .update(merchantInvites)
+        .set({
+          sentAt: sql`coalesce(${merchantInvites.sentAt}, now())`,
+          state: sql`CASE WHEN ${merchantInvites.state} = 'queued' THEN 'sent' ELSE ${merchantInvites.state} END`,
+          updatedAt: sql`now()`,
+        })
+        .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email")))
+        .returning();
+      // One that was cancelled meanwhile replaces nothing.
+      if (!invite || !OPEN_STATES.includes(invite.state)) return;
+      await tx
+        .update(merchantInvites)
+        .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(
+          and(
+            eq(merchantInvites.senderKind, invite.senderKind),
+            eq(merchantInvites.senderId, invite.senderId),
+            eq(merchantInvites.emailHash, invite.emailHash!),
+            inArray(merchantInvites.state, OPEN_STATES),
+            sql`(${merchantInvites.createdAt}, ${merchantInvites.id}) < (${invite.createdAt}::timestamptz, ${invite.id}::uuid)`,
+          ),
+        );
+    }),
+  );
 }
 
 /**
  * The invite of a link, for the page it opens. Never uses it up: only a sign-up does. One word
- * for every link that doesn't work. The first look is saved as `opened`.
+ * for every link that doesn't work. The first look is saved as `opened`; it also proves that
+ * the email went out, if that wasn't saved.
  */
 export async function readInvite(token: string, q: Queryable = db): Promise<OpenInvite | { state: "invalid" }> {
   if (!isToken(token)) return { state: "invalid" };
-  const [found] = await q
+  const [found] = await withoutAddresses(() => q
     .select({
       id: merchantInvites.id,
       kind: sql<InviteSender["kind"]>`${merchantInvites.senderKind}`,
@@ -247,20 +319,47 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
       merchantName: merchantInvites.merchantName,
       businessName: merchantInvites.businessName,
       locale: sql<InviteLocale>`${merchantInvites.locale}`,
+      sentAt: merchantInvites.sentAt,
       openedAt: merchantInvites.openedAt,
     })
     .from(merchantInvites)
     .leftJoin(partners, and(eq(merchantInvites.senderKind, "partner"), eq(partners.id, merchantInvites.senderId), sql`${partners.status} <> 'closed'`))
     .leftJoin(salesMembers, and(eq(merchantInvites.senderKind, "employee"), eq(salesMembers.id, merchantInvites.senderId), employedOn(cairoToday())))
-    .where(and(eq(merchantInvites.tokenHash, hashOf(token)), isOpen, sql`NOT ${hasStore(sql`${merchantInvites.emailNormalized}`)}`));
+    .where(and(eq(merchantInvites.tokenHash, hashOf(token)), isOpen, isNotNull(merchantInvites.email), sql`NOT ${hasStore(sql`lower(${merchantInvites.email})`)}`)));
   const name = found?.kind === "partner" ? found.partnerName : found?.memberName;
   if (!found || !name) return { state: "invalid" };
+  if (!found.sentAt) await markInviteSent(found.id, q);
   if (!found.openedAt) {
-    await q
-      .update(merchantInvites)
-      .set({ state: "opened", openedAt: sql`now()`, updatedAt: sql`now()` })
-      .where(and(eq(merchantInvites.id, found.id), inArray(merchantInvites.state, ["queued", "sent"])));
+    await withoutAddresses(() =>
+      q
+        .update(merchantInvites)
+        .set({ state: "opened", openedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(and(eq(merchantInvites.id, found.id), inArray(merchantInvites.state, ["queued", "sent"]))),
+    );
   }
   const { id: inviteId, kind, merchantName, businessName, locale } = found;
   return { state: "open", inviteId, from: { kind, name }, email: found.email!, merchantName, businessName, locale };
+}
+
+/* ------------------------------------------------------------ forgetting */
+
+/**
+ * A merchant deleted their account: their address, phone and note go from every invite, whoever
+ * sent it. The hash stays, so the limits and who the merchant counts for stay as they were.
+ * Runs in the transaction that records the deletion and never stops it.
+ */
+export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise<void> {
+  try {
+    await sideSave(tx, (sp) =>
+      sp.execute(sql`
+        UPDATE merchant_invites i SET email = NULL, phone = NULL, notes = NULL, updated_at = now()
+          FROM sellers s
+         WHERE s.id = ${merchantId} AND i.channel = 'email'
+           AND (i.merchant_account_id = s.id
+                OR i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
+                OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id))`),
+    );
+  } catch (error) {
+    logServerError("sales", "a deleted merchant is still named in invites", { merchantId }, withoutValues(error));
+  }
 }

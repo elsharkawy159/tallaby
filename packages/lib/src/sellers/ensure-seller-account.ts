@@ -101,7 +101,7 @@ export async function ensureSellerAccount(
       const [slugOwner] = await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.slug, subdomain)).limit(1);
       // Affiliate attribution (F-37): only here, at creation, never changed later.
       const origin = parseSignupOrigin(input.origin);
-      const referrer = await resolveSignupReferrer(tx, { referralCode: input.referralCode, userId: input.userId, phone, email: input.email, openedInvite: origin.invite });
+      const referrer = await resolveSignupReferrer(tx, { referralCode: input.referralCode, userId: input.userId, phone, email: input.email, origin });
 
       const slug = slugOwner ? `${subdomain}-${input.userId.slice(0, 6)}` : subdomain;
 
@@ -122,15 +122,15 @@ export async function ensureSellerAccount(
           feeTrialEligible: false,
           // Ends at the USD switch (F-55b): an explicit true would outlive its new default.
           welcomeGiftEligible: sql`coalesce((SELECT NOT billing_live FROM billing_settings WHERE id), true)`,
-          ...(referrer ? { referredBySellerId: referrer.partnerId, referredAt: sql`now()` } : {}),
-          signupOrigin: referrer?.inviteId ? { ...origin, partnerInvite: referrer.inviteId } : origin,
+          ...(referrer.partnerId ? { referredBySellerId: referrer.partnerId, referredAt: sql`now()` } : {}),
+          signupOrigin: referrer.signupOrigin,
         })
         .onConflictDoNothing({ target: sellers.id })
         .returning({ id: sellers.id });
 
       // Lost a race with a concurrent call for the same user: theirs wins.
       if (!inserted.length) return null;
-      if (referrer) await notifyMerchantSignedUp(tx, { partnerId: referrer.partnerId, merchantId: input.userId });
+      if (referrer.partnerId) await notifyMerchantSignedUp(tx, { partnerId: referrer.partnerId, merchantId: input.userId });
 
       // Promote plain customers only (same rule as become-seller.server.ts).
       await tx

@@ -10,6 +10,8 @@ export type InviteLocale = "ar" | "en";
 /** How long a link works, and how many emails go out in a Cairo day. */
 export const INVITE_DAYS = { partner: 60, employee: 14 } as const;
 export const INVITES_A_DAY = { partner: 20, employee: 50 } as const;
+/** A partner's notes of who they wrote to on WhatsApp, in a Cairo day. */
+export const WHATSAPP_NOTES_A_DAY = 100;
 export const ALL_PARTNERS_INVITES_A_DAY = 500;
 /** One address gets one invite in this many days, from all partners together. */
 export const DAYS_BETWEEN_PARTNER_INVITES = 30;
@@ -30,6 +32,8 @@ export type InviteErrorCode =
   | "daily_limit"
   /** All partners together reached the day's limit. */
   | "busy_today"
+  /** Others were inviting at the same moment: nothing was saved, and the same may work now. */
+  | "try_again"
   /** To cancel: not this sender's, or not open any more. */
   | "not_open_invite"
   /** These four are for employees only: a partner's invite is saved as not delivered instead. */

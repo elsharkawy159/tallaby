@@ -6,7 +6,8 @@
  *   savepoint. It never stops the sign-up: what it needs is on the `sellers` row
  *   (`signup_origin`), and `repairAcquisitions` saves later what failed, the same.
  * - A partner is whoever `sellers.referred_by_seller_id` names. Nothing here changes that
- *   column, a commission or anything else a partner sees.
+ *   column, a commission or anything else a partner sees, with one exception: when the
+ *   sign-up couldn't look for a partner's invite, `finishPartnerLook` does it first.
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
@@ -17,13 +18,13 @@ import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { cairoDate } from "../emails/seller-insights.lib";
-import { merchantNameSql, paidInEarningYear } from "../referrals/referrals.server";
+import { finishPartnerLook, merchantNameSql, paidInEarningYear, partnerClosedAt } from "../referrals/referrals.server";
 import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { employedOn, worked } from "./employment.server";
-import { merchantInvitesSql, useInvite, type ValidInvite } from "./invites/claims.server";
+import { merchantInvitesSql, signupEmailHash, useInvite, type ValidInvite } from "./invites/claims.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
 import { lockMember, ownRecordTest } from "./plans.server";
@@ -40,6 +41,8 @@ export type Merchant = {
   partnerId: string | null;
   /** The partner's invite that brought them, saved by the sign-up. Null: their code or link did, or no partner. */
   partnerInviteId: string | null;
+  /** The sign-up couldn't look for a partner's invite: `partnerId` isn't known yet. */
+  partnerLookFailed: boolean;
   /** Every invite to their address that was good when they registered: the opened one first, then the oldest. */
   invites: ValidInvite[];
   emails: string[];
@@ -64,6 +67,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     origin: unknown;
     partner_id: string | null;
     partner_invite: string | null;
+    look_failed: boolean;
     invites: ValidInvite[];
     support_email: string | null;
     email: string | null;
@@ -72,7 +76,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     phone: string | null;
   }>(sql`
     SELECT ${merchantNameSql("s")} AS name, coalesce(s.created_at, now()) AS at, s.signup_origin AS origin, s.referred_by_seller_id AS partner_id,
-           s.signup_origin->>'partnerInvite' AS partner_invite, ${merchantInvitesSql} AS invites,
+           s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, ${merchantInvitesSql} AS invites,
            s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone
       FROM sellers s LEFT JOIN users u ON u.id = s.id
      WHERE s.id = ${merchantId}`);
@@ -84,6 +88,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     origin: parseSignupOrigin(row.origin),
     partnerId: row.partner_id,
     partnerInviteId: row.partner_id && row.partner_invite,
+    partnerLookFailed: row.look_failed,
     invites: row.invites,
     emails: asEmails(row.support_email, row.email, row.login_email),
     phones: asPhones(row.support_phone, row.phone),
@@ -194,7 +199,11 @@ const creditRegistration = (tx: Tx, credit: { memberId: string; merchantId: stri
 
 /** Saves the merchant's origin, owner and credit once. False: it was there already, or there is no such merchant. */
 async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
-  const merchant = await readMerchant(tx, merchantId);
+  let merchant = await readMerchant(tx, merchantId);
+  if (merchant?.partnerLookFailed) {
+    await finishPartnerLook(tx, merchantId);
+    merchant = await readMerchant(tx, merchantId);
+  }
   if (!merchant) return false;
   const claims = await claimsFor(tx, merchant);
   const [winner] = claims;
@@ -250,8 +259,8 @@ export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL
         eq(merchantAcquisitions.ownerKind, "none"),
         registered,
         sql`(${sellers.signupOrigin}->>'emp' = ${salesMembers.referralCode} OR EXISTS (
-          SELECT 1 FROM merchant_invites i JOIN auth.users au ON lower(au.email) = i.email_normalized
-           WHERE au.id = ${sellers.id} AND i.sender_kind = 'employee' AND i.sender_id = ${salesMembers.id}))`,
+          SELECT 1 FROM merchant_invites i
+           WHERE i.email_hash = ${signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` })} AND i.sender_kind = 'employee' AND i.sender_id = ${salesMembers.id}))`,
         sql`NOT EXISTS (SELECT 1 FROM ${merchantAcquisitionEvents} e WHERE e.merchant_account_id = ${merchantAcquisitions.merchantAccountId})`,
       ),
     )
@@ -302,7 +311,7 @@ export async function saveMissingOrigin(tx: Tx, merchantId: string): Promise<boo
 
 /**
  * Saves the origins that failed at sign-up: same owner, same month, as it would have been
- * then. Only for merchants made since 0248 ran.
+ * then. Run it before `repairMissingCommissions`: a partner found late may have earned. Only for merchants made since 0248 ran.
  */
 export async function repairAcquisitions(limit: number = REPAIR_LIMIT, page: number = REPAIR_PAGE): Promise<number> {
   return repairMissing(
@@ -347,8 +356,7 @@ export async function partnerEarnedFrom(q: Queryable, payment: { merchantAccount
   const [row] = await q
     .select({
       earned: sql<boolean>`(${sellers.referralExcludedAt} IS NULL OR ${sellers.referralExcludedAt} > ${at})
-        AND NOT (coalesce(${partners.closedAt} <= ${at}, ${partners.status} = 'closed')
-                 AND (${partners.status} = 'closed' OR coalesce(${partners.reopenedAt} > ${at}, false)))
+        AND NOT ${partnerClosedAt(at)}
         AND ${paidInEarningYear(sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${payment.topUpId})`)}`,
     })
     .from(sellers)
