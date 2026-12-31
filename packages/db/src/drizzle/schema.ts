@@ -7849,7 +7849,7 @@ export const salesCredits = pgTable("sales_credits", {
 /** One row: when a first payment counts, and how long its credit waits (0249). Server-only: RLS on, no policies. */
 export const salesSettings = pgTable("sales_settings", {
 	id: boolean().default(true).primaryKey().notNull(),
-	/** The smallest first payment that counts, EGP. */
+	/** The smallest first payment that counts now, EGP. Payments are judged by `salesPaymentMinimums`, never by this. */
 	firstPaymentMin: numeric("first_payment_min", { precision: 10, scale: 2 }).default('300').notNull(),
 	/** Days from the payment until its credit is approved. */
 	validationDays: smallint("validation_days").default(14).notNull(),
@@ -7861,6 +7861,20 @@ export const salesSettings = pgTable("sales_settings", {
 	check("sales_settings_one_row_check", sql`id`),
 	check("sales_settings_first_payment_min_check", sql`first_payment_min >= 0.01`),
 	check("sales_settings_validation_days_check", sql`validation_days BETWEEN 0 AND 90`),
+]);
+
+/**
+ * Every smallest first payment there was, and since when (0249). A payment is judged by the
+ * one in force when the wallet was credited, for good. Server-only: RLS on, no policies.
+ */
+export const salesPaymentMinimums = pgTable("sales_payment_minimums", {
+	/** '-infinity' for the first one. */
+	startsAt: timestamp("starts_at", { withTimezone: true, mode: 'string' }).primaryKey().notNull(),
+	/** EGP. */
+	amount: numeric({ precision: 10, scale: 2 }).notNull(),
+	setBy: uuid("set_by"),
+}, () => [
+	check("sales_payment_minimums_amount_check", sql`amount >= 0.01`),
 ]);
 
 /**

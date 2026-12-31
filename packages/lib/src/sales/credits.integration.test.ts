@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { salesFixtures } from "./testing";
@@ -196,6 +196,26 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
       const audit = (await d.db.select().from(d.adminAuditLog).where(eq(d.adminAuditLog.actorId, admin))).filter((row) => row.action === "sales_settings_saved" && row.createdAt! >= from.replace("T", " ").slice(0, 19));
       expect(audit).toEqual([expect.objectContaining({ before: { firstPaymentMin: "300.00", validationDays: 14 }, after: { firstPaymentMin: "450.50", validationDays: 7 } })]);
       expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 45_050, validationDays: 7 })).toMatchObject({ error: "no_change" });
+    });
+
+    it("keeps every smallest payment with its start, and only when it changes", async () => {
+      const kept = async () => (await d.db.select().from(d.salesPaymentMinimums).orderBy(d.salesPaymentMinimums.startsAt)).map(({ amount, setBy }) => ({ amount, setBy }));
+      const before = await kept();
+      const from = Date.now();
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 50_000, validationDays: 14 })).toMatchObject({ ok: true });
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 50_000, validationDays: 9 })).toMatchObject({ ok: true });
+      expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 30_000, validationDays: 9 })).toMatchObject({ ok: true });
+      expect(await kept()).toEqual([...before, { amount: "500.00", setBy: admin }, { amount: "300.00", setBy: admin }]);
+      const [last] = await d.db.select().from(d.salesPaymentMinimums).orderBy(desc(d.salesPaymentMinimums.startsAt)).limit(1);
+      expect(Math.abs(new Date(last!.startsAt).getTime() - from)).toBeLessThan(30_000);
+      // The change and its history are one: without the one there is no other.
+      await d.db.execute(sql`ALTER TABLE sales_payment_minimums ADD CONSTRAINT never CHECK (amount <> 777) NOT VALID`);
+      try {
+        await expect(settings.saveSalesSettings(admin, { firstPaymentMin: 77_700, validationDays: 9 })).rejects.toThrow();
+      } finally {
+        await d.db.execute(sql`ALTER TABLE sales_payment_minimums DROP CONSTRAINT never`);
+      }
+      expect((await rows())[0]!.firstPaymentMin).toBe("300.00");
     });
 
     it.each([

@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it } from "vitest";
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0249_first_payments.sql"), "utf8");
-const TABLES = ["merchant_first_payments", "sales_settings"];
+const TABLES = ["merchant_first_payments", "sales_payment_minimums", "sales_settings"];
 
 type Tx = postgres.TransactionSql;
 
@@ -65,6 +65,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the first payments migration (integration)"
       await tx.unsafe(MIGRATION);
       expect(await shape(tx)).toEqual(mirrored);
       expect([...(await tx`SELECT first_payment_min, validation_days, first_payments_since = now() AS now FROM sales_settings`)]).toEqual([{ first_payment_min: "300.00", validation_days: 14, now: true }]);
+      expect([...(await tx`SELECT starts_at::text, amount, set_by FROM sales_payment_minimums`)]).toEqual([{ starts_at: "-infinity", amount: "300.00", set_by: null }]);
     }));
 
   it("fills one row for everybody who paid before: the first of at least EGP 300, else the first", () =>
@@ -111,15 +112,31 @@ describe.skipIf(!TEST_DATABASE_URL)("the first payments migration (integration)"
       await dropAll(tx);
       await tx.unsafe(MIGRATION);
       await tx`UPDATE sales_settings SET first_payments_since = '2026-01-02 03:04:05+00', first_payment_min = 500, validation_days = 7`;
+      await tx`INSERT INTO sales_payment_minimums (starts_at, amount) VALUES ('2026-01-02 04:00:00+00', 500)`;
       await paid(tx, fresh, "600.00", "2026-01-03T10:00:00Z");
-      const rows = async () => [[...(await tx`SELECT * FROM sales_settings`)], [...(await tx`SELECT * FROM merchant_first_payments ORDER BY 1`)]];
+      const rows = async () => [[...(await tx`SELECT * FROM sales_payment_minimums ORDER BY 1`)], [...(await tx`SELECT * FROM sales_settings`)], [...(await tx`SELECT * FROM merchant_first_payments ORDER BY 1`)]];
       const before = { shape: await shape(tx), rows: await rows() };
       await tx.unsafe(MIGRATION);
       expect({ shape: await shape(tx), rows: await rows() }).toEqual(before);
       expect(await saved(tx, fresh)).toBeUndefined();
     }));
 
-  it("keeps both tables to the server, and links to nobody's row", () =>
+  it("judges an old payment by the 300 of its time, whatever the setting is now", () =>
+    rolledBack(async (tx) => {
+      const seller = await merchant(tx);
+      await paid(tx, seller, "250.00", "2025-01-01T10:00:00Z");
+      const reached = await paid(tx, seller, "300.00", "2025-02-01T10:00:00Z");
+      await paid(tx, seller, "600.00", "2025-03-01T10:00:00Z");
+      await dropAll(tx);
+      await tx.unsafe(MIGRATION);
+      await tx`UPDATE sales_settings SET first_payment_min = 500`;
+      await tx`INSERT INTO sales_payment_minimums (starts_at, amount) VALUES (now(), 500)`;
+      await tx`DELETE FROM merchant_first_payments`;
+      await tx.unsafe(MIGRATION);
+      expect(await saved(tx, seller)).toMatchObject({ top_up_id: reached, amount: "300.00" });
+    }));
+
+  it("keeps the tables to the server, and links to nobody's row", () =>
     rolledBack(async (tx) => {
       await dropAll(tx);
       await tx.unsafe(MIGRATION);

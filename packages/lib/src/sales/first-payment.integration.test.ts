@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -14,6 +16,7 @@ import { salesFixtures } from "./testing";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 /** When this started, for these tests. */
 const SINCE = "2026-01-01T00:00:00Z";
+const MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0249_first_payments.sql"), "utf8");
 
 const closed = vi.hoisted(() => ({ months: new Set<string>() }));
 vi.mock("./closed-months.server", () => ({ closedMonths: async () => closed.months }));
@@ -22,9 +25,10 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
   let d: typeof import("@workspace/db");
   let f: typeof import("./first-payment.server");
   let o: typeof import("./origin.server");
+  let s: typeof import("./settings.server");
   let applyWebhook: typeof import("../store-wallet/top-up.server").applyStoreTopUpWebhook;
   let review: typeof import("../admin/top-ups.server").reviewManualStoreTopUp;
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, setMinimum, clearMinimums, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   let admin: string;
   let started: string;
@@ -35,6 +39,7 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
     d = await import("@workspace/db");
     f = await import("./first-payment.server");
     o = await import("./origin.server");
+    s = await import("./settings.server");
     ({ applyStoreTopUpWebhook: applyWebhook } = await import("../store-wallet/top-up.server"));
     ({ reviewManualStoreTopUp: review } = await import("../admin/top-ups.server"));
     admin = (await makeAdmin("sales.manage")).id;
@@ -42,10 +47,11 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
     await d.db.update(d.salesSettings).set({ firstPaymentsSince: SINCE });
     vi.spyOn(console, "error").mockImplementation((...args) => void logged.push(args));
   }, 120_000);
-  afterEach(() => {
+  afterEach(async () => {
     closed.months = new Set();
     logged = [];
     vi.unstubAllEnvs();
+    await clearMinimums();
   });
   afterAll(async () => {
     vi.restoreAllMocks();
@@ -164,17 +170,82 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
       const id = await makeMerchant();
       const { topUpId } = await pay(id);
       const before = await firstPayment(id);
-      try {
-        await d.db.update(d.salesSettings).set({ firstPaymentMin: "500.00" });
-        await pay(id, "600.00");
-        const next = await makeMerchant();
-        await pay(next, "499.99");
-        expect(await firstPayment(next)).toBeUndefined();
-      } finally {
-        await d.db.update(d.salesSettings).set({ firstPaymentMin: "300.00" });
-      }
+      await setMinimum(new Date().toISOString(), "500.00");
+      await pay(id, "600.00");
+      const next = await makeMerchant();
+      await pay(next, "499.99");
+      expect(await firstPayment(next)).toBeUndefined();
       expect(await firstPayment(id)).toEqual(before);
       expect(before!.topUpId).toBe(topUpId);
+    });
+  });
+
+  describe("a payment is judged by the smallest one of its own time, for good", () => {
+    it("300 paid while it was 500 never counts, also after it is 300 again; the next 300 does", async () => {
+      const save = async (firstPaymentMin: number) => expect(await s.saveSalesSettings(admin, { firstPaymentMin, validationDays: 14 })).toMatchObject({ ok: true });
+      const employee = await makeEmployee({ joinedOn: "2026-01-01" });
+      const id = await makeMerchant({ emp: employee.referralCode });
+      await save(50_000);
+      await pay(id);
+      await save(30_000);
+      await record(id);
+      await f.repairFirstPayments();
+      expect(await firstPayment(id)).toBeUndefined();
+      const { topUpId } = await pay(id);
+      expect(await firstPayment(id)).toMatchObject({ topUpId, rewardable: true });
+      expect(await paying(id)).toHaveLength(1);
+    });
+
+    it("300 that failed to save counts in the repair, though it is 500 by then: same month, same owner", async () => {
+      const [before, now] = [await makeEmployee(), await makeEmployee()];
+      const id = await makeMerchant({ emp: before.referralCode });
+      const first = await makePayment(id, { at: "2026-02-02T10:00:00Z" });
+      await makePayment(id, { at: "2026-03-02T10:00:00Z", amount: "600.00" });
+      expect(await o.moveMerchant(admin, { merchantAccountId: id, memberId: now.id, credit: { registered: false, paying: false }, reason: "Moved" })).toMatchObject({ ok: true });
+      await setMinimum("2026-02-10T10:00:00Z", "500.00");
+      await f.repairFirstPayments();
+      expect(await firstPayment(id)).toMatchObject({ topUpId: first, amount: "300.00" });
+      expect(await paying(id)).toEqual([expect.objectContaining({ month: "2026-02", memberId: before.id })]);
+    });
+
+    it("two changes in one day", async () => {
+      const [early, late] = [await makeMerchant(), await makeMerchant()];
+      await setMinimum("2026-02-02T11:00:00Z", "500.00");
+      await setMinimum("2026-02-02T15:00:00Z", "300.00");
+      const morning = await makePayment(early, { at: "2026-02-02T10:59:59Z" });
+      await makePayment(late, { at: "2026-02-02T11:00:00Z" });
+      const evening = await makePayment(late, { at: "2026-02-02T15:00:00Z" });
+      await f.repairFirstPayments();
+      expect([(await firstPayment(early))?.topUpId, (await firstPayment(late))?.topUpId]).toEqual([morning, evening]);
+    });
+
+    it("the migration and the repair save the same rows for everybody who paid before", async () => {
+      await setMinimum("2025-06-01T00:00:00Z", "500.00");
+      const [reached, small, plan, changed, noEntry] = [await makeMerchant(), await makeMerchant(), await makeMerchant(), await makeMerchant(), await makeMerchant()];
+      await makePayment(reached, { at: "2025-01-01T10:00:00Z", amount: "299.99" });
+      await makePayment(reached, { at: "2025-02-01T10:00:00Z" });
+      await makePayment(small, { at: "2025-01-01T10:00:00Z", amount: "150.00" });
+      await makePayment(small, { at: "2025-02-01T10:00:00Z", amount: "250.00" });
+      await makePayment(plan, { at: "2025-01-01T10:00:00Z", amount: "499.00", plan: "pro" });
+      await makePayment(changed, { at: "2025-07-01T10:00:00Z", amount: "400.00" });
+      const met = await makePayment(changed, { at: "2025-08-01T10:00:00Z", amount: "500.00" });
+      // Without its wallet entry a top-up counts by the day it was made.
+      const bare = await makePayment(noEntry, { at: "2025-01-01T10:00:00Z" });
+      await d.db.update(d.sellerWalletTopUps).set({ transactionId: null, updatedAt: "2026-06-01T10:00:00Z" }).where(eq(d.sellerWalletTopUps.id, bare));
+      const ids = [reached, small, plan, changed, noEntry];
+      const rows = () => d.db.select().from(d.merchantFirstPayments).where(inArray(d.merchantFirstPayments.merchantAccountId, ids)).orderBy(d.merchantFirstPayments.merchantAccountId);
+      const facts = async () => (await rows()).map(({ createdAt: _, ...row }) => row);
+
+      await f.repairFirstPayments();
+      const repaired = await facts();
+      expect(repaired).toHaveLength(5);
+      expect(repaired.some((row) => row.rewardable)).toBe(false);
+      expect(await firstPayment(changed)).toMatchObject({ topUpId: met });
+      expect(await firstPayment(noEntry)).toMatchObject({ topUpId: bare, rewardable: false });
+
+      await d.db.delete(d.merchantFirstPayments).where(inArray(d.merchantFirstPayments.merchantAccountId, ids));
+      await d.db.transaction((tx) => tx.execute(sql.raw(MIGRATION)));
+      expect(await facts()).toEqual(repaired);
     });
   });
 
@@ -403,14 +474,14 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
       const lines = logged.filter(([line]) => String(line).startsWith("[sales]"));
       expect(lines).toHaveLength(2);
       expect(JSON.stringify(lines)).toContain(code);
-      expect(JSON.stringify(lines), "no values in the log").not.toMatch(/300|350|@|sm-/);
+      expect(JSON.stringify(lines).replaceAll(id, "id"), "no values in the log").not.toMatch(/300|350|@|sm-/);
       await f.repairFirstPayments();
       expect(await firstPayment(id), "repaired with the first of the two").toMatchObject({ topUpId: event.topUpId, rewardable: true });
       return took;
     }
     const run = (query: string) => d.db.execute(sql.raw(query));
 
-    it.each(["merchant_first_payments", "sales_settings"])("%s is missing", async (table) => {
+    it.each(["merchant_first_payments", "sales_payment_minimums", "sales_settings"])("%s is missing", async (table) => {
       await payWhile(async () => {
         await run(`ALTER TABLE ${table} RENAME TO gone`);
         return () => run(`ALTER TABLE gone RENAME TO ${table}`);
@@ -446,6 +517,27 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
         return () => run("DROP FUNCTION wait_forever() CASCADE");
       }, "57014");
       expect(took, "two payments").toBeLessThan(7000);
+    });
+
+    it("slow queries don't add up past 3 seconds", async () => {
+      const employee = await makeEmployee();
+      const id = await makeMerchant({ emp: employee.referralCode });
+      await run("CREATE FUNCTION slow() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(1.8); RETURN NEW; END $$");
+      let took = 0;
+      try {
+        for (const table of ["merchant_first_payments", "sales_credits"]) await run(`CREATE TRIGGER slow BEFORE INSERT ON ${table} FOR EACH ROW EXECUTE FUNCTION slow()`);
+        const event = await waiting(id);
+        const start = Date.now();
+        expect(await applyWebhook(event)).toBe("credited");
+        took = Date.now() - start;
+      } finally {
+        await run("DROP FUNCTION slow() CASCADE");
+      }
+      expect(took).toBeLessThan(3500);
+      expect(await balance(id)).toBe("300.00");
+      expect(await firstPayment(id)).toBeUndefined();
+      await f.repairFirstPayments();
+      expect(await paying(id)).toHaveLength(1);
     });
 
     it("the credit is refused: the payment's row goes too, so the repair makes both", async () => {

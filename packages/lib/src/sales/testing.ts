@@ -85,9 +85,23 @@ export function salesFixtures(getDb: () => AppDb) {
     return id;
   }
 
+  /** The smallest first payment from this moment on, and the setting as it is now. */
+  async function setMinimum(startsAt: string, amount: string) {
+    const d = getDb();
+    await d.db.insert(d.salesPaymentMinimums).values({ startsAt, amount });
+    await d.db.update(d.salesSettings).set({ firstPaymentMin: amount });
+  }
+  /** Back to the one 0249 made. */
+  async function clearMinimums() {
+    const d = getDb();
+    await d.db.delete(d.salesPaymentMinimums).where(sql`${d.salesPaymentMinimums.startsAt} <> '-infinity'`);
+    await d.db.update(d.salesSettings).set({ firstPaymentMin: "300.00" });
+  }
+
   /** Members outlive their login, so they go by themselves. The audit rows stay: that log is append-only. */
   async function cleanUp() {
     const d = getDb();
+    await clearMinimums();
     if (merchants.length) {
       await d.db.delete(d.merchantFirstPayments).where(inArray(d.merchantFirstPayments.merchantAccountId, merchants));
       await d.db.delete(d.salesCredits).where(inArray(d.salesCredits.merchantAccountId, merchants));
@@ -98,5 +112,5 @@ export function salesFixtures(getDb: () => AppDb) {
     if (templates.length) await d.db.delete(d.salesTemplates).where(inArray(d.salesTemplates.id, templates));
   }
 
-  return { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, changeEmail, track, cleanUp };
+  return { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, setMinimum, clearMinimums, changeEmail, track, cleanUp };
 }

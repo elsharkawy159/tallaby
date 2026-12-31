@@ -27,10 +27,12 @@ const notMerchants = () => [
 ];
 
 /**
- * The first payment of each merchant who has none saved, the same rule as 0249's. Who paid
- * before `first_payments_since` is an old customer: their first payment of at least the
- * threshold, or their first when none reached it. For everybody else it is the first of at
- * least the threshold. Gifts and an admin's own wallet entries are not top-ups.
+ * The first payment of each merchant who has none saved, the same rule as 0249's (a test
+ * compares them). Who paid before `first_payments_since` is an old customer: their first
+ * payment that met the minimum, or their first when none did. For everybody else it is the
+ * first that met it. The minimum is the one in force when that payment's wallet was
+ * credited: a later change never changes who counts. Gifts and an admin's own wallet
+ * entries are not top-ups.
  */
 const firstPayments = (only: SQL) => sql`
   SELECT DISTINCT ON (t.seller_id)
@@ -42,14 +44,15 @@ const firstPayments = (only: SQL) => sql`
     CROSS JOIN sales_settings settings
     LEFT JOIN wallet_transactions w ON w.id = t.transaction_id
     CROSS JOIN LATERAL (SELECT coalesce(w.created_at, t.created_at) AS at) paid
+    CROSS JOIN LATERAL (SELECT m.amount FROM sales_payment_minimums m WHERE m.starts_at <= paid.at ORDER BY m.starts_at DESC LIMIT 1) minimum
    WHERE t.status = 'succeeded'
-     AND (paid.at < settings.first_payments_since OR t.amount >= settings.first_payment_min)
+     AND (paid.at < settings.first_payments_since OR t.amount >= minimum.amount)
      AND NOT EXISTS (SELECT 1 FROM merchant_first_payments f WHERE f.merchant_account_id = t.seller_id)
      AND NOT EXISTS (
        SELECT 1 FROM users u
         WHERE u.id = t.seller_id AND lower(btrim(u.email)) IN (${sql.join(notMerchants().map((email) => sql`${email}`), sql`, `)}))
      AND ${only}
-   ORDER BY t.seller_id, paid.at < settings.first_payments_since DESC, t.amount >= settings.first_payment_min DESC, paid.at, t.id`;
+   ORDER BY t.seller_id, paid.at < settings.first_payments_since DESC, t.amount >= minimum.amount DESC, paid.at, t.id`;
 
 type Payment = { merchantAccountId: string; topUpId: string; creditedAt: string };
 

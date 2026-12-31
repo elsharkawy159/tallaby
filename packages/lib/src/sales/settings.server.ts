@@ -1,5 +1,5 @@
 /** When a first payment counts, and how long its credit waits (ROADMAP.md F-202d, 0249). Server-only. */
-import { db, eq, salesSettings, sql } from "@workspace/db";
+import { db, eq, salesPaymentMinimums, salesSettings, sql } from "@workspace/db";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { fromPiastres, toPiastres } from "../referrals/referrals.lib";
@@ -14,8 +14,9 @@ const settingsSchema = z.strictObject({
 export type SalesSettingsInput = z.input<typeof settingsSchema>;
 
 /**
- * A new waiting time also counts for credits that still wait. A new threshold never
- * changes a first payment that is recorded.
+ * A new waiting time also counts for credits that still wait. A new smallest payment counts
+ * only for payments from now on: an earlier one is judged by what was in force when its
+ * wallet was credited, also when it is saved later.
  */
 export async function saveSalesSettings(actorId: string, input: SalesSettingsInput, q: Queryable = db): Promise<Result<z.output<typeof settingsSchema>>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
@@ -25,6 +26,10 @@ export async function saveSalesSettings(actorId: string, input: SalesSettingsInp
     if (toPiastres(before.firstPaymentMin) === settings.firstPaymentMin && before.validationDays === settings.validationDays) throw new SalesError("no_change");
     const after = { firstPaymentMin: fromPiastres(settings.firstPaymentMin), validationDays: settings.validationDays };
     await tx.update(salesSettings).set({ ...after, updatedAt: sql`now()`, updatedBy: actorId }).where(eq(salesSettings.id, true));
+    if (toPiastres(before.firstPaymentMin) !== settings.firstPaymentMin) {
+      // The clock and not now(): this may have waited for another change since it began.
+      await tx.insert(salesPaymentMinimums).values({ startsAt: sql`clock_timestamp()`, amount: after.firstPaymentMin, setBy: actorId });
+    }
     await writeAdminAudit(tx, {
       actorId,
       sellerId: null,

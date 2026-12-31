@@ -5,6 +5,8 @@
 --   1. sales_settings: one row. The smallest first payment that counts (EGP 300), the
 --      days a payment waits before its credit is approved (14), and
 --      `first_payments_since`, the time this first ran. A second run never moves it.
+--      sales_payment_minimums: every smallest first payment there was, and since when.
+--      A payment is judged by the one in force when the wallet was credited, for good.
 --   2. merchant_first_payments: one row per merchant account, for good. Only a
 --      `rewardable` one can credit an employee.
 --   3. sales_credits.flag: why only an admin may decide a waiting credit.
@@ -32,7 +34,7 @@
 -- or as one query in a SQL editor.
 --
 -- Rollback (only while no app runs its code):
---   DROP TABLE public.merchant_first_payments, public.sales_settings;
+--   DROP TABLE public.merchant_first_payments, public.sales_payment_minimums, public.sales_settings;
 --   ALTER TABLE public.sales_credits DROP COLUMN flag;
 
 SET LOCAL lock_timeout = '5s';
@@ -52,7 +54,7 @@ END $$;
 -- ── 1. Settings ──────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.sales_settings (
   id boolean PRIMARY KEY DEFAULT true,
-  -- EGP.
+  -- EGP, now. Payments are judged by sales_payment_minimums, never by this.
   first_payment_min numeric(10,2) NOT NULL DEFAULT '300',
   validation_days smallint NOT NULL DEFAULT 14,
   -- Payments from this moment on can credit an employee.
@@ -64,6 +66,15 @@ CREATE TABLE IF NOT EXISTS public.sales_settings (
   CONSTRAINT sales_settings_validation_days_check CHECK (validation_days BETWEEN 0 AND 90)
 );
 INSERT INTO public.sales_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.sales_payment_minimums (
+  starts_at timestamptz PRIMARY KEY,
+  -- EGP.
+  amount numeric(10,2) NOT NULL,
+  set_by uuid,
+  CONSTRAINT sales_payment_minimums_amount_check CHECK (amount >= 0.01)
+);
+INSERT INTO public.sales_payment_minimums (starts_at, amount) VALUES ('-infinity', 300) ON CONFLICT (starts_at) DO NOTHING;
 
 -- ── 2. First payments ────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.merchant_first_payments (
@@ -108,13 +119,14 @@ DO $$
 DECLARE
   item text;
 BEGIN
-  FOREACH item IN ARRAY ARRAY['sales_settings', 'merchant_first_payments'] LOOP
+  FOREACH item IN ARRAY ARRAY['sales_settings', 'sales_payment_minimums', 'merchant_first_payments'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', item);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', item);
   END LOOP;
 END $$;
 
 -- ── 4. Everybody who paid before ─────────────────────────────────────────
+-- The same rule as `firstPayments` in sales/first-payment.server.ts; a test compares them.
 INSERT INTO public.merchant_first_payments (merchant_account_id, merchant_name, amount, kind, credited_at, top_up_id, rewardable)
 SELECT DISTINCT ON (t.seller_id)
   t.seller_id,
@@ -132,6 +144,7 @@ JOIN public.sellers s ON s.id = t.seller_id
 CROSS JOIN public.sales_settings settings
 LEFT JOIN public.wallet_transactions w ON w.id = t.transaction_id
 CROSS JOIN LATERAL (SELECT coalesce(w.created_at, t.created_at) AS at) paid
+CROSS JOIN LATERAL (SELECT m.amount FROM public.sales_payment_minimums m WHERE m.starts_at <= paid.at ORDER BY m.starts_at DESC LIMIT 1) minimum
 WHERE t.status = 'succeeded'
   AND paid.at < settings.first_payments_since
   AND NOT EXISTS (
@@ -140,5 +153,5 @@ WHERE t.status = 'succeeded'
        AND (lower(btrim(u.email)) = 'seller@tallaby.com'
          OR lower(btrim(u.email)) IN (
            SELECT lower(btrim(email)) FROM unnest(string_to_array(coalesce(current_setting('tallaby.top_up_test_accounts', true), ''), ',')) email)))
-ORDER BY t.seller_id, t.amount >= settings.first_payment_min DESC, paid.at, t.id
+ORDER BY t.seller_id, t.amount >= minimum.amount DESC, paid.at, t.id
 ON CONFLICT DO NOTHING;

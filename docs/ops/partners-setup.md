@@ -234,7 +234,7 @@ You see: `0248 done`, `3 of 3 tables, locked`, `1 of 1 column`, and `starts` wit
 
 ### Then first payments
 
-Right after `0248`, and before the push: `0249`. It adds two tables and one column, and fills in who has paid already. From the moment it runs, a merchant's first payment can credit an employee, so an old customer never counts as a new one. Rehearse it:
+Right after `0248`, and before the push: `0249`. It adds three tables and one column, and fills in who has paid already. From the moment it runs, a merchant's first payment can credit an employee, so an old customer never counts as a new one. Rehearse it:
 
 ```bash
 REHEARSED_0249=no
@@ -251,15 +251,23 @@ You see: `rehearsal ok: yes`. Then run it:
 if [ "$REHEARSED_0249" != yes ]; then echo "STOP: the rehearsal above must say yes first"
 else
   psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0249_first_payments.sql && echo "0249 done"
-  psql "$PROD" -Atc "SELECT count(*) || ' of 2 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('merchant_first_payments', 'sales_settings')"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 3 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('merchant_first_payments', 'sales_payment_minimums', 'sales_settings')"
   psql "$PROD" -Atc "SELECT 'counts from EGP ' || first_payment_min || ', waits ' || validation_days || ' days, starts ' || first_payments_since FROM sales_settings"
   psql "$PROD" -Atc "SELECT count(*) || ' paid before, ' || count(*) FILTER (WHERE rewardable) || ' can be credited' FROM merchant_first_payments"
 fi
 ```
 
-You see: `0249 done`, `2 of 2 tables, locked`, `counts from EGP 300.00, waits 14 days` with the time it ran, and how many merchants paid before, with `0 can be credited`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+You see: `0249 done`, `3 of 3 tables, locked`, `counts from EGP 300.00, waits 14 days` with the time it ran, and how many merchants paid before, with `0 can be credited`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
-Then, still before the push: copy `TOP_UP_TEST_ACCOUNTS` from the dashboard's environment to the backend's and Admin's. Those two confirm payments too, and without it a test payment counts as a merchant's first payment.
+**Then the test accounts, still before the push.** `TOP_UP_TEST_ACCOUNTS` must have the same value on four apps, or a test payment counts as a merchant's first payment and can credit an employee: `tallaby-dashboard` (which has it), `tallaby-backend` and `tallaby-admin` confirm payments, and `tallaby-worker` saves the missed ones every night. Copy the dashboard's value to the other three in Coolify, and redeploy those three. Then open **Terminal** in each of the four and run:
+
+```bash
+printf %s "$TOP_UP_TEST_ACCOUNTS" | grep -o @ | wc -l; printf %s "$TOP_UP_TEST_ACCOUNTS" | sha256sum | cut -c1-12
+```
+
+You see: how many emails there are, and a short code, the same two on all four. No email is shown. **If one shows `0` and `e3b0c44298fc`,** the value isn't there: set it and redeploy that app. If a code differs, copy the value again. Don't push before all four are the same.
+
+From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
 
 **Undo of `0249`:** the "Rollback" list at its top, with Claude, only while the old code runs.
 
@@ -315,7 +323,7 @@ New app `tallaby-partners` in the "Tallaby" project, from the image above, port 
 
 **Never set `HOSTNAME`.** The image sets `0.0.0.0`. With `127.0.0.1`, `localhost` or `[::1]`, every Arabic page redirects to itself forever, while English pages and `/robots.txt` still work.
 
-The site needs no `SUPABASE_SERVICE_ROLE_KEY`. The backend and the worker need nothing new.
+The site needs no `SUPABASE_SERVICE_ROLE_KEY`. For this site the backend and the worker need nothing new. Their `TOP_UP_TEST_ACCOUNTS` was set at the end of step 3.
 
 **Healthcheck:** type Container command, `node /app/healthcheck.mjs`, interval 5, timeout 5, retries 24, start period 10, then **Enable**. It asks `/robots.txt` and one Arabic page, `/login`.
 
