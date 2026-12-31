@@ -14,7 +14,7 @@
  *   user's Supabase session).
  */
 import { and, db, eq, isNull, or, sellers, stores, sql, users } from "@workspace/db";
-import { notifyMerchantSignedUp, resolveReferrerForSignup } from "../referrals/referrals.server";
+import { notifyMerchantSignedUp, resolveSignupReferrer } from "../referrals/referrals.server";
 import { parseSignupOrigin } from "../sales/origin.lib";
 import { recordAcquisition } from "../sales/origin.server";
 import { ensureStoreSiteScaffold, isStoreSubdomainTaken } from "../stores/server";
@@ -100,7 +100,8 @@ export async function ensureSellerAccount(
       // taken slug: suffix the slug instead of refusing (D17: independent).
       const [slugOwner] = await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.slug, subdomain)).limit(1);
       // Affiliate attribution (F-37): only here, at creation, never changed later.
-      const referrerId = await resolveReferrerForSignup(tx, { referralCode: input.referralCode, userId: input.userId, phone, email: input.email });
+      const origin = parseSignupOrigin(input.origin);
+      const referrer = await resolveSignupReferrer(tx, { referralCode: input.referralCode, userId: input.userId, phone, email: input.email, openedInvite: origin.invite });
 
       const slug = slugOwner ? `${subdomain}-${input.userId.slice(0, 6)}` : subdomain;
 
@@ -121,15 +122,15 @@ export async function ensureSellerAccount(
           feeTrialEligible: false,
           // Ends at the USD switch (F-55b): an explicit true would outlive its new default.
           welcomeGiftEligible: sql`coalesce((SELECT NOT billing_live FROM billing_settings WHERE id), true)`,
-          ...(referrerId ? { referredBySellerId: referrerId, referredAt: sql`now()` } : {}),
-          signupOrigin: parseSignupOrigin(input.origin),
+          ...(referrer ? { referredBySellerId: referrer.partnerId, referredAt: sql`now()` } : {}),
+          signupOrigin: referrer?.inviteId ? { ...origin, partnerInvite: referrer.inviteId } : origin,
         })
         .onConflictDoNothing({ target: sellers.id })
         .returning({ id: sellers.id });
 
       // Lost a race with a concurrent call for the same user: theirs wins.
       if (!inserted.length) return null;
-      if (referrerId) await notifyMerchantSignedUp(tx, { partnerId: referrerId, merchantId: input.userId });
+      if (referrer) await notifyMerchantSignedUp(tx, { partnerId: referrer.partnerId, merchantId: input.userId });
 
       // Promote plain customers only (same rule as become-seller.server.ts).
       await tx

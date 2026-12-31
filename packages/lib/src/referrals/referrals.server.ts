@@ -37,6 +37,7 @@ import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
 import { cairoToday } from "../products/preorder.lib";
 import { isEmployedLogin } from "../sales/employment.server";
+import { partnerInvitesNow } from "../sales/invites/claims.server";
 import { sideSave } from "../sales/side-save.server";
 import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
@@ -47,17 +48,10 @@ type Queryable = Tx | typeof db;
 // Attribution
 // ---------------------------------------------------------------------------
 
-/**
- * The partner who brought a seller account being created, or null. Unknown
- * codes, a closed partner, and the partner's own login, phone or login email are
- * ignored (the account is still created, just without a referrer).
- */
-export async function resolveReferrerForSignup(
-  q: Queryable,
-  input: { referralCode: unknown; userId: string; phone: string; email?: string | null },
-): Promise<string | null> {
-  const code = normalizeReferralCode(input.referralCode);
-  if (!code) return null;
+type SignupPerson = { userId: string; phone: string; email?: string | null };
+
+/** The partner found by `which`, unless they can't bring this person: closed, or the person is themselves. */
+async function allowedReferrer(q: Queryable, which: SQL, person: SignupPerson) {
   const [referrer] = await q
     .select({
       id: partners.id,
@@ -70,15 +64,31 @@ export async function resolveReferrerForSignup(
     })
     .from(partners)
     .leftJoin(sellers, eq(sellers.id, partners.id))
-    .where(eq(partners.referralCode, code))
+    .where(which)
     .limit(1);
-  if (!referrer || referrer.status === "closed" || referrer.id === input.userId) return null;
-  const phone = normalizeTallabyPayPhone(input.phone);
+  if (!referrer || referrer.status === "closed" || referrer.id === person.userId) return null;
+  const phone = normalizeTallabyPayPhone(person.phone);
   // A seller who never joined didn't give `partners.phone`: it is an old copy of the store's.
   const ownPhones = referrer.sellerId && !referrer.joinedAt ? [referrer.storePhone] : [referrer.phone, referrer.storePhone];
   if (ownPhones.some((own) => own && normalizeTallabyPayPhone(own) === phone)) return null;
-  const email = input.email?.trim().toLowerCase();
+  const email = person.email?.trim().toLowerCase();
   if (email && email === referrer.email) return null;
+  return referrer;
+}
+
+/**
+ * The partner whose code or link brought a seller account being created, or null. Unknown
+ * codes, a closed partner, and the partner's own login, phone or login email are
+ * ignored (the account is still created, just without a referrer).
+ */
+export async function resolveReferrerForSignup(
+  q: Queryable,
+  input: SignupPerson & { referralCode: unknown },
+): Promise<string | null> {
+  const code = normalizeReferralCode(input.referralCode);
+  if (!code) return null;
+  const referrer = await allowedReferrer(q, eq(partners.referralCode, code), input);
+  if (!referrer) return null;
   // An employee is paid through the team's plan instead (F-202d). If this can't be read, the partner keeps the merchant.
   try {
     if (await sideSave(q, (sp) => isEmployedLogin(sp, { userId: referrer.id, email: referrer.email }, cairoToday()))) return null;
@@ -86,6 +96,32 @@ export async function resolveReferrerForSignup(
     logServerError("referrals", "could not check whether the partner works here", { partnerId: referrer.id }, error);
   }
   return referrer.id;
+}
+
+/**
+ * Who a new seller account is saved with: the partner of the code or link, else the partner
+ * whose invite is to this login's own confirmed email (`inviteId`), with the same refusals.
+ * Looking for an invite never stops the sign-up: when it fails there is no partner, as
+ * without one.
+ */
+export async function resolveSignupReferrer(
+  tx: Tx,
+  input: SignupPerson & { referralCode: unknown; openedInvite: string | undefined },
+): Promise<{ partnerId: string; inviteId: string | null } | null> {
+  const byCode = await resolveReferrerForSignup(tx, input);
+  if (byCode) return { partnerId: byCode, inviteId: null };
+  try {
+    return await sideSave(tx, async (sp) => {
+      for (const invite of await partnerInvitesNow(sp, { userId: input.userId, opened: input.openedInvite })) {
+        const referrer = await allowedReferrer(sp, eq(partners.id, invite.partnerId), { ...input, email: invite.email });
+        if (referrer && !(await isEmployedLogin(sp, { userId: referrer.id, email: referrer.email }, cairoToday()))) return { partnerId: referrer.id, inviteId: invite.id };
+      }
+      return null;
+    });
+  } catch (error) {
+    logServerError("referrals", "could not look for a partner's invite", { merchantId: input.userId }, error);
+    return null;
+  }
 }
 
 /**

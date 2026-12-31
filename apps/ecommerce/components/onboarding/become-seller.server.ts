@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
-import { notifyMerchantSignedUp, resolveReferrerForSignup } from "@workspace/lib/referrals/server";
+import { notifyMerchantSignedUp, resolveSignupReferrer } from "@workspace/lib/referrals/server";
 import { originForAccount } from "@workspace/lib/sales/origin";
 import { recordAcquisition } from "@workspace/lib/sales/server";
 import { createClient } from "@/supabase/server";
@@ -123,15 +123,16 @@ export const submitSellerApplication = async (
     const signupOrigin = originForAccount(user.user_metadata, (name) => cookieStore.get(name)?.value);
     await db.transaction(async (tx) => {
       // Affiliate attribution (F-37), only at account creation.
-      const referrerId = await resolveReferrerForSignup(tx, {
+      const referrer = await resolveSignupReferrer(tx, {
         referralCode,
         userId: user.id,
         phone: business.data.supportPhone ?? "",
         email: user.email,
+        openedInvite: signupOrigin.invite,
       });
       await tx.insert(sellers).values({
-        ...(referrerId ? { referredBySellerId: referrerId, referredAt: now } : {}),
-        signupOrigin,
+        ...(referrer ? { referredBySellerId: referrer.partnerId, referredAt: now } : {}),
+        signupOrigin: referrer?.inviteId ? { ...signupOrigin, partnerInvite: referrer.inviteId } : signupOrigin,
         id: user.id,
         businessName: business.data.businessName,
         displayName: createDisplayName(business.data.businessName),
@@ -152,7 +153,7 @@ export const submitSellerApplication = async (
         onboardingStep: 7,
         onboardingComplete: true,
       });
-      if (referrerId) await notifyMerchantSignedUp(tx, { partnerId: referrerId, merchantId: user.id });
+      if (referrer) await notifyMerchantSignedUp(tx, { partnerId: referrer.partnerId, merchantId: user.id });
 
       // Promote plain customers only (same rule as the 0041 backfill). Any
       // other role - admin, support, and especially driver, which the shipping

@@ -436,6 +436,10 @@
       "types": "./src/sales/index.ts",
       "default": "./src/sales/index.ts"
     },
+    "./sales/invites": {
+      "types": "./src/sales/invites/index.ts",
+      "default": "./src/sales/invites/index.ts"
+    },
     "./sales/origin": {
       "types": "./src/sales/origin.lib.ts",
       "default": "./src/sales/origin.lib.ts"

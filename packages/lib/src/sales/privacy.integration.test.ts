@@ -110,6 +110,14 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     return login.id;
   }
 
+  /** An invite the person sent to a merchant. */
+  async function invite(p: Paid): Promise<string> {
+    await d.db.update(d.salesMembers).set({ status: "active" }).where(inArray(d.salesMembers.id, [p.memberId]));
+    const made = await s.createInvite({ kind: "employee", id: p.memberId }, { email: `shop-${randomUUID()}@example.test`, locale: "ar", note: "Calls back" });
+    if (!made.ok) throw new Error(made.error);
+    return made.inviteId;
+  }
+
   // Each case returns everything the function can answer about a person with a salary.
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
@@ -224,6 +232,22 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     moveMerchant: async (p) => {
       const move = { merchantAccountId: await merchantOf(p), memberId: p.memberId, credit: { registered: true, paying: false }, reason: "Brought by phone" };
       return [await s.moveMerchant(runner, move), await s.moveMerchant(owner, move), await s.moveMerchant(runner, { ...move, salary: SALARY } as never), await s.moveMerchant(runner, { ...move, credit: { registered: true, paying: true } })];
+    },
+    createInvite: async (p) => [await invite(p), await invite(p), await s.createInvite({ kind: "employee", id: p.memberId }, { email: p.email, locale: "ar", salary: SALARY } as never)],
+    listInvites: async (p) => {
+      await invite(p);
+      return s.listInvites({ kind: "employee", id: p.memberId }, { page: 1, state: null });
+    },
+    cancelInvite: async (p) => {
+      const inviteId = await invite(p);
+      return [await s.cancelInvite({ kind: "employee", id: p.memberId }, inviteId), await s.cancelInvite({ kind: "employee", id: p.memberId }, inviteId)];
+    },
+    makeInviteToken: async (p) => [await s.makeInviteToken(await invite(p)), await s.makeInviteToken(randomUUID())],
+    readInvite: async (p) => {
+      const made = await s.makeInviteToken(await invite(p));
+      const seen = await s.readInvite(made!.token);
+      expect(seen.state).toBe("open");
+      return [seen, await s.readInvite("98765.43")];
     },
     recordFirstPayment: async (p) => {
       const merchant = await merchantOf(p);

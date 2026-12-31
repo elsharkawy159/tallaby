@@ -10,7 +10,7 @@
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
-  and, asc, db, eq, gte, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, notInArray, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
+  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, notInArray, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
@@ -23,6 +23,7 @@ import { parseInput, salesChange, SalesError, withoutValues, type Queryable, typ
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { employedOn, worked } from "./employment.server";
+import { merchantInvitesSql, useInvite, type ValidInvite } from "./invites/claims.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
 import { lockMember, ownRecordTest } from "./plans.server";
@@ -37,12 +38,16 @@ export type Merchant = {
   registeredAt: Date;
   origin: SignupOrigin;
   partnerId: string | null;
+  /** The partner's invite that brought them, saved by the sign-up. Null: their code or link did, or no partner. */
+  partnerInviteId: string | null;
+  /** Every invite to their address that was good when they registered: the opened one first, then the oldest. */
+  invites: ValidInvite[];
   emails: string[];
   phones: string[];
 };
 
 /** Somebody with a right to a new merchant. */
-export type Claim = { source: AcquisitionSource; method: "code" | "link" | "invite" | "email" | "lead" } & (
+export type Claim = { source: AcquisitionSource; method: "code" | "link" | "invite" | "email" | "lead"; inviteId?: string } & (
   | { kind: "partner"; partnerId: string }
   | { kind: "employee"; memberId: string }
 );
@@ -58,6 +63,8 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     at: Date | string;
     origin: unknown;
     partner_id: string | null;
+    partner_invite: string | null;
+    invites: ValidInvite[];
     support_email: string | null;
     email: string | null;
     login_email: string | null;
@@ -65,6 +72,7 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     phone: string | null;
   }>(sql`
     SELECT ${merchantNameSql("s")} AS name, coalesce(s.created_at, now()) AS at, s.signup_origin AS origin, s.referred_by_seller_id AS partner_id,
+           s.signup_origin->>'partnerInvite' AS partner_invite, ${merchantInvitesSql} AS invites,
            s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone
       FROM sellers s LEFT JOIN users u ON u.id = s.id
      WHERE s.id = ${merchantId}`);
@@ -75,6 +83,8 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     registeredAt: new Date(row.at),
     origin: parseSignupOrigin(row.origin),
     partnerId: row.partner_id,
+    partnerInviteId: row.partner_id && row.partner_invite,
+    invites: row.invites,
     emails: asEmails(row.support_email, row.email, row.login_email),
     phones: asPhones(row.support_phone, row.phone),
   };
@@ -97,11 +107,27 @@ export async function isOwnShop(q: Queryable, member: { userId: string | null; e
 /**
  * Everyone with a claim to a new merchant, the strongest first (spec, section 8): a
  * partner's code or link, a partner's invite, an employee's invite, an employee's link, a
- * lead. Invites and leads don't exist yet: their tasks add them here, in that order.
+ * lead. The sign-up chose the partner already. Leads don't exist yet: their task adds them here.
  */
 export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim[]> {
   const claims: Claim[] = [];
-  if (merchant.partnerId) claims.push({ kind: "partner", partnerId: merchant.partnerId, source: "partner_link", method: "link" });
+  if (merchant.partnerId) {
+    const how = merchant.partnerInviteId ? ({ source: "partner_invite", method: "invite", inviteId: merchant.partnerInviteId } as const) : ({ source: "partner_link", method: "link" } as const);
+    claims.push({ kind: "partner", partnerId: merchant.partnerId, ...how });
+  }
+  const invites = merchant.invites.filter((invite) => invite.kind === "employee");
+  if (invites.length) {
+    const members = await q
+      .select({ id: salesMembers.id, userId: salesMembers.userId, email: salesMembers.email, phone: salesMembers.phone })
+      .from(salesMembers)
+      .where(and(inArray(salesMembers.id, invites.map((invite) => invite.senderId)), employedOn(cairoDate(merchant.registeredAt))));
+    for (const invite of invites) {
+      const member = members.find(({ id }) => id === invite.senderId);
+      if (!member || (await isOwnShop(q, member, merchant))) continue;
+      claims.push({ kind: "employee", memberId: member.id, source: "employee_invite", method: "invite", inviteId: invite.id });
+      break;
+    }
+  }
   if (merchant.origin.emp) {
     const [member] = await q
       .select({ id: salesMembers.id, userId: salesMembers.userId, email: salesMembers.email, phone: salesMembers.phone })
@@ -194,22 +220,26 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
       ownerKind: winner?.kind ?? "none",
       ownerPartnerId: winner?.kind === "partner" ? winner.partnerId : null,
       ownerMemberId: winner?.kind === "employee" ? winner.memberId : null,
-      inviteId: winner?.method === "invite" ? (merchant.origin.invite ?? null) : null,
+      inviteId: winner?.inviteId ?? null,
       ...(lost?.kind === "employee" && { conflictMemberId: lost.memberId, conflictSource: lost.source }),
     })
     .onConflictDoNothing()
     .returning({ id: merchantAcquisitions.merchantAccountId });
   if (!added.length) return false;
+  // Also the invite of a partner whose link won, and of the employee a partner won from: their lists say who signed up.
+  for (const invite of merchant.invites) {
+    if (claims.some((claim) => claim.inviteId === invite.id || (claim.kind === "partner" && claim.partnerId === invite.senderId))) await useInvite(tx, { inviteId: invite.id, merchantAccountId: merchant.id });
+  }
   if (winner?.kind === "employee") await creditRegistration(tx, { memberId: winner.memberId, merchantId: merchant.id, at: merchant.registeredAt });
   return true;
 }
 
 /**
- * Merchants who signed up from this employee's link on a day that wrongly didn't count:
+ * Merchants who signed up from this employee's link or invite on a day that wrongly didn't count:
  * they have no owner, and now get the one the sign-up would have given them. Not a move, so
  * no event. One a partner has, or an admin moved, stays as it is. Returns their ids.
  */
-export async function claimLinkSignUps(tx: Tx, memberId: string, registered: SQL): Promise<string[]> {
+export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL): Promise<string[]> {
   const lost = await tx
     .select({ id: merchantAcquisitions.merchantAccountId })
     .from(merchantAcquisitions)
@@ -219,7 +249,9 @@ export async function claimLinkSignUps(tx: Tx, memberId: string, registered: SQL
       and(
         eq(merchantAcquisitions.ownerKind, "none"),
         registered,
-        sql`${sellers.signupOrigin}->>'emp' = ${salesMembers.referralCode}`,
+        sql`(${sellers.signupOrigin}->>'emp' = ${salesMembers.referralCode} OR EXISTS (
+          SELECT 1 FROM merchant_invites i JOIN auth.users au ON lower(au.email) = i.email_normalized
+           WHERE au.id = ${sellers.id} AND i.sender_kind = 'employee' AND i.sender_id = ${salesMembers.id}))`,
         sql`NOT EXISTS (SELECT 1 FROM ${merchantAcquisitionEvents} e WHERE e.merchant_account_id = ${merchantAcquisitions.merchantAccountId})`,
       ),
     )
@@ -231,8 +263,9 @@ export async function claimLinkSignUps(tx: Tx, memberId: string, registered: SQL
     if (winner?.kind !== "employee" || winner.memberId !== memberId) continue;
     await tx
       .update(merchantAcquisitions)
-      .set({ ownerKind: "employee", ownerMemberId: memberId, source: winner.source, method: winner.method, updatedAt: sql`now()` })
+      .set({ ownerKind: "employee", ownerMemberId: memberId, source: winner.source, method: winner.method, inviteId: winner.inviteId ?? null, updatedAt: sql`now()` })
       .where(eq(merchantAcquisitions.merchantAccountId, id));
+    if (winner.inviteId) await useInvite(tx, { inviteId: winner.inviteId, merchantAccountId: id });
     claimed.push(id);
   }
   return claimed;

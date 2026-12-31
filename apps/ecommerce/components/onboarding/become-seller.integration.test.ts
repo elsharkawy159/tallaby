@@ -94,6 +94,25 @@ describe.skipIf(!TEST_DATABASE_URL)("submitSellerApplication (integration)", { t
     expect(mocks.updateUser.mock.calls).toEqual([[{ data: { is_seller: true, signup_origin: null } }]]);
   });
 
+  it("a partner's invite to their confirmed email makes the partner the referrer, also when the sign-up kept no link", async () => {
+    const id = randomUUID();
+    await createAuthUsers(id);
+    await createPartners(id);
+    const { email } = mocks.user;
+    await d.db.execute(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id = ${mocks.user.id}`);
+    const [invite] = await d.db
+      .insert(d.merchantInvites)
+      .values({ senderKind: "partner", senderId: id, channel: "email", email, emailNormalized: email, state: "sent", expiresAt: new Date(Date.now() + 86_400_000).toISOString() })
+      .returning();
+    try {
+      expect(await apply()).toMatchObject({ success: true });
+      expect(await saved()).toMatchObject({ source: "partner_invite", method: "invite", ownerPartnerId: id, inviteId: invite!.id });
+      expect((await d.db.select().from(d.sellers).where(eq(d.sellers.id, mocks.user.id)))[0]).toMatchObject({ referredBySellerId: id, referredAt: expect.any(String) });
+    } finally {
+      await d.db.delete(d.merchantInvites).where(eq(d.merchantInvites.id, invite!.id));
+    }
+  });
+
   it("this browser's own partner link comes before the one saved in the login", async () => {
     const [now, before] = [randomUUID(), randomUUID()];
     await createAuthUsers(now, before);

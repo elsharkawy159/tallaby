@@ -34,7 +34,11 @@ export type FirstTouch = {
   /** From a click id in the address. The id isn't kept. */
   ad: AdNetwork | null;
 };
-/** What is saved with the `sellers` row (`signup_origin`). `invite` is the id of an invite, set by the invites' own task. */
+/**
+ * What is saved with the `sellers` row (`signup_origin`). `invite` is the id of the invite they
+ * opened, and proves nothing. The sign-up itself adds `partnerInvite` when a partner's invite
+ * brought the merchant: it isn't here, so nobody can send it.
+ */
 export type SignupOrigin = { emp?: string; invite?: string; src?: FirstTouch };
 
 /** Where a merchant came from when no partner and no employee brought them. */

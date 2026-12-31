@@ -108,6 +108,7 @@ export function salesFixtures(getDb: () => AppDb) {
       await d.db.delete(d.merchantAcquisitionEvents).where(inArray(d.merchantAcquisitionEvents.merchantAccountId, merchants));
       await d.db.delete(d.merchantAcquisitions).where(inArray(d.merchantAcquisitions.merchantAccountId, merchants));
     }
+    if (members.length) await d.db.delete(d.merchantInvites).where(inArray(d.merchantInvites.senderId, members));
     if (members.length) await d.db.delete(d.salesMembers).where(inArray(d.salesMembers.id, members));
     if (templates.length) await d.db.delete(d.salesTemplates).where(inArray(d.salesTemplates.id, templates));
   }

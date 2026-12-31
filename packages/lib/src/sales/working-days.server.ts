@@ -10,7 +10,7 @@ import { SalesError, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { creditOwner, notCreditable, ownerAt } from "./first-payment.server";
-import { addCredit, claimLinkSignUps } from "./origin.server";
+import { addCredit, claimLostSignUps } from "./origin.server";
 
 /** On every credit this file removes, gives back or adds. `outside_days` marks a removed one, not these words. */
 const REASON = "Working days changed";
@@ -26,7 +26,7 @@ export const creditCounts = ({ removed, added }: CreditChange) => ({ creditsRemo
  * Days that stopped counting: the person's live credits of those days are rejected. Days
  * that count now: the credits removed that way come back, and those that were never made,
  * because the day was wrong, are made for the merchants the person had at that moment, or
- * would have had by their link. A credit an admin rejected stays rejected, and somebody
+ * would have had by their link or invite. A credit an admin rejected stays rejected, and somebody
  * else's live one stays theirs.
  * Throws `month_closed` when a day or a credit is in a final month.
  */
@@ -103,7 +103,7 @@ async function addMissing(tx: Tx, actorId: string, memberId: string, within: Wit
     sql`NOT EXISTS (SELECT 1 FROM ${salesCredits} c WHERE c.merchant_account_id = ${merchantId} AND c.kind = ${kind} AND NOT c.outside_days)`;
   let added = 0;
 
-  const claimed = await claimLinkSignUps(tx, memberId, within(sql`${merchantAcquisitions.registeredAt}`));
+  const claimed = await claimLostSignUps(tx, memberId, within(sql`${merchantAcquisitions.registeredAt}`));
   const registered = await tx.execute<{ id: string; at: string }>(sql`
     SELECT m.merchant_account_id AS id, m.registered_at::text AS at FROM ${merchantAcquisitions} m
      WHERE ${within(sql`m.registered_at`)} AND ${theirs(sql`m.merchant_account_id`)} AND ${undecided(sql`m.merchant_account_id`, "registered")}

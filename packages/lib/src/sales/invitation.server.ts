@@ -2,15 +2,15 @@
  * The email that invites an employee to partners.tallaby.com (ROADMAP.md F-202d, 0250).
  * `sales_invitations` holds the last one of each person. Server-only.
  */
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { and, db, eq, gt, isNull, salesInvitations, sql } from "@workspace/db";
-import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { sendSalesInvitationEmail } from "../orders/notify";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { SalesError, type Result, type SalesErrorCode, type Tx } from "./access.server";
 import { ifUnchanged } from "./people.server";
 import { assertNotOwn, lockMember } from "./plans.server";
+import { hashOf, isToken, newToken } from "./token.server";
 
 const MINUTES_BETWEEN = 10;
 const DAYS_VALID = 14;
@@ -78,15 +78,13 @@ export async function sendTeamInvitation(actorId: string, seen: { memberId: stri
 // The token
 // ---------------------------------------------------------------------------
 
-const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
-
 /**
  * The one-time token for the email of an invitation. Only the backend asks, and writes it
  * only in that email; here its hash is saved. Once per try (`invitationId`): the backend asking
  * again for the same one hears where it got to. `replaced`: a newer try or address took its place.
  */
 export async function makeInvitationToken({ memberId, invitationId }: { memberId: string; invitationId: string }): Promise<{ token: string } | "sent" | "sending" | "replaced"> {
-  const token = randomBytes(32).toString("base64url");
+  const token = newToken();
   const mine = and(eq(salesInvitations.memberId, memberId), eq(salesInvitations.invitationId, invitationId));
   const [made] = await db
     .update(salesInvitations)
@@ -110,7 +108,7 @@ type InvitedLogin = { email: string; password: boolean; google: boolean; onlyThe
  * `email_change` as it was. The record is locked until `tx` ends.
  */
 export async function invitedLogin(tx: Tx, userId: string, token: string): Promise<InvitedLogin | null> {
-  if (!z.string().regex(/^[\w-]{43}$/).safeParse(token).success) return null;
+  if (!isToken(token)) return null;
   const [row] = await tx.execute<InvitedLogin>(sql`
     SELECT u.email, coalesce(u.encrypted_password, '') <> '' AS password,
       lower(coalesce(u.email_change, '')) NOT IN ('', lower(u.email)) AND concat(u.email_change_token_current, u.email_change_token_new) <> '' AS changing,
