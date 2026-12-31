@@ -10,8 +10,7 @@
  *   CHAT_COST=live pnpm --filter @workspace/chat-agent exec vitest run chat-cost.live
  */
 import { randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { writeFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { runTurn, type AiQuota } from "@workspace/agent/core";
 import { costMicroUsd, mapLimit, spread } from "@workspace/agent/core/eval";
@@ -21,6 +20,7 @@ import { createChatFeature } from "../definition";
 import { answerLanguage } from "../prompt/chat-prompt.lib";
 import { chatInputSchema } from "../dto/chat.dto";
 import { judge } from "./judge.lib";
+import { canRunLive } from "./live.server";
 import { FRESH_QUESTIONS, QUESTIONS } from "./questions.data";
 import { seedStore, type SeededStore } from "./seed.server";
 import { STORES } from "./stores.data";
@@ -29,27 +29,9 @@ const EGP_PER_USD = 50;
 const AT_ONCE = 8;
 const PASS_EGP = 0.08;
 
-function loadKey(): boolean {
-  const name = "GOOGLE_GENERATIVE_AI_API_KEY";
-  if (process.env[name]?.trim()) return true;
-  try {
-    const value = new RegExp(`^${name}=(.*)$`, "m").exec(readFileSync(path.resolve(__dirname, "../../../../apps/dashboard/.env"), "utf8"))?.[1]?.trim().replace(/^["']|["']$/g, "");
-    if (value) process.env[name] = value;
-    return Boolean(value);
-  } catch {
-    return false;
-  }
-}
-
-function localDatabase(): boolean {
-  const url = process.env.TEST_DATABASE_URL;
-  if (!url || url !== process.env.DATABASE_URL) return false;
-  return ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
-}
-
 const free: AiQuota = { claim: async (turnId) => ({ ok: true, claimId: turnId }), refund: async () => {}, balance: async () => null };
 
-describe.skipIf(!(process.env.CHAT_COST === "live" && localDatabase() && loadKey()))("the cost and quality of one reply", () => {
+describe.skipIf(!canRunLive())("the cost and quality of one reply", () => {
   let seeded: Record<keyof typeof STORES, SeededStore>;
   beforeAll(async () => {
     const [candles, fashion, tech] = await Promise.all([seedStore(STORES.candles), seedStore(STORES.fashion), seedStore(STORES.tech)]);

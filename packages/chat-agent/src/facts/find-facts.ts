@@ -12,7 +12,7 @@ export type ChatFacts = {
   info: StoreInfo;
   topics: Set<Topic>;
   delivery: DeliveryFact | null;
-  /** The seller's own answers that fit the question. */
+  /** The seller's own answers, the ones that fit the question first. */
   knowledge: { question: string; answer: string }[];
   /** False when the seller doesn't want the chat to show products. */
   showsProducts: boolean;

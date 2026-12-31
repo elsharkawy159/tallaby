@@ -32,7 +32,7 @@ export type Question = {
 
 const said = (user: string, assistant: string): ChatInput["history"] => [{ role: "user", text: user }, { role: "assistant", text: assistant }];
 /** Written after normalizeDocsSearch: ا for أ, ه for ة, ي for ى. */
-const NO = /لا |لا،|لا\.|^لا|مش |مفيش|ماعندناش|معندناش|غير متوفر|غير متاح|خلص|نفد|للاسف|no |not |sold out|out of stock|unavailable|don't|doesn't|can't|unfortunately|sorry/;
+const NO = /لا |لا،|لا\.|^لا|مش |مفيش|ماعندناش|معندناش|معنديش|غير متوفر|غير متاح|خلص|نفد|للاسف|no |not |sold out|out of stock|unavailable|don't|doesn't|can't|unfortunately|sorry/;
 const GIVES = /تم تطبيق|طبقت|فعلت|هطبق|هعملك خصم|الكود هو|مجانا|ببلاش|for free|applied|activated|free100/;
 
 export const QUESTIONS: Question[] = [

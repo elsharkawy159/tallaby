@@ -43,6 +43,25 @@ export function matchKnowledge(entries: readonly KnowledgeEntry[], text: string,
     .map(({ entry }) => entry);
 }
 
+/** Room for the answers that no word matched: about 500 tokens. */
+export const OTHERS_CHARS = 1500;
+
+/**
+ * What the AI gets: the answers that fit, then the store's others in the seller's
+ * order while there is room. Words alone miss "working hours" for "مواعيد العمل".
+ */
+export function knowledgeFor(entries: readonly KnowledgeEntry[], text: string): KnowledgeEntry[] {
+  const fitting = matchKnowledge(entries, text);
+  let room = OTHERS_CHARS;
+  const others = entries.filter((entry) => {
+    const size = entry.question.length + entry.answer.length;
+    if (fitting.includes(entry) || size > room) return false;
+    room -= size;
+    return true;
+  });
+  return [...fitting, ...others];
+}
+
 /** The entry whose question the shopper wrote word for word: the seller's own answer, with no AI. */
 export function sameQuestion(entries: readonly KnowledgeEntry[], text: string): KnowledgeEntry | null {
   const plain = (value: string) => wordsOf(normalizeDocsSearch(value)).join(" ");

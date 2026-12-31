@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KnowledgeEntry } from "./knowledge.dto";
-import { matchKnowledge, sameQuestion } from "./match-knowledge.lib";
+import { knowledgeFor, matchKnowledge, OTHERS_CHARS, sameQuestion } from "./match-knowledge.lib";
 
 const entry = (id: string, question: string, answer: string): KnowledgeEntry => ({ id, question, answer, isButton: false });
 const entries = [
@@ -31,5 +31,21 @@ describe("matchKnowledge", () => {
     expect(sameQuestion(entries, "استلمت المنتج مكسور اعمل ايه")?.id).toBe("damaged");
     expect(sameQuestion(entries, "بتغلفوا هدايا العيد؟")).toBeNull();
     expect(sameQuestion(entries, "؟")).toBeNull();
+  });
+});
+
+describe("knowledgeFor", () => {
+  it("puts what fits first, then the store's other answers, so the AI can match other words and languages", () => {
+    const given = knowledgeFor(entries, "عندكم تغليف هدية؟").map(({ id }) => id);
+    expect(given[0]).toBe("gift");
+    expect([...given].sort()).toEqual(entries.map(({ id }) => id).sort());
+    expect(knowledgeFor(entries, "what are your working hours?").map(({ id }) => id)).toContain("hours");
+  });
+
+  it("keeps the others within a fixed size, however many the store has", () => {
+    const many = Array.from({ length: 500 }, (_, i) => entry(String(i), `سؤال رقم ${i}`, "ا".repeat(200)));
+    const given = knowledgeFor(many, "عندكم شنطة سودا؟");
+    expect(given.length).toBeGreaterThan(0);
+    expect(given.reduce((sum, item) => sum + item.question.length + item.answer.length, 0)).toBeLessThanOrEqual(OTHERS_CHARS);
   });
 });

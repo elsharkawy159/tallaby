@@ -71,6 +71,6 @@ export type StoreConnector = {
   info(): Promise<StoreInfo>;
   /** Delivery for the place named in the shopper's words, if any. Null when the seller keeps delivery out of the chat. */
   delivery(text: string): Promise<DeliveryFact | null>;
-  /** The seller's own answers that fit the message, best first, three at most. */
+  /** The seller's own answers, the ones that fit the message first, within a fixed size. */
   knowledge(text: string): Promise<{ id: string; question: string; answer: string }[]>;
 };

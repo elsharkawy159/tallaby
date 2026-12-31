@@ -1,6 +1,6 @@
 import type { KnowledgeEntry } from "../../knowledge/knowledge.dto";
 import { readKnowledge } from "../../knowledge/knowledge.server";
-import { matchKnowledge } from "../../knowledge/match-knowledge.lib";
+import { knowledgeFor } from "../../knowledge/match-knowledge.lib";
 import type { ChatSettings } from "../../settings/settings.dto";
 import type { StoreConnector } from "../store-connector.types";
 import { readStore, storeCurrency, storeDelivery, storeInfo } from "./tallaby-info.server";
@@ -54,6 +54,6 @@ export function createTallabyConnector(ids: { sellerId: string; storeId: string;
       const { store, scope } = await open();
       return storeDelivery(scope, store, text);
     },
-    knowledge: async (text) => matchKnowledge(await knowledge(), text),
+    knowledge: async (text) => knowledgeFor(await knowledge(), text),
   };
 }
