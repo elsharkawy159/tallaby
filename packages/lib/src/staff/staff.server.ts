@@ -477,6 +477,7 @@ export async function listMembershipsForUser(userId: string): Promise<StaffMembe
       permissions: storeStaff.permissions,
       ownerSellerId: storeStaff.sellerId,
       ownerStatus: sellers.status,
+      ownerPlan: { plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil },
     })
     .from(storeStaff)
     .innerJoin(stores, and(eq(stores.id, storeStaff.storeId), eq(stores.sellerId, storeStaff.sellerId), isNull(stores.deletedAt)))

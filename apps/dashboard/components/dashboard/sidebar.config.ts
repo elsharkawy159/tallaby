@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { StaffPermission } from "@workspace/lib/staff";
 import type { NavKey } from "../layout/dashboard-routes.lib";
+import { lockPlan, type LockedFeature, type LockPlan } from "./plan-lock.lib";
 import type { SidebarCounts } from "./sidebar.types";
 
 /**
@@ -55,6 +56,8 @@ export type NavLinkConfig = {
   newTab?: boolean;
   /** A small "New" pill beside a page that just shipped. Remove the flag when it is no longer news. */
   badge?: "new";
+  /** Only a paid plan has this page (F-204): a Plus or Pro pill shows while the store owner's plan lacks it. */
+  planFeature?: LockedFeature;
   /** Rendered with extra data: `wallet` shows the balance and the trial's days left. */
   slot?: "wallet";
   /**
@@ -192,8 +195,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       // Staff tags (F-09d): reports.view (manager), with no wallet, fee or payout figure.
       { key: "reports", href: "/stores/[storeId]/reports", status: "live", staff: "reports.view" },
       { key: "storeAnalytics", href: "/stores/[storeId]/reports/statistics", status: "live", staff: "reports.view" },
-      { key: "reportProducts", href: "/stores/[storeId]/reports/products", status: "live", staff: "reports.view" },
-      { key: "reportChannels", href: "/stores/[storeId]/reports/channels", status: "live", staff: "reports.view" },
+      { key: "reportProducts", href: "/stores/[storeId]/reports/products", status: "live", staff: "reports.view", planFeature: "advancedReports" },
+      { key: "reportChannels", href: "/stores/[storeId]/reports/channels", status: "live", staff: "reports.view", planFeature: "advancedReports" },
       { key: "reportExpenses", href: "/stores/[storeId]/reports/expenses", status: "live" },
       // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on. Owner only.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },
@@ -255,6 +258,8 @@ export type ResolvedLink = {
   exact: boolean;
   newTab?: boolean;
   badge?: "new";
+  /** The plan that has this page, when the store owner's plan does not. */
+  planBadge?: LockPlan;
   slot?: "wallet";
 };
 
@@ -272,6 +277,8 @@ export type ResolvedEntry = ResolvedLink | ResolvedGroup | NavDivider;
 export type SidebarContext = {
   storeId: string | null;
   features: Partial<Record<NavFeature, boolean>>;
+  /** What the store OWNER's plan lacks (F-204): those links get a plan pill. */
+  lockedFeatures?: readonly LockedFeature[];
   /**
    * Set when the current store is one shared with the user (F-09c): the
    * role's permissions. Only links tagged `staff` with a granted permission
@@ -311,6 +318,7 @@ function resolveLink(link: NavLinkConfig, ctx: SidebarContext): ResolvedLink | n
     exact: link.exact ?? false,
     ...(link.newTab ? { newTab: true } : {}),
     ...(link.badge ? { badge: link.badge } : {}),
+    ...(link.planFeature && ctx.lockedFeatures?.includes(link.planFeature) ? { planBadge: lockPlan(link.planFeature) } : {}),
     ...(link.slot ? { slot: link.slot } : {}),
   };
 }

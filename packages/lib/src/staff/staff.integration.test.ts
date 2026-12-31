@@ -72,7 +72,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
     expect(await getActiveMembership(member, storeB)).toBeNull();
     const memberships = await listMembershipsForUser(member);
     expect(memberships.map((m) => m.storeId)).toEqual([storeA1]);
-    expect(memberships[0]).toMatchObject({ role: "orders", ownerSellerId: ownerA, ownerStatus: "approved" });
+    expect(memberships[0]).toMatchObject({ role: "orders", ownerSellerId: ownerA, ownerStatus: "approved", ownerPlan: { plan: "free" } });
 
     const listed = await listStoreStaff(ownerA, storeA1);
     expect(listed.ok && listed.members.map((m) => m.userId)).toEqual([member]);

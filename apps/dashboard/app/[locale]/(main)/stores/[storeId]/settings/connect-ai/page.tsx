@@ -6,6 +6,7 @@ import { loadStorePage } from "@/lib/stores/store-page.server";
 import { DEFAULT_MCP_RESOURCE } from "@workspace/lib/agents";
 import { AiAssistantsApp } from "../../apps/_settings/ai-assistants/ai-assistants.client";
 import { ConnectedAssistantsSection } from "../../apps/_settings/ai-assistants/connections.data";
+import { ApiKeysPlanBadge } from "../api-keys-plan-badge";
 import { DevelopersTabs } from "../developers-tabs.client";
 import { SettingsHeader } from "../settings-header";
 
@@ -31,7 +32,7 @@ export default function ConnectAiPage({ params }: { params: Promise<{ storeId: s
 async function ConnectAiTab({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   return (
-    <DevelopersTabs storeId={storeId} tab="connectAi">
+    <DevelopersTabs storeId={storeId} tab="connectAi" apiKeysBadge={<ApiKeysPlanBadge storeId={storeId} />}>
       <Suspense fallback={<FormCardSkeleton rows={3} />}>
         <ConnectAiContent storeId={storeId} />
       </Suspense>

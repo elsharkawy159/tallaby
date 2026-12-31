@@ -52,6 +52,7 @@ import { useDrawerSwipe } from "./use-drawer-swipe.client";
 import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
 import { isStoreSettingsPath } from "@/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib";
 import { CollapsedTip } from "./collapsed-tip.client";
+import { PlanBadge } from "./plan-badge";
 import { SettingsPanel } from "./settings-panel.client";
 import { SidebarOfferCard } from "./sidebar-offer-card.client";
 import { hideUpgradeCard, type SidebarOffer } from "./sidebar-offer.lib";
@@ -74,6 +75,8 @@ interface SidebarProps {
   /** The selected store's site is open to visitors: the eye is green, else red. */
   siteLive: boolean;
   features: Partial<Record<NavFeature, boolean>>;
+  /** The seller's plan lacks the paid reports (F-204): they get a plan pill. A shared store has its own, from its owner's plan. */
+  reportsLocked?: boolean;
   /** A Tallaby support account (decided on the server): links get a "copy page link" button. */
   supportTools?: boolean;
   /** Phone alerts are set up (VAPID keys set): the Store settings panel lists them. */
@@ -118,6 +121,7 @@ export const Sidebar = ({
   storeHref,
   siteLive,
   features,
+  reportsLocked = false,
   supportTools = false,
   phoneAlerts = false,
   offer = null,
@@ -161,15 +165,17 @@ export const Sidebar = ({
     ? null
     : (shared.find((s) => s.id === currentStoreId) ?? null);
   const sharedPermissions = currentShared?.permissions ?? null;
+  const currentReportsLocked = currentShared ? currentShared.reportsLocked === true : reportsLocked;
   const entries = useMemo(
     () =>
       resolveSidebar(SIDEBAR_CONFIG, {
         storeId: currentStoreId,
         // A shared store's menu: only the Website group's rollout, which is its owner's (F-09d).
         features: sharedPermissions ? { storeBuilder: currentShared?.storeBuilder === true } : features,
+        lockedFeatures: currentReportsLocked ? ["advancedReports"] : [],
         staff: sharedPermissions ? { permissions: sharedPermissions } : null,
       }),
-    [currentStoreId, features, sharedPermissions, currentShared?.storeBuilder],
+    [currentStoreId, features, currentReportsLocked, sharedPermissions, currentShared?.storeBuilder],
   );
   // The eye opens the seller's own selected store; not shown on a shared one.
   const eyeHref = currentShared ? null : storeHref;
@@ -829,6 +835,7 @@ function SidebarGroup({
                     {ordersLocked && LOCKED_KEYS.includes(item.key) && (
                       <OrdersWarning />
                     )}
+                    {item.planBadge && <PlanBadge plan={item.planBadge} />}
                     {item.disabled ? (
                       <SoonBadge />
                     ) : (

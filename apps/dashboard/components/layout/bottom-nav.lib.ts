@@ -72,8 +72,12 @@ export type MoreSheetEntries = {
  * features (so it never shows a page the sidebar hides): every section that
  * has no tab, then the account block (the links after the account divider).
  */
-export function moreSheetEntries(storeId: string | null, features: Partial<Record<NavFeature, boolean>>): MoreSheetEntries {
-  const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId, features });
+export function moreSheetEntries(
+  storeId: string | null,
+  features: Partial<Record<NavFeature, boolean>>,
+  reportsLocked = false,
+): MoreSheetEntries {
+  const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId, features, lockedFeatures: reportsLocked ? ["advancedReports"] : [] });
   const divider = entries.findIndex((e) => e.kind === "divider" && e.label === "sectionAccount");
   const storeBlock = divider === -1 ? entries : entries.slice(0, divider);
   const accountBlock = divider === -1 ? [] : entries.slice(divider + 1);

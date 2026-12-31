@@ -7154,6 +7154,10 @@
       "applePay": "Apple Pay",
       "tru": "TRU",
       "klivvr": "Klivvr"
+    },
+    "includedIn": {
+      "basic": "متاح في باقتي Plus وPro",
+      "pro": "متاح في باقة Pro"
     }
   },
   "storeApps": {
@@ -12923,24 +12927,24 @@
     }
   },
   "planLock": {
-    "cta": "شاهد الباقات",
+    "cta": "رقِّ باقتك الآن",
     "askOwner": "اطلب من صاحب المتجر ترقية الباقة.",
     "included": {
       "basic": "متاح في باقتي Plus وPro، من {price} شهريًا.",
       "pro": "متاح في باقة Pro، بسعر {price} شهريًا."
     },
     "developerApi": {
-      "title": "مفاتيح API وWebhooks",
+      "title": "مفاتيح API وWebhooks متاحة في باقة {plan}",
       "description": "اربط متجرك ببرامجك الخاصة.",
       "paused": "توقفت المفاتيح أو Webhooks التي أنشأتها على باقة Pro. تعمل من جديد عند الترقية."
     },
     "googleSheets": {
-      "title": "Google Sheets",
+      "title": "Google Sheets متاح في باقة {plan}",
       "description": "صدّر طلباتك إلى جدول بيانات بضغطة واحدة.",
       "paused": "توقف التصدير. جدولك محفوظ في حسابك على Google، ويعود التصدير عند الترقية."
     },
     "advancedReports": {
-      "title": "تقارير المنتجات وقنوات البيع",
+      "title": "تقارير المنتجات وقنوات البيع متاحة في باقة {plan}",
       "description": "اعرف ما يُباع في متجرك ومن أين تأتي طلباتك."
     }
   }

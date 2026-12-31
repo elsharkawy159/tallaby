@@ -31,6 +31,13 @@ describe("App Center state (F-93)", () => {
     expect(actionOf("tallaby_pay")).toBe("settings");
   });
 
+  it("names the plan on Google Sheets only while the store may not use it (F-204)", () => {
+    expect(stateOf("google_sheets", { googleSheetsLocked: true }).planBadge).toBe("basic");
+    expect(stateOf("google_sheets", { googleSheetsLocked: false }).planBadge).toBeNull();
+    expect(stateOf("google_sheets", { googleSheetsLocked: true, googleSheetsEnabled: false }).planBadge).toBeNull();
+    expect(stateOf("bosta", { googleSheetsLocked: true }).planBadge).toBeNull();
+  });
+
   it("never mixes up another app's row", () => {
     expect(stateOf("kashier", { integrations: [{ provider: "paymob", status: "connected" }] }).connected).toBe(false);
   });

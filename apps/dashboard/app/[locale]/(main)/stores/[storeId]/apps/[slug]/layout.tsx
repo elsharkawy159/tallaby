@@ -83,7 +83,7 @@ async function AppHeader({ params }: { params: AppParams }) {
           <div className="min-w-0 flex-1 basis-[220px]">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-(length:--s-fs-page) font-bold leading-[1.3] max-[600px]:text-[22px] text-(--s-ink)">{localize(manifest.name, locale)}</h1>
-              <AppStateBadge badge={current.badge} />
+              <AppStateBadge badge={current.badge} planBadge={current.planBadge} />
               {manifest.status === "beta" && <Tag tone="info">{t("status.beta")}</Tag>}
             </div>
             <p className="mt-1 text-(length:--s-fs-md) text-(--s-muted)">

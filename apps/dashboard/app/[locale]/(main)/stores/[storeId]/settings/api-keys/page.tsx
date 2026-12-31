@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { DeveloperApiSettings } from "../../apps/_settings/developer-api/developer-api.data";
+import { ApiKeysPlanBadge } from "../api-keys-plan-badge";
 import { DevelopersTabs } from "../developers-tabs.client";
 import { SettingsHeader } from "../settings-header";
 
@@ -29,7 +30,7 @@ export default function ApiKeysPage({ params }: { params: Promise<{ storeId: str
 async function ApiKeysTab({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   return (
-    <DevelopersTabs storeId={storeId} tab="apiKeys">
+    <DevelopersTabs storeId={storeId} tab="apiKeys" apiKeysBadge={<ApiKeysPlanBadge storeId={storeId} />}>
       <Suspense fallback={<FormCardSkeleton rows={3} />}>
         <ApiKeysContent storeId={storeId} />
       </Suspense>

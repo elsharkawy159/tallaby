@@ -89,6 +89,8 @@ export type StaffMembership = {
   ownerSellerId: string;
   /** sellers.status of the owner: pending | approved | suspended | restricted */
   ownerStatus: string | null;
+  /** The owner's plan and its dates, to tell what the store may use (F-204). Never sent to the staff member. */
+  ownerPlan: { plan: string | null; planExpiresAt: string | null; planGraceUntil: string | null } | null;
 };
 
 export type ActiveMembership = {

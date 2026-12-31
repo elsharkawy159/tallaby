@@ -9,6 +9,7 @@ import {
 } from "@workspace/lib/staff/server";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { SELECTED_STORE_COOKIE } from "@/lib/stores/selected-store-cookie.lib";
+import { planBadgeFor } from "@/components/dashboard/plan-lock.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { staffActorAllowed } from "./actor-standing.server";
 import { isStaffTableMissing, pgCode, SHARED_OWNER_STATUSES } from "./staff-access.lib";
@@ -58,6 +59,8 @@ export type SharedStore = {
   permissions: readonly StaffPermission[];
   /** The website builder is rolled out to the store's owner (STORE_BUILDER_SELLER_IDS), for the Website menu (F-09d). */
   storeBuilder: boolean;
+  /** The owner's plan lacks the paid reports (F-204). Never the plan itself. */
+  reportsLocked: boolean;
 };
 
 /** A membership row staff may work in: the store is active and its owner may use the dashboard. */
@@ -91,6 +94,7 @@ export const getSharedStores = cache(async (): Promise<SharedStore[]> => {
         role: row.role,
         permissions: row.permissions,
         storeBuilder: storeBuilderEnabled(row.ownerSellerId),
+        reportsLocked: planBadgeFor(row.ownerPlan, "advancedReports") !== null,
       }));
   } catch (error) {
     if (!isStaffTableMissing(error)) console.error("[staff] shared stores read failed", pgCode(error));

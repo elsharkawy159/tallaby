@@ -30,6 +30,7 @@ import { StoreLogo } from "@/components/stores/store-logo.client";
 import { StoreSiteStatusNote } from "@/components/stores/store-site-status-note";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "./app-logo";
+import { PlanBadge } from "@/components/dashboard/plan-badge";
 import { useAppPriceLabel } from "./app-install.client";
 import type { AppBadge, AppState, AppTab } from "./app-center.lib";
 
@@ -264,8 +265,9 @@ function TabLabel({ label, count }: { label: string; count: number }) {
 }
 
 /** The badge's look. Exported for the app page header. */
-export function AppStateBadge({ badge }: { badge: AppBadge }) {
+export function AppStateBadge({ badge, planBadge }: Pick<AppState, "badge" | "planBadge">) {
   const t = useTranslations("appCenter.badge");
+  if (planBadge) return <PlanBadge plan={planBadge} />;
   if (badge === "available") return null;
   if (badge === "error") return <StatusBadge tone="danger">{t("error")}</StatusBadge>;
   if (badge === "connected" || badge === "installed" || badge === "enabled") return <StatusBadge tone="success">{t(badge)}</StatusBadge>;
@@ -304,11 +306,11 @@ function AppCard({ storeId, id, state }: { storeId: string; id: AppId; state: Ap
             {t(`kind.${manifest.kind}`)}
           </small>
         </div>
-        <AppStateBadge badge={state.badge} />
+        <AppStateBadge badge={state.badge} planBadge={state.planBadge} />
       </div>
       <p className="line-clamp-2 flex-1 text-pretty text-[12.5px] leading-[1.7] text-(--s-muted)">{localize(manifest.summary, locale)}</p>
       <div className="flex items-center justify-between gap-2 border-t border-(--s-line-soft) pt-2.5">
-        <span className="text-[12px] font-semibold text-(--s-subtle)">{priceLabel(storeAppPricing(app), state.freeWithPro)}</span>
+        <span className="text-[12px] font-semibold text-(--s-subtle)">{state.planBadge ? t(`includedIn.${state.planBadge}`) : priceLabel(storeAppPricing(app), state.freeWithPro)}</span>
         <ChevronRight className="size-4 text-(--s-faint) transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" aria-hidden />
       </div>
     </Link>

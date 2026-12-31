@@ -90,6 +90,12 @@ describe("bottomNavAction", () => {
 });
 
 describe("moreSheetEntries", () => {
+  it("marks the paid reports like the sidebar (F-204)", () => {
+    const pills = (locked: boolean) => moreSheetEntries("s1", {}, locked).sections.flatMap((e) => (e.kind === "group" ? e.items : [])).filter((i) => i.planBadge).map((i) => i.key);
+    expect(pills(true)).toEqual(["reportProducts", "reportChannels"]);
+    expect(pills(false)).toEqual([]);
+  });
+
   it("lists the sections without a tab, then the account block", () => {
     const { sections, account } = moreSheetEntries("s1", { storeBuilder: true, talent: true });
     expect(sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights", "websiteContent", "domain", "apps", "settingsGroup"]);

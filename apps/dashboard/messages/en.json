@@ -7154,6 +7154,10 @@
       "applePay": "Apple Pay",
       "tru": "TRU",
       "klivvr": "Klivvr"
+    },
+    "includedIn": {
+      "basic": "Included in Plus and Pro",
+      "pro": "Included in Pro"
     }
   },
   "storeApps": {
@@ -12923,24 +12927,24 @@
     }
   },
   "planLock": {
-    "cta": "See plans",
+    "cta": "Upgrade now",
     "askOwner": "Ask the store owner to upgrade.",
     "included": {
       "basic": "Included in Plus and Pro, from {price} a month.",
       "pro": "Included in Pro, {price} a month."
     },
     "developerApi": {
-      "title": "API keys and webhooks",
+      "title": "API keys and webhooks are available on {plan}",
       "description": "Connect your store to your own systems.",
       "paused": "Keys or webhooks you made on Pro are paused. They work again when you upgrade."
     },
     "googleSheets": {
-      "title": "Google Sheets",
+      "title": "Google Sheets is available on {plan}",
       "description": "Export your orders to a spreadsheet in one click.",
       "paused": "Exporting is paused. Your spreadsheet is safe in your Google account, and exporting works again when you upgrade."
     },
     "advancedReports": {
-      "title": "Product and channel reports",
+      "title": "Product and channel reports are available on {plan}",
       "description": "See what sells in your store and where your orders come from."
     }
   }

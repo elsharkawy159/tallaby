@@ -56,6 +56,14 @@ describe("getSharedStores", () => {
     expect((await getSharedStores()).map((s) => s.id)).toEqual(["live"]);
   });
 
+  it("says only whether the owner's plan has the paid reports, never the plan (F-204)", async () => {
+    const owner = (plan: string) => ({ ownerPlan: { plan, planExpiresAt: null, planGraceUntil: null } });
+    h.rows = [row("free", owner("free")), row("plus", owner("basic"))];
+    const shared = await getSharedStores();
+    expect(shared.map((s) => s.reportsLocked)).toEqual([true, false]);
+    for (const store of shared) expect(Object.keys(store)).not.toContain("ownerPlan");
+  });
+
   it("lists nothing for a user whose own standing is blocked", async () => {
     h.rows = [row("live")];
     h.allowed = false;

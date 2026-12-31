@@ -97,6 +97,16 @@ describe("SIDEBAR_CONFIG", () => {
     expect(flagged.map((l) => l.key)).toEqual(["freelancers"]);
   });
 
+  it("names the plan beside the paid reports only while the owner's plan lacks them, for staff too (F-204)", () => {
+    const pills = (ctx: Partial<Parameters<typeof resolveSidebar>[1]>) =>
+      allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: ALL_FEATURES, ...ctx })).flatMap((l) => ((l as ResolvedLink).planBadge ? [[l.key, (l as ResolvedLink).planBadge]] : []));
+    const both = [["reportProducts", "basic"], ["reportChannels", "basic"]];
+    expect(pills({})).toEqual([]);
+    expect(pills({ lockedFeatures: ["advancedReports"] })).toEqual(both);
+    expect(pills({ lockedFeatures: ["advancedReports"], staff: { permissions: ["reports.view"] } })).toEqual(both);
+    expect(pills({ lockedFeatures: ["advancedReports"], staff: { permissions: ["orders.view"] } })).toEqual([]);
+  });
+
   it("lists Freelancers only once it is open (F-189)", () => {
     const listed = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: { ...ALL_FEATURES, talent: false } });
     expect(allLinks(listed).map((l) => l.href)).not.toContain("/freelancers");

@@ -1,4 +1,4 @@
-import { loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
+import { loadOrderLock, loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
 import { cookies } from "next/headers";
 import { UPGRADE_CARD_COOKIE } from "./sidebar-offer.lib";
 import { loadSidebarOffer } from "./sidebar-offer.server";
@@ -18,6 +18,7 @@ import { loadAccountNav } from "./account-nav.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { getSelectedSharedStore, getSharedStores, type SharedStore } from "@/lib/staff/memberships.server";
 import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
+import { planBadgeFor } from "./plan-lock.lib";
 import { EMPTY_ACCOUNT_NAV } from "./account-nav.lib";
 import { EMPTY_SIDEBAR_COUNTS } from "./sidebar.types";
 
@@ -54,6 +55,8 @@ export async function SidebarData() {
     getSelectedSharedStore(),
   ]);
   const ordersLocked = lock.ordersLocked;
+  // Per-request memo: requireSeller already read this row.
+  const reportsLocked = planBadgeFor(await loadSeller(seller.sellerId), "advancedReports") !== null;
   // "EGP 300", like the orders-lock banner.
   const minTopUp = ordersLocked
     ? formatPiastres(TOP_UP_MIN_PIASTRES, await getLocale())
@@ -78,13 +81,14 @@ export async function SidebarData() {
       phoneAlerts={getVapidPublicKey() !== null}
       offer={offer}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery, talent }}
+      reportsLocked={reportsLocked}
     />
   );
 }
 
 /** Only what the sidebar needs of a shared store: never the owner's ids. */
-function sharedSwitcherStore({ id, name, subdomain, status, role, permissions, storeBuilder }: SharedStore) {
-  return { id, name, subdomain, status, role, permissions, storeBuilder };
+function sharedSwitcherStore({ id, name, subdomain, status, role, permissions, storeBuilder, reportsLocked }: SharedStore) {
+  return { id, name, subdomain, status, role, permissions, storeBuilder, reportsLocked };
 }
 
 /**

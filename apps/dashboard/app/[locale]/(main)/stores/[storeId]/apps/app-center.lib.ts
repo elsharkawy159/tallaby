@@ -1,4 +1,5 @@
 import { getApp, isBuiltInApp, type AppCategory, type AppManifest } from "@workspace/apps";
+import { lockPlan, type LockPlan } from "@/components/dashboard/plan-lock.lib";
 import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
 import { cartReminderChannelOf, type CartReminderApp } from "@workspace/lib/cart-reminders";
 import {
@@ -32,6 +33,8 @@ export type AppCenterStoreState = {
   requests: { appKey: string; status: AppRequestStatus }[];
   /** Google OAuth env present: Google Sheets can't connect without it. */
   googleSheetsEnabled: boolean;
+  /** The owner's plan has no Google Sheets, and this store did not connect it before the locks (F-204). */
+  googleSheetsLocked?: boolean;
   /** Billing is on: a paid app can't be bought before it. */
   billingLive: boolean;
   /** The admin's WhatsApp switch (F-109, 0180). Off or unknown: the WhatsApp app is "Coming soon". */
@@ -77,6 +80,8 @@ export type AppState = {
   requestable: boolean;
   requestStatus: AppRequestStatus | null;
   badge: AppBadge;
+  /** The plan this app needs, when the store owner's plan lacks it (F-204): shown in place of the badge and the price. */
+  planBadge: LockPlan | null;
 };
 
 export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
@@ -144,6 +149,7 @@ export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
     requestable,
     requestStatus,
     badge,
+    planBadge: app.key === "google_sheets" && available && store.googleSheetsLocked === true ? lockPlan("googleSheets") : null,
   };
 }
 

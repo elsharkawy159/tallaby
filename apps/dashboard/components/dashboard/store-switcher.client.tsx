@@ -30,6 +30,8 @@ export type SharedSwitcherStore = {
   permissions: readonly StaffPermission[];
   /** The Website menu shows for this store (the builder is rolled out to its owner, F-09d). */
   storeBuilder?: boolean;
+  /** The owner's plan lacks the paid reports (F-204): their menu links show a plan pill. */
+  reportsLocked?: boolean;
 };
 
 const STATUS_DOT: Record<"live" | "offline" | "draft" | "archived", string> = {

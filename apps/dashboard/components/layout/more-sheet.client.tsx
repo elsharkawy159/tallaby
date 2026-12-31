@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import type { AccountNavData } from "../dashboard/account-nav.lib";
 import type { NavFeature, ResolvedLink } from "../dashboard/sidebar.config";
+import { PlanBadge } from "../dashboard/plan-badge";
 import { moreSheetEntries } from "./bottom-nav.lib";
 
 const CARD = "flex min-w-0 flex-col gap-1 rounded-[18px] border border-(--s-line) bg-(--s-surface) p-2.5";
@@ -31,17 +32,20 @@ export function MoreSheet({
   onOpenChange,
   storeId,
   features,
+  reportsLocked,
   account,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   storeId: string | null;
   features: Partial<Record<NavFeature, boolean>>;
+  /** The seller's plan lacks the paid reports (F-204). */
+  reportsLocked: boolean;
   account: AccountNavData;
 }) {
   const t = useTranslations();
   const setSidebarOpen = useSidebarStore((state) => state.setMobileOpen);
-  const { sections, account: accountLinks } = useMemo(() => moreSheetEntries(storeId, features), [storeId, features]);
+  const { sections, account: accountLinks } = useMemo(() => moreSheetEntries(storeId, features, reportsLocked), [storeId, features, reportsLocked]);
   const close = () => onOpenChange(false);
 
   const accountRow = (link: ResolvedLink) => {
@@ -109,8 +113,9 @@ export function MoreSheet({
                     .filter((item) => !item.disabled)
                     .map((item) => (
                       <li key={item.href} className="min-w-0">
-                        <Link href={item.href} onClick={close} className={SUB_LINK}>
+                        <Link href={item.href} onClick={close} className={cn(SUB_LINK, "gap-1.5")}>
                           <span className="truncate">{t(`nav.${item.key}`)}</span>
+                          {item.planBadge && <PlanBadge plan={item.planBadge} />}
                         </Link>
                       </li>
                     ))}

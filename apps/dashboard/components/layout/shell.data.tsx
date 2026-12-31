@@ -15,6 +15,7 @@ import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { storeShipsItself } from "@/components/dashboard/self-delivery.server";
 import { storeHasTallabyPayOn } from "@/components/dashboard/sidebar-tallaby-pay.server";
+import { planBadgeFor } from "@/components/dashboard/plan-lock.lib";
 import { loadAccountNav } from "@/components/dashboard/account-nav.server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { resolvePlanId } from "@workspace/lib/plans";
@@ -158,11 +159,12 @@ export async function HeaderData() {
 export async function BottomNavData() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
-  const [{ stores, selected }, mateEnabled, account] = await Promise.all([
+  const [{ stores, selected }, mateEnabled, account, seller] = await Promise.all([
     getSellerStores(),
     readRenderSwitch("mate_enabled").catch(() => false),
     // sellers.id = users.id (CLAUDE.md rule 5): the session user is the seller.
     loadAccountNav(user.id),
+    loadSeller(user.id),
   ]);
   return (
     <BottomNav
@@ -170,6 +172,7 @@ export async function BottomNavData() {
       storeIds={stores.map((s) => s.id)}
       mateEnabled={mateEnabled}
       features={{ storeBuilder: storeBuilderEnabled(user.id) }}
+      reportsLocked={planBadgeFor(seller, "advancedReports") !== null}
       account={account}
     />
   );

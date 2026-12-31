@@ -48,6 +48,7 @@ export function BottomNav({
   storeIds = [],
   mateEnabled = false,
   features,
+  reportsLocked,
   account,
 }: {
   storeId: string | null;
@@ -56,6 +57,8 @@ export function BottomNav({
   mateEnabled?: boolean;
   /** The seller's sidebar features, so More lists what the sidebar lists. */
   features: Partial<Record<NavFeature, boolean>>;
+  /** The seller's plan lacks the paid reports (F-204). */
+  reportsLocked: boolean;
   account: AccountNavData;
 }) {
   const t = useTranslations();
@@ -152,7 +155,7 @@ export function BottomNav({
           </button>
         </li>
       </ul>
-      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} storeId={storeId} features={features} account={account} />
+      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} storeId={storeId} features={features} reportsLocked={reportsLocked} account={account} />
     </nav>
   );
 }

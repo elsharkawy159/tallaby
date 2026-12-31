@@ -188,7 +188,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
           />
           <dl className="flex flex-col divide-y divide-(--s-line-soft) border-t border-(--s-line-soft) text-[13px]">
             <Row label={t("detail.pricing")}>
-              <AppPrice appId={manifest.id} freeWithPro={current.freeWithPro} />
+              {current.planBadge ? t(`includedIn.${current.planBadge}`) : <AppPrice appId={manifest.id} freeWithPro={current.freeWithPro} />}
             </Row>
             {manifest.orderStatusPiastres && (
               <Row label={t("detail.orderStatus")}>

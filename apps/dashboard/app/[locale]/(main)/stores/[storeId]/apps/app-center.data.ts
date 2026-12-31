@@ -4,7 +4,7 @@ import { effectivePlanId } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { CART_REMINDER_APPS } from "@workspace/lib/cart-reminders";
-import { listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
+import { canUseGoogleSheets, listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { getOrderEmailSwitches, isOrderMessageApp, ORDER_EMAILS_APP, WHATSAPP_APP } from "@workspace/lib/order-messages/server";
 import { getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/whatsapp/store/server";
@@ -29,7 +29,7 @@ export async function loadAppCenterState(
   store: StoreRow,
   { staff = false }: { staff?: boolean } = {},
 ): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
-  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet] = await Promise.all([
+  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet, googleSheetsAllowed] = await Promise.all([
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
     listStoreAppRequests(store.sellerId, store.id),
@@ -44,6 +44,8 @@ export async function loadAppCenterState(
     // F-110: Pro makes a free-with-Pro app free; the wallet balance decides the "Top up wallet" hint (sellers.id = the store's seller, rule 5).
     staff ? null : loadSeller(store.sellerId),
     staff ? null : getStoreWalletBalance(store.sellerId),
+    // F-204, for staff too: only whether this store may use it, never the owner's plan. A failed read shows no plan pill.
+    canUseGoogleSheets(store.sellerId, store.id).catch(() => true),
   ]);
   if (!integrations) notFound();
   return {
@@ -56,6 +58,7 @@ export async function loadAppCenterState(
     ],
     requests,
     googleSheetsEnabled: isGoogleSheetsConfigured(),
+    googleSheetsLocked: !googleSheetsAllowed,
     billingLive: billing.billingLive,
     whatsappLive: whatsappGlobal.enabled,
     cartReminders: cartReminderSwitches.flat(),
