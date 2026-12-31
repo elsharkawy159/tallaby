@@ -159,6 +159,7 @@ describe("features that were apps (F-192, F-193)", () => {
       "paytabs",
       "price_rounding",
       "remove_branding",
+      "seo_audit",
       "shipblu",
       "shopify_import",
       "tabby",

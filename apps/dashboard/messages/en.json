@@ -6578,6 +6578,66 @@
       "companies": "Shipping companies"
     }
   },
+  "seoAudit": {
+    "title": "SEO audit",
+    "store": "Your store in search",
+    "products": "Your products",
+    "fix": "Fix",
+    "edit": "Edit",
+    "editProduct": "Edit {name}",
+    "good": "Good",
+    "healthy": "{healthy} of {total} products have no problems.",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "more": "{count, plural, one {And # more product with the same problem.} other {And # more products with the same problem.}}",
+    "newestOnly": "Only your newest {count, number} products are checked.",
+    "noProducts": "No published products yet",
+    "allGood": "No problems found in your products.",
+    "unnamed": "Product without a name",
+    "checks": {
+      "live": {
+        "title": "Store is open",
+        "fix": "Google can’t show your store while it’s offline."
+      },
+      "indexing": {
+        "title": "Shown in search engines",
+        "fix": "Search engines are turned off in your SEO settings."
+      },
+      "products": {
+        "title": "Has products",
+        "fix": "Publish a product so Google can show your store."
+      },
+      "description": {
+        "title": "Store description",
+        "fix": "Write a store description of 70 to 160 characters."
+      },
+      "searchConsole": {
+        "title": "Google Search Console",
+        "fix": "Connect it to see how your store does on Google."
+      }
+    },
+    "issues": {
+      "noPhoto": {
+        "title": "No photo",
+        "fix": "Add at least one clear photo."
+      },
+      "noDescription": {
+        "title": "No description",
+        "fix": "Describe the product: material, size and use."
+      },
+      "sameTitle": {
+        "title": "Same title as another product",
+        "fix": "Give each product its own title, such as the colour or model."
+      },
+      "shortDescription": {
+        "title": "Short description",
+        "fix": "Write at least 70 characters."
+      },
+      "longTitle": {
+        "title": "Long title",
+        "fix": "Google cuts long titles. Write a search title of up to 60 characters."
+      }
+    }
+  },
   "labelPrinter": {
     "title": "Product labels",
     "products": "Choose products",

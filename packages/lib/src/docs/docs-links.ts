@@ -242,6 +242,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "app:myfatoorah": "/payments/card-gateways#connect-another-gateway",
   "app:opay": "/payments/card-gateways#connect-another-gateway",
   "app:label_printer": "/apps/product-labels",
+  "app:seo_audit": "/apps/seo-audit",
   "app:ai_assistants": "/connect/ai-assistants",
   "app:developer_api": "/developers/overview",
   "app:google_sheets": "/connect/google-sheets",
