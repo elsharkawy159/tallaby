@@ -1,4 +1,4 @@
-import { builtInArea, type AppId, type AppManifest } from "@workspace/apps";
+import { appPaths, builtInArea, type AppCategory, type AppId, type AppManifest } from "@workspace/apps";
 import { featurePageHref } from "./_settings/feature-page/feature-page.lib";
 
 /** Under the store: the page of each app in `BUILT_IN_APPS.settings`. */
@@ -6,9 +6,12 @@ const SETTINGS_PAGES: Partial<Record<AppId, string>> = {
   ai_assistants: "settings/connect-ai",
   developer_api: "settings/api-keys",
   top_loader: "website/design#loading",
+  tallaby_pay: "settings/payments#payments-card-gateway",
 };
 
 export const marketingToolsHref = (storeId: string) => `/stores/${storeId}/marketing/tools`;
+/** The App Center opened on one category: where Payment methods and Delivery send a seller to add an app (F-207). */
+export const appCategoryHref = (storeId: string, category: AppCategory) => `${appPaths.center(storeId)}?category=${category}`;
 export const trackingHref = (storeId: string) => `/stores/${storeId}/marketing/tracking`;
 
 /**

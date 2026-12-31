@@ -5,7 +5,7 @@ import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { LoaderCircle, MapPin, Plug, Settings2 } from "lucide-react";
+import { LoaderCircle, MapPin, Plug, Plus, Settings2, Truck } from "lucide-react";
 
 import {
   isStoreAppLive,
@@ -15,23 +15,25 @@ import {
   type StoreApp,
 } from "@workspace/lib/integrations";
 import type { BostaOverview, WassalhaOverview } from "@workspace/lib/integrations/server";
-import { Note, OptionCard, OptionCards, SellerButton, StatusBadge } from "@/components/seller-ui";
+import { EmptyState, Note, OptionCard, OptionCards, SellerButton, StatusBadge } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
+import { appCategoryHref } from "../apps/app-home.lib";
 import { AppLogo } from "../apps/app-logo";
 import { updateBostaSettings } from "../apps/_settings/bosta/bosta.server";
 import { StepCard } from "./shipping-ui";
 
-/** Bosta, Wassalha, then the carriers coming soon: the catalog's shipping group. */
+/** The App Center's shipping companies: the catalog's shipping group. */
 const CARRIERS = storeAppsInGroup("shipping");
 
-type CarrierState = "connected" | "error" | "incomplete" | "off" | "soon";
+type CarrierState = "connected" | "error" | "incomplete" | "off";
 
 const CARD =
   "flex min-w-0 flex-wrap items-center gap-3 rounded-[18px] border-[1.5px] border-(--s-line) bg-(--s-surface) p-3.5 transition-colors duration-150";
 
 /**
- * Shipping › "Who delivers your orders?" (BS-07, F-12): every carrier from the store
- * apps catalog, with its state and a link to its page. Bosta also gets the
+ * Shipping › "Who delivers your orders?" (BS-07, F-12): the carriers this store
+ * added, with their state and a link to their settings. More are added from the
+ * App Center (F-207). Bosta also gets the
  * "create shipments" choice (its `autoShip`, the same setting as Apps › Bosta).
  */
 export function ShippingCompaniesCard({
@@ -50,7 +52,7 @@ export function ShippingCompaniesCard({
   const tApp = useTranslations("storeApps.providers");
 
   const stateOf = (app: StoreApp): CarrierState => {
-    if (!isStoreAppLive(app)) return "soon";
+    if (!isStoreAppLive(app)) return "off";
     if (app.key === "bosta") {
       if (!bosta) return "off";
       if (bosta.summary.status === "error") return "error";
@@ -63,70 +65,71 @@ export function ShippingCompaniesCard({
     return "off";
   };
 
-  const live = CARRIERS.filter((app) => stateOf(app) !== "soon");
-  const soon = CARRIERS.filter((app) => stateOf(app) === "soon");
+  const added = CARRIERS.filter((app) => stateOf(app) !== "off");
   const bostaApp = CARRIERS.find((app) => app.key === "bosta");
 
+  const browse = (
+    <SellerButton asChild variant={added.length > 0 ? "outline" : "amber"} size="sm">
+      <Link href={appCategoryHref(storeId, "shipping")}>
+        <Plus aria-hidden />
+        {t("addCompany")}
+      </Link>
+    </SellerButton>
+  );
+
   return (
-    <StepCard id="shipping-companies" title={t("whoTitle")} description={t("whoDescription")} className="[animation-delay:.1s]">
-      <div className="grid grid-cols-2 gap-2.5 max-[720px]:grid-cols-1">
-        {live.map((app) => {
-          const state = stateOf(app);
-          const href = storeAppSettingsHref(storeId, app);
-          const managed = state === "connected" || state === "error";
-          return (
-            <div key={app.key} className={cn(CARD, state === "connected" && "border-success/30 bg-success-soft/40")}>
-              <AppLogo app={app.key} connected={state === "connected"} className="size-11 rounded-(--s-r-field)" />
-              <div className="min-w-0 flex-1 basis-40">
-                <b className="flex flex-wrap items-center gap-2 text-sm font-bold text-(--s-ink)">
-                  {tApp(`${app.key}.name`)}
-                  {state === "connected" && <StatusBadge tone="success">{t("connected")}</StatusBadge>}
-                  {state === "error" && <StatusBadge tone="danger">{t("error")}</StatusBadge>}
-                </b>
-                <small className="block text-xs leading-[1.6] text-(--s-subtle)">
-                  {app.key === "bosta" && state === "connected" && bosta?.settings.pickupLocationName ? (
-                    <span className="flex min-w-0 items-center gap-1">
-                      <MapPin className="size-3.5 shrink-0" aria-hidden />
-                      <span dir="auto" className="truncate">
-                        {bosta.settings.pickupLocationName}
+    <StepCard
+      id="shipping-companies"
+      title={t("whoTitle")}
+      description={t("whoDescription")}
+      action={added.length > 0 ? browse : undefined}
+      className="[animation-delay:.1s]"
+    >
+      {added.length === 0 ? (
+        <EmptyState icon={Truck} title={t("emptyTitle")} description={t("emptyBody")} action={browse} />
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5 max-[720px]:grid-cols-1">
+          {added.map((app) => {
+            const state = stateOf(app);
+            const href = storeAppSettingsHref(storeId, app);
+            const managed = state === "connected" || state === "error";
+            return (
+              <div key={app.key} className={cn(CARD, state === "connected" && "border-success/30 bg-success-soft/40")}>
+                <AppLogo app={app.key} connected={state === "connected"} className="size-11 rounded-(--s-r-field)" />
+                <div className="min-w-0 flex-1 basis-40">
+                  <b className="flex flex-wrap items-center gap-2 text-sm font-bold text-(--s-ink)">
+                    {tApp(`${app.key}.name`)}
+                    {state === "connected" && <StatusBadge tone="success">{t("connected")}</StatusBadge>}
+                    {state === "error" && <StatusBadge tone="danger">{t("error")}</StatusBadge>}
+                  </b>
+                  <small className="block text-xs leading-[1.6] text-(--s-subtle)">
+                    {app.key === "bosta" && state === "connected" && bosta?.settings.pickupLocationName ? (
+                      <span className="flex min-w-0 items-center gap-1">
+                        <MapPin className="size-3.5 shrink-0" aria-hidden />
+                        <span dir="auto" className="truncate">
+                          {bosta.settings.pickupLocationName}
+                        </span>
                       </span>
-                    </span>
-                  ) : app.key === "wassalha" && state === "connected" ? (
-                    t("wassalhaReady")
-                  ) : (
-                    t(`carrierBody.${app.key}`)
-                  )}
-                </small>
+                    ) : app.key === "wassalha" && state === "connected" ? (
+                      t("wassalhaReady")
+                    ) : (
+                      t(`carrierBody.${app.key}`)
+                    )}
+                  </small>
+                </div>
+                {href && (
+                  <SellerButton asChild variant={managed ? "mini" : "amber"} size="xs">
+                    <Link href={href}>
+                      {managed ? <Settings2 aria-hidden /> : <Plug aria-hidden />}
+                      {t(managed ? "manageCarrier" : "finishSetupCarrier")}
+                    </Link>
+                  </SellerButton>
+                )}
               </div>
-              {href && (
-                <SellerButton asChild variant={managed ? "mini" : "amber"} size="xs">
-                  <Link href={href}>
-                    {managed ? <Settings2 aria-hidden /> : <Plug aria-hidden />}
-                    {t(managed ? "manageCarrier" : state === "incomplete" ? "finishSetupCarrier" : "connectCarrier")}
-                  </Link>
-                </SellerButton>
-              )}
-            </div>
-          );
-        })}
-
-        {/* The "I deliver myself" tile left this card: it shows only for "Use a shipping company" now (owner, 2026-11-27). */}
-
-        {soon.length > 0 && (
-          <div className="col-span-full flex flex-wrap items-center gap-2.5 px-0.5 py-1 text-[12.5px] text-(--s-subtle)">
-            {t("soon")}
-            {soon.map((app) => (
-              <span
-                key={app.key}
-                className="inline-flex h-(--s-h-xs) items-center gap-2 rounded-full border border-(--s-line) bg-(--s-surface) pe-3 ps-1.5 font-semibold text-(--s-muted)"
-              >
-                <AppLogo app={app.key} connected={false} className="size-6 rounded-lg" />
-                {tApp(`${app.key}.name`)}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {bosta && bostaApp && stateOf(bostaApp) === "connected" && (
         <BostaAutoShipChoice storeId={storeId} initial={bosta.settings.autoShip} readOnly={readOnly} />

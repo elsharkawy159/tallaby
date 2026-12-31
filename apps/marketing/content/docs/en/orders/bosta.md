@@ -3,7 +3,7 @@ title: Connect Bosta
 description: Connect your Bosta account to your Tallaby store, send orders in one click or automatically, and print labels.
 order: 110
 group: Shipping and delivery
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/bosta
   - apps/dashboard/app/[locale]/(main)/orders/bosta-ship.client.tsx
@@ -14,8 +14,8 @@ Connect your Bosta account to your Tallaby store to send it orders inside Egypt 
 
 ## Connect the account
 
-1. Open **Store settings › Shipping & delivery** and choose **Use a shipping company**.
-2. Open the **Shipping companies** tab and press **Connect Bosta**.
+1. In **Store settings › Shipping & delivery › Shipping companies**, choose **Use a shipping company**.
+2. Open **Apps › Bosta**, then its **Settings**.
 3. Follow the steps to create an API key in your Bosta account. Copy it right away, because it shows only once.
 4. Paste the key and press **Verify key**.
 5. Complete the preferences and press **Finish**.

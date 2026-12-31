@@ -2,7 +2,7 @@
 title: طرق الدفع
 description: فعّل في متجرك على طلبي الدفع عند الاستلام وإنستاباي والمحافظ والدفع أونلاين، واعرف أين تصل الأموال في كل طريقة.
 order: 10
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
@@ -20,6 +20,8 @@ sources:
 | [طلبي باي](/payments/tallaby-pay) | أرباح طلبي باي، ثم تسحبها | متاجر الجنيه المصري، في Plus وPro |
 | [Paymob أو EasyKash](/payments/card-gateways) | حسابك لدى البوابة | متاجر الجنيه المصري |
 | [Kashier](/payments/card-gateways) | حسابك لدى البوابة | بالجنيه أو بعملة متجرك |
+
+طلبي باي موجود في متجرك. أضف البوابات الأخرى من **التطبيقات**.
 
 ## فعّل إنستاباي أو محفظة
 

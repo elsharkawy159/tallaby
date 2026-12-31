@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPS } from "@workspace/apps";
+import { APPS, getApp } from "@workspace/apps";
 import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
 
 const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true };
@@ -125,12 +125,12 @@ describe("App Center list", () => {
     expect(listed).toEqual(expect.arrayContaining(["whatsapp", "customer_notifications"]));
   });
 
-  it("leaves out shipping and payment apps, which their own pages set up", () => {
-    const listed = APPS.filter(isAppCenterListed);
-    expect(listed.some((app) => app.category === "shipping" || app.category === "payments")).toBe(false);
-    expect(listed.length).toBeGreaterThan(0);
-    expect(APPS.some((app) => app.category === "shipping")).toBe(true);
-    expect(APPS.some((app) => app.category === "payments")).toBe(true);
+  it("lists every shipping company and payment gateway; only Tallaby Pay and the dashboard's own pages are built in (F-207)", () => {
+    const left = APPS.filter((app) => app.category === "payments" && !isAppCenterListed(app)).map((app) => app.id);
+    expect(left.filter((id) => getApp(id)!.mechanism === "gateway")).toEqual(["tallaby_pay"]);
+    const carriers = APPS.filter((app) => app.mechanism === "carrier" || app.id === "wassalha");
+    expect(carriers.length).toBeGreaterThan(1);
+    expect(carriers.every(isAppCenterListed)).toBe(true);
   });
 });
 
@@ -138,13 +138,26 @@ describe("features that were apps (F-192, F-193)", () => {
   it("lists only real add-ons in the App Center", () => {
     const listed = APPS.filter(isAppCenterListed).map((app) => app.id);
     expect([...listed].sort()).toEqual([
+      "aramex",
+      "bosta",
       "cart_reminders_email",
       "cart_reminders_whatsapp",
       "customer_notifications",
+      "easykash",
       "google_sheets",
+      "jt_express",
+      "kashier",
+      "moyasar",
+      "mylerz",
+      "paylink",
+      "paymob",
+      "paypal",
+      "paytabs",
       "price_rounding",
       "remove_branding",
       "shopify_import",
+      "tabby",
+      "wassalha",
       "whatsapp",
       "whatsapp_button",
     ]);

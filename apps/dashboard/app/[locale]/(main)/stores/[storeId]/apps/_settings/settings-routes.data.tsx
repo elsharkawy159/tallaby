@@ -142,7 +142,7 @@ export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettings
     return <WassalhaApp storeId={store.id} storeName={store.name} initial={overview} readOnly={readOnly} />;
   },
 
-  // F-39 / F-100: the same card as Store settings › Payment methods, showing only this gateway (Tallaby Pay: Turn on / off).
+  // F-39 / F-100: the same card as Store settings › Payment methods, showing only this gateway (Tallaby Pay is built in: its app page opens Payment methods, F-207).
   gateway: async ({ store, manifest, readOnly }) => {
     const [overview, feeOnDelivery] = await Promise.all([
       getStoreGatewayOverview(store.sellerId, store.id),

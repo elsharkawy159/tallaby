@@ -5,7 +5,7 @@ import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Banknote, Check, CircleDashed, Clock, Copy, CreditCard, Gem, KeyRound, LoaderCircle, Plug, Power, ShieldCheck, Unplug } from "lucide-react";
+import { Banknote, Check, CircleDashed, Clock, Copy, CreditCard, Gem, KeyRound, LayoutGrid, LoaderCircle, Plug, Power, ShieldCheck, Unplug } from "lucide-react";
 
 import { isStoreAppLive, storeAppsInGroup, type StoreApp } from "@workspace/lib/integrations";
 import { isStoreGatewayProvider, type StoreGatewayProvider } from "@workspace/lib/payments/store-gateways";
@@ -20,20 +20,22 @@ import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.c
 import { formatPiastres } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { APP_DRAWER_CLASS, APP_DRAWER_FOOTER_CLASS } from "../../apps/app-drawer.lib";
+import { appCategoryHref } from "../../apps/app-home.lib";
 import { AppLogo } from "../../apps/app-logo";
 import { chooseTallabyPayFeePayer, connectGateway, disconnectGateway, turnOffTallabyPay, turnOnTallabyPay } from "./gateways.server";
 import { GATEWAY_FIELDS } from "./gateways.dto";
 
-/** Tallaby Pay first, then Paymob, Kashier, EasyKash and PayPal: the catalog's payments group. */
+/** Tallaby Pay first, then the gateways of the App Center: the catalog's payments group. */
 const GATEWAYS = storeAppsInGroup("payments");
-
 
 /**
  * Store settings › Payment methods › Online card payments (ROADMAP.md F-39):
  * Tallaby Pay (F-100: no keys, turned on with its terms, paid to the store's
  * Tallaby Pay earnings) or the seller's own Paymob, Kashier or EasyKash (F-98)
  * account, whose card payments go straight to them. One gateway per store.
- * PayPal is "soon".
+ * Tallaby Pay is the only built-in one (F-207): Payment methods shows it, the
+ * connected gateway if any, and a way to the payment apps; a gateway is
+ * connected from its app.
  */
 export function StoreGatewaysCard({
   storeId,
@@ -51,7 +53,7 @@ export function StoreGatewaysCard({
   feeOnDelivery?: boolean;
   /** The store's currency: a gateway that can't charge in it can't be connected or used. */
   currency: string;
-  /** App Center › <gateway> › Settings shows just that gateway (F-93); Payment methods shows them all. */
+  /** App Center › <gateway> › Settings shows just that gateway (F-93). Without it: Payment methods. */
   only?: readonly string[];
   /** This seller's EasyKash Callback URL, computed on the server; null when there is no public backend URL. */
   easykashCallbackUrl?: string | null;
@@ -68,6 +70,7 @@ export function StoreGatewaysCard({
   const [turningOn, setTurningOn] = useState(false);
   const [isPending, startTransition] = useTransition();
   const connected = overview.connected;
+  const shown = GATEWAYS.filter((app) => (only ? only.includes(app.key) : app.key === "tallaby_pay" || app.key === connected?.provider));
 
   const disconnect = (provider: StoreGatewayProvider) => {
     startTransition(async () => {
@@ -246,9 +249,18 @@ export function StoreGatewaysCard({
   };
 
   return (
-    <SectionCard icon={CreditCard} title={t("title")} description={t("description")}>
-      {!overview.webhooksReady && <Note tone="amber">{t("errors.webhooksNotConfigured")}</Note>}
-      <Rows>{(only ? GATEWAYS.filter((app) => only.includes(app.key)) : GATEWAYS).map(row)}</Rows>
+    <SectionCard icon={CreditCard} title={t("title")} description={t(only ? "description" : "settingsDescription")}>
+      {/* Tallaby Pay needs no gateway webhook. */}
+      {!overview.webhooksReady && shown.some((app) => app.key !== "tallaby_pay") && <Note tone="amber">{t("errors.webhooksNotConfigured")}</Note>}
+      <Rows>{shown.map(row)}</Rows>
+      {!only && (
+        <SellerButton asChild variant="outline" size="sm" className="self-start">
+          <Link href={appCategoryHref(storeId, "payments")}>
+            <LayoutGrid aria-hidden />
+            {t("browseApps")}
+          </Link>
+        </SellerButton>
+      )}
       <ConfirmActionDialog
         open={!!confirming}
         onOpenChange={(open) => !open && setConfirming(null)}

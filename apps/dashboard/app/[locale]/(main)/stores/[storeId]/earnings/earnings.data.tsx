@@ -11,6 +11,7 @@ import {
   type TallabyPaySaleView,
 } from "@workspace/lib/tallaby-pay/server";
 import { Link } from "@/i18n/navigation";
+import { getApp } from "@workspace/apps";
 import {
   EmptyState,
   IconTile,
@@ -31,6 +32,7 @@ import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { formatDate, formatMoney, moneyDir } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { isNegativeAmount, SALE_STATE_TONE, saleState } from "./earnings.lib";
+import { appHomeHref } from "../apps/app-home.lib";
 import { KycCard } from "./kyc.client";
 import { WithdrawCard } from "./withdraw.client";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
@@ -80,7 +82,7 @@ export async function EarningsSection({
 
   const money = (value: string) => formatMoney(value, locale, EGP);
   const dir = moneyDir(locale, EGP);
-  const appHref = `/stores/${storeId}/apps/tallaby-pay`;
+  const appHref = appHomeHref(storeId, getApp("tallaby_pay")!)!;
   const hasHistory = sales.total > 0 || payouts.total > 0;
 
   if (!enabled && !hasHistory) {

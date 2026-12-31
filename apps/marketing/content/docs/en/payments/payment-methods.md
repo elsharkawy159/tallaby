@@ -2,7 +2,7 @@
 title: Payment methods
 description: Turn on cash on delivery, InstaPay, wallets and online payment in your Tallaby store, and see where the money goes.
 order: 10
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
@@ -20,6 +20,8 @@ You choose your Tallaby store's payment methods under **Store settings › Payme
 | [Tallaby Pay](/payments/tallaby-pay) | Tallaby Pay earnings, then you withdraw | Stores in Egyptian pounds, on Plus and Pro |
 | [Paymob or EasyKash](/payments/card-gateways) | Your gateway account | Stores in Egyptian pounds |
 | [Kashier](/payments/card-gateways) | Your gateway account | Egyptian pounds or your store's currency |
+
+Tallaby Pay is built in. Add the other gateways from **Apps**.
 
 ## Turn on InstaPay or a wallet
 

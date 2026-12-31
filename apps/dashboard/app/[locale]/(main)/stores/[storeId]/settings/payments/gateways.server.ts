@@ -86,13 +86,8 @@ export async function connectGateway(
   }
 }
 
-/** Tallaby Pay's App Center slug (`tallaby-pay`), for revalidation. */
-const TALLABY_PAY_APP_PATH = "apps/tallaby-pay";
-
 async function afterTallabyPayChange(storeId: string, subdomain: string) {
   revalidateDashboardPath(`/stores/${storeId}/settings/payments`);
-  revalidateDashboardPath(`/stores/${storeId}/${TALLABY_PAY_APP_PATH}`);
-  revalidateDashboardPath(`/stores/${storeId}/${TALLABY_PAY_APP_PATH}/settings`);
   // Website footers show the gateway's card logos (cached storefront profile).
   await applyInvalidation(invalidateStorefront([subdomain]), { from: "dashboard", mode: "action" });
 }
@@ -148,7 +143,6 @@ export async function chooseTallabyPayFeePayer(
     const result = await setTallabyPayFeePayer(seller.sellerId, seller.userId, store.id, feePayer);
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
     revalidateDashboardPath(`/stores/${store.id}/settings/payments`);
-    revalidateDashboardPath(`/stores/${store.id}/${TALLABY_PAY_APP_PATH}/settings`);
     return { success: true, data: result.data };
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: error.code === "store_read_only" ? "readOnly" : "notFound" };

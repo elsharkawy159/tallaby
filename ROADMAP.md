@@ -2513,6 +2513,12 @@ careers.tallaby.com (`apps/careers`, rules in `packages/lib/src/careers`): Talla
 - **Rules:** nothing accepts, rejects or ranks a person by itself. Contact details, salary answers, the pay range and notes each show only to the roles that need them. Nothing about applicants is cached or logged.
 - **Pay of sales people** lives in the sales platform (F-202d), never here.
 
+### F-207 Shipping companies and payment gateways are apps — P1 · Owner request 2026-12-31
+
+**Status:** [Built 2026-12-31, not deployed; no migration]
+
+Every shipping company and payment gateway is listed in **Apps** and connected from its app, so new ones are added there. Tallaby Pay is the only built-in gateway: Store settings › Payment methods. This replaces the owner's 2026-12-02 choice to keep both out of the list. Payment methods still shows the connected gateway, and Shipping & delivery the connected companies.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2879,6 +2885,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "we need to remove the weak templates to make the total themes less so it be easier to improve their UI/UX, so remove the themes that doesn't follow our plan, repeated or duplicated or similar themes"; "update our themes plans and make good folder structure for themes and its plan to act like a studio for implementing future themes following the plan"; with a premium UI plan to check | F-179, F-148 | 11 themes left the gallery 2026-12-30, 52 wait for the flagships' pictures; studio in [`docs/themes/`](docs/themes/README.md); premium plan checked ([result](docs/themes/premium-plan-check.md)). Not deployed |
 | 2026-12-30 | "We need to implement careers.tallaby.com" (with a long prompt: careers site, applying, applicant tracking, then offers, contracts, employees, onboarding, reports and a link to the sales platform) | F-203 | **Steps a to c built** 2026-12-30, not deployed; `0244` waits for the owner |
 | 2026-12-31 | "make the dashboard on mobile screen to be lighter and better performance, so disable the animation of sidebar sheet, and make animations less on mobile"; "for trial ended store, keep showing the normal dashboard homepage as before (setup steps + analytics, etc) but show a pop-up to top-up his wallet to reactivate the store" | F-84 (F-84k), F-145 | **Built** 2026-12-31, not deployed; no migration (§7) |
+| 2026-12-31 | "Can we make them to be apps so in the future we can add more apps. Only Tallaby Pay is the built in" (shipping companies and payment gateways) | F-207 | **Built** 2026-12-31, not deployed; no migration (§7) |
 
 ---
 
@@ -3709,7 +3716,21 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-203g Sales platform link (after F-202d), reports, employee pages
 - [ ] F-203h Automation, calendars, self-scheduling, AI, leave
 
+**F-207 Shipping and payment apps**
+
+- [x] F-207 List them in Apps, Tallaby Pay built in, Payment methods and Delivery show what is connected
+- [ ] F-207 Deploy: add the changelog entry
+
 ## 7. Log
+
+### 2026-12-31 — F-207 Shipping companies and payment gateways are apps (owner request; no migration; not deployed; no changelog yet)
+
+- **Apps:** lists the shipping and payments categories, the coming ones included. Tallaby Pay is in `BUILT_IN_APPS`, so its old app addresses open Payment methods.
+- **Payment methods:** Tallaby Pay, the connected gateway if any, and a button to the payment apps. **Shipping & delivery › Shipping companies:** the companies the store added, and a button to the shipping apps.
+- **Unchanged:** saved connections, checkout, one gateway per store, and gateways stay owner only.
+- **Docs:** apps overview, card gateways, payment methods, Bosta and delivery areas, in both languages.
+- **Not checked:** the pages in a browser (no test sign-in).
+- **At deploy:** add the changelog entry.
 
 ### 2026-12-31 — F-84k Normal Home after the trial, and a lighter dashboard on phones (owner request; no migration; not deployed; no changelog yet)
 

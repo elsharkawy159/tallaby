@@ -1,4 +1,4 @@
-import { getApp, isBuiltInApp, type AppCategory, type AppManifest } from "@workspace/apps";
+import { getApp, isBuiltInApp, type AppManifest } from "@workspace/apps";
 import { lockPlan, type LockPlan } from "@/components/dashboard/plan-lock.lib";
 import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
 import { cartReminderChannelOf, type CartReminderApp } from "@workspace/lib/cart-reminders";
@@ -179,15 +179,12 @@ export function appCanRemove(manifest: AppManifest, state: AppState): boolean {
 }
 
 /**
- * Categories the App Center list leaves out: shipping and payment apps are set
- * up from the store's Shipping and Payment methods pages, so the list keeps to
- * store apps (owner, 2026-12-02). Their app pages and settings still work.
+ * Whether the App Center list (and the "Other apps" carousel) shows this app: a
+ * real add-on (F-193), not a feature with a home in the dashboard. Shipping
+ * companies and payment gateways are add-ons too (F-207); Tallaby Pay is built in.
  */
-const UNLISTED_CATEGORIES: ReadonlySet<AppCategory> = new Set<AppCategory>(["shipping", "payments"]);
-
-/** Whether the App Center list (and the "Other apps" carousel) shows this app: a real add-on (F-193), not a feature with a home in the dashboard. */
-export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "category" | "hidden" | "opens">): boolean {
-  return !manifest.hidden && !isBuiltInApp(manifest) && !UNLISTED_CATEGORIES.has(manifest.category);
+export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "hidden" | "opens">): boolean {
+  return !manifest.hidden && !isBuiltInApp(manifest);
 }
 
 /** Both views of one app; null for an unknown id. */

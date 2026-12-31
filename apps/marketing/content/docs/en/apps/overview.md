@@ -2,7 +2,7 @@
 title: Install and manage apps
 description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
 order: 10
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -12,7 +12,7 @@ sources:
   - packages/lib/src/billing/app-billing.server.ts
 ---
 
-**Apps** in Tallaby holds extra features you can add to your store, such as order messages, a WhatsApp button and Google Sheets. Each app works only in the store you chose it for.
+**Apps** in Tallaby holds extra features you can add to your store, such as shipping companies, payment gateways, order messages and Google Sheets. Each app works only in the store you chose it for.
 
 ## Install an app
 
@@ -26,7 +26,7 @@ You can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an
 | What you see | What it means |
 | --- | --- |
 | **Install** | It works once it's installed |
-| **Connect** | It needs your account with another company, such as Google |
+| **Connect** | It needs your account with another company, such as a shipping company, a payment gateway or Google |
 | **Open settings** | Your store already has it |
 | **Request it** or **Coming soon** | It isn't available yet. Press **Request it** to tell us you want it |
 
@@ -58,15 +58,15 @@ These come with every store, so they aren't in **Apps**:
 
 - **Marketing › Marketing tools:** offers, discounts, pop-ups, the size chart and QR codes.
 - **Marketing › Tracking & pixels:** pixels, Google Analytics, Search Console and product feeds.
-- **Store settings:** payment methods, shipping and delivery, Connect AI and API keys.
+- **Store settings:** payment methods with [Tallaby Pay](/payments/tallaby-pay), delivery areas and prices, Connect AI and API keys.
 
 ## Where is each guide?
 
 | Tool | Guide |
 | --- | --- |
 | Order messages to customers | [WhatsApp](/apps/whatsapp-order-notifications) and [email](/apps/order-notifications) |
-| Payment gateways and Tallaby Pay | [Payment methods](/payments/payment-methods) |
-| Shipping companies | [Shipping](/orders/shipping) |
+| Payment gateways | [Paymob, Kashier and EasyKash](/payments/card-gateways) |
+| Shipping companies | [Bosta](/orders/bosta) and [Egypt Post](/orders/egypt-post) |
 | Pixels, Google Analytics and Tag Manager | [Tracking](/connect/tracking) |
 | Google Sheets, product feeds and AI assistants | [What you can connect](/connect/overview) |
 | Coupons and offers | [Which offer should you use?](/marketing/offers-and-coupons) |

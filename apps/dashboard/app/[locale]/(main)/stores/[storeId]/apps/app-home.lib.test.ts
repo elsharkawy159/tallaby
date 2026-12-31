@@ -9,6 +9,7 @@ describe("where a built-in feature lives (F-192, F-193)", () => {
     expect(home("ai_assistants")).toBe("/stores/s1/settings/connect-ai");
     expect(home("developer_api")).toBe("/stores/s1/settings/api-keys");
     expect(home("top_loader")).toBe("/stores/s1/website/design#loading");
+    expect(home("tallaby_pay")).toBe("/stores/s1/settings/payments#payments-card-gateway");
     expect(home("cross_sell")).toBe("/stores/s1/marketing/tools/cross-sell");
     expect(home("meta_pixel")).toBe("/stores/s1/marketing/tracking/meta-pixel");
   });
@@ -24,7 +25,7 @@ describe("where a built-in feature lives (F-192, F-193)", () => {
       expect(href !== null, app.id).toBe(isBuiltInApp(app));
       if (href) expect(href, app.id).not.toMatch(/undefined|\/apps\//);
     }
-    for (const id of ["price_rounding", "google_sheets", "shopify_import", "whatsapp", "customer_notifications", "whatsapp_button", "remove_branding"]) expect(home(id), id).toBeNull();
+    for (const id of ["price_rounding", "google_sheets", "shopify_import", "whatsapp", "customer_notifications", "whatsapp_button", "remove_branding", "bosta", "wassalha", "paymob", "kashier", "easykash"]) expect(home(id), id).toBeNull();
   });
 
   it("gives every built-in app outside Store settings a settings screen", () => {

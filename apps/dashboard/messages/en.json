@@ -5807,6 +5807,8 @@
     "gateways": {
       "title": "Online card payments",
       "description": "Connect your own payment gateway account. Customers pay by card on your store and the money goes straight to your account.",
+      "settingsDescription": "Turn on Tallaby Pay, or connect your own payment gateway account from Apps.",
+      "browseApps": "See payment gateways in Apps",
       "soon": "Soon",
       "connect": "Connect",
       "updateKeys": "Update keys",
@@ -6381,17 +6383,15 @@
       "savedManual": "Bosta shipments will be created when you press \"Ship with Bosta\".",
       "savedAuto": "Confirmed orders will be sent to Bosta automatically.",
       "feesNote": "Customers still pay the shipping prices of your areas. What the shipping company charges you is between you and them.",
-      "soon": "Soon",
-      "connectCarrier": "Connect",
+      "addCompany": "Add a shipping company",
+      "emptyTitle": "No shipping company yet",
+      "emptyBody": "Choose one from Apps and connect your account with it.",
       "finishSetupCarrier": "Finish setup",
       "manageCarrier": "Settings",
       "wassalhaReady": "Export orders for Wassalha from the Orders page, then upload the file on the Wassalha dashboard.",
       "carrierBody": {
         "bosta": "Send any order to Bosta in one click, or automatically when you confirm it.",
-        "wassalha": "Egypt Post to every governorate: export your orders as Wassalha's upload sheet.",
-        "mylerz": "Coming soon.",
-        "jt_express": "Coming soon.",
-        "aramex": "Coming soon."
+        "wassalha": "Egypt Post to every governorate: export your orders as Wassalha's upload sheet."
       }
     },
     "freeDelivery": {
