@@ -117,7 +117,6 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("insights")).toEqual([`${S}/reports`, `${S}/reports/statistics`, `${S}/reports/products`, `${S}/reports/channels`, `${S}/reports/expenses`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
-      `${S}/editor`,
       `${S}/website/templates`,
       `${S}/website/design`,
       `${S}/website/pages`,
@@ -470,7 +469,6 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     expect(website).toEqual([
       `/stores/${SHARED}/team-access`,
       `/stores/${SHARED}/website`,
-      `/stores/${SHARED}/editor`,
       `/stores/${SHARED}/website/templates`,
       `/stores/${SHARED}/website/design`,
       `/stores/${SHARED}/website/pages`,

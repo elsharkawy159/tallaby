@@ -210,8 +210,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     exact: true,
     // Staff tags (F-09d): each page checks website.manage; the media library media.view (products staff too).
     staff: "website.manage",
+    // The editor opens from "Edit website" on the overview, not from here (owner, 2026-12-31).
     items: [
-      { key: "websiteBuilder", href: "/stores/[storeId]/editor", status: "live", staff: "website.manage" },
       { key: "templates", href: "/stores/[storeId]/website/templates", status: "live", staff: "website.manage" },
       { key: "designSystem", href: "/stores/[storeId]/website/design", status: "live", staff: "website.manage" },
       // "Header & footer" (owner, 2026-12-03); the store's pages are managed there too.

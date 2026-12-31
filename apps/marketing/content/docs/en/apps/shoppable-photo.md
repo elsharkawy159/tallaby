@@ -3,7 +3,7 @@ title: Shoppable photo
 description: Add a large photo with markers to your website, beside products from your store that visitors add to the cart directly.
 order: 40
 group: Store website
-updated: 2026-12-13
+updated: 2026-12-31
 sources:
   - packages/store-sections/src/designs/gallery/gallery-shoppable.ts
   - packages/store-sections/src/elements/registry.ts
@@ -14,7 +14,7 @@ The shoppable photo in Tallaby is a section you add to your website: a large pho
 
 ## Add the section
 
-1. Open **Online store › Edit store design**.
+1. Open **Online store › Overview** and press **Edit website**.
 2. Press **Add**, then **Sections**, then **Gallery**.
 3. Drag **Shoppable photo** to its place on the page.
 

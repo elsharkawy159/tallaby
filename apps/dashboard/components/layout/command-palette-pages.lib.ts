@@ -101,7 +101,6 @@ const PAGE_ICONS: Partial<Record<NavKey, LucideIcon>> = {
   reportExpenses: ReceiptText,
   tallabyPayEarnings: Banknote,
   websiteOverview: Globe,
-  websiteBuilder: LayoutTemplate,
   templates: LayoutGrid,
   designSystem: Palette,
   pages: PanelTop,
@@ -182,6 +181,8 @@ const keywordsOf = (label: PaletteLabel) =>
  */
 const EXTRA_PAGES: { href: string; key: NavKey; section?: NavKey; icon: LucideIcon; feature?: NavFeature }[] = [
   { href: "/wallet/transactions", key: "transactions", section: "wallet", icon: ReceiptText },
+  // Opens from "Edit website" on the overview (owner, 2026-12-31).
+  { href: "/stores/[storeId]/editor", key: "websiteBuilder", section: "websiteContent", icon: LayoutTemplate, feature: "storeBuilder" },
   { href: "/stores/[storeId]/website/blog/categories", key: "blogCategories", section: "websiteContent", icon: FolderTree, feature: "storeBuilder" },
   // A marketing tool with a page of its own (F-193).
   { href: "/stores/[storeId]/marketing/discounts", key: "automaticDiscounts", section: "marketing", icon: Percent },

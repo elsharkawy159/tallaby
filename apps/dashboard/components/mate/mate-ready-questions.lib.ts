@@ -312,8 +312,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WEBSITE, TEMPLATES, DESIGN],
     question: { ar: "كيف أعدّل تصميم صفحات متجري؟", en: "How do I edit my store's pages?" },
     answer: {
-      ar: "1. افتح **المتجر الإلكتروني › تعديل تصميم المتجر**، واختر **Drag & Drop** إذا سُئلت.\n2. اضغط نصًا أو صورة لتحديده، ومرتين لتعدّله.\n3. اسحب أي جزء لتنقله.\n4. اضغط **معاينة على المتجر**، ثم **نشر التغييرات**.",
-      en: "1. Open **Online store › Edit store design**, and choose **Drag & Drop** if asked.\n2. Press a text or photo to select it, and double-click to edit it.\n3. Drag any part to move it.\n4. Press **Preview on store**, then **Publish changes**.",
+      ar: "1. افتح **المتجر الإلكتروني › نظرة عامة** واضغط **تعديل الموقع**.\n2. اضغط نصًا أو صورة لتحديده، ومرتين لتعدّله.\n3. اسحب أي جزء لتنقله.\n4. اضغط **معاينة على المتجر**، ثم **نشر التغييرات**.",
+      en: "1. Open **Online store › Overview** and press **Edit website**.\n2. Press a text or photo to select it, and double-click to edit it.\n3. Drag any part to move it.\n4. Press **Preview on store**, then **Publish changes**.",
     },
     docsPath: "/design/drag-and-drop",
     sourceTitle: { ar: "تعديل الموقع بـ Drag & Drop", en: "Edit with Drag & Drop" },

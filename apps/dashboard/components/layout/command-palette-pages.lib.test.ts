@@ -75,6 +75,11 @@ describe("buildPalettePages", () => {
     expect(hrefs(pages)).toContain(`${S}/settings/notifications`);
   });
 
+  it("still finds the editor, which is not in the sidebar", () => {
+    expect(pages.filter((p) => p.href === `${S}/editor`).map((p) => p.label)).toEqual([{ ns: "nav", key: "websiteBuilder" }]);
+    expect(findsBy(pages, "editor").map((p) => p.label.key)).toContain("websiteBuilder");
+  });
+
   it("keeps only account pages when the seller has no store", () => {
     const listed = hrefs(buildPalettePages({ storeId: null, features: ALL }));
     expect(listed.some((href) => href.includes("/stores/"))).toBe(false);
