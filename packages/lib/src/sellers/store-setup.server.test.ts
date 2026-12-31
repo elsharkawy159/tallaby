@@ -78,7 +78,7 @@ describe("delivery and theme preset flags (F-145a, owner 2026-12-13)", () => {
     expect(text).toContain("st.settings ->> 'shippingMode' IN ('self', 'company')");
     expect(text).toContain("FROM store_shipping_zones z WHERE z.store_id = st.id");
     expect(text).toContain("si.store_id = st.id AND si.seller_id = s.id");
-    expect(text).toContain("si.provider IN ('bosta', 'wassalha') AND si.status <> 'disconnected'");
+    expect(text).toContain("si.provider IN ('bosta', 'wassalha', 'shipblu') AND si.status <> 'disconnected'");
     expect(toStoreSetupFlags({ setup_shipping: true }).shipping).toBe(true);
     expect(toStoreSetupFlags({}).shipping).toBe(false);
   });

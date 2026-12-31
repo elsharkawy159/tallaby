@@ -3449,7 +3449,7 @@
       "awaitingPayment": "Waiting for the customer's online payment.",
       "awaitingDeposit": "The customer still has to pay the deposit. Don't ship until it's in: confirm it under Payment once you see it in your account.",
       "prepaid": "Paid in advance. To cancel it, contact Tallaby support.",
-      "carrierManaged": "Bosta updates this order's status by itself. To cancel it, cancel the shipment with Bosta."
+      "carrierManaged": "The shipping company updates this order's status by itself. To cancel it, cancel the shipment first."
     },
     "deposit": {
       "title": "Deposit",
@@ -3647,6 +3647,113 @@
     },
     "searchPlaceholder": "Search by order number, name or phone",
     "searchLabel": "Search orders",
+    "shipblu": {
+      "name": "ShipBlu",
+      "ship": "Ship with ShipBlu",
+      "retry": "Retry ShipBlu",
+      "dialogTitle": "Ship order #{number} with ShipBlu",
+      "dialogDescription": "Check the details, choose the area, then send.",
+      "lastAttempt": "Last attempt failed:",
+      "areaTitle": "Delivery area at ShipBlu",
+      "fields": {
+        "governorate": "Governorate",
+        "city": "City",
+        "zone": "Area"
+      },
+      "choose": "Choose…",
+      "cod": "ShipBlu collects",
+      "prepaid": "Nothing (already paid)",
+      "size": "Package size",
+      "sizes": {
+        "1": "Small",
+        "2": "Medium",
+        "3": "Large",
+        "4": "Extra large"
+      },
+      "pickupAsked": "We ask ShipBlu to pick it up right away.",
+      "pickupLater": "ShipBlu picks it up after you request the pickup from the order.",
+      "back": "Back",
+      "send": "Send to ShipBlu",
+      "sending": "Sending…",
+      "shipped": "Order #{number} sent to ShipBlu. Tracking number {tracking}.",
+      "shippedNoPickup": "Order #{number} sent to ShipBlu, tracking number {tracking}. The pickup wasn't requested: open the order and request it.",
+      "cardTitle": "ShipBlu shipment",
+      "creating": "Creating the shipment…",
+      "tracking": "Tracking no.",
+      "copy": "Copy tracking number",
+      "requestPickup": "Request pickup",
+      "pickupDone": "Pickup requested from ShipBlu.",
+      "print": "Print label",
+      "history": "History",
+      "historyEmpty": "No updates from ShipBlu yet.",
+      "cancel": "Cancel shipment",
+      "cancelTitle": "Cancel the ShipBlu shipment for order #{number}?",
+      "cancelDescription": "ShipBlu stops this shipment. The order stays open, so you can cancel it, ship it again, or deliver it yourself.",
+      "cancelled": "ShipBlu shipment for order #{number} cancelled.",
+      "chipAttention": "needs you",
+      "chipNotSent": "not sent",
+      "states": {
+        "created": "Created",
+        "pickup_requested": "Waiting for pickup",
+        "out_for_pickup": "Courier on the way to you",
+        "pickup_rescheduled": "Pickup rescheduled",
+        "cancelled": "Cancelled",
+        "picked_up": "Picked up",
+        "delivered": "Delivered",
+        "returned": "Returned to you",
+        "on_hold": "On hold",
+        "damaged": "Damaged",
+        "lost": "Lost",
+        "forfeited": "Forfeited",
+        "in_transit": "On the way",
+        "en_route": "On the way",
+        "in_processing": "At ShipBlu's warehouse",
+        "ops_delay": "Delayed at ShipBlu",
+        "out_for_delivery": "Out for delivery",
+        "delivery_attempted": "Delivery attempt failed",
+        "reattempt_delivery": "Delivering again",
+        "return_to_origin": "Coming back to you",
+        "return_requested": "Return requested",
+        "out_for_return": "Coming back to you",
+        "return_attempted": "Return attempt failed",
+        "return_postponed": "Return postponed",
+        "return_refused": "Return refused",
+        "returned_to_origin": "Returned to you",
+        "release_hold": "Moving again",
+        "unknown": "Updating…"
+      },
+      "errors": {
+        "not_connected": "ShipBlu isn't connected for this store. Connect it from Apps › ShipBlu.",
+        "not_found": "Order not found.",
+        "not_shippable": "This order can't be shipped anymore.",
+        "awaiting_payment": "This order isn't paid yet. Ship it once the payment lands.",
+        "awaiting_deposit": "This order's deposit isn't paid yet. Ship it once the deposit is in.",
+        "foreign_order": "This order is outside Egypt or isn't in EGP, and ShipBlu only delivers in Egypt.",
+        "already_shipped": "This order already has a shipment.",
+        "other_carrier": "This order is already with another delivery method.",
+        "supplier_order": "This order has supplier products. Send it to the supplier, or choose to handle it yourself.",
+        "in_progress": "The shipment is being created. Wait a moment and refresh.",
+        "picked_up": "ShipBlu already picked it up, so it can't be cancelled here.",
+        "zone_needed": "Choose the delivery area.",
+        "name_required": "The address has no customer name.",
+        "invalid_phone": "The customer's phone isn't a valid Egyptian mobile number. Fix it with the customer, then try again.",
+        "address_required": "The street address is missing.",
+        "no_items": "The order has no items to ship.",
+        "key_rejected": "ShipBlu didn't accept your key. Check it in Apps › ShipBlu.",
+        "rejected": "ShipBlu refused the request.",
+        "busy": "ShipBlu is busy. Try again in a moment.",
+        "server": "ShipBlu had a problem. Try again in a moment.",
+        "timeout": "ShipBlu took too long to answer. Try again.",
+        "network": "Couldn't reach ShipBlu. Try again.",
+        "rate_limited": "Too many requests at once. Wait a minute.",
+        "read_only": "This store is archived.",
+        "generic": "Something went wrong. Try again.",
+        "unknown": "ShipBlu didn't complete it.",
+        "shipblu_cancelled": "This shipment was cancelled at ShipBlu. Ship it again or deliver it yourself.",
+        "exception": "ShipBlu reported a delivery problem.",
+        "attention": "This shipment needs you. Check it in your ShipBlu dashboard."
+      }
+    },
     "bosta": {
       "ship": "Ship with Bosta",
       "retry": "Retry Bosta",
@@ -3756,7 +3863,7 @@
       "cancelTitle": "Cancel the Bosta shipment for order #{number}?",
       "cancelDescription": "Bosta stops this shipment. The order stays open, so you can cancel it, ship it again, or deliver it yourself.",
       "cancelled": "Bosta shipment for order #{number} cancelled.",
-      "attentionFilter": "Bosta: needs attention ({count})",
+      "attentionFilter": "Shipping: needs attention ({count})",
       "bulk": {
         "title": "Bosta",
         "ship": "Ship {count, plural, one {# order} other {# orders}} with Bosta",
@@ -3859,7 +3966,7 @@
         "paymentMethod": "Payment method",
         "paymentStatus": "Payment status",
         "collect": "To collect",
-        "tracking": "Bosta tracking number",
+        "tracking": "Tracking number",
         "notes": "Notes",
         "deliveryMethod": "Delivery or pickup",
         "answers": "Customer's answers"
@@ -6450,6 +6557,7 @@
       "wassalhaReady": "Export orders for Wassalha from the Orders page, then upload the file on the Wassalha dashboard.",
       "carrierBody": {
         "bosta": "Send any order to Bosta in one click, or automatically when you confirm it.",
+        "shipblu": "Send any order to ShipBlu from the Orders page.",
         "wassalha": "Egypt Post to every governorate: export your orders as Wassalha's upload sheet."
       }
     },
@@ -7294,6 +7402,10 @@
       "invalidCategory": "Choose a valid category.",
       "googleFailed": "Google Sheets didn't respond as expected. If it keeps failing, disconnect and connect again.",
       "noSheet": "Create a spreadsheet first.",
+      "shipbluInvalidKey": "That doesn't look like a ShipBlu API key. Copy the whole key and paste it again.",
+      "shipbluKeyRequired": "Paste your ShipBlu API key.",
+      "shipbluKeyRejected": "ShipBlu didn't accept this key. It may be wrong, or your account may be on hold.",
+      "shipbluUnreachable": "Couldn't reach ShipBlu. Try again in a moment.",
       "bostaInvalidKey": "That doesn't look like a Bosta API key. Copy the whole key and paste it again.",
       "bostaKeyRequired": "Paste your Bosta API key.",
       "bostaKeyRejected": "Bosta didn't accept this key. It may be wrong, or disabled in your Bosta settings.",
@@ -7560,6 +7672,11 @@
         "description": "Copy your products from a Shopify store.",
         "vendor": "Shopify"
       },
+      "shipblu": {
+        "name": "ShipBlu",
+        "vendor": "ShipBlu",
+        "description": "Send your store's orders to ShipBlu from the Orders page. Tracking updates come back by themselves."
+      },
       "bosta": {
         "name": "Bosta",
         "vendor": "Bosta",
@@ -7718,6 +7835,50 @@
       "description": "Its saved settings are removed from this store. You can connect it again later.",
       "googleSheets": "Tallaby loses access to your Google account and stops exporting orders. Your existing spreadsheet stays in Google Drive.",
       "metaCapi": "Your saved access token is deleted and purchase events stop reaching Meta. You'll need a new token to reconnect."
+    },
+    "shipblu": {
+      "readOnly": "This store is archived, so its ShipBlu settings can't be changed.",
+      "keyTitle": "API key",
+      "keyBody": "The key lets Tallaby create shipments in your ShipBlu account.",
+      "steps": {
+        "account": "Sign in to your ShipBlu account, or <link>create one</link>.",
+        "create": "Open <b>Settings</b>, then <b>Integrations</b>, and create an API key.",
+        "paste": "Copy the key and paste it here."
+      },
+      "keyLabel": "ShipBlu API key",
+      "keyHint": "We check it with ShipBlu, then store it encrypted.",
+      "connect": "Connect",
+      "checking": "Checking…",
+      "connectedToast": "ShipBlu connected",
+      "keyReplaced": "Key replaced",
+      "test": "Test connection",
+      "testOk": "Connected. ShipBlu accepted the key.",
+      "replaceKey": "Replace key",
+      "errorHelp": "ShipBlu stopped accepting the saved key. Create a new one in ShipBlu and replace it here.",
+      "prefsTitle": "Shipping preferences",
+      "sizeTitle": "Usual package size",
+      "sizeHint": "You can change it for a single order when you ship it.",
+      "sizes": {
+        "1": "Small",
+        "2": "Medium",
+        "3": "Large",
+        "4": "Extra large"
+      },
+      "requestPickup": {
+        "title": "Request the pickup right away",
+        "body": "ShipBlu comes for the package only after a pickup request. Turn it off to request it yourself from the order."
+      },
+      "allowToOpenPackage": {
+        "title": "Let customers open the package",
+        "body": "Customers can check the items before paying."
+      },
+      "noteTitle": "Note on every shipment (optional)",
+      "notePlaceholder": "For example: fragile, handle with care",
+      "noteHint": "The customer's order note is added too.",
+      "dangerTitle": "Disconnect ShipBlu",
+      "dangerBody": "Tallaby stops creating ShipBlu shipments for this store.",
+      "openShipblu": "Open ShipBlu",
+      "disconnectConfirm": "Shipments already sent stay in ShipBlu, but Tallaby will stop updating their status. Your key is deleted from Tallaby."
     },
     "bosta": {
       "back": "Apps",
@@ -9546,12 +9707,12 @@
         "body": "A customer left a {rating}-star review."
       },
       "carrier_shipment_failed": {
-        "title": "Bosta shipment not created",
-        "body": "Order #{orderNumber} couldn't be sent to Bosta. Open it to fix it and try again."
+        "title": "Shipment not created",
+        "body": "Order #{orderNumber} couldn't be sent to the shipping company. Open it to fix it and try again."
       },
       "carrier_needs_attention": {
-        "title": "Bosta needs your attention",
-        "body": "Bosta flagged order #{orderNumber}. Open it to see why."
+        "title": "A shipment needs your attention",
+        "body": "The shipping company flagged order #{orderNumber}. Open it to see why."
       },
       "referral_commission_earned": {
         "title": "Affiliate reward earned",
@@ -9764,11 +9925,11 @@
       },
       "carrier_shipment_failed": {
         "title": "Shipment not created",
-        "body": "Order #{orderNumber} couldn't be sent to Bosta. Open it to fix it."
+        "body": "Order #{orderNumber} couldn't be sent to the shipping company. Open it to fix it."
       },
       "carrier_needs_attention": {
         "title": "Order needs your attention",
-        "body": "Bosta flagged order #{orderNumber} (refused, failed or delayed). Open it to see why."
+        "body": "The shipping company flagged order #{orderNumber} (refused, failed or delayed). Open it to see why."
       },
       "low_stock": {
         "title": "Running low on stock",

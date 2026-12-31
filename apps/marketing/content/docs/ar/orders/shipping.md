@@ -56,4 +56,5 @@ sources:
 
 - [قواعد سعر التوصيل](/orders/shipping-rules)
 - [ربط متجرك ببوسطة](/orders/bosta)
+- [ربط متجرك بشيب بلو](/orders/shipblu)
 - [مندوبوك](/orders/riders)

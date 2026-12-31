@@ -72,6 +72,7 @@ const PAYMENTS: readonly Partner[] = [
 
 const SHIPPING: readonly Partner[] = [
   { id: "bosta", name: same("Bosta"), app: "bosta", mark: { kind: "logo", src: "/app-logos/bosta.png" } },
+  { id: "shipblu", name: same("ShipBlu"), app: "shipblu", mark: null },
   { id: "egypt-post", name: { ar: "البريد المصري", en: "Egypt Post" }, app: "wassalha", mark: { kind: "logo", src: "/app-logos/egypt-post.png" } },
   { id: "riders", name: { ar: "مندوبوك", en: "Your own riders" }, app: "own_riders", mark: { kind: "riders" } },
 ];

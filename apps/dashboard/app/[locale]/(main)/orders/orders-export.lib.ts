@@ -110,7 +110,7 @@ export function orderExportRow(
     paymentStatus: order.paymentStatus ? labels.paymentStatus(order.paymentStatus) : "",
     collect: collect === null ? 0 : egp(collect),
     currency: order.currency,
-    tracking: order.bosta?.trackingNumber ?? order.wassalhaTracking ?? "",
+    tracking: order.bosta?.trackingNumber ?? order.shipblu?.trackingNumber ?? order.wassalhaTracking ?? "",
     answers: (order.answers ?? []).map((answer) => `${answer.label}: ${answerText(answer, labels.locale)}`).join(" | "),
     notes: order.notes ?? "",
   };

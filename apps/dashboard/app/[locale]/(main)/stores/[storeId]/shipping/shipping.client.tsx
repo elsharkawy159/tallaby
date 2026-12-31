@@ -18,7 +18,7 @@ import { MoneyText } from "@/components/money";
 import { moneyParams, moneyUnitMarked, moneyUnitText } from "@/lib/i18n/format";
 import type { StoreShippingSettings as Settings } from "@workspace/lib/shipping/store-zones";
 import type { StoreShippingZone } from "@workspace/lib/stores/server";
-import type { BostaOverview, WassalhaOverview } from "@workspace/lib/integrations/server";
+import type { BostaOverview, ShipbluOverview, WassalhaOverview } from "@workspace/lib/integrations/server";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -82,6 +82,7 @@ export function StoreShippingSettings({
   templates,
   bosta,
   wassalha,
+  shipblu,
   mode,
   rules,
   readOnly,
@@ -103,6 +104,8 @@ export function StoreShippingSettings({
   bosta: BostaOverview | null;
   /** The store's Wassalha settings (F-12c), or null when it has none. */
   wassalha: WassalhaOverview | null;
+  /** The store's ShipBlu integration (F-210), or null when it has none. */
+  shipblu: ShipbluOverview | null;
   /** How the store delivers (owner, 2026-11-27); null until the seller chooses, which shows only the two choices. */
   mode: ShippingMode | null;
   /** The Price rules section (F-150e), rendered on the server; shown under the zones. */
@@ -260,7 +263,7 @@ export function StoreShippingSettings({
 
         <TabsContent forceMount value="companies" className={TAB_PANEL}>
           <ShippingModeBar storeId={storeId} mode={mode} readOnly={readOnly} />
-          {mode === "self" ? <RidersCard /> : <ShippingCompaniesCard storeId={storeId} bosta={bosta} wassalha={wassalha} readOnly={readOnly} />}
+          {mode === "self" ? <RidersCard /> : <ShippingCompaniesCard storeId={storeId} bosta={bosta} wassalha={wassalha} shipblu={shipblu} readOnly={readOnly} />}
         </TabsContent>
       </SectionTabs>
 

@@ -136,6 +136,7 @@ const DETAIL_KEYS: Partial<Record<IntegrationProvider, Array<keyof IntegrationPu
   shopify_import: ["shopDomain", "shopName", "shopCurrency", "importedProducts"],
   google_sheets: ["spreadsheetId", "spreadsheetTitle", "exportedOrders"],
   bosta: ["keyHint", "pickupLocationName", "autoShip"],
+  shipblu: ["keyHint"],
   paymob: ["keyHint", "mode", "webhookVerifiedAt"],
   kashier: ["keyHint", "mode", "webhookVerifiedAt"],
   easykash: ["keyHint", "mode", "webhookVerifiedAt"],

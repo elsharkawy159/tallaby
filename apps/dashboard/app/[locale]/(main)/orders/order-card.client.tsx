@@ -12,6 +12,7 @@ import { cn, getPublicUrl } from "@/lib/utils";
 import { formatDateTime, moneyDir } from "@/lib/i18n/format";
 import { Money } from "@/components/money";
 import { BostaChip, canShipWithBosta, ShipWithBostaButton } from "./bosta-ship.client";
+import { canShipWithShipblu, ShipbluChip, ShipWithShipbluButton } from "./shipblu-ship.client";
 import { OrderActions } from "./order-actions.client";
 import { OrderRiskBadges } from "./order-risk.client";
 import { orderQuickContacts } from "./order-quick-actions.lib";
@@ -50,6 +51,7 @@ export function OrderCard({
     order.flow.primary != null ||
     order.flow.corrections.length > 0 ||
     canShipWithBosta(order) ||
+    canShipWithShipblu(order) ||
     canExportForWassalha(order);
   const quick = orderQuickContacts({
     phone: order.customerPhone,
@@ -122,6 +124,7 @@ export function OrderCard({
           <div className="flex shrink-0 flex-col items-end gap-1">
             <OrderStageBadge stage={order.flow.stage} pickup={order.pickup} />
             <BostaChip order={order} />
+            <ShipbluChip order={order} />
           </div>
         </div>
 
@@ -263,6 +266,7 @@ export function OrderCard({
                   </SellerButton>
                 )}
                 <ShipWithBostaButton order={order} className="flex-1 max-[720px]:flex-none" />
+                <ShipWithShipbluButton order={order} className="flex-1 max-[720px]:flex-none" />
                 {order.storeId && <WassalhaExportButton storeId={order.storeId} orders={[order]} className="flex-1 max-[720px]:flex-none" />}
                 {askUrl && (
                   <SellerButton asChild variant="outline" size="sm" className="flex-1 max-[720px]:hidden">

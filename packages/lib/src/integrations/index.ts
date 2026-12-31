@@ -10,4 +10,5 @@ export * from "./shopify.lib";
 export * from "./google-sheets.lib";
 export * from "./bosta.lib";
 export * from "./wassalha.lib";
+export * from "./shipblu.lib";
 export * from "./catalog";

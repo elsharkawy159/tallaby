@@ -28,9 +28,9 @@ type OrdersQuery = OrdersScope & Pick<OrdersListFilters, "tab" | "sort">;
 /** A digital-only order (`orders.is_digital_only`) has nothing to ship: kept out of the to-prepare count and the carrier queues (F-108d). */
 const notDigitalOnly = sql`coalesce(${orders.isDigitalOnly}, false) = false`;
 
-/** The row's bosta?.needsAttention. */
+/** The row's bosta?.needsAttention or shipblu?.needsAttention. */
 const needsAttentionSql = (sellerId: string) => sql`COALESCE((
-  SELECT sh.needs_attention AND sh.carrier = 'bosta' AND sh.seller_id = ${sellerId}
+  SELECT sh.needs_attention AND sh.carrier IN ('bosta', 'shipblu') AND sh.seller_id = ${sellerId}
     FROM ${shipments} sh WHERE sh.order_id = ${orders.id}
 ), false)`;
 

@@ -50,8 +50,8 @@ export function bostaShipBlocker(
   if (supplier === "unsent") return "supplier_order";
   if (shipment) {
     if (shipment.externalId) return "already_shipped";
-    // A Wassalha sheet export (F-12c) is not a handover yet, so Bosta may still take it.
-    const sellerOwned = shipment.carrier === "seller" || shipment.carrier === "wassalha";
+    // A Wassalha sheet export (F-12c) or a failed ShipBlu try (F-210) is not a handover yet, so Bosta may still take it.
+    const sellerOwned = shipment.carrier === "seller" || shipment.carrier === "wassalha" || shipment.carrier === "shipblu";
     if (shipment.carrier !== "bosta" && (!sellerOwned || shipment.riderId)) return "other_carrier";
     if (shipment.status !== "pending") return "already_shipped";
   }

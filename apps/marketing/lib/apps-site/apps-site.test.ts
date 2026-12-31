@@ -130,11 +130,11 @@ describe("the apps it shows", () => {
   it("suggests the same category first, open ones before coming ones", () => {
     const related = relatedApps(list(), { id: "bosta", category: "shipping" }, 6);
     expect(related).toHaveLength(6);
-    expect(related.map(({ id }) => id).slice(0, 3)).toEqual(["wassalha", "mylerz", "jt_express"]);
+    expect(related.map(({ id }) => id).slice(0, 4)).toEqual(["shipblu", "wassalha", "mylerz", "jt_express"]);
     expect(related.some(({ id }) => id === "bosta")).toBe(false);
     // Past two coming ones, only open apps, those that work in the same place first.
-    expect(related.slice(3).every(isOpen)).toBe(true);
-    expect(related.slice(3).every(({ id }) => SITE_APPS.find((app) => app.id === id)!.surfaces.some((s) => findSiteApp("bosta")!.surfaces.includes(s)))).toBe(true);
+    expect(related.slice(4).every(isOpen)).toBe(true);
+    expect(related.slice(4).every(({ id }) => SITE_APPS.find((app) => app.id === id)!.surfaces.some((s) => findSiteApp("bosta")!.surfaces.includes(s)))).toBe(true);
   });
 
   it("a category with many open apps shows only open ones", () => {

@@ -112,6 +112,9 @@ export interface SellerOrderRow {
   bostaCanCancel: boolean;
   /** The order's Bosta shipment, once one was attempted. */
   bosta: SellerOrderBosta | null;
+  /** The same two for ShipBlu (F-210). */
+  shipbluConnected?: boolean;
+  shipblu?: SellerOrderBosta | null;
   /** The order's store has Wassalha (Egypt Post) set up, so it can be exported for it (F-12c). */
   wassalhaConnected: boolean;
   /** The order is already in a Wassalha sheet (its shipment carrier is `wassalha`). */

@@ -34,6 +34,11 @@ export type StoreAppsErrorKey =
   | "bostaUnreachable"
   | "bostaUnknownLocation"
   | "invalidSettings"
+  // ShipBlu (F-210)
+  | "shipbluInvalidKey"
+  | "shipbluKeyRequired"
+  | "shipbluKeyRejected"
+  | "shipbluUnreachable"
   // Install and charges (F-47)
   | "notLive"
   | "alreadyInstalled"

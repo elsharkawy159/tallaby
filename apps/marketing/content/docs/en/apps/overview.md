@@ -67,7 +67,7 @@ These come with every store, so they aren't in **Apps**:
 | Order messages to customers | [WhatsApp](/apps/whatsapp-order-notifications) and [email](/apps/order-notifications) |
 | Payment gateways | [Paymob, Kashier, PayTabs and others](/payments/card-gateways) |
 | Price and barcode labels | [Print product labels](/apps/product-labels) |
-| Shipping companies | [Bosta](/orders/bosta) and [Egypt Post](/orders/egypt-post) |
+| Shipping companies | [Bosta](/orders/bosta), [ShipBlu](/orders/shipblu) and [Egypt Post](/orders/egypt-post) |
 | Pixels, Google Analytics and Tag Manager | [Tracking](/connect/tracking) |
 | Google Sheets, product feeds and AI assistants | [What you can connect](/connect/overview) |
 | Coupons and offers | [Which offer should you use?](/marketing/offers-and-coupons) |

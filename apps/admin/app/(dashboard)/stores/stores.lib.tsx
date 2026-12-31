@@ -27,6 +27,7 @@ export const PROVIDER_LABELS: Record<IntegrationProvider, string> & Record<strin
   google_sheets: "Google Sheets",
   shopify_import: "Shopify import",
   bosta: "Bosta",
+  shipblu: "ShipBlu",
   paymob: "Paymob (seller gateway)",
   kashier: "Kashier (seller gateway)",
   easykash: "EasyKash (seller gateway)",

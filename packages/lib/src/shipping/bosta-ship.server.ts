@@ -87,10 +87,10 @@ export type BostaShipResult =
       cityIds?: string[];
     };
 
-type LoadedOrder = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
+export type LoadedOrder = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
 
-/** The order, only when it was placed on this store and every line is the store owner's. */
-async function loadOrder(storeId: string, sellerId: string, orderId: string) {
+/** The order, only when it was placed on this store and every line is the store owner's. Shared with ShipBlu (F-210). */
+export async function loadOrder(storeId: string, sellerId: string, orderId: string) {
   const order = await db.query.orders.findFirst({
     // A test order (0155, F-76) and a pickup order (0232, F-194) never go to a carrier.
     where: and(eq(orders.id, orderId), eq(orders.storeId, storeId), eq(orders.isTest, false), eq(orders.deliveryMethod, "delivery")),
@@ -287,8 +287,8 @@ async function claimShipment(account: StoreBostaAccount, orderId: string): Promi
         AND ${shipments.status} = 'pending'
         AND ${shipments.sellerId} = ${account.sellerId}
         AND ${shipments.riderId} IS NULL
-        -- A Wassalha sheet export is not a handover yet, so Bosta may still take it (F-12c).
-        AND ${shipments.carrier} IN ('seller', 'bosta', 'wassalha')
+        -- A Wassalha sheet export (F-12c) or a failed ShipBlu try is not a handover yet, so Bosta may still take it.
+        AND ${shipments.carrier} IN ('seller', 'bosta', 'wassalha', 'shipblu')
         AND (${shipments.externalState} IS DISTINCT FROM ${CREATING}
           OR ${shipments.updatedAt} < now() - make_interval(secs => ${CLAIM_STALE_SECONDS}))`,
     })
@@ -296,8 +296,8 @@ async function claimShipment(account: StoreBostaAccount, orderId: string): Promi
   return row?.id ?? null;
 }
 
-async function notifySeller(
-  account: StoreBostaAccount,
+export async function notifySeller(
+  account: Pick<StoreBostaAccount, "sellerId" | "storeId">,
   type: "carrier_shipment_failed" | "carrier_needs_attention",
   order: { id: string; orderNumber: string },
   dedupe: string,

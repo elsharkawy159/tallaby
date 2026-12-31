@@ -7,7 +7,7 @@ import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { isIntegrationProvider } from "@workspace/lib/integrations";
 import { cartReminderChannelOf } from "@workspace/lib/cart-reminders";
 import { CART_REMINDER_RESULTS_DAYS, getCartReminderResults, getCartReminderSettings } from "@workspace/lib/cart-reminders/server";
-import { canUseGoogleSheets, getBostaOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
+import { canUseGoogleSheets, getBostaOverview, getShipbluOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import { easykashCallbackUrl } from "@workspace/lib/payments/store-gateways";
 import { getStoreGatewayOverview } from "@workspace/lib/payments/store-gateways/server";
 import { TALLABY_PAY_DEFAULT_SETTINGS } from "@workspace/lib/tallaby-pay";
@@ -53,6 +53,7 @@ import { TRUST_BADGES_APP, parseStoreTrustBadges } from "@workspace/lib/stores/t
 import { CountdownBarApp } from "./countdown-bar/countdown-bar.client";
 import { TrustBadgesApp } from "./trust-badges/trust-badges.client";
 import { readStoreBrandColor } from "../../website/design/top-loader.query";
+import { ShipbluApp } from "./shipblu/shipblu.client";
 import { WassalhaApp } from "./wassalha/wassalha.client";
 import { OrderEmailsApp } from "./order-messages/order-emails.client";
 import { WhatsAppApp } from "./whatsapp/whatsapp.client";
@@ -135,6 +136,12 @@ export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettings
   bosta: async ({ store, readOnly }) => {
     const overview = await getBostaOverview(store.sellerId, store.id);
     return <BostaApp storeId={store.id} initial={overview} readOnly={readOnly} />;
+  },
+
+  // F-210: the API key, then how shipments are made.
+  shipblu: async ({ store, readOnly }) => {
+    const overview = await getShipbluOverview(store.sellerId, store.id);
+    return <ShipbluApp storeId={store.id} initial={overview} readOnly={readOnly} />;
   },
 
   // F-12c: the account printed on the export sheet.

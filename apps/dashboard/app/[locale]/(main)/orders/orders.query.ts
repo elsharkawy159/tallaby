@@ -6,6 +6,7 @@ import {
   orderItems,
   orders,
   sellerCustomDomains,
+  type shipments,
   storeBlockedPhones,
   stores as storesTable,
   userWalletTransactions,
@@ -41,7 +42,7 @@ import {
   resolveCustomerName,
   resolveCustomerPhone,
 } from "./orders.lib";
-import type { OrderSummary, SellerOrderRow } from "./orders.types";
+import type { OrderSummary, SellerOrderBosta, SellerOrderRow } from "./orders.types";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
 
 const toNumber = (value: string | number | null | undefined) => {
@@ -56,6 +57,8 @@ export type OrderRowContext = {
   bostaStores: ReadonlyMap<string, { autoShip: "manual" | "on_confirm"; canCancel: boolean }>;
   /** Stores of this seller with Wassalha (Egypt Post) set up (F-12c). */
   wassalhaStores: ReadonlySet<string>;
+  /** Stores of this seller with ShipBlu connected (F-210). */
+  shipbluStores?: ReadonlySet<string>;
 };
 
 /** Only orders with at least one line of this seller, whatever ids were asked for. */
@@ -159,6 +162,22 @@ export async function loadOrderSummaries(
   });
 }
 
+/** What the order screens show of a shipment at a shipping company with an API. */
+const carrierShipment = (
+  shipment: Pick<
+    typeof shipments.$inferSelect,
+    "trackingNumber" | "externalStateCode" | "externalState" | "externalId" | "needsAttention" | "lastError" | "lastSyncedAt"
+  >,
+): SellerOrderBosta => ({
+  trackingNumber: shipment.trackingNumber,
+  stateCode: shipment.externalStateCode,
+  state: shipment.externalState === "creating" ? null : shipment.externalState,
+  creating: shipment.externalState === "creating" && !shipment.externalId,
+  needsAttention: shipment.needsAttention,
+  lastError: shipment.lastError,
+  lastSyncedAt: shipment.lastSyncedAt,
+});
+
 /**
  * Full rows for /orders, in the order of `ids`: orders with at least one of
  * this seller's lines (other ids are dropped), carrying only their lines plus
@@ -168,7 +187,7 @@ export async function loadOrderSummaries(
 export async function loadSellerOrders(
   sellerId: string,
   ids: string[],
-  { stores, bostaStores, wassalhaStores }: OrderRowContext,
+  { stores, bostaStores, wassalhaStores, shipbluStores }: OrderRowContext,
   /**
    * `withRisks`: the export has no risk column, and risks are the costly part of a row.
    * `storeId`: a staff member's store (F-09d): only that store's orders, in the same SQL.
@@ -469,18 +488,9 @@ export async function loadSellerOrders(
       wassalhaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && wassalhaStores.has(o.storeId)),
       wassalhaExported: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId,
       wassalhaTracking: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId ? shipment.trackingNumber : null,
-      bosta:
-        shipment?.carrier === "bosta" && shipment.sellerId === sellerId
-          ? {
-              trackingNumber: shipment.trackingNumber,
-              stateCode: shipment.externalStateCode,
-              state: shipment.externalState === "creating" ? null : shipment.externalState,
-              creating: shipment.externalState === "creating" && !shipment.externalId,
-              needsAttention: shipment.needsAttention,
-              lastError: shipment.lastError,
-              lastSyncedAt: shipment.lastSyncedAt,
-            }
-          : null,
+      bosta: shipment?.carrier === "bosta" && shipment.sellerId === sellerId ? carrierShipment(shipment) : null,
+      shipbluConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && shipbluStores?.has(o.storeId)),
+      shipblu: shipment?.carrier === "shipblu" && shipment.sellerId === sellerId ? carrierShipment(shipment) : null,
       flow,
       isManual: o.orderSource === "manual",
       cameFrom: manualCameFrom(o.metadata),

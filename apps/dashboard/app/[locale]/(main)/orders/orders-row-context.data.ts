@@ -4,12 +4,13 @@ import type { OrderRowContext } from "./orders.query";
 
 /** The session seller's stores and integrations, for building order rows. */
 export async function loadOrderRowContext(sellerId: string): Promise<OrderRowContext> {
-  const [{ stores }, bostaStores, wassalhaStores] = await Promise.all([
+  const [{ stores }, bostaStores, wassalhaStores, shipbluStores] = await Promise.all([
     getSellerStores(),
     listSellerBostaStores(sellerId),
     listSellerStoresWith(sellerId, "wassalha"),
+    listSellerStoresWith(sellerId, "shipblu"),
   ]);
-  return { stores, bostaStores, wassalhaStores };
+  return { stores, bostaStores, wassalhaStores, shipbluStores };
 }
 
 /**
@@ -21,14 +22,16 @@ export async function loadStoreOrderRowContext(
   sellerId: string,
   store: { id: string; name: string; subdomain: string },
 ): Promise<OrderRowContext> {
-  const [bosta, wassalha] = await Promise.all([
+  const [bosta, wassalha, shipblu] = await Promise.all([
     listSellerBostaStores(sellerId),
     listSellerStoresWith(sellerId, "wassalha"),
+    listSellerStoresWith(sellerId, "shipblu"),
   ]);
   const bostaStore = bosta.get(store.id);
   return {
     stores: [{ id: store.id, name: store.name, subdomain: store.subdomain }],
     bostaStores: new Map(bostaStore ? [[store.id, bostaStore]] : []),
     wassalhaStores: new Set(wassalha.has(store.id) ? [store.id] : []),
+    shipbluStores: new Set(shipblu.has(store.id) ? [store.id] : []),
   };
 }

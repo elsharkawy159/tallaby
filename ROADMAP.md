@@ -2533,13 +2533,22 @@ The seller's own account, connected with its keys. The gateway's message only na
 
 - **Not built:** Geidea (its hosted page isn't confirmed for Egypt), Fawry (docs unreachable), Tap, Telr, Moyasar, Paylink and PayPal (no confirmed EGP), Checkout.com, Tabby and Flash (they ask us to contact them), Adyen, VPay.
 
+### F-210 ShipBlu shipping — P1 · Owner request 2026-12-31
+
+**Status:** [Built 2026-12-31, not deployed; migration `0257` before its code; not tried on a live account]
+
+The seller's own ShipBlu account, connected with its key. An order goes to ShipBlu from the Orders page (the area is picked by hand), with the pickup request, label, history and cancelling. ShipBlu's messages aren't signed, so a message only names a shipment and the status is read again with the store's key (`packages/lib/src/shipping/shipblu-ship.server.ts`); a check every three hours catches what no message told. The status rules are Bosta's (`applyCarrierState`).
+
+- **Not built:** shipping several orders at once or automatically.
+- **Other couriers of the request:** Wingezz, SideUp and GetGate have gaps in their public docs. Yalla Fel Sekka, J&T, DHL Express, Mylerz, Aramex, Turbo and Telegraph ask us to contact them. No public API was found for the rest.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208, F-209 | Labels and five gateways **built** 2026-12-31, not deployed (§7) |
+| 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208, F-209, F-210 | Labels, five gateways and ShipBlu **built** 2026-12-31, not deployed (§7) |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
@@ -3739,8 +3748,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-208 Deploy: add the changelog entry
 - [x] F-209 XPay, PayTabs, Fawaterak, MyFatoorah and OPay (2026-12-31)
 - [ ] F-209 Deploy: apply `0255` first, try each gateway with a test account, add the changelog entry
+- [x] F-210 ShipBlu (2026-12-31)
+- [ ] F-210 Deploy: apply `0257` first, try it with a ShipBlu account, add the changelog entry
 
 ## 7. Log
+
+### 2026-12-31 — F-210 ShipBlu (owner request; migration `0257`; not deployed; no changelog yet)
+
+- **Built:** Apps › ShipBlu, "Ship with ShipBlu" on an order, labels, pickup request, cancelling, status updates by webhook (`apps/backend` `/api/webhooks/shipblu/:id`) and the `shipblu-sync` job.
+- **Shared with Bosta:** the order loading and the status rules, whose Bosta behaviour is unchanged. Texts that named Bosta for every company now say "shipping company".
+- **Tests:** unit tests, and database tests with a fake ShipBlu: double click, lost answer, forged message, another store, cancel and ship again.
+- **Not checked:** a real ShipBlu account; the pages in a browser (no test sign-in).
 
 ### 2026-12-31 — F-208 Product labels, F-209 five payment gateways (owner request; migration `0255`; not deployed; no changelog yet)
 

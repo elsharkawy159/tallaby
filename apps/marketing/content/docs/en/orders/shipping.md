@@ -56,4 +56,5 @@ The limit is 30 areas per store.
 
 - [Delivery price rules](/orders/shipping-rules)
 - [Connect Bosta](/orders/bosta)
+- [Connect ShipBlu](/orders/shipblu)
 - [Your riders](/orders/riders)

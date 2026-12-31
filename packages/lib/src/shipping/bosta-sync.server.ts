@@ -21,8 +21,23 @@ import { isShippingStatus, type ShippingStatus } from "./shipment-status.lib";
 
 const CARRIER = "bosta";
 
-/** Cancelled / terminated at Bosta. Before pickup it gives the order back to the seller. */
-const CANCEL_CODES = new Set([48, 49]);
+/** What one shipping company's state codes mean; the rest of the update is the same for all. */
+export type CarrierRules = {
+  carrier: string;
+  name: string;
+  effect: (code: number) => { status: ShippingStatus | null; attention: boolean };
+  /** Cancelled there. Before pickup it gives the order back to the seller. */
+  isCancel: (code: number) => boolean;
+  cancelledError: string;
+};
+
+const BOSTA_RULES: CarrierRules = {
+  carrier: CARRIER,
+  name: "Bosta",
+  effect: bostaStateEffect,
+  isCancel: (code) => code === 48 || code === 49,
+  cancelledError: "bosta_cancelled",
+};
 const PRE_PICKUP: ShippingStatus[] = ["pending", "assigned"];
 
 export type BostaShipmentRef = {
@@ -88,12 +103,21 @@ async function notifyAttention(shipment: BostaShipmentRef, update: BostaStateUpd
  *   shipment to `pending`, so the seller can ship again or deliver it.
  * - Exceptions (47), investigations and holds flag the order for the seller.
  */
-export async function applyBostaState(shipment: BostaShipmentRef, update: BostaStateUpdate): Promise<ApplyBostaStateResult> {
+export function applyBostaState(shipment: BostaShipmentRef, update: BostaStateUpdate): Promise<ApplyBostaStateResult> {
+  return applyCarrierState(BOSTA_RULES, shipment, update);
+}
+
+/** `applyBostaState` for any shipping company (ShipBlu, F-210). */
+export async function applyCarrierState(
+  rules: CarrierRules,
+  shipment: BostaShipmentRef,
+  update: BostaStateUpdate,
+): Promise<ApplyBostaStateResult> {
   const inserted = await db
     .insert(shipmentCarrierEvents)
     .values({
       shipmentId: shipment.id,
-      carrier: CARRIER,
+      carrier: rules.carrier,
       stateCode: update.code,
       stateText: update.text ?? null,
       exceptionCode: update.exceptionCode ?? null,
@@ -108,10 +132,10 @@ export async function applyBostaState(shipment: BostaShipmentRef, update: BostaS
     return { recorded, status: shipment.status, moved: [] };
   }
 
-  const effect = bostaStateEffect(update.code);
+  const effect = rules.effect(update.code);
   const current: ShippingStatus = isShippingStatus(shipment.status) ? shipment.status : "pending";
 
-  if (CANCEL_CODES.has(update.code) && PRE_PICKUP.includes(current)) {
+  if (rules.isCancel(update.code) && PRE_PICKUP.includes(current)) {
     await db
       .update(shipments)
       .set({
@@ -121,7 +145,7 @@ export async function applyBostaState(shipment: BostaShipmentRef, update: BostaS
         externalStateCode: update.code,
         externalState: update.text ?? null,
         needsAttention: true,
-        lastError: "bosta_cancelled",
+        lastError: rules.cancelledError,
         lastSyncedAt: sql`now()`,
         updatedAt: sql`now()`,
       })
@@ -155,7 +179,7 @@ export async function applyBostaState(shipment: BostaShipmentRef, update: BostaS
           shipmentId: shipment.id,
           status: step,
           expectedFromStatus: from,
-          failureReason: step === "failed" ? (exception ?? `Bosta state ${update.code}`) : undefined,
+          failureReason: step === "failed" ? (exception ?? `${rules.name} state ${rules.carrier === CARRIER ? update.code : (update.text ?? update.code)}`) : undefined,
         });
       } catch (error) {
         // Another update (or the seller) moved it meanwhile; the next update or sync resumes from there.

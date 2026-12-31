@@ -32,7 +32,7 @@ There's no cancel button on an order paid in advance. Contact Tallaby support.
 
 ## Orders with Bosta
 
-Cancel the shipment first, then the order. Bosta records returns by itself.
+Cancel the shipment first, then the order. Bosta records returns by itself. ShipBlu orders work the same way.
 
 ## Write your policy
 

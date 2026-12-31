@@ -26,6 +26,7 @@ import { Money } from "@/components/money";
 import { useTableSectionLabels } from "@/lib/i18n/table-labels";
 import { BostaBulkBar } from "./bosta-bulk.client";
 import { BostaChip, ShipWithBostaButton } from "./bosta-ship.client";
+import { ShipbluChip, ShipWithShipbluButton } from "./shipblu-ship.client";
 import { OrderActions } from "./order-actions.client";
 import { OrdersBulkBar } from "./orders-bulk.client";
 import { OrderCard } from "./order-card.client";
@@ -205,6 +206,7 @@ function OrdersTable({
           <div className="flex flex-col items-start gap-1">
             <OrderStageBadge stage={row.original.flow.stage} pickup={row.original.pickup} />
             <BostaChip order={row.original} />
+            <ShipbluChip order={row.original} />
           </div>
         ),
       },
@@ -216,6 +218,7 @@ function OrdersTable({
           <div className="flex flex-wrap items-center gap-1.5">
             <OrderActions order={row.original} compact className="flex-nowrap" />
             <ShipWithBostaButton order={row.original} />
+            <ShipWithShipbluButton order={row.original} />
           </div>
         ),
       },

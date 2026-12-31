@@ -16,6 +16,7 @@ import { Money } from "@/components/money";
 import { humanizeStatus, translateStatus } from "@/lib/i18n/status";
 import { BlockCustomerButton } from "./block-customer.client";
 import { BostaDeliveryCard, canShipWithBosta, ShipWithBostaButton } from "./bosta-ship.client";
+import { canShipWithShipblu, ShipbluDeliveryCard, ShipWithShipbluButton } from "./shipblu-ship.client";
 import { PROGRESS_STEPS, progressIndex } from "./order-flow.lib";
 import { OrderActions } from "./order-actions.client";
 import { OrderRiskNote } from "./order-risk.client";
@@ -174,7 +175,7 @@ export function OrderDetailsDialog({
   const unit = { currency: order?.currency };
   const askUrl = order?.confirmMessage ? buildWhatsAppUrl(order.customerPhone, order.confirmMessage) : null;
   const hasActions = order
-    ? Boolean(order.flow.primary || order.flow.corrections.length > 0 || canShipWithBosta(order) || canExportForWassalha(order))
+    ? Boolean(order.flow.primary || order.flow.corrections.length > 0 || canShipWithBosta(order) || canShipWithShipblu(order) || canExportForWassalha(order))
     : false;
 
   return (
@@ -216,7 +217,7 @@ export function OrderDetailsDialog({
                     {t("lastAttempt", { reason: order.failureReason })}
                   </p>
                 )}
-                {hasActions && !order.pickup && order.flow.stage === "to_ship" && !order.bostaConnected && !order.wassalhaConnected && (
+                {hasActions && !order.pickup && order.flow.stage === "to_ship" && !order.bostaConnected && !order.wassalhaConnected && !order.shipbluConnected && (
                   <Link
                     href={storePageHref(order.storeId, "/orders/delivery")}
                     className="mx-auto inline-flex items-center text-xs font-semibold text-(--s-link) underline-offset-4 hover:underline max-[600px]:min-h-10"
@@ -234,6 +235,7 @@ export function OrderDetailsDialog({
               <OrderRiskNote order={order} />
               <FlowNote order={order} />
               <BostaDeliveryCard order={order} />
+              <ShipbluDeliveryCard order={order} />
               <WassalhaTrackingCard order={order} />
               {/* F-108d: confirm a transfer, then send or renew the one-time download link. */}
               <DigitalDeliveryPanel key={order.id} order={order} />
@@ -439,6 +441,7 @@ export function OrderDetailsDialog({
                 <div className="flex flex-wrap items-center gap-2">
                   <OrderActions order={order} className="flex-1" />
                   <ShipWithBostaButton order={order} className="max-[720px]:flex-1" />
+                  <ShipWithShipbluButton order={order} className="max-[720px]:flex-1" />
                   {order.storeId && <WassalhaExportButton storeId={order.storeId} orders={[order]} className="max-[720px]:flex-1" />}
                   {askUrl && (
                     <SellerButton asChild variant="outline" size="sm" className="max-[720px]:flex-1">

@@ -4,7 +4,7 @@
  * Every provider listed here exists in the `store_integrations.provider`
  * CHECK (0056; `bosta` from 0106; `paymob`, `kashier` and `wassalha` from 0130;
  * `easykash` from 0174; `tallaby_pay` from 0175; `taager` from 0239; `xpay`,
- * `paytabs`, `fawaterak`, `myfatoorah` and `opay` from 0255).
+ * `paytabs`, `fawaterak`, `myfatoorah` and `opay` from 0255; `shipblu` from 0257).
  * Where each one shows up in the dashboard is catalog.ts. Public identifiers live in `config`; secrets only ever go
  * through `encryptCredentials` (crypto.server.ts).
  */
@@ -30,6 +30,7 @@ export const INTEGRATION_PROVIDERS = [
   "fawaterak",
   "myfatoorah",
   "opay",
+  "shipblu",
 ] as const;
 
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
@@ -89,6 +90,8 @@ export const INTEGRATIONS: Record<IntegrationProvider, IntegrationDefinition> = 
   // Wassalha (Egypt Post): no API; orders go out as its Excel upload sheet
   // (ROADMAP.md F-12c). Public settings only, no secret.
   wassalha: { provider: "wassalha", category: "shipping", kind: "settings", availability: "available" },
+  // The seller's own ShipBlu account (ROADMAP.md F-210, shipping/shipblu-ship.server.ts).
+  shipblu: { provider: "shipblu", category: "shipping", kind: "credentials", availability: "available" },
   // The seller's own EasyKash account (ROADMAP.md F-98, docs/easykash.md).
   easykash: { provider: "easykash", category: "payments", kind: "credentials", availability: "available" },
   // Tallaby Pay (ROADMAP.md F-100): no keys and no secret; the row only records

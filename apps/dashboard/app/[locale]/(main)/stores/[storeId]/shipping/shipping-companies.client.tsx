@@ -14,7 +14,7 @@ import {
   type BostaAutoShip,
   type StoreApp,
 } from "@workspace/lib/integrations";
-import type { BostaOverview, WassalhaOverview } from "@workspace/lib/integrations/server";
+import type { BostaOverview, ShipbluOverview, WassalhaOverview } from "@workspace/lib/integrations/server";
 import { EmptyState, Note, OptionCard, OptionCards, SellerButton, StatusBadge } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { appCategoryHref } from "../apps/app-home.lib";
@@ -40,12 +40,14 @@ export function ShippingCompaniesCard({
   storeId,
   bosta,
   wassalha,
+  shipblu,
   readOnly,
 }: {
   storeId: string;
   /** Null when Bosta is not connected (or the wizard was left before a pickup location). */
   bosta: BostaOverview | null;
   wassalha: WassalhaOverview | null;
+  shipblu: ShipbluOverview | null;
   readOnly: boolean;
 }) {
   const t = useTranslations("storeShipping.partner");
@@ -61,6 +63,11 @@ export function ShippingCompaniesCard({
     if (app.key === "wassalha") {
       if (!wassalha) return "off";
       return wassalha.settings ? "connected" : "incomplete";
+    }
+    if (app.key === "shipblu") {
+      if (!shipblu) return "off";
+      if (shipblu.summary.status === "error") return "error";
+      return shipblu.summary.credentialsSaved ? "connected" : "incomplete";
     }
     return "off";
   };

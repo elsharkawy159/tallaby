@@ -130,7 +130,7 @@ const CASH_METHODS = new Set(["cash_on_delivery", "cash"]);
 /** Nothing has been taken from the customer yet. */
 const UNPAID_STATUSES = new Set(["pending", "failed"]);
 /** Shipment rows a supplier may take over while nothing has left. A Wassalha sheet may already be at the post office. */
-const FREE_CARRIERS = new Set(["seller", "bosta"]);
+const FREE_CARRIERS = new Set(["seller", "bosta", "shipblu"]);
 
 const POUND = 100;
 const wholePounds = (piastres: number) => Math.floor(piastres / POUND) * POUND;

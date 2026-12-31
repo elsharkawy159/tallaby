@@ -230,6 +230,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "app:google_search_console": "/marketing/google-search-console",
   "app:product_feeds": "/connect/product-feeds",
   "app:bosta": "/orders/bosta",
+  "app:shipblu": "/orders/shipblu",
   "app:wassalha": "/orders/egypt-post",
   "app:tallaby_pay": "/payments/tallaby-pay",
   "app:paymob": "/payments/card-gateways",

@@ -1327,8 +1327,8 @@ export async function updateStoreShippingSettings(
 }
 
 /**
- * Has this store a shipping company set up: a Bosta or Wassalha integration row that wasn't disconnected.
- * Same rows the Shipping page's companies card reads (getBostaOverview / getWassalhaOverview).
+ * Has this store a shipping company set up: a Bosta, Wassalha or ShipBlu integration row that wasn't disconnected.
+ * Same rows the Shipping page's companies card reads (getBostaOverview, getWassalhaOverview, getShipbluOverview).
  */
 async function storeHasCarrier(sellerId: string, storeId: string, q: Queryable): Promise<boolean> {
   const [row] = await q
@@ -1338,7 +1338,7 @@ async function storeHasCarrier(sellerId: string, storeId: string, q: Queryable):
       and(
         eq(storeIntegrations.storeId, storeId),
         eq(storeIntegrations.sellerId, sellerId),
-        inArray(storeIntegrations.provider, ["bosta", "wassalha"]),
+        inArray(storeIntegrations.provider, ["bosta", "wassalha", "shipblu"]),
         ne(storeIntegrations.status, "disconnected"),
       ),
     )

@@ -3,7 +3,7 @@ title: Manage orders
 description: From a new order to delivery in your Tallaby store: confirming, shipping, updating many orders at once, printing and exporting.
 order: 10
 group: Orders and customers
-updated: 2026-12-03
+updated: 2026-12-31
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/order-flow.lib.ts
   - apps/dashboard/app/[locale]/(main)/orders/orders-page-frame.tsx
@@ -41,7 +41,7 @@ Press **Print** for invoices (A4), packing slips (A6) or a picking list. Press *
 
 ## If you set the wrong status
 
-Open the order and use **Change status**. Bosta orders update by themselves and can't be changed here.
+Open the order and use **Change status**. Bosta and ShipBlu orders update by themselves and can't be changed here.
 
 ## What next
 

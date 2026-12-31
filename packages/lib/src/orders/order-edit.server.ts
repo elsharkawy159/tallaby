@@ -255,7 +255,7 @@ export async function loadOrderEdit(actor: OrderEditActor, orderId: string): Pro
         canWaitForDeposit: canWaitForDeposit(order, flow),
         canEditDeposit: actor.canRefund,
         moneyIn,
-        withCarrier: carriers.some((row) => row.status !== "cancelled" && Boolean(row.externalId || row.carrier === "bosta" || row.carrier === "wassalha")),
+        withCarrier: carriers.some((row) => row.status !== "cancelled" && Boolean(row.externalId || row.carrier === "bosta" || row.carrier === "wassalha" || row.carrier === "shipblu")),
         edits: readOrderEdits(order.metadata),
       },
     };

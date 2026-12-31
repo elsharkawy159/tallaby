@@ -158,6 +158,14 @@
       "types": "./src/shipping/bosta-ship.server.ts",
       "default": "./src/shipping/bosta-ship.server.ts"
     },
+    "./shipping/shipblu": {
+      "types": "./src/shipping/shipblu/shipblu-states.lib.ts",
+      "default": "./src/shipping/shipblu/shipblu-states.lib.ts"
+    },
+    "./shipping/shipblu-ship": {
+      "types": "./src/shipping/shipblu-ship.server.ts",
+      "default": "./src/shipping/shipblu-ship.server.ts"
+    },
     "./shipping/bosta-sync": {
       "types": "./src/shipping/bosta-sync.server.ts",
       "default": "./src/shipping/bosta-sync.server.ts"

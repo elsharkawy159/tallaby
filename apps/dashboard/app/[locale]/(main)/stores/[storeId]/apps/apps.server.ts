@@ -6,6 +6,7 @@ import {
   connectIdentifierIntegration,
   requestStoreApp,
   disconnectGoogleSheets,
+  disconnectShipblu,
   disconnectStoreIntegration,
   type StoreIntegrationSummary,
 } from "@workspace/lib/integrations/server";
@@ -184,11 +185,13 @@ export async function disconnectStoreApp(storeId: string, provider: string): Pro
     const { seller, store } = await requireProviderAccess(String(storeId), String(provider));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
-    // Google Sheets also revokes its token at Google before the row goes (P7-06).
+    // Google Sheets also revokes its token at Google (P7-06), and ShipBlu's webhook is removed there (F-210).
     const result =
       provider === "google_sheets"
         ? await disconnectGoogleSheets(seller.sellerId, store.id)
-        : await disconnectStoreIntegration(seller.sellerId, store.id, String(provider));
+        : provider === "shipblu"
+          ? await disconnectShipblu(seller.sellerId, store.id)
+          : await disconnectStoreIntegration(seller.sellerId, store.id, String(provider));
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
 
     await afterAppChange(seller.sellerId, store.id, String(provider));

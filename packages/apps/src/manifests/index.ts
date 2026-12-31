@@ -55,6 +55,7 @@ import tabby from "./tabby";
 import tallabyPay from "./tallaby-pay";
 import tiktokPixel from "./tiktok-pixel";
 import topLoader from "./top-loader";
+import shipblu from "./shipblu";
 import wassalha from "./wassalha";
 import whatsapp from "./whatsapp";
 import whatsappButton from "./whatsapp-button";
@@ -144,6 +145,7 @@ export const MANIFESTS = [
   googleSearchConsole,
   storeVisits,
   bosta,
+  shipblu,
   wassalha,
   mylerz,
   jtExpress,

@@ -52,7 +52,7 @@ describe("store apps catalog", () => {
   });
 
   it("groups carriers and gateways for the Shipping and Payment methods pages", () => {
-    expect(storeAppsInGroup("shipping").map((a) => a.key)).toEqual(["bosta", "wassalha", "mylerz", "jt_express", "aramex"]);
+    expect(storeAppsInGroup("shipping").map((a) => a.key)).toEqual(["bosta", "shipblu", "wassalha", "mylerz", "jt_express", "aramex"]);
     // Tallaby Pay first among the payment gateways (owner, 2026-11-18; F-100b).
     expect(storeAppsInGroup("payments").map((a) => a.key)).toEqual(["tallaby_pay", "paymob", "kashier", "easykash", "xpay", "paytabs", "fawaterak", "myfatoorah", "opay", "moyasar", "paylink", "tabby", "paypal"]);
   });
@@ -137,6 +137,8 @@ describe("store apps catalog", () => {
       { key: "google_search_console", group: "tracking", kind: "script", live: true, pricing: FREE, defaultInstalled: true },
       { key: "store_visits", group: "tracking", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "bosta", group: "shipping", kind: "carrier", provider: "bosta", pricing: FREE },
+      // F-210.
+      { key: "shipblu", group: "shipping", kind: "carrier", provider: "shipblu", pricing: FREE },
       { key: "wassalha", group: "shipping", kind: "sheet", provider: "wassalha", pricing: FREE },
       { key: "mylerz", group: "shipping", kind: "carrier", pricing: FREE },
       { key: "jt_express", group: "shipping", kind: "carrier", pricing: FREE },

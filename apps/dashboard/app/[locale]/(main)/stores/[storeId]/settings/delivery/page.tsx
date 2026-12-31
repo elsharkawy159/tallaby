@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { getStoreShipping } from "@workspace/lib/stores/server";
 import { parseShippingMode, resolveShippingMode } from "@workspace/lib/shipping/mode";
-import { getBostaOverview, getWassalhaOverview } from "@workspace/lib/integrations/server";
+import { getBostaOverview, getShipbluOverview, getWassalhaOverview } from "@workspace/lib/integrations/server";
 import { childrenOf, EGYPT, placeChain, placeLabel } from "@workspace/lib/places";
 import {
   findZoneForPlace,
@@ -53,10 +53,11 @@ export default function StoreDeliverySettingsPage({ params }: { params: StorePar
 async function StoreShippingContent({ params }: { params: StoreParams }) {
   const { storeId } = await params;
   const { store } = await loadStoreSettingsPage(storeId, "store.settings");
-  const [shipping, bosta, wassalha] = await Promise.all([
+  const [shipping, bosta, wassalha, shipblu] = await Promise.all([
     getStoreShipping(store.sellerId, store.id),
     getBostaOverview(store.sellerId, store.id),
     getWassalhaOverview(store.sellerId, store.id),
+    getShipbluOverview(store.sellerId, store.id),
   ]);
   if (!shipping) notFound();
 
@@ -119,7 +120,7 @@ async function StoreShippingContent({ params }: { params: StoreParams }) {
 
   // How the store delivers (owner, 2026-11-27): the saved choice, else inferred from what it already set up
   // (the same rule as getStoreShippingMode, from the data this page loads anyway). Null: not chosen yet.
-  const hasCarrier = [bosta, wassalha].some((carrier) => carrier !== null && carrier.summary.status !== "disconnected");
+  const hasCarrier = [bosta, wassalha, shipblu].some((carrier) => carrier !== null && carrier.summary.status !== "disconnected");
   const mode = resolveShippingMode(parseShippingMode(store.settings), { hasCarrier, hasZones: shipping.zones.length > 0 });
 
   const [t, tRules] = await Promise.all([getTranslations("storeShipping"), getTranslations("storeShippingRules")]);
@@ -159,6 +160,7 @@ async function StoreShippingContent({ params }: { params: StoreParams }) {
         templates={templates}
         bosta={bosta}
         wassalha={wassalha}
+        shipblu={shipblu}
         mode={mode}
         rules={
           // Price rules change only the seller's own zone prices (F-150e, spec §3 non-goals).

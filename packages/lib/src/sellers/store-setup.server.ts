@@ -30,7 +30,7 @@ export const storeSetupFlagColumns = (productScope: SQL) => sql`
         OR st.settings ->> 'shippingMode' IN ('self', 'company')
         OR EXISTS (SELECT 1 FROM store_shipping_zones z WHERE z.store_id = st.id)
         OR EXISTS (SELECT 1 FROM store_integrations si WHERE si.store_id = st.id AND si.seller_id = s.id
-          AND si.provider IN ('bosta', 'wassalha') AND si.status <> 'disconnected'), false) AS setup_shipping,
+          AND si.provider IN ('bosta', 'wassalha', 'shipblu') AND si.status <> 'disconnected'), false) AS setup_shipping,
       -- Every store takes payments from the start (owner, 2026-11-17): with no saved settings.payments
       -- checkout offers cash on delivery (parseStorePayments falls back to defaultStorePayments), and a saved
       -- one always keeps a method on (storePaymentsSchema: last_method). So this is "the store exists";

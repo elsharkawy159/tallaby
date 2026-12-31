@@ -249,6 +249,7 @@ export const APP_GLYPHS: Record<AppId, { path: string }> = {
   shopify_import: siShopify,
   google_sheets: siGooglesheets,
   bosta: PARCEL_ICON,
+  shipblu: PARCEL_ICON,
   wassalha: SHEET_ICON,
   mylerz: PARCEL_ICON,
   jt_express: PARCEL_ICON,

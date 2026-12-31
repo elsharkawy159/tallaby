@@ -5,7 +5,7 @@ import { whyGovernorateNeeded, type GovernorateNeed } from "./fulfillment-option
 import { getStorefrontShippingContext } from "./shipping-context.server";
 
 /** Couriers that take an order by its governorate. */
-const COURIERS = ["bosta", "wassalha"] as const;
+const COURIERS = ["bosta", "wassalha", "shipblu"] as const;
 
 /**
  * Why this store's checkout must ask for the governorate, or null when the

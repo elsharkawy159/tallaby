@@ -52,6 +52,8 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "domain-orders", app: "dashboard", pattern: "*/2 * * * *", timeoutSeconds: 110, ...frequent },
   { name: "custom-domains", app: "storefront", pattern: "0 3 * * *", ...regular },
   { name: "bosta-sync", app: "dashboard", pattern: "15 4 * * *", ...regular },
+  // ShipBlu never repeats a lost message, and sends none for lost or damaged parcels (F-210).
+  { name: "shipblu-sync", app: "dashboard", pattern: "40 */3 * * *", ...regular },
   { name: "admin-push", app: "admin", pattern: "50 4 * * *", ...regular },
   { name: "fee-trial-reminders", app: "storefront", pattern: "0 7 * * *", ...regular },
   { name: "stock-alerts", app: "storefront", pattern: "0 9 * * *", ...regular },
