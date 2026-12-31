@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { db, eq, products, sellers, storeShippingZones } from "@workspace/db";
+import { db, eq, productBundleItems, products, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
 import { createIsolationWorld, type IsolationWorld } from "../../../../lib/src/stores/isolation.fixtures";
 import { seedStore, type SeededStore } from "../../eval/seed.server";
 import { STORES, type StoreFixture } from "../../eval/stores.data";
@@ -78,6 +78,30 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
     expect(await connect(candles).productsByIds([id])).toMatchObject([{ price: 210, available: false }]);
     await db.update(products).set({ quantity: "20", minOrderQuantity: 1 }).where(eq(products.id, id));
     expect(await connect(tech).productsByIds([tech.ids.get("watch")!])).toMatchObject([{ available: true }]);
+  });
+
+  it("finds anything but what the shopper left out", async () => {
+    expect((await find(candles, "عندكم ايه غير الشموع؟")).sort()).toEqual(["diffuser", "holder", "trap"]);
+  });
+
+  it("sells a bundle only while every item in it is in stock", async () => {
+    const [bundle, item] = [fashion.ids.get("backpack")!, fashion.ids.get("scarf")!];
+    const [variant] = await db.select({ id: productVariants.id }).from(productVariants).where(eq(productVariants.productId, item)).limit(1);
+    await db.update(products).set({ isBundle: true }).where(eq(products.id, bundle));
+    await db.insert(productBundleItems).values({ sellerId: fashion.sellerId, storeId: fashion.storeId, bundleProductId: bundle, itemProductId: item, itemVariantId: variant!.id, quantity: 2 });
+    const available = async () => (await connect(fashion).productsByIds([bundle]))[0]?.available;
+    const stock = (value: number) => db.update(productVariants).set({ stock: value }).where(eq(productVariants.id, variant!.id));
+    await stock(2);
+    expect(await available()).toBe(true);
+    await stock(1);
+    expect(await available()).toBe(false);
+  });
+
+  it("says that checkout decides when delivery rules can change the fee", async () => {
+    expect((await connect(candles).delivery("الشحن للقاهرة")).estimate).toBe(false);
+    await db.update(stores).set({ settings: sql`${stores.settings} || '{"shippingRules":{"minPrice":80}}'::jsonb` }).where(eq(stores.id, candles.storeId));
+    expect((await connect(candles).delivery("الشحن للقاهرة")).estimate).toBe(true);
+    await db.update(stores).set({ settings: sql`${stores.settings} - 'shippingRules'` }).where(eq(stores.id, candles.storeId));
   });
 
   it("never shows a draft, a hidden product in a search, or a trashed one", async () => {

@@ -34,6 +34,12 @@ describe("the chat feature", () => {
     expect(await runTurn(createChatFeature(emptyStore()), input({ text: "عندكم شنطة؟" }), context(quota()), { generate })).toMatchObject({ status: "answered", answer: { products: [] } });
   });
 
+  it("stays on the AI it was tested with, whatever Admin chose", async () => {
+    const generate = model({ text: "لا", products: [], topic: "products", needsHuman: false });
+    await runTurn(createChatFeature(emptyStore()), input({ text: "شنطة" }), context(quota()), { generate });
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ choice: "gemini", tier: "fast" }));
+  });
+
   it("gives the reply back for a made-up price", async () => {
     const paid = quota();
     const generate = model({ text: "بـ 50 جنيه", products: [], topic: "products", needsHuman: false });

@@ -5,7 +5,7 @@ import { applyBundleAvailability } from "@workspace/lib/products/bundles/server"
 import { aliasedProductShownInStore } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import type { ProductFact, ProductQuery, SearchGroup } from "../store-connector.types";
-import { exactPatterns, francoPattern, typoPatterns } from "./search-patterns.lib";
+import { exactPatterns, francoPattern, typoPatterns, wordPatterns } from "./search-patterns.lib";
 
 /**
  * A store's products as its storefront shows them: active, not hidden from
@@ -52,9 +52,16 @@ function scoreSql(group: SearchGroup, loose: boolean): SQL {
     WHEN false THEN 0 ELSE 0 END`;
 }
 
+/** Its category, or its name as the shopper sees it, says one of these. */
+const isCalled = (patterns: string[], locale: string) => sql`(
+          ${searchTextSql(sql`(SELECT concat_ws(' ', c.name, c.name_ar) FROM seller_product_categories c WHERE c.id = p.seller_category_id AND c.seller_id = p.seller_id)`)} LIKE ANY(${textArray(patterns)})
+          OR ${searchTextSql(sql`(SELECT pt.title FROM product_translations pt WHERE pt.product_id = p.id AND pt.locale IN ('ar', 'en') ORDER BY pt.locale = ${locale} DESC LIMIT 1)`)} LIKE ANY(${textArray(patterns)})
+        )`;
+
 async function readRows(scope: StoreScope, input: { ids?: readonly string[]; query?: ProductQuery; loose?: boolean; catalogSplit: boolean }): Promise<Row[]> {
   const { ids, query, loose = false, catalogSplit } = input;
   const groups = query?.groups ?? [];
+  const without = (query?.exclude ?? []).flatMap(wordPatterns);
   const final = sql`(p.price->>'final')::numeric`;
   const byPrice = query?.sort === "cheapest" ? sql`final_price ASC NULLS LAST,` : query?.sort === "dearest" ? sql`final_price DESC NULLS LAST,` : sql``;
   const order = ids ? sql`array_position(${textArray(ids)}::uuid[], id)` : sql`score DESC, ${byPrice} is_featured DESC NULLS LAST, created_at DESC, id`;
@@ -79,6 +86,7 @@ async function readRows(scope: StoreScope, input: { ids?: readonly string[]; que
         AND p.status = 'active' AND p.deleted_at IS NULL AND p.purged_at IS NULL
         AND ${ids ? sql`p.id = ANY(${textArray(ids)}::uuid[])` : sql`p.hide_from_listings = false`}
         AND ${aliasedProductShownInStore("p", { storeId: scope.storeId, catalogSplit })}
+        ${without.length ? sql`AND NOT ${isCalled(without, scope.locale)}` : sql``}
         ${query?.maxPrice !== undefined ? sql`AND ${final} <= ${query.maxPrice}` : sql``}
     ), top AS (
       SELECT *, row_number() OVER (ORDER BY ${order}) AS place FROM (SELECT *, max(score) OVER () AS best FROM shown) scored

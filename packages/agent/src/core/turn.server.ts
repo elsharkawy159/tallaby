@@ -79,6 +79,7 @@ export async function runTurn<TInput, TFacts, TOutput, TAnswer>(
       // The product logs its own conversation; the text log must never hold a shopper's words.
       messageLog: false,
       tier: "fast",
+      choice: feature.choice,
       thinkingLevel: "minimal",
       schema: feature.output,
       system: feature.system,

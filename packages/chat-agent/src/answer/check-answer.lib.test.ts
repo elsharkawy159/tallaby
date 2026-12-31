@@ -54,6 +54,16 @@ describe("checkAnswer", () => {
     expect(says("بيوصل خلال 3 أيام عمل", refund)).toBe("بيوصل خلال 3 أيام");
   });
 
+  it("doesn't speak to a shopper as a woman unless she did", () => {
+    const text = (question: string) => {
+      const result = check("ممكن تشوفي التفاصيل وتقدري تختاري مقاسك من عندي", question);
+      return result.ok && result.answer.kind === "ai" ? result.answer.text : result;
+    };
+    expect(text("في فستان؟")).toBe("ممكن تشوف التفاصيل وتقدر تختار مقاسك من عندي");
+    expect(text("عايزة فستان")).toContain("تشوفي");
+    expect(check("ممكن تستبدليها أو ترجعيها وتتابعينا")).toMatchObject({ answer: { text: "ممكن تستبدلها أو ترجعها وتتابعنا" } });
+  });
+
   it("always shows products for \"what do you sell?\", and only ones in stock", () => {
     const soldOut = { code: "p2", fact: { ...product, id: "id-2", available: false } };
     expect(check("بنبيع شموع", "عندكم ايه؟", { browse: true, products: [soldOut, ...facts().products] })).toMatchObject({ answer: { products: [{ id: "id-1" }] } });

@@ -62,3 +62,13 @@ describe("getAiChoice", () => {
     expect((await resolveToolModelChain())[0]).toBe("claude-haiku-5-5")
   })
 })
+
+describe("resolveModelChain with a fixed choice", () => {
+  it("ignores Admin's choice and doesn't read it", async () => {
+    clearAiChoice()
+    Object.assign(state, { rows: SONNET, fail: false, reads: 0 })
+    const chain = await resolveModelChain("fast", "gemini")
+    expect(chain[0]).toMatch(/^gemini/)
+    expect(state.reads).toBe(0)
+  })
+})

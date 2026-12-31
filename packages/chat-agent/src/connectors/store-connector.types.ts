@@ -10,6 +10,8 @@ export type SearchGroup = string[];
 export type ProductQuery = {
   /** Empty: what the store shows first. */
   groups: SearchGroup[];
+  /** "Anything but candles": what the title and category must not say. */
+  exclude?: SearchGroup[];
   maxPrice?: number;
   sort?: "cheapest" | "dearest";
   limit: number;

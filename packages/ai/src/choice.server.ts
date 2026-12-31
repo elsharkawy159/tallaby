@@ -36,9 +36,9 @@ export async function getAiChoice(now = Date.now()): Promise<AiChoice> {
   }
 }
 
-/** Every model to try for a tier under the current choice, first choice first. */
-export async function resolveModelChain(tier: ModelTier): Promise<string[]> {
-  return modelChainForTier(tier, process.env, await getAiChoice())
+/** Every model to try for a tier, first choice first: under `fixed` when the feature asks for one, else under the current choice. */
+export async function resolveModelChain(tier: ModelTier, fixed?: AiChoice): Promise<string[]> {
+  return modelChainForTier(tier, process.env, fixed ?? (await getAiChoice()))
 }
 
 /**

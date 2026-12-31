@@ -16,6 +16,9 @@ export function exactPatterns(group: SearchGroup): string[] {
   });
 }
 
+/** Whole words only: leaving out "شمع" keeps a "شمعدان". */
+export const wordPatterns = (group: SearchGroup): string[] => group.filter(safe).flatMap((word) => [`% ${word} %`, `% ال${word} %`]);
+
 /** The same words with one letter wrong, missing, added or two swapped. */
 export function typoPatterns(group: SearchGroup): string[] {
   const word = group[0];

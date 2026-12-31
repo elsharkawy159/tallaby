@@ -2,6 +2,7 @@ import { APICallError, generateText, NoObjectGeneratedError, Output, RetryError,
 import { cacheRedisConfigured } from "@workspace/redis"
 import { z } from "zod"
 import { modelCallSettings, type MediaResolution, type ThinkingLevel } from "./call-settings"
+import type { AiChoice } from "./choice"
 import { resolveModelChain } from "./choice.server"
 import { haikuSchema, isSchemaTooBig } from "./haiku-schema"
 import { logAiMessage } from "./messages.server"
@@ -43,6 +44,8 @@ export type GenerateStructuredOptions<TSchema extends z.ZodType> = {
    */
   messageLog?: { request?: string; storeId?: string | null } | false
   tier: ModelTier
+  /** Keeps this feature on one AI whatever Admin › AI usage says: for a feature priced and tested on it only. */
+  choice?: AiChoice
   schema: TSchema
   system: string
   content: GenerateContentPart[]
@@ -375,7 +378,7 @@ async function runChain<TSchema extends z.ZodType>(
   options: StreamStructuredOptions<TSchema>,
   stream: boolean,
 ): Promise<StructuredResult<TSchema>> {
-  const chain = await resolveModelChain(options.tier)
+  const chain = await resolveModelChain(options.tier, options.choice)
   const cacheRef = options.cacheMs ? cacheRefFor(options, chain[0]!) : null
   if (cacheRef) {
     const hit = await readSharedResult<{ object: z.infer<TSchema>; modelId: string }>(cacheRef)

@@ -1,3 +1,4 @@
+import type { StreamStructuredOptions } from "@workspace/ai";
 import type { ZodType } from "zod";
 
 /** Everything a product gives the core to run one turn (docs/plans/tallaby-chat.md §8). */
@@ -7,6 +8,8 @@ export type AiFeature<TInput, TFacts, TOutput, TAnswer> = {
   /** The fixed rules. They go first in the request, so the provider can reuse them. */
   system: string;
   output: ZodType<TOutput>;
+  /** Keeps the feature on the AI it was priced and tested with. Without it, Admin's choice decides. */
+  choice?: StreamStructuredOptions<ZodType>["choice"];
   limits: {
     /** Rules and prompt together. A longer turn is refused before anything is claimed. */
     maxPromptChars: number;

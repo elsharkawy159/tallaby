@@ -32,7 +32,7 @@ export async function findFacts(connector: StoreConnector, input: Pick<ChatInput
     if (!wantsProducts) return { products: [], overBudget: false };
     const products = await connector.findProducts({ ...search, limit: MAX_PRODUCTS });
     if (products.length || search.maxPrice === undefined) return { products, overBudget: false };
-    const dearer = await connector.findProducts({ groups: search.groups, sort: "cheapest", limit: 3 });
+    const dearer = await connector.findProducts({ ...search, maxPrice: undefined, sort: "cheapest", limit: 3 });
     return { products: dearer, overBudget: dearer.length > 0 };
   };
 

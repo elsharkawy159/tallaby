@@ -35,16 +35,27 @@ export function budgetIn(text: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-export type ParsedSearch = Pick<ProductQuery, "groups" | "maxPrice" | "sort">;
+export type ParsedSearch = Pick<ProductQuery, "groups" | "exclude" | "maxPrice" | "sort">;
+
+/** Not "من غير ريحة": that is "without". */
+const EXCEPT = /(?:^| )(?<!(?:^| )من )(?:غير|ماعدا|عدا|except|besides|beside|other than|apart from) (.+)$/;
+
+/** The first word after "غير" that names something: "ايه غير الشموع؟". Not "غير كده". */
+function exceptedWord(words: string[]): string | null {
+  const after = EXCEPT.exec(words.join(" "))?.[1]?.split(" ")[0];
+  return after && after.length > 2 && !STOP_WORDS.has(after) && !STOP_WORDS.has(withoutArticle(after)) ? after : null;
+}
 
 /** A shopper's sentence as a product search: what they want, their budget and "the cheapest". */
 export function searchTerms(text: string): ParsedSearch {
   const maxPrice = budgetIn(text);
   const words = wordsOf(text);
+  const excepted = exceptedWord(words);
   const groups: SearchGroup[] = [];
   const seen = new Set<string>();
   for (const word of words) {
     const bare = withoutArticle(word);
+    if (word === excepted) continue;
     if (word.length < 2 || STOP_WORDS.has(word) || STOP_WORDS.has(bare)) continue;
     if (maxPrice !== undefined && word === String(maxPrice)) continue;
     if (topicStarts.some(([, starts]) => startsTopic(bare, starts))) continue;
@@ -55,5 +66,5 @@ export function searchTerms(text: string): ParsedSearch {
   }
   const has = (...options: string[]) => options.some((option) => words.includes(option) || words.includes(`ال${option}`));
   const sort = has("ارخص", "cheapest", "ar5as") ? "cheapest" : has("اغلي", "dearest", "expensive") ? "dearest" : undefined;
-  return { groups: groups.slice(0, MAX_GROUPS), ...(maxPrice !== undefined && { maxPrice }), ...(sort && { sort }) };
+  return { groups: groups.slice(0, MAX_GROUPS), ...(excepted && { exclude: [groupFor(excepted)] }), ...(maxPrice !== undefined && { maxPrice }), ...(sort && { sort }) };
 }

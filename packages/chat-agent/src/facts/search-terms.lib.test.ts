@@ -18,6 +18,16 @@ describe("searchTerms", () => {
     expect(budgetIn("مقاس 42")).toBeUndefined();
   });
 
+  it("reads \"anything but\"", () => {
+    for (const text of ["عندكم ايه غير الشموع؟", "what do you have besides candles?", "في حاجة ماعدا الشموع"]) {
+      const search = searchTerms(text);
+      expect(search.groups, text).toEqual([]);
+      expect(search.exclude, text).toEqual([expect.arrayContaining(["شمعه", "شموع", "candles"])]);
+    }
+    expect(searchTerms("شنطة غير السودا")).toMatchObject({ groups: [expect.arrayContaining(["شنطه"])], exclude: [expect.arrayContaining(["سودا"])] });
+    for (const text of ["في حاجة غير كده؟", "عايز شنطة", "غير متاح؟", "شموع من غير ريحة"]) expect(searchTerms(text).exclude, text).toBeUndefined();
+  });
+
   it("finds the cheapest", () => expect(searchTerms("ارخص شنطة عندكم")).toMatchObject({ sort: "cheapest" }));
 
   it("has no product words for talk or questions about the store", () => {

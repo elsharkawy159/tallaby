@@ -14,6 +14,8 @@ export function createChatFeature(connector: StoreConnector): ChatFeature {
     id: "store_chat",
     system: CHAT_RULES,
     output: chatOutputSchema,
+    // Reply prices and the 100-question test are for Gemini.
+    choice: "gemini",
     limits: { maxPromptChars: 14_000, maxOutputTokens: 400, budgetMs: 20_000 },
     ready: (input) => {
       const code = sortMessage(input.text);

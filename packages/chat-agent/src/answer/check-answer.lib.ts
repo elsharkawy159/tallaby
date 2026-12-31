@@ -81,13 +81,23 @@ function plainDays(text: string, facts: ChatFacts): string {
     .replace(/(\d+)\s+(?:working|business)\s+(days?)/gi, (whole, count: string, days: string) => (said(count) ? whole : `${count} ${days}`));
 }
 
+/** "ممكن تشوفي", said to someone who never said they are a woman. */
+const TO_A_WOMAN = /(?<!\p{L})(و?(?:تقدر|تشوف|تحب|تجرب|تختار|تتواصل|تطلب|تسأل|تسال|تتابع|تعرف|تبدل|تستبدل|ترجع|تدفع|تضيف|تكتب|تبعت|تستخدم))ي(?=(?:ها|ه|هم|نا)?(?!\p{L}))/gu;
+const SHE_SAID = /(?<!\p{L})(?:عايزه|عاوزه|محتاجه|حابه|انا ام|لابسه|بدوره|خايفه|مش عارفه)(?!\p{L})/u;
+
+/** The everyday neutral form, unless the shopper wrote about herself. */
+function neutralWords(text: string, input: Pick<ChatInput, "text" | "history">): string {
+  const shopper = plain([input.text, ...input.history.filter((message) => message.role === "user").map((message) => message.text)].join(" "));
+  return SHE_SAID.test(shopper) ? text : text.replace(TO_A_WOMAN, "$1");
+}
+
 export function checkAnswer(
   output: ChatOutput,
   facts: ChatFacts,
   input: Pick<ChatInput, "text" | "history">,
 ): { ok: true; answer: ChatAnswer } | { ok: false; reason: string } {
   const byCode = new Map(facts.products.map(({ code, fact }) => [code, fact]));
-  const text = plainDays(output.text, facts)
+  const text = neutralWords(plainDays(output.text, facts), input)
     .replace(LINK, "")
     .replace(/\(?\b(p\d)\b\)?/g, (whole, code: string) => byCode.get(code)?.title ?? whole)
     .replace(/[*_#`]+/g, "")
