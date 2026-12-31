@@ -58,6 +58,7 @@ import topLoader from "./top-loader";
 import shipblu from "./shipblu";
 import wassalha from "./wassalha";
 import whatsapp from "./whatsapp";
+import tallabyChat from "./tallaby-chat";
 import whatsappButton from "./whatsapp-button";
 import customers from "./customers";
 import inventory from "./inventory";
@@ -89,6 +90,7 @@ import orderRules from "./order-rules";
 export const MANIFESTS = [
   aiAssistants,
   developerApi,
+  tallabyChat,
   sizeChart,
   qrCodes,
   removeBranding,

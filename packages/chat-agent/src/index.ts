@@ -1,10 +1,12 @@
 export { answerShopper, readChat, type ChatContext } from "./chat/answer-message.server";
+export { clearUnanswered, countUnanswered, listConversations, listUnanswered, readConversation, type Paged, type SellerConversation, type SellerMessage, type UnansweredQuestion } from "./conversations/seller-conversations.server";
 export { visitorHash, visitorId } from "./conversations/visitor.server";
 export { shopperMessageSchema, type ShopperMessage } from "./dto/message.dto";
 export type { ChatReply, ChatTurn, ProductCard } from "./dto/reply.types";
-export { readKnowledge } from "./knowledge/knowledge.server";
+export { deleteKnowledge, readKnowledge, saveKnowledge, type SaveKnowledgeResult } from "./knowledge/knowledge.server";
 export type { KnowledgeEntry } from "./knowledge/knowledge.dto";
-export { replyAllowance } from "./quota/period.lib";
+export { dailyCapFor, replyAllowance } from "./quota/period.lib";
 export { createReplyQuota, type ReplyStatus } from "./quota/reply-quota.server";
-export { creditShown, readChatSettings, readSellerPlan, type ChatScope } from "./settings/settings.server";
+export { readUsageDays, type UsageDay } from "./quota/usage-days.server";
+export { creditShown, readChatSettings, readSellerPlan, saveChatSettings, setChatPaused, setChatPilot, type ChatScope } from "./settings/settings.server";
 export { STORE_CHAT_APP, type ChatSettings } from "./settings/settings.dto";

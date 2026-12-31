@@ -25,6 +25,7 @@
     "@workspace/ai": "workspace:*",
     "@workspace/apps": "workspace:*",
     "@workspace/cache": "workspace:*",
+    "@workspace/chat-agent": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/lib": "workspace:*",
     "@workspace/redis": "workspace:*",

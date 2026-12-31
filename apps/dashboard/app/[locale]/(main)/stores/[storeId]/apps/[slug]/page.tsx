@@ -12,7 +12,7 @@ import { PLAN_NAMES } from "@workspace/lib/plans";
 import { AppActions, AppPrice, PackPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
-import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../app-center.lib";
+import { appCanRemove, appPrimaryAction, appState, isAppCenterListed, isAppOpenTo } from "../app-center.lib";
 import { appHomeHref } from "../app-home.lib";
 import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
@@ -46,7 +46,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
     getTranslations("appDetail"),
   ]);
   // Owner-only and paid apps are not shown to staff (F-09d, app-staff.lib.ts).
-  if (staff && !staffMayUseApp(manifest)) notFound();
+  if ((staff && !staffMayUseApp(manifest)) || !isAppOpenTo(manifest.id, state)) notFound();
   // A built-in feature lives in the dashboard itself (F-192, F-193).
   const home = appHomeHref(store.id, manifest);
   if (home) redirect({ href: home, locale });
@@ -64,7 +64,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
     APPS.map((other) => ({ manifest: other, state: appState(getStoreApp(other.id)!, state) })).filter(
       (other) =>
         other.manifest.id !== manifest.id &&
-        isAppCenterListed(other.manifest) &&
+        isAppCenterListed(other.manifest, state) &&
         (!staff || staffMayUseApp(other.manifest)) &&
         !other.state.installed &&
         other.state.available &&

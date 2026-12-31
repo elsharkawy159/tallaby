@@ -46,7 +46,7 @@ async function StoreAppCenterContent({ params, searchParams }: Props) {
   const google = typeof query.google === "string" ? query.google : null;
   if (google) redirect({ href: `${appPaths.settings(store.id, getApp("google_sheets")!)}?google=${encodeURIComponent(google)}`, locale: await getLocale() });
   // A staff member (manager, F-09d) sees only the apps they may set up: no owner-only or paid ones.
-  const items = APPS.filter((manifest) => isAppCenterListed(manifest) && (!staff || staffMayUseApp(manifest))).map((manifest) => ({ id: manifest.id, state: appState(getStoreApp(manifest.id)!, state) }));
+  const items = APPS.filter((manifest) => isAppCenterListed(manifest, state) && (!staff || staffMayUseApp(manifest))).map((manifest) => ({ id: manifest.id, state: appState(getStoreApp(manifest.id)!, state) }));
 
   return (
     <AppCenter

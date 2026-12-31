@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPS, getApp } from "@workspace/apps";
-import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
+import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, isAppOpenTo, type AppCenterStoreState } from "./app-center.lib";
 
 const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true };
 
@@ -120,23 +120,40 @@ describe("App Center state (F-93)", () => {
 
 describe("App Center list", () => {
   it("leaves out hidden apps: SMS (owner, 2026-12-03)", () => {
-    const listed = APPS.filter(isAppCenterListed).map((app) => app.id);
+    const listed = APPS.filter((app) => isAppCenterListed(app, EMPTY)).map((app) => app.id);
     expect(listed).not.toContain("sms");
     expect(listed).toEqual(expect.arrayContaining(["whatsapp", "customer_notifications"]));
   });
 
   it("lists every shipping company and payment gateway; only Tallaby Pay and the dashboard's own pages are built in (F-207)", () => {
-    const left = APPS.filter((app) => app.category === "payments" && !isAppCenterListed(app)).map((app) => app.id);
+    const left = APPS.filter((app) => app.category === "payments" && !isAppCenterListed(app, EMPTY)).map((app) => app.id);
     expect(left.filter((id) => getApp(id)!.mechanism === "gateway")).toEqual(["tallaby_pay"]);
     const carriers = APPS.filter((app) => app.mechanism === "carrier" || app.id === "wassalha");
     expect(carriers.length).toBeGreaterThan(1);
-    expect(carriers.every(isAppCenterListed)).toBe(true);
+    expect(carriers.every((app) => isAppCenterListed(app, EMPTY))).toBe(true);
+  });
+});
+
+describe("Tallaby Chat, for the pilot stores (F-206b)", () => {
+  it("is there only for a store on the list, and no other hidden app comes with it", () => {
+    const listed = (store: Partial<AppCenterStoreState>) => APPS.filter((app) => isAppCenterListed(app, { ...EMPTY, ...store })).map((app) => app.id);
+    expect(listed({})).not.toContain("tallaby_chat");
+    const pilot = listed({ storeChat: true });
+    expect(pilot).toContain("tallaby_chat");
+    expect(pilot).toHaveLength(listed({}).length + 1);
+  });
+
+  it("can't be opened or installed by any other store, also after it was installed", () => {
+    const installs = [{ appKey: "tallaby_chat", cancelAtPeriodEnd: false }];
+    expect([isAppOpenTo("tallaby_chat", {}), isAppOpenTo("tallaby_chat", { storeChat: true }), isAppOpenTo("bosta", {})]).toEqual([false, true, true]);
+    expect([actionOf("tallaby_chat"), actionOf("tallaby_chat", { installs })]).toEqual(["none", "none"]);
+    expect([actionOf("tallaby_chat", { storeChat: true }), actionOf("tallaby_chat", { storeChat: true, installs })]).toEqual(["install", "settings"]);
   });
 });
 
 describe("features that were apps (F-192, F-193)", () => {
   it("lists only real add-ons in the App Center", () => {
-    const listed = APPS.filter(isAppCenterListed).map((app) => app.id);
+    const listed = APPS.filter((app) => isAppCenterListed(app, EMPTY)).map((app) => app.id);
     expect([...listed].sort()).toEqual([
       "aramex",
       "bosta",

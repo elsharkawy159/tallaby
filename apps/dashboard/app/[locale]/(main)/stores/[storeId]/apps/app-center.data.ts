@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
+import { readChatSettings } from "@workspace/chat-agent";
 import { CART_REMINDER_APPS } from "@workspace/lib/cart-reminders";
 import { canUseGoogleSheets, listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
@@ -15,6 +16,11 @@ import type { StaffPermission } from "@workspace/lib/staff";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { getStoreWalletBalance } from "../../../wallet/store-wallet.server";
 import type { AppCenterStoreState } from "./app-center.lib";
+
+/** Tallaby Chat (F-206b): its Admin switch is on, and the store is on the pilot list. */
+export async function isStoreChatOpen(sellerId: string, storeId: string): Promise<boolean> {
+  return (await isSwitchOn("tallaby_chat")) && (await readChatSettings({ sellerId, storeId })).pilot;
+}
 
 /**
  * One store's App Center state (ROADMAP.md F-93). Every query is scoped to the
@@ -29,7 +35,7 @@ export async function loadAppCenterState(
   store: StoreRow,
   { staff = false }: { staff?: boolean } = {},
 ): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
-  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet, googleSheetsAllowed] = await Promise.all([
+  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet, googleSheetsAllowed, storeChat] = await Promise.all([
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
     listStoreAppRequests(store.sellerId, store.id),
@@ -46,6 +52,7 @@ export async function loadAppCenterState(
     staff ? null : getStoreWalletBalance(store.sellerId),
     // F-204, for staff too: only whether this store may use it, never the owner's plan. A failed read shows no plan pill.
     canUseGoogleSheets(store.sellerId, store.id).catch(() => true),
+    isStoreChatOpen(store.sellerId, store.id).catch(() => false),
   ]);
   if (!integrations) notFound();
   return {
@@ -62,6 +69,7 @@ export async function loadAppCenterState(
     billingLive: billing.billingLive,
     whatsappLive: whatsappGlobal.enabled,
     cartReminders: cartReminderSwitches.flat(),
+    storeChat,
     // Free-with-Pro apps (F-110) are a Pro feature: Basic pays for them like Free.
     isPro: seller ? effectivePlanId(seller) === "pro" : false,
     walletPiastres: wallet ? Math.round(wallet.balance * 100) : null,
@@ -80,5 +88,5 @@ export const loadAppCenterPage = cache(async (storeId: string, view: StaffPermis
   const { actor, store } = await loadStorePageFor(storeId, view);
   const staff = actor.kind === "staff";
   const state = await loadAppCenterState(store, { staff });
-  return { store, state, readOnly: store.status !== "active" || !actor.permissions.includes(edit), staff };
+  return { store, state, readOnly: store.status !== "active" || !actor.permissions.includes(edit), staff, permissions: actor.permissions };
 });

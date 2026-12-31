@@ -15,6 +15,10 @@
       "types": "./src/dto/reply.types.ts",
       "default": "./src/dto/reply.types.ts"
     },
+    "./knowledge": {
+      "types": "./src/knowledge/knowledge.dto.ts",
+      "default": "./src/knowledge/knowledge.dto.ts"
+    },
     "./settings": {
       "types": "./src/settings/settings.dto.ts",
       "default": "./src/settings/settings.dto.ts"

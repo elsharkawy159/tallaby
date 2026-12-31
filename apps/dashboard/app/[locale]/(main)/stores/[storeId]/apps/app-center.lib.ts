@@ -1,6 +1,7 @@
 import { getApp, isBuiltInApp, type AppManifest } from "@workspace/apps";
 import { lockPlan, type LockPlan } from "@/components/dashboard/plan-lock.lib";
 import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
+import { STORE_CHAT_APP } from "@workspace/chat-agent/settings";
 import { cartReminderChannelOf, type CartReminderApp } from "@workspace/lib/cart-reminders";
 import {
   getStoreApp,
@@ -41,6 +42,8 @@ export type AppCenterStoreState = {
   whatsappLive?: boolean;
   /** The cart reminder apps whose Admin switch is on (F-158). Off or unknown: "Coming soon". */
   cartReminders?: readonly CartReminderApp[];
+  /** Tallaby Chat is on for this store (F-206b): its Admin switch, and the store is on the pilot list. Off or unknown: the app isn't there. */
+  storeChat?: boolean;
   /** The seller's Pro plan is active (effectivePlanId is `pro`; Basic doesn't count): a free-with-Pro app costs nothing (F-110). */
   isPro?: boolean;
   /** The store wallet's balance in piastres, read fresh; null when unknown (the server then decides). */
@@ -91,6 +94,7 @@ export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
   const request = store.requests.find((item) => item.appKey === app.key);
   const available =
     isStoreAppLive(app) &&
+    isAppOpenTo(app.key, store) &&
     (app.key !== "google_sheets" || store.googleSheetsEnabled) &&
     // WhatsApp ships dark (owner, 2026-11-26): coming soon until the admin turns it on.
     (app.key !== "whatsapp" || store.whatsappLive === true) &&
@@ -183,9 +187,13 @@ export function appCanRemove(manifest: AppManifest, state: AppState): boolean {
  * real add-on (F-193), not a feature with a home in the dashboard. Shipping
  * companies and payment gateways are add-ons too (F-207); Tallaby Pay is built in.
  */
-export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "hidden" | "opens">): boolean {
-  return !manifest.hidden && !isBuiltInApp(manifest);
+export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "hidden" | "opens">, store: Pick<AppCenterStoreState, "storeChat">): boolean {
+  const pilot = manifest.id === STORE_CHAT_APP && isAppOpenTo(manifest.id, store);
+  return (!manifest.hidden || pilot) && !isBuiltInApp(manifest);
 }
+
+/** Whether this store may open the app at all. Tallaby Chat is only for the pilot stores (F-206b); any other store gets a 404. */
+export const isAppOpenTo = (appId: string, store: Pick<AppCenterStoreState, "storeChat">): boolean => appId !== STORE_CHAT_APP || store.storeChat === true;
 
 /** Both views of one app; null for an unknown id. */
 export function appEntry(id: string): { manifest: AppManifest; app: StoreApp } | null {

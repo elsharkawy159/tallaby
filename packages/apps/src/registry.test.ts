@@ -83,7 +83,7 @@ describe("app manifests", () => {
     const chat = MANIFESTS.find((m) => m.id === "customer_notifications")!;
     expect(appManifestSchema.safeParse({ ...chat, orderStatusPiastres: undefined }).success).toBe(false);
     expect(appManifestSchema.safeParse({ ...chat, orderStatusUsdCents: undefined }).success).toBe(false);
-    expect(APPS.filter((app) => app.hidden).map((app) => app.id)).toEqual(["catalog_share", "sms"]);
+    expect(APPS.filter((app) => app.hidden).map((app) => app.id)).toEqual(["tallaby_chat", "catalog_share", "sms"]);
     const badge = MANIFESTS.find((m) => m.id === "remove_branding")!;
     expect(appManifestSchema.safeParse({ ...badge, orderStatusUsdCents: 1 }).success).toBe(false);
     expect(appManifestSchema.safeParse({ ...badge, orderStatusPiastres: 50 }).success).toBe(false);

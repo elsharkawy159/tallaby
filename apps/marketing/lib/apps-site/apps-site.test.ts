@@ -67,7 +67,8 @@ describe("the apps it shows", () => {
   const list = (tallabyPayLive = true) => appList("en", { tallabyPayLive });
 
   it("every app of the App Center, except the hidden ones", () => {
-    expect(APPS.length - SITE_APPS.length).toBe(2);
+    expect(APPS.length - SITE_APPS.length).toBe(3);
+    expect(findSiteApp("tallaby-chat")).toBeNull();
     expect(findSiteApp("sms")).toBeNull();
     expect(findSiteApp("catalog-share")).toBeNull();
     expect(findSiteApp("whatsapp")).not.toBeNull();

@@ -76,6 +76,8 @@ describe("store apps catalog", () => {
       { key: "ai_assistants", group: "ai", kind: "agent", live: true, pricing: FREE, defaultInstalled: true },
       // F-17d: API keys and webhooks of one store.
       { key: "developer_api", group: "ai", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      // F-206b: hidden, for the pilot stores.
+      { key: "tallaby_chat", group: "ai", kind: "widget", live: true, pricing: FREE },
       { key: "size_chart", group: "storefront", kind: "widget", live: true, pricing: FREE },
       { key: "qr_codes", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "remove_branding", group: "storefront", kind: "widget", live: true, pricing: { model: "monthly", usdCents: 100, piastres: 5000 }, freeWithPro: true },
@@ -238,7 +240,7 @@ describe("store apps catalog", () => {
     const app = getStoreApp("ai_assistants")!;
     expect(isStoreAppLive(app)).toBe(true);
     expect("provider" in app).toBe(false);
-    expect(storeAppsInGroup("ai").map((a) => a.key)).toEqual(["ai_assistants", "developer_api"]);
+    expect(storeAppsInGroup("ai").map((a) => a.key)).toEqual(["ai_assistants", "developer_api", "tallaby_chat"]);
   });
 
   it("lists the Size chart app as a free, live storefront app with its own page (F-92)", () => {
