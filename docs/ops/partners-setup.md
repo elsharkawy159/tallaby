@@ -29,7 +29,7 @@ export PATH="/c/Program Files/PostgreSQL/19/bin:$PATH"
 read -rsp "Database address: " PROD; echo
 ```
 
-Paste the address from Supabase › Connect › **Session pooler** (port 5432), with the password, and press Enter. It isn't shown and isn't saved. If you close the window, do this box again, then the step you were in from its first box.
+Paste the address from Supabase › Connect › **Session pooler** (port 5432), with the password, and press Enter. It isn't shown and isn't saved. If you close the window or the connection drops, do this box again, then the step you were in from its first box. Running those boxes twice is harmless. Only step 3 is different: it says there what to do.
 
 ```bash
 psql "$PROD" -Atc "SELECT count(*) FROM sellers"
@@ -119,6 +119,21 @@ You see: `0242 done`, `sums equal`, and one partner for each seller who has a re
 
 **If there is no `0242 done`:** nothing was changed. Use the table in step 2.
 
+**If the connection dropped or the window closed here,** the screen can't tell you whether `0242` went through. Do the first box of step 1 again, then this one. It only looks:
+
+```bash
+FOUND=$(psql "$PROD" -Atc "SELECT to_regclass('public.partners') IS NOT NULL")
+if [ "$FOUND" = f ]; then echo "0242 did not go through, nothing was changed. Do step 2 again"
+elif [ "$FOUND" != t ]; then echo "STOP: no connection. Do the first box of step 1 again, then this one"
+elif [ ! -s ~/partners-before-0242.txt ]; then echo "STOP: the sums from before are missing. Ask Claude"
+else
+  psql "$PROD" -v ON_ERROR_STOP=1 -At -f ../scripts/check-partners-parity.sql > ~/partners-after-0242.txt &&
+  diff ~/partners-before-0242.txt ~/partners-after-0242.txt && echo "0242 went through, sums equal"
+fi
+```
+
+You see: `0242 went through, sums equal`. Go on with the Careers migrations below.
+
 **If there is no `sums equal`:** the lines above it are the partners whose sums differ. Somebody paid or signed up in those seconds, or something is wrong. Look at them in Admin before going on. The columns are partner, sign-ups, earned, cancelled, paid, asked for.
 
 ### Then the Careers migrations
@@ -136,7 +151,7 @@ REHEARSED_CAREERS=no
 if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partners') IS NOT NULL")" != t ]; then echo "STOP: run 0242 first"
 elif [ -z "$CAREERS" ]; then echo "STOP: do the box above first"
 else
-  (echo "BEGIN;"; cat $CAREERS; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_CAREERS=yes
+  (echo "BEGIN;"; sed -E '/^(BEGIN|COMMIT);/d' $CAREERS; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_CAREERS=yes
   echo "rehearsal ok: $REHEARSED_CAREERS"
 fi
 ```
@@ -146,15 +161,15 @@ if [ "$REHEARSED_CAREERS" != yes ]; then echo "STOP: the rehearsal above must sa
 else for f in $CAREERS; do psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f "$f" && echo "$f done" || { echo "STOP at $f"; break; }; done; fi
 ```
 
-You see: `rehearsal ok: yes`, then one `done` line for each file. **If not:** `lock timeout` means paste the same box again. `reserved subdomain already in use` means a store has the address `careers`: agree a new one with its seller first.
+You see: `rehearsal ok: yes`, then one `done` line for each file. **If not:** `lock timeout` means paste the same box again. `reserved subdomain already in use` means a store has the address `careers`: agree a new one with its seller first. Anything else: stop and ask Claude.
 
-Last, check both names:
+Last, check both names and the last Careers table:
 
 ```bash
-psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners')"
+psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners'), to_regclass('public.hr_messages') IS NOT NULL"
 ```
 
-You see: `t|t`. **If you see `f|t`:** `0242` ran after `0244`. Do the three Careers boxes again. **Any other answer:** stop and ask Claude.
+You see: `t|t|t`. **If you see `f|t|t`:** `0242` ran after `0244`. Do the three Careers boxes again. **Any other answer:** stop and ask Claude.
 
 ### Then the sales team migration
 
@@ -285,17 +300,23 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 
 ## 5. Push
 
-First, in the same window:
+First, in the same window, check that everything of step 3 is there: both names, the last Careers table and the last sales table.
 
 ```bash
-psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners')"
+psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners'), to_regclass('public.hr_messages') IS NOT NULL, to_regclass('public.merchant_first_payments') IS NOT NULL"
 ```
 
-You see: `t|t`. **If not, don't push.** Go back to the end of step 3.
+You see: `t|t|t|t`. **Anything else: don't push.** Stop and ask Claude.
 
 Then open Cloudflare › `tallaby.com` › Caching › Cache Rules, and Rules › Page Rules. No rule may say "Cache Everything" or cache pages: from this push each page sets a cookie for its visitor, and a cached page would give one visitor's cookie to everybody. The rule for `/_next/image*` is right. **If you find another one, don't push.** Ask Claude.
 
-One push of `main`. The `partners-image` workflow builds `ghcr.io/elsharkawy159/tallaby-partners:main` with the dashboard's three public values, so there are no new ones to add. Its redeploy step is skipped until step 7.
+Then one push of `main`. Tell Claude "push main", or run it yourself:
+
+```bash
+git push origin main
+```
+
+The `partners-image` workflow builds `ghcr.io/elsharkawy159/tallaby-partners:main` with the dashboard's three public values, so there are no new ones to add. Its redeploy step is skipped until step 7.
 
 You see: every image workflow green in GitHub › Actions, and `test` too.
 
@@ -342,7 +363,7 @@ Settings › Secrets and variables › Actions:
 - variable `COOLIFY_PARTNERS_APP_UUID`: the app's id in Coolify
 - secret `COOLIFY_PARTNERS_DEPLOY_TOKEN`: a Coolify token with Deploy + Read
 
-From then on every push that touches the app redeploys it. Then turn on the two partners lines in `.github/workflows/uptime.yml`.
+From then on every push that touches the app redeploys it. Then ask Claude to turn on the two partners lines in `.github/workflows/uptime.yml`.
 
 You see: run `partners-image` by hand once. Its last deploy step is green.
 
@@ -358,7 +379,13 @@ echo $DEPLOY_ID
 
 Do it for `tallaby-storefront`, `tallaby-marketing`, `tallaby-dashboard`, `tallaby-admin`, `tallaby-backend`, `tallaby-worker` and `tallaby-partners`.
 
-You see: a commit id. It must be the pushed commit, or a later one. Compare with `git log origin/main --format="%H %s"`. In each app's Deployments page the last one must be "Finished", with no older container still running.
+You see: a commit id. It must be the pushed commit, or a later one. The newest ones, newest first, in the Git Bash window:
+
+```bash
+git log origin/main -10 --format="%H %s" | cat
+```
+
+In each app's Deployments page the last one must be "Finished", with no older container still running.
 
 **If one is older:** redeploy it and look again. Don't go on: after step 10 the old code gives a seller a link with no partner row behind it, and the database refuses a sign-up through that link.
 
@@ -399,7 +426,7 @@ else
 fi
 ```
 
-You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds missed commissions once a day, for payments made after this moment. **If there is no `0243 done`:** nothing was changed; use the table in step 9. **If there is no `sums equal`:** as in step 3.
+You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds missed commissions once a day, for payments made after this moment. **If there is no `0243 done`:** nothing was changed; use the table in step 9. **If the connection dropped:** do the first box of step 1, then steps 9 and 10 again. That is harmless, also when it had gone through. **If there is no `sums equal`:** as in step 3.
 
 **From here, never put an older version of any app back.** Fix the problem in new code. If an old version must run again, ask Claude to do the "Rollback" list at the top of `0243` first, and only while `partners_open` has never been on. It needs one part of `0242`, never the whole file.
 
@@ -414,12 +441,13 @@ You see: `0243 done`, `sums equal`, `3 new links`. From now on the worker adds m
 5. **The closing code:** with a test seller who earned nothing, Settings › close the account. The code arrives by email. Finish it. In **Admin › Partners**, open that partner and reopen the account.
 6. Try all of it once on a phone, in Arabic and in English. Also with one very long store name: it must not push the page sideways.
 7. **Admin › Partners:** the four tabs open for an admin. A moderator now sees only the list of partners, not withdrawals or ID checks.
+8. **Admin › Sales team › People** opens for the owner, with a button "Add a person". For any other admin it says "You don't have access to the sales team". You can add employees from now on. No email is sent, and they have no pages of their own yet, but their code already counts the merchants who sign up with it from their joining day.
 
 **If sign-in fails:** check step 4 of this page, then the two Supabase values. **If no code arrives:** check `BACKEND_API_URL`, `INTERNAL_API_SECRET` and `REVALIDATE_SECRET`.
 
 ## 12. Opening day: the pages first
 
-Update these in Arabic and English, and deploy them before the switch:
+Ask Claude to update these in Arabic and English, and deploy them before the switch:
 
 - **Help pages** (docs.tallaby.com): `settings/affiliate-program`, `settings/delete-account` and `dashboard-tour`. Then `pnpm --filter @workspace/lib docs:bundle`.
 - **tallaby.com/affiliates** and **tallaby.com/delete-account**. Today they say you need a seller account.
