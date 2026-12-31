@@ -83,8 +83,8 @@ export type InviteRow = {
 export type OpenInvite = {
   state: "open";
   inviteId: string;
-  /** No name: a partner's looked like Tallaby's own. The page says "a Tallaby partner". */
-  from: { kind: "partner"; name: string | null } | { kind: "employee"; name: string };
+  /** No name: what they typed isn't one to show (`inviterName`). The page then says "a Tallaby partner", or only "Tallaby". */
+  from: { kind: InviteSender["kind"]; name: string | null };
   email: string;
   merchantName: string | null;
   businessName: string | null;

@@ -51,6 +51,14 @@ describe("the invite of a merchant", () => {
     }
   });
 
+  it("a partner can't sign as Tallaby", () => {
+    for (const locale of LOCALES) {
+      const subject = (from: "partner" | "employee") => merchantInviteSubject({ ...base, locale, from, senderName: "Tallaby Support" });
+      expect(subject("partner")).toBe(merchantInviteSubject({ ...base, locale, senderName: "" }));
+      expect(subject("employee")).toContain("Tallaby Support");
+    }
+  });
+
   it("a name is one short line, also in the subject", () => {
     const subject = merchantInviteSubject({ ...base, locale: "en", senderName: `Karim\r\nBcc: x ${"a".repeat(200)}` });
     expect(subject).not.toMatch(/[\r\n]/);

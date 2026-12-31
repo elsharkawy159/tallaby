@@ -41,16 +41,34 @@ export async function readInvitedLogin(email: string, q: Queryable = db): Promis
   return login ?? null;
 }
 
+/** Each one holds a database connection while Supabase answers, and an app has few of them. */
+const AT_ONCE = 3;
+let running = 0;
+
 /**
  * The same, one at a time for an address: a second tab waits, then sees what the first one made.
- * At most 15 seconds, then it throws and nothing was done.
+ * The login is read once it is this one's turn, right before `work`, which has to end in seconds
+ * (`inTime`). After 15 seconds of waiting, or with too many at once in this process, it throws
+ * and nothing was done: they try again.
  */
-export function withInvitedLogin<T>(email: string, work: (login: InvitedLogin | null) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`SET LOCAL lock_timeout = '15s'`);
-    await withoutAddresses(() => tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('merchant-invite-login:' || lower(${email}), 0))`));
-    return work(await readInvitedLogin(email, tx));
-  });
+export async function withInvitedLogin<T>(email: string, work: (login: InvitedLogin | null) => Promise<T>): Promise<T> {
+  if (running >= AT_ONCE) throw new Error("Too many logins from invites at once");
+  running++;
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL lock_timeout = '15s'`);
+      await withoutAddresses(() => tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('merchant-invite-login:' || lower(${email}), 0))`));
+      return work(await readInvitedLogin(email, tx));
+    });
+  } finally {
+    running--;
+  }
+}
+
+/** Whether we ever sent this link, also when its invite is over. */
+export async function isInviteLink(token: string, q: Queryable = db): Promise<boolean> {
+  if (!isToken(token)) return false;
+  return (await q.select({ id: merchantInviteLinks.inviteId }).from(merchantInviteLinks).where(eq(merchantInviteLinks.tokenHash, hashOf(token)))).length > 0;
 }
 
 /** The store that this person made from this very link, for a second tab or an answer that was lost. */

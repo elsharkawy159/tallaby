@@ -32,7 +32,7 @@ describe("back from Google to an invite", () => {
     ["en", "/en/invite/back"],
   ])("signs in and goes back in %s, without making a store", async (invite, path) => {
     mocks.jar.set("tallaby_signup_hint", JSON.stringify({ invite }));
-    const to = await land("?code=c");
+    const to = await land("?from=google&code=c");
     expect([to.pathname, to.search]).toEqual([path, ""]);
     expect(mocks.exchange).toHaveBeenCalledWith("c");
     expect(mocks.complete).not.toHaveBeenCalled();
@@ -40,15 +40,27 @@ describe("back from Google to an invite", () => {
     expect(mocks.jar.has("tallaby_signup_hint")).toBe(false);
   });
 
-  it("goes back too when Google was closed or refused, or can't be reached", async () => {
-    for (const query of ["?error=access_denied", "?code=old"]) {
-      mocks.jar.set("tallaby_signup_hint", JSON.stringify({ invite: "ar" }));
-      mocks.exchange.mockRejectedValue(new Error("no answer"));
-      expect((await land(query)).pathname).toBe("/invite/back");
+  it("goes back and says so when Google was closed or refused, or can't be reached", async () => {
+    const answers = [
+      ["?from=google&error=access_denied", () => {}],
+      ["?from=google&code=old", () => mocks.exchange.mockResolvedValue({ error: new Error("used") })],
+      ["?from=google&code=c", () => mocks.exchange.mockRejectedValue(new Error("no answer"))],
+    ] as const;
+    for (const [query, prepare] of answers) {
+      mocks.jar.set("tallaby_signup_hint", JSON.stringify({ invite: "en" }));
+      prepare();
+      const to = await land(query);
+      expect([to.pathname, to.search], query).toEqual(["/en/invite/back", "?google=unfinished"]);
     }
   });
 
-  it("an ordinary sign-up isn't touched", async () => {
+  it("the link of an ordinary sign-up finishes that sign-up, although they left an invite for Google before", async () => {
+    mocks.jar.set("tallaby_signup_hint", JSON.stringify({ invite: "ar" }));
     expect((await land("?code=c")).pathname).not.toContain("invite");
+    expect(mocks.exchange).toHaveBeenCalledWith("c");
+  });
+
+  it("an ordinary sign-up isn't touched", async () => {
+    for (const query of ["?code=c", "?from=google&code=c"]) expect((await land(query)).pathname).not.toContain("invite");
   });
 });

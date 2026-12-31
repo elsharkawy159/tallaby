@@ -32,8 +32,11 @@ export function cleanSignupHint(value: unknown): SignupHint | null {
   return { ...(subdomain ? { subdomain } : {}), ...(plan ? { plan } : {}), ...(invite ? { invite } : {}) };
 }
 
-/** The page that takes them back to their invite. */
-export const inviteBackPath = (locale: "ar" | "en") => (locale === "ar" ? "/invite/back" : "/en/invite/back");
+/** Marks Google's return to an invite, so that an ordinary sign-up's link never takes that way. */
+export const GOOGLE_RETURN = "from=google";
+
+/** The page that takes them back to their invite. `unfinished`: they aren't signed in, and it says so. */
+export const inviteBackPath = (locale: "ar" | "en", unfinished: boolean) => `${locale === "ar" ? "" : "/en"}/invite/back${unfinished ? "?google=unfinished" : ""}`;
 
 /**
  * Where the marketing callback sends a signed-in user who still needs the

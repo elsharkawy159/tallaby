@@ -1,7 +1,7 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
 import { Block, Cta, emailFrame, EmailShell, FooterLines, FooterLink, H1, Lead, Pill, SellerHelpLine, Text } from "./kit/components.js";
-import { shownName } from "./kit/no-links.js";
+import { inviterName, shownName } from "@workspace/plain-text";
 
 /*
  * Invites a merchant to open a store, from a partner or from one of our own sales
@@ -83,7 +83,7 @@ export type MerchantInviteEmailProps = {
 
 /** `first`: the line starts with it. */
 function senderText(t: Copy, from: From, senderName: string, first: boolean): string {
-  const name = shownName(senderName);
+  const name = inviterName(from, senderName);
   if (name) return t.sender[from](name);
   const text = t.noName[from];
   return first ? text.charAt(0).toUpperCase() + text.slice(1) : text;

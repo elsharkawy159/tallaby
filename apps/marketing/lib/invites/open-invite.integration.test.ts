@@ -28,7 +28,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
   let page: typeof import("./open-invite.server");
   let action: typeof import("@/app/[locale]/invite/[token]/invite.server");
   const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
-  const { auth, admin, open, made, refusal, isLive } = fakeAuth(() => d);
+  const { auth, admin, open, emailConfirmation, openConfirmation, made, refusal, isLive } = fakeAuth(() => d);
   mocks.auth = auth;
   mocks.admin = admin;
   const printed: unknown[][] = [];
@@ -250,6 +250,28 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
       expect(await look(browser, (await invited()).token)).toMatchObject({ state: "open" });
     });
 
+    it("a made-up link never reaches Supabase, also from a browser that is signed in", async () => {
+      const browser = visitor();
+      browser.session = open((await makeLogin()).id);
+      const madeUp = randomBytes(32).toString("base64url");
+      expect(await submit(browser, madeUp)).toEqual({ status: "error", error: "invalid" });
+      expect(await look(browser, madeUp)).toEqual({ state: "invalid" });
+      expect(auth.getUser).not.toHaveBeenCalled();
+    });
+
+    it("the smaller buttons have a limit for a visitor too, which costs the store's own button nothing", async () => {
+      const { token } = await invited();
+      const browser = visitor();
+      const press = (from: Browser) => [() => action.signOutAndContinue(token), () => action.sendPasswordLink(token)].map((button) => () => noting(inBrowser(from, button)));
+      const [leave, email] = press(browser);
+      for (let tries = 0; tries < 60; tries++) await leave!();
+      vi.clearAllMocks();
+      expect([await leave!(), await email!()]).toEqual([{ error: "busy" }, { error: "busy" }]);
+      expect(auth.getUser).not.toHaveBeenCalled();
+      expect(await press(visitor())[0]!()).toEqual({ error: null });
+      expect(await submit(browser, token)).toMatchObject({ status: "done" });
+    });
+
     it("ten tries for one link, from anywhere, then it waits and Supabase isn't asked", async () => {
       const login = await shopper();
       const { token } = await invited(login.email);
@@ -317,7 +339,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
       browser.cookies.set("tallaby_signup_intent", "an older sign-up");
       const google = await noting(inBrowser(browser, () => action.startWithGoogle(token, "en")));
       expect(google).toMatchObject({ error: null, url: expect.stringContaining("https://auth.test/authorize") });
-      expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe("https://www.tallaby.com/api/auth/signup-callback");
+      expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe("https://www.tallaby.com/api/auth/signup-callback?from=google");
       expect(JSON.parse(browser.cookies.get("tallaby_signup_hint")!)).toEqual({ invite: "en" });
       expect(browser.cookies.has("tallaby_signup_intent")).toBe(false);
 
@@ -363,6 +385,44 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
       expect(admin.createUser).not.toHaveBeenCalled();
     });
 
+    it("the stranger's confirmation email, opened after that, gives them nothing", async () => {
+      const login = await makeLogin({ confirmed: false, email: `shop-${randomUUID()}@example.test` });
+      made.push(login.id);
+      const link = emailConfirmation(login.id);
+      const { token } = await invited(login.email);
+      expect(await submit(visitor(), token)).toMatchObject({ status: "done" });
+      const theirs = visitor();
+      expect(await inBrowser(theirs, () => openConfirmation(link))).toMatchObject({ code: "otp_expired" });
+      expect(theirs.session).toBeNull();
+      expect((await logins(login.email))[0]!.password).toBe(PASSWORD);
+    });
+
+    it("confirmed after the page was shown, or while the button waits its turn: nothing is changed", async () => {
+      for (const waits of [false, true]) {
+        const login = await makeLogin({ confirmed: false, email: `shop-${randomUUID()}@example.test` });
+        await d.db.execute(sql`UPDATE auth.users SET encrypted_password = 'their-own-Passw0rd', raw_user_meta_data = '{"full_name":"Hoda"}' WHERE id = ${login.id}`);
+        const link = emailConfirmation(login.id);
+        const { token } = await invited(login.email);
+        const browser = visitor();
+        expect(await look(browser, token)).toMatchObject({ mode: { kind: "new" } });
+        const confirm = () => inBrowser(visitor(), () => openConfirmation(link));
+        let answer: Promise<unknown>;
+        if (waits) {
+          await s.withInvitedLogin(login.email, async () => {
+            answer = submit(browser, token);
+            await new Promise((resolve) => setTimeout(resolve, 1_000));
+            await confirm();
+          });
+        } else {
+          await confirm();
+          answer = submit(browser, token);
+        }
+        expect(await answer!).toEqual({ status: "error", error: "wrongPassword", mode: { kind: "sign_in", password: true, google: false } });
+        expect((await logins(login.email))[0]).toMatchObject({ password: "their-own-Passw0rd", meta: { full_name: "Hoda" } });
+        expect(admin.updateUserById).not.toHaveBeenCalled();
+      }
+    });
+
     it("no store until it is sure that the stranger's sessions ended", async () => {
       const login = await makeLogin({ confirmed: false, email: `shop-${randomUUID()}@example.test` });
       const { token } = await invited(login.email);
@@ -390,6 +450,10 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
       const nameless = await partner("Tallaby Support");
       const second = await invite({ kind: "partner", id: nameless.id });
       expect(await look(visitor(), second.token)).toMatchObject({ from: { kind: "partner", name: null } });
+
+      const unusable = await partner("010 1234 5678");
+      const third = await invite({ kind: "partner", id: unusable.id });
+      expect(await look(visitor(), third.token)).toMatchObject({ from: { kind: "partner", name: null } });
 
       await submit(visitor(), first.token);
       const [login] = await logins(first.email);

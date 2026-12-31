@@ -669,6 +669,25 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       expect(await row(id)).toMatchObject({ state: "opened", openedAt });
     });
 
+    it("the page and the email give the same name, and none that a merchant shouldn't read", async () => {
+      const { takeInviteMail } = await import("./emails.server");
+      const names: [string, string | null, string | null][] = [
+        ["Karim Adel", "Karim Adel", "Karim Adel"],
+        ["a".repeat(100), `${"a".repeat(59)}…`, `${"a".repeat(59)}…`],
+        ...["01012345678", "٠١٠١٢٣٤٥٦٧٨", "010 1234 5678", "evil.example", "me@evil.example"].map((name): [string, null, null] => [name, null, null]),
+        ["Tallaby Support", null, "Tallaby Support"],
+        ["فريق طلبي", null, "فريق طلبي"],
+      ];
+      for (const [name, ofPartner, ofEmployee] of names) {
+        for (const [sender, shown] of [[await partner({ name }), ofPartner], [await employee({ name }), ofEmployee]] as const) {
+          const id = await sent(sender, address());
+          const mail = (await takeInviteMail(100)).find((one) => one.inviteId === id);
+          expect(mail?.senderName, `email, ${sender.kind}: ${name}`).toBe(shown ?? "");
+          expect(await i.readInvite(await token(id)), `page, ${sender.kind}: ${name}`).toMatchObject({ from: { kind: sender.kind, name: shown } });
+        }
+      }
+    });
+
     it("opens for nobody when it ran out, was used or cancelled, or its sender is gone", async () => {
       const invalid = { state: "invalid" };
       for (const text of ["", "a".repeat(43), "a".repeat(5000), null as never]) expect(await i.readInvite(text)).toEqual(invalid);

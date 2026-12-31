@@ -2231,6 +2231,7 @@
     "password": "كلمة المرور",
     "passwordHint": "8 أحرف على الأقل.",
     "passwordOk": "ممتاز",
+    "passwordTooLong": "كلمة المرور طويلة جدًا. اختر كلمة أقصر.",
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",
     "phone": "رقم الهاتف",

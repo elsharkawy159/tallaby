@@ -4,7 +4,10 @@
  *
  * - Nobody has the address: a confirmed login with the password they choose.
  * - Somebody typed it and never confirmed it: whoever has the link takes that login over. The
- *   password is new, everything the other one left goes, and their sessions end.
+ *   password is new, everything the other one left goes, and their sessions end. Supabase has no
+ *   "only if still unconfirmed": a confirmation that lands in the moment between our last look and
+ *   its answer loses its password to whoever has the link. Accepted, because that is somebody who
+ *   reads the invited mailbox.
  * - A confirmed login: they sign in as always. This page never changes its password.
  * - Its owner has a store: the invite is over, as any link that doesn't work.
  *
@@ -17,9 +20,10 @@ import { logServerError } from "@workspace/db/log";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { endOtherSessions, inTime, isOutage, isPassword, saysNothing } from "@workspace/lib/auth";
 import { getClientIp } from "@workspace/lib/http/client-ip";
-import { readInvite, readInvitedLogin, storeFromInvite, withInvitedLogin } from "@workspace/lib/sales/server";
+import { isInviteLink, readInvite, readInvitedLogin, storeFromInvite, withInvitedLogin } from "@workspace/lib/sales/server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { completeSignup } from "@/components/marketing/signup/signup-complete.server";
+import { GOOGLE_RETURN } from "@/components/marketing/signup/signup-hint.lib";
 import { clearSignupIntentCookie, setSignupHintCookie } from "@/components/marketing/signup/signup-intent.server";
 import { checkStoreChoice } from "@/components/marketing/signup/store-choice.server";
 import { DASHBOARD_URL, SITE_URL } from "@/lib/marketing/site.lib";
@@ -36,6 +40,10 @@ const windowMs = 10 * 60_000;
 const wrongLinks = createSharedRateLimiter({ name: "invite-open-wrong", limit: 60, windowMs });
 const triesPerAddress = createSharedRateLimiter({ name: "invite-open-ip", limit: 60, windowMs });
 const triesPerInvite = createSharedRateLimiter({ name: "invite-open", limit: 10, windowMs });
+// The smaller buttons, apart from the tries for a store.
+const stepsPerAddress = createSharedRateLimiter({ name: "invite-step-ip", limit: 60, windowMs });
+// A link that is over: Supabase says whose store it made.
+const endedLinks = createSharedRateLimiter({ name: "invite-open-ended", limit: 10, windowMs });
 const passwordLinks = createSharedRateLimiter({ name: "invite-password-link", limit: 3, windowMs });
 
 const clientIp = async () => getClientIp(await headers()) ?? "unknown";
@@ -138,7 +146,9 @@ export async function openStoreFrom(token: string, input: InviteInput): Promise<
     const invite = await findInvite(token);
     if (!invite) {
       // A second tab, or an answer that was lost: their store is there already.
-      const user = await signedInUser(auth);
+      // Only a link that we sent gets as far as Supabase.
+      const ours = (await isInviteLink(String(token))) && (await endedLinks.consume(String(token))).ok;
+      const user = ours ? await signedInUser(auth) : null;
       const store = user && (await storeFromInvite(String(token), user.id));
       return store ? { status: "done", subdomain: store.subdomain } : refuse(await noInvite());
     }
@@ -172,6 +182,7 @@ async function step(token: string, work: (invite: OpenInvite, auth: Auth) => Pro
   try {
     const invite = await findInvite(token);
     if (!invite) return { error: await noInvite() };
+    if (!(await stepsPerAddress.consume(await clientIp())).ok) return { error: "busy" };
     return { error: await work(invite, (await createClient()).auth) };
   } catch (error) {
     return { error: failed("a step failed", error) };
@@ -198,7 +209,10 @@ export const emailPasswordLink = (token: string): Promise<InviteStep> =>
     return null;
   });
 
-/** Google's address. It comes back to today's sign-up callback, which knows from the hint cookie to open the invite's page again. */
+/**
+ * Google's address. It comes back to today's sign-up callback, which knows from `from=google` and
+ * the hint cookie to open the invite's page again.
+ */
 export async function googleFor(token: string, locale: string): Promise<InviteStep & { url?: string }> {
   let url: string | undefined;
   const { error } = await step(token, async (invite, auth) => {
@@ -207,7 +221,7 @@ export async function googleFor(token: string, locale: string): Promise<InviteSt
     const origin = (await headers()).get("origin");
     const { data, error: refused } = await auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${origin?.startsWith("http") ? origin : SITE_URL}/api/auth/signup-callback`, skipBrowserRedirect: true },
+      options: { redirectTo: `${origin?.startsWith("http") ? origin : SITE_URL}/api/auth/signup-callback?${GOOGLE_RETURN}`, skipBrowserRedirect: true },
     });
     if (refused || !data.url) throw refused ?? new Error("no address");
     await clearSignupIntentCookie();

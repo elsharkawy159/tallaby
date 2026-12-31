@@ -2231,6 +2231,7 @@
     "password": "Password",
     "passwordHint": "At least 8 characters.",
     "passwordOk": "Looks good",
+    "passwordTooLong": "This password is too long. Choose a shorter one.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "phone": "Mobile number",

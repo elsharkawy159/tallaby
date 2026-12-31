@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeStaff, partnerName } from "./staff-name.lib";
+import { looksLikeStaff } from "./index";
 
 describe("a partner's name that says Tallaby", () => {
   it.each([
@@ -13,13 +13,10 @@ describe("a partner's name that says Tallaby", () => {
     "Tałłaby", "Taƚƚaby", "Taɫɫaby", "TΛLLΛBY", "🅃🄰🄻🄻🄰🄱🅈", "🆃🅰🅻🅻🅰🅱🆈", "🅣🅐🅛🅛🅐🅑🅨", "Tal\u3164laby",
   ])("%s", (name) => {
     expect(looksLikeStaff(name)).toBe(true);
-    expect(partnerName(name)).toBeNull();
   });
 
   it.each(["Karim Adel", "Sally Taylor", "Talal Bayoumi", "كريم عادل", "طالب بدوي", "Library Tally", "Юрий Табаков", "د. هدى طه", "",
     "عبد المطلب يوسف", "عبدالمطلب ياسر", "مطلب يحيى", "محمد طلب يوسف", "طلب ياسين", "أحمد المطلبي", "مُطلبي"])("not %s", (name) => {
     expect(looksLikeStaff(name)).toBe(false);
   });
-
-  it("another name stays as it was typed", () => expect(partnerName("Karim  Adel")).toBe("Karim  Adel"));
 });

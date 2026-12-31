@@ -17,7 +17,7 @@ import type { Queryable } from "../access.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses } from "./invites.server";
 import { INVITE_DETAILS_DAYS, INVITE_EMAIL_TRIES, REMINDER_AFTER_DAYS, type InviteLocale, type InviteSender } from "./invites.lib";
-import { partnerName } from "./staff-name.lib";
+import { inviterName } from "@workspace/plain-text";
 
 export type InviteMail = {
   inviteId: string;
@@ -77,7 +77,7 @@ export async function takeInviteMail(limit: number, q: Queryable = db): Promise<
                 i.merchant_name AS "merchantName", i.locale, i.expires_at AS "expiresAt", i.email_tries AS tries,
                 i.email_ref AS reference, i.email_ref IS NOT DISTINCT FROM due.email_ref AS again`),
   );
-  return [...taken].map(({ name, ...mail }) => ({ ...mail, senderName: (mail.from === "partner" ? partnerName(name) : name) ?? "" }));
+  return [...taken].map(({ name, ...mail }) => ({ ...mail, senderName: inviterName(mail.from, name) ?? "" }));
 }
 
 const newest = (mail: InviteMail) => and(eq(merchantInvites.id, mail.inviteId), eq(merchantInvites.emailRef, mail.reference), eq(merchantInvites.emailTries, mail.tries));

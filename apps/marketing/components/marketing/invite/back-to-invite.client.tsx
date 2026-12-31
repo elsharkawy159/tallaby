@@ -12,20 +12,36 @@ export const tokenHere = () => /\/invite\/([\w-]+)/.exec(window.location.pathnam
 /** Keeps the token in this tab while they are at Google. Throws when the browser keeps nothing. */
 export const keepToken = (token: string) => sessionStorage.setItem(KEPT, token);
 
+/** The kept token, which is gone from the tab after that. */
+export function takeToken(): string | null {
+  try {
+    const token = sessionStorage.getItem(KEPT);
+    sessionStorage.removeItem(KEPT);
+    return token;
+  } catch {
+    // The browser keeps nothing.
+    return null;
+  }
+}
+
+const UNFINISHED = "#google-unfinished";
+
+/** Whether they came back from Google without signing in. True once: the address is clean after that. */
+export function cameBackUnfinished(): boolean {
+  if (window.location.hash !== UNFINISHED) return false;
+  window.history.replaceState(null, "", window.location.pathname);
+  return true;
+}
+
 export function BackToInvite() {
   const t = useTranslations("invite.back");
   const locale = useLocale();
   const [lost, setLost] = React.useState(false);
 
   React.useEffect(() => {
-    let token: string | null = null;
-    try {
-      token = sessionStorage.getItem(KEPT);
-      sessionStorage.removeItem(KEPT);
-    } catch {
-      // The browser keeps nothing: they open the link again.
-    }
-    if (isToken(token)) window.location.replace(`${locale === "ar" ? "" : `/${locale}`}/invite/${token}`);
+    const token = takeToken();
+    const unfinished = new URLSearchParams(window.location.search).get("google") === "unfinished";
+    if (isToken(token)) window.location.replace(`${locale === "ar" ? "" : `/${locale}`}/invite/${token}${unfinished ? UNFINISHED : ""}`);
     else setLost(true);
   }, [locale]);
 

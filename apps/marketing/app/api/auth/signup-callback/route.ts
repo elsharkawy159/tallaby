@@ -76,12 +76,11 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const supabase = await createClient();
 
-  const invite = (await readSignupHintCookie())?.invite;
+  const invite = searchParams.get("from") === "google" ? (await readSignupHintCookie())?.invite : undefined;
   if (invite) {
     await clearSignupHintCookie();
-    // The page asks who is signed in, so a refusal needs no word here.
-    if (code) await supabase.auth.exchangeCodeForSession(code).catch(() => {});
-    return NextResponse.redirect(`${origin}${inviteBackPath(invite)}`);
+    const signedIn = code !== null && (await supabase.auth.exchangeCodeForSession(code).then(({ error }) => !error, () => false));
+    return NextResponse.redirect(`${origin}${inviteBackPath(invite, !signedIn)}`);
   }
 
   if (code) {

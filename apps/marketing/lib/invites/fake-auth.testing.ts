@@ -35,6 +35,8 @@ export function fakeAuth(getDb: () => Db) {
   const sql = (...query: Parameters<Db["sql"]>) => getDb().sql(...query);
   const live = new Set<string>();
   /** `auth.users` rows made by the page, for the clean-up. */
+  /** The confirmation emails that wait: link → login. */
+  const emailed = new Map<string, string>();
   const made: string[] = [];
   const run = async (query: Sql) => [...(await getDb().db.execute<Row>(query))];
   const columns = () => sql`id, email, encrypted_password AS password, email_confirmed_at AS confirmed, raw_user_meta_data AS meta`;
@@ -52,6 +54,21 @@ export function fakeAuth(getDb: () => Db) {
     const session = { id: `${userId}/${randomUUID()}`, userId };
     live.add(session.id);
     return session;
+  };
+
+  const emailConfirmation = (userId: string) => {
+    const link = randomUUID();
+    emailed.set(link, userId);
+    return link;
+  };
+  /** Supabase's own page behind that email: it confirms the address and signs in. */
+  const openConfirmation = async (link: string) => {
+    const userId = emailed.get(link);
+    if (!userId) return refusal("otp_expired", 403);
+    emailed.delete(link);
+    await run(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id = ${userId}`);
+    browser().session = open(userId);
+    return null;
   };
 
   const auth = {
@@ -97,8 +114,10 @@ export function fakeAuth(getDb: () => Db) {
       await run(sql`UPDATE auth.users SET encrypted_password = ${password}, email_confirmed_at = coalesce(email_confirmed_at, ${email_confirm ? new Date().toISOString() : null}) WHERE id = ${id}`);
       await merge(id, user_metadata);
       endSessions(id);
+      // Supabase drops the email's link once the address is confirmed another way.
+      if (email_confirm) for (const [link, userId] of emailed) if (userId === id) emailed.delete(link);
       return { data: { user: { id } }, error: null as null | ReturnType<typeof refusal> };
     }),
   };
-  return { auth, admin, open, made, refusal, isLive: (session: Session) => live.has(session.id) };
+  return { auth, admin, open, emailConfirmation, openConfirmation, made, refusal, isLive: (session: Session) => live.has(session.id) };
 }

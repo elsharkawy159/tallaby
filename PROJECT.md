@@ -40,6 +40,7 @@ pnpm workspaces with Turborepo. Node 20 or newer (CI and the images use 24).
 | `packages/agent` | TS | The AI agent's skills and typed tools (chat, editor, MCP) |
 | `packages/ai` | TS | Every model call: tiers, prices, logs and caps ([`docs/ai.md`](docs/ai.md)) |
 | `packages/apps` | TS | The app centre's registry |
+| `packages/plain-text` | TS | Names and texts other people typed, made safe for an email or a page; imports nothing, so any package may use it |
 | `packages/cache`, `packages/redis` | TS | Cached reads with tags and the broadcast between apps; shared rate limits |
 | `packages/ui`, `packages/emails`, `packages/tiptap`, `packages/motion` | React | Shared components, email templates, rich text, scroll animations |
 

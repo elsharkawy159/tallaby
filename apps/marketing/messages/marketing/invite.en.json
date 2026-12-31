@@ -2,8 +2,8 @@
   "invite": {
     "title": "Create your online store on Tallaby",
     "from": {
-      "partner": "{name}, a Tallaby partner, invites you.",
-      "employee": "{name} from Tallaby invites you.",
+      "partner": "<who>{name}</who>, a Tallaby partner, invites you.",
+      "employee": "<who>{name}</who> from Tallaby invites you.",
       "aPartner": "A Tallaby partner invites you.",
       "tallaby": "Tallaby invites you."
     },
@@ -23,7 +23,7 @@
       "note": "This signs you out of Tallaby in this browser only."
     },
     "contact": {
-      "title": "This link can't create the store",
+      "title": "We can't create the store from this link",
       "body": "There is a problem with this email's account. Write to us at <mail>{email}</mail> and we'll help."
     },
     "invalid": {
@@ -44,8 +44,9 @@
       "busy": "Too many tries. Wait ten minutes, then try again.",
       "failed": "Something went wrong. Try again.",
       "wrongPassword": "The password isn't right.",
-      "passwordRules": "Choose a password of at least 8 characters that isn't too long.",
-      "weakPassword": "This password is easy to guess. Choose another one."
+      "passwordRules": "Use at least 8 characters. If it is already long, make it shorter.",
+      "weakPassword": "This password is easy to guess. Choose another one.",
+      "googleUnfinished": "The Google sign-in wasn't completed. Try again."
     }
   }
 }

@@ -4,6 +4,7 @@ import * as React from "react";
 import { ArrowLeft, Check, CircleAlert, Loader2, MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
+import { isPassword } from "@workspace/lib/auth";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { DASHBOARD_URL, LOGIN_URL, STORE_ROOT_DOMAIN, slugify } from "@/lib/marketing/site.lib";
@@ -170,7 +171,7 @@ function SignupForm({
     const firstBad = [
       [store.ok, slugRef],
       [emailOk, emailRef],
-      [password.length >= 8, passwordRef],
+      [isPassword(password), passwordRef],
       [phoneOk, phoneRef],
     ].find(([ok]) => !ok) as [boolean, React.RefObject<HTMLInputElement | null>] | undefined;
     firstBad?.[1].current?.focus();
@@ -441,7 +442,7 @@ function SignupForm({
 
       {slugField}
 
-      <PasswordField ref={passwordRef} value={password} onChange={setPassword} autoComplete="new-password" bad={touched && password.length < 8}>
+      <PasswordField ref={passwordRef} value={password} onChange={setPassword} autoComplete="new-password" bad={touched && !isPassword(password)} describedBy="signup-password-hint">
         <NewPasswordHint value={password} touched={touched} />
       </PasswordField>
 

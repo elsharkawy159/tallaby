@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CircleAlert, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { isPassword, PASSWORD_MIN } from "@workspace/lib/auth";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { hasArabic, slugify, STORE_ROOT_DOMAIN } from "@/lib/marketing/site.lib";
@@ -74,11 +75,13 @@ type PasswordFieldProps = {
   onChange: (value: string) => void;
   autoComplete: "new-password" | "current-password";
   bad: boolean;
+  /** The id of the line under the field, when there is one. */
+  describedBy?: string;
   /** Under the field. */
   children?: React.ReactNode;
 };
 
-export function PasswordField({ ref, value, onChange, autoComplete, bad, children }: PasswordFieldProps) {
+export function PasswordField({ ref, value, onChange, autoComplete, bad, describedBy, children }: PasswordFieldProps) {
   const t = useTranslations("signup");
   const [shown, setShown] = React.useState(false);
   return (
@@ -95,7 +98,7 @@ export function PasswordField({ ref, value, onChange, autoComplete, bad, childre
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-describedby="signup-password-hint"
+          aria-describedby={describedBy}
           aria-invalid={bad || undefined}
           className={inputEl}
         />
@@ -113,19 +116,31 @@ export function PasswordField({ ref, value, onChange, autoComplete, bad, childre
   );
 }
 
-/** The hint under a password somebody is choosing. */
-export function NewPasswordHint({ value, touched }: { value: string; touched: boolean }) {
+/** The hint under a password somebody is choosing. `error`: what the server said about it. */
+export function NewPasswordHint({ value, touched, error }: { value: string; touched: boolean; error?: string | null }) {
   const t = useTranslations("signup");
+  const tooLong = value.length >= PASSWORD_MIN && !isPassword(value);
+  const ok = isPassword(value);
   return (
-    <Hint id="signup-password-hint" tone={value.length >= 8 ? "ok" : touched ? "bad" : "muted"}>
-      {value.length >= 8 ? t("passwordOk") : t("passwordHint")}
+    <Hint id="signup-password-hint" role={error ? "alert" : undefined} tone={error || tooLong ? "bad" : ok ? "ok" : touched ? "bad" : "muted"}>
+      {error || t(tooLong ? "passwordTooLong" : ok ? "passwordOk" : "passwordHint")}
     </Hint>
   );
 }
 
-/** `onValueChange` gets the number's stored form; empty until it is a full, valid one. */
-export function PhoneField({ ref, defaultValue, onValueChange, bad }: { ref: React.Ref<HTMLInputElement>; defaultValue: string; onValueChange: (value: string) => void; bad: boolean }) {
+type PhoneFieldProps = {
+  ref: React.Ref<HTMLInputElement>;
+  defaultValue: string;
+  /** Gets the number's stored form; empty until it is a full, valid one. */
+  onValueChange: (value: string) => void;
+  bad: boolean;
+  /** The server said so, after they pressed the button. */
+  refused?: boolean;
+};
+
+export function PhoneField({ ref, defaultValue, onValueChange, refused, ...props }: PhoneFieldProps) {
   const t = useTranslations("signup");
+  const bad = props.bad || refused;
   return (
     <>
       <FieldLabel htmlFor="signup-phone" className="mt-1.5">
@@ -143,7 +158,7 @@ export function PhoneField({ ref, defaultValue, onValueChange, bad }: { ref: Rea
           inputClassName={cn(inputEl, "font-latin")}
         />
       </React.Suspense>
-      <Hint id="signup-phone-hint" tone={bad ? "bad" : "muted"}>
+      <Hint id="signup-phone-hint" role={refused ? "alert" : undefined} tone={bad ? "bad" : "muted"}>
         {bad ? t("errors.phoneInvalid") : t("phoneHint")}
       </Hint>
     </>
@@ -173,10 +188,10 @@ export function FieldLabel({ className, ...props }: React.ComponentProps<typeof 
   return <Label className={cn("mb-1.5 text-sm font-semibold text-neutral-800 dark:text-ink-900", className)} {...props} />;
 }
 
-export function Hint({ id, tone, children }: { id?: string; tone: "ok" | "bad" | "muted"; children: React.ReactNode }) {
+export function Hint({ tone, children, ...props }: Omit<React.ComponentProps<"p">, "className"> & { tone: "ok" | "bad" | "muted" }) {
   return (
     <p
-      id={id}
+      {...props}
       className={cn(
         "mt-1.5 flex min-h-5 items-center gap-1.5 text-[12.5px]",
         tone === "ok" ? "text-success" : tone === "bad" ? "text-destructive" : "text-neutral-600 dark:text-ink-700",

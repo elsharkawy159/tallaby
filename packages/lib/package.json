@@ -21,6 +21,7 @@
     "@workspace/apps": "workspace:*",
     "@workspace/cache": "workspace:*",
     "@workspace/db": "workspace:*",
+    "@workspace/plain-text": "workspace:*",
     "@workspace/store-sections": "workspace:*",
     "@workspace/tiptap": "workspace:*",
     "drizzle-orm": "0.45.1",

@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@react-email/components": "^1.0.4",
+    "@workspace/plain-text": "workspace:*",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   }

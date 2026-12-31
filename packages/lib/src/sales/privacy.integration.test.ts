@@ -257,6 +257,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     },
     readInvitedLogin: async (p) => [await s.readInvitedLogin(p.email), await s.readInvitedLogin("98765.43")],
     withInvitedLogin: (p) => s.withInvitedLogin(p.email, async (login) => login),
+    isInviteLink: async () => [await s.isInviteLink("98765.43"), await s.isInviteLink("a".repeat(43))],
     storeFromInvite: async (p) => {
       const made = await s.makeInviteToken(await invite(p));
       return [await s.storeFromInvite(made!.token, p.userId), await s.storeFromInvite("98765.43", p.userId)];

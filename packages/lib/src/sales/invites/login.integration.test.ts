@@ -80,6 +80,32 @@ describe.skipIf(!TEST_DATABASE_URL)("the login of an invited address (integratio
     expect(order).toEqual(["else", "first", "second"]);
   });
 
+  it("three at once in one process; one more is told to try again, and holds no connection", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => void (release = resolve));
+    const ran: string[] = [];
+    const hold = (name: string) => l.withInvitedLogin(`${name}-${randomUUID()}@example.test`, async () => (ran.push(name), held));
+    const three = ["a", "b", "c"].map(hold);
+    await expect(hold("d")).rejects.toThrow("Too many");
+    release();
+    await Promise.all(three);
+    expect(ran.sort()).toEqual(["a", "b", "c"]);
+    // A place is free again, also after one that failed.
+    for (let tries = 0; tries < 4; tries++) await expect(l.withInvitedLogin("x@example.test", async () => Promise.reject(new Error("no")))).rejects.toThrow("no");
+    await hold("e");
+    expect(ran).toContain("e");
+  });
+
+  it("knows a real link, also one that has ended", async () => {
+    const member = await makeEmployee();
+    const invite = await i.createInvite({ kind: "employee", id: member.id }, { email: `shop-${randomUUID()}@example.test`, locale: "ar" });
+    if (!invite.ok) throw new Error(invite.error);
+    const { token } = (await i.makeInviteToken(invite.inviteId)) as { token: string };
+    await i.cancelInvite({ kind: "employee", id: member.id }, invite.inviteId);
+    expect(await l.isInviteLink(token)).toBe(true);
+    for (const wrong of ["", "x", "a".repeat(43), `${token}x`]) expect(await l.isInviteLink(wrong)).toBe(false);
+  });
+
   it("the store somebody made from this very link, and nobody else's", async () => {
     const member = await makeEmployee();
     const merchantId = await makeMerchant();

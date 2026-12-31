@@ -3,8 +3,9 @@
 import * as React from "react";
 import { Check, CircleAlert, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { isPassword } from "@workspace/lib/auth";
 import { cn } from "@workspace/ui/lib/utils";
-import { keepToken, tokenHere } from "@/components/marketing/invite/back-to-invite.client";
+import { cameBackUnfinished, keepToken, takeToken, tokenHere } from "@/components/marketing/invite/back-to-invite.client";
 import {
   FieldLabel, GoogleButton, Hint, inputBox, inputEl, NewPasswordHint, PasswordField, PhoneField, SlugField, useStoreSlug,
 } from "@/components/marketing/signup/signup-fields.client";
@@ -16,13 +17,15 @@ import { openStore, sendPasswordLink, signOutAndContinue, startWithGoogle } from
 
 type OpenView = Extract<InviteView, { state: "open" }>;
 type Done = Extract<InviteAnswer, { status: "done" }>;
-type ShownError = InviteError | "connection";
+type ShownError = InviteError | "connection" | "googleUnfinished";
 
 const LOST = { status: "error", error: "connection" } as const;
 const LOST_STEP = { error: "connection" } as const;
 /** The words of these are the sign-up's own. */
 const SIGNUP_ERRORS = ["connection", "phoneInvalid", "invalidSubdomain", "subdomainTaken"] as const;
 const isSignupError = (error: ShownError): error is (typeof SIGNUP_ERRORS)[number] => (SIGNUP_ERRORS as readonly string[]).includes(error);
+/** Said under the password itself. */
+const isPasswordError = (error: ShownError | null): error is "wrongPassword" | "passwordRules" | "weakPassword" => error === "wrongPassword" || error === "passwordRules" || error === "weakPassword";
 
 const link = "font-semibold text-ink-brand underline-offset-4 hover:underline disabled:opacity-60";
 /** A full page load, so the next page starts afresh without this address. */
@@ -36,15 +39,21 @@ export function InvitePanel({ view }: { view: InviteView }) {
   const [done, setDone] = React.useState<Done | null>(null);
   const [ended, setEnded] = React.useState(false);
 
-  // Back from Google by the browser's button: the page of before would still be waiting.
+  // The address has the token again, so the tab needn't keep it.
   React.useEffect(() => {
-    const onShow = (event: PageTransitionEvent) => event.persisted && window.location.reload();
+    takeToken();
+    // Back from Google by the browser's button: the page of before would still be waiting.
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      takeToken();
+      window.location.reload();
+    };
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
   if (done) return <StoreReady done={done} />;
-  if (ended || view.state === "invalid") return <Ended />;
+  if (ended || view.state === "invalid") return <Ended focus={ended} />;
   if (view.state !== "open") return <NotNow why={view.state} />;
   return <OpenInvite view={view} onDone={setDone} onEnded={() => setEnded(true)} />;
 }
@@ -101,12 +110,12 @@ function StoreReady({ done }: { done: Done }) {
   );
 }
 
-function Ended() {
+function Ended({ focus }: { focus: boolean }) {
   const t = useTranslations("invite.invalid");
   const home = homePath(useLocale());
   return (
     <div className="text-center">
-      <Title>{t("title")}</Title>
+      <Title focus={focus}>{t("title")}</Title>
       <Text>{t("body")}</Text>
       <CtaButton asChild className="mt-6 w-full rounded-xl">
         <a href={`${home}#signup`}>{t("button")}</a>
@@ -137,7 +146,7 @@ function OpenInvite({ view, onDone, onEnded }: { view: OpenView; onDone: (done: 
   const mode = answered ?? view.mode;
   const { from } = view;
 
-  if (mode.kind === "other") return <SomebodyElse current={mode.email} email={view.email} onEnded={onEnded} />;
+  if (mode.kind === "other") return <SomebodyElse current={mode.email} email={view.email} focus={answered !== null} onEnded={onEnded} />;
   if (mode.kind === "contact") {
     return (
       <div className="text-center">
@@ -158,14 +167,14 @@ function OpenInvite({ view, onDone, onEnded }: { view: OpenView; onDone: (done: 
   return (
     <>
       <Title>{t("title")}</Title>
-      <Text>{from.name ? t(`from.${from.kind}`, { name: from.name }) : t(from.kind === "partner" ? "from.aPartner" : "from.tallaby")}</Text>
+      <Text>{from.name ? t.rich(`from.${from.kind}`, { name: from.name, who: (text) => <bdi className="wrap-anywhere">{text}</bdi> }) : t(from.kind === "partner" ? "from.aPartner" : "from.tallaby")}</Text>
       <Text className="mt-0.5 mb-5">{t("promise")}</Text>
       <StoreForm email={view.email} mode={mode} onMode={setAnswered} onDone={onDone} onEnded={onEnded} />
     </>
   );
 }
 
-function SomebodyElse({ current, email, onEnded }: { current: string | null; email: string; onEnded: () => void }) {
+function SomebodyElse({ current, email, focus, onEnded }: { current: string | null; email: string; focus: boolean; onEnded: () => void }) {
   const t = useTranslations("invite.other");
   const [error, setError] = React.useState<ShownError | null>(null);
   const [pending, startTransition] = React.useTransition();
@@ -186,7 +195,7 @@ function SomebodyElse({ current, email, onEnded }: { current: string | null; ema
 
   return (
     <div className="text-center">
-      <Title>{t("title")}</Title>
+      <Title focus={focus}>{t("title")}</Title>
       <Text>{current ? t.rich("body", { current, email, b }) : t.rich("bodyNoEmail", { email, b })}</Text>
       <ErrorLine error={error} />
       <CtaButton type="button" className="mt-6 w-full rounded-xl" onClick={leave} disabled={pending}>
@@ -216,21 +225,38 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
   const passwordRef = React.useRef<HTMLInputElement>(null);
   const slugRef = React.useRef<HTMLInputElement>(null);
   const phoneRef = React.useRef<HTMLInputElement>(null);
+  const introRef = React.useRef<HTMLParagraphElement>(null);
+  const linkSentRef = React.useRef<HTMLParagraphElement>(null);
   const busy = pending || sending || leaving;
 
   const asksPassword = mode.kind === "new" || (mode.kind === "sign_in" && mode.password);
   // Without a password the store waits until they are signed in.
   const canCreate = asksPassword || mode.kind === "signed_in";
-  const passwordOk = mode.kind === "new" ? password.length >= 8 : password !== "";
-  const passwordBad = error === "wrongPassword" || error === "passwordRules" || error === "weakPassword" || (touched && !passwordOk);
+  const passwordOk = mode.kind === "new" ? isPassword(password) : password !== "";
+  // Each problem is said once: under its own field, or else above the button.
+  const passwordError = asksPassword && isPasswordError(error) ? error : null;
+  const phoneError = canCreate && error === "phoneInvalid";
+
+  React.useEffect(() => {
+    if (cameBackUnfinished()) setError("googleUnfinished");
+  }, []);
+
+  React.useEffect(() => {
+    const field = isPasswordError(error) ? passwordRef : error === "phoneInvalid" ? phoneRef : error === "subdomainTaken" || error === "invalidSubdomain" ? slugRef : null;
+    // The answer may have taken the field and the button away: then the line that says how to go on.
+    if (field) (field.current ?? introRef.current)?.focus();
+  }, [error]);
+
+  // It took the place of the button they pressed.
+  React.useEffect(() => {
+    if (linkSent) linkSentRef.current?.focus();
+  }, [linkSent]);
 
   const refused = (answer: { error: ShownError | null; mode?: InviteMode }) => {
     if (answer.error === "invalid") return onEnded();
     setError(answer.error);
     if (answer.mode) onMode(answer.mode);
     if (answer.error === "subdomainTaken") store.taken();
-    if (answer.error === "subdomainTaken" || answer.error === "invalidSubdomain") slugRef.current?.focus();
-    if (answer.error === "wrongPassword") passwordRef.current?.focus();
   };
 
   const onSubmit = (event: React.FormEvent) => {
@@ -284,7 +310,7 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
   const intro = mode.kind === "signed_in" ? t("signedIn") : mode.kind === "sign_in" ? t(mode.password ? "signIn" : "signInOther") : null;
   const passwordLink =
     mode.kind !== "sign_in" ? null : linkSent ? (
-      <Hint id="signup-password-hint" tone="ok">
+      <Hint ref={linkSentRef} role="status" tabIndex={-1} tone="ok">
         {t("linkSent")}
       </Hint>
     ) : (
@@ -313,11 +339,12 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
         {t("emailNote")}
       </Hint>
 
-      {intro ? <p className="my-3 rounded-[10px] bg-tint px-3.5 py-2.5 text-sm leading-[1.6] text-ink-900">{intro}</p> : null}
+      {intro ? <p ref={introRef} tabIndex={-1} className="my-3 rounded-[10px] bg-tint px-3.5 py-2.5 text-sm leading-[1.6] text-ink-900 outline-none">{intro}</p> : null}
 
       {mode.kind === "sign_in" && mode.google ? (
         <>
           <GoogleButton onClick={onGoogle} disabled={busy} pending={leaving} />
+          <ErrorLine error={error === "googleUnfinished" ? error : null} />
           <div className="my-3 flex items-center gap-3 text-[13px] text-neutral-500 before:h-px before:flex-1 before:bg-neutral-200 before:content-[''] after:h-px after:flex-1 after:bg-neutral-200 after:content-[''] dark:text-ink-500 dark:before:bg-surface-muted dark:after:bg-surface-muted">
             {ts("or")}
           </div>
@@ -325,8 +352,29 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
       ) : null}
 
       {asksPassword ? (
-        <PasswordField ref={passwordRef} value={password} onChange={setPassword} autoComplete={mode.kind === "new" ? "new-password" : "current-password"} bad={passwordBad}>
-          {mode.kind === "new" ? <NewPasswordHint value={password} touched={touched} /> : passwordLink}
+        <PasswordField
+          ref={passwordRef}
+          value={password}
+          onChange={(value) => {
+            setPassword(value);
+            if (passwordError) setError(null);
+          }}
+          autoComplete={mode.kind === "new" ? "new-password" : "current-password"}
+          bad={passwordError !== null || (touched && !passwordOk)}
+          describedBy={mode.kind === "new" || passwordError ? "signup-password-hint" : undefined}
+        >
+          {mode.kind === "new" ? (
+            <NewPasswordHint value={password} touched={touched} error={passwordError ? t(`errors.${passwordError}`) : null} />
+          ) : (
+            <>
+              {passwordError ? (
+                <Hint id="signup-password-hint" role="alert" tone="bad">
+                  {t(`errors.${passwordError}`)}
+                </Hint>
+              ) : null}
+              {passwordLink}
+            </>
+          )}
         </PasswordField>
       ) : (
         passwordLink
@@ -337,11 +385,20 @@ function StoreForm({ email, mode, onMode, onDone, onEnded }: { email: string; mo
           <div className="mt-1.5">
             <SlugField ref={slugRef} store={store} />
           </div>
-          <PhoneField ref={phoneRef} defaultValue={phone} onValueChange={setPhone} bad={touched && !phone} />
+          <PhoneField
+            ref={phoneRef}
+            defaultValue={phone}
+            onValueChange={(value) => {
+              setPhone(value);
+              if (phoneError) setError(null);
+            }}
+            bad={touched && !phone}
+            refused={phoneError}
+          />
         </>
       ) : null}
 
-      <ErrorLine error={error} />
+      <ErrorLine error={passwordError || phoneError || error === "googleUnfinished" ? null : error} />
 
       {canCreate ? (
         <>

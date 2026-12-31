@@ -1,14 +1,14 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
 import { Block, Callout, CodeBox, Cta, emailFrame, EmailShell, FooterLink, FooterLines, H1, Lead, Pill, SellerHelpLine, Strong, Text } from "./kit/components.js";
-import { shownName, withoutContacts } from "./kit/no-links.js";
+import { shownName, withoutContacts } from "@workspace/plain-text";
 
 /*
  * Tallaby Partners, partners.tallaby.com (ROADMAP.md F-202a): what happened to a
  * partner's merchants, ID and withdrawals, and the code that closes the account.
  * In the partner's own language. No email holds a merchant's email or phone, an
  * ID number or a payout account: a store name or an admin's reason that holds a
- * link, an email or a long number is left out (./kit/no-links).
+ * link, an email or a long number is left out (@workspace/plain-text).
  */
 
 export type PartnerNoticeKind = "merchant_signed_up" | "first_payment" | "identity_verified" | "identity_rejected" | "payout_paid" | "payout_rejected";

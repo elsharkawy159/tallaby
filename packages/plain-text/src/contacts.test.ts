@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withoutContacts } from "./no-links.js";
+import { withoutContacts } from "./index";
 
 describe("text other people wrote, in an email", () => {
   it.each([

@@ -1173,6 +1173,9 @@ importers:
       '@react-email/components':
         specifier: ^1.0.4
         version: 1.0.4(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@workspace/plain-text':
+        specifier: workspace:*
+        version: link:../plain-text
       react:
         specifier: ^19.2.3
         version: 19.2.3
@@ -1270,6 +1273,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../db
+      '@workspace/plain-text':
+        specifier: workspace:*
+        version: link:../plain-text
       '@workspace/store-sections':
         specifier: workspace:*
         version: link:../store-sections
@@ -1335,6 +1341,18 @@ importers:
       react:
         specifier: 19.2.8
         version: 19.2.8
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@25.0.6)(jiti@2.6.1)(jsdom@28.1.0)(lightningcss@1.30.2)(tsx@4.21.0)
+
+  packages/plain-text:
+    devDependencies:
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

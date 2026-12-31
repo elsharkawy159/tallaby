@@ -27,7 +27,7 @@ import {
   ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITE_EMAIL_TRIES, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema, WHATSAPP_NOTES_A_DAY,
   type InviteErrorCode, type InviteLocale, type InviteResult, type InviteRow, type InviteSender, type InviteState, type OpenInvite, type PartnerInviteInput, type TeamInviteInput,
 } from "./invites.lib";
-import { partnerName } from "./staff-name.lib";
+import { inviterName } from "@workspace/plain-text";
 
 type Reason = "account" | "opted_out" | "bounced" | "other_partner" | "team";
 /** What an employee hears. `other_partner` is never found for them. */
@@ -370,8 +370,7 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
     );
   }
   const { id: inviteId, kind, merchantName, businessName, locale } = found;
-  const from = kind === "partner" ? { kind, name: partnerName(name) } : { kind, name };
-  return { state: "open", inviteId, from, email: found.email!, merchantName, businessName, locale };
+  return { state: "open", inviteId, from: { kind, name: inviterName(kind, name) }, email: found.email!, merchantName, businessName, locale };
 }
 
 /* ------------------------------------------------------------ forgetting */
