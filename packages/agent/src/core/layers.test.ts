@@ -1,0 +1,62 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The layer order of docs/plans/tallaby-chat.md §8: products → agent core →
+ * models. Walks the real files from a package's entry, so a wrong import
+ * anywhere below it fails here.
+ */
+
+const PACKAGES = path.resolve(__dirname, "../../..");
+const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^;"']*?from\s*["']([^"']+)["']|(?:^|\n)\s*import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g;
+
+export function importsOf(source: string): string[] {
+  return [...source.matchAll(IMPORT)].map((match) => (match[1] ?? match[2] ?? match[3])!);
+}
+
+/** Every package the entry reaches through its own files: [file, package]. */
+function outsideImports(entry: string): [string, string][] {
+  const found: [string, string][] = [];
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const name of importsOf(readFileSync(file, "utf8"))) {
+      if (!name.startsWith(".")) {
+        found.push([path.relative(PACKAGES, file).replaceAll("\\", "/"), name]);
+        continue;
+      }
+      const base = path.resolve(path.dirname(file), name);
+      const next = [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), base].find((candidate) => existsSync(candidate) && /\.tsx?$/.test(candidate));
+      if (!next) throw new Error(`${file}: can't find ${name}`);
+      visit(next);
+    }
+  };
+  visit(entry);
+  return found;
+}
+
+describe("AI layers", () => {
+  it("the core imports only the model layer and zod, and stays in its own folder", () => {
+    const imports = outsideImports(path.join(PACKAGES, "agent/src/core/index.ts"));
+    expect(imports.filter(([, name]) => name !== "@workspace/ai" && name !== "zod")).toEqual([]);
+    expect(imports.filter(([file]) => !file.startsWith("agent/src/core/"))).toEqual([]);
+  });
+
+  it("the chat reaches AI only through the core, and store data only in its connectors", () => {
+    const imports = outsideImports(path.join(PACKAGES, "chat-agent/src/index.ts"));
+    const allowed = (file: string, name: string) =>
+      name === "zod" ||
+      name === "@workspace/agent/core" ||
+      // Arabic spelling rules: pure text, no data.
+      name === "@workspace/lib/docs/docs-search" ||
+      (file.startsWith("chat-agent/src/connectors/tallaby/") && (name === "@workspace/db" || name.startsWith("@workspace/lib")));
+    expect(imports.filter(([file, name]) => !allowed(file, name))).toEqual([]);
+    expect(imports.length).toBeGreaterThan(5);
+  });
+
+  it("sees every way to import", () => {
+    expect(importsOf('import a from "a";\nimport type {\n  B,\n} from "b";\nexport * from "c";\nimport "d";\nconst e = await import("e");')).toEqual(["a", "b", "c", "d", "e"]);
+  });
+});
