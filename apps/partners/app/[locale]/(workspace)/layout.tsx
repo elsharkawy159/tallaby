@@ -2,6 +2,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { listPartnerBells, PARTNERS_WHATSAPP_GROUP } from "@workspace/lib/partners/server";
 import { Bell } from "@/components/bell/bell.client";
 import { bellItems } from "@/components/bell/bell.lib";
+import { InviteDialog } from "@/components/invite/invite-dialog.client";
+import { inviteWays } from "@/components/invite/inviting.server";
 import { AccountMenu } from "@/components/shell/account-menu.client";
 import { EmployeeBanner } from "@/components/shell/employee-banner";
 import { Frame } from "@/components/shell/frame";
@@ -14,12 +16,13 @@ export const instant = false;
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const partner = await requirePartner();
-  const [tBell, tTeam, locale, bells, member] = await Promise.all([getTranslations("bell"), getTranslations("team"), getLocale(), listPartnerBells(partner.id), findEmployee(partner.id)]);
+  const [tBell, tTeam, locale, bells, member, ways] = await Promise.all([getTranslations("bell"), getTranslations("team"), getLocale(), listPartnerBells(partner.id), findEmployee(partner.id), inviteWays(partner)]);
   return (
     <Frame
       side="partner"
       header={
         <>
+          {ways && <InviteDialog ways={ways} place="bar" />}
           <Bell initial={bellItems(bells, tBell, locale)} />
           <AccountMenu name={partner.name} groupUrl={PARTNERS_WHATSAPP_GROUP} other={member && { side: "team", href: "/team", label: tTeam("toTeam") }} />
         </>

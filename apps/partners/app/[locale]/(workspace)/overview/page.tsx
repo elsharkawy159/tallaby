@@ -4,6 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { referralShareUrl } from "@workspace/lib/referrals";
 import { PARTNERS_WHATSAPP_GROUP } from "@workspace/lib/partners/server";
 import { cn } from "@workspace/ui/lib/utils";
+import { InviteDialog } from "@/components/invite/invite-dialog.client";
+import { inviteWays } from "@/components/invite/inviting.server";
 import { ShareLink } from "@/components/share-link.client";
 import { LoadingCards, PageContainer, PageHeader } from "@/components/ui";
 import { WhatsappPrompt } from "@/components/whatsapp-prompt.client";
@@ -21,29 +23,32 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<AddressParams> }) {
   const partner = await requirePartner();
-  const [t, locale, params] = await Promise.all([getTranslations("overview"), getLocale(), searchParams]);
+  const [t, locale, params, ways] = await Promise.all([getTranslations("overview"), getLocale(), searchParams, inviteWays(partner)]);
   const days = overviewDays(params);
   return (
     <PageContainer>
       <PageHeader
         title={t.rich("title", { name: () => <bdi>{partner.name}</bdi> })}
         actions={
-          <nav aria-label={t("period")} className="flex gap-1 rounded-full border border-(--s-field) bg-(--s-surface) p-1">
-            {([7, 30] as const).map((option) => (
-              <Link
-                key={option}
-                href={listHref("/overview", { days: option === 30 ? undefined : option })}
-                scroll={false}
-                aria-current={option === days ? "true" : undefined}
-                className={cn(
-                  "inline-flex h-(--s-h-tab) items-center rounded-full px-4 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:text-(--s-ink)",
-                  option === days && "bg-(--s-solid) text-(--s-solid-fg) hover:text-(--s-solid-fg)",
-                )}
-              >
-                {t("lastDays", { days: option })}
-              </Link>
-            ))}
-          </nav>
+          <>
+            <nav aria-label={t("period")} className="flex gap-1 rounded-full border border-(--s-field) bg-(--s-surface) p-1">
+              {([7, 30] as const).map((option) => (
+                <Link
+                  key={option}
+                  href={listHref("/overview", { days: option === 30 ? undefined : option })}
+                  scroll={false}
+                  aria-current={option === days ? "true" : undefined}
+                  className={cn(
+                    "inline-flex h-(--s-h-tab) items-center rounded-full px-4 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:text-(--s-ink)",
+                    option === days && "bg-(--s-solid) text-(--s-solid-fg) hover:text-(--s-solid-fg)",
+                  )}
+                >
+                  {t("lastDays", { days: option })}
+                </Link>
+              ))}
+            </nav>
+            {ways && <InviteDialog ways={ways} place="page" />}
+          </>
         }
       />
       <ShareLink url={referralShareUrl(partner.code)} title={t("link.title")} description={t("link.body", programNumbers(locale))} />

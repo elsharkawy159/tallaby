@@ -375,7 +375,8 @@
     "noneInStage": {
       "title": "No merchants in this stage",
       "body": "Merchants move between stages with their trial and payments."
-    }
+    },
+    "invited": "Invited"
   },
   "commissions": {
     "title": "Commissions",
@@ -569,6 +570,116 @@
     "later": "Not now",
     "close": "Close"
   },
+  "invite": {
+    "open": "Invite a merchant",
+    "title": "Invite a merchant",
+    "body": "Pick the way that suits you.",
+    "tabs": "Ways to invite",
+    "optional": "Optional",
+    "name": "Merchant's name",
+    "nameWrong": "Enter a name of up to {max} characters, with no links.",
+    "another": "Invite another merchant",
+    "again": "Invite again",
+    "locales": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "share": {
+      "tab": "Your link",
+      "body": "Everyone who signs up from your link counts for you.",
+      "facebook": "Facebook",
+      "code": "Your code"
+    },
+    "code": {
+      "copy": "Copy code",
+      "copied": "Copied",
+      "copyFailed": "The browser didn't allow copying. The code is selected, so press Ctrl+C, or ⌘C on a Mac.",
+      "copyFailedTouch": "The browser didn't allow copying. Press and hold the code to copy it."
+    },
+    "email": {
+      "tab": "Email",
+      "body": "We send the merchant an email with a button that opens their store. The button works for {days, plural, one {# day} other {# days}}.",
+      "address": "Email",
+      "addressWrong": "Enter a valid email.",
+      "locale": "Language of the message",
+      "send": "Send the invite",
+      "sending": "Saving...",
+      "done": "We saved the invite. It goes out within a few minutes, and you can follow it in your invites."
+    },
+    "whatsapp": {
+      "tab": "WhatsApp",
+      "body": "We open WhatsApp with a ready message that has your link, and you send it yourself.",
+      "number": "WhatsApp number",
+      "numberNote": "This number never reaches us. We save only the name in your list.",
+      "numberWrong": "Enter a valid phone number.",
+      "preview": "The message",
+      "send": "Open WhatsApp",
+      "message": "Hello, I'm a Tallaby partner, not a member of its staff. You can open your own online store on Tallaby and take your orders there. Start here: {url}",
+      "saving": "Saving a note in your list...",
+      "done": "Finish sending it in WhatsApp. We added a note to your list.",
+      "notSaved": "You can finish sending it in WhatsApp, but the note wasn't saved in your list.",
+      "reopen": "Open WhatsApp again",
+      "saveAgain": "Save the note"
+    },
+    "cancel": {
+      "open": "Cancel invite",
+      "openFor": "Cancel the invite of {merchant}",
+      "title": "Cancel this invite?",
+      "body": "The link in the email stops working.",
+      "noteBody": "The note moves to your ended invites. Your link in the WhatsApp message keeps working.",
+      "keep": "Keep the invite"
+    },
+    "againFor": "Invite {merchant} again",
+    "states": {
+      "queued": "Being sent",
+      "unconfirmed": "Not sure it arrived",
+      "sent": "Sent",
+      "noted": "WhatsApp note",
+      "registered": "Signed up",
+      "expired": "Expired",
+      "not_delivered": "Not delivered",
+      "cancelled": "Cancelled"
+    },
+    "list": {
+      "title": "Invites",
+      "show": "Which invites to show",
+      "waiting": "Waiting",
+      "ended": "Ended",
+      "merchant": "Merchant",
+      "state": "State",
+      "created": "Invited on",
+      "expires": "Works until",
+      "actions": "Action",
+      "unnamed": "No name",
+      "removed": "The merchant's details were removed",
+      "notMerchants": "These people haven't signed up yet, so they don't count among your merchants.",
+      "empty": {
+        "waiting": {
+          "title": "No invites waiting",
+          "body": "Every invite nobody signed up from yet shows up here."
+        },
+        "ended": {
+          "title": "No ended invites",
+          "body": "Invites that brought a merchant, were cancelled, expired or weren't delivered show up here."
+        }
+      }
+    },
+    "off": {
+      "suspended": "You can't invite merchants because your account is suspended.",
+      "closed": "Inviting merchants isn't available right now. You can still share your link."
+    },
+    "errors": {
+      "not_open": "Inviting merchants isn't available right now. Try again later.",
+      "not_allowed": "You can't send invites right now. Contact us.",
+      "invalid": "Check the marked fields, then try again.",
+      "own_address": "This is your own email. Enter the merchant's.",
+      "invited_recently": "You invited this email in the last {days} days. Wait until they pass, or share your link.",
+      "daily_limit": "You reached today's limit of invites. Try again tomorrow.",
+      "busy_today": "All partners together reached today's limit of invites. Try again tomorrow.",
+      "try_again": "The invite wasn't saved because others were inviting too. Try again now.",
+      "not_open_invite": "This invite has already ended. Refresh the page."
+    }
+  },
   "team": {
     "title": "Sales team",
     "welcome": "Welcome, <name></name>",
@@ -579,6 +690,7 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
+      "invites": "Invites",
       "settings": "Settings"
     },
     "roles": {
@@ -612,6 +724,57 @@
       "nameNote": "To change it, ask your manager.",
       "look": "Language and look",
       "lookNote": "On this device."
+    },
+    "invites": {
+      "title": "Invite a merchant",
+      "body": "We send the merchant an email with a button that opens their store. The button works for {days, plural, one {# day} other {# days}}.",
+      "private": "The phone, industry, links and notes are only for you and your team. The merchant doesn't see them.",
+      "business": "Store or company name",
+      "phone": "Phone",
+      "industry": "Industry",
+      "pickIndustry": "Pick an industry",
+      "website": "Website",
+      "social": "Social accounts",
+      "socialNote": "One link a line, up to {max} links.",
+      "note": "Notes",
+      "wrong": {
+        "businessName": "Enter a name of up to 100 characters.",
+        "phone": "Enter a number of up to 32 characters.",
+        "website": "Enter a valid link, such as shop.com.",
+        "socialLinks": "Enter valid links, one a line, up to {max}.",
+        "note": "Shorten the notes to 1000 characters."
+      },
+      "details": "Details for the team",
+      "opened": "Opened",
+      "errors": {
+        "already_on_tallaby": "This merchant is already on Tallaby. Invite another one.",
+        "team_invited": "A colleague invited this merchant, and that invite is still open. Ask your manager.",
+        "opted_out": "The owner of this email asked for no more invites. Don't write to them again.",
+        "bounced": "Emails don't arrive at this address. Check it with the merchant.",
+        "not_allowed": "You can't send invites right now. Ask your manager.",
+        "team_paused": "Your team account is paused. Ask your manager.",
+        "team_closed": "The team's pages aren't available to you right now. Ask your manager."
+      },
+      "industries": {
+        "fashion": "Fashion",
+        "shoes-bags": "Shoes & bags",
+        "electronics": "Electronics",
+        "mobile-accessories": "Phone accessories",
+        "beauty": "Beauty & cosmetics",
+        "home": "Home & furniture",
+        "kitchen": "Kitchen & appliances",
+        "food": "Food & groceries",
+        "sweets": "Sweets & coffee",
+        "kids": "Kids & toys",
+        "sports": "Sports & fitness",
+        "jewelry": "Accessories & jewelry",
+        "books": "Books & stationery",
+        "health": "Health & pharmacy",
+        "pets": "Pets",
+        "auto": "Car accessories",
+        "handmade": "Handmade & gifts",
+        "digital-products": "Digital products"
+      }
     }
   }
 }

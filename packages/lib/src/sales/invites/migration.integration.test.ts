@@ -5,13 +5,14 @@ import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
 /**
- * The tables of merchants' invites (0251 and 0252, F-202d). Every test runs in a transaction that
+ * The tables of merchants' invites (0251 to 0253, F-202d). Every test runs in a transaction that
  * rolls back. Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const read = (file: string) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8");
 const EMAILS = read("0252_merchant_invite_emails.sql");
-const MIGRATION = read("0251_merchant_invites.sql") + EMAILS;
+const DETAILS = read("0253_merchant_invite_details.sql");
+const MIGRATION = read("0251_merchant_invites.sql") + EMAILS + DETAILS;
 const TABLES = ["merchant_invite_links", "merchant_invite_opt_outs", "merchant_invite_stop_links", "merchant_invites"];
 const HASH = "a".repeat(64);
 
@@ -60,6 +61,8 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       // 0252 alone, as the runbook runs it again after a stop.
       await tx.unsafe(EMAILS);
       expect(await shape(tx)).toEqual(mirrored);
+      await tx.unsafe(DETAILS);
+      expect(await shape(tx)).toEqual(mirrored);
       expect(mirrored.constraints.filter((row) => row.contype === "f"), "a sign-up waits for nobody else's row").toEqual([]);
     }));
 
@@ -93,7 +96,17 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       const add = (row: Record<string, string | null>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invites ${inner(row)}`);
       await add(email);
       await add(whatsapp);
-      await add({ ...email, sender_kind: "employee", phone: "010", notes: "Calls back", business_name: "Shop" });
+      await add({ ...email, sender_kind: "employee", phone: "010", notes: "Calls back", business_name: "Shop", industry: "fashion", website: "https://shop.test/", social_links: "https://instagram.com/hoda\nhttp://shop.test/a" });
+      for (const own of [{ industry: "fashion" }, { website: "https://shop.test/" }, { social_links: "https://instagram.com/hoda" }]) {
+        await expect(add({ ...email, ...own }), "a partner knows nothing more").rejects.toThrow("merchant_invites_sender_check");
+      }
+      const employee = { ...email, sender_kind: "employee" };
+      for (const wrong of ["javascript:alert(1)", "shop.test", "https://a.test b", "https://"]) {
+        await expect(add({ ...employee, website: wrong }), wrong).rejects.toThrow("merchant_invites_web_check");
+        await expect(add({ ...employee, social_links: `https://a.test/\n${wrong}` }), wrong).rejects.toThrow("merchant_invites_web_check");
+      }
+      await expect(add({ ...employee, social_links: Array(6).fill("https://a.test/").join("\n") })).rejects.toThrow("merchant_invites_web_check");
+      await expect(add({ ...employee, website: `https://a.test/${"x".repeat(300)}` })).rejects.toThrow("merchant_invites_text_check");
       await add({ ...email, state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
       await add({ ...email, state: "not_delivered", not_delivered_reason: "failed", ended_at: "2026-12-31" });
       await add({ ...email, state: "not_delivered", not_delivered_reason: "not_allowed", ended_at: "2026-12-31" });

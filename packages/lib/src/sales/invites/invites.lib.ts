@@ -31,6 +31,14 @@ export const REMINDER_AFTER_DAYS = 5;
 export const INVITE_DETAILS_DAYS = 90;
 
 export const INVITE_NAME_MAX = 60;
+export const INVITE_LINKS_MAX = 5;
+
+/** What an employee can say a merchant sells: the ids of NICHE_INDUSTRY_NAMES (@workspace/store-sections/niches), which is too big for the browser. */
+export const INVITE_INDUSTRIES = [
+  "fashion", "shoes-bags", "electronics", "mobile-accessories", "beauty", "home", "kitchen", "food", "sweets",
+  "kids", "sports", "jewelry", "books", "health", "pets", "auto", "handmade", "digital-products",
+] as const;
+export type InviteIndustry = (typeof INVITE_INDUSTRIES)[number];
 
 /** Why nothing was done. The pages have their own words for each. */
 export type InviteErrorCode =
@@ -62,6 +70,9 @@ export type InviteResult<T = object> = ({ ok: true } & T) | { ok: false; error: 
  */
 export const INVITE_STATES = ["queued", "unconfirmed", "sent", "opened", "registered", "expired", "not_delivered", "cancelled"] as const;
 export type InviteState = (typeof INVITE_STATES)[number];
+/** The two halves of a list: nobody signed up from it yet, or nothing more comes of it. */
+export const WAITING_STATES = ["queued", "unconfirmed", "sent", "opened"] as const satisfies readonly InviteState[];
+export type InviteGroup = "waiting" | "ended";
 
 export type InviteRow = {
   id: string;
@@ -77,7 +88,7 @@ export type InviteRow = {
   registeredAt: string | null;
   expiresAt: string | null;
   /** Only for an employee. */
-  team?: { businessName: string | null; phone: string | null; note: string | null };
+  team?: { businessName: string | null; phone: string | null; note: string | null; industry: InviteIndustry | null; website: string | null; socialLinks: string[] };
 };
 
 export type OpenInvite = {
@@ -114,6 +125,25 @@ const note = z
 const email = z.string().trim().max(254).pipe(z.email());
 const locale = z.enum(["ar", "en"]);
 
+/** A web address as a browser reads it, or null for anything else. `shop.com` means https. */
+function webAddress(typed: string): string | null {
+  const text = typed.trim();
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+    const fine = /^https?:$/.test(url.protocol) && url.hostname.includes(".") && !url.username && !url.password;
+    return fine && url.href.length <= 300 ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+/** The addresses among some typed lines, without the empty ones. */
+const web = (max: number) => (lines: string[], context: z.RefinementCtx): string[] => {
+  const typed = lines.filter((text) => text.trim() !== "");
+  const addresses = typed.map(webAddress).filter((address) => address !== null);
+  if (typed.length > max || addresses.length < typed.length) context.addIssue({ code: "custom" });
+  return addresses;
+};
+
 /** A partner's name for where they shared something, as it can stand in a link. Null: nothing is left of it. */
 export function sourceName(typed: string): string | null {
   const words = typed.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, "-").replace(/^-+/, "");
@@ -124,9 +154,20 @@ const source = z.string().max(200).optional().transform((typed) => (typed ? sour
 /** A WhatsApp invite is only a note in the partner's list, so it takes no number. */
 export const partnerInviteSchema = z.discriminatedUnion("channel", [
   z.strictObject({ channel: z.literal("email"), email, merchantName: name.optional().transform(orNull), locale, source }),
-  z.strictObject({ channel: z.literal("whatsapp"), merchantName: name.refine((text) => text !== ""), locale, source }),
+  z.strictObject({ channel: z.literal("whatsapp"), merchantName: name.optional().transform(orNull), locale, source }),
 ]);
-export const teamInviteSchema = z.strictObject({ email, merchantName: name.optional().transform(orNull), locale, businessName: line(100), phone: line(32), note });
+export const teamInviteSchema = z.strictObject({
+  email,
+  merchantName: name.optional().transform(orNull),
+  locale,
+  businessName: line(100),
+  phone: line(32),
+  note,
+  /** "" is a menu nobody picked from. */
+  industry: z.enum([...INVITE_INDUSTRIES, ""]).optional().transform((id) => id || null),
+  website: z.string().max(500).default("").transform((text, context) => web(1)([text], context)[0] ?? null),
+  socialLinks: z.array(z.string().max(500)).max(50).default([]).transform(web(INVITE_LINKS_MAX)),
+});
 
 export type PartnerInviteInput = z.input<typeof partnerInviteSchema>;
 export type TeamInviteInput = z.input<typeof teamInviteSchema>;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { partnerInviteSchema, sourceName, teamInviteSchema } from "./invites.lib";
+import { NICHE_INDUSTRY_NAMES } from "@workspace/store-sections/niches";
+import { INVITE_INDUSTRIES, partnerInviteSchema, sourceName, teamInviteSchema } from "./invites.lib";
 
 const partner = (values: object) => partnerInviteSchema.safeParse({ channel: "email", email: "hoda@example.test", locale: "ar", ...values });
 const nameOf = (merchantName: string) => partner({ merchantName }).data?.merchantName;
@@ -18,25 +19,53 @@ describe("the merchant's name in an invite", () => {
   it.each(["https://evil.test", "Go to evil.com now", "evil。com", "ｅｖｉｌ．ｃｏｍ", "www.evil", "me@evil.test", "<b>Hoda</b>", "evil/win", "شراء.موقع", "x".repeat(61)])("refuses %j", (typed) =>
     expect(partner({ merchantName: typed }).success).toBe(false));
 
-  it("may be left out of an email, never of a WhatsApp note", () => {
+  it("may be left out", () => {
     expect(partner({}).data?.merchantName).toBeNull();
     expect(partner({ merchantName: "  " }).data?.merchantName).toBeNull();
     expect(partnerInviteSchema.safeParse({ channel: "whatsapp", merchantName: "Hoda", locale: "en" }).success).toBe(true);
-    expect(partnerInviteSchema.safeParse({ channel: "whatsapp", locale: "en" }).success).toBe(false);
+    expect(partnerInviteSchema.parse({ channel: "whatsapp", locale: "en" })).toMatchObject({ merchantName: null });
   });
 });
 
 describe("what a sender may send", () => {
   it("refuses a WhatsApp number, a sender and team fields from a partner", () => {
     expect(partnerInviteSchema.safeParse({ channel: "whatsapp", merchantName: "Hoda", locale: "en", phone: "01012345678" }).success).toBe(false);
-    for (const extra of [{ note: "x" }, { senderId: "x" }, { businessName: "Shop" }]) expect(partner(extra).success).toBe(false);
+    for (const extra of [{ note: "x" }, { senderId: "x" }, { businessName: "Shop" }, { industry: "fashion" }, { website: "https://shop.test" }, { socialLinks: [] }]) expect(partner(extra).success).toBe(false);
   });
 
   it("takes an employee's fields, by email only", () => {
-    const input = { email: " Hoda@Example.test ", locale: "ar", businessName: "Hoda Shop", merchantName: "Hoda", phone: "010 1234 5678", note: "Call\nback" };
+    const input = { email: " Hoda@Example.test ", locale: "ar", businessName: "Hoda Shop", merchantName: "Hoda", phone: "010 1234 5678", note: "Call\nback", industry: "fashion" as const, website: "https://shop.test/", socialLinks: ["https://instagram.com/hoda"] };
     expect(teamInviteSchema.parse(input)).toEqual({ ...input, email: "Hoda@Example.test" });
     expect(teamInviteSchema.safeParse({ ...input, channel: "whatsapp" }).success).toBe(false);
     expect(teamInviteSchema.safeParse({ ...input, email: "nobody" }).success).toBe(false);
+    expect(teamInviteSchema.safeParse({ ...input, senderId: "x" }).success).toBe(false);
+    expect(teamInviteSchema.safeParse({ ...input, industry: "weapons" }).success).toBe(false);
+    expect(teamInviteSchema.parse({ email: "a@b.test", locale: "ar", industry: "", website: " ", socialLinks: ["", " "] })).toMatchObject({ industry: null, website: null, socialLinks: [] });
+  });
+
+  it("the industries are the ones a store picks from", () => {
+    expect(INVITE_INDUSTRIES).toEqual(Object.keys(NICHE_INDUSTRY_NAMES));
+  });
+
+  const site = (website: string) => teamInviteSchema.safeParse({ email: "a@b.test", locale: "ar", website });
+  it.each([
+    ["shop.test", "https://shop.test/"],
+    [" http://shop.test/a?b=1 ", "http://shop.test/a?b=1"],
+    ["shop.test:8080/x", "https://shop.test:8080/x"],
+    ["https://متجر.test/", "https://xn--ggbw2gc.test/"],
+  ])("reads the web address %j", (typed, kept) => {
+    const read = site(typed).data?.website;
+    if (typed.includes("متجر")) expect(read).toMatch(/^https:\/\/xn--[a-z0-9]+\.test\/$/);
+    else expect(read).toBe(kept);
+  });
+  it.each(["javascript:alert(1)", "javascript://shop.test/%0Aalert(1)", "data:text/html,x", "ftp://shop.test", "mailto:a@b.test", "https://user:pass@shop.test", "shop", "two words.test", `https://shop.test/${"x".repeat(300)}`])("refuses %j as a web address", (typed) =>
+    expect(site(typed).success).toBe(false));
+
+  it("takes five social links at most, each of them checked", () => {
+    const links = (socialLinks: string[]) => teamInviteSchema.safeParse({ email: "a@b.test", locale: "ar", socialLinks });
+    expect(links(Array(5).fill("instagram.com/hoda")).data?.socialLinks).toEqual(Array(5).fill("https://instagram.com/hoda"));
+    expect(links(Array(6).fill("instagram.com/hoda")).success).toBe(false);
+    expect(links(["instagram.com/hoda", "javascript:alert(1)"]).success).toBe(false);
   });
 
   it("cleans a source name", () => {

@@ -5,6 +5,7 @@ describe("what the address asks for", () => {
   it("reads the merchants page", () => {
     expect(merchantsQuery({ stage: "quiet", search: "  50% ", page: "3" })).toEqual({ stage: "quiet", search: "50%", page: 3 });
     expect(merchantsQuery({})).toEqual({ stage: undefined, search: undefined, page: 1 });
+    expect(merchantsQuery({ stage: "invited", page: "2" }), "a tab, though not a stage of a merchant").toEqual({ stage: "invited", search: undefined, page: 2 });
   });
 
   it("falls back to everything for what it doesn't know", () => {

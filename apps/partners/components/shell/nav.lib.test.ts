@@ -16,5 +16,6 @@ it("the team's menu lights one page at a time", () => {
   const lit = (at: string) => TEAM_NAV.filter((item) => isActiveLink(item.href, at, item.exact)).map((item) => item.href);
   expect(lit("/team")).toEqual(["/team"]);
   expect(lit("/team/settings")).toEqual(["/team/settings"]);
+  expect(lit("/team/invites")).toEqual(["/team/invites"]);
   for (const { href } of TEAM_NAV) expect(nextPath(href, "")).toBe(href);
 });

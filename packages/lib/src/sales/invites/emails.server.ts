@@ -197,10 +197,10 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
     let emptied = 0;
     for (let batch = 0; batch < BATCHES; batch++) {
       const done = await q.execute(sql`
-        UPDATE merchant_invites SET merchant_name = NULL, business_name = NULL, email = NULL, phone = NULL, notes = NULL, updated_at = now()
+        UPDATE merchant_invites SET merchant_name = NULL, business_name = NULL, email = NULL, phone = NULL, notes = NULL, industry = NULL, website = NULL, social_links = NULL, updated_at = now()
          WHERE id IN (
            SELECT id FROM merchant_invites
-            WHERE num_nonnulls(merchant_name, business_name, email, phone, notes) > 0
+            WHERE num_nonnulls(merchant_name, business_name, email, phone, notes, industry, website, social_links) > 0
               AND CASE channel WHEN 'whatsapp' THEN created_at ELSE coalesce(registered_at, ended_at, expires_at) END < now() - make_interval(days => ${INVITE_DETAILS_DAYS})
             LIMIT ${BATCH}
               FOR UPDATE SKIP LOCKED)

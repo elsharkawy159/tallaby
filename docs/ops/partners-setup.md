@@ -14,7 +14,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants and `0252` for their emails (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails and `0253` for what an employee notes about a merchant (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
 - **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
@@ -347,6 +347,29 @@ fi
 
 You see: `0252 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+Right after `0252`, and before the push: `0253`. It adds three columns to those invites, which only sales employees fill in: the industry, the website and the social accounts of a merchant. Rehearse it:
+
+```bash
+REHEARSED_0253=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.merchant_invite_links') IS NOT NULL")" != t ]; then echo "STOP: run 0252 first"
+else
+  (echo "BEGIN;"; cat 0253_merchant_invite_details.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0253=yes
+  echo "rehearsal ok: $REHEARSED_0253"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run it:
+
+```bash
+if [ "$REHEARSED_0253" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0253_merchant_invite_details.sql && echo "0253 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 3 columns' FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'merchant_invites' AND column_name IN ('industry', 'website', 'social_links')"
+fi
+```
+
+You see: `0253 done` and `3 of 3 columns`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+
 **Then Resend, for the invites of merchants.** An invite goes to somebody who didn't ask for it, so some will bounce and some people will press "spam". Resend then stops **every** email of the same Resend account to that person: their order emails and their sign-in codes too. A second domain in the same account doesn't help, because the list is of the whole account. So invites have settings of their own, and until they are set no invite goes out: it waits, and the worker's log says "no invite of a merchant is sent until…". An invite ends 60 days after it was made (an employee's after 14), also while it waits. Choose one:
 
 - **A second Resend account (advised).** A complaint about an invite only stops invites. Create the account, add a domain that only sends invites, such as `invites.tallaby.com`, add its DNS records in Cloudflare and wait for "Verified". Then make an API key.
@@ -373,6 +396,8 @@ printf %s "$TOP_UP_TEST_ACCOUNTS" | grep -o @ | wc -l; printf %s "$TOP_UP_TEST_A
 You see: how many emails there are, and a short code, the same two on all four. No email is shown. **If one shows `0` and `e3b0c44298fc`,** the value isn't there: set it and redeploy that app. If a code differs, copy the value again. Don't push before all four are the same.
 
 From then on, only add emails to this list, on all four, and never take one off: that account's old test payments would then count as real.
+
+**Undo of `0253`:** the "Rollback" lines at its top, with Claude, only while the old code runs. What employees noted in the three columns is lost.
 
 **Undo of `0252`:** the "Rollback" lines at its top, with Claude, only while the old code runs.
 

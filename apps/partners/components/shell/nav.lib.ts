@@ -1,4 +1,4 @@
-import { Banknote, House, Percent, Settings, Store, type LucideIcon } from "lucide-react";
+import { Banknote, House, Mail, Percent, Settings, Store, type LucideIcon } from "lucide-react";
 
 export type NavKey = "overview" | "merchants" | "commissions" | "payouts" | "settings";
 export type NavItem<Key extends string = string> = { key: Key; href: string; icon: LucideIcon; /** Its address is the start of the others'. */ exact?: boolean };
@@ -13,8 +13,9 @@ export const NAV: NavItem<NavKey>[] = [
 ];
 
 /** The same for employees. */
-export const TEAM_NAV: NavItem<"home" | "settings">[] = [
+export const TEAM_NAV: NavItem<"home" | "invites" | "settings">[] = [
   { key: "home", href: "/team", icon: House, exact: true },
+  { key: "invites", href: "/team/invites", icon: Mail },
   { key: "settings", href: "/team/settings", icon: Settings },
 ];
 

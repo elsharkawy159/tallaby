@@ -97,14 +97,14 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
   });
 
   describe("emptying", () => {
-    const EMPTY = { email: null, merchantName: null, businessName: null, phone: null, notes: null };
+    const EMPTY = { email: null, merchantName: null, businessName: null, phone: null, notes: null, industry: null, website: null, socialLinks: null };
     async function old(values: Partial<typeof d.merchantInvites.$inferInsert>) {
       const employee = await makeEmployee();
       senders.push(employee.id);
       const email = address();
       const [saved] = await d.db
         .insert(d.merchantInvites)
-        .values({ senderKind: "employee", senderId: employee.id, channel: "email", email, emailHash: hash(email), merchantName: "Hoda Ali", businessName: "Hoda Shop", phone: "010", notes: "Calls back", state: "sent", sentAt: daysAgo(200), expiresAt: daysAgo(-1), ...values })
+        .values({ senderKind: "employee", senderId: employee.id, channel: "email", email, emailHash: hash(email), merchantName: "Hoda Ali", businessName: "Hoda Shop", phone: "010", notes: "Calls back", industry: "fashion", website: "https://shop.test/", socialLinks: "https://instagram.com/hoda", state: "sent", sentAt: daysAgo(200), expiresAt: daysAgo(-1), ...values })
         .returning();
       return saved!;
     }
@@ -133,7 +133,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
     });
 
     it("its links go with it, also when a deleted account emptied the rest before", async () => {
-      const gone = [await old({ expiresAt: daysAgo(91) }), await old({ expiresAt: daysAgo(91), email: null, merchantName: null, businessName: null, phone: null, notes: null })];
+      const gone = [await old({ expiresAt: daysAgo(91) }), await old({ expiresAt: daysAgo(91), ...EMPTY })];
       const kept = await old({ expiresAt: daysAgo(89) });
       await d.db.insert(d.merchantInviteLinks).values([...gone, kept].flatMap(({ id }) => [1, 2].map(() => ({ inviteId: id, tokenHash: hash(randomUUID()) }))));
       await e.emptyOldInvites();
@@ -194,7 +194,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
       try {
         await e.emptyOldInvites();
         const [gone, back] = people;
-        expect(await row(gone!.invite.id)).toMatchObject({ email: null, phone: null, notes: null, merchantName: "Hoda Ali" });
+        expect(await row(gone!.invite.id)).toMatchObject({ email: null, phone: null, notes: null, website: null, socialLinks: null, merchantName: "Hoda Ali" });
         expect(await row(back!.invite.id)).toEqual(back!.invite);
       } finally {
         for (const { merchant } of people) await d.db.execute(sql`DELETE FROM seller_account_deletions WHERE seller_id = ${merchant}`);

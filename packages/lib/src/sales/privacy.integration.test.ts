@@ -113,7 +113,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   /** An invite the person sent to a merchant. */
   async function invite(p: Paid): Promise<string> {
     await d.db.update(d.salesMembers).set({ status: "active" }).where(inArray(d.salesMembers.id, [p.memberId]));
-    const made = await s.createInvite({ kind: "employee", id: p.memberId }, { email: `shop-${randomUUID()}@example.test`, locale: "ar", note: "Calls back" });
+    const made = await s.createInvite({ kind: "employee", id: p.memberId }, { email: `shop-${randomUUID()}@example.test`, locale: "ar", note: "Calls back", industry: "fashion", website: "shop.test", socialLinks: ["instagram.com/hoda"] });
     if (!made.ok) throw new Error(made.error);
     return made.inviteId;
   }

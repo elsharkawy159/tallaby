@@ -25,7 +25,8 @@ import { hashOf, isToken, newToken } from "../token.server";
 import { signupEmailHash } from "./claims.server";
 import {
   ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITE_EMAIL_TRIES, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema, WHATSAPP_NOTES_A_DAY,
-  type InviteErrorCode, type InviteLocale, type InviteResult, type InviteRow, type InviteSender, type InviteState, type OpenInvite, type PartnerInviteInput, type TeamInviteInput,
+  WAITING_STATES,
+  type InviteErrorCode, type InviteGroup, type InviteIndustry, type InviteLocale, type InviteResult, type InviteRow, type InviteSender, type InviteState, type OpenInvite, type PartnerInviteInput, type TeamInviteInput,
 } from "./invites.lib";
 import { inviterName } from "@workspace/plain-text";
 
@@ -171,7 +172,14 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
         .insert(merchantInvites)
         .values({
           ...base,
-          ...(team && { businessName: team.businessName, phone: team.phone, notes: team.note }),
+          ...(team && {
+            businessName: team.businessName,
+            phone: team.phone,
+            notes: team.note,
+            industry: team.industry,
+            website: team.website,
+            socialLinks: team.socialLinks.join("\n") || null,
+          }),
           email: typed.email,
           emailHash: hashOf(email),
           expiresAt: sql`now() + make_interval(days => ${INVITE_DAYS[sender.kind]})`,
@@ -206,16 +214,28 @@ export async function cancelInvite(sender: InviteSender, inviteId: string, q: Qu
   );
 }
 
-/** The sender's own invites, newest first, 20 a page. */
-export async function listInvites(sender: InviteSender, { page, state }: { page: number; state: InviteState | null }, q: Queryable = db): Promise<{ rows: InviteRow[]; total: number }> {
+/** The sender's own invites, newest first, 20 a page; a page past the end is the last one. `counts` are of all of them. */
+export async function listInvites(
+  sender: InviteSender,
+  { page, state }: { page: number; state: InviteState | InviteGroup | null },
+  q: Queryable = db,
+): Promise<{ rows: InviteRow[]; total: number; counts: Record<InviteGroup, number> }> {
   const forTeam = sender.kind === "employee";
   const shown = sql<InviteState>`CASE
     WHEN ${merchantInvites.state} IN ('queued', 'sent', 'opened') AND ${merchantInvites.expiresAt} <= now() THEN 'expired'
     WHEN ${merchantInvites.state} = 'opened' AND ${!forTeam} THEN 'sent'
     WHEN ${merchantInvites.state} = 'queued' AND ${merchantInvites.emailTries} >= ${INVITE_EMAIL_TRIES} THEN 'unconfirmed'
     ELSE ${merchantInvites.state} END`;
-  const which = and(mine(sender), state ? sql`${shown} = ${state}` : undefined);
-  const [all] = await withoutAddresses(() => q.select({ total: count() }).from(merchantInvites).where(which));
+  const isWaiting = inArray(shown, [...WAITING_STATES]);
+  const wanted = state === "waiting" ? isWaiting : state === "ended" ? sql`NOT ${isWaiting}` : state ? sql`${shown} = ${state}` : sql`true`;
+  const [all] = await withoutAddresses(() =>
+    q
+      .select({ all: count(), total: sql<number>`(count(*) FILTER (WHERE ${wanted}))::int`, waiting: sql<number>`(count(*) FILTER (WHERE ${isWaiting}))::int` })
+      .from(merchantInvites)
+      .where(mine(sender)),
+  );
+  const { total, waiting } = all!;
+  const at = Math.min(Math.max(1, Math.trunc(page) || 1), Math.max(1, Math.ceil(total / INVITES_PAGE_SIZE)));
   const found = await withoutAddresses(() => q
     .select({
       id: merchantInvites.id,
@@ -233,19 +253,22 @@ export async function listInvites(sender: InviteSender, { page, state }: { page:
       businessName: merchantInvites.businessName,
       phone: merchantInvites.phone,
       note: merchantInvites.notes,
+      industry: sql<InviteIndustry | null>`${merchantInvites.industry}`,
+      website: merchantInvites.website,
+      socialLinks: merchantInvites.socialLinks,
     })
     .from(merchantInvites)
-    .where(which)
+    .where(and(mine(sender), wanted))
     .orderBy(desc(merchantInvites.createdAt), desc(merchantInvites.id))
     .limit(INVITES_PAGE_SIZE)
-    .offset((Math.max(1, Math.trunc(page) || 1) - 1) * INVITES_PAGE_SIZE));
-  const rows = found.map(({ businessName, phone, note, ...row }): InviteRow => ({
+    .offset((at - 1) * INVITES_PAGE_SIZE));
+  const rows = found.map(({ businessName, phone, note, industry, website, socialLinks, ...row }): InviteRow => ({
     ...row,
     // The times would tell an email that bounced from one that was never sent.
     ...(row.state === "not_delivered" && { sentAt: null, remindedAt: null, expiresAt: null }),
-    ...(forTeam && { team: { businessName, phone, note } }),
+    ...(forTeam && { team: { businessName, phone, note, industry, website, socialLinks: socialLinks?.split("\n") ?? [] } }),
   }));
-  return { rows, total: all!.total };
+  return { rows, total, counts: { waiting, ended: all!.all - waiting } };
 }
 
 /* --------------------------------------------------------------- the link */
@@ -376,14 +399,14 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
 /* ------------------------------------------------------------ forgetting */
 
 /**
- * Empties the address, phone and note of the merchants `s` in every invite, whoever sent it.
+ * Empties the address, phone, note and web addresses of the merchants `s` in every invite, whoever sent it.
  * The hash stays, so the limits and who a merchant counts for stay as they were.
  */
 export const forgetMerchants = (q: Queryable, which: SQL) =>
   q.execute(sql`
-    UPDATE merchant_invites i SET email = NULL, phone = NULL, notes = NULL, updated_at = now()
+    UPDATE merchant_invites i SET email = NULL, phone = NULL, notes = NULL, industry = NULL, website = NULL, social_links = NULL, updated_at = now()
       FROM sellers s
-     WHERE ${which} AND i.channel = 'email' AND num_nonnulls(i.email, i.phone, i.notes) > 0
+     WHERE ${which} AND i.channel = 'email' AND num_nonnulls(i.email, i.phone, i.notes, i.industry, i.website, i.social_links) > 0
        AND (i.merchant_account_id = s.id
             OR i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
             OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id))`);

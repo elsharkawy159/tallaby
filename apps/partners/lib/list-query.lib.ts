@@ -12,9 +12,11 @@ const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (Array.isArray(value) ? value[0] : value) || undefined, schema.optional()).catch(undefined as never);
 
 const page = optional(z.string().regex(/^[1-9]\d{0,4}$/).transform(Number)).transform((value) => value ?? 1);
+export const pageNumber = (value: AddressParams[string]): number => page.parse(value);
 
 const merchantsSchema = z.object({
-  stage: optional(z.enum(STAGES)),
+  /** `invited` isn't a stage: those are invites, and nobody signed up from them yet. */
+  stage: optional(z.enum([...STAGES, "invited"])),
   search: optional(z.string().transform((text) => text.trim().slice(0, 100) || undefined)),
   page,
 });

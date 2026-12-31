@@ -8012,15 +8012,21 @@ export const merchantInvites = pgTable("merchant_invites", {
 	emailRef: uuid("email_ref"),
 	/** When that reference was last used. */
 	emailRefAt: timestamp("email_ref_at", { withTimezone: true, mode: 'string' }),
+	/** For the team only, like the phone (0253). One of NICHE_INDUSTRY_NAMES. */
+	industry: text(),
+	website: text(),
+	/** One address a line, five at most. */
+	socialLinks: text("social_links"),
 }, (table) => [
 	index("merchant_invites_sender_idx").using("btree", table.senderKind, table.senderId, table.createdAt),
 	index("merchant_invites_email_idx").using("btree", table.emailHash, table.createdAt).where(sql`email_hash IS NOT NULL`),
 	index("merchant_invites_partner_day_idx").using("btree", table.createdAt).where(sql`sender_kind = 'partner' AND channel = 'email'`),
 	index("merchant_invites_queued_idx").using("btree", table.createdAt).where(sql`state = 'queued'`),
 	index("merchant_invites_reminder_idx").using("btree", table.sentAt).where(sql`sender_kind = 'partner' AND channel = 'email' AND state IN ('sent', 'opened') AND reminded_at IS NULL`),
-	check("merchant_invites_sender_check", sql`sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL`),
+	check("merchant_invites_sender_check", sql`sender_kind = 'partner' AND business_name IS NULL AND phone IS NULL AND notes IS NULL AND industry IS NULL AND website IS NULL AND social_links IS NULL OR sender_kind = 'employee' AND channel = 'email' AND source IS NULL`),
 	check("merchant_invites_channel_check", sql`channel = 'email' AND email_hash IS NOT NULL AND expires_at IS NOT NULL OR channel = 'whatsapp' AND email IS NULL AND email_hash IS NULL AND expires_at IS NULL`),
-	check("merchant_invites_text_check", sql`char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32 AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254`),
+	check("merchant_invites_text_check", sql`char_length(merchant_name) <= 60 AND char_length(business_name) <= 100 AND char_length(phone) <= 32 AND char_length(notes) <= 1000 AND char_length(source) <= 30 AND char_length(email) <= 254 AND char_length(industry) <= 40 AND char_length(website) <= 300 AND char_length(social_links) <= 1504`),
+	check("merchant_invites_web_check", sql`website ~ '^https?://[^[:space:]]+$' AND social_links ~ '^https?://[^[:space:]]+([[:space:]]https?://[^[:space:]]+){0,4}$'`),
 	check("merchant_invites_locale_check", sql`locale IN ('ar', 'en')`),
 	check("merchant_invites_email_hash_check", sql`email_hash ~ '^[0-9a-f]{64}$'`),
 	check("merchant_invites_state_check", sql`state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')`),

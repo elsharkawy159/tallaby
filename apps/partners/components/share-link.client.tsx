@@ -25,7 +25,7 @@ async function copyText(text: string, field: HTMLInputElement): Promise<boolean>
   }
 }
 
-type CopyTexts = "overview.link" | "team.code";
+type CopyTexts = "overview.link" | "team.code" | "invite.code";
 
 /** One line of text to copy, with what else can be done with it beside the button. `texts` names its words. */
 export function CopyField({ value, label, texts, children }: { value: string; label: string; texts: CopyTexts; children?: React.ReactNode }) {
@@ -55,6 +55,19 @@ export function CopyField({ value, label, texts, children }: { value: string; la
   );
 }
 
+/** Opens WhatsApp with their link, for them to pick who gets it. */
+export function ShareOnWhatsapp({ url }: { url: string }) {
+  const t = useTranslations("overview.link");
+  return (
+    <Button asChild variant="outline" className="max-[600px]:flex-1">
+      <a href={`https://wa.me/?text=${encodeURIComponent(t("message", { url }))}`} target="_blank" rel="noopener noreferrer">
+        <WhatsAppIcon aria-hidden />
+        {t("whatsapp")}
+      </a>
+    </Button>
+  );
+}
+
 /** Somebody's own link, with the ways to send it. */
 export function ShareLink({ url, title, description }: { url: string; title: string; description: string }) {
   const t = useTranslations("overview.link");
@@ -64,12 +77,7 @@ export function ShareLink({ url, title, description }: { url: string; title: str
   return (
     <SectionCard icon={Link2} title={title} description={description}>
       <CopyField value={url} label={title} texts="overview.link">
-        <Button asChild variant="outline" className="max-[600px]:flex-1">
-          <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
-            <WhatsAppIcon aria-hidden />
-            {t("whatsapp")}
-          </a>
-        </Button>
+        <ShareOnWhatsapp url={url} />
         {canShare && (
           // Closing the share window is an answer, not an error.
           <Button variant="outline" onClick={() => navigator.share({ text: message }).catch(() => undefined)} className="max-[600px]:flex-1">

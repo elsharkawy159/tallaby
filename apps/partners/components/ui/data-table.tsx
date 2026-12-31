@@ -17,7 +17,7 @@ const PHONE: Record<PhoneSlot, string> = {
 };
 
 /** A table that becomes a card per row up to 720px, with no sideways scroll. The roles are written out because `display` drops them. */
-export function DataTable<Row>({ columns, rows, label }: { columns: Column<Row>[]; rows: Row[]; label: string }) {
+export function DataTable<Row>({ columns, rows, label, rowKey }: { columns: Column<Row>[]; rows: Row[]; label: string; /** For rows that hold an open window: it stays theirs when the list changes. */ rowKey?: (row: Row) => string }) {
   return (
     <div className="min-[721px]:overflow-x-auto">
       <table role="table" aria-label={label} className="w-full border-collapse text-[13px] max-[720px]:block">
@@ -32,9 +32,9 @@ export function DataTable<Row>({ columns, rows, label }: { columns: Column<Row>[
         </thead>
         <tbody role="rowgroup" className="max-[720px]:flex max-[720px]:flex-col max-[720px]:gap-2 max-[720px]:p-3 max-[720px]:pt-0">
           {rows.map((row, index) => (
-            // By place: the rows hold no state, and a key reaches the browser.
+            // By place, unless told otherwise: most rows hold no state, and a key reaches the browser.
             <tr
-              key={index}
+              key={rowKey?.(row) ?? index}
               role="row"
               className="border-b border-(--s-line-soft) last:border-b-0 min-[721px]:hover:bg-(--s-tint) max-[720px]:grid max-[720px]:grid-cols-12 max-[720px]:gap-x-2 max-[720px]:gap-y-1.5 max-[720px]:rounded-(--s-r-field) max-[720px]:border! max-[720px]:border-(--s-line) max-[720px]:bg-(--s-surface) max-[720px]:p-3"
             >
