@@ -1,13 +1,13 @@
 /**
- * The section files every flagship theme shares (ROADMAP F-148): the contact
- * form and the product page, drawn as the library designs they take the place
+ * The section files the flagships and the library themes share (ROADMAP F-148): the contact
+ * form, the product page and the library themes' two product rows, drawn as the library designs they take the place
  * of (`designs/contact/contact-form.ts`, `designs/product-page/`). What differs
  * between two themes is a setting, read from the theme's own page (`./index.ts`).
  * Corners never pass the store's own corner size.
  */
 import type { ThemeSection } from "../../config/theme-files";
 import { L } from "../../designs/_kit";
-import { ADD, check, choice, COLORS_CLASS, file, text, url, y } from "../classic/theme/sections";
+import { ADD, check, choice, CLASSIC_SECTIONS, COLORS_CLASS, file, text, url, y } from "../classic/theme/sections";
 
 const corner = (px: number) => `min(${px}px, var(--sf-radius, ${px}px))`;
 
@@ -21,7 +21,16 @@ export const FLAGSHIP_SECTIONS = {
         text("line", L("السطر تحت العنوان", "Line under the title"), L("اكتب رسالتك هنا", "Write your message here")),
         { type: "form", id: "form", label: L("النموذج", "Form") },
       ],
-      blocks: [{ type: "point", name: L("نقطة", "Point"), settings: [text("text", L("النص", "Text"), L("سؤال عن طلب", "A question about an order"))] }],
+      blocks: [
+        {
+          type: "point",
+          name: L("نقطة", "Point"),
+          settings: [
+            text("text", L("النص", "Text"), L("سؤال عن طلب", "A question about an order")),
+            choice("icon", L("الأيقونة", "Icon"), [["none", L("نقطة صغيرة", "Small dot")], ["chat", L("محادثة", "Chat")], ["clock", L("ساعة", "Clock")], ["shield", L("درع", "Shield")]]),
+          ],
+        },
+      ],
       max_blocks: 6,
     },
     `
@@ -35,7 +44,13 @@ export const FLAGSHIP_SECTIONS = {
       {% if s.line != blank %}<p class="contact-form__line" data-setting="line">{{ s.line }}</p>{% endif %}
       {% if section.blocks.size > 0 %}
         <ul class="contact-form__points">
-          {% for block in section.blocks %}<li>{{ block.settings.text }}</li>{% endfor %}
+          {% for block in section.blocks %}
+            {% if block.settings.icon == 'none' %}
+              <li>{{ block.settings.text }}</li>
+            {% else %}
+              <li class="contact-form__point"><span class="contact-form__tile">{% if block.settings.icon == 'chat' %}{% render 'icon-chat', class: 'contact-form__icon' %}{% elsif block.settings.icon == 'clock' %}{% render 'icon-clock', class: 'contact-form__icon' %}{% else %}{% render 'icon-shield', class: 'contact-form__icon' %}{% endif %}</span><span>{{ block.settings.text }}</span></li>
+            {% endif %}
+          {% endfor %}
         </ul>
       {% endif %}
     </div>
@@ -52,6 +67,9 @@ export const FLAGSHIP_SECTIONS = {
 .contact-form__title:lang(ar) { letter-spacing: 0; }
 .contact-form__line { color: var(--sf-muted); line-height: 1.625; text-wrap: pretty; white-space: pre-line; }
 .contact-form__points { display: grid; gap: 12px; margin: 0; padding-block-start: 8px; padding-inline-start: 1.25em; list-style: disc; font-size: 0.875rem; font-weight: 500; }
+.contact-form__point { display: flex; align-items: center; gap: 12px; margin-inline-start: -1.25em; line-height: calc(1.25 / 0.875); }
+.contact-form__tile { flex-shrink: 0; width: 48px; padding: 12px; border-radius: ${corner(12)}; background: var(--sf-shelf); color: var(--sf-brand); }
+.contact-form__icon { display: block; width: 1.25rem; height: 1.25rem; margin-inline: auto; }
 .contact-form__card { min-width: 0; padding: 28px; border: 1px solid var(--sf-line); border-radius: ${corner(24)}; background: var(--sf-paper); }
 @media (max-width: 767px) {
   .contact-form { padding-block: ${y(0.625)}; }
@@ -237,3 +255,49 @@ export const FLAGSHIP_SECTIONS = {
 }`,
   ),
 } as const satisfies Record<string, ThemeSection>;
+
+/** A section of Classic with other settings and small changes; each `swap` must be in it. */
+function adapt(from: ThemeSection, more: readonly Record<string, unknown>[], swaps: readonly (readonly [string, string])[], css: string): ThemeSection {
+  let { source } = from;
+  for (const [was, now] of swaps) {
+    if (!source.includes(was)) throw new Error(`Not in the section: ${was}`);
+    source = source.replace(was, now);
+  }
+  const schema = from.schema as { settings: readonly Record<string, unknown>[] };
+  return { source, css: `${from.css}\n${css}`, schema: { ...schema, settings: [...schema.settings.slice(0, -1), ...more, schema.settings.at(-1)!] } };
+}
+
+/** The home rows of the library themes: Classic's own two, with the columns a theme picks. In a theme only when a page has them. */
+export const ROW_SECTIONS: Readonly<Record<"products-grid" | "category-products", ThemeSection>> = {
+  "products-grid": adapt(
+    CLASSIC_SECTIONS["best-sellers"],
+    [choice("tablet_columns", L("الأعمدة على التابلت", "Columns on a tablet"), [["3", L("٣", "3")], ["2", L("٢", "2")], ["4", L("٤", "4")]])],
+    [[`<div class="grid-section `, `<div class="grid-section cards-row grid-section--tablet-{{ s.tablet_columns }} `]],
+    `@media (min-width: 768px) and (max-width: 1023px) {
+  .grid-section--tablet-2 .grid-section__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-section--tablet-4 .grid-section__items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}`,
+  ),
+  "category-products": adapt(
+    CLASSIC_SECTIONS["category-products"],
+    [choice("columns", L("عدد المنتجات في الصف", "Products in a row"), [["4", L("٤", "4")], ["3", L("٣", "3")], ["2", L("٢", "2")]])],
+    [
+      [`<div class="category-row `, `<div class="category-row cards-row category-row--{{ s.columns | times: 1 | at_most: s.products.size }} `],
+      [
+        `{% if s.products.size <= 3 %} category-row__rail--three{% elsif s.products.size == 4 %} category-row__rail--four{% endif %}`,
+        `{% if s.products.size <= 2 %} category-row__rail--three{% elsif s.products.size == 3 and s.columns != '2' %} category-row__rail--three{% elsif s.products.size == 4 and s.columns == '4' %} category-row__rail--four{% endif %}`,
+      ],
+    ],
+    `/* A short row's cards grow, up to a card's largest size. */
+@media (min-width: 1024px) {
+  .category-row__items > * { max-width: max(20rem, calc((100% - 72px) / 4)); }
+  .category-row--3 .category-row__items > * { flex-basis: calc((100% - 48px) / 3); }
+  .category-row--2 .category-row__items > * { flex-basis: calc((100% - 24px) / 2); }
+  .category-row--1 .category-row__items > * { flex-basis: 100%; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .category-row--2 .category-row__items > * { flex-basis: calc((100% - 16px) / 2); }
+  .category-row--1 .category-row__items > * { flex-basis: 100%; }
+}`,
+  ),
+};

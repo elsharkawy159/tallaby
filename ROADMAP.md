@@ -2871,7 +2871,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Work on apps.tallaby.com, improve its design and UI/UX and features … analyze apps.shopify.com and app pages and apps.vondera.app … review/rate app, installs times, app price, tallaby talent can create an app and upload it … add more apps that useful … most of dropshipping apps are downloaded by many people … suggest features, plan, ask me questions" | F-124, F-93d, F-99 | **Researched** 2026-12-30, nothing built. The owner chose dropshipping first (2026-12-30); the store redesign with prices and reviews waits, then outside developers. F-99 design approved 2026-12-30, stage 1 planned |
 | 2026-12-30 | "so now we have only the classic template that fully customizable using Liquid files ? everything on the storefront should be customizable, all pages, all design system, etc" | F-148 | **Built** on Classic 2026-12-30, not deployed (§7). Checkout stays Tallaby's own page. The other templates wait for the owner |
 | 2026-12-30 | "make editing website store and creating themes are fully customizable from the code editor, check code editor performance to be light and developer-friendly, ensure that classic theme is fully customizable … drag/drop … for non-developer … theme folder structure is like Vondera and Shopify … later, we will work together on converting all themes to follow same structure of classic theme, even all pre-built sections" | F-148 | **Built** on Classic 2026-12-30, not deployed (§7). **Later, with the owner:** convert the other themes and the ready-made sections |
-| 2026-12-30 | "Can I change the model to sonnet to save usage and work on all of our themes to be .liquid files and fully customizable (like the classic theme)"; "List themes first" | F-148, F-179 | List approved 2026-12-30: [`docs/themes/roster.md`](docs/themes/roster.md). `shoala`, `khizana` and `minaa` converted as the method (§7), not deployed; the rest follow |
+| 2026-12-30 | "Can I change the model to sonnet to save usage and work on all of our themes to be .liquid files and fully customizable (like the classic theme)"; "List themes first" | F-148, F-179 | List approved 2026-12-30: [`docs/themes/roster.md`](docs/themes/roster.md). All 38 flagships converted 2026-12-30 (§7), not released or deployed |
+| 2026-12-31 | "Can you convert all themes to be code editor friendly?" | F-148 | **Built** 2026-12-31 (§7), not deployed; no migration of its own (`0238` first) |
 | 2026-12-30 | "we need to remove the weak templates to make the total themes less so it be easier to improve their UI/UX, so remove the themes that doesn't follow our plan, repeated or duplicated or similar themes"; "update our themes plans and make good folder structure for themes and its plan to act like a studio for implementing future themes following the plan"; with a premium UI plan to check | F-179, F-148 | 11 themes left the gallery 2026-12-30, 52 wait for the flagships' pictures; studio in [`docs/themes/`](docs/themes/README.md); premium plan checked ([result](docs/themes/premium-plan-check.md)). Not deployed |
 | 2026-12-30 | "We need to implement careers.tallaby.com" (with a long prompt: careers site, applying, applicant tracking, then offers, contracts, employees, onboarding, reports and a link to the sales platform) | F-203 | **Steps a to c built** 2026-12-30, not deployed; `0244` waits for the owner |
 
@@ -3723,6 +3724,20 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checks:** careers rules on a local database, app tests, types, lint and a production build pass. Each role was tried on every team page and the export. In a browser: job to publish to apply to review, Arabic at 360 px, dark mode.
 - **At deploy:** `0244` first, then the backend and the storefront, then the new app.
 - **Left:** F-203d to h.
+
+### 2026-12-31 — F-148 Every theme as theme files (owner request; no migration of its own; not deployed; no changelog)
+
+- **Done:** the 109 other gallery themes and the 10 digital ones have the same files as Tallaby Classic, header and footer included. The flagships' converter does them all, so there is no list of converted themes any more. A theme that can't convert is given in its old form, with an error in the log.
+- **Settings:** "Card look" has seven looks; "Card on category and search pages" keeps the home page's own card there (98 themes); capital letters for four themes' product pages. On the shop pages, a card with no cart button marks a sold-out product.
+- **Expected difference:** in `yasmin`, `noura`, `dafa`, `mihna`, `jouri` and `khodra` the footer's app link has a row of its own, as in every Liquid footer.
+- **Checks:** old and new home, about, contact, FAQ and product pages compared, full and empty store (Arabic 1440 and 390, English 820). The category product grids of eight themes were looked at outside a real store; ordering and the Code Editor with these themes were not tried.
+- **To go live:** the same as Classic: `0238`, deploy, `theme_files`. Stores keep what they have until they pick a theme again.
+
+### 2026-12-30 — F-148 The other 35 flagships as theme files (no migration; not released, not deployed; no changelog)
+
+- **Done:** all 38 flagships have the same files as Tallaby Classic. Built by Sonnet in groups of five, each reviewed and committed on its own.
+- **One fix:** Mazag, Bakkal and Taaqa have a borderless product card with an outline button. It is a theme setting now, "Card look", used on every page with the shared card.
+- **Checks:** every theme's home, about, contact, FAQ and product page drawn before and after, full and empty store (Arabic 1440 and 390, English 820): the same. The shop pages taken from Classic (category, search, cart, blog, account) are new for these themes and were looked at only for the first three.
 
 ### 2026-12-30 — F-179 Eleven weak or repeated themes left the gallery; the themes studio (no migration; not deployed)
 

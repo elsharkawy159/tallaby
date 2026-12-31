@@ -18,7 +18,7 @@
 
 **Shipping**
 - [ ] Pictures are on `library-media/editions/<key>/` (the owner uploads)
-- [ ] Theme files: compared, key in `FLAGSHIP_FILE_THEMES`
+- [ ] Theme files: compared (`compare-code.mjs --theme-pages <key>`), "All look the same."
 - [ ] Moved from `FLAGSHIP_THEMES` to `CODE_TEMPLATES`, with rows in `NICHE_TEMPLATES` and `TEMPLATE_RELEASES`
 - [ ] Card pictures (`template-shots.mjs`) and share image (`theme-share-images.mjs`)
 - [ ] `roster.md`, docs page, changelog on the day it is live

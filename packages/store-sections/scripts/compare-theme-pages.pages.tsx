@@ -1,4 +1,4 @@
-/** Writes the before/after pages of `compare-code.mjs --theme-pages <key>`: a flagship's own pages, header and footer as the template draws them, and as its theme files do (F-148). */
+/** Writes the before/after pages of `compare-code.mjs --theme-pages <key>`: a theme's own pages, header and footer as the template draws them, and as its theme files do (F-148). With COMPARE_NO_APP=1 the footer has no app link: a Liquid footer shows it in a row of its own. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -20,6 +20,8 @@ import { collectPageCss } from "../src/elements/style";
 import { SectionRenderer, storeSectionRegistry } from "../src/render";
 import { resolveDemoCatalog } from "../src/templates/demo-catalog";
 import { templateDemoProduct } from "../src/templates/demo-product";
+import { getCodeTemplate } from "../src/templates/catalog";
+import { DIGITAL_THEMES } from "../src/templates/digital";
 import { FLAGSHIP_THEMES } from "../src/templates/flagship";
 import { flagshipThemeConfig } from "../src/templates/flagship-files";
 import { prepareTemplateForStore } from "../src/templates/prepare";
@@ -44,8 +46,8 @@ it("writes the pages", async () => {
   const names: string[] = [];
   const refused: string[] = [];
   for (const key of process.env.COMPARE_THEME_PAGES!.split(",")) {
-    const template = FLAGSHIP_THEMES.find(({ theme }) => theme.key === key)?.theme;
-    if (!template) throw new Error(`No flagship theme ${key}`);
+    const template = FLAGSHIP_THEMES.find(({ theme }) => theme.key === key)?.theme ?? DIGITAL_THEMES.find((theme) => theme.key === key) ?? getCodeTemplate(key);
+    if (!template) throw new Error(`No theme ${key}`);
     const base = template.config();
     const fit = (config: SiteConfig) => prepareTemplateForStore(config, { defaultLocale: "ar", formIds: FORMS });
     const before = fit(base);
@@ -64,7 +66,7 @@ it("writes the pages", async () => {
           ctx.product = { ...templateDemoProduct(template.demo, { locale }), rating: 4.5, reviewCount: 12 };
           ctx.templatePage = "product";
         }
-        const opts = { translated: store === "full", hasLogo: store === "full", appInstall: true, locale, defaultLocale: "ar", hideTallabyCredit: true };
+        const opts = { translated: store === "full", hasLogo: store === "full", appInstall: !process.env.COMPARE_NO_APP, locale, defaultLocale: "ar", hideTallabyCredit: true };
         const sections = [drawChrome(flushHeaderOnMobile(site.header!), "header", opts)!, ...site.pages.find((p) => p.slug === page.slug)!.content.sections, drawChrome(site.footer, "footer", opts)!];
         ctx.catalog = resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { codeSections: true, product: ctx.product }), template.demo, locale);
         const parts = sections.map((section) => {
@@ -73,7 +75,8 @@ it("writes the pages", async () => {
           return html() || html();
         });
         sections.forEach((section, i) => !parts[i] && refused.push(`${name}:${section.id}:${themed ? "after" : "before"}`));
-        const html = parts.join("").replaceAll(/(data-tl-cart-count(?:="")?)><\/span>/g, `$1>${CART_COUNT}</span>`);
+        // The storefront lifts the header over the page (`StickyStoreHeader`), so its phone menu opens on top.
+        const html = [`<div style="position:relative;z-index:40">${parts[0]}</div>`, ...parts.slice(1)].join("").replaceAll(/(data-tl-cart-count(?:="")?)><\/span>/g, `$1>${CART_COUNT}</span>`);
         return { html, css: collectPageCss(sections) + codePageCss(sections, ctx.codeSections), dir: ctx.dir };
       };
       const [old, now] = [draw(before, false), draw(after, true)];

@@ -67,6 +67,15 @@ function kitGrid(node: ComponentNode): RenderableCodeProps | null {
   return isGrid ? code : null;
 }
 
+/** The home page's product list whose card the shop pages repeat: the first one, a one-column row list only as a last resort. */
+function homeList(pages: readonly SitePage[]): ComponentNode | undefined {
+  const lists = homeNodes(pages).filter((node) => (node.type === "productList" ? node.children.length > 0 : kitGrid(node) !== null));
+  return lists.find((node) => !isRowList(node)) ?? lists[0];
+}
+
+/** Whether that list is a kit products grid. */
+export const hasKitGrid = (pages: readonly SitePage[]): boolean => homeList(pages)?.type === "code";
+
 let plainGrid: RenderableCodeProps | null = null;
 /** The kit's `plain` grid, for a Liquid site that has none of its own; composed once. */
 const defaultGrid = () => (plainGrid ??= readCodeProps(kitSections("catalog")("grid", productsGrid()).componentTree![0]!.children[0]!.props)!);
@@ -132,7 +141,7 @@ function themeCatalogSection(columns: CatalogColumns): SectionInstance {
     ],
     blocks: [],
   };
-  const source = `<div class="shop-cards">{% for product in section.settings.items %}{% render '${CARD_SNIPPET}', product: product, step: 0, add_label: section.settings.add_to_cart %}{% endfor %}</div>`;
+  const source = `<div class="shop-cards">{% for product in section.settings.items %}{% render '${CARD_SNIPPET}', product: product, step: 0, add_label: section.settings.add_to_cart, mark_sold: true %}{% endfor %}</div>`;
   const css = `.shop-cards { display: grid; min-width: 0; gap: 28px; grid-template-columns: repeat(${columns}, minmax(0, 1fr)); }
 @media (max-width: 1023px) { .shop-cards { gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .shop-cards { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); } }`;
@@ -162,7 +171,8 @@ function themeCatalogSection(columns: CatalogColumns): SectionInstance {
 
 /**
  * The site's own product card for the /products page: the card snippet of a
- * theme made of files (`theme`, given while theme files are on), else the first product list
+ * theme made of files (`theme`, given while theme files are on), or its home
+ * page's kit grid when its setting `shop_card` is "home"; else the first product list
  * of the home page wins, a tree list or a kit grid. Other Liquid lists (hand
  * written, a panel) are skipped: their card can't be reused. With neither, a
  * Liquid site gets the kit's plain grid. `code`: whether code sections are
@@ -171,9 +181,9 @@ function themeCatalogSection(columns: CatalogColumns): SectionInstance {
 export function catalogSection(pages: readonly SitePage[], opts: { columns: CatalogColumns; code: boolean; theme?: ThemeFiles | null }): SectionInstance | null {
   const tree = () => productCatalogSection(pages, opts);
   if (!opts.code) return tree();
-  if (opts.theme && Object.hasOwn(opts.theme.snippets, CARD_SNIPPET)) return themeCatalogSection(opts.columns);
-  const lists = homeNodes(pages).filter((node) => (node.type === "productList" ? node.children.length > 0 : kitGrid(node) !== null));
-  // A one-column row list is a last resort, as for tree sites.
-  const first = lists.find((node) => !isRowList(node)) ?? lists[0];
-  return first?.type === "productList" ? tree() : (liquidCatalogSection(pages, opts) ?? tree());
+  if (opts.theme && Object.hasOwn(opts.theme.snippets, CARD_SNIPPET)) {
+    const home = opts.theme.settings.values.shop_card === "home" && hasKitGrid(pages);
+    return (home && liquidCatalogSection(pages, opts)) || themeCatalogSection(opts.columns);
+  }
+  return homeList(pages)?.type === "productList" ? tree() : (liquidCatalogSection(pages, opts) ?? tree());
 }

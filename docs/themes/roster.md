@@ -1,6 +1,6 @@
 # Theme roster
 
-**Status:** approved by the owner on 2026-12-30, including one flagship for close trades. Converted: Classic, `shoala`, `khizana`, `minaa` (steps: `.claude/skills/store-templates/references/theme-files.md`). **11 retired the same day** (below); the other 52 leave when their flagship is in the gallery.
+**Status:** approved by the owner on 2026-12-30, including one flagship for close trades. Every theme converts to theme files since 2026-12-31 (how: `.claude/skills/store-templates/references/theme-files.md`). **11 retired the same day** (below); the other 52 leave when their flagship is in the gallery.
 
 Basis: every theme's home code, its picture, `FLAGSHIP_THEMES`, and the published stores per `template_key` on 2026-12-30. A retired theme leaves the gallery; stores that use it keep their own copy.
 
@@ -16,7 +16,7 @@ Basis: every theme's home code, its picture, `FLAGSHIP_THEMES`, and the publishe
 ## Keep and convert
 
 - **Classic:** `tallaby-classic` (already converted).
-- **38 flagships:** all of `FLAGSHIP_THEMES`. Convert these first.
+- **38 flagships:** all of `FLAGSHIP_THEMES`. Converted 2026-12-30, waiting for their pictures.
 - **10 digital (F-163):** `sabbora`, `warraq`, `mastara`, `ajenda`, `naghma`, `manhaj`, `hamish`, `molsaq`, `roznama`, `sada`. Pictures not looked at in this review.
 - **7 with their own design or purpose:** `yasmin`, `noura`, `dafa`, `mihna`, `jouri`, `khodra`, `kotshena`.
 - **37 that are the only main theme of their niche, with fitting pictures** (shared sections, so later candidates for a flagship): `vella`, `fashion-bold`, `sports-luxe`, `mawja`, `shanta`, `ghorza`, `tasfya`, `kasr`, `karat`, `fadda`, `saat`, `kholkhal`, `jewelry-luxe`, `jewelry-warm`, `pure`, `barber`, `arena`, `zaki`, `volt`, `kabl`, `loaf`, `khodar`, `lahma`, `atara`, `tabkha`, `sufra`, `matbakh`, `qahwa`, `safi`, `tanzim`, `mafrash`, `rokn`, `sakina`, `idda`, `nazafa`, `khayt`, `alwan`.

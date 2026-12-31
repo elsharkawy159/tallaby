@@ -107,8 +107,7 @@ export function storedTemplateConfig(key: string): SiteConfig | null {
 }
 
 /**
- * The template as a theme of files (F-148), or null for a template that isn't
- * one yet. Same rules as `codeTemplateConfig`. Only for the `theme_files`
+ * The template as a theme of files (F-148). Same rules as `codeTemplateConfig`. Only for the `theme_files`
  * switch: the caller reads it.
  */
 export function themeTemplateConfig(key: string, editionId?: string | null): SiteConfig | null {
@@ -116,10 +115,15 @@ export function themeTemplateConfig(key: string, editionId?: string | null): Sit
   return base && asThemeFiles(key, base);
 }
 
-/** A template's site (with a niche's content or without) as a theme of files; null when it isn't one, or doesn't validate. */
+/** A template's site (with a niche's content or without) as a theme of files; null when it can't be one, or doesn't validate: the caller then uses the site as it is. */
 export function asThemeFiles(key: string, base: SiteConfig): SiteConfig | null {
-  const config = themeFilesConfig(key, base);
-  if (!config) return null;
+  let config: SiteConfig;
+  try {
+    config = themeFilesConfig(key, base);
+  } catch (error) {
+    logServerError("publish", "a template can't be theme files", { key, issue: error instanceof Error ? error.message : String(error) });
+    return null;
+  }
   const parsed = validateSiteConfig(config);
   if (!parsed.success) logServerError("publish", "theme files do not validate", { key, issue: parsed.issues[0]?.message });
   return parsed.success ? parsed.data : null;

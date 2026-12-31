@@ -170,7 +170,7 @@ function listBase(node: ComponentNode): BaseCss {
 const idsOf = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, MAX_LIST_LIMIT) : []);
 
 /** What the list shows, as its setting holds it: picked ids, or a source. */
-function listValue(node: ComponentNode): unknown {
+export function listValue(node: ComponentNode): unknown {
   const { props } = node;
   const { setting } = LIST_TYPES[node.type as DataListType];
   const common = { limit: props.limit, offset: props.offset };

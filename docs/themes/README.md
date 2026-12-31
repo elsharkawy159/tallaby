@@ -22,7 +22,7 @@ The how-to for building stays in the `store-templates` skill: `references/flagsh
 3. **Pictures.** `flagship-art.mjs`; look at every one.
 4. **Build.** One theme at a time (`niche-template-builder`), on `templates/<key>/`.
 5. **Identity gate, on the pictures** (`theme-identity.mjs`), then a second pair of eyes (`niche-template-qa`).
-6. **Theme files.** `compare-code.mjs --theme-pages <key>`, then `FLAGSHIP_FILE_THEMES`.
+6. **Theme files.** Every theme converts by itself; check its look with `compare-code.mjs --theme-pages <key>`.
 7. **Release.** `release-checklist.md`. Update `roster.md` in the same change.
 
 ## Where things live
