@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS public.merchant_invites (
   -- The same for the "Don't email me again" link of that email.
   opt_out_token_hash text,
   state text NOT NULL,
-  -- Why it wasn't delivered; `failed`: the email couldn't be sent. Never shown: a partner may not learn who has an account.
+  -- Why it wasn't delivered; `failed`: the email couldn't be sent; `not_allowed`: its sender may not invite any more. Never shown: a partner may not learn who has an account.
   not_delivered_reason text,
   -- When its email went out. It counts from here.
   sent_at timestamptz,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS public.merchant_invites (
   CONSTRAINT merchant_invites_state_check CHECK (state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')),
   CONSTRAINT merchant_invites_reason_check CHECK (
     (state = 'not_delivered') = (not_delivered_reason IS NOT NULL)
-    AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'other_partner', 'team'))),
+    AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'not_allowed', 'other_partner', 'team'))),
   CONSTRAINT merchant_invites_ended_check CHECK ((state IN ('cancelled', 'not_delivered')) = (ended_at IS NOT NULL)),
   CONSTRAINT merchant_invites_registered_check CHECK (
     (state = 'registered') = (registered_at IS NOT NULL) AND (registered_at IS NULL) = (merchant_account_id IS NULL))

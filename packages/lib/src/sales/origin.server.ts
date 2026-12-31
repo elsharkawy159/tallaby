@@ -303,10 +303,13 @@ const missingOrigins = (q: Queryable, only?: SQL) =>
     .where(and(gte(sellers.createdAt, platformSwitches.changedAt), isNull(merchantAcquisitions.merchantAccountId), only))
     .orderBy(asc(sellers.createdAt));
 
-/** Saves one merchant's origin when the sign-up couldn't. False: nothing was missing. */
-export async function saveMissingOrigin(tx: Tx, merchantId: string): Promise<boolean> {
+/**
+ * Saves one merchant's origin when the sign-up couldn't. Read it again afterwards: the
+ * repair may have saved it at this very moment. Still none: they signed up before 0248 ran.
+ */
+export async function saveMissingOrigin(tx: Tx, merchantId: string): Promise<void> {
   const [missing] = await missingOrigins(tx, eq(sellers.id, merchantId));
-  return missing !== undefined && saveAcquisition(tx, merchantId);
+  if (missing) await saveAcquisition(tx, merchantId);
 }
 
 /**

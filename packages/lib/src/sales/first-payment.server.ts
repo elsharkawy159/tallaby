@@ -95,8 +95,12 @@ export async function notCreditable(tx: Tx, memberId: string, merchantId: string
 export async function creditOwner(tx: Tx, payment: Payment, only?: { memberId: string; by: { actorId: string; reason: string } }): Promise<boolean> {
   const moment = { merchantAccountId: payment.merchantAccountId, at: payment.creditedAt };
   let owner = await ownerAt(tx, moment);
-  // The sign-up couldn't save the origin: without it the owner would lose this credit.
-  if (!owner && (await saveMissingOrigin(tx, payment.merchantAccountId))) owner = await ownerAt(tx, moment);
+  // The sign-up couldn't save the origin: without it the owner would lose this credit. If it
+  // can't be saved now either, this throws and the payment waits for the repair too.
+  if (!owner) {
+    await saveMissingOrigin(tx, payment.merchantAccountId);
+    owner = await ownerAt(tx, moment);
+  }
   if (!owner?.memberId || (only && owner.memberId !== only.memberId)) return false;
   const { memberId } = owner;
   if (!(await worked(tx, memberId, new Date(payment.creditedAt)))) return false;

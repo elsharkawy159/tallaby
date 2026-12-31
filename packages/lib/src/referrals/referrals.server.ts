@@ -88,21 +88,23 @@ type Referrer = { id: string; email: string | null };
 
 /**
  * The first who doesn't work here: an employee is paid through the team's plan instead
- * (F-202d). If this can't be read, the first keeps the merchant.
+ * (F-202d). If this can't be read for one of them, that one keeps the merchant.
  */
 async function firstNotEmployed<T extends Referrer>(q: Queryable, referrers: T[]): Promise<T | null> {
-  const [first] = referrers;
-  if (!first) return null;
+  if (!referrers.length) return null;
+  const left = [...referrers];
   try {
-    return await sideSave(q, (sp) => notEmployedOn(sp, referrers, cairoToday()));
+    return await sideSave(q, (sp) => notEmployedOn(sp, left, cairoToday()));
   } catch (error) {
-    logServerError("referrals", "could not check whether the partner works here", { partnerId: first.id }, error);
-    return first;
+    const [unread] = left;
+    logServerError("referrals", "could not check whether the partner works here", { partnerId: unread?.id }, error);
+    return unread ?? null;
   }
 }
-async function notEmployedOn<T extends Referrer>(q: Queryable, referrers: T[], day: string): Promise<T | null> {
-  for (const referrer of referrers) if (!(await isEmployedLogin(q, { userId: referrer.id, email: referrer.email }, day))) return referrer;
-  return null;
+/** Takes everybody who works here off the front of `left`, and answers who is first then. */
+async function notEmployedOn<T extends Referrer>(q: Queryable, left: T[], day: string): Promise<T | null> {
+  while (left[0] && (await isEmployedLogin(q, { userId: left[0].id, email: left[0].email }, day))) left.shift();
+  return left[0] ?? null;
 }
 
 /** The partners whose invite could bring this merchant, the best first, with the same refusals as their code. */

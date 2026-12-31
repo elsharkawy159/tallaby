@@ -10,8 +10,8 @@ import { hashOf } from "../token.server";
 /** Who gets a merchant who was invited (F-202d, 0251; spec section 8). Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 
-/** What fails while a test says so: the look for a partner's invite, or the question whether that partner works here. */
-const broken = vi.hoisted(() => ({ look: false, employment: false }));
+/** What fails while a test says so: the look for a partner's invite, or the question whether a partner works here (all of them, or these). */
+const broken = vi.hoisted(() => ({ look: false, employment: false as boolean | string[] }));
 const stopped = () => Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
 vi.mock("./claims.server", async (original) => {
   const real = await original<typeof import("./claims.server")>();
@@ -19,7 +19,7 @@ vi.mock("./claims.server", async (original) => {
 });
 vi.mock("../employment.server", async (original) => {
   const real = await original<typeof import("../employment.server")>();
-  return { ...real, isEmployedLogin: async (...args: Parameters<typeof real.isEmployedLogin>) => { if (broken.employment) throw stopped(); return real.isEmployedLogin(...args); } };
+  return { ...real, isEmployedLogin: async (...args: Parameters<typeof real.isEmployedLogin>) => { if (Array.isArray(broken.employment) ? broken.employment.includes(args[1].userId!) : broken.employment) throw stopped(); return real.isEmployedLogin(...args); } };
 });
 
 const phoneNumber = () => `010${String(randomInt(1e8)).padStart(8, "0")}`;
@@ -446,6 +446,85 @@ describe.skipIf(!TEST_DATABASE_URL)("who an invite counts for (integration)", { 
       expect((await seller(id)).referredBySellerId).toBe(partner.id);
       const [event] = await d.db.select().from(d.merchantAcquisitionEvents).where(eq(d.merchantAcquisitionEvents.merchantAccountId, id));
       expect(event).toMatchObject({ fromKind: "partner", fromPartnerId: partner.id, toMemberId: member.id });
+    });
+
+    describe("a first payment, and an employee who invited them", () => {
+      const firstPayment = (id: string) => d.db.select().from(d.merchantFirstPayments).where(eq(d.merchantFirstPayments.merchantAccountId, id));
+      const kinds = async (id: string) => (await credits(id)).map((credit) => [credit.kind, credit.memberId]).sort();
+      const pay = (id: string) => d.db.transaction((tx) => s.recordFirstPayment(tx, id));
+      const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      /** `first` holds its locks for a moment while `second` starts. */
+      async function beside(first: (tx: Tx) => Promise<void>, second: () => Promise<void>) {
+        let other!: Promise<void>;
+        await d.db.transaction(async (tx) => {
+          await first(tx);
+          other = second();
+          await wait(120);
+        });
+        await other;
+      }
+
+      it.each(["the look failed", "only the save failed"])("beside the repair of the same merchant, in both orders: both credits, once (%s)", async (how) => {
+        for (const order of ["repair first", "payment first"]) {
+          const { id, member } = await unlooked({ byPartner: false });
+          if (how === "only the save failed") {
+            await record(id);
+            await d.db.delete(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, id));
+            await forget(id);
+          }
+          await makePayment(id, { at: at(0) });
+          if (order === "repair first") await beside((tx) => s.recordAcquisition(tx, id), () => pay(id));
+          else await beside((tx) => s.recordFirstPayment(tx, id), () => record(id));
+          expect(await acquisition(id), order).toMatchObject({ ownerMemberId: member.id });
+          expect(await firstPayment(id), order).toHaveLength(1);
+          const both = [["paying", member.id], ["registered", member.id]];
+          expect(await kinds(id), order).toEqual(both);
+          await repair(async () => {
+            await o.repairAcquisitions();
+            await s.repairFirstPayments();
+          });
+          expect(await kinds(id), order).toEqual(both);
+        }
+      });
+
+      it("while nobody can look, a payment isn't finished without its credit: the repair completes it", async () => {
+        const { id, member } = await unlooked({ byPartner: false });
+        await makePayment(id, { at: at(0) });
+        const daily = () => repair(async () => {
+          await o.repairAcquisitions();
+          await s.repairFirstPayments();
+        });
+        broken.look = true;
+        await pay(id);
+        expect(JSON.stringify(logged)).toContain("first payment not saved, the daily repair will");
+        await daily();
+        expect(JSON.stringify(logged)).toContain("first payment repair failed");
+        expect([await acquisition(id), await firstPayment(id), await kinds(id)]).toEqual([undefined, [], []]);
+        broken.look = false;
+        await daily();
+        await daily();
+        expect(await firstPayment(id)).toHaveLength(1);
+        expect(await kinds(id)).toEqual([["paying", member.id], ["registered", member.id]]);
+      });
+    });
+
+    it("a partner who works here never wins because the question about the next one failed", async () => {
+      const [a, b, c, free] = [await makePartner(), await makePartner(), await makePartner(), await makePartner()];
+      for (const { id } of [a, b]) await makeMember({ userId: id, linkedAt: at(-1) });
+      async function winner(invited: { id: string }[], unread: { id: string }[]) {
+        const login = await makeLogin();
+        for (const [index, { id }] of invited.entries()) await invite("partner", id, login.email, { sentAt: at(index - 9) });
+        broken.employment = unread.map(({ id }) => id);
+        await signUp({ login });
+        broken.employment = false;
+        return (await seller(login.id)).referredBySellerId;
+      }
+      expect(await winner([a, c], [c]), "two").toBe(c.id);
+      expect(await winner([a, b, c], [c]), "three").toBe(c.id);
+      expect(await winner([a, c, free], [c]), "the first that isn't known to work here").toBe(c.id);
+      expect(await winner([a, free, c], [c]), "answered no before the failure").toBe(free.id);
+      expect(await winner([a, b], [a]), "its own question failed").toBe(a.id);
+      expect(await winner([a, b], [])).toBeNull();
     });
 
     it("when only the partner's own employment can't be read, the partner keeps the merchant, as with a code", async () => {

@@ -8019,7 +8019,7 @@ export const merchantInvites = pgTable("merchant_invites", {
 	check("merchant_invites_locale_check", sql`locale IN ('ar', 'en')`),
 	check("merchant_invites_token_check", sql`token_hash ~ '^[0-9a-f]{64}$' AND opt_out_token_hash ~ '^[0-9a-f]{64}$' AND email_hash ~ '^[0-9a-f]{64}$'`),
 	check("merchant_invites_state_check", sql`state IN ('queued', 'sent', 'not_delivered', 'opened', 'registered', 'cancelled')`),
-	check("merchant_invites_reason_check", sql`(state = 'not_delivered') = (not_delivered_reason IS NOT NULL) AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'other_partner', 'team'))`),
+	check("merchant_invites_reason_check", sql`(state = 'not_delivered') = (not_delivered_reason IS NOT NULL) AND (not_delivered_reason IS NULL OR not_delivered_reason IN ('account', 'opted_out', 'bounced', 'failed', 'not_allowed', 'other_partner', 'team'))`),
 	check("merchant_invites_ended_check", sql`(state IN ('cancelled', 'not_delivered')) = (ended_at IS NOT NULL)`),
 	check("merchant_invites_registered_check", sql`(state = 'registered') = (registered_at IS NOT NULL) AND (registered_at IS NULL) = (merchant_account_id IS NULL)`),
 ]);

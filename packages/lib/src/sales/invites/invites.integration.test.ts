@@ -217,6 +217,31 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       expect([(await row(first)).state, (await row(second)).state]).toEqual(["cancelled", "opened"]);
     });
 
+    it("an employee who presses twice sends one email", async () => {
+      const e = await employee();
+      const toSend = async (ids: string[]) => {
+        const made = [];
+        for (const id of ids) made.push(await i.makeInviteToken(id));
+        return made.map(Boolean);
+      };
+      const email = address();
+      const [first, second] = [await sent(e, email), await sent(e, email, { merchantName: "Hoda" })];
+      expect(await row(first)).toMatchObject({ state: "cancelled", endedAt: expect.any(String) });
+      expect(await toSend([first, second]), "the last one, as it was typed").toEqual([false, true]);
+
+      const together = address();
+      const both = await Promise.all([sent(e, together), sent(e, together)]);
+      expect((await toSend(both)).filter(Boolean)).toHaveLength(1);
+
+      // Its email is on the way already, so it ends only once the new one is sent.
+      const third = await sent(e, email);
+      expect([(await row(second)).state, (await row(third)).state]).toEqual(["queued", "queued"]);
+      // Another address, and another employee's, stay.
+      const [elsewhere, colleague] = [await sent(e, address()), await sent(await employee(), address())];
+      await sent(e, address());
+      expect([(await row(elsewhere)).state, (await row(colleague)).state]).toEqual(["queued", "queued"]);
+    });
+
     it("an opened link proves that its email went out", async () => {
       const e = await employee();
       const email = address();
@@ -560,6 +585,68 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       const link = await token(id);
       await change(id, { email: null });
       expect([await i.makeInviteToken(id), await i.readInvite(link)], "the address is gone").toEqual([null, { state: "invalid" }]);
+    });
+
+    it("one that can't be sent any more ends, so it keeps nobody waiting", async () => {
+      const suspend = (p: InviteSender) => d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, p.id));
+      const pause = (e: InviteSender) => d.db.update(d.salesMembers).set({ status: "paused" }).where(eq(d.salesMembers.id, e.id));
+      const why = async (id: string) => {
+        expect(await i.makeInviteToken(id)).toBeNull();
+        const { state, notDeliveredReason, endedAt, tokenHash, sentAt } = await row(id);
+        expect([state, typeof endedAt, tokenHash, sentAt]).toEqual(["not_delivered", "string", null, null]);
+        return notDeliveredReason;
+      };
+      const [p, other, e, colleague] = [await partner(), await partner(), await employee(), await employee()];
+
+      const email = address();
+      const stuck = await sent(p, email);
+      await token(stuck); // Its first try failed at the provider.
+      await suspend(p);
+      expect(await why(stuck)).toBe("not_allowed");
+      expect((await i.listInvites(p, { page: 1, state: null })).rows).toMatchObject([{ id: stuck, state: "not_delivered", expiresAt: null }]);
+      expect((await row(await sent(other, email))).state, "the 30 days of other partners").toBe("queued");
+
+      const shared = address();
+      const theirs = await sent(e, shared);
+      expect(await send(colleague, shared)).toEqual({ ok: false, error: "team_invited" });
+      await pause(e);
+      expect(await why(theirs)).toBe("not_allowed");
+      expect((await row(await sent(colleague, shared))).state).toBe("queued");
+
+      const taken = address();
+      const [toStore, toOptedOut, emptied] = [await sent(other, taken), await sent(other, address()), await sent(other, address())];
+      await makeMerchant({ email: taken });
+      expect(await why(toStore)).toBe("account");
+      const no = (await row(toOptedOut)).emailHash!;
+      optedOut.push(no);
+      await d.db.insert(d.merchantInviteOptOuts).values({ emailHash: no });
+      expect(await why(toOptedOut)).toBe("opted_out");
+      await change(emptied, { email: null });
+      expect(await why(emptied), "its merchant deleted their account").toBe("account");
+    });
+
+    it("it leaves the day's 500 of all partners too", async () => {
+      const [filler, p, other] = [await partner(), await partner(), await partner()];
+      await fill(filler, 499);
+      const stuck = await sent(p, address());
+      expect(await send(other, address())).toEqual({ ok: false, error: "busy_today" });
+      await d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, p.id));
+      await i.makeInviteToken(stuck);
+      expect(await send(other, address())).toMatchObject({ ok: true });
+    });
+
+    it("a switch that is off ends nothing, and an invite whose email went out stays as it is", async () => {
+      const [p, q] = [await partner(), await partner()];
+      const [waiting, out] = [await sent(p, address()), await sent(q, address())];
+      const link = await emailed(out);
+      switches.off = new Set(["partners_open"]);
+      expect([await i.makeInviteToken(waiting), await i.makeInviteToken(out)]).toEqual([null, null]);
+      expect((await row(waiting)).state).toBe("queued");
+      switches.off = new Set();
+      expect(await i.makeInviteToken(waiting)).toEqual({ token: expect.any(String) });
+      await d.db.update(d.partners).set({ status: "suspended" }).where(eq(d.partners.id, q.id));
+      expect(await i.makeInviteToken(out), "no reminder").toBeNull();
+      expect(await row(out)).toMatchObject({ state: "sent", endedAt: null, tokenHash: hash(link) });
     });
 
     it("opening it never uses it up, and says who invites", async () => {

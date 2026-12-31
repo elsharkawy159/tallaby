@@ -10,7 +10,7 @@
  * - The sender always comes from the session, never from the browser.
  * - Addresses are compared by their hash, which stays when the address itself is emptied.
  */
-import { and, count, db, desc, eq, inArray, isNotNull, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
+import { and, count, db, desc, eq, inArray, isNotNull, isNull, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -122,7 +122,7 @@ async function partnersDayIsFull(tx: Tx): Promise<boolean> {
 
 /**
  * Saves an invite. An email one waits as `queued` for the backend to send it; the sender's
- * older link to that address works until then. What isn't sent is saved too, so every
+ * older link to that address works until then, and one without an email yet ends now. What isn't sent is saved too, so every
  * address somebody checks is known and counts for the day.
  */
 export async function createInvite(sender: InviteSender, input: PartnerInviteInput | TeamInviteInput, q: Queryable = db): Promise<InviteResult<{ inviteId: string }>> {
@@ -159,6 +159,11 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
       const reason = await reasonNotToSend(tx, sender, email);
       // Also when there is a reason: the answer is the same, and takes the same time.
       if (sender.kind === "partner" && (await partnersDayIsFull(tx))) return refused("busy_today");
+      // Pressed twice: the one before has no email yet, so this one takes its place.
+      await tx
+        .update(merchantInvites)
+        .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), eq(merchantInvites.state, "queued"), isNull(merchantInvites.tokenHash), sql`${reason === null}`));
       const [saved] = await tx
         .insert(merchantInvites)
         .values({
@@ -241,25 +246,41 @@ export async function listInvites(sender: InviteSender, { page, state }: { page:
 
 /* --------------------------------------------------------------- the link */
 
+/** Why an invite that was saved may not be emailed any more. */
+async function reasonToEnd(tx: Tx, address: string | null): Promise<"account" | "opted_out" | null> {
+  // Only an account that was deleted empties the address of an open invite.
+  if (!address) return "account";
+  const email = address.toLowerCase();
+  const [found] = await tx.execute<{ account: boolean; opted_out: boolean }>(sql`SELECT ${hasStore(sql`${email}`)} AS account, ${optedOut(sql`${hashOf(email)}`)} AS opted_out`);
+  return found!.account ? "account" : found!.opted_out ? "opted_out" : null;
+}
+
 /**
  * A new token for the email of an open invite, which ends the one before; the end date stays.
  * Only the backend asks, right before it sends, and writes it only in that email. Null:
- * nothing may be sent. The invite isn't open any more, its sender may not invite now (their
- * switch counts too), or the address has a store by now or asked for no more emails.
+ * nothing may be sent now. When the sender may not invite any more, or the address has a store
+ * by now or asked for no more emails, an invite that still waits for its email ends here as
+ * not delivered, so it keeps nobody else waiting. While the switch is off it only waits.
  */
 export async function makeInviteToken(inviteId: string, q: Queryable = db): Promise<{ token: string } | null> {
   return withoutAddresses(() =>
     q.transaction(async (tx) => {
       const [invite] = await tx
-        .select({ kind: sql<InviteSender["kind"]>`${merchantInvites.senderKind}`, id: merchantInvites.senderId, email: merchantInvites.email })
+        .select({ kind: sql<InviteSender["kind"]>`${merchantInvites.senderKind}`, id: merchantInvites.senderId, email: merchantInvites.email, state: merchantInvites.state })
         .from(merchantInvites)
         .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email"), isOpen))
         .for("update");
-      if (!invite?.email) return null;
-      if (!(await isOpenFor(invite, tx)) || !(await senderEmails(tx, invite))) return null;
-      const email = invite.email.toLowerCase();
-      const [found] = await tx.execute<{ stop: boolean }>(sql`SELECT ${hasStore(sql`${email}`)} OR ${optedOut(sql`${hashOf(email)}`)} AS stop`);
-      if (found!.stop) return null;
+      if (!invite || !(await isOpenFor(invite, tx))) return null;
+      const reason = (await senderEmails(tx, invite)) ? await reasonToEnd(tx, invite.email) : "not_allowed";
+      if (reason) {
+        if (invite.state === "queued") {
+          await tx
+            .update(merchantInvites)
+            .set({ state: "not_delivered", notDeliveredReason: reason, tokenHash: null, endedAt: sql`now()`, updatedAt: sql`now()` })
+            .where(eq(merchantInvites.id, inviteId));
+        }
+        return null;
+      }
       const token = newToken();
       await tx.update(merchantInvites).set({ tokenHash: hashOf(token), updatedAt: sql`now()` }).where(eq(merchantInvites.id, inviteId));
       return { token };

@@ -84,6 +84,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       await add({ ...email, sender_kind: "employee", phone: "010", notes: "Calls back", business_name: "Shop" });
       await add({ ...email, state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
       await add({ ...email, state: "not_delivered", not_delivered_reason: "failed", ended_at: "2026-12-31" });
+      await add({ ...email, state: "not_delivered", not_delivered_reason: "not_allowed", ended_at: "2026-12-31" });
       // Everything known of the person can be emptied; the hash stays for the limits and the claims.
       await add({ ...email, email: null });
       await add({ ...email, email: null, sender_kind: "employee", state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
