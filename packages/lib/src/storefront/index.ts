@@ -28,7 +28,7 @@ export const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
  */
 export const RESERVED_SUBDOMAINS = new Set([
   "glow", "souq", "souk", "theme", "themes", "apps", "freelancer", "freelancers", "talent",
-  "partner", "partners", "careers",
+  "partner", "partners", "careers", "chat",
   "www", "api", "app", "admin", "dashboard", "seller", "sellers", "shipping",
   "driver", "drivers", "store", "stores", "shop", "shops", "mail", "email",
   "smtp", "imap", "pop", "ftp", "cdn", "static", "assets", "media", "img",

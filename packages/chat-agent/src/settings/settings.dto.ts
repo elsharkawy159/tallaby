@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+/**
+ * What a seller decides about the chat (`store_chat_settings.config`). The same
+ * schema checks the form and reads the row: a field that is missing or no longer
+ * valid gets its default, so an old row never breaks a store page.
+ */
+
+export const VISITOR_DAILY = { min: 10, max: 100, default: 30 } as const;
+export const NAME_MAX = 40;
+export const WELCOME_MAX = 200;
+const HIDDEN_MAX = 500;
+
+const text = (max: number) => z.string().trim().max(max);
+const on = z.boolean();
+const ids = z.array(z.uuid()).max(HIDDEN_MAX);
+
+/** Every field strict: for what the seller sends. */
+export const chatSettingsSchema = z.object({
+  /** Empty: the app's own words, in the shopper's language. */
+  name: text(NAME_MAX),
+  welcome: z.object({ ar: text(WELCOME_MAX), en: text(WELCOME_MAX) }),
+  tone: z.enum(["friendly", "formal"]),
+  /** Null: the store's own colour. */
+  color: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
+  side: z.enum(["left", "right"]),
+  pages: z.enum(["all", "products", "home"]),
+  /** AI replies this store may use in one day. Null: a tenth of the month. */
+  dailyCap: z.number().int().min(1).max(100_000).nullable(),
+  perVisitorDaily: z.number().int().min(VISITOR_DAILY.min).max(VISITOR_DAILY.max),
+  /** What the AI may answer from. */
+  use: z.object({ returns: on, delivery: on, payment: on, about: on }),
+  hiddenProductIds: ids,
+  hiddenCategoryIds: ids,
+  can: z.object({ suggestProducts: on, shareContact: on }),
+  showCredit: on,
+});
+export type ChatSettings = z.infer<typeof chatSettingsSchema>;
+
+export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
+  name: "",
+  welcome: { ar: "", en: "" },
+  tone: "friendly",
+  color: null,
+  side: "left",
+  pages: "all",
+  dailyCap: null,
+  perVisitorDaily: VISITOR_DAILY.default,
+  use: { returns: true, delivery: true, payment: true, about: true },
+  hiddenProductIds: [],
+  hiddenCategoryIds: [],
+  can: { suggestProducts: true, shareContact: true },
+  showCredit: true,
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A stored row as settings. Never throws. */
+export function parseChatSettings(config: unknown): ChatSettings {
+  const row = isRecord(config) ? config : {};
+  const fields = Object.entries(chatSettingsSchema.shape).map(([key, schema]) => {
+    const fallback = DEFAULT_CHAT_SETTINGS[key as keyof ChatSettings];
+    // A group saved before one of its switches existed keeps the others.
+    const value = isRecord(fallback) && isRecord(row[key]) ? { ...fallback, ...row[key] } : row[key];
+    const parsed = schema.safeParse(value);
+    return [key, parsed.success ? parsed.data : fallback];
+  });
+  return Object.fromEntries(fields) as ChatSettings;
+}

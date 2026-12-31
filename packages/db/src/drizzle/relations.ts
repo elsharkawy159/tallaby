@@ -11,6 +11,7 @@ import { storeSizeCharts, storeSizeChartTargets } from "./schema";
 import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
 import { aiMessages, mateQuestions } from "./schema";
+import { storeChatClaims, storeChatConversations, storeChatKnowledge, storeChatMessages, storeChatPeriods, storeChatSettings } from "./schema";
 import { storefrontUiLanguages } from "./schema";
 import { storeStaff, sellerAuditLog, registeredDomains, domainOrders } from "./schema";
 import { storeShippingRules } from "./schema";
@@ -2226,4 +2227,35 @@ export const salesMemberPeriodsRelations = relations(salesMemberPeriods, ({one})
 export const salesPlanVersionsRelations = relations(salesPlanVersions, ({one}) => ({
 	member: one(salesMembers, { fields: [salesPlanVersions.memberId], references: [salesMembers.id] }),
 	template: one(salesTemplates, { fields: [salesPlanVersions.templateId], references: [salesTemplates.id] }),
+}));
+
+export const storeChatSettingsRelations = relations(storeChatSettings, ({one}) => ({
+	store: one(stores, { fields: [storeChatSettings.storeId], references: [stores.id] }),
+	seller: one(sellers, { fields: [storeChatSettings.sellerId], references: [sellers.id] }),
+}));
+
+export const storeChatKnowledgeRelations = relations(storeChatKnowledge, ({one}) => ({
+	store: one(stores, { fields: [storeChatKnowledge.storeId], references: [stores.id] }),
+	seller: one(sellers, { fields: [storeChatKnowledge.sellerId], references: [sellers.id] }),
+}));
+
+export const storeChatConversationsRelations = relations(storeChatConversations, ({one, many}) => ({
+	store: one(stores, { fields: [storeChatConversations.storeId], references: [stores.id] }),
+	seller: one(sellers, { fields: [storeChatConversations.sellerId], references: [sellers.id] }),
+	messages: many(storeChatMessages),
+}));
+
+export const storeChatMessagesRelations = relations(storeChatMessages, ({one}) => ({
+	conversation: one(storeChatConversations, { fields: [storeChatMessages.conversationId], references: [storeChatConversations.id] }),
+	store: one(stores, { fields: [storeChatMessages.storeId], references: [stores.id] }),
+	seller: one(sellers, { fields: [storeChatMessages.sellerId], references: [sellers.id] }),
+}));
+
+export const storeChatPeriodsRelations = relations(storeChatPeriods, ({one}) => ({
+	seller: one(sellers, { fields: [storeChatPeriods.sellerId], references: [sellers.id] }),
+}));
+
+export const storeChatClaimsRelations = relations(storeChatClaims, ({one}) => ({
+	store: one(stores, { fields: [storeChatClaims.storeId], references: [stores.id] }),
+	seller: one(sellers, { fields: [storeChatClaims.sellerId], references: [sellers.id] }),
 }));
