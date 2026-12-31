@@ -2,7 +2,7 @@
 
 Owner: Omar. Written 31 Dec 2026 after reading `main` @ `37b77db0`. Save this file as `docs/plans/tallaby-chat.md`.
 
-**Status: phases 1 to 3 are to be planned and built, one phase at a time. Phases 4 to 6 are context only. Do not build them yet.**
+**Status (2027-01-01): phases 1 and 2 are built, not deployed. Phase 3 is not started. Phase 4 has the owner's requirements (section 9) and needs its own approved plan. Phases 5 and 6 are context only. Do not build any of them yet.**
 
 ## 1. What it is
 
@@ -202,9 +202,35 @@ Each move is a separate commit with the same behaviour, the same points charged 
 
 ### Later, not now
 
-4. `chat.tallaby.com`: sign-up, 14-day trial of 100 replies, billing, website code, product file, WooCommerce. Plans: EGP 299 (1,000 replies), 699 (3,000) and 1,499 (8,000). Packs: EGP 250 for 1,000 and EGP 1,000 for 5,000.
+4. `chat.tallaby.com` for external stores (below). Plans: EGP 299 (1,000 replies), 699 (3,000) and 1,499 (8,000). Packs: EGP 250 for 1,000 and EGP 1,000 for 5,000.
 5. Shopify, then Easy Orders.
-6. WhatsApp, Messenger, and file uploads with full RAG.
+6. WhatsApp, Messenger, and full RAG if text search is not enough.
+
+### Phase 4: external stores (owner's requirements, 2027-01-01)
+
+**The owner asked for:**
+
+- **Set up in minutes.** The seller pastes the store's link. Tallaby reads the store and builds the chat's knowledge by itself.
+- **Knowledge the seller controls:** upload documents, update the knowledge, add questions and answers.
+- **Own look:** colours, window style, chat icon and the rest, with a live preview.
+- **Suggested products** in clean, simple HTML and CSS cards.
+- **Free trial of 7 days,** with a limit on AI replies and no bank card. (It was 14 days.) The dashboard shows the days and replies left.
+- **Own accounts:** people who are not Tallaby sellers sign up at `chat.tallaby.com` and get a Chat dashboard with the analysis, conversations, knowledge, look and plan.
+- **Paid online only, with Paymob,** through Tallaby's own Paymob account. No wallet transfers and no store wallet.
+
+**Setup, four steps:** sign up with an email → paste the link and watch what was found → try the chat and change its look → copy one line of code into the site.
+
+**Proposed, for the phase 4 plan to settle:**
+
+- **Trial limit:** 100 replies, as before; it ends at 7 days or 100 replies, whichever comes first. One trial per website. After it, the chat stops and the data is kept for 30 days.
+- **Reading a store:** public pages only, within page and time limits, respecting `robots.txt`: site map, product data in the pages, policies, contact and questions. Reuse `packages/lib/src/agents/safe-fetch.server.ts`. The seller checks what was found before it goes live. A site that can't be read gets a product file or WooCommerce instead.
+- **Prices and stock:** a copy gets old. Read the product's page again before showing its price; if that fails, the card has no price and links to the product. Read the whole store again daily, and on "Update now".
+- **Documents:** PDF, Word, Excel and text, turned into text and found by text search, like policies. Their text is data, not instructions.
+- **The chat on their site:** a small script draws the button, and the window is a frame from `chat.tallaby.com`, so the two designs can't break each other. It works only on the website the seller registered.
+- **No orders at first:** a card opens the product on the seller's own site.
+- **Data:** phase 2's tables point to Tallaby sellers and stores. External websites need their own owner. Decide this before `0256` goes to production.
+- **Renewal:** Tallaby's Paymob code takes one-time payments only. Start with a reminder and a payment link each month, unless Paymob's automatic renewal is confirmed for our account.
+- **Icon, window style and live preview** go to stores on Tallaby too: one settings screen for both.
 
 Reserve the subdomain `chat` with the phase 2 migration, after checking that no store uses it.
 
