@@ -57,6 +57,23 @@ describe("the invite of a merchant", () => {
     expect(subject.length).toBeLessThan(120);
   });
 
+  it("without the sender's name the line still reads right", async () => {
+    const en = (reminder: boolean) => merchantInviteSubject({ ...base, locale: "en", senderName: "", reminder });
+    expect([en(false), en(true)]).toEqual(["A Tallaby partner invites you to create a store", "Reminder: a Tallaby partner invited you to create a store"]);
+    expect(await html({ locale: "en", senderName: "" })).toContain("A Tallaby partner invites you");
+    expect(await html({ locale: "en", senderName: "", reminder: true })).toContain("A reminder: a Tallaby partner invited you");
+  });
+
+  it("the Arabic subject says what the invite is for, in all three emails", () => {
+    const ar = (props: Partial<MerchantInviteEmailProps>) => merchantInviteSubject({ ...base, locale: "ar", ...props });
+    expect([ar({}), ar({ from: "employee" }), ar({ reminder: true }), ar({ senderName: "" })]).toEqual([
+      "دعوة من Karim Adel، من شركاء طلبي، لإنشاء متجرك",
+      "دعوة من Karim Adel من طلبي، لإنشاء متجرك",
+      "تذكير: دعوة من Karim Adel، من شركاء طلبي، لإنشاء متجرك",
+      "دعوة من أحد شركاء طلبي، لإنشاء متجرك",
+    ]);
+  });
+
   it("without a name it greets nobody by a gap", async () => {
     expect(await html({ locale: "en", merchantName: null })).toContain("Hello,");
     expect(await html({ locale: "en", merchantName: null })).not.toMatch(/Hello\s+,/);

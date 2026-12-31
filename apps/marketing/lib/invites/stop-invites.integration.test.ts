@@ -2,12 +2,17 @@ import { createHash, randomBytes } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
+import { renderToStaticMarkup } from "react-dom/server";
 
 /** "Don't email me again" (ROADMAP.md F-202d, 0252). Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 const visitor = vi.hoisted(() => ({ ip: "203.0.113.1" }));
+vi.mock("next-intl/server", () => ({
+  getLocale: async () => "ar",
+  getTranslations: async () => Object.assign((key: string) => key, { rich: (key: string) => key }),
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "cf-connecting-ip": visitor.ip, "x-forwarded-for": visitor.ip }) }));
 
 describe.skipIf(!TEST_DATABASE_URL)("the way out of invites (integration)", { timeout: 60_000 }, () => {
@@ -19,8 +24,8 @@ describe.skipIf(!TEST_DATABASE_URL)("the way out of invites (integration)", { ti
   const emailHash = hash(`shop-${token}@example.test`);
   const printed: unknown[][] = [];
   const saved = async () => (await d.db.select().from(d.merchantInviteOptOuts).where(d.eq(d.merchantInviteOptOuts.emailHash, emailHash))).length;
-  const call = (method: "GET" | "POST", value = token) => {
-    const request = new Request(`https://www.tallaby.com/api/invite/stop/${value}`, { method, headers: { "cf-connecting-ip": visitor.ip, "x-forwarded-for": visitor.ip } }) as NextRequest;
+  const call = (method: "GET" | "POST", value = token, query = "") => {
+    const request = new Request(`https://www.tallaby.com/api/invite/stop/${value}${query}`, { method, headers: { "cf-connecting-ip": visitor.ip, "x-forwarded-for": visitor.ip } }) as NextRequest;
     return route[method](request, { params: Promise.resolve({ token: value }) });
   };
 
@@ -55,6 +60,8 @@ describe.skipIf(!TEST_DATABASE_URL)("the way out of invites (integration)", { ti
   it("opening that address changes nothing: it leads to the page", async () => {
     const answer = await call("GET");
     expect([answer.status, answer.headers.get("location")]).toEqual([303, `/invite/stop/${token}`]);
+    expect((await call("GET", token, "?lang=en")).headers.get("location")).toBe(`/en/invite/stop/${token}`);
+    expect((await call("GET", token, "?lang=//evil.example")).headers.get("location")).toBe(`/invite/stop/${token}`);
     expect(await saved()).toBe(0);
   });
 
@@ -66,15 +73,30 @@ describe.skipIf(!TEST_DATABASE_URL)("the way out of invites (integration)", { ti
     expect((await call("GET", "//evil.example")).headers.get("location")).toBe("/");
   });
 
-  it("stops who tries many links, by the page and the address together", async () => {
+  it("opening the page saves nothing and looks nothing up", async () => {
+    const asked = vi.spyOn(d.db, "select");
+    const written = vi.spyOn(d.db, "insert");
+    const { default: Page } = await import("@/app/[locale]/invite/stop/[token]/page");
+    const html = renderToStaticMarkup(await Page());
+    expect(html).toContain("<button");
+    expect([asked.mock.calls.length, written.mock.calls.length]).toEqual([0, 0]);
+    asked.mockRestore();
+    written.mockRestore();
+    expect(await saved()).toBe(0);
+  });
+
+  it("stops who tries many wrong links, by the page and the address together; a real link always works", async () => {
     const answers: string[] = [];
     for (let tries = 0; tries < 30; tries++) {
       answers.push(await action.stopInviteEmails("x"));
       answers.push(String((await call("POST", "x")).status));
     }
     expect(new Set(answers)).toEqual(new Set(["invalid", "404"]));
-    expect(await action.stopInviteEmails(token)).toBe("busy");
-    expect((await call("POST")).status).toBe(429);
-    expect(await saved()).toBe(0);
+    expect(await action.stopInviteEmails("x")).toBe("busy");
+    expect((await call("POST", randomBytes(32).toString("base64url"))).status).toBe(429);
+    // Gmail presses the button for many readers from one address.
+    for (let press = 0; press < 70; press++) expect((await call("POST")).status).toBe(200);
+    expect(await action.stopInviteEmails(token)).toBe("done");
+    expect(await saved()).toBe(1);
   });
 });

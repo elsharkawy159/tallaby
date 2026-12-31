@@ -5,7 +5,7 @@ import { CtaButton } from "@/components/marketing/site/cta-button";
 import { answerOr } from "@/lib/answer-or.lib";
 import { stopInviteEmails } from "./stop.server";
 
-type Copy = { title: string; body: string; button: string; doneTitle: string; doneBody: string; errors: { invalid: string; busy: string; failed: string } };
+type Copy = { title: string; body: string; button: string; doneTitle: string; doneBody: string; errors: { invalid: React.ReactNode; busy: string; failed: string } };
 
 /** The one button of the page, then what became of it. The token is read from the address only when it is pressed, so the page is the same static HTML for every link. */
 export function StopInvites({ copy }: { copy: Copy }) {

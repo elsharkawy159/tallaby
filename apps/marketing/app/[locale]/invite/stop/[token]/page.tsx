@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { StopInvites } from "@/components/marketing/invite/stop-invites.client";
+import { CONTACT } from "@/lib/marketing/site.lib";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("inviteStop");
@@ -26,7 +27,18 @@ export default async function StopInvitesPage() {
             button: t("button"),
             doneTitle: t("doneTitle"),
             doneBody: t("doneBody"),
-            errors: { invalid: t("invalid"), busy: t("busy"), failed: t("failed") },
+            errors: {
+              invalid: t.rich("invalid", {
+                email: CONTACT.email,
+                mail: (text) => (
+                  <a href={`mailto:${CONTACT.email}`} dir="ltr" className="font-semibold text-ink-brand underline underline-offset-4">
+                    {text}
+                  </a>
+                ),
+              }),
+              busy: t("busy"),
+              failed: t("failed"),
+            },
           }}
         />
         {/* A full page load, so tallaby.com starts afresh without this address. */}

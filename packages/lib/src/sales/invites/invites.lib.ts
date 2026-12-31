@@ -19,8 +19,11 @@ export const INVITES_PAGE_SIZE = 20;
 
 /** What the backend emails in one run, about a minute. */
 export const INVITE_EMAILS_A_RUN = 20;
-/** Then an invite ends as not delivered. */
-export const INVITE_EMAIL_TRIES = 5;
+/**
+ * Then an invite ends as not delivered. The waits between them (emails.server.ts) add up to
+ * more than 4 days, so an outage of a weekend ends nothing.
+ */
+export const INVITE_EMAIL_TRIES = 10;
 /** A partner's invite gets one reminder, this long after its email. */
 export const REMINDER_AFTER_DAYS = 5;
 /** Then nothing is known of the person any more, counted from the end of their invite. */
@@ -36,7 +39,7 @@ export type InviteErrorCode =
   | "not_allowed"
   | "invalid"
   | "own_address"
-  /** The same partner invited this address less than 30 days ago. */
+  /** The same partner invited this address less than 30 days ago, and the email went out or still may. */
   | "invited_recently"
   | "daily_limit"
   /** All partners together reached the day's limit. */
@@ -76,7 +79,8 @@ export type InviteRow = {
 export type OpenInvite = {
   state: "open";
   inviteId: string;
-  from: { kind: "partner" | "employee"; name: string };
+  /** No name: a partner's looked like Tallaby's own. The page says "a Tallaby partner". */
+  from: { kind: "partner"; name: string | null } | { kind: "employee"; name: string };
   email: string;
   merchantName: string | null;
   businessName: string | null;

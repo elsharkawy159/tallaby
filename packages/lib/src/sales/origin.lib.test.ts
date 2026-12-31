@@ -59,6 +59,19 @@ describe("firstTouchFrom", () => {
   });
 
   const pathOf = (value: string) => firstTouchFrom(new URL(value, "https://tallaby.com"), null, NOW).path;
+
+  it("never keeps a part after /invite/ or /invite/stop/, whatever it looks like", () => {
+    // Letters only, small letters with dashes: neither looks like a secret.
+    for (const token of ["abcdefghijkl", "ab-cd-ef-gh", "%61bc", "Zx81kQpL0vTr5yBn_2w-A", "stop"]) {
+      for (const [before, after] of [["/invite/", "/invite/:id"], ["/en/invite/", "/en/invite/:id"], ["/invite/stop/", "/invite/stop/:id"], ["/en/invite/stop/", "/en/invite/stop/:id"], ["/%69nvite/stop/", "/invite/stop/:id"], ["//invite/", "//invite/:id"]] as const) {
+        if (token === "stop" && !before.endsWith("stop/")) continue;
+        expect(pathOf(`${before}${token}`.replace("//", "/./")), before + token).toBe(after.replace("//", "/"));
+        expect(parseSignupOrigin({ src: touch({ path: `${before}${token}/more` }) }).src!.path).toBe(`${after}/:id`);
+      }
+    }
+    expect([pathOf("/invite"), pathOf("/invite/stop"), pathOf("/invite/:id")]).toEqual(["/invite", "/invite/stop", "/invite/:id"]);
+  });
+
   const encodeAll = (value: string) => [...new TextEncoder().encode(value)].map((byte) => `%${byte.toString(16).padStart(2, "0")}`).join("");
 
   it("keeps an Arabic path readable, and the same when it is read again", () => {

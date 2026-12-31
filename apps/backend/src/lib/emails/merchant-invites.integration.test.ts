@@ -1,47 +1,71 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, db, emailDeliveries, emailEvents, eq, inArray, merchantInviteOptOuts, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
+import { and, db, emailDeliveries, emailEvents, eq, inArray, merchantInviteLinks, merchantInviteOptOuts, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
 import { generateSalesCode } from "@workspace/lib/sales";
 
-// Only the provider and the switches are faked: the claims, the links and the limits are the real ones.
 type Mail = { to: string; subject: string; idempotencyKey: string; from?: string; replyTo?: string; headers: Record<string, string>; content: { props: Record<string, unknown> } };
-const box = vi.hoisted(() => ({ mails: [] as unknown[], fail: null as null | "lost" | "refused", off: new Set<string>(), onSend: null as null | (() => Promise<void>) }));
+/** What the provider took: `mail` is what our code asked for, `body` what reached Resend, `account` the key it came with. */
+type Taken = { id: string; mail: Mail; body: { from: string; text: string; tags?: { name: string; value: string }[] }; account: string };
+/** `down`: it never arrived. `lost`: it did, but no answer came. `refused`: a certain no. */
+type Fail = null | "down" | "lost" | "refused";
+const box = vi.hoisted(() => ({ asked: new Map<string, unknown>(), tries: [] as unknown[], taken: [] as unknown[], keys: new Map<string, unknown>(), fail: null as string | null, off: new Set<string>() }));
+// Only the provider's own server and the switches are faked: it remembers keys as Resend does.
 vi.mock("../resend", async (original) => {
-  const { EmailNotSent, ...rest } = await original<typeof import("../resend")>();
+  const real = await original<typeof import("../resend")>();
   return {
-    ...rest,
-    EmailNotSent,
-    sendEmail: async (mail: Mail) => {
-      if (box.fail === "refused") throw new EmailNotSent("refused");
-      box.mails.push(mail);
-      await box.onSend?.();
-      if (box.fail === "lost") throw new Error("socket hang up");
-      return { id: `qa-${randomUUID()}` };
+    ...real,
+    sendEmail: (mail: Parameters<typeof real.sendEmail>[0]) => {
+      box.tries.push(mail);
+      box.asked.set(mail.idempotencyKey!, mail);
+      return real.sendEmail(mail);
     },
   };
 });
-vi.mock("@workspace/lib/stores/switches/server", async (original) => ({ ...(await original<object>()), isSwitchOn: async (key: string) => !box.off.has(key) }));
 vi.mock("resend", async (original) => ({
   ...(await original<object>()),
-  // The signature is Resend's own to check: here every body is genuine.
   Resend: class {
-    webhooks = { verify: ({ payload }: { payload: string }) => JSON.parse(payload) };
+    constructor(readonly account: string) {}
+    emails = {
+      send: async (body: Taken["body"], { idempotencyKey: key }: { idempotencyKey: string }) => {
+        const error = (name: string, statusCode: number | null, message = name) => ({ data: null, error: { name, statusCode, message } });
+        if (box.fail === "refused") return error("validation_error", 422);
+        if (box.fail === "down") return error("application_error", null, "Unable to fetch data");
+        const before = box.keys.get(key) as Taken | undefined;
+        if (before) return before.body.text === body.text ? { data: { id: before.id }, error: null } : error("invalid_idempotent_request", 409);
+        const taken: Taken = { id: `qa-${randomUUID()}`, mail: box.asked.get(key) as Mail, body, account: this.account };
+        box.keys.set(key, taken);
+        box.taken.push(taken);
+        return box.fail === "lost" ? error("application_error", null, "Unable to fetch data") : { data: { id: taken.id }, error: null };
+      },
+    };
+    // The signature is Resend's own to check: here it is the secret itself.
+    webhooks = {
+      verify: ({ payload, headers, webhookSecret }: { payload: string; headers: { signature: string }; webhookSecret: string }) => {
+        if (headers.signature !== webhookSecret) throw new Error("bad signature");
+        return JSON.parse(payload);
+      },
+    };
   },
 }));
+vi.mock("@workspace/lib/stores/switches/server", async (original) => ({ ...(await original<object>()), isSwitchOn: async (key: string) => !box.off.has(key) }));
 
 import { app } from "../../api/hono-app";
 import { cancelInvite, createInvite, makeInviteToken, markInviteSent, readInvite, stopInvites } from "@workspace/lib/sales/server";
-import { sendInviteEmails } from "./merchant-invites";
+import { inviteOfEvent, noteInviteEvent, sendInviteEmails } from "./merchant-invites";
 
 type Sender = { kind: "partner" | "employee"; id: string };
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (database)", { timeout: 60_000 }, () => {
+  const SETTINGS = { RESEND_API_KEY: "re_main", RESEND_WEBHOOK_SECRET: "main", INVITE_RESEND_API_KEY: "re_invites", INVITE_EMAIL_FROM: "invites@invites.example", INVITE_RESEND_WEBHOOK_SECRET: "invites" };
   const people: string[] = [];
   const members: string[] = [];
   const hashes: string[] = [];
   const printed: unknown[][] = [];
-  const mails = () => box.mails as Mail[];
+  const taken = () => box.taken as Taken[];
+  /** What arrived, one for each email. */
+  const mails = () => taken().map(({ mail }) => mail);
+  const tries = () => box.tries as Mail[];
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   const address = () => {
     const email = `shop-${randomUUID()}@example.test`;
@@ -79,17 +103,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
   const stopLink = (mail: Mail | undefined) => String(mail?.content.props.stopUrl).split("/").at(-1)!;
   /** The wait after a try is over. */
   const waited = (id: string) => change(id, { nextEmailAt: daysAgo(0.01) });
+  const opens = async (mail: Mail | undefined) => (await readInvite(link(mail))).state;
+  const linksOf = (id: string) => db.select().from(merchantInviteLinks).where(eq(merchantInviteLinks.inviteId, id));
 
   beforeEach(() => {
-    Object.assign(box, { mails: [], fail: null, off: new Set(), onSend: null });
+    Object.assign(box, { asked: new Map(), tries: [], taken: [], keys: new Map(), fail: null as Fail, off: new Set() });
+    for (const [name, value] of Object.entries(SETTINGS)) vi.stubEnv(name, value);
     for (const method of ["log", "info", "warn", "error"] as const) vi.spyOn(console, method).mockImplementation((...args) => void printed.push(args));
   });
   afterEach(async () => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     const senders = [...people, ...members];
     const ids = (await db.select({ id: merchantInvites.id }).from(merchantInvites).where(inArray(merchantInvites.senderId, senders))).map(({ id }) => id);
     if (ids.length) {
       await db.delete(emailDeliveries).where(inArray(sql`${emailDeliveries.metadata}->>'inviteId'`, ids));
+      await db.delete(merchantInviteLinks).where(inArray(merchantInviteLinks.inviteId, ids));
       await db.delete(merchantInvites).where(inArray(merchantInvites.id, ids));
     }
     await db.delete(merchantInviteOptOuts).where(inArray(merchantInviteOptOuts.emailHash, hashes));
@@ -112,7 +141,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       expect(mails()).toHaveLength(3);
       for (const id of ids) {
         const saved = await row(id);
-        expect(saved).toMatchObject({ state: "sent", emailTries: 0, nextEmailAt: null, emailRef: null, tokenHash: hash(link(mails().find((mail) => mail.to === saved.email))) });
+        expect(saved).toMatchObject({ state: "sent", emailTries: 0, nextEmailAt: null, emailRef: null, emailRefAt: null });
+        expect((await linksOf(id)).map((one) => one.tokenHash)).toEqual([hash(link(mails().find((mail) => mail.to === saved.email)))]);
         expect(saved.sentAt).not.toBeNull();
       }
     });
@@ -129,30 +159,65 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       expect(fromTeam.content.props.url).toMatch(/^https:\/\/www\.tallaby\.com\/invite\/[\w-]{43}$/);
       expect(fromTeam.content.props.stopUrl).toMatch(/^https:\/\/www\.tallaby\.com\/invite\/stop\/[\w-]{43}$/);
       // Gmail and Yahoo post to it without following a redirect.
-      expect(fromPartner.headers).toEqual({ "List-Unsubscribe": `<https://www.tallaby.com/api/invite/stop/${stopLink(fromPartner)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
-      expect(fromPartner.from).toBeUndefined();
+      expect(fromPartner.headers).toEqual({ "List-Unsubscribe": `<https://www.tallaby.com/api/invite/stop/${stopLink(fromPartner)}?lang=en>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
+      expect(fromTeam.headers["List-Unsubscribe"]).toBe(`<https://www.tallaby.com/api/invite/stop/${stopLink(fromTeam)}>`);
       expect(fromPartner.replyTo).toBeUndefined();
       expect(await readInvite(link(fromPartner))).toMatchObject({ state: "open", from: { kind: "partner", name: "Karim Adel" } });
     });
 
-    it("a failed send is tried again with a new link, and the first link is dead", async () => {
+    it("one that never arrived is tried again after its wait, under the same reference", async () => {
       const id = await invite(await partner());
-      box.fail = "lost";
+      box.fail = "down";
       await sendInviteEmails();
       expect(await row(id)).toMatchObject({ state: "queued", sentAt: null, emailTries: 1 });
       // Not at once: the wait comes first.
       box.fail = null;
       await sendInviteEmails();
-      expect(mails()).toHaveLength(1);
+      expect(tries()).toHaveLength(1);
       await waited(id);
       await sendInviteEmails();
-      expect(mails()).toHaveLength(2);
-      expect(mails()[0]!.idempotencyKey).not.toBe(mails()[1]!.idempotencyKey);
-      expect(await readInvite(link(mails()[0]))).toEqual({ state: "invalid" });
-      expect(await readInvite(link(mails()[1]))).toMatchObject({ state: "open", inviteId: id });
-      // The way out works from both.
-      expect(await stopInvites(stopLink(mails()[0]))).toBe(true);
-      expect(await stopInvites(stopLink(mails()[1]))).toBe(true);
+      expect([tries().length, mails().length]).toEqual([2, 1]);
+      expect(tries()[0]!.idempotencyKey).toBe(tries()[1]!.idempotencyKey);
+      expect(await row(id)).toMatchObject({ state: "sent", emailTries: 0 });
+      // Whichever of them arrived, its links work.
+      for (const one of tries()) expect([await opens(one), await stopInvites(stopLink(one))]).toEqual(["open", true]);
+    });
+
+    it("the answer was lost but the email arrived: one email, and its link works", async () => {
+      const id = await invite(await partner());
+      box.fail = "lost";
+      await sendInviteEmails();
+      expect((await row(id)).state).toBe("queued");
+      box.fail = null;
+      await waited(id);
+      await sendInviteEmails();
+      // Another body under the same key: Resend says so, and that counts as sent.
+      expect([tries().length, mails().length]).toEqual([2, 1]);
+      expect(await row(id)).toMatchObject({ state: "sent", emailTries: 0 });
+      expect(await opens(mails()[0])).toBe("open");
+    });
+
+    it("a refusal in between doesn't make a lost answer a second email", async () => {
+      const id = await invite(await partner());
+      for (const fail of ["lost", "refused", "down", null]) {
+        box.fail = fail;
+        await waited(id);
+        await sendInviteEmails();
+      }
+      expect([tries().length, mails().length]).toEqual([4, 1]);
+      expect(await row(id)).toMatchObject({ state: "sent" });
+      expect(await opens(mails()[0])).toBe("open");
+    });
+
+    it("once the provider has forgotten the reference, a new one is used", async () => {
+      const id = await invite(await partner());
+      box.fail = "down";
+      await sendInviteEmails();
+      await change(id, { emailRefAt: daysAgo(23.1 / 24) });
+      box.fail = null;
+      await waited(id);
+      await sendInviteEmails();
+      expect(tries()[0]!.idempotencyKey).not.toBe(tries()[1]!.idempotencyKey);
     });
 
     it("the answer was lost but the email arrived: opening its link counts it as sent, and nothing goes out again", async () => {
@@ -160,51 +225,93 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       box.fail = "lost";
       await sendInviteEmails();
       box.fail = null;
-      expect(await readInvite(link(mails()[0]))).toMatchObject({ state: "open" });
+      expect(await opens(mails()[0])).toBe("open");
       await waited(id);
       await sendInviteEmails();
-      expect(mails()).toHaveLength(1);
+      expect(tries()).toHaveLength(1);
       expect(await row(id)).toMatchObject({ state: "opened", emailTries: 0 });
     });
 
-    it("a refused send leaves no link behind, and after the last try the invite ends", async () => {
+    it("a refused send leaves no link behind, and has a new reference the next time", async () => {
       const id = await invite(await partner());
       box.fail = "refused";
-      for (let tries = 1; tries <= 5; tries++) {
-        expect((await row(id)).state).toBe("queued");
+      for (let n = 1; n <= 2; n++) {
         await waited(id);
         await sendInviteEmails();
-        expect(await row(id)).toMatchObject({ tokenHash: null, emailTries: tries });
+        expect(await row(id)).toMatchObject({ state: "queued", emailTries: n, emailRef: null });
+        expect(await linksOf(id)).toEqual([]);
       }
-      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", sentAt: null });
-      box.fail = null;
-      await waited(id);
-      await sendInviteEmails();
-      expect(mails()).toEqual([]);
+      expect(tries()[0]!.idempotencyKey).not.toBe(tries()[1]!.idempotencyKey);
     });
 
-    it("no answer to the last try either: it ends instead of waiting for ever", async () => {
-      const id = await invite(await partner());
-      box.fail = "lost";
-      for (let tries = 1; tries <= 5; tries++) {
-        await waited(id);
+    it.each(["refused", "down"])("an outage of days doesn't end it: %s for at least 4 days, at most every 16 hours", async (fail) => {
+      const p = await partner();
+      const email = address();
+      const id = await invite(p, email);
+      box.fail = fail;
+      let minutes = 0;
+      const waits: number[] = [];
+      for (;;) {
         await sendInviteEmails();
+        const saved = await row(id);
+        if (saved.state !== "queued") break;
+        const wait = Math.round((Date.parse(saved.nextEmailAt!) - Date.parse(saved.updatedAt)) / 60_000);
+        waits.push(wait);
+        minutes += wait;
+        expect(waits.length).toBeLessThan(30);
+        await waited(id);
       }
-      expect(await row(id)).toMatchObject({ state: "queued", emailTries: 5 });
-      await waited(id);
+      expect(waits.slice(0, 5)).toEqual([15, 60, 240, 960, 960]);
+      expect(Math.max(...waits)).toBe(960);
+      expect(minutes).toBeGreaterThanOrEqual(4 * 24 * 60);
+      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", sentAt: null });
+      expect(mails()).toEqual([]);
+      // Nobody got an email, so the same partner may invite them again.
+      box.fail = null;
+      await invite(p, email);
       await sendInviteEmails();
-      expect(mails()).toHaveLength(5);
-      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", tokenHash: null });
+      expect(mails()).toHaveLength(1);
+    });
+
+    it("never tries past the end date", async () => {
+      const id = await invite(await partner());
+      box.fail = "down";
+      await sendInviteEmails();
+      await change(id, { nextEmailAt: daysAgo(0.01), expiresAt: daysAgo(0.001) });
+      await sendInviteEmails();
+      expect(tries()).toHaveLength(1);
+    });
+
+    it("sent, but saving it failed, and the next look died too: no second email", async () => {
+      const id = await invite(await partner());
+      await sendInviteEmails();
+      await change(id, { state: "queued", sentAt: null, emailTries: 2, emailRef: randomUUID(), emailRefAt: daysAgo(2), nextEmailAt: daysAgo(0.01) });
+      await sendInviteEmails();
+      expect(tries()).toHaveLength(1);
+      expect(await row(id)).toMatchObject({ state: "sent", emailTries: 0 });
+    });
+
+    it("a partner who calls themselves Tallaby is shown without a name", async () => {
+      const [fake, real] = [await partner("T a l l a b y Support"), await partner("Karim Adel")];
+      await invite(fake, address(), { locale: "en" });
+      await invite(real, address(), { locale: "en" });
+      await sendInviteEmails();
+      const [one, other] = taken().sort((a, b) => a.body.text.indexOf("Karim") - b.body.text.indexOf("Karim"));
+      expect(one!.mail.subject).toBe("A Tallaby partner invites you to create a store");
+      expect(one!.body.text).not.toContain("Support");
+      expect(await readInvite(link(one!.mail))).toMatchObject({ from: { kind: "partner", name: null } });
+      expect(other!.mail.subject).toContain("Karim Adel");
     });
 
     it("the process died after the provider took it: only what was missing is saved", async () => {
       const id = await invite(await partner());
       await sendInviteEmails();
       const [delivery] = await deliveries(id);
-      await change(id, { state: "queued", sentAt: null, emailTries: 1, emailRef: delivery!.referenceId, nextEmailAt: daysAgo(0.01) });
+      await change(id, { state: "queued", sentAt: null, emailTries: 1, emailRef: delivery!.referenceId, emailRefAt: daysAgo(0.02), nextEmailAt: daysAgo(0.01) });
       await sendInviteEmails();
-      expect(mails()).toHaveLength(1);
-      expect(await row(id)).toMatchObject({ state: "sent", emailTries: 0, tokenHash: hash(link(mails()[0])) });
+      expect(tries()).toHaveLength(1);
+      expect(await row(id)).toMatchObject({ state: "sent", emailTries: 0 });
+      expect(await opens(mails()[0])).toBe("open");
     });
 
     it("waits while its sender's switch is off, then goes out; the other senders go on", async () => {
@@ -240,7 +347,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       await sendInviteEmails();
       const text = inspect(printed.slice(from), { depth: 10, showHidden: true });
       expect(text).toContain(id);
-      for (const secret of ["@", "Hoda", "Karim", link(mails()[0]), stopLink(mails()[0])]) expect(text).not.toContain(secret);
+      for (const secret of ["@", "Hoda", "Karim", "re_invites", link(mails()[0]), stopLink(mails()[0])]) expect(text).not.toContain(secret);
       const saved = JSON.stringify(await deliveries(id));
       for (const secret of [link(mails()[0]), stopLink(mails()[0])]) expect(saved).not.toContain(secret);
     });
@@ -255,6 +362,31 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
     });
   });
 
+  describe("their own Resend account", () => {
+    it("sends with the key and the sender of the invites, and names the invite in a tag", async () => {
+      const id = await invite(await partner());
+      await sendInviteEmails();
+      expect(taken()[0]).toMatchObject({ account: "re_invites", body: { from: "Tallaby <invites@invites.example>", tags: [{ name: "invite_id", value: id }, { name: "email_type", value: "merchant_invite" }] } });
+    });
+
+    it.each(["INVITE_RESEND_API_KEY", "INVITE_EMAIL_FROM"])("without %s nothing is sent, nothing is counted, and the log says so once", async (name) => {
+      const id = await invite(await partner());
+      vi.stubEnv(name, "");
+      const from = printed.length;
+      await sendInviteEmails();
+      await sendInviteEmails();
+      expect(tries()).toEqual([]);
+      expect(await row(id)).toMatchObject({ state: "queued", emailTries: 0, nextEmailAt: null });
+      expect(printed.slice(from).length).toBeLessThanOrEqual(1);
+      said.push(...printed.slice(from));
+      vi.stubEnv(name, SETTINGS[name as keyof typeof SETTINGS]);
+      await sendInviteEmails();
+      expect(mails()).toHaveLength(1);
+    });
+    const said: unknown[][] = [];
+    afterAll(() => expect(inspect(said)).toContain("INVITE_RESEND_API_KEY"));
+  });
+
   describe("the reminder", () => {
     /** An invite whose email went out `days` ago. */
     async function sentAgo(sender: Sender, days = 6) {
@@ -264,6 +396,39 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       await change(id, { sentAt: daysAgo(days) });
       return id;
     }
+    /** The same, with the link that is in it. */
+    async function sentWithLink(sender: Sender) {
+      const id = await invite(sender);
+      const { token } = (await makeInviteToken(id))!;
+      await markInviteSent(id);
+      await change(id, { sentAt: daysAgo(6) });
+      return { id, token };
+    }
+
+    it.each(["down", "lost", "refused"])("one that fails to the end (%s) leaves the link of the invite working", async (fail) => {
+      const { id, token } = await sentWithLink(await partner());
+      box.fail = fail;
+      for (let n = 0; n < 15; n++) {
+        await waited(id);
+        await sendInviteEmails();
+        expect(await readInvite(token)).toMatchObject({ state: "open", inviteId: id });
+      }
+      // "Lost" did arrive the first time, and Resend says so the second.
+      expect(tries()).toHaveLength(fail === "lost" ? 2 : 10);
+      expect(["sent", "opened"]).toContain((await row(id)).state);
+    });
+
+    it("both links work after it, also when the provider gives up on it", async () => {
+      const { id, token } = await sentWithLink(await partner());
+      await sendInviteEmails();
+      const [mail] = await deliveries(id);
+      await noteInviteEvent((await inviteOfEvent({ resendEmailId: mail!.resendEmailId }))!, { type: "email.failed" });
+      await noteInviteEvent((await inviteOfEvent({ resendEmailId: mail!.resendEmailId }))!, { type: "email.bounced", bounceType: "Transient" });
+      expect([(await readInvite(token)).state, await opens(mails()[0])]).toEqual(["open", "open"]);
+      // All of them end with the invite.
+      await change(id, { state: "registered", registeredAt: daysAgo(0), merchantAccountId: randomUUID() });
+      expect([(await readInvite(token)).state, await opens(mails()[0])]).toEqual(["invalid", "invalid"]);
+    });
 
     it("goes out once, five days after a partner's invite, with a new link and the same end date", async () => {
       const [p, e] = [await partner(), await employee()];
@@ -274,7 +439,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       expect(mails()).toHaveLength(1);
       expect(mails()[0]).toMatchObject({ to: before.email, content: { props: { reminder: true, from: "partner" } } });
       const after = await row(due);
-      expect(after).toMatchObject({ state: "sent", sentAt: before.sentAt, expiresAt: before.expiresAt, tokenHash: hash(link(mails()[0])) });
+      expect(after).toMatchObject({ state: "sent", sentAt: before.sentAt, expiresAt: before.expiresAt });
+      expect(await opens(mails()[0])).toBe("open");
       expect(after.remindedAt).not.toBeNull();
       for (const id of [early, team]) expect((await row(id)).remindedAt).toBeNull();
       expect((await deliveries(due)).map((one) => one.emailType)).toEqual(["merchant_invite_reminder"]);
@@ -297,24 +463,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       await sendInviteEmails();
       expect(mails()).toEqual([]);
       // Not looked at again every minute either.
-      expect((await row(stopped)).emailTries).toBeGreaterThan(5);
+      expect((await row(stopped)).emailTries).toBeGreaterThan(10);
       expect((await row(stopped)).state).toBe("sent");
-    });
-
-    it("a refused one leaves the link of the invite working, and never ends the invite", async () => {
-      const id = await sentAgo(await partner());
-      const { tokenHash } = await row(id);
-      box.fail = "refused";
-      for (let tries = 1; tries <= 6; tries++) {
-        await waited(id);
-        await sendInviteEmails();
-        expect(await row(id)).toMatchObject({ state: "sent", tokenHash });
-      }
-      box.fail = null;
-      await waited(id);
-      await sendInviteEmails();
-      expect(mails()).toEqual([]);
-      expect((await row(id)).remindedAt).toBeNull();
     });
 
     it("waits while the switch is off", async () => {
@@ -329,21 +479,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
   });
 
   describe("what the provider says later", () => {
-    beforeEach(() => void vi.stubEnv("RESEND_WEBHOOK_SECRET", "qa"));
-    afterEach(() => void vi.unstubAllEnvs());
     const events: string[] = [];
     afterAll(async () => {
       if (events.length) await db.delete(emailEvents).where(inArray(emailEvents.eventId, events));
     });
 
-    async function tell(type: string, resendEmailId: string, data: object = {}, eventId: string = randomUUID()) {
+    async function tell(type: string, resendEmailId: string, data: object = {}, eventId: string = randomUUID(), secret = "invites") {
       events.push(eventId);
       const answer = await app.request("/api/webhooks/resend", {
         method: "POST",
-        headers: { "svix-id": eventId, "svix-timestamp": "1", "svix-signature": "x" },
+        headers: { "svix-id": eventId, "svix-timestamp": "1", "svix-signature": secret },
         body: JSON.stringify({ type, data: { email_id: resendEmailId, to: ["shop-secret@example.test"], ...data } }),
       });
       expect(answer.status).toBe(200);
+      return answer;
     }
     async function delivered(sender: Sender) {
       const id = await invite(sender);
@@ -381,13 +530,60 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
       const p = await partner();
       const { id, resendId } = await delivered(p);
       await tell("email.suppressed", resendId);
-      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed", tokenHash: null });
+      expect(await row(id)).toMatchObject({ state: "not_delivered", notDeliveredReason: "failed" });
+      expect(await opens(mails()[0])).toBe("invalid");
       const other = await delivered(p);
       await change(other.id, { sentAt: daysAgo(6) });
       await sendInviteEmails();
       const reminder = (await deliveries(other.id)).find((one) => one.emailType === "merchant_invite_reminder")!;
       await tell("email.failed", reminder.resendEmailId!, { failed: { reason: "shop-secret@example.test" } });
       expect((await row(other.id)).state).toBe("sent");
+    });
+
+    const stored = (eventId: string) => db.select().from(emailEvents).where(eq(emailEvents.eventId, eventId));
+
+    it("each secret speaks only for its own account", async () => {
+      const { id, resendId } = await delivered(await partner());
+      const [fromMain, orderMail, wrong] = [randomUUID(), randomUUID(), randomUUID()];
+      await tell("email.complained", resendId, { tags: { invite_id: id, email_type: "merchant_invite" } }, fromMain, "main");
+      expect(await row(id)).toMatchObject({ state: "sent" });
+      const [order] = await db.insert(emailDeliveries).values({ emailType: "order_shipped", referenceId: randomUUID(), recipient: "x", resendEmailId: `qa-${orderMail}`, status: "sent", metadata: { inviteId: id } }).returning();
+      const status = async () => (await db.select().from(emailDeliveries).where(eq(emailDeliveries.id, order!.id)))[0]!.status;
+      await tell("email.bounced", `qa-${orderMail}`, { bounce: { type: "Permanent" } }, orderMail);
+      expect(await status()).toBe("sent");
+      for (const eventId of [fromMain, orderMail]) expect(await stored(eventId)).toEqual([]);
+      await tell("email.bounced", `qa-${orderMail}`, { bounce: { type: "Permanent" } }, wrong, "main");
+      expect([await status(), (await stored(wrong)).length]).toEqual(["bounced", 1]);
+      expect((await row(id)).state).toBe("sent");
+      const before = printed.length;
+      const answer = await app.request("/api/webhooks/resend", { method: "POST", headers: { "svix-id": "x", "svix-timestamp": "1", "svix-signature": "other" }, body: "{}" });
+      expect(answer.status).toBe(401);
+      // The stack of that error has an @ in its paths.
+      printed.splice(before);
+    });
+
+    it("on purpose in the same account: the one webhook speaks for both", async () => {
+      vi.stubEnv("INVITE_RESEND_WEBHOOK_SECRET", "");
+      const { id, resendId } = await delivered(await partner());
+      await tell("email.complained", resendId, {}, randomUUID(), "main");
+      expect(await row(id)).toMatchObject({ state: "not_delivered" });
+    });
+
+    it("an email whose answer was lost is known by its tag", async () => {
+      const [arrived, gone] = [await invite(await partner()), await invite(await partner())];
+      box.fail = "lost";
+      await sendInviteEmails();
+      expect((await deliveries(arrived)).length).toBe(0);
+      const tags = (id: string) => ({ tags: { invite_id: id, email_type: "merchant_invite" } });
+      await tell("email.delivered", `qa-${randomUUID()}`, tags(arrived));
+      await tell("email.bounced", `qa-${randomUUID()}`, { ...tags(gone), bounce: { type: "Permanent" } });
+      await tell("email.bounced", `qa-${randomUUID()}`, { tags: { invite_id: "' OR 1", email_type: "merchant_invite" }, bounce: { type: "Permanent" } });
+      expect(await row(arrived)).toMatchObject({ state: "sent", emailTries: 0 });
+      expect(await row(gone)).toMatchObject({ state: "not_delivered", notDeliveredReason: "bounced" });
+      box.fail = null;
+      await waited(arrived);
+      await sendInviteEmails();
+      expect(mails()).toHaveLength(2);
     });
 
     it("the same event twice, or one of another email, changes nothing", async () => {

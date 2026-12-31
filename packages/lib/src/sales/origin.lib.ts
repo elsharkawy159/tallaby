@@ -76,11 +76,20 @@ function landingPart(raw: string): string {
   return token || UUID_RE.test(part.toLowerCase()) || LONG_NUMBER_RE.test(part) ? ":id" : part;
 }
 
+/**
+ * What follows `/invite/` or `/invite/stop/`: only ever a secret, whatever it looks like. `parts` are
+ * decoded already.
+ */
+const afterInvite = (parts: string[], index: number) => {
+  const at = parts.findIndex((part) => part.toLowerCase() === "invite");
+  return at > 0 && index > at && parts[index] !== "" && !(index === at + 1 && parts[index] === "stop");
+};
+
 /** A path without the ids and secrets some addresses hold (an order, an invitation). */
 function landingPath(value: unknown): string {
   const path = typeof value === "string" ? value.split(/[?#]/, 1)[0]!.trim() : "";
   if (!path.startsWith("/")) return "/";
-  return path.split("/", 20).map(landingPart).join("/").slice(0, TEXT_MAX).replace(/\p{Cs}/gu, "");
+  return path.split("/", 20).map(landingPart).map((part, index, parts) => (afterInvite(parts, index) ? ":id" : part)).join("/").slice(0, TEXT_MAX).replace(/\p{Cs}/gu, "");
 }
 
 function parseTouch(raw: unknown): FirstTouch | undefined {

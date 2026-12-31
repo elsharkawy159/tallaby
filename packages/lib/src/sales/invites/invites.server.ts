@@ -10,7 +10,7 @@
  * - The sender always comes from the session, never from the browser.
  * - Addresses are compared by their hash, which stays when the address itself is emptied.
  */
-import { and, count, db, desc, eq, inArray, isNotNull, isNull, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
+import { and, count, db, desc, eq, inArray, isNotNull, merchantInviteLinks, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -27,6 +27,7 @@ import {
   ALL_PARTNERS_INVITES_A_DAY, DAYS_BETWEEN_PARTNER_INVITES, INVITE_DAYS, INVITES_A_DAY, INVITES_PAGE_SIZE, partnerInviteSchema, teamInviteSchema, WHATSAPP_NOTES_A_DAY,
   type InviteErrorCode, type InviteLocale, type InviteResult, type InviteRow, type InviteSender, type InviteState, type OpenInvite, type PartnerInviteInput, type TeamInviteInput,
 } from "./invites.lib";
+import { partnerName } from "./staff-name.lib";
 
 type Reason = "account" | "opted_out" | "bounced" | "other_partner" | "team";
 /** What an employee hears. `other_partner` is never found for them. */
@@ -39,8 +40,10 @@ const LOCK_NOT_AVAILABLE = "55P03";
 
 const OPEN_STATES = ["queued", "sent", "opened"];
 const isOpen = sql<boolean>`(${inArray(merchantInvites.state, OPEN_STATES)} AND (${merchantInvites.expiresAt} IS NULL OR ${merchantInvites.expiresAt} > now()))`;
-/** Its email went out, or will: the token is made just before that. */
-const isEmailed = sql<boolean>`(${merchantInvites.tokenHash} IS NOT NULL OR ${merchantInvites.state} NOT IN ('not_delivered', 'cancelled'))`;
+/** An email with its link was tried, and the provider didn't refuse it for certain. */
+const hasLink = sql<boolean>`EXISTS (SELECT 1 FROM merchant_invite_links link WHERE link.invite_id = ${merchantInvites.id})`;
+/** Its email went out, or may have, or will. One that bounced did; one that ended for another reason didn't. */
+const isEmailed = sql<boolean>`(${merchantInvites.state} NOT IN ('not_delivered', 'cancelled') OR (${merchantInvites.state} = 'cancelled' OR ${merchantInvites.notDeliveredReason} = 'bounced') AND ${hasLink})`;
 const isToday = sql<boolean>`${merchantInvites.createdAt} >= date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'`;
 const isRecent = sql<boolean>`${merchantInvites.createdAt} > now() - make_interval(days => ${DAYS_BETWEEN_PARTNER_INVITES})`;
 const hasStore = (email: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM sellers s JOIN auth.users au ON au.id = s.id WHERE lower(au.email) = ${email})`;
@@ -151,7 +154,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
         const [recent] = await tx
           .select({ id: merchantInvites.id })
           .from(merchantInvites)
-          .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), isRecent, sql`NOT (${merchantInvites.state} = 'cancelled' AND ${merchantInvites.tokenHash} IS NULL)`))
+          .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), isRecent, sql`NOT (${merchantInvites.state} = 'cancelled' AND NOT ${hasLink})`, sql`${merchantInvites.notDeliveredReason} IS DISTINCT FROM 'failed'`))
           .limit(1);
         if (recent) return refused("invited_recently");
       }
@@ -163,7 +166,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
       await tx
         .update(merchantInvites)
         .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), eq(merchantInvites.state, "queued"), isNull(merchantInvites.tokenHash), sql`${reason === null}`));
+        .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), eq(merchantInvites.state, "queued"), sql`NOT ${hasLink}`, sql`${reason === null}`));
       const [saved] = await tx
         .insert(merchantInvites)
         .values({
@@ -187,7 +190,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
   }
 }
 
-/** Ends an open invite of this sender: its link stops working, and it gives them no merchant. */
+/** Ends an open invite of this sender: its links stop working, and it gives them no merchant. */
 export async function cancelInvite(sender: InviteSender, inviteId: string, q: Queryable = db): Promise<InviteResult> {
   if (!z.uuid().safeParse(inviteId).success) return refused("not_open_invite");
   return withoutAddresses(() =>
@@ -256,7 +259,8 @@ async function reasonToEnd(tx: Tx, address: string | null): Promise<"account" | 
 }
 
 /**
- * A new token for the email of an open invite, which ends the one before; the end date stays.
+ * A new token for an email of an open invite. The ones before keep working, because nobody can
+ * know which email arrived; all of them end with the invite, and the end date stays.
  * Only the backend asks, right before it sends, and writes it only in that email. Null:
  * nothing may be sent now. When the sender may not invite any more, or the address has a store
  * by now or asked for no more emails, an invite that still waits for its email ends here as
@@ -276,13 +280,13 @@ export async function makeInviteToken(inviteId: string, q: Queryable = db): Prom
         if (invite.state === "queued") {
           await tx
             .update(merchantInvites)
-            .set({ state: "not_delivered", notDeliveredReason: reason, tokenHash: null, endedAt: sql`now()`, updatedAt: sql`now()` })
+            .set({ state: "not_delivered", notDeliveredReason: reason, endedAt: sql`now()`, updatedAt: sql`now()` })
             .where(eq(merchantInvites.id, inviteId));
         }
         return null;
       }
       const token = newToken();
-      await tx.update(merchantInvites).set({ tokenHash: hashOf(token), updatedAt: sql`now()` }).where(eq(merchantInvites.id, inviteId));
+      await tx.insert(merchantInviteLinks).values({ tokenHash: hashOf(token), inviteId });
       return { token };
     }),
   );
@@ -305,6 +309,7 @@ export async function markInviteSent(inviteId: string, q: Queryable = db): Promi
           emailTries: sql`CASE WHEN ${merchantInvites.state} = 'queued' THEN 0 ELSE ${merchantInvites.emailTries} END`,
           nextEmailAt: sql`CASE WHEN ${merchantInvites.state} <> 'queued' THEN ${merchantInvites.nextEmailAt} END`,
           emailRef: sql`CASE WHEN ${merchantInvites.state} <> 'queued' THEN ${merchantInvites.emailRef} END`,
+          emailRefAt: sql`CASE WHEN ${merchantInvites.state} <> 'queued' THEN ${merchantInvites.emailRefAt} END`,
           updatedAt: sql`now()`,
         })
         .where(and(eq(merchantInvites.id, inviteId), eq(merchantInvites.channel, "email")))
@@ -347,10 +352,11 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
       sentAt: merchantInvites.sentAt,
       openedAt: merchantInvites.openedAt,
     })
-    .from(merchantInvites)
+    .from(merchantInviteLinks)
+    .innerJoin(merchantInvites, eq(merchantInvites.id, merchantInviteLinks.inviteId))
     .leftJoin(partners, and(eq(merchantInvites.senderKind, "partner"), eq(partners.id, merchantInvites.senderId), sql`${partners.status} <> 'closed'`))
     .leftJoin(salesMembers, and(eq(merchantInvites.senderKind, "employee"), eq(salesMembers.id, merchantInvites.senderId), employedOn(cairoToday())))
-    .where(and(eq(merchantInvites.tokenHash, hashOf(token)), isOpen, isNotNull(merchantInvites.email), sql`NOT ${hasStore(sql`lower(${merchantInvites.email})`)}`)));
+    .where(and(eq(merchantInviteLinks.tokenHash, hashOf(token)), isOpen, isNotNull(merchantInvites.email), sql`NOT ${hasStore(sql`lower(${merchantInvites.email})`)}`)));
   const name = found?.kind === "partner" ? found.partnerName : found?.memberName;
   if (!found || !name) return { state: "invalid" };
   if (!found.sentAt) await markInviteSent(found.id, q);
@@ -363,7 +369,8 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
     );
   }
   const { id: inviteId, kind, merchantName, businessName, locale } = found;
-  return { state: "open", inviteId, from: { kind, name }, email: found.email!, merchantName, businessName, locale };
+  const from = kind === "partner" ? { kind, name: partnerName(name) } : { kind, name };
+  return { state: "open", inviteId, from, email: found.email!, merchantName, businessName, locale };
 }
 
 /* ------------------------------------------------------------ forgetting */

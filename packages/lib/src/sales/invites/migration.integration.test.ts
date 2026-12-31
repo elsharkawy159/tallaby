@@ -12,7 +12,7 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const read = (file: string) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8");
 const EMAILS = read("0252_merchant_invite_emails.sql");
 const MIGRATION = read("0251_merchant_invites.sql") + EMAILS;
-const TABLES = ["merchant_invite_opt_outs", "merchant_invite_stop_links", "merchant_invites"];
+const TABLES = ["merchant_invite_links", "merchant_invite_opt_outs", "merchant_invite_stop_links", "merchant_invites"];
 const HASH = "a".repeat(64);
 
 type Tx = postgres.TransactionSql;
@@ -79,6 +79,13 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       }
     }));
 
+  it("the invite's tag in the provider's events has its index", () =>
+    rolledBack(async (tx) => {
+      await tx`DROP INDEX email_events_invite_idx`;
+      await tx.unsafe(EMAILS);
+      expect(await tx`SELECT 1 FROM pg_indexes WHERE indexname = 'email_events_invite_idx'`).toHaveLength(1);
+    }));
+
   it("refuses a row that says two things", () =>
     rolledBack(async (tx) => {
       const email = { sender_kind: "partner", sender_id: randomUUID(), channel: "email", email: "A@b.test", email_hash: HASH, state: "queued", expires_at: "2100-01-01" };
@@ -94,17 +101,18 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant invites migration (integration
       await add({ ...email, email: null });
       await add({ ...email, email: null, sender_kind: "employee", state: "registered", registered_at: "2026-12-31", merchant_account_id: randomUUID() });
       await expect(add({ ...email, email_hash: null })).rejects.toThrow("merchant_invites_channel_check");
-      await expect(add({ ...email, email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invites_token_check");
+      await expect(add({ ...email, email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invites_email_hash_check");
       const stop = (row: Record<string, string>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invite_stop_links ${inner(row)}`);
       await stop({ token_hash: HASH, email_hash: HASH });
       await expect(stop({ token_hash: "b".repeat(43), email_hash: HASH }), "a token, not its hash").rejects.toThrow("merchant_invite_stop_links_hash_check");
       await expect(stop({ token_hash: "b".repeat(64), email_hash: "a@b.test" }), "an address, not its hash").rejects.toThrow("merchant_invite_stop_links_hash_check");
       await expect(add({ ...whatsapp, phone: "010" }), "a partner's WhatsApp number").rejects.toThrow("merchant_invites_sender_check");
       await expect(add({ ...whatsapp, sender_kind: "employee" })).rejects.toThrow("merchant_invites_sender_check");
-      await expect(add({ ...whatsapp, token_hash: HASH })).rejects.toThrow("merchant_invites_channel_check");
+      const link = (row: Record<string, string>) => tx.savepoint((inner) => inner`INSERT INTO merchant_invite_links ${inner(row)}`);
+      await link({ token_hash: HASH, invite_id: randomUUID() });
+      await expect(link({ token_hash: "a".repeat(43), invite_id: randomUUID() }), "a token, not its hash").rejects.toThrow("merchant_invite_links_hash_check");
       await expect(add({ ...email, expires_at: null })).rejects.toThrow("merchant_invites_channel_check");
       await expect(add({ ...email, merchant_name: "x".repeat(61) })).rejects.toThrow("merchant_invites_text_check");
-      await expect(add({ ...email, token_hash: "a".repeat(43) }), "a token, not its hash").rejects.toThrow("merchant_invites_token_check");
       await expect(add({ ...email, state: "not_delivered", ended_at: "2026-12-31" })).rejects.toThrow("merchant_invites_reason_check");
       await expect(add({ ...email, state: "cancelled" })).rejects.toThrow("merchant_invites_ended_check");
       await expect(add({ ...email, state: "registered", registered_at: "2026-12-31" })).rejects.toThrow("merchant_invites_registered_check");

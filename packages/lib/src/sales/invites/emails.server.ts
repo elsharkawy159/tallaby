@@ -4,34 +4,40 @@
  * merchant-invites.ts writes and sends them.
  *
  * - A worker takes an invite before it sends, so two of them never write to the same person.
- * - Each try has its own link and its own `reference`. Only the newest try may write.
+ * - Each try has its own link, and all of them work until the invite ends.
+ * - A try whose answer was lost is repeated under the same `reference`, so the provider doesn't
+ *   send a second email. A certain refusal, or a day, gives the next try a new one.
+ * - Only the newest try may write.
  * - No answer here has an address, except the one the backend needs to send to.
  */
-import { and, db, eq, merchantInviteOptOuts, merchantInvites, merchantInviteStopLinks, sql } from "@workspace/db";
+import { and, db, eq, isNull, merchantInviteLinks, merchantInviteOptOuts, merchantInvites, merchantInviteStopLinks, sql } from "@workspace/db";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import type { Queryable } from "../access.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses } from "./invites.server";
 import { INVITE_DETAILS_DAYS, INVITE_EMAIL_TRIES, REMINDER_AFTER_DAYS, type InviteLocale, type InviteSender } from "./invites.lib";
+import { partnerName } from "./staff-name.lib";
 
 export type InviteMail = {
   inviteId: string;
   kind: "invite" | "reminder";
   from: InviteSender["kind"];
+  /** Empty: a partner's name that looks like Tallaby's own. */
   senderName: string;
   merchantName: string | null;
   locale: InviteLocale;
   expiresAt: string;
   /** This one included. More than INVITE_EMAIL_TRIES: nothing is sent, only the last try is looked up. */
   tries: number;
-  /** `email_deliveries.reference_id` of this try, and of the one before. */
+  /** `email_deliveries.reference_id` of this try. */
   reference: string;
-  lastReference: string | null;
-  /** The link that worked until this try, as a hash. */
-  lastTokenHash: string | null;
+  /** A try before had the same reference: nobody knows whether its email went out. */
+  again: boolean;
 };
 
-/** Before the next try: 15 minutes, 1 hour, 4 hours, then 16. A provider's daily limit is over by the last one. */
+/** Resend remembers a key for 24 hours; `claimEmailDelivery` counts the same 23. */
+const KEEPS_REFERENCE = sql`(i.email_ref IS NOT NULL AND i.email_ref_at > now() - interval '23 hours')`;
+/** Before the next try: 15 minutes, 1 hour, 4 hours, then 16 each time: 10 tries take 4 days and 5 hours. */
 const WAIT_MINUTES = sql`least(960, 15 * power(4, i.email_tries))::int`;
 
 /**
@@ -43,9 +49,9 @@ export async function takeInviteMail(limit: number, q: Queryable = db): Promise<
   const [partnersOpen, teamOpen] = [await isSwitchOn("partners_open", q), await isSwitchOn("sales_team_open", q)];
   if (!partnersOpen && !teamOpen) return [];
   const taken = await withoutAddresses(() =>
-    q.execute<InviteMail>(sql`
+    q.execute<Omit<InviteMail, "senderName"> & { name: string }>(sql`
       WITH due AS (
-        SELECT i.id, i.state, i.token_hash, i.email_ref
+        SELECT i.id, i.state, i.email_ref
           FROM merchant_invites i
          WHERE i.channel = 'email' AND i.expires_at > now() AND (i.next_email_at IS NULL OR i.next_email_at <= now())
            AND (i.sender_kind = 'partner' AND ${partnersOpen} OR i.sender_kind = 'employee' AND ${teamOpen})
@@ -56,18 +62,20 @@ export async function takeInviteMail(limit: number, q: Queryable = db): Promise<
          LIMIT ${limit}
            FOR UPDATE SKIP LOCKED)
       UPDATE merchant_invites i
-         SET email_tries = i.email_tries + 1, next_email_at = now() + make_interval(mins => ${WAIT_MINUTES}), email_ref = gen_random_uuid(), updated_at = now()
+         SET email_tries = i.email_tries + 1, next_email_at = now() + make_interval(mins => ${WAIT_MINUTES}), updated_at = now(),
+             email_ref = CASE WHEN ${KEEPS_REFERENCE} THEN i.email_ref ELSE gen_random_uuid() END,
+             email_ref_at = CASE WHEN ${KEEPS_REFERENCE} THEN i.email_ref_at ELSE now() END
         FROM due
        WHERE i.id = due.id
       RETURNING i.id AS "inviteId", CASE WHEN due.state = 'queued' THEN 'invite' ELSE 'reminder' END AS kind, i.sender_kind AS "from",
-                coalesce(CASE i.sender_kind WHEN 'partner' THEN (SELECT p.name FROM partners p WHERE p.id = i.sender_id) ELSE (SELECT m.name FROM sales_members m WHERE m.id = i.sender_id) END, '') AS "senderName",
+                coalesce(CASE i.sender_kind WHEN 'partner' THEN (SELECT p.name FROM partners p WHERE p.id = i.sender_id) ELSE (SELECT m.name FROM sales_members m WHERE m.id = i.sender_id) END, '') AS name,
                 i.merchant_name AS "merchantName", i.locale, i.expires_at AS "expiresAt", i.email_tries AS tries,
-                i.email_ref AS reference, due.email_ref AS "lastReference", due.token_hash AS "lastTokenHash"`),
+                i.email_ref AS reference, i.email_ref IS NOT DISTINCT FROM due.email_ref AS again`),
   );
-  return [...taken];
+  return [...taken].map(({ name, ...mail }) => ({ ...mail, senderName: (mail.from === "partner" ? partnerName(name) : name) ?? "" }));
 }
 
-const newest = (mail: InviteMail) => and(eq(merchantInvites.id, mail.inviteId), eq(merchantInvites.emailRef, mail.reference));
+const newest = (mail: InviteMail) => and(eq(merchantInvites.id, mail.inviteId), eq(merchantInvites.emailRef, mail.reference), eq(merchantInvites.emailTries, mail.tries));
 
 /**
  * The address and the links of the email, right before it is sent. Null: send nothing. An
@@ -96,34 +104,37 @@ export async function prepareInviteMail(mail: InviteMail, q: Queryable = db): Pr
 }
 
 /** The provider took it. A second call changes nothing. */
-export async function finishInviteMail(mail: InviteMail, q: Queryable = db): Promise<void> {
+export async function finishInviteMail(mail: Pick<InviteMail, "inviteId" | "kind">, q: Queryable = db): Promise<void> {
   if (mail.kind === "invite") return markInviteSent(mail.inviteId, q);
   await withoutAddresses(() =>
     q
       .update(merchantInvites)
-      .set({ remindedAt: sql`coalesce(${merchantInvites.remindedAt}, now())`, updatedAt: sql`now()` })
-      .where(eq(merchantInvites.id, mail.inviteId)),
+      .set({ remindedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(and(eq(merchantInvites.id, mail.inviteId), isNull(merchantInvites.remindedAt))),
   );
 }
 
 /**
- * Nothing went out, for certain, or nobody knows after the last try. The link from before works
- * again. After the last try an invite ends as not delivered; a reminder is left out.
+ * The provider refused this try for certain: its `token` is in nobody's mailbox, so that link
+ * goes. Or, without a token, nobody knows what became of the last try. After the last one an
+ * invite ends as not delivered, and a reminder is left out.
  */
-export async function failInviteMail(mail: InviteMail, q: Queryable = db): Promise<void> {
+export async function failInviteMail(mail: InviteMail, token: string | null, q: Queryable = db): Promise<void> {
   const last = mail.tries >= INVITE_EMAIL_TRIES;
-  await withoutAddresses(() =>
-    q
+  await withoutAddresses(async () => {
+    if (token) await q.delete(merchantInviteLinks).where(eq(merchantInviteLinks.tokenHash, hashOf(token)));
+    await q
       .update(merchantInvites)
       .set({
         updatedAt: sql`now()`,
-        tokenHash: mail.lastTokenHash,
+        // A try before may still have gone out under this reference: then it stays.
+        ...(token && !mail.again && { emailRef: null, emailRefAt: null }),
         ...(last && mail.kind === "reminder" && { emailTries: INVITE_EMAIL_TRIES + 1 }),
-        ...(last && mail.kind === "invite" && { state: "not_delivered", notDeliveredReason: "failed", endedAt: sql`now()`, tokenHash: null }),
+        ...(last && mail.kind === "invite" && { state: "not_delivered", notDeliveredReason: "failed", endedAt: sql`now()` }),
       })
       // One that was opened, used or cancelled meanwhile stays as it is.
-      .where(and(newest(mail), mail.kind === "invite" ? eq(merchantInvites.state, "queued") : sql`${merchantInvites.state} IN ('sent', 'opened')`)),
-  );
+      .where(and(newest(mail), mail.kind === "invite" ? eq(merchantInvites.state, "queued") : sql`${merchantInvites.state} IN ('sent', 'opened')`));
+  });
 }
 
 /**
@@ -132,7 +143,6 @@ export async function failInviteMail(mail: InviteMail, q: Queryable = db): Promi
  * it was never sent on. A merchant who signed up keeps their invite.
  */
 export async function endInviteByProvider(inviteId: string, what: "bounced" | "complained" | "failed", q: Queryable = db): Promise<void> {
-  const failed = what === "failed";
   await withoutAddresses(() =>
     q.transaction(async (tx) => {
       const [invite] = await tx.select({ emailHash: merchantInvites.emailHash }).from(merchantInvites).where(eq(merchantInvites.id, inviteId)).for("update");
@@ -142,12 +152,11 @@ export async function endInviteByProvider(inviteId: string, what: "bounced" | "c
         .update(merchantInvites)
         .set({
           state: "not_delivered",
-          notDeliveredReason: failed ? "failed" : "bounced",
+          notDeliveredReason: what === "failed" ? "failed" : "bounced",
           endedAt: sql`coalesce(${merchantInvites.endedAt}, now())`,
           updatedAt: sql`now()`,
-          ...(failed && { tokenHash: null }),
         })
-        .where(and(eq(merchantInvites.id, inviteId), failed ? sql`${merchantInvites.state} IN ('queued', 'sent', 'opened')` : sql`${merchantInvites.state} <> 'registered'`));
+        .where(and(eq(merchantInvites.id, inviteId), what === "failed" ? sql`${merchantInvites.state} IN ('queued', 'sent', 'opened')` : sql`${merchantInvites.state} <> 'registered'`));
     }),
   );
 }
@@ -171,9 +180,11 @@ const BATCH = 500;
 const BATCHES = 20;
 
 /**
- * Every day: empties what is known of a person 90 days after their invite ended, and what a
- * deleted merchant's invites still say when that failed on the day. Then the address in the
- * records of those emails. Hashes, times and states stay. Returns how many ended invites it emptied.
+ * Every day: empties what is known of a person 90 days after their invite ended, or after a
+ * partner's WhatsApp note was made, and what a deleted merchant's invites still say when that
+ * failed on the day. Then the links of what ended 90 days ago, and the address in the records of
+ * those emails. Hashes of addresses, times and states stay, and so do the "Don't email me again"
+ * links. Returns how many invites it emptied.
  */
 export async function emptyOldInvites(q: Queryable = db): Promise<number> {
   return withoutAddresses(async () => {
@@ -183,8 +194,8 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
         UPDATE merchant_invites SET merchant_name = NULL, business_name = NULL, email = NULL, phone = NULL, notes = NULL, updated_at = now()
          WHERE id IN (
            SELECT id FROM merchant_invites
-            WHERE channel = 'email' AND num_nonnulls(merchant_name, business_name, email, phone, notes) > 0
-              AND coalesce(registered_at, ended_at, expires_at) < now() - make_interval(days => ${INVITE_DETAILS_DAYS})
+            WHERE num_nonnulls(merchant_name, business_name, email, phone, notes) > 0
+              AND CASE channel WHEN 'whatsapp' THEN created_at ELSE coalesce(registered_at, ended_at, expires_at) END < now() - make_interval(days => ${INVITE_DETAILS_DAYS})
             LIMIT ${BATCH}
               FOR UPDATE SKIP LOCKED)
         RETURNING id`);
@@ -192,6 +203,9 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
       if (done.length < BATCH) break;
     }
     await forgetMerchants(q, sql`s.id IN (SELECT gone.seller_id FROM seller_account_deletions gone WHERE gone.status = 'pending')`);
+    await q.execute(sql`
+      DELETE FROM merchant_invite_links link USING merchant_invites i
+       WHERE i.id = link.invite_id AND coalesce(i.registered_at, i.ended_at, i.expires_at) < now() - make_interval(days => ${INVITE_DETAILS_DAYS})`);
 
     for (let batch = 0; batch < BATCHES; batch++) {
       const erased = await q.execute(sql`
@@ -208,6 +222,11 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
         SELECT id FROM old`);
       if (erased.length < BATCH) break;
     }
+    // An email whose answer was lost has no record: its tag says whose it was.
+    await q.execute(sql`
+      UPDATE email_events e SET payload = NULL
+       WHERE e.payload->'data'->'tags'->>'invite_id' IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM merchant_invites i WHERE i.id::text = e.payload->'data'->'tags'->>'invite_id' AND i.email IS NOT NULL)`);
     return emptied;
   });
 }

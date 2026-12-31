@@ -3,7 +3,7 @@ import { Resend } from "resend";
 import { db, emailEvents, eq } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { applyDeliveryStatus } from "../lib/email-delivery";
-import { noteInviteEvent } from "../lib/emails/merchant-invites";
+import { inviteOfEvent, noteInviteEvent } from "../lib/emails/merchant-invites";
 import { withoutAddresses } from "../lib/resend";
 
 const app = new Hono();
@@ -26,11 +26,23 @@ interface ResendWebhookEvent {
     subject?: string;
     bounce?: { message?: string; type?: string; subType?: string };
     failed?: { reason?: string };
+    tags?: Record<string, string>;
   };
 }
 
 function extractErrorMessage(event: ResendWebhookEvent): string | null {
   return event.data?.bounce?.message ?? event.data?.failed?.reason ?? null;
+}
+
+/**
+ * The secret of each Resend account that may call us. Invites of merchants have their own
+ * account (F-202d); without a secret of their own they are in the main one, on purpose.
+ */
+function webhookSecrets() {
+  const main = process.env.RESEND_WEBHOOK_SECRET;
+  const invites = process.env.INVITE_RESEND_WEBHOOK_SECRET;
+  const apart = Boolean(invites && invites !== main);
+  return { apart, all: [...(main ? [{ of: "main", secret: main }] : []), ...(apart ? [{ of: "invites", secret: invites! }] : [])] };
 }
 
 /**
@@ -42,8 +54,8 @@ function extractErrorMessage(event: ResendWebhookEvent): string | null {
  * is unique, so Resend's retries are absorbed idempotently.
  */
 app.post("/resend", async (c) => {
-  const webhookSecret = process.env.RESEND_WEBHOOK_SECRET;
-  if (!webhookSecret) {
+  const secrets = webhookSecrets();
+  if (!secrets.all.length) {
     console.error("Resend webhook: RESEND_WEBHOOK_SECRET is not configured");
     return c.json({ error: "Webhook secret not configured" }, 500);
   }
@@ -59,22 +71,28 @@ app.post("/resend", async (c) => {
   // Must be the exact bytes Resend signed — do not re-serialize.
   const rawBody = await c.req.text();
 
-  let event: ResendWebhookEvent;
-  try {
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    event = resend.webhooks.verify({
-      payload: rawBody,
-      headers: {
-        id: svixId,
-        timestamp: svixTimestamp,
-        signature: svixSignature,
-      },
-      webhookSecret,
-    }) as unknown as ResendWebhookEvent;
-  } catch (error) {
-    console.error("Resend webhook: signature verification failed", error);
+  // The key isn't used to check a signature, but the client wants one.
+  const resend = new Resend(process.env.RESEND_API_KEY || "unused");
+  let verified: { event: ResendWebhookEvent; of: string } | null = null;
+  let refusal: unknown;
+  for (const { of, secret } of secrets.all) {
+    try {
+      const event = resend.webhooks.verify({
+        payload: rawBody,
+        headers: { id: svixId, timestamp: svixTimestamp, signature: svixSignature },
+        webhookSecret: secret,
+      }) as unknown as ResendWebhookEvent;
+      verified = { event, of };
+      break;
+    } catch (error) {
+      refusal = error;
+    }
+  }
+  if (!verified) {
+    console.error("Resend webhook: signature verification failed", refusal);
     return c.json({ error: "Invalid webhook signature" }, 401);
   }
+  const { event, of } = verified;
 
   try {
     const resendEmailId = event.data?.email_id ?? null;
@@ -82,8 +100,11 @@ app.post("/resend", async (c) => {
       ? new Date(event.created_at).toISOString()
       : new Date().toISOString();
 
+    const invite = await inviteOfEvent({ resendEmailId, tags: event.data?.tags });
+    // Each account speaks only of its own emails.
+    if (secrets.apart && (of === "invites") !== Boolean(invite)) return c.json({ received: true, ignored: true });
     // Before the event is stored: if this fails, Resend sends it again.
-    await noteInviteEvent({ type: event.type, resendEmailId, bounceType: event.data?.bounce?.type });
+    if (invite) await noteInviteEvent(invite, { type: event.type, bounceType: event.data?.bounce?.type });
 
     const [stored] = await db
       .insert(emailEvents)

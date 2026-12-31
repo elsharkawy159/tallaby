@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { chargeOrderNotification, decideEmail } from "@workspace/lib/emails/policy";
-import { sendEmail, type EmailAttachment } from "../resend";
+import { sendEmail, type EmailAccount, type EmailAttachment } from "../resend";
 import {
   claimEmailDelivery,
   markEmailSent,
@@ -36,6 +36,9 @@ export async function sendOnce(params: {
   /** Extra mail headers, e.g. List-Unsubscribe for a one-click opt-out. */
   headers?: Record<string, string>;
   attachments?: EmailAttachment[];
+  /** As in `sendEmail`. */
+  tags?: { name: string; value: string }[];
+  account?: EmailAccount;
   /** A customer order email: decides the subscription check and the per-order charge. */
   order?: { id: string; storeId: string | null };
 }): Promise<SendOnceResult> {
@@ -61,6 +64,8 @@ export async function sendOnce(params: {
       ...(params.replyTo ? { replyTo: params.replyTo } : {}),
       ...(params.headers ? { headers: params.headers } : {}),
       ...(params.attachments ? { attachments: params.attachments } : {}),
+      ...(params.tags ? { tags: params.tags } : {}),
+      ...(params.account ? { account: params.account } : {}),
       idempotencyKey: `${params.emailType}:${params.referenceId}`,
     });
     await markEmailSent(claim.delivery.id, id);

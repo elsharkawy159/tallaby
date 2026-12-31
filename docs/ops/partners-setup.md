@@ -324,7 +324,7 @@ fi
 
 You see: `0251 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
-Right after `0251`, and before the push: `0252`. It adds what the worker needs to send those invites by email, and the "Don't email me again" links, as hashes. Rehearse it:
+Right after `0251`, and before the push: `0252`. It adds what the worker needs to send those invites by email, their links and the "Don't email me again" links, as hashes. It also builds one index on `email_events`: for a moment, news from Resend waits. Rehearse it:
 
 ```bash
 REHEARSED_0252=no
@@ -341,13 +341,28 @@ You see: `rehearsal ok: yes`. Then run it:
 if [ "$REHEARSED_0252" != yes ]; then echo "STOP: the rehearsal above must say yes first"
 else
   psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0252_merchant_invite_emails.sql && echo "0252 done"
-  psql "$PROD" -Atc "SELECT count(*) || ' of 1 table, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname = 'merchant_invite_stop_links'"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 2 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('merchant_invite_links', 'merchant_invite_stop_links')"
 fi
 ```
 
-You see: `0252 done` and `1 of 1 table, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+You see: `0252 done` and `2 of 2 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
-**Then Resend.** Open **Webhooks**, then the webhook of `tallaby-backend`. Under its events, `email.bounced`, `email.complained`, `email.failed` and `email.suppressed` must be on. Without them, an invite to an address that doesn't exist stays "sent", and a merchant who marks one as spam can be invited again.
+**Then Resend, for the invites of merchants.** An invite goes to somebody who didn't ask for it, so some will bounce and some people will press "spam". Resend then stops **every** email of the same Resend account to that person: their order emails and their sign-in codes too. A second domain in the same account doesn't help, because the list is of the whole account. So invites have settings of their own, and until they are set no invite goes out: it waits, and the worker's log says "no invite of a merchant is sent until…". An invite ends 60 days after it was made (an employee's after 14), also while it waits. Choose one:
+
+- **A second Resend account (advised).** A complaint about an invite only stops invites. Create the account, add a domain that only sends invites, such as `invites.tallaby.com`, add its DNS records in Cloudflare and wait for "Verified". Then make an API key.
+- **The main account, on purpose.** Nothing to create. But whoever presses "spam" on an invite, or whose address bounces once, gets no email from Tallaby any more until you take them off the list by hand, also if they buy from a store or open one themselves later.
+
+| Name | Second account | Main account, on purpose |
+|---|---|---|
+| `INVITE_RESEND_API_KEY` | the new account's key | the same value as `RESEND_API_KEY` |
+| `INVITE_EMAIL_FROM` | an address on the new domain, such as `hello@invites.tallaby.com` | an address on a domain verified there, such as `info@tallaby.com` |
+| `INVITE_RESEND_WEBHOOK_SECRET` | the new webhook's signing secret | leave it out |
+
+Set the same values on `tallaby-worker`, which sends, and on `tallaby-backend`, which hears from Resend. Type them in Coolify yourself, and redeploy both.
+
+In the second account, open **Webhooks** and add the address that the main account's webhook has, ending in `/api/webhooks/resend`, with the events `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.failed` and `email.suppressed`. Copy its signing secret into the table's third name. With the main account, turn the same six on in its own webhook. Without them, an invite to an address that doesn't exist stays "sent", and a merchant who marks one as spam can be invited again.
+
+**To let somebody get emails again:** in the Resend account that stopped them, open **Emails › Suppressions** (resend.com/emails/suppressions), search for the address, then **⋯ › Remove email address**. Do it only when they ask, and for a bounce only when the mailbox works now: another bounce or complaint puts them back. It doesn't bring invites back: Tallaby keeps its own list of who said no.
 
 **Then the test accounts, still before the push.** `TOP_UP_TEST_ACCOUNTS` must have the same value on four apps, or a test payment counts as a merchant's first payment and can credit an employee: `tallaby-dashboard` (which has it), `tallaby-backend` and `tallaby-admin` confirm payments, and `tallaby-worker` saves the missed ones every night. Copy the dashboard's value to the other three in Coolify, and redeploy those three. Then open **Terminal** in each of the four and run:
 

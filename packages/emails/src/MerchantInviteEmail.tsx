@@ -8,7 +8,7 @@ import { shownName } from "./kit/no-links.js";
  * employees, and a partner's one reminder (ROADMAP.md F-202d). `url` and `stopUrl` hold
  * tokens, so this email is the only place they are ever written. People typed both names:
  * they are plain text, and one with a link in it isn't shown. A partner doesn't work here,
- * so only an employee is "from Tallaby".
+ * so only an employee is "from Tallaby"; the backend sends no name for one that says otherwise.
  */
 
 type From = "partner" | "employee";
@@ -38,9 +38,9 @@ const copy: Record<EmailLocale, Copy> = {
     hello: (merchant) => (merchant ? `مرحبًا ${merchant}،` : "مرحبًا،"),
     noName: { partner: "أحد شركاء طلبي", employee: "طلبي" },
     sender: { partner: (name) => `${name}، من شركاء طلبي`, employee: (name) => `${name} من طلبي` },
-    subject: (sender) => `دعوة من ${sender}`,
+    subject: (sender) => `دعوة من ${sender}، لإنشاء متجرك`,
     lead: (sender) => `هذه دعوة من ${sender}، لتنشئ متجرك الإلكتروني.`,
-    reminderSubject: (sender) => `تذكير بدعوة من ${sender}`,
+    reminderSubject: (sender) => `تذكير: دعوة من ${sender}، لإنشاء متجرك`,
     reminderLead: (sender) => `نذكّرك بدعوة من ${sender}، لتنشئ متجرك الإلكتروني.`,
     what: "على طلبي تنشئ متجرك، وتضيف منتجاتك، وتستقبل الطلبات.",
     cta: "أنشئ متجرك",
@@ -53,7 +53,7 @@ const copy: Record<EmailLocale, Copy> = {
     pill: "Invitation to Tallaby",
     title: "Create your online store on Tallaby",
     hello: (merchant) => (merchant ? `Hello ${merchant},` : "Hello,"),
-    noName: { partner: "A Tallaby partner", employee: "Tallaby" },
+    noName: { partner: "a Tallaby partner", employee: "Tallaby" },
     sender: { partner: (name) => `${name}, a Tallaby partner,`, employee: (name) => `${name} from Tallaby` },
     subject: (sender) => `${sender} invites you to create a store`,
     lead: (sender) => `${sender} invites you to create your online store.`,
@@ -81,20 +81,23 @@ export type MerchantInviteEmailProps = {
   reminder: boolean;
 };
 
-function senderText(t: Copy, from: From, senderName: string): string {
+/** `first`: the line starts with it. */
+function senderText(t: Copy, from: From, senderName: string, first: boolean): string {
   const name = shownName(senderName);
-  return name ? t.sender[from](name) : t.noName[from];
+  if (name) return t.sender[from](name);
+  const text = t.noName[from];
+  return first ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
 export function merchantInviteSubject({ locale = "ar", from, senderName, reminder }: Pick<MerchantInviteEmailProps, "locale" | "from" | "senderName" | "reminder">): string {
   const t = copy[locale];
-  return (reminder ? t.reminderSubject : t.subject)(senderText(t, from, senderName));
+  return (reminder ? t.reminderSubject : t.subject)(senderText(t, from, senderName, !reminder));
 }
 
 export function MerchantInviteEmail({ locale = "ar", from, senderName, merchantName, until, url, stopUrl, reminder }: MerchantInviteEmailProps) {
   const f = emailFrame(PLATFORM_BRAND, locale);
   const t = copy[locale];
-  const lead = (reminder ? t.reminderLead : t.lead)(senderText(t, from, senderName));
+  const lead = (reminder ? t.reminderLead : t.lead)(senderText(t, from, senderName, !reminder));
   const footer = (
     <>
       <SellerHelpLine f={f} />

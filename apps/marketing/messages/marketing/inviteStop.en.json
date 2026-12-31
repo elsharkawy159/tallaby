@@ -5,7 +5,7 @@
     "button": "Stop the emails",
     "doneTitle": "We stopped the invitation emails",
     "doneBody": "You won't get more invitations to Tallaby at this email address.",
-    "invalid": "This link doesn't work. Open the link in the newest email you got.",
+    "invalid": "This link doesn't work. To stop the emails, write to <mail>{email}</mail>.",
     "busy": "Too many tries. Wait ten minutes, then try again.",
     "failed": "We couldn't save this. Try again.",
     "home": "Go to Tallaby"

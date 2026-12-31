@@ -11,8 +11,9 @@ export async function POST(request: NextRequest, { params }: Context) {
   return new Response(null, { status: STATUS[await stopFrom((await params).token, request.headers)], headers: HEADERS });
 }
 
-/** A mail app that opens the address instead: the page asks first. Scanners open links too, so this changes nothing. */
-export async function GET(_request: NextRequest, { params }: Context) {
+/** A mail app that opens the address instead: the page asks first, in the language of the email. Scanners open links too, so this changes nothing. */
+export async function GET(request: NextRequest, { params }: Context) {
   const { token } = await params;
-  return new Response(null, { status: 303, headers: { ...HEADERS, Location: /^[\w-]+$/.test(token) ? `/invite/stop/${token}` : "/" } });
+  const prefix = new URL(request.url).searchParams.get("lang") === "en" ? "/en" : "";
+  return new Response(null, { status: 303, headers: { ...HEADERS, Location: /^[\w-]+$/.test(token) ? `${prefix}/invite/stop/${token}` : "/" } });
 }

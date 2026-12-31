@@ -27,6 +27,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
   }, 120_000);
   afterEach(async () => {
     await d.db.delete(d.merchantInvites).where(inArray(d.merchantInvites.senderId, senders));
+    await d.db.execute(sql`DELETE FROM merchant_invite_links WHERE invite_id NOT IN (SELECT id FROM merchant_invites)`);
     await d.db.delete(d.merchantInviteOptOuts).where(inArray(d.merchantInviteOptOuts.emailHash, hashes));
     await d.db.delete(d.merchantInviteStopLinks).where(inArray(d.merchantInviteStopLinks.emailHash, hashes));
   });
@@ -47,6 +48,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
   }
   const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   const row = async (id: string) => (await d.db.select().from(d.merchantInvites).where(eq(d.merchantInvites.id, id)))[0]!;
+  const linksOf = (id: string) => d.db.select().from(d.merchantInviteLinks).where(eq(d.merchantInviteLinks.inviteId, id));
   const send = (sender: Awaited<ReturnType<typeof partner>>, email: string) => i.createInvite(sender, { channel: "email", email, merchantName: "Hoda Ali", locale: "ar" });
   /** The invite as the backend takes it, with its links. */
   async function mailed(email: string) {
@@ -77,7 +79,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
     for (const wrong of ["", "x", "a".repeat(43), token, `${token}'`]) expect(await e.stopInvites(wrong)).toBe(false);
   });
 
-  it("only the newest try of a worker may write a link", async () => {
+  it("only the newest try of a worker may write a link, and no link ends another", async () => {
     const made = await send(await partner(), address());
     const id = (made as { inviteId: string }).inviteId;
     const mine = async () => (await e.takeInviteMail(100)).find((one) => one.inviteId === id)!;
@@ -85,11 +87,13 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
     expect(await mine()).toBeUndefined();
     await d.db.update(d.merchantInvites).set({ nextEmailAt: null }).where(eq(d.merchantInvites.id, id));
     const second = await mine();
-    expect(second.lastReference).toBe(slow.reference);
+    // Nobody knows what became of the first one, so it is the same email to the provider.
+    expect(second).toMatchObject({ reference: slow.reference, tries: 2 });
     const links = await e.prepareInviteMail(second);
     expect(await e.prepareInviteMail(slow)).toBeNull();
     await e.failInviteMail(slow);
-    expect((await row(id)).tokenHash).toBe(hash(links!.token));
+    expect(await row(id)).toMatchObject({ state: "queued", emailRef: second.reference });
+    expect((await linksOf(id)).map((one) => one.tokenHash)).toEqual([hash(links!.token)]);
   });
 
   describe("emptying", () => {
@@ -100,7 +104,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
       const email = address();
       const [saved] = await d.db
         .insert(d.merchantInvites)
-        .values({ senderKind: "employee", senderId: employee.id, channel: "email", email, emailHash: hash(email), merchantName: "Hoda Ali", businessName: "Hoda Shop", phone: "010", notes: "Calls back", state: "sent", tokenHash: hash(randomUUID()), sentAt: daysAgo(200), expiresAt: daysAgo(-1), ...values })
+        .values({ senderKind: "employee", senderId: employee.id, channel: "email", email, emailHash: hash(email), merchantName: "Hoda Ali", businessName: "Hoda Shop", phone: "010", notes: "Calls back", state: "sent", sentAt: daysAgo(200), expiresAt: daysAgo(-1), ...values })
         .returning();
       return saved!;
     }
@@ -128,15 +132,40 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
       expect(await e.emptyOldInvites()).toBe(0);
     });
 
+    it("its links go with it, also when a deleted account emptied the rest before", async () => {
+      const gone = [await old({ expiresAt: daysAgo(91) }), await old({ expiresAt: daysAgo(91), email: null, merchantName: null, businessName: null, phone: null, notes: null })];
+      const kept = await old({ expiresAt: daysAgo(89) });
+      await d.db.insert(d.merchantInviteLinks).values([...gone, kept].flatMap(({ id }) => [1, 2].map(() => ({ inviteId: id, tokenHash: hash(randomUUID()) }))));
+      await e.emptyOldInvites();
+      expect([...(await linksOf(gone[0]!.id)), ...(await linksOf(gone[1]!.id))]).toEqual([]);
+      expect(await linksOf(kept.id)).toHaveLength(2);
+    });
+
+    it("a WhatsApp note loses the name 90 days after it was made, whatever happened since", async () => {
+      const { id: senderId } = await partner();
+      const note = async (days: number, values = {}) => {
+        const [saved] = await d.db.insert(d.merchantInvites).values({ senderKind: "partner", senderId, channel: "whatsapp", merchantName: "Hoda Ali", state: "sent", sentAt: daysAgo(days), createdAt: daysAgo(days), ...values }).returning();
+        return saved!.id;
+      };
+      const gone = [await note(91), await note(91, { state: "cancelled", endedAt: daysAgo(1) }), await note(91, { state: "registered", registeredAt: daysAgo(1), merchantAccountId: randomUUID() })];
+      const kept = await note(89);
+      await e.emptyOldInvites();
+      for (const id of gone) expect((await row(id)).merchantName).toBeNull();
+      expect((await row(kept)).merchantName).toBe("Hoda Ali");
+    });
+
     it("the address also goes from the records of its emails", async () => {
       const [past, open] = [await old({ expiresAt: daysAgo(91) }), await old({})];
       const resendId = `qa-${randomUUID()}`;
+      const ids = [resendId, `${resendId}-2`].flatMap((id) => [id, `${id}-lost`]);
       const add = async (invite: typeof past, resendEmailId: string) => {
         const [saved] = await d.db
           .insert(d.emailDeliveries)
           .values({ emailType: "merchant_invite", referenceId: randomUUID(), recipient: invite.email!, resendEmailId, status: "bounced", errorMessage: `no ${invite.email}`, metadata: { inviteId: invite.id } })
           .returning();
         await d.db.insert(d.emailEvents).values({ eventId: randomUUID(), resendEmailId, type: "email.sent", payload: { data: { to: [invite.email] } } });
+        // An email whose answer was lost has no record: only its tag says whose it is.
+        await d.db.insert(d.emailEvents).values({ eventId: randomUUID(), resendEmailId: `${resendEmailId}-lost`, type: "email.sent", payload: { data: { to: [invite.email], tags: { invite_id: invite.id } } } });
         return saved!.id;
       };
       const [erased, kept] = [await add(past, resendId), await add(open, `${resendId}-2`)];
@@ -144,12 +173,12 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
         await e.emptyOldInvites();
         const all = JSON.stringify([
           await d.db.select().from(d.emailDeliveries).where(inArray(d.emailDeliveries.id, [erased, kept])),
-          await d.db.select().from(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, [resendId, `${resendId}-2`])),
+          await d.db.select().from(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, ids)),
         ]);
         expect(all).not.toContain(past.email);
-        expect(all.split(open.email!)).toHaveLength(4);
+        expect(all.split(open.email!)).toHaveLength(5);
       } finally {
-        await d.db.delete(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, [resendId, `${resendId}-2`]));
+        await d.db.delete(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, ids));
         await d.db.delete(d.emailDeliveries).where(inArray(d.emailDeliveries.id, [erased, kept]));
       }
     });
