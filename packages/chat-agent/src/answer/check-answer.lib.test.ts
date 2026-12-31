@@ -13,6 +13,8 @@ const facts = (more: Partial<ChatFacts> = {}): ChatFacts => ({
   browse: false,
   budget: null,
   overBudget: false,
+  knowledge: [],
+  showsProducts: true,
   ...more,
 });
 const output = (text: string, more: Partial<ChatOutput> = {}): ChatOutput => ({ text, products: [], topic: "products", needsHuman: false, ...more });
@@ -35,6 +37,13 @@ describe("checkAnswer", () => {
     expect(check("أيوه 30 يوم", "الاسترجاع 30 يوم صح؟")).toMatchObject({ ok: false });
     expect(check("مقاس 47 مش متوفر", "مقاس 47 موجود؟").ok).toBe(true);
     expect(check("مفيش حاجة تحت 100 جنيه", "حاجة تحت 100", { budget: 100 }).ok).toBe(true);
+  });
+
+  it("takes the seller's own answers as proof, and nothing beside them", () => {
+    const knowledge = [{ question: "بتغلفوا هدايا؟", answer: "التغليف بـ 25 جنيه وبياخد 3 ايام." }];
+    expect(check("التغليف بـ 25 جنيه", "؟", { knowledge }).ok).toBe(true);
+    expect(check("التغليف بـ 20 جنيه", "؟", { knowledge })).toMatchObject({ ok: false });
+    expect(check("التغليف بـ 25 جنيه")).toMatchObject({ ok: false });
   });
 
   it("shows only products we sent, once, and no links or codes", () => {

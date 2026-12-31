@@ -13,7 +13,17 @@ import { exactPatterns, francoPattern, typoPatterns, wordPatterns } from "./sear
  * rule 8). One query finds and reads them, whatever the number of products.
  */
 
-export type StoreScope = { sellerId: string; storeId: string; locale: "ar" | "en"; currency: string };
+export type StoreScope = { sellerId: string; storeId: string; locale: "ar" | "en"; currency: string; hiddenProductIds?: readonly string[]; hiddenCategoryIds?: readonly string[] };
+
+/** What the seller keeps out of the chat: products, and categories with everything inside them. */
+function notHidden({ sellerId, hiddenProductIds = [], hiddenCategoryIds = [] }: StoreScope): SQL {
+  const hiddenIn = sql`WITH RECURSIVE hidden AS (
+    SELECT c.id FROM seller_product_categories c WHERE c.seller_id = ${sellerId} AND c.id = ANY(${textArray(hiddenCategoryIds)}::uuid[])
+    UNION SELECT c.id FROM seller_product_categories c JOIN hidden ON c.parent_id = hidden.id
+  ) SELECT id FROM hidden`;
+  return sql`${hiddenProductIds.length ? sql`AND NOT p.id = ANY(${textArray(hiddenProductIds)}::uuid[])` : sql``}
+        ${hiddenCategoryIds.length ? sql`AND (p.seller_category_id IS NULL OR p.seller_category_id NOT IN (${hiddenIn}))` : sql``}`;
+}
 
 type Row = {
   id: string;
@@ -86,6 +96,7 @@ async function readRows(scope: StoreScope, input: { ids?: readonly string[]; que
         AND p.status = 'active' AND p.deleted_at IS NULL AND p.purged_at IS NULL
         AND ${ids ? sql`p.id = ANY(${textArray(ids)}::uuid[])` : sql`p.hide_from_listings = false`}
         AND ${aliasedProductShownInStore("p", { storeId: scope.storeId, catalogSplit })}
+        ${notHidden(scope)}
         ${without.length ? sql`AND NOT ${isCalled(without, scope.locale)}` : sql``}
         ${query?.maxPrice !== undefined ? sql`AND ${final} <= ${query.maxPrice}` : sql``}
     ), top AS (

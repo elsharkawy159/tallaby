@@ -98,9 +98,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
   });
 
   it("says that checkout decides when delivery rules can change the fee", async () => {
-    expect((await connect(candles).delivery("الشحن للقاهرة")).estimate).toBe(false);
+    expect((await connect(candles).delivery("الشحن للقاهرة"))?.estimate).toBe(false);
     await db.update(stores).set({ settings: sql`${stores.settings} || '{"shippingRules":{"minPrice":80}}'::jsonb` }).where(eq(stores.id, candles.storeId));
-    expect((await connect(candles).delivery("الشحن للقاهرة")).estimate).toBe(true);
+    expect((await connect(candles).delivery("الشحن للقاهرة"))?.estimate).toBe(true);
     await db.update(stores).set({ settings: sql`${stores.settings} - 'shippingRules'` }).where(eq(stores.id, candles.storeId));
   });
 
@@ -131,7 +131,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
       }
       await db.insert(storeShippingZones).values({ storeId: world.a.a2, name: { ar: "سرية" }, places: ["EG/CAIRO"], price: "7" });
       await db.update(sellers).set({ returnPolicy: "سياسة ب" }).where(eq(sellers.id, world.b.sellerId));
-      expect((await connect(a1).delivery("الشحن للقاهرة")).area?.price).not.toBe(7);
+      expect((await connect(a1).delivery("الشحن للقاهرة"))?.area?.price).not.toBe(7);
       expect((await connect(a1).info()).returnPolicy).toBeNull();
     });
 
@@ -145,11 +145,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
     const chat = connect(candles);
     expect(await chat.info()).toMatchObject({ name: "نور للشموع", currency: "EGP", returnPolicy: STORES.candles.returnPolicy, payment: { methods: ["cash_on_delivery", "instapay"], cashMaxOrder: 3000, depositRequired: false }, hasWhatsapp: true });
     expect(JSON.stringify(await chat.info())).not.toMatch(/noor@instapay|201000000000/);
-    expect((await chat.delivery("بكام الشحن لمدينة نصر؟")).area).toMatchObject({ price: 50, daysMin: 2, daysMax: 3, freeOver: 1000 });
-    expect((await chat.delivery("بتشحنوا للاسكندرية؟")).area).toMatchObject({ price: 65 });
+    expect((await chat.delivery("بكام الشحن لمدينة نصر؟"))?.area).toMatchObject({ price: 50, daysMin: 2, daysMax: 3, freeOver: 1000 });
+    expect((await chat.delivery("بتشحنوا للاسكندرية؟"))?.area).toMatchObject({ price: 65 });
     expect(await chat.delivery("بتوصلوا أسوان؟")).toMatchObject({ area: null, place: expect.stringContaining("أسوان") });
-    expect((await chat.delivery("بكام الشحن؟")).areas).toHaveLength(2);
-    expect((await connect(tech).delivery("الشحن للقاهرة كام")).area).toMatchObject({ price: 60, daysMin: null });
+    expect((await chat.delivery("بكام الشحن؟"))?.areas).toHaveLength(2);
+    expect((await connect(tech).delivery("الشحن للقاهرة كام"))?.area).toMatchObject({ price: 60, daysMin: null });
     expect(await connect(tech).delivery("بكام الشحن")).toMatchObject({ area: null, areas: [], place: null });
   });
 });

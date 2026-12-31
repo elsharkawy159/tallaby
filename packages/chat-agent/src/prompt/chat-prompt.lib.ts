@@ -2,6 +2,7 @@ import { capText, fence, maskPhones, trimHistory } from "@workspace/agent/core";
 import type { DeliveryArea, PaymentMethod, ProductFact } from "../connectors/store-connector.types";
 import type { ChatInput } from "../dto/chat.dto";
 import type { ChatFacts } from "../facts/find-facts";
+import { ANSWER_MAX, QUESTION_MAX } from "../knowledge/knowledge.dto";
 import { FRANCO_WORDS } from "../facts/words.data";
 import { wordsOf } from "../facts/words.lib";
 
@@ -12,7 +13,7 @@ Language: the last line of the message says which language to answer in. Arabic 
 Length: one to three short sentences. Plain text, no lists, links, emojis or markdown. Numbers in digits.
 
 Facts:
-- Use only <store>, <delivery> and <products>. If the answer isn't there, say you don't have this information and that the store can answer on WhatsApp, set needsHuman true and topic "unknown". Never guess, and never promise that someone will call or write.
+- Use only <store>, <delivery>, <products> and <answers>. <answers> holds the store's own answers: when one fits the question, answer from it first, with its exact numbers and conditions. If the answer isn't there, say you don't have this information and that the store can answer on WhatsApp, set needsHuman true and topic "unknown". Never guess, and never promise that someone will call or write.
 - Never write a product's price, old price, discount or stock count. A card under your text shows them. For "how much?" say the price is on the card, and put the product in "products". You may say that a product is on sale if its line says so.
 - Delivery fees, delivery days, return days and payment rules: copy them exactly from the facts. Never leave out a condition or an exception that changes what the shopper pays, such as who pays for shipping when an item arrives broken. Days are "working days" only if the facts say so.
 - Say a product or option is available only if it is listed as in stock. If it is sold out, say so and offer another one from the list.
@@ -96,6 +97,7 @@ export function storeText({ info, topics, products, delivery }: ChatFacts): stri
   if (delivery || nothingElse) {
     if (info.shippingPolicy) lines.push(`Delivery policy: ${data(info.shippingPolicy, POLICY_CHARS)}`);
   }
+  if (topics.has("delivery") && !delivery) lines.push(`Delivery: ${NOT_SET}`);
   if (topics.has("payment") || nothingElse) {
     const { methods, cashMaxOrder, depositRequired } = info.payment;
     lines.push(`Payment, only these: ${methods.map((method) => PAYMENT_LABELS[method]).join(", ") || NOT_SET}`);
@@ -105,6 +107,12 @@ export function storeText({ info, topics, products, delivery }: ChatFacts): stri
   return lines.join("\n");
 }
 
+/** The seller's own words: data for the AI, and proof for the numbers in its answer. */
+export const knowledgeText = ({ knowledge }: Pick<ChatFacts, "knowledge">): string => knowledge.map(({ question, answer }) => `Q: ${data(question, QUESTION_MAX)}\nA: ${data(answer, ANSWER_MAX)}`).join("\n");
+
+export type ChatTone = "friendly" | "formal";
+const FORMAL = "Tone: polite and formal, in simple Modern Standard Arabic when the answer is in Arabic. ";
+
 const HISTORY = { messages: 4, chars: 240 };
 
 /** Arabic letters, or Arabic in Latin letters ("3ayez shanta"), get Arabic. */
@@ -113,18 +121,20 @@ export function answerLanguage(text: string): "Arabic" | "English" {
   return wordsOf(text).some((word) => /^(?=.*[a-z])(?=.*[2357])[a-z2357]{3,}$/.test(word) || FRANCO_WORDS.has(word)) ? "Arabic" : "English";
 }
 
-export function chatPrompt(input: Pick<ChatInput, "text" | "history">, facts: ChatFacts): string {
+export function chatPrompt(input: Pick<ChatInput, "text" | "history">, facts: ChatFacts, tone: ChatTone = "friendly"): string {
   const note = facts.overBudget ? `Nothing fits the budget of ${facts.budget}. These cost more; say so.\n` : "";
-  const products = facts.products.length ? note + facts.products.map(({ code, fact }) => productLine(code, fact)).join("\n") : "No product matches this question.";
+  const products = facts.products.length ? note + facts.products.map(({ code, fact }) => productLine(code, fact)).join("\n") : facts.showsProducts ? "No product matches this question." : "This chat doesn't show products: ask the shopper to look in the store.";
   const delivery = deliveryText(facts);
+  const answers = knowledgeText(facts);
   const history = trimHistory(input.history, HISTORY).map(({ role, text }) => `${role === "user" ? "Shopper" : "You"}: ${fence(maskPhones(text))}`);
   return [
     `<store>\n${storeText(facts)}\n</store>`,
     delivery && `<delivery>\n${delivery}\n</delivery>`,
     `<products>\n${products}\n</products>`,
+    answers && `<answers>\n${answers}\n</answers>`,
     history.length > 0 && `<earlier>\n${history.join("\n")}\n</earlier>`,
     `<question>\n${fence(maskPhones(input.text))}\n</question>`,
-    `Answer in ${answerLanguage(input.text)}.`,
+    `${tone === "formal" ? FORMAL : ""}Answer in ${answerLanguage(input.text)}.`,
   ]
     .filter(Boolean)
     .join("\n");

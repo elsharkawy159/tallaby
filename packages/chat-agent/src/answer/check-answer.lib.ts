@@ -1,7 +1,7 @@
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
 import type { ChatAnswer, ChatInput, ChatOutput } from "../dto/chat.dto";
 import type { ChatFacts } from "../facts/find-facts";
-import { deliveryText, storeText } from "../prompt/chat-prompt.lib";
+import { deliveryText, knowledgeText, storeText } from "../prompt/chat-prompt.lib";
 
 /**
  * The last word on an answer: code, not the model. Money, percentages and
@@ -43,10 +43,13 @@ function matches(pattern: RegExp, text: string): number[] {
   return [...text.matchAll(pattern)].flatMap((match) => match.slice(1).filter((group) => group !== undefined).map(Number));
 }
 
+/** What the store says about itself: its policies, delivery and the seller's own answers. */
+const storeWords = (facts: ChatFacts) => plain(`${storeText(facts)}\n${deliveryText(facts)}\n${knowledgeText(facts)}`);
+
 /** Why the text can't be shown, or null. */
 export function wrongNumber(text: string, facts: ChatFacts, input: Pick<ChatInput, "text" | "history">): "money" | "percent" | "time" | "number" | null {
   const answer = plain(text);
-  const storeFacts = plain(`${storeText(facts)}\n${deliveryText(facts)}`);
+  const storeFacts = storeWords(facts);
   const productFacts = plain(facts.products.map(({ fact }) => [fact.title, fact.summary, ...fact.options.map((option) => option.name)].join("\n")).join("\n"));
 
   // Each kind has its own proof: a delivery fee of 50 doesn't make "50% off" true.
@@ -74,7 +77,7 @@ export function wrongNumber(text: string, facts: ChatFacts, input: Pick<ChatInpu
 
 /** Models turn "3 days" into "3 working days". The extra word goes, unless the store says it of that same number. */
 function plainDays(text: string, facts: ChatFacts): string {
-  const known = plain(`${storeText(facts)}\n${deliveryText(facts)}`);
+  const known = storeWords(facts);
   const said = (count: string) => new RegExp(`(?<!\\d)${plain(count)} (?:(?:يوم|ايام) (?:عمل|شغل)|(?:working|business) days?)`).test(known);
   return text
     .replace(/([\d٠-٩]+)(\s*(?:أيام|ايام|يوم))\s+(?:عمل|شغل)/g, (whole, count: string, days: string) => (said(count) ? whole : count + days))

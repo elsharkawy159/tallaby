@@ -10,6 +10,7 @@ const emptyStore = (): StoreConnector => ({
   productsByIds: vi.fn(async () => []),
   info: async () => info,
   delivery: async () => ({ currency: "EGP", place: null, area: null, areas: [], estimate: false }),
+  knowledge: async () => [],
 });
 const quota = (): AiQuota => ({ claim: vi.fn(async (id: string) => ({ ok: true as const, claimId: id })), refund: vi.fn(async () => {}), balance: async () => null });
 const model = (object: unknown) => vi.fn(async () => ({ object, usage: {}, modelId: "m" })) as unknown as TurnDeps["generate"];
