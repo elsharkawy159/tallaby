@@ -109,8 +109,10 @@ describe("the border around pay", () => {
   it("is never crossed from ./sales or ./sales/server", () => {
     expect(resolveWorkspace("@workspace/lib/sales")).toBe(path.join(SALES, "index.ts"));
     expect(resolveWorkspace("@workspace/lib/sales/server")).toBe(server);
+    expect(resolveWorkspace("@workspace/lib/sales/leads")).toBe(path.join(SALES, "leads/index.ts"));
     expect(wayToPrivate([path.join(SALES, "index.ts")])).toBeNull();
     expect(wayToPrivate([server])).toBeNull();
+    expect(wayToPrivate([path.join(SALES, "leads/index.ts")])).toBeNull();
   });
 
   it("is never crossed from any other file of sales", () => {

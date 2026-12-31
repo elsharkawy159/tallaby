@@ -5,6 +5,7 @@ import { productStoreSplit } from "./schema";
 import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrMessages, hrMessageTemplates, hrMessageTemplateVersions, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerLinkClicks, partnerNotifications, partnerCloseCodes, salesLinkClicks } from "./schema";
 import { adminGrants, salesInvitations, salesMemberPeriods, salesMembers, salesPlanVersions, salesTemplates } from "./schema";
+import { salesLeadActivities, salesLeadImports, salesLeads } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
@@ -2222,6 +2223,21 @@ export const salesInvitationsRelations = relations(salesInvitations, ({one}) => 
 
 export const salesMemberPeriodsRelations = relations(salesMemberPeriods, ({one}) => ({
 	member: one(salesMembers, { fields: [salesMemberPeriods.memberId], references: [salesMembers.id] }),
+}));
+
+export const salesLeadsRelations = relations(salesLeads, ({one, many}) => ({
+	owner: one(salesMembers, { fields: [salesLeads.ownerMemberId], references: [salesMembers.id], relationName: "sales_lead_owner" }),
+	teamManager: one(salesMembers, { fields: [salesLeads.teamManagerId], references: [salesMembers.id], relationName: "sales_lead_team" }),
+	importedIn: one(salesLeadImports, { fields: [salesLeads.importId], references: [salesLeadImports.id] }),
+	activities: many(salesLeadActivities),
+}));
+
+export const salesLeadImportsRelations = relations(salesLeadImports, ({many}) => ({
+	leads: many(salesLeads),
+}));
+
+export const salesLeadActivitiesRelations = relations(salesLeadActivities, ({one}) => ({
+	lead: one(salesLeads, { fields: [salesLeadActivities.leadId], references: [salesLeads.id] }),
 }));
 
 export const salesPlanVersionsRelations = relations(salesPlanVersions, ({one}) => ({

@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { emailKey, HAND_STATUSES, leadFields, LEAD_STATUSES, leadSearch, phoneKey, phoneText, searchWords } from "./leads.lib";
+
+describe("the key of a phone", () => {
+  it("one phone in twelve writings is one key", () => {
+    const writings = [
+      "01012345678", "010 1234 5678", "010-1234-5678", "(010) 1234.5678", "+201012345678", "+20 10 1234 5678", "00201012345678", "201012345678",
+      "٠١٠١٢٣٤٥٦٧٨", "+٢٠ ١٠ ١٢٣٤ ٥٦٧٨", "۰۱۰۱۲۳۴۵۶۷۸", "+20 (0)10 1234 5678", "+2 010 1234 5678",
+      // A cell of Excel that lost its zero, as a number and as text.
+      1012345678, "1012345678", 201012345678,
+      // Copied with an invisible direction mark, a hard space or a long dash, or kept as text with an apostrophe.
+      "\u202A+20 101 234 5678\u202C", "010\u00A01234\u00A05678", "010–1234–5678", "'01012345678", " 01012345678 ",
+    ];
+    for (const raw of writings) expect(phoneKey(raw), String(raw)).toBe("201012345678");
+  });
+
+  it("every Egyptian mobile company gets its zero back", () => {
+    for (const start of [10, 11, 12, 15]) expect(phoneKey(Number(`${start}12345678`))).toBe(`20${start}12345678`);
+  });
+
+  it("a number that lost digits to Excel is refused, and so is anything unreadable", () => {
+    for (const raw of [
+      "1.01E+09", "1.01235E+09", "2.01012E+11", "1,01E+09", 101234567, "0101234567", "010123456789", 1012345678.5, -1012345678, 0, Number.NaN, Number.POSITIVE_INFINITY, 1e21,
+      "", " ", "-", "+", "call me", "01012345678 / 01112345678", "01012345678 01112345678", "01012345678 ext 2", "=01012345678", "16789", "27654321",
+      // Fifteen digits after a plus, a code no country has, and Egypt's with digits missing.
+      "+1012345678", "+20101234567", "+0", null, undefined, {}, [], true, "0".repeat(50),
+    ]) expect(phoneKey(raw), String(raw)).toBeNull();
+  });
+
+  it("a shop's landline is a phone, written with its area code", () => {
+    for (const raw of ["0227654321", "02 2765 4321", "+20 2 27654321", "0020227654321", "+20 (02) 27654321", "٠٢٢٧٦٥٤٣٢١"]) expect(phoneKey(raw), raw).toBe("20227654321");
+    expect(phoneKey("03 4876543")).toBe("2034876543");
+    expect(phoneKey("+20 3 4876543")).toBe("2034876543");
+    expect(phoneKey("040 3301234")).toBe("20403301234");
+    // Without a zero it could be a number of another country, or one inside a city.
+    for (const raw of [227654321, "227654321", 34876543, 403301234, 501234567, "02276543", "022765432100", "0101234567", "0151234567"]) expect(phoneKey(raw), String(raw)).toBeNull();
+  });
+
+  it("another country only with + or 00", () => {
+    expect(phoneKey("+966 51 234 5678")).toBe("966512345678");
+    expect(phoneKey("00966512345678")).toBe("966512345678");
+    expect(phoneKey("+1 212 555 0100")).toBe("12125550100");
+    for (const raw of ["966512345678", 966512345678, "0512345678"]) expect(phoneKey(raw), String(raw)).toBeNull();
+  });
+
+  it("is written back as people of that country write it", () => {
+    expect(["201012345678", "20227654321", "966512345678"].map(phoneText)).toEqual(["01012345678", "0227654321", "+966512345678"]);
+    for (const key of ["201012345678", "20227654321", "2034876543", "966512345678"]) expect(phoneKey(phoneText(key))).toBe(key);
+  });
+});
+
+describe("the key of an email", () => {
+  it("is the address in lower case, without what nobody sees", () => {
+    for (const raw of ["Hoda@Shop.test", " hoda@shop.test ", "\u200Fhoda@shop.test", "mailto:hoda@shop.test"]) expect(emailKey(raw), raw).toBe("hoda@shop.test");
+    for (const raw of ["", "hoda", "hoda@", "a@b.test, c@d.test", "Hoda <hoda@shop.test>", 5, null, undefined, `${"a".repeat(250)}@b.test`]) expect(emailKey(raw), String(raw)).toBeNull();
+  });
+});
+
+describe("the words of a search", () => {
+  it("fold what people write in several ways", () => {
+    expect(searchWords("مكتبة الأُمَل", "Café O'Hara")).toBe("مكتبه الامل cafe o hara");
+    expect(searchWords(null, null)).toBe("");
+  });
+  it("become the start of words, of a phone or of an email", () => {
+    expect(leadSearch("  Hoda  Sh ")).toEqual({ words: "'hoda':* & 'sh':*", phone: null, email: null });
+    expect(leadSearch("hoda@sh")).toEqual({ words: "'hoda':* & 'sh':*", phone: null, email: "hoda@sh" });
+    // One of three digits or more, however it starts.
+    for (const typed of ["0101", "+20 101", "0020101", "20101", "101", "٠١٠١"]) expect(leadSearch(typed)?.phone, typed).toBe("20101");
+    expect(leadSearch("01012345678")?.phone).toBe("201012345678");
+    expect(leadSearch("+9665")?.phone).toBe("9665");
+    expect(leadSearch("02276")?.phone).toBe("202276");
+    expect(leadSearch("01")?.phone).toBeNull();
+    for (const nothing of ["", "  ", "!!", undefined, null]) expect(leadSearch(nothing)).toBeNull();
+    // Nothing typed is ever part of the query's own language.
+    expect(leadSearch("a' | b:* & !c")?.words).toBe("'a':* & 'b':* & 'c':*");
+  });
+});
+
+describe("what is typed of a lead", () => {
+  it("empties, tidies and refuses, naming the field and never the value", () => {
+    const read = leadFields.parse({ businessName: " Hoda \n Shop ", contactName: "", email: "Hoda@Shop.test", phone: 1012345678, industry: "", city: null, website: "shop.test", socialLinks: ["instagram.com/hoda", ""], score: 90 });
+    expect(read).toMatchObject({ businessName: "Hoda Shop", contactName: null, email: { text: "Hoda@Shop.test", key: "hoda@shop.test" }, phone: { text: "01012345678", key: "201012345678" }, industry: null, city: null, website: "https://shop.test/", socialLinks: ["https://instagram.com/hoda"], score: 90, note: null, nextFollowUp: null });
+    for (const [field, value] of Object.entries({ email: "secret-hoda", phone: "1.01E+09", industry: "guns", website: "javascript:alert(1)", socialLinks: Array(6).fill("a.test"), score: 101, nextFollowUp: "2027-02-30", businessName: "x".repeat(101), owner: "x" })) {
+      const answer = leadFields.safeParse({ [field]: value });
+      expect(answer.success, field).toBe(false);
+      expect(JSON.stringify(answer.error?.issues), field).not.toContain("secret-hoda");
+    }
+  });
+});
+
+it("invited, registered and paid are not among the statuses set by hand", () => {
+  expect(LEAD_STATUSES.filter((status) => !HAND_STATUSES.includes(status))).toEqual(["invited", "registered", "paid"]);
+});

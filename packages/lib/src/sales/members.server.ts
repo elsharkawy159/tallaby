@@ -11,6 +11,7 @@ import { joinSchema } from "../partners/partners.lib";
 import { pgCode } from "../partners/partners.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { generateSalesCode } from "./code.lib";
+import { freeLeads, freeTeamLeads } from "./leads/reach.server";
 import { cairoMonth } from "./month.lib";
 import { assertNotOwn, assertTemplate, lockMember, ownRecordTest, writePlanVersion } from "./plans.server";
 import type { SalesRole } from "./roles.lib";
@@ -247,7 +248,9 @@ export async function updateMember(actorId: string, input: UpdateMemberInput, q:
       ...(joinedOn < row.joinedOn ? { from: joinedOn, to: addCalendarDays(row.joinedOn, -1) } : { from: row.joinedOn, to: addCalendarDays(joinedOn, -1) }),
       counts: joinedOn < row.joinedOn,
     }));
-    const released = row.role === "manager" && given.role === "specialist" ? await releaseTeam(tx, memberId) : 0;
+    const noLongerManager = row.role === "manager" && given.role === "specialist";
+    const released = noLongerManager ? await releaseTeam(tx, memberId) : 0;
+    const leadsFreed = noLongerManager ? await freeTeamLeads(tx, actorId, memberId) : 0;
 
     const open = changed.filter((key) => !PERSONAL_FIELDS.includes(key));
     await audit(
@@ -257,7 +260,7 @@ export async function updateMember(actorId: string, input: UpdateMemberInput, q:
       "sales_member_updated",
       "Employee edited",
       Object.fromEntries(open.map((key) => [key, before[key]])),
-      { ...Object.fromEntries(open.map((key) => [key, given[key]])), fields: changed, ...(released > 0 && { teamReleased: released }), ...(credits && creditCounts(credits)) },
+      { ...Object.fromEntries(open.map((key) => [key, given[key]])), fields: changed, ...(released > 0 && { teamReleased: released }), ...(leadsFreed > 0 && { leadsFreed }), ...(credits && creditCounts(credits)) },
     );
     return { ...(credits && { credits }) };
   });
@@ -286,7 +289,7 @@ export type SetStatusInput = z.input<typeof statusSchema>;
 /**
  * Pauses, resumes or ends a person's work. Someone who never signed in goes back to
  * `invited`, not `active`. `ended` is final here: only `bringBackMember` undoes it. A last
- * day that has passed takes the credits of the days after it.
+ * day that has passed takes the credits of the days after it. Who leaves keeps no open lead.
  */
 export async function setMemberStatus(actorId: string, input: SetStatusInput, q: Queryable = db): Promise<Result<{ status: SalesMemberStatus; credits?: CreditChange }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
@@ -301,10 +304,12 @@ export async function setMemberStatus(actorId: string, input: SetStatusInput, q:
     await tx.update(salesMembers).set({ status, endedOn, updatedAt: sql`now()` }).where(eq(salesMembers.id, memberId));
     const credits = endedOn && (await creditChangedDays(tx, actorId, memberId, { from: addCalendarDays(endedOn, 1), to: null, counts: false }));
     const released = status === "ended" ? await releaseTeam(tx, memberId) : 0;
+    const leadsFreed = status === "ended" ? await freeLeads(tx, actorId, row) : 0;
     await audit(tx, actorId, memberId, "sales_member_status_set", "Employee status changed", { status: row.status }, {
       status,
       ...(endedOn && { endedOn }),
       ...(released > 0 && { teamReleased: released }),
+      ...(leadsFreed > 0 && { leadsFreed }),
       ...(credits && creditCounts(credits)),
     });
     return { status, ...(credits && { credits }) };

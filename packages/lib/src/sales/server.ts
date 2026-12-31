@@ -23,6 +23,7 @@ export { emptyOldInvites, endInviteByProvider, failInviteMail, finishInviteMail,
 export type { InviteMail } from "./invites/emails.server";
 export { isInviteLink, readInvitedLogin, storeFromInvite, withInvitedLogin } from "./invites/login.server";
 export type { InvitedLogin } from "./invites/login.server";
+export { assignLeads, createLead, getLead, listLeads, logContact, setLeadStatus, updateLead } from "./leads/leads.server";
 export { recordFirstPayment, repairFirstPayments } from "./first-payment.server";
 export { approveDueCredits, decideCredit } from "./credits.server";
 export type { DecideCreditInput } from "./credits.server";

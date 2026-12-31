@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { cleanLinkSource } from "../../referrals/referrals.lib";
+import { line, longText, orNull, plain, web } from "../input.lib";
 
 export type InviteSender = { kind: "partner" | "employee"; id: string };
 export type InviteLocale = "ar" | "en";
@@ -119,45 +120,16 @@ export type OpenInvite = {
 
 /* ------------------------------------------------------------------ input */
 
-/** One line, without the characters nobody sees. */
-const plain = (text: string) => text.normalize("NFKC").replace(/\s+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
-
 /** An Arabic title often has no space after its dot: «د.هدى» is a name, not an address. */
 const spaceTitle = (text: string) => text.replace(/(^|\s)(\p{Script=Arabic}\.)(?=\p{Script=Arabic})/gu, "$1$2 ");
 
 /** What an email app could turn into a link, or HTML. */
 const LINK_RE = /[@<>/\\]|[.。]\S|\bwww\b/iu;
 
-const orNull = (value: string | undefined) => value || null;
-const line = (max: number) => z.string().max(500).transform(plain).pipe(z.string().max(max)).optional().transform(orNull);
 const name = z.string().max(500).transform((text) => spaceTitle(plain(text))).pipe(z.string().max(INVITE_NAME_MAX).refine((text) => !LINK_RE.test(text)));
-const note = z
-  .string()
-  .transform((text) => text.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n]/gu, "").trim())
-  .pipe(z.string().max(1000))
-  .optional()
-  .transform(orNull);
+const note = longText(1000);
 const email = z.string().trim().max(254).pipe(z.email());
 const locale = z.enum(["ar", "en"]);
-
-/** A web address as a browser reads it, or null for anything else. `shop.com` means https. */
-function webAddress(typed: string): string | null {
-  const text = typed.trim();
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`);
-    const fine = /^https?:$/.test(url.protocol) && url.hostname.includes(".") && !url.username && !url.password;
-    return fine && url.href.length <= 300 ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-/** The addresses among some typed lines, without the empty ones. */
-const web = (max: number) => (lines: string[], context: z.RefinementCtx): string[] => {
-  const typed = lines.filter((text) => text.trim() !== "");
-  const addresses = typed.map(webAddress).filter((address) => address !== null);
-  if (typed.length > max || addresses.length < typed.length) context.addIssue({ code: "custom" });
-  return addresses;
-};
 
 /** The same name as in the partner's link. */
 const source = z.string().max(200).optional().transform(cleanLinkSource);

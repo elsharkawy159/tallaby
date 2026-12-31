@@ -8110,6 +8110,121 @@ export const merchantInviteStopLinks = pgTable("merchant_invite_stop_links", {
 ]);
 
 /**
+ * The files of leads an admin imported (0258, F-202d). `createdBy` is a plain users.id.
+ * Server-only: RLS on, no policies.
+ */
+export const salesLeadImports = pgTable("sales_lead_imports", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	fileName: text("file_name").notNull(),
+	/** Which column of the file is which field. */
+	mapping: jsonb().default({}).notNull(),
+	/** How many rows ended with each result. */
+	counts: jsonb().default({}).notNull(),
+	createdBy: uuid("created_by").notNull(),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'string' }),
+}, () => [
+	check("sales_lead_imports_file_name_check", sql`char_length(file_name) BETWEEN 1 AND 255`),
+	check("sales_lead_imports_json_check", sql`jsonb_typeof(mapping) = 'object' AND jsonb_typeof(counts) = 'object'`),
+]);
+
+/**
+ * Leads of Tallaby's sales team (0258, F-202d). Who may reach which one is decided only in
+ * packages/lib/src/sales/leads. Ids of people, invites and merchants are plain. Business
+ * contacts are personal data: never in a log. Server-only: RLS on, no policies.
+ */
+export const salesLeads = pgTable("sales_leads", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	businessName: text("business_name"),
+	contactName: text("contact_name"),
+	email: text(),
+	/** The email in lower case (`emailKey`). */
+	emailKey: text("email_key"),
+	phone: text(),
+	/** Digits with the country's code (`phoneKey`). */
+	phoneKey: text("phone_key"),
+	/** One of INVITE_INDUSTRIES. */
+	industry: text(),
+	city: text(),
+	website: text(),
+	/** One address a line, five at most. */
+	socialLinks: text("social_links"),
+	source: text(),
+	/** 0 to 100 */
+	score: smallint(),
+	note: text(),
+	/** The words of both names (`searchWords`), for the search. */
+	searchWords: text("search_words").default('').notNull(),
+	/** new | contacted | no_response | interested | follow_up | not_interested, and by the system alone: invited | registered | paid */
+	status: text().default('new').notNull(),
+	statusAt: timestamp("status_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** sales_members.id */
+	ownerMemberId: uuid("owner_member_id"),
+	/** sales_members.id of the manager whose team has it, while nobody owns it. */
+	teamManagerId: uuid("team_manager_id"),
+	/** A Cairo day. */
+	nextFollowUp: date("next_follow_up"),
+	lastContactedAt: timestamp("last_contacted_at", { withTimezone: true, mode: 'string' }),
+	/** merchant_invites.id */
+	inviteId: uuid("invite_id"),
+	/** sellers.id */
+	merchantAccountId: uuid("merchant_account_id"),
+	importId: uuid("import_id"),
+	/** sales_members.id of an employee, or users.id of an admin. */
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("sales_leads_open_phone_key").using("btree", table.phoneKey).where(sql`phone_key IS NOT NULL AND status NOT IN ('not_interested', 'paid')`),
+	uniqueIndex("sales_leads_open_email_key").using("btree", table.emailKey).where(sql`email_key IS NOT NULL AND status NOT IN ('not_interested', 'paid')`),
+	index("sales_leads_owner_idx").using("btree", table.ownerMemberId, table.status),
+	index("sales_leads_team_idx").using("btree", table.teamManagerId).where(sql`team_manager_id IS NOT NULL`),
+	index("sales_leads_created_idx").using("btree", table.createdAt, table.id),
+	index("sales_leads_follow_up_idx").using("btree", table.nextFollowUp, table.id.desc().nullsFirst()),
+	index("sales_leads_score_idx").using("btree", table.score.desc().nullsLast(), table.id.desc().nullsFirst()),
+	index("sales_leads_contacted_idx").using("btree", table.lastContactedAt.desc().nullsLast(), table.id.desc().nullsFirst()),
+	index("sales_leads_created_by_idx").using("btree", table.createdBy, table.createdAt),
+	index("sales_leads_import_idx").using("btree", table.importId).where(sql`import_id IS NOT NULL`),
+	index("sales_leads_invite_idx").using("btree", table.inviteId).where(sql`invite_id IS NOT NULL`),
+	index("sales_leads_merchant_idx").using("btree", table.merchantAccountId).where(sql`merchant_account_id IS NOT NULL`),
+	index("sales_leads_words_idx").using("gin", sql`to_tsvector('simple'::regconfig, search_words)`),
+	index("sales_leads_phone_idx").using("btree", table.phoneKey.op("text_pattern_ops")),
+	index("sales_leads_email_idx").using("btree", table.emailKey.op("text_pattern_ops")),
+	foreignKey({ columns: [table.importId], foreignColumns: [salesLeadImports.id], name: "sales_leads_import_id_fkey" }).onDelete("set null"),
+	check("sales_leads_name_check", sql`business_name IS NOT NULL OR contact_name IS NOT NULL`),
+	check("sales_leads_reachable_check", sql`phone_key IS NOT NULL OR email_key IS NOT NULL`),
+	check("sales_leads_keys_check", sql`(email IS NULL) = (email_key IS NULL) AND (phone IS NULL) = (phone_key IS NULL) AND (phone_key IS NULL OR phone_key ~ '^[1-9][0-9]{7,14}$')`),
+	check("sales_leads_text_check", sql`char_length(business_name) BETWEEN 1 AND 100 AND char_length(contact_name) BETWEEN 1 AND 100 AND char_length(email) <= 254 AND char_length(email_key) <= 254 AND char_length(phone) <= 32 AND char_length(industry) <= 40 AND char_length(city) <= 60 AND char_length(source) <= 100 AND char_length(website) <= 300 AND char_length(social_links) <= 1504 AND char_length(note) <= 2000`),
+	check("sales_leads_web_check", sql`website ~ '^https?://[^[:space:]]+$' AND social_links ~ '^https?://[^[:space:]]+([[:space:]]https?://[^[:space:]]+){0,4}$'`),
+	check("sales_leads_score_check", sql`score BETWEEN 0 AND 100`),
+	check("sales_leads_status_check", sql`status IN ('new', 'contacted', 'no_response', 'interested', 'follow_up', 'not_interested', 'invited', 'registered', 'paid')`),
+	check("sales_leads_holder_check", sql`owner_member_id IS NULL OR team_manager_id IS NULL`),
+]);
+
+/** What happened to a lead (0258). Rows are only added: a trigger refuses the rest, except with the lead itself. Server-only: RLS on, no policies. */
+export const salesLeadActivities = pgTable("sales_lead_activities", {
+	/** In the order they were saved. */
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+	leadId: uuid("lead_id").notNull(),
+	/** call | whatsapp | email | meeting | note | status | assignment | system */
+	kind: text().notNull(),
+	text: text(),
+	/** A status, or for an assignment `member:<id>` or `team:<id of its manager>`; null: nobody. */
+	fromValue: text("from_value"),
+	toValue: text("to_value"),
+	/** member (sales_members.id) | admin (users.id); null: the system. */
+	actorKind: text("actor_kind"),
+	actorId: uuid("actor_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("sales_lead_activities_lead_idx").using("btree", table.leadId, table.id),
+	foreignKey({ columns: [table.leadId], foreignColumns: [salesLeads.id], name: "sales_lead_activities_lead_id_fkey" }).onDelete("cascade"),
+	check("sales_lead_activities_kind_check", sql`kind IN ('call', 'whatsapp', 'email', 'meeting', 'note', 'status', 'assignment', 'system')`),
+	check("sales_lead_activities_text_check", sql`char_length(text) <= 2000 AND char_length(from_value) <= 60 AND char_length(to_value) <= 60`),
+	check("sales_lead_activities_actor_check", sql`(actor_kind IS NULL) = (actor_id IS NULL) AND (actor_kind IS NULL OR actor_kind IN ('member', 'admin'))`),
+]);
+
+/**
  * Tallaby Chat, the AI sales agent of a store (0256, ROADMAP.md F-206b): the pilot
  * list, the pause and the seller's settings (`chatSettingsSchema` in
  * `@workspace/chat-agent`). Server-only like every table here: RLS on, no policies.

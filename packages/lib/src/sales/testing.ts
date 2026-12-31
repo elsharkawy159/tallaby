@@ -1,6 +1,6 @@
 /** Test-only people of the sales team, for its integration suites. Never imported by app code. */
 import { randomInt, randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, or, sql } from "drizzle-orm";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import type { SalesPermission } from "./access.server";
 import { generateSalesCode } from "./code.lib";
@@ -109,6 +109,7 @@ export function salesFixtures(getDb: () => AppDb) {
       await d.db.delete(d.merchantAcquisitions).where(inArray(d.merchantAcquisitions.merchantAccountId, merchants));
     }
     if (members.length) await d.db.delete(d.merchantInvites).where(inArray(d.merchantInvites.senderId, members));
+    if (members.length) await d.db.delete(d.salesLeads).where(or(inArray(d.salesLeads.ownerMemberId, members), inArray(d.salesLeads.teamManagerId, members), inArray(d.salesLeads.createdBy, members)));
     if (members.length) await d.db.delete(d.salesMembers).where(inArray(d.salesMembers.id, members));
     if (templates.length) await d.db.delete(d.salesTemplates).where(inArray(d.salesTemplates.id, templates));
   }

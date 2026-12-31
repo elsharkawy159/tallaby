@@ -14,8 +14,8 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, and `0255` to `0257` for other features (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
-- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0257`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` for other features, and `0258` for the leads of the sales team (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0258`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
 
@@ -409,7 +409,7 @@ You see: `0254 done`, `2 of 2 tables, locked` and `2 of 2 columns`. **If not,** 
 
 ### Then the other waiting migrations
 
-Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat) and `0257` (ShipBlu). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. If the list has a higher number, stop and ask Claude.
+Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat) and `0257` (ShipBlu). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. `0258` has its own boxes below. If the list has a higher number, stop and ask Claude.
 
 ```bash
 LATER="0255_more_payment_gateways.sql 0256_store_chat.sql 0257_shipblu.sql"
@@ -437,6 +437,31 @@ else for f in $LATER; do psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f "$f" && echo "
 You see: one `done` line for each file. **If not:** `lock timeout` means paste the same box again. If it says that a store already uses the address `chat`, agree a new one with its seller first. With anything else, send the message to Claude, and don't push.
 
 **After `0256`, never run the Careers boxes again.** They would put back a shorter list of reserved names, and a store could take the address `chat`. If it happened, do the two boxes above again.
+
+### Then the leads of the sales team
+
+Right after the boxes above, and before the push: `0258`. It adds three tables: the businesses the sales team may invite, what happened to each, and the files they were imported from. Without it, ending somebody's work in Admin fails after the push. Rehearse it:
+
+```bash
+REHEARSED_0258=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.sales_members') IS NOT NULL")" != t ]; then echo "STOP: run 0247 first"
+else
+  (echo "BEGIN;"; cat 0258_sales_leads.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0258=yes
+  echo "rehearsal ok: $REHEARSED_0258"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run it:
+
+```bash
+if [ "$REHEARSED_0258" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0258_sales_leads.sql && echo "0258 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 3 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('sales_leads', 'sales_lead_activities', 'sales_lead_imports')"
+fi
+```
+
+You see: `0258 done` and `3 of 3 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
 ### The login table
 
@@ -491,6 +516,8 @@ You see: `set`. The value itself is never shown. **If it says `missing`,** copy 
 
 ### Undo of step 3
 
+**Undo of `0258`:** the "Rollback" lines at its top, with Claude, only while the old code runs. Every lead and its history are lost.
+
 **Undo of `0255` to `0257`:** none needed. The code live today works with them. Each has a "Rollback" at its top, for Claude.
 
 **Undo of `0254`:** the "Rollback" lines at its top, with Claude, only while the old code runs. The visits, the names of links and the permissions are lost.
@@ -528,7 +555,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 - [ ] [`0247`, and the owner's access](#then-the-sales-team-migration)
 - [ ] [Nobody reads `sellers` from outside, then `0248`](#then-where-merchants-come-from)
 - [ ] [`0249`](#then-first-payments), [`0250`](#then-invitations), [`0251`](#then-invites-of-merchants), [`0252`](#then-the-emails-of-those-invites), [`0253`](#then-what-an-employee-notes-about-a-merchant), [`0254`](#then-link-visits-and-the-permission-to-be-contacted)
-- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations)
+- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations), [`0258`](#then-the-leads-of-the-sales-team)
 - [ ] [The login table answers quickly](#the-login-table)
 - [ ] `0243` is **not** run yet. It comes after the push (step 9)
 

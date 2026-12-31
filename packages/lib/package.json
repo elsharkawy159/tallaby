@@ -450,6 +450,10 @@
       "types": "./src/sales/invites/index.ts",
       "default": "./src/sales/invites/index.ts"
     },
+    "./sales/leads": {
+      "types": "./src/sales/leads/index.ts",
+      "default": "./src/sales/leads/index.ts"
+    },
     "./sales/origin": {
       "types": "./src/sales/origin.lib.ts",
       "default": "./src/sales/origin.lib.ts"

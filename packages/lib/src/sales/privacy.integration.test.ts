@@ -125,6 +125,15 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   }
 
   // Each case returns everything the function can answer about a person with a salary.
+  /** A lead of this person's own. */
+  async function leadOf(p: Paid) {
+    await s.linkSalesMember(p.userId, p.email);
+    const viewer = { kind: "member", userId: p.userId } as const;
+    const made = await s.createLead(viewer, { businessName: "Hoda Shop", email: `lead-${randomUUID()}@example.test` });
+    if (!made.ok) throw new Error(made.error);
+    return { ...made, viewer };
+  }
+
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
     SalesAccessError: async () => new s.SalesAccessError(),
@@ -174,6 +183,39 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       const answers = [await s.worksHereToday(p.userId), await s.worksHereToday(randomUUID())];
       expect(answers, "a yes or a no, and nothing of the record").toEqual([true, false]);
       return answers;
+    },
+    createLead: async (p) => {
+      await s.linkSalesMember(p.userId, p.email);
+      return [await leadOf(p), await s.createLead({ kind: "admin", userId: runner }, { businessName: "" })];
+    },
+    updateLead: async (p) => {
+      const lead = await leadOf(p);
+      return [await s.updateLead(lead.viewer, { leadId: lead.leadId, seenAt: lead.updatedAt, city: "Giza" }), await s.updateLead(lead.viewer, { leadId: lead.leadId, seenAt: "", city: "Giza" })];
+    },
+    setLeadStatus: async (p) => {
+      const { viewer, leadId } = await leadOf(p);
+      return [await s.setLeadStatus(viewer, { leadId, status: "interested" }), await s.setLeadStatus(viewer, { leadId, status: "paid" })];
+    },
+    logContact: async (p) => {
+      const { viewer, leadId } = await leadOf(p);
+      return [await s.logContact(viewer, { leadId, kind: "call", text: "Spoke" }), await s.logContact(viewer, { leadId, kind: "note" })];
+    },
+    assignLeads: async (p) => {
+      const { viewer, leadId } = await leadOf(p);
+      return [await s.assignLeads(viewer, { leadIds: [leadId], to: null }), await s.assignLeads({ kind: "admin", userId: runner }, { leadIds: [leadId], to: null })];
+    },
+    listLeads: async (p) => {
+      const { viewer } = await leadOf(p);
+      const [own, all] = [await s.listLeads(viewer, { page: 1 }), await s.listLeads({ kind: "admin", userId: runner }, { page: 1 })];
+      expect([own.total, all.total > 0]).toEqual([1, true]);
+      return [own, all];
+    },
+    getLead: async (p) => {
+      const { viewer, leadId } = await leadOf(p);
+      await s.logContact(viewer, { leadId, kind: "call" });
+      const seen = [await s.getLead(viewer, leadId), await s.getLead({ kind: "admin", userId: runner }, leadId)];
+      expect(seen).not.toContain(null);
+      return seen;
     },
     linkAtSignIn: async (p) => {
       const refused = await s.linkAtSignIn(p.userId, "a".repeat(43), "password", async () => {});
