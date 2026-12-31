@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartners } from "../../../db/src/testing/auth-users";
 import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import { salesFixtures } from "./testing";
 
@@ -32,7 +33,7 @@ vi.mock("../orders/notify", async (original) => ({
 describe.skipIf(!TEST_DATABASE_URL)("employees on the partner site (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
-  const { makeLogin, makeAdmin, makeEmployee, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
   let runner: string;
   const today = cairoDate(new Date());
   const refused = (error: string) => ({ ok: false, error });
@@ -260,80 +261,179 @@ describe.skipIf(!TEST_DATABASE_URL)("employees on the partner site (integration)
   });
 
   describe("linkAtSignIn", () => {
+    type Login = { id: string; email: string };
+    type How = "password" | "google";
+    const setEmail = (id: string, email: string) => d.db.execute(sql`UPDATE auth.users SET email = ${email} WHERE id = ${id}`);
+    const setPassword = (id: string) => d.db.execute(sql`UPDATE auth.users SET encrypted_password = 'hash' WHERE id = ${id}`);
+    /** A way to sign in, as Supabase saves it. `data` null: it says nothing about an email. */
+    const addIdentity = (login: Login, provider: string, data: object | null = { email: login.email.toLowerCase(), email_verified: true }) =>
+      d.db.execute(sql`INSERT INTO auth.identities (provider_id, user_id, provider, identity_data) VALUES (${randomUUID()}, ${login.id}, ${provider}, ${JSON.stringify(data ?? {})}::jsonb)`);
+    const ended = vi.fn(async () => {});
+    beforeEach(() => void ended.mockReset());
+
     /** An address with a login and a record that waits for it. */
     async function waiting({ password = true, confirmed = true, ...values }: { password?: boolean; confirmed?: boolean } & Parameters<typeof makeEmployee>[0] = {}) {
       const login = await makeLogin({ confirmed });
-      if (password) await d.db.execute(sql`UPDATE auth.users SET encrypted_password = 'hash' WHERE id = ${login.id}`);
+      await (password ? setPassword(login.id) : addIdentity(login, "google"));
       const { id } = await invited({ email: login.email.toLowerCase(), ...values });
       return { login, id };
     }
-    const link = (login: { id: string; email: string }, proof: Parameters<typeof s.linkAtSignIn>[2]) => s.linkAtSignIn(login.id, login.email, proof);
-
-    it("links for a new password, only while the switch is on", async () => {
-      const { login, id } = await waiting();
-      world.open = false;
-      expect(await link(login, "new_password")).toBeNull();
+    const link = (login: Login, token: string, how: How = "password") => s.linkAtSignIn(login.id, token, how, ended);
+    async function nothingLinked(login: Login, memberId: string) {
       expect(await s.getSalesMember(login.id)).toBeNull();
-      world.open = true;
-      expect(await link(login, "new_password")).toMatchObject({ id, status: "active" });
-    });
+      const [row] = await d.db.select().from(d.salesMembers).where(eq(d.salesMembers.id, memberId));
+      expect(row).toMatchObject({ userId: null, linkedAt: null });
+      expect(ended).not.toHaveBeenCalled();
+    }
 
-    it("links for Google when the login has no password, which somebody else could know", async () => {
-      const google = await waiting({ password: false });
-      expect(await link(google.login, "google")).toMatchObject({ id: google.id });
-      const both = await waiting();
-      expect(await link(both.login, "google")).toBeNull();
-      expect(await s.getSalesMember(both.login.id)).toBeNull();
-    });
-
-    it("links for the token of the invitation, once", async () => {
+    it("links for the token of the invitation, once, and ends the login's other sessions", async () => {
       const { login, id } = await waiting();
+      await addIdentity(login, "email");
       const token = await tokenFor(id);
-      expect(await link(login, { invitation: "a".repeat(43) })).toBeNull();
-      expect(await link(login, { invitation: token })).toMatchObject({ id, status: "active" });
+      for (const wrong of ["", "a".repeat(43), `${token}a`]) expect(await link(login, wrong)).toBe("invitation");
+      await nothingLinked(login, id);
+      expect(await link(login, token)).toMatchObject({ id, status: "active" });
+      expect(ended).toHaveBeenCalledOnce();
       expect(await d.db.select().from(d.salesInvitations).where(eq(d.salesInvitations.memberId, id))).toEqual([]);
-      // Opened again by the same person: they are in already.
-      expect(await link(login, { invitation: token })).toMatchObject({ id });
+      // Opened again by the same person: they are in already, and their other devices stay signed in.
+      expect(await link(login, token)).toMatchObject({ id });
+      expect(ended).toHaveBeenCalledOnce();
       // Their login is deleted and an admin opens the record again: the old email opens nothing.
       await d.db.execute(sql`DELETE FROM auth.users WHERE id = ${login.id}`);
       await s.inviteMemberAgain(runner, { memberId: id });
       const heir = await makeLogin({ email: login.email });
-      expect(await link(heir, { invitation: token })).toBeNull();
+      expect(await link(heir, token)).toBe("invitation");
     });
 
-    it("a token that is too old, or replaced by a newer invitation, links nothing", async () => {
+    it("nothing is linked when the other sessions can't be ended, and the invitation still works", async () => {
+      const { login, id } = await waiting();
+      const token = await tokenFor(id);
+      ended.mockRejectedValueOnce(new Error("Supabase is down"));
+      await expect(link(login, token)).rejects.toThrow();
+      expect(await s.getSalesMember(login.id)).toBeNull();
+      expect(await link(login, token)).toMatchObject({ id });
+    });
+
+    it("two uses at once: one link, and both hear that they are in", async () => {
+      const { login, id } = await waiting();
+      const token = await tokenFor(id);
+      for (const answer of await Promise.all([link(login, token), link(login, token)])) expect(answer).toMatchObject({ id });
+      expect((await s.getSalesMember(login.id))?.id).toBe(id);
+    });
+
+    it("only while the switch is on", async () => {
+      const { login, id } = await waiting();
+      const token = await tokenFor(id);
+      world.open = false;
+      expect(await link(login, token)).toBe("invitation");
+      await nothingLinked(login, id);
+    });
+
+    it("Google: the right person, whose login has no password", async () => {
+      const { login, id } = await waiting({ password: false });
+      expect(await link(login, await tokenFor(id), "google")).toMatchObject({ id });
+      expect(ended).toHaveBeenCalledOnce();
+    });
+
+    it("Google on a login that has a password too: the password is asked, as somebody else may know it", async () => {
+      const { login, id } = await waiting({ password: false });
+      await setPassword(login.id);
+      const token = await tokenFor(id);
+      expect(await link(login, token, "google")).toBe("password");
+      await nothingLinked(login, id);
+      expect(await link(login, token)).toMatchObject({ id });
+    });
+
+    it("a stranger's Google login that changed its email to the invited address gets nothing", async () => {
+      const stranger = await makeLogin();
+      await addIdentity(stranger, "google");
+      const { id, email } = await invited();
+      await setEmail(stranger.id, email);
+      const changed = { ...stranger, email };
+      // Without the email of the invitation there is no token.
+      expect(await link(changed, "a".repeat(43), "google")).toBe("invitation");
+      // The person invited signs in to it with their own Google account, or a password they set: the stranger could still open it.
+      const token = await tokenFor(id);
+      expect(await link(changed, token, "google")).toBe("contact");
+      await addIdentity(changed, "google");
+      expect(await link(changed, token, "google")).toBe("contact");
+      await setPassword(stranger.id);
+      expect(await link(changed, token)).toBe("contact");
+      await nothingLinked(stranger, id);
+    });
+
+    it("another way in whose email is somebody else's, unconfirmed or unknown refuses", async () => {
+      for (const data of [{ email: "stranger@example.test", email_verified: true }, { email_verified: true }, { email: "" }, null, "unverified"] as const) {
+        const { login, id } = await waiting();
+        await addIdentity(login, "google", data === "unverified" ? { email: login.email.toLowerCase() } : data);
+        expect(await link(login, await tokenFor(id))).toBe("contact");
+        await nothingLinked(login, id);
+      }
+    });
+
+    it("a corrected address: the token that went to the old one opens nothing", async () => {
+      const wrong = await waiting();
+      const token = await tokenFor(wrong.id);
+      const right = await makeLogin();
+      await setPassword(right.id);
+      await s.updateMember(runner, { memberId: wrong.id, email: right.email.toLowerCase() });
+      expect(await link(right, token)).toBe("invitation");
+      expect(await link(wrong.login, token)).toBe("invitation");
+      // Nor for a stranger who has the old email and moves their login to the right address.
+      await setEmail(right.id, `moved-${right.email}`);
+      await setEmail(wrong.login.id, right.email.toLowerCase());
+      expect(await link(wrong.login, token)).toBe("invitation");
+      await nothingLinked(wrong.login, wrong.id);
+    });
+
+    it("a token that is too old, or replaced by a newer try, links nothing", async () => {
       const { login, id } = await waiting();
       const first = await tokenFor(id);
       await minutesPass(id, 10);
+      world.answer = "not_sent";
       const second = await tokenFor(id);
-      expect(await link(login, { invitation: first })).toBeNull();
+      expect(await link(login, first)).toBe("invitation");
       await d.db.execute(sql`UPDATE sales_invitations SET expires_at = now() - interval '1 second' WHERE member_id = ${id}`);
-      expect(await link(login, { invitation: second })).toBeNull();
-      expect(await s.getSalesMember(login.id)).toBeNull();
+      expect(await link(login, second)).toBe("invitation");
+      await nothingLinked(login, id);
     });
 
     it("somebody else signed in opens the link: neither of them is linked", async () => {
       const { login, id } = await waiting();
       const token = await tokenFor(id);
       const other = await waiting();
-      expect(await link(other.login, { invitation: token })).toBeNull();
-      expect(await s.getSalesMember(other.login.id)).toBeNull();
-      expect(await link(login, { invitation: token })).toMatchObject({ id });
+      expect(await link(other.login, token)).toBe("invitation");
+      await nothingLinked(other.login, other.id);
+      expect(await link(login, token)).toMatchObject({ id });
     });
 
-    it("never links an email that isn't confirmed, or isn't the login's", async () => {
-      const { login } = await waiting({ confirmed: false });
-      expect(await link(login, "new_password")).toBeNull();
-      const other = await makeLogin();
-      expect(await s.linkAtSignIn(other.id, login.email, "new_password")).toBeNull();
-      expect(await s.getSalesMember(other.id)).toBeNull();
+    it("never links an email that isn't confirmed", async () => {
+      const { login, id } = await waiting({ confirmed: false });
+      expect(await link(login, await tokenFor(id))).toBe("invitation");
+      await nothingLinked(login, id);
     });
 
     it("a paused person is linked and stays paused; one who left is not", async () => {
       const paused = await waiting({ status: "paused" });
-      expect(await link(paused.login, "new_password")).toMatchObject({ status: "paused" });
-      const gone = await waiting({ status: "ended", endedOn: "2026-02-01" });
-      expect(await link(gone.login, "new_password")).toBeNull();
+      expect(await link(paused.login, await tokenFor(paused.id))).toMatchObject({ status: "paused" });
+      const gone = await waiting();
+      const token = await tokenFor(gone.id);
+      await d.db.execute(sql`UPDATE sales_members SET status = 'ended', ended_on = '2026-02-01' WHERE id = ${gone.id}`);
+      expect(await link(gone.login, token)).toBe("invitation");
+      expect(await s.getSalesMember(gone.login.id)).toBeNull();
+    });
+
+    it("an existing seller or partner is linked, and what they have stays as it was", async () => {
+      const seller = await makeMerchant();
+      const [{ email }] = await d.db.execute<{ email: string }>(sql`SELECT email FROM auth.users WHERE id = ${seller}`) as [{ email: string }];
+      const partner = await waiting();
+      await createPartners(partner.login.id);
+      const people = [{ login: { id: seller, email }, id: (await invited({ email: email.toLowerCase() })).id }, partner];
+      const kept = () => d.db.execute(sql`SELECT (SELECT to_jsonb(s) FROM sellers s WHERE s.id = ${seller}) AS seller, (SELECT to_jsonb(p) FROM partners p WHERE p.id = ${partner.login.id}) AS partner`);
+      const before = await kept();
+      for (const { login, id } of people) expect(await link(login, await tokenFor(id))).toMatchObject({ id });
+      expect(await kept()).toEqual(before);
+      expect(before[0]).toMatchObject({ seller: { id: seller }, partner: { id: partner.login.id } });
     });
   });
 });

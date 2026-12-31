@@ -8,7 +8,7 @@ export type { Result, SalesErrorCode, SalesPermission } from "./access.server";
 export { bringBackMember, correctLastDay, createMember, EMPLOYMENT_TYPES, getSalesMember, inviteMemberAgain, linkSalesMember, setMemberStatus, updateMember } from "./members.server";
 export type { CreateMemberInput, EmploymentType, SalesMember, SalesMemberStatus, SetStatusInput, UpdateMemberInput } from "./members.server";
 export { getTeamMember, linkAtSignIn } from "./session.server";
-export type { LinkProof, TeamMember } from "./session.server";
+export type { InvitationRefusal, TeamMember } from "./session.server";
 export { makeInvitationToken, sendTeamInvitation } from "./invitation.server";
 export type { CreditChange } from "./working-days.server";
 export { rulesFor, savePlan } from "./plans.server";

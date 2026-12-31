@@ -11,4 +11,10 @@ describe("pageRedirect", () => {
     expect(pageRedirect(path, false)).toBe("/login");
     expect(pageRedirect(path, true)).toBeNull();
   });
+
+  it("somebody who comes from an invitation can choose a new password, whoever is signed in here", () => {
+    expect(pageRedirect("/forgot-password", true, new URLSearchParams({ next: "/invitation" }))).toBeNull();
+    expect(pageRedirect("/forgot-password", true, new URLSearchParams({ next: "/payouts" }))).toBe("/overview");
+    for (const path of ["/login", "/signup"]) expect(pageRedirect(path, true, new URLSearchParams({ next: "/invitation" }))).toBe("/overview");
+  });
 });

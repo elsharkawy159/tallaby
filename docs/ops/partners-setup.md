@@ -14,7 +14,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from `0249` for their first payments and `0250` for the invitations of employees (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments and `0250` for the invitations of employees (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
 - **On the day, that list in `CLAUDE.md` wins over this page.** This page was written on 2026-12-30, when `0241` wasn't written yet. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
@@ -523,13 +523,24 @@ psql "$PROD" -c "INSERT INTO platform_switches (key, enabled, changed_at) VALUES
 
 You see: `INSERT 0 1`.
 
-**How long an invitation works.** 14 days, once, and a new one ends the one before. For somebody without an account the email also holds a Supabase link, which is often shorter: **Supabase › Authentication › Sign In / Providers › Email › Email OTP Expiration**, 3600 seconds (one hour) unless somebody changed it. Supabase advises no more than 86400 (one day). It also sets how long confirmation and password-reset links last. Look at the number before the first invitation: with one hour, tell the person to open the email at once. When it is too late, send the invitation again.
+**How long an invitation works.** 14 days, once. Every new try ends the link before it, even when its email doesn't go out. For somebody without an account the email also holds a Supabase link, which is often shorter: **Supabase › Authentication › Sign In / Providers › Email › Email OTP Expiration**, 3600 seconds (one hour) unless somebody changed it. Supabase advises no more than 86400 (one day). It also sets how long confirmation and password-reset links last. Look at the number before the first invitation: with one hour, tell the person to open the email at once. When it is too late, send the invitation again.
+
+**Check two settings in Supabase first.** Somebody who can open a login in a second way could reach an employee's page through it.
+
+1. **Supabase › Authentication › Sign In / Providers › User Signups › Allow manual linking**: off.
+2. **Supabase › Authentication › Sign In / Providers › Email › Secure email change**: on. A change of email then needs a click in both mailboxes, the old and the new.
+
+If a name differs in your Supabase, search the page for "linking" and "email change". If a setting isn't as written here, change it and save.
+
+**Only the link in the invitation email opens an employee's page.** Signing in at partners.tallaby.com by any other way, or choosing a new password, never does.
 
 **Try these three right away,** each with a test employee whose email you can open: **Admin › Sales team › People**, open the person, **Send the invitation**. They need the real Supabase and email services, so nobody could try them before.
 
 1. **An email with no Tallaby account.** The button opens "Choose your password". Saving it leads to partners.tallaby.com/team, with their link and code.
-2. **An email that already has a Tallaby account with a password.** The button opens "Your Tallaby invitation". Signing in there leads to /team. With a second such employee, press "Forgot your password?" there instead: after choosing a new password from that email, signing in leads to /team.
-3. **An email whose Tallaby account was made with Google and has no password.** Press "Continue with Google" on that page: it leads to /team. If the account has a password too, Google comes back to the page and asks them to open the email again and sign in with the password. That is on purpose: Google doesn't show who chose that password.
+2. **An email that already has a Tallaby account with a password.** The button opens "Your Tallaby invitation". Signing in there leads to /team. With a second such employee, press "Forgot your password?" there instead and choose a new password from that email. The sign-in page then asks to open the invitation email again. Press its button and sign in with the new password: that leads to /team.
+3. **An email whose Tallaby account was made with Google and has no password.** Press the button in the email, then "Continue with Google": it leads to /team. If the account has a password too, the page asks for it after Google. That is on purpose: Google doesn't show who chose that password.
+
+**"We can't open the invitation with this account. Contact the person who invited you."** The account can also be opened with a Google account that has another email, so nothing was connected. It happens to somebody who made their account with Google and changed its email later. Ask them which email they use only for themselves and has no Tallaby account yet, correct it on their page in Admin, and send the invitation again.
 
 If one doesn't end at /team, turn the switch off (below) and tell Claude which one, and what the page said.
 

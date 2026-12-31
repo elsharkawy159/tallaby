@@ -3,11 +3,11 @@
  * team, and when their login gets their record. Everything here waits for `sales_team_open`, read
  * fresh each time. Nothing here knows about pay. Server-only.
  */
-import { db, eq, salesInvitations, sql } from "@workspace/db";
+import { db, eq, salesInvitations } from "@workspace/db";
 import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { withoutValues, type Tx } from "./access.server";
-import { invitationHolds } from "./invitation.server";
+import { withoutValues } from "./access.server";
+import { invitedLogin } from "./invitation.server";
 import { getSalesMember, linkSalesMember } from "./members.server";
 import type { SalesRole } from "./roles.lib";
 
@@ -41,31 +41,37 @@ export async function getTeamMember(userId: string): Promise<TeamMember | null> 
 }
 
 /**
- * What shows that whoever signed in is the person invited. A password alone never does:
- * somebody else may have signed up with this email, and its owner may have confirmed it.
- *   new_password: they opened a link sent to the email and chose the password just now.
- *   google: they signed in with Google. Counts only for a login without a password.
- *   invitation: the token of the invitation, together with a sign-in just now.
+ * Why an invitation doesn't open:
+ *   invitation: it is too old, used, replaced, or was sent to another email than this login's.
+ *   password: they came with Google, but the login has a password, which somebody else may know. They type it.
+ *   contact: the login can also be opened with an account that has another email. Only a person can sort that out.
  */
-export type LinkProof = "new_password" | "google" | { invitation: string };
+export type InvitationRefusal = "invitation" | "password" | "contact";
 
-/** Asked for every Google sign-in: somebody may know a password that was set before Google was added. */
-async function hasNoPassword(tx: Tx, userId: string): Promise<boolean> {
-  const [row] = await tx.execute<{ none: boolean }>(sql`SELECT coalesce(encrypted_password, '') = '' AS none FROM auth.users WHERE id = ${userId}`);
-  return row?.none === true;
-}
-
-/** Gives the person who signed in the record that waits for their email (`linkSalesMember`), once the team is open. The invitation has done its work then. */
-export async function linkAtSignIn(userId: string, confirmedEmail: string, proof: LinkProof): Promise<TeamMember | null> {
-  if (!(await isSwitchOn("sales_team_open"))) return null;
+/**
+ * Gives a login the employee's record it was invited to, for the token of the invitation and
+ * nothing else: any other sign-in shows some mailbox, not the invited one, as a login can change
+ * its email. `how` they signed in just now is for the caller to know: a password they typed or
+ * chose, or Google. `endOtherSessions` runs before anything is saved, and when it fails nothing
+ * is: a session somebody else has must not get the record too, and the invitation still works.
+ */
+export async function linkAtSignIn(userId: string, token: string, how: "password" | "google", endOtherSessions: () => Promise<void>): Promise<TeamMember | InvitationRefusal> {
+  if (!(await isSwitchOn("sales_team_open"))) return "invitation";
   try {
-    await db.transaction(async (tx) => {
-      const proven = proof === "new_password" || (proof === "google" ? await hasNoPassword(tx, userId) : await invitationHolds(tx, confirmedEmail, proof.invitation));
-      const member = proven ? await linkSalesMember(userId, confirmedEmail, tx) : null;
-      if (member) await tx.delete(salesInvitations).where(eq(salesInvitations.memberId, member.id));
+    const refusal = await db.transaction(async (tx): Promise<InvitationRefusal | null> => {
+      const invited = await invitedLogin(tx, userId, token);
+      if (!invited) return (await getSalesMember(userId, tx)) ? null : "invitation";
+      if (!invited.onlyTheirs || (how === "google" && !invited.google)) return "contact";
+      if (how === "google" && invited.password) return "password";
+      await endOtherSessions();
+      const member = await linkSalesMember(userId, invited.email, tx);
+      if (!member) return "invitation";
+      await tx.delete(salesInvitations).where(eq(salesInvitations.memberId, member.id));
+      return null;
     });
+    if (refusal) return refusal;
   } catch (error) {
     throw withoutValues(error);
   }
-  return getTeamMember(userId);
+  return (await getTeamMember(userId)) ?? "invitation";
 }

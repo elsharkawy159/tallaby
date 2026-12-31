@@ -44,7 +44,7 @@ export const freshUserId = cache(() =>
 
 const ownPartner = cache((id: string) => getPartner(id));
 
-/** The employee behind a login, once per request, or null. Only a sign-in links a record (`linkEmployee`), never a page. */
+/** The employee behind a login, once per request, or null. Only signing in with an invitation links a record (`linkEmployee`), never a page. */
 const ownMember = cache((id: string) => getTeamMember(id));
 
 /** Shows the page or leaves it, as `elsewhere` decides. A partner on their own pages costs no question about the team. */
@@ -76,15 +76,15 @@ export async function requireJoining(): Promise<{ userId: string; partner: Partn
   return { userId, partner };
 }
 
-/** Every employee page except /team starts here. `capability` is what the page is for: somebody whose role hasn't got it goes to /team. */
+/** Every employee page except /team starts here. It asks Supabase, so a session that was ended stops at once. `capability` is what the page is for: somebody whose role hasn't got it goes to /team. */
 export async function requireMember(capability?: SalesCapability): Promise<TeamMember> {
-  const member = (await visit("team", await sessionUserId())).member!;
+  const member = (await visit("team", await freshUserId())).member!;
   if (capability && !can(member.role, capability)) return redirect({ href: "/team", locale: await getLocale() });
   return member;
 }
 
 /** For /team and the frame around it, which also open for somebody paused or who left: the page says so. `partner` leads to their partner account when they have one. */
 export async function requireTeamHome(): Promise<{ member: TeamMember; partner: PartnerSide | null }> {
-  const { member, partner } = await visit("team_home", await sessionUserId());
+  const { member, partner } = await visit("team_home", await freshUserId());
   return { member: member!, partner: partnerSide(partner) };
 }

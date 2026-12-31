@@ -7,14 +7,14 @@ import { Link } from "@/i18n/navigation";
 import { nextPath, signInHref, type SignInPage } from "@/lib/auth/next-path.lib";
 import { AUTH_LINK } from "./auth-parts";
 
-/** `always`: the page opens for somebody who is signed in too. */
-type Props = { page: SignInPage; always?: boolean; className?: string; children: React.ReactNode };
+/** `next`: where it leads when the address doesn't say it. */
+type Props = { page: SignInPage; next?: string; className?: string; children: React.ReactNode };
 
-function Keeping({ page, always = false, className, children }: Props) {
+function Keeping({ page, next: given = "", className, children }: Props) {
   const params = useSearchParams();
-  const next = nextPath(params.get("next"), "");
+  const next = nextPath(params.get("next"), given);
   return (
-    <Link href={signInHref(page, next || null, always || params.get("notice") === "ended")} className={cn(AUTH_LINK, className)}>
+    <Link href={signInHref(page, next || null, params.get("notice") === "ended")} className={cn(AUTH_LINK, className)}>
       {children}
     </Link>
   );
@@ -25,7 +25,7 @@ export function AuthLink(props: Props) {
   return (
     <Suspense
       fallback={
-        <Link href={props.page} className={cn(AUTH_LINK, props.className)}>
+        <Link href={signInHref(props.page, props.next ?? null)} className={cn(AUTH_LINK, props.className)}>
           {props.children}
         </Link>
       }

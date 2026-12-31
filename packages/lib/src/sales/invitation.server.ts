@@ -3,12 +3,12 @@
  * `sales_invitations` holds the last one of each person. Server-only.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, db, eq, gt, isNull, salesInvitations, salesMembers, sql } from "@workspace/db";
+import { and, db, eq, gt, isNull, salesInvitations, sql } from "@workspace/db";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { sendSalesInvitationEmail } from "../orders/notify";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { SalesError, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
+import { SalesError, type Result, type SalesErrorCode, type Tx } from "./access.server";
 import { ifUnchanged } from "./people.server";
 import { assertNotOwn, lockMember } from "./plans.server";
 
@@ -36,8 +36,8 @@ function record(tx: Tx, actorId: string, memberId: string, status: Status, invit
  * Emails somebody who hasn't signed in yet how to, while they are still as the admin saw
  * them. The backend reads the address and makes the link itself: neither ever comes back
  * here. The first step saves that it is being sent, so two admins can't both send it; the
- * email goes after that, and nobody waits for it. Every try has a new id and a new link, so
- * the newest email holds the one that works. A corrected address never waits.
+ * email goes after that, and nobody waits for it. Every try has a new id and a new link and ends
+ * the link before it at once, also when its own email doesn't go out. A corrected address never waits.
  */
 export async function sendTeamInvitation(actorId: string, seen: { memberId: string; revision: string }): Promise<Result> {
   const { memberId } = seen;
@@ -82,9 +82,8 @@ const hashOf = (token: string) => createHash("sha256").update(token).digest("hex
 
 /**
  * The one-time token for the email of an invitation. Only the backend asks, and writes it
- * only in that email; here its hash is saved. Once per invitation: asked again, the answer
- * is where the first try got to, so no second link ends the one that was sent. `replaced`:
- * a newer invitation or address took its place.
+ * only in that email; here its hash is saved. Once per try (`invitationId`): the backend asking
+ * again for the same one hears where it got to. `replaced`: a newer try or address took its place.
  */
 export async function makeInvitationToken({ memberId, invitationId }: { memberId: string; invitationId: string }): Promise<{ token: string } | "sent" | "sending" | "replaced"> {
   const token = randomBytes(32).toString("base64url");
@@ -100,13 +99,27 @@ export async function makeInvitationToken({ memberId, invitationId }: { memberId
   return now.status === "sent" ? "sent" : "sending";
 }
 
-/** Whether the token is the one of the last invitation to this address, and not too old. */
-export async function invitationHolds(q: Queryable, email: string, token: string): Promise<boolean> {
-  if (!z.string().regex(/^[\w-]{43}$/).safeParse(token).success) return false;
-  const [row] = await q
-    .select({ id: salesInvitations.invitationId })
-    .from(salesInvitations)
-    .innerJoin(salesMembers, eq(salesMembers.id, salesInvitations.memberId))
-    .where(and(eq(salesInvitations.tokenHash, hashOf(token)), gt(salesInvitations.expiresAt, sql`now()`), sql`lower(${salesMembers.email}) = lower(${email.trim()})`));
-  return row !== undefined;
+type InvitedLogin = { email: string; password: boolean; google: boolean; onlyTheirs: boolean };
+
+/**
+ * The login, when the token is the one of the last invitation, not too old, sent to the address
+ * the record has now, and that is the login's own confirmed email. Else null. `onlyTheirs`: no
+ * account elsewhere that opens this login (`auth.identities`; "email" is the login itself) has
+ * another email, or one that is missing or not confirmed. The record is locked until `tx` ends.
+ */
+export async function invitedLogin(tx: Tx, userId: string, token: string): Promise<InvitedLogin | null> {
+  if (!z.string().regex(/^[\w-]{43}$/).safeParse(token).success) return null;
+  const [row] = await tx.execute<InvitedLogin>(sql`
+    SELECT u.email, coalesce(u.encrypted_password, '') <> '' AS password,
+      EXISTS (SELECT 1 FROM auth.identities o WHERE o.user_id = u.id AND o.provider = 'google') AS google,
+      NOT EXISTS (
+        SELECT 1 FROM auth.identities o WHERE o.user_id = u.id AND o.provider <> 'email'
+          AND (lower(o.identity_data->>'email') = lower(u.email) AND o.identity_data->>'email_verified' = 'true') IS NOT TRUE
+      ) AS "onlyTheirs"
+    FROM sales_invitations i
+    JOIN sales_members m ON m.id = i.member_id AND lower(m.email) = lower(i.email)
+    JOIN auth.users u ON u.id = ${userId} AND lower(u.email) = lower(m.email) AND u.email_confirmed_at IS NOT NULL
+    WHERE i.token_hash = ${hashOf(token)} AND i.expires_at > now()
+    FOR UPDATE OF m`);
+  return row ?? null;
 }

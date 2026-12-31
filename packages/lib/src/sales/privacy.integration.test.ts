@@ -155,7 +155,11 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen).not.toBeNull();
       return seen;
     },
-    linkAtSignIn: async (p) => [await s.linkAtSignIn(p.userId, p.email, { invitation: "a".repeat(43) }), await s.linkAtSignIn(p.userId, p.email, "new_password")],
+    linkAtSignIn: async (p) => {
+      const refused = await s.linkAtSignIn(p.userId, "a".repeat(43), "password", async () => {});
+      await s.linkSalesMember(p.userId, p.email);
+      return [refused, await s.linkAtSignIn(p.userId, "a".repeat(43), "password", async () => {})];
+    },
     sendTeamInvitation: async (p) => {
       const seen = await s.getPerson(runner, p.memberId);
       if (!seen.ok) throw new Error(seen.error);

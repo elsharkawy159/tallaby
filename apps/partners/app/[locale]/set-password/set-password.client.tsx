@@ -8,7 +8,7 @@ import { AuthErrorNote } from "@/components/auth/auth-message.client";
 import { Button, Field } from "@/components/ui";
 import { PasswordInput } from "@/components/ui/password-input.client";
 import { Link } from "@/i18n/navigation";
-import { signInHref } from "@/lib/auth/next-path.lib";
+import { INVITATION_PAGE, signInHref } from "@/lib/auth/next-path.lib";
 import { useFields } from "@/lib/use-fields.client";
 import { useHash } from "@/lib/use-hash.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
@@ -27,6 +27,8 @@ function PasswordForm({ link }: { link: string | null }) {
   const { pending, result, run } = useServerAction(choosePassword, { error: "generic", opened: false }, (answer) => {
     if (answer.opened) setOpened(true);
   });
+  // Somebody who has a password by now signs in with the invitation's own token, the part after the dot.
+  const invitation = link?.split(".")[1];
   const useless = !opened && (link === "" || result?.error === "link_used");
   return (
     <>
@@ -44,10 +46,10 @@ function PasswordForm({ link }: { link: string | null }) {
         </form>
       )}
       <p className="flex flex-wrap justify-center gap-x-5 text-[13.5px]">
-        <Link href="/login" className={AUTH_LINK}>
+        <Link href={useless && invitation ? `${INVITATION_PAGE}#${invitation}` : "/login"} className={AUTH_LINK}>
           {t("login.submit")}
         </Link>
-        <Link href={signInHref("/forgot-password", null, true)} className={AUTH_LINK}>
+        <Link href={signInHref("/forgot-password", INVITATION_PAGE)} className={AUTH_LINK}>
           {t("login.forgot")}
         </Link>
       </p>

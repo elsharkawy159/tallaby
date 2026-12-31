@@ -2,7 +2,7 @@
 -- (ROADMAP.md F-202d, docs/superpowers/specs/2026-12-30-sales-platform-design.md
 -- section 4).
 --
--- One row per person, replaced by each new invitation and deleted when they sign in:
+-- One row per person, replaced by each new try, also one that fails, and deleted when they sign in:
 -- what is known about its email (sending, sent, unknown, failed), the address it went
 -- to, and the hash of its one-time token. The token itself is only ever in the email.
 --

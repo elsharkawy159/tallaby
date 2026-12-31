@@ -85,7 +85,7 @@ function visit(start: string, partner: keyof typeof PARTNERS, member: keyof type
   let at = start;
   for (let hops = 0; hops < 5; hops++) {
     const { pathname, searchParams } = new URL(at, "https://partners.test");
-    const next = pageRedirect(pathname, true, searchParams.get("notice")) ?? elsewhere(kind(pathname), { signedIn: true, partner: PARTNERS[partner], member: MEMBERS[member] });
+    const next = pageRedirect(pathname, true, searchParams) ?? elsewhere(kind(pathname), { signedIn: true, partner: PARTNERS[partner], member: MEMBERS[member] });
     if (!next || next === NOT_FOUND) return next ?? at;
     at = next;
   }

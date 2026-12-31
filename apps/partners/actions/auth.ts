@@ -10,8 +10,8 @@ import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
 import { authError, isPassword, readEmail, type AuthError } from "@/lib/auth/auth.lib";
-import { findEmployee, linkEmployee, sessionMadeBy } from "@/lib/auth/link-employee.server";
-import { landingPage, nextPath, SIDE_COOKIE } from "@/lib/auth/next-path.lib";
+import { cameWithGoogle, findEmployee, linkEmployee } from "@/lib/auth/link-employee.server";
+import { INVITATION_PAGE, landingPage, nextPath, RESET_FROM_INVITATION, SIDE_COOKIE } from "@/lib/auth/next-path.lib";
 import { saysNothing } from "@/lib/auth/unreachable.lib";
 import { createClient } from "@/supabase/server";
 
@@ -57,9 +57,8 @@ export async function logIn(input: { email: string; password: string; next?: str
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
   if (error) return failed("login", error);
   if (input.invitation !== undefined) {
-    const invited = await linkEmployee(data.user, { invitation: String(input.invitation) });
-    if (invited === "failed") return refuse("generic");
-    return invited ? go("/team") : refuse("invitation_used");
+    const refused = await linkEmployee(supabase.auth, data.user.id, String(input.invitation), "password");
+    return refused ? refuse(refused) : go("/team");
   }
   const member = await findEmployee(data.user.id);
   return go(landingPage(input.next, (await cookies()).get(SIDE_COOKIE)?.value, member));
@@ -97,13 +96,26 @@ export async function continueWithGoogle(next?: string | null): Promise<AuthResu
   return redirectOut(data.url);
 }
 
-/** Answers the same whether the email has an account or not. */
-export async function sendResetLink(input: string): Promise<AuthResult> {
+/**
+ * Back from Google on the page of an invitation, with its token, which waited in the tab. Without
+ * an error they stay there and sign in: this session wasn't made with Google just now.
+ */
+export async function openInvitation(invitation: string): Promise<AuthResult> {
+  if (!(await loginsPerAddress.consume(await clientIp())).ok) return refuse("rate_limited");
+  const { auth } = await createClient();
+  const { data } = await auth.getUser();
+  if (!data.user || !(await cameWithGoogle(auth))) return { error: null };
+  const refused = await linkEmployee(auth, data.user.id, String(invitation), "google");
+  return refused ? refuse(refused) : go("/team");
+}
+
+/** Answers the same whether the email has an account or not. `next`: the page they came from, when it is an invitation. */
+export async function sendResetLink(input: string, next?: string | null): Promise<AuthResult> {
   const email = readEmail(input);
   if (!email) return refuse("invalid_email");
   if (!(await emails.consume(await clientIp())).ok) return refuse("rate_limited");
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: await callbackUrl("/reset-password") });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: await callbackUrl(next === INVITATION_PAGE ? RESET_FROM_INVITATION : "/reset-password") });
   return error ? failed("reset link", error) : { error: null };
 }
 
@@ -118,15 +130,12 @@ async function changePassword(password: unknown): Promise<AuthResult> {
   return error ? failed("password change", error) : { error: null };
 }
 
-/** From the reset email. It shows whose email it is, so an employee's record is linked. Every device signs in again with the new password, this one too. */
-export async function resetPassword(password: string): Promise<AuthResult> {
+/** From the reset email. Every device signs in again with the new password, this one too. It never opens an invitation: somebody who came from one hears to open it again. */
+export async function resetPassword(password: string, next?: string | null): Promise<AuthResult> {
   const result = await changePassword(password);
   if (result.error) return result;
-  const { auth } = await createClient();
-  // This page also opens from a session made with a password, which shows nothing.
-  if (await sessionMadeBy(auth, "recovery")) await linkEmployee((await auth.getUser()).data.user, "new_password");
-  await auth.signOut({ scope: "global" });
-  return go("/login?notice=password_saved");
+  await (await createClient()).auth.signOut({ scope: "global" });
+  return go(`/login?notice=${next === INVITATION_PAGE ? "password_saved_invited" : "password_saved"}`);
 }
 
 /** `opened`: the link did its work and can't be opened again, so the page says so with the next try. */
@@ -157,11 +166,12 @@ export async function choosePassword(password: string, link: string, opened: boo
     if (!opened) await supabase.auth.updateUser({ password: `${crypto.randomUUID()}${crypto.randomUUID()}` });
     return { error, opened: true };
   }
-  await signOutOthers();
   const { data } = await supabase.auth.getUser();
-  const member = await linkEmployee(data.user, { invitation });
-  if (member === "failed") return { error: "generic", opened: true };
-  return go(member ? "/team" : "/overview");
+  const refused = data.user ? await linkEmployee(supabase.auth, data.user.id, invitation, "password") : "generic";
+  if (!refused) return go("/team");
+  // Linking ends the other sessions by itself. Without it they still go: the password is new.
+  await signOutOthers();
+  return refused === "invitation_used" ? go("/overview") : { error: refused, opened: true };
 }
 
 /** From the settings page: this device stays signed in. Once the password is saved the answer says so, whatever happens to the other devices. */

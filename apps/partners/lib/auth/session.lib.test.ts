@@ -40,7 +40,7 @@ function visit(start: string, signedIn: boolean, entry: Entry): string {
   let at = start;
   for (let hops = 0; hops < 5; hops++) {
     const { pathname, searchParams } = new URL(at, "https://partners.test");
-    const next = pageRedirect(pathname, signedIn, searchParams.get("notice")) ?? (pathname === "/join" ? joinPageRedirect(entry) : ["/", "/login", "/signup", "/forgot-password"].includes(pathname) ? null : partnerPageRedirect(entry));
+    const next = pageRedirect(pathname, signedIn, searchParams) ?? (pathname === "/join" ? joinPageRedirect(entry) : ["/", "/login", "/signup", "/forgot-password"].includes(pathname) ? null : partnerPageRedirect(entry));
     if (!next) return at;
     at = next;
   }

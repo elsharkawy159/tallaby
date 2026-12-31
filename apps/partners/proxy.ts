@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
   // We don't know: the page itself says so, instead of a sign-in page that wouldn't work either.
   if (signedIn === null) return response;
   const { locale, path } = splitLocale(pathname);
-  const target = pageRedirect(path, signedIn, request.nextUrl.searchParams.get("notice"));
+  const target = pageRedirect(path, signedIn, request.nextUrl.searchParams);
   // Only page views are redirected: a form sent after the session ended must get its answer ("sign in again"), not vanish.
   if (!target || !["GET", "HEAD"].includes(request.method)) return response;
 

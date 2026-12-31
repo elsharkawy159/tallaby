@@ -4,18 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const world = vi.hoisted(() => ({
   verify: null as null | { status: number; code: string; message: string },
   save: null as null | { code: string; message: string },
-  confirmed: true,
   linkFails: false,
   member: null as unknown,
   side: undefined as string | undefined,
   session: "a" as string | null,
   /** How Supabase says the session was made. */
   amr: [] as unknown,
-  /** The proofs that link this person's record. */
-  proofs: [] as string[],
+  /** What the invitation answers: null opens it. */
+  refusal: null as string | null,
+  outFails: false,
   did: [] as string[],
 }));
-const user = () => ({ id: "a", email: "mona@example.test", email_confirmed_at: world.confirmed ? "2026-01-01" : undefined });
+const user = () => ({ id: "a", email: "mona@example.test", email_confirmed_at: "2026-01-01" });
 vi.mock("@/supabase/server", () => ({
   createClient: async () => ({
     auth: {
@@ -26,14 +26,18 @@ vi.mock("@/supabase/server", () => ({
         return { data: { user: world.verify ? null : user() }, error: world.verify };
       },
       getClaims: async () => ({ data: world.session && { claims: { sub: world.session, amr: world.amr } }, error: null }),
-      getUser: async () => ({ data: { user: user() }, error: null }),
+      getUser: async () => ({ data: { user: world.session ? user() : null }, error: null }),
+      resetPasswordForEmail: async (_: string, { redirectTo }: { redirectTo: string }) => {
+        world.did.push(`email ${redirectTo}`);
+        return { error: null };
+      },
       updateUser: async ({ password }: { password: string }) => {
         world.did.push(password === "a new password" ? "save" : "lock");
         return { error: password === "a new password" ? world.save : null };
       },
       signOut: async ({ scope }: { scope: string }) => {
         world.did.push(`out ${scope}`);
-        return { error: null };
+        return { error: world.outFails ? { status: 500, message: "down" } : null };
       },
     },
   }),
@@ -43,11 +47,13 @@ vi.mock("@workspace/lib/sales/server", () => ({
     if (world.linkFails) throw new Error("database down");
     return world.member;
   },
-  linkAtSignIn: async (id: string, email: string, proof: string | { invitation: string }) => {
+  linkAtSignIn: async (id: string, token: string, how: string, endOtherSessions: () => Promise<void>) => {
     if (world.linkFails) throw new Error("database down");
-    const given = typeof proof === "string" ? proof : proof.invitation;
-    world.did.push(`link ${id} ${email} ${given}`);
-    return world.proofs.includes(given) ? world.member : null;
+    world.did.push(`open ${id} ${token} ${how}`);
+    if (world.refusal) return world.refusal;
+    await endOtherSessions();
+    world.did.push("linked");
+    return world.member;
   },
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => world.side && { value: world.side } }) }));
@@ -63,95 +69,112 @@ import { logServerError } from "@workspace/db/log";
 import { GET } from "@/app/api/auth/callback/route";
 import { GET as home } from "@/app/api/auth/home/route";
 import { findEmployee } from "@/lib/auth/link-employee.server";
-import { choosePassword, logIn, resetPassword } from "./auth";
+import { choosePassword, logIn, openInvitation, resetPassword, sendResetLink } from "./auth";
 
 const TOKEN = "a".repeat(56);
 const OURS = "b".repeat(43);
 const LINK = `${TOKEN}.${OURS}`;
-const linked = (proof: string) => `link a mona@example.test ${proof}`;
+const opened = (how = "password") => [`open a ${OURS} ${how}`, "out others", "linked"];
+const refused = (how = "password") => `open a ${OURS} ${how}`;
 const PASSWORD = { email: "mona@example.test", password: "x" };
 
 beforeEach(() => {
-  Object.assign(world, { verify: null, save: null, confirmed: true, linkFails: false, member: { id: "m", status: "active" }, side: undefined, session: "a", amr: [], proofs: ["new_password", "google", OURS], did: [] });
+  Object.assign(world, { verify: null, save: null, linkFails: false, outFails: false, member: { id: "m", status: "active" }, side: undefined, session: "a", amr: [], refusal: null, did: [] });
 });
 
-const madeBy = (method: string) => [{ method, timestamp: 1 }];
-const comeBack = async (next = "/payouts") => new URL((await GET(new NextRequest(`https://partners.test/api/auth/callback?code=x&next=${next}`))).headers.get("location")!).pathname;
+const madeBy = (method: string, secondsAgo = 5) => [{ method, timestamp: Math.floor(Date.now() / 1000) - secondsAgo }];
+const comeBack = async (next = "/payouts") => {
+  const { pathname, search } = new URL((await GET(new NextRequest(`https://partners.test/api/auth/callback?${new URLSearchParams({ code: "x", next })}`))).headers.get("location")!);
+  return pathname + search;
+};
 
-// Somebody signs up with an invited email and a password of their own; its owner clicks "confirm".
-describe("a stranger with a confirmed account on somebody else's email", () => {
+// A login can change its email to somebody else's, so signing in shows some mailbox, and not the one that was invited.
+describe("without the token of the invitation nothing is ever opened", () => {
   beforeEach(() => void (world.member = null));
 
-  it("gets nothing linked, whatever they do with their password", async () => {
+  it("a password, a new password from an old recovery session, or Google", async () => {
     await logIn(PASSWORD);
     expect(world.did).toEqual(["go /overview"]);
-    // Asks for a new password from a session their password made.
-    Object.assign(world, { amr: madeBy("password"), did: [] });
-    await resetPassword("a new password");
-    expect(world.did.filter((step) => step.startsWith("link"))).toEqual([]);
-    // Sends the forms of the invitation without its token, or with a made-up one.
-    world.proofs = ["new_password", "google"];
     world.did = [];
-    for (const link of ["", TOKEN, `.${OURS}`]) expect(await choosePassword("a new password", link, true)).toMatchObject({ error: "link_used" });
-    expect(world.did).toEqual([]);
-    expect(await logIn({ ...PASSWORD, invitation: OURS })).toEqual({ error: "invitation_used" });
-    expect(await logIn({ ...PASSWORD, invitation: "" })).toEqual({ error: "invitation_used" });
-  });
-
-  it("nor does the click on the confirmation email", async () => {
-    for (const method of ["email/signup", "otp", "magiclink", "email_change", "password"]) {
+    for (const method of ["password", "recovery", "otp"]) {
+      world.amr = madeBy(method);
+      await resetPassword("a new password");
+    }
+    for (const method of ["oauth", "recovery", "email/signup", "email_change", "password"]) {
       world.amr = madeBy(method);
       expect(await comeBack()).toBe("/payouts");
+      expect(await comeBack("/invitation")).toBe("/invitation");
     }
-    for (const amr of [undefined, null, "oauth", [], [null], [{}]]) {
-      world.amr = amr;
-      expect(await comeBack()).toBe("/payouts");
-    }
-    expect(world.did).toEqual([]);
+    for (const link of ["", TOKEN, `.${OURS}`]) expect(await choosePassword("a new password", link, true)).toMatchObject({ error: "link_used" });
+    expect(world.did.filter((step) => /open|link/.test(step))).toEqual([]);
+  });
+
+  it("a made-up token is refused", async () => {
+    world.refusal = "invitation";
+    world.amr = madeBy("oauth");
+    expect(await logIn({ ...PASSWORD, invitation: OURS })).toEqual({ error: "invitation_used" });
+    expect(await openInvitation(OURS)).toEqual({ error: "invitation_used" });
+    expect(world.did).toEqual([refused(), refused("google")]);
   });
 });
 
-describe("signing in links an employee's record", () => {
-  it("with Google", async () => {
-    for (const amr of [madeBy("oauth"), ["oauth"]]) {
-      Object.assign(world, { amr, did: [] });
-      expect(await comeBack("/invitation")).toBe("/team");
-      expect(world.did).toEqual([linked("google")]);
-    }
-    // Their login has a password too, so Google alone isn't enough: the page asks for it.
-    world.proofs = [];
-    expect(await comeBack("/invitation")).toBe("/invitation");
-  });
-
-  it("with a new password from the reset email, before every device is signed out", async () => {
-    world.amr = madeBy("recovery");
-    await resetPassword("a new password");
-    expect(world.did).toEqual(["save", linked("new_password"), "out global", "go /login?notice=password_saved"]);
-    Object.assign(world, { save: { code: "weak_password", message: "weak" }, did: [] });
-    await resetPassword("a new password");
-    expect(world.did).toEqual(["save"]);
-  });
-
-  it("with a password and the token of the invitation", async () => {
+describe("the token of the invitation, with a sign-in just now", () => {
+  it("a password typed on its page opens it, and ends the other sessions first", async () => {
     await logIn({ ...PASSWORD, next: "/invitation", invitation: OURS });
-    expect(world.did).toEqual([linked(OURS), "go /team"]);
+    expect(world.did).toEqual([...opened(), "go /team"]);
   });
 
-  it("a used, old or replaced token, or somebody else's, says so and links nothing", async () => {
-    world.proofs = [];
-    expect(await logIn({ ...PASSWORD, invitation: OURS })).toEqual({ error: "invitation_used" });
-    expect(world.did).toEqual([linked(OURS)]);
-    // Trouble on our side doesn't blame the invitation.
-    world.linkFails = true;
+  it("Google opens it, only when the session was made with Google just now", async () => {
+    world.amr = madeBy("oauth");
+    await openInvitation(OURS);
+    expect(world.did).toEqual([...opened("google"), "go /team"]);
+    world.did = [];
+    for (const amr of [undefined, null, "oauth", [], [null], [{}], ["oauth"], [{ method: "oauth" }], madeBy("oauth", 601), madeBy("password"), madeBy("recovery")]) {
+      world.amr = amr;
+      expect(await openInvitation(OURS)).toEqual({ error: null });
+    }
+    Object.assign(world, { amr: madeBy("oauth"), session: null });
+    expect(await openInvitation(OURS)).toEqual({ error: null });
+    expect(world.did).toEqual([]);
+  });
+
+  it("says what to do when it can't be opened", async () => {
+    world.amr = madeBy("oauth");
+    for (const [refusal, error] of [["invitation", "invitation_used"], ["password", "invitation_password"], ["contact", "invitation_contact"]]) {
+      world.refusal = refusal!;
+      expect(await openInvitation(OURS)).toEqual({ error });
+    }
+    expect(await logIn({ ...PASSWORD, invitation: OURS })).toEqual({ error: "invitation_contact" });
+    expect(logServerError).toHaveBeenLastCalledWith("sales", expect.any(String), { userId: "a" });
+  });
+
+  it("trouble on our side doesn't blame the invitation, and nothing is linked while other sessions can't be ended", async () => {
+    world.outFails = true;
+    expect(await logIn({ ...PASSWORD, invitation: OURS })).toEqual({ error: "generic" });
+    expect(world.did).not.toContain("linked");
+    Object.assign(world, { outFails: false, linkFails: true });
     expect(await logIn({ ...PASSWORD, invitation: OURS })).toEqual({ error: "generic" });
   });
+});
 
-  it("only with a confirmed email, and a failure never stops a sign-in", async () => {
-    Object.assign(world, { confirmed: false, amr: madeBy("oauth") });
-    expect(await comeBack()).toBe("/payouts");
-    expect(world.did).toEqual([]);
-    Object.assign(world, { confirmed: true, linkFails: true });
-    expect(await comeBack()).toBe("/payouts");
+describe("a new password for somebody who came from an invitation", () => {
+  it("asks them to open the invitation again; anybody else hears what they always did", async () => {
+    await resetPassword("a new password", "/invitation");
+    expect(world.did).toEqual(["save", "out global", "go /login?notice=password_saved_invited"]);
+    for (const next of [undefined, null, "/payouts", "/team"]) {
+      world.did = [];
+      await resetPassword("a new password", next);
+      expect(world.did.at(-1)).toBe("go /login?notice=password_saved");
+    }
+  });
+
+  it("the way there goes with the link of the email, and nothing of the invitation does", async () => {
+    for (const [next, page] of [["/invitation", "/reset-password?next=%2Finvitation"], ["/payouts", "/reset-password"], [undefined, "/reset-password"]] as const) {
+      await sendResetLink("mona@example.test", next);
+      const [, to] = world.did.at(-1)!.split(" ");
+      expect(new URL(to!).searchParams.get("next")).toBe(page);
+      expect(await comeBack(page)).toBe(page);
+    }
   });
 });
 
@@ -192,11 +215,17 @@ it("a partner's pages open without the team's part when looking for the employee
 describe("choosePassword, from an invitation", () => {
   it("opens the link and saves the password in one step, then links the record", async () => {
     await choosePassword("a new password", LINK, false);
-    expect(world.did).toEqual([`verify invite ${TOKEN}`, "save", "out others", linked(OURS), "go /team"]);
+    expect(world.did).toEqual([`verify invite ${TOKEN}`, "save", ...opened(), "go /team"]);
+  });
+
+  it("another way into the login refuses, and its sessions end all the same", async () => {
+    world.refusal = "contact";
+    expect(await choosePassword("a new password", LINK, false)).toEqual({ error: "invitation_contact", opened: true });
+    expect(world.did.slice(-2)).toEqual([refused(), "out others"]);
   });
 
   it("somebody who isn't an employee any more goes where everybody goes", async () => {
-    world.member = null;
+    world.refusal = "invitation";
     await choosePassword("a new password", LINK, false);
     expect(world.did.at(-1)).toBe("go /overview");
   });
@@ -222,7 +251,7 @@ describe("choosePassword, from an invitation", () => {
     expect(world.did).toEqual([`verify invite ${TOKEN}`, "save", "lock"]);
     Object.assign(world, { save: null, did: [] });
     await choosePassword("a new password", LINK, true);
-    expect(world.did).toEqual(["save", "out others", linked(OURS), "go /team"]);
+    expect(world.did).toEqual(["save", ...opened(), "go /team"]);
   });
 
   it("saved, but the record couldn't be linked: trying again with the same password finishes it", async () => {
@@ -230,6 +259,6 @@ describe("choosePassword, from an invitation", () => {
     expect(await choosePassword("a new password", LINK, false)).toEqual({ error: "generic", opened: true });
     Object.assign(world, { linkFails: false, save: { code: "same_password", message: "same" }, did: [] });
     await choosePassword("a new password", LINK, true);
-    expect(world.did.slice(-2)).toEqual([linked(OURS), "go /team"]);
+    expect(world.did.slice(-4)).toEqual([...opened(), "go /team"]);
   });
 });

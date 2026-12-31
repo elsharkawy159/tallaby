@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Props = { searchParams: Promise<{ notice?: string | string[] }> };
-const NOTICES = ["link", "sign_in", "password_saved", "ended", "closed"] as const;
+const NOTICES = ["link", "sign_in", "password_saved", "password_saved_invited", "ended", "closed"] as const;
 
 /** What the sign-in link or the password page sent them here with. */
 async function Notice({ searchParams }: Props) {
@@ -24,7 +24,7 @@ async function Notice({ searchParams }: Props) {
   if (!known) return null;
   const t = await getTranslations("auth.notices");
   return (
-    <Note role="status" tone={known === "password_saved" ? "success" : "amber"}>
+    <Note role="status" tone={known.startsWith("password_saved") ? "success" : "amber"}>
       {t(known)}
     </Note>
   );

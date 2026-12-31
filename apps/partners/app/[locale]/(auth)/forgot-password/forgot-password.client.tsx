@@ -9,6 +9,7 @@ import { AuthErrorNote } from "@/components/auth/auth-message.client";
 import { AuthHeading } from "@/components/auth/auth-parts";
 import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
+import { currentNext } from "@/lib/auth/current-next.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
@@ -19,7 +20,7 @@ export function ForgotPassword() {
   const [email, setEmail] = useState("");
   const submit = onSubmitFields((field) => {
     setEmail(field("email").trim());
-    run(field("email"));
+    run(field("email"), currentNext());
   });
   const sent = result && !result.error;
 
@@ -28,7 +29,7 @@ export function ForgotPassword() {
       {sent ? (
         <>
           <AuthHeading icon={MailCheck} tone="success" title={t("forgot.sentTitle")} subtitle={t.rich("forgot.sent", { email: () => <bdi className="font-semibold text-(--s-text)">{email}</bdi> })} />
-          <ResendLink email={email} send={sendResetLink} />
+          <ResendLink email={email} send={(address) => sendResetLink(address, currentNext())} />
         </>
       ) : (
         <>

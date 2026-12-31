@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Opened by the invitation of an employee who has an account already (F-202d), signed in or
- * not: they always sign in here, as a session alone doesn't show whose it is. It never says
+ * not: they always sign in here, as a session from before doesn't show whose it is. It never says
  * what the invitation is for, as anybody can open this address.
  */
 export default async function InvitationPage() {

@@ -1,22 +1,35 @@
-import type { User } from "@supabase/supabase-js";
 import { logServerError } from "@workspace/db/log";
-import { getTeamMember, linkAtSignIn, type LinkProof, type TeamMember } from "@workspace/lib/sales/server";
+import { getTeamMember, linkAtSignIn, type InvitationRefusal, type TeamMember } from "@workspace/lib/sales/server";
 import type { createClient } from "@/supabase/server";
+import type { AuthError } from "./auth.lib";
 
 type Auth = Awaited<ReturnType<typeof createClient>>["auth"];
 
+const REFUSED = { invitation: "invitation_used", password: "invitation_password", contact: "invitation_contact" } as const satisfies Record<InvitationRefusal, AuthError>;
+
+/** Supabase may not answer, and the record stays locked until it does. */
+const SECONDS_TO_END_SESSIONS = 8;
+
 /**
- * Gives an employee who just signed in the record that waits for their email (F-202d). Only an
- * email Supabase says is confirmed counts, and only with a `proof` that it is really them.
- * `failed`: we couldn't look, which is logged.
+ * Opens an employee's record for who just signed in with the token of their invitation (F-202d).
+ * Null: they are in. Their other sessions end first; when that fails nothing is linked, and
+ * trying again finishes it.
  */
-export async function linkEmployee(user: Pick<User, "id" | "email" | "email_confirmed_at"> | null | undefined, proof: LinkProof): Promise<TeamMember | null | "failed"> {
-  if (!user?.email || !user.email_confirmed_at) return null;
+export async function linkEmployee(auth: Auth, userId: string, token: string, how: "password" | "google"): Promise<AuthError | null> {
+  const endOtherSessions = async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => void (timer = setTimeout(() => reject(new Error("Supabase didn't answer")), SECONDS_TO_END_SESSIONS * 1000)));
+    const { error } = await Promise.race([auth.signOut({ scope: "others" }), late]).finally(() => clearTimeout(timer));
+    if (error) throw error;
+  };
   try {
-    return await linkAtSignIn(user.id, user.email, proof);
+    const answer = await linkAtSignIn(userId, token, how, endOtherSessions);
+    if (typeof answer !== "string") return null;
+    if (answer === "contact") logServerError("sales", "an invitation wasn't opened: the login has an identity with another email", { userId });
+    return REFUSED[answer];
   } catch (error) {
-    logServerError("sales", "linking an employee at sign-in failed", { userId: user.id }, error);
-    return "failed";
+    logServerError("sales", "linking an employee at sign-in failed", { userId }, error);
+    return "generic";
   }
 }
 
@@ -30,15 +43,13 @@ export async function findEmployee(userId: string): Promise<TeamMember | null> {
   }
 }
 
-/**
- * Whether the session was made this way, from the `amr` claim that Supabase signs: `oauth` is
- * Google, `recovery` the link of a reset email. Supabase calls the claim optional, so without
- * it the answer is no. `jwt` for a session made in this request.
- */
-export async function sessionMadeBy(auth: Auth, method: "oauth" | "recovery", jwt?: string): Promise<boolean> {
+const GOOGLE_MINUTES = 10;
+
+/** Whether this session was made with Google just now, from the `amr` claim that Supabase signs. The claim is optional: without it the answer is no. */
+export async function cameWithGoogle(auth: Auth): Promise<boolean> {
   try {
-    const amr: unknown = (await auth.getClaims(jwt)).data?.claims.amr;
-    return Array.isArray(amr) && amr.some((entry) => (typeof entry === "string" ? entry : entry?.method) === method);
+    const amr: unknown = (await auth.getClaims()).data?.claims.amr;
+    return Array.isArray(amr) && amr.some((entry) => entry?.method === "oauth" && Date.now() / 1000 - entry.timestamp < GOOGLE_MINUTES * 60);
   } catch {
     return false;
   }

@@ -8,8 +8,11 @@ const TEAM_PAGES = ["/team", "/team/settings"];
 /** Where an employee who has an account opens their invitation. */
 export const INVITATION_PAGE = "/invitation";
 
+/** A new password for somebody who came from their invitation: afterwards they hear to open it again. */
+export const RESET_FROM_INVITATION = `/reset-password?${new URLSearchParams({ next: INVITATION_PAGE })}`;
+
 /** A target from a query string: one of ours, else the fallback. Whole addresses only, so none can leave this site. */
-export const nextPath = (value: unknown, fallback = "/overview"): string => (typeof value === "string" && [...PAGES, ...TEAM_PAGES, INVITATION_PAGE].includes(value) ? value : fallback);
+export const nextPath = (value: unknown, fallback = "/overview"): string => (typeof value === "string" && [...PAGES, ...TEAM_PAGES, INVITATION_PAGE, RESET_FROM_INVITATION].includes(value) ? value : fallback);
 
 /** The page to come back to for somebody who must sign in first. A team page counts as an unknown address, so nobody learns that it exists. */
 export const askedPage = (path: string): string | null => (PAGES.includes(path) ? path : null);

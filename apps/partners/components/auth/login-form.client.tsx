@@ -37,7 +37,7 @@ export function LoginForm({ invitation }: { invitation?: string | null }) {
           label={t("password")}
           htmlFor={id("password")}
           hint={
-            <AuthLink page="/forgot-password" always={invited} className="-my-3">
+            <AuthLink page="/forgot-password" next={invited ? INVITATION_PAGE : undefined} className="-my-3">
               {t("login.forgot")}
             </AuthLink>
           }

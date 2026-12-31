@@ -79,8 +79,8 @@ export async function getSalesMember(userId: string, q: Queryable = db): Promise
  * too, so a caller's mistake can't hand over a record. After that no change of email, on
  * either side, moves the record. Nor does a deleted login: its email may be somebody
  * else's by now, so an admin has to invite again. Someone who left before signing in
- * gets nothing. That this session is really the person's is for the caller to know:
- * sign-ins go through `linkAtSignIn`.
+ * gets nothing. An email alone doesn't show that they are the person invited: sign-ins go
+ * through `linkAtSignIn`, which asks for the token of the invitation.
  */
 export async function linkSalesMember(userId: string, confirmedEmail: string, q: Queryable = db): Promise<SalesMember | null> {
   try {

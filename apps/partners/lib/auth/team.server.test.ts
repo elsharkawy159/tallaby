@@ -7,6 +7,8 @@ const world = vi.hoisted(() => ({
   member: null as unknown,
   linked: 0,
   askedUser: 0,
+  /** The session was ended elsewhere; its token still says who it was. */
+  ended: false,
 }));
 class Left extends Error {}
 vi.mock("react", async (original) => ({ ...(await original<object>()), cache: (run: unknown) => run }));
@@ -34,7 +36,7 @@ vi.mock("@/supabase/server", () => ({
       getClaims: async () => ({ data: { claims: world.userId ? { sub: world.userId } : undefined }, error: null }),
       getUser: async () => {
         world.askedUser++;
-        return { data: { user: { id: "a", email: "mona@example.test", email_confirmed_at: "2026-01-01" } }, error: null };
+        return world.userId && !world.ended ? { data: { user: { id: world.userId } }, error: null } : { data: { user: null }, error: { status: 403, code: "session_not_found" } };
       },
     },
   }),
@@ -47,7 +49,7 @@ const partner = { id: "a", status: "active", termsAccepted: true };
 const outcome = (visit: () => Promise<unknown>) => visit().then(() => "shown", (error: Error) => error.message);
 
 describe("the pages of an employee", () => {
-  beforeEach(() => void Object.assign(world, { userId: "a", partner: null, member: null, linked: 0, askedUser: 0 }));
+  beforeEach(() => void Object.assign(world, { userId: "a", partner: null, member: null, linked: 0, askedUser: 0, ended: false }));
 
   it("open for an employee, and for nobody else", async () => {
     world.member = member;
@@ -58,6 +60,11 @@ describe("the pages of an employee", () => {
     expect(await outcome(requireTeamHome)).toBe("not found");
     world.userId = null;
     expect(await outcome(requireMember)).toBe("/login?notice=ended");
+  });
+
+  it("a session that was ended elsewhere stops at once", async () => {
+    Object.assign(world, { member, ended: true });
+    for (const page of [requireMember, requireTeamHome]) expect(await outcome(page)).toBe("/login?notice=ended");
   });
 
   it("ask for a capability, never for a role", async () => {
@@ -80,7 +87,7 @@ describe("the pages of an employee", () => {
     expect(await outcome(requireJoining)).toBe("shown");
     expect(await outcome(requireMember)).toBe("not found");
     expect(await outcome(requireTeamHome)).toBe("not found");
-    expect(world).toMatchObject({ linked: 0, askedUser: 0 });
+    expect(world.linked).toBe(0);
   });
 
   it("an employee's partner account that isn't finished: /join opens, and the team leads there", async () => {
