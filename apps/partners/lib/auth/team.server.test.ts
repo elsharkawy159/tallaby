@@ -3,13 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The session, the two records and the redirects are made up; what each page does with them is real.
 const world = vi.hoisted(() => ({
   userId: "a" as string | null,
-  confirmed: true,
   partner: null as unknown,
   member: null as unknown,
-  waiting: null as unknown,
-  open: true,
-  fail: false,
-  linked: [] as string[],
+  linked: 0,
   askedUser: 0,
 }));
 class Left extends Error {}
@@ -27,15 +23,10 @@ vi.mock("@/i18n/navigation", () => ({
   },
 }));
 vi.mock("@workspace/db/log", () => ({ logServerError: vi.fn() }));
-vi.mock("@workspace/lib/stores/switches/server", () => ({ isSwitchOnForRender: async () => world.open }));
 vi.mock("@workspace/lib/partners/server", () => ({ getPartner: async () => world.partner }));
 vi.mock("@workspace/lib/sales/server", () => ({
   getTeamMember: async () => world.member,
-  linkAtSignIn: async (_id: string, email: string) => {
-    if (world.fail) throw new Error("database down");
-    world.linked.push(email);
-    return world.waiting;
-  },
+  linkAtSignIn: async () => void world.linked++,
 }));
 vi.mock("@/supabase/server", () => ({
   createClient: async () => ({
@@ -43,7 +34,7 @@ vi.mock("@/supabase/server", () => ({
       getClaims: async () => ({ data: { claims: world.userId ? { sub: world.userId } : undefined }, error: null }),
       getUser: async () => {
         world.askedUser++;
-        return { data: { user: { id: "a", email: "mona@example.test", email_confirmed_at: world.confirmed ? "2026-01-01" : undefined } }, error: null };
+        return { data: { user: { id: "a", email: "mona@example.test", email_confirmed_at: "2026-01-01" } }, error: null };
       },
     },
   }),
@@ -56,7 +47,7 @@ const partner = { id: "a", status: "active", termsAccepted: true };
 const outcome = (visit: () => Promise<unknown>) => visit().then(() => "shown", (error: Error) => error.message);
 
 describe("the pages of an employee", () => {
-  beforeEach(() => void Object.assign(world, { userId: "a", confirmed: true, partner: null, member: null, waiting: null, open: true, fail: false, linked: [], askedUser: 0 }));
+  beforeEach(() => void Object.assign(world, { userId: "a", partner: null, member: null, linked: 0, askedUser: 0 }));
 
   it("open for an employee, and for nobody else", async () => {
     world.member = member;
@@ -83,30 +74,26 @@ describe("the pages of an employee", () => {
     }
   });
 
-  it("somebody already signed in elsewhere is linked on the way, instead of being sent to /join", async () => {
-    world.waiting = member;
-    for (const visit of [requirePartner, requireJoining]) expect(await outcome(visit)).toBe("/team");
-    expect(await outcome(requireMember)).toBe("shown");
-    expect(world.linked).toEqual(["mona@example.test", "mona@example.test", "mona@example.test"]);
-  });
-
-  it("an email that isn't confirmed links nothing", async () => {
-    Object.assign(world, { waiting: member, confirmed: false });
-    expect(await outcome(requireMember)).toBe("not found");
-    expect(world.linked).toEqual([]);
-  });
-
-  it("while the switch is off nobody is asked anything more, and /join is as before", async () => {
-    Object.assign(world, { waiting: member, open: false });
+  // Somebody may have signed up with an invited email: no page may hand over the record, or say that it waits.
+  it("a page never links a record: a session alone doesn't show whose it is", async () => {
     expect(await outcome(requirePartner)).toBe("/join");
     expect(await outcome(requireJoining)).toBe("shown");
     expect(await outcome(requireMember)).toBe("not found");
-    expect(world.askedUser).toBe(0);
+    expect(await outcome(requireTeamHome)).toBe("not found");
+    expect(world).toMatchObject({ linked: 0, askedUser: 0 });
   });
 
-  it("a failed link never stops somebody who is joining", async () => {
-    world.fail = true;
+  it("an employee's partner account that isn't finished: /join opens, and the team leads there", async () => {
+    Object.assign(world, { member, partner: { ...partner, termsAccepted: false } });
     expect(await outcome(requireJoining)).toBe("shown");
+    expect(await outcome(requirePartner)).toBe("/team");
+    expect((await requireTeamHome()).partner).toMatchObject({ href: "/join" });
+    world.partner = partner;
+    expect(await outcome(requirePartner)).toBe("shown");
+    expect((await requireTeamHome()).partner).toMatchObject({ href: "/overview" });
+    world.partner = null;
+    expect(await outcome(requireJoining)).toBe("/team");
+    expect((await requireTeamHome()).partner).toBeNull();
   });
 
   it("a partner's own pages ask nothing about the team", async () => {

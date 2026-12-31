@@ -1,8 +1,8 @@
 /** Pages for people who aren't signed in. Everything else needs a session. */
 const SIGNED_OUT_PAGES = ["/", "/login", "/signup", "/forgot-password"];
 
-/** For everybody: the link of an invitation signs its reader in, whoever is signed in here now. */
-const OPEN_PAGES = ["/set-password"];
+/** For everybody: an invitation signs its reader in, whoever is signed in here now. */
+const OPEN_PAGES = ["/set-password", "/invitation"];
 
 /** Where a page sends someone it finds signed out. */
 export const SESSION_ENDED = "/login?notice=ended";

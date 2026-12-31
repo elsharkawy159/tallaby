@@ -6,14 +6,15 @@ import { AccountMenu } from "@/components/shell/account-menu.client";
 import { EmployeeBanner } from "@/components/shell/employee-banner";
 import { Frame } from "@/components/shell/frame";
 import { SuspendedBanner } from "@/components/shell/suspended-banner";
-import { ownMember, requirePartner } from "@/lib/auth/session.server";
+import { findEmployee } from "@/lib/auth/link-employee.server";
+import { requirePartner } from "@/lib/auth/session.server";
 
 /** Waits for the session, so nobody who isn't a partner is ever sent the menu or the group link. */
 export const instant = false;
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const partner = await requirePartner();
-  const [tBell, tTeam, locale, bells, member] = await Promise.all([getTranslations("bell"), getTranslations("team"), getLocale(), listPartnerBells(partner.id), ownMember(partner.id)]);
+  const [tBell, tTeam, locale, bells, member] = await Promise.all([getTranslations("bell"), getTranslations("team"), getLocale(), listPartnerBells(partner.id), findEmployee(partner.id)]);
   return (
     <Frame
       side="partner"

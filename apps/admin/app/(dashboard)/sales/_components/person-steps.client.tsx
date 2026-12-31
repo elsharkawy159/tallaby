@@ -62,7 +62,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
       input = { step, joinedOn: fields.day };
     } else if (step !== "send") input = { step };
 
-    const answer = await (input ? personStepAction({ memberId: person.id, revision, ...input }) : sendInvitationAction(person.id)).catch(() => ({ ok: false as const, error: "failed" as const }));
+    const answer = await (input ? personStepAction({ memberId: person.id, revision, ...input }) : sendInvitationAction({ memberId: person.id, revision })).catch(() => ({ ok: false as const, error: "failed" as const }));
     if (!answer.ok) {
       if (atDay(answer.error, asksDay)) return fail("day", ERRORS[answer.error]);
       return refusalOf(answer).error;

@@ -4,10 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { AuthLink } from "@/components/auth/auth-link.client";
 import { AuthHeading } from "@/components/auth/auth-parts";
 import { GoogleSignIn } from "@/components/auth/google-sign-in.client";
+import { LoginForm } from "@/components/auth/login-form.client";
 import { FreshPage } from "@/components/fresh-page.client";
 import { Note } from "@/components/ui";
 import { AuthLegal } from "@/components/auth/auth-legal";
-import { LoginForm } from "./login-form.client";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.login");

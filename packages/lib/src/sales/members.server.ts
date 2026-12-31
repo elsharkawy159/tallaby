@@ -79,13 +79,14 @@ export async function getSalesMember(userId: string, q: Queryable = db): Promise
  * too, so a caller's mistake can't hand over a record. After that no change of email, on
  * either side, moves the record. Nor does a deleted login: its email may be somebody
  * else's by now, so an admin has to invite again. Someone who left before signing in
- * gets nothing.
+ * gets nothing. That this session is really the person's is for the caller to know:
+ * sign-ins go through `linkAtSignIn`.
  */
-export async function linkSalesMember(userId: string, confirmedEmail: string): Promise<SalesMember | null> {
+export async function linkSalesMember(userId: string, confirmedEmail: string, q: Queryable = db): Promise<SalesMember | null> {
   try {
-    const own = await getSalesMember(userId);
+    const own = await getSalesMember(userId, q);
     if (own) return own;
-    await db
+    await q
       .update(salesMembers)
       .set({ userId, linkedAt: sql`now()`, status: sql`CASE WHEN ${salesMembers.status} = 'invited' THEN 'active' ELSE ${salesMembers.status} END`, updatedAt: sql`now()` })
       .where(
@@ -97,7 +98,7 @@ export async function linkSalesMember(userId: string, confirmedEmail: string): P
           sql`EXISTS (SELECT 1 FROM auth.users au WHERE au.id = ${userId} AND lower(au.email) = lower(${confirmedEmail.trim()}) AND au.email_confirmed_at IS NOT NULL)`,
         ),
       );
-    return await getSalesMember(userId);
+    return await getSalesMember(userId, q);
   } catch (error) {
     throw withoutValues(error);
   }

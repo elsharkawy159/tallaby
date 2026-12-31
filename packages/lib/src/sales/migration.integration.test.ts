@@ -6,12 +6,12 @@ import { afterAll, describe, expect, it } from "vitest";
 import { FULL_TIME_RULES, PART_TIME_RULES, payRulesSchema } from "./rules.lib";
 
 /**
- * The tables of the sales team (0247, F-202d). Every test runs in a transaction that
+ * The tables of the sales team (0247, and 0250 for the invitations, F-202d). Every test runs in a transaction that
  * rolls back. Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0247_sales_team.sql"), "utf8");
-const TABLES = ["admin_grants", "sales_member_periods", "sales_members", "sales_plan_history", "sales_plan_private", "sales_plan_versions", "sales_template_private", "sales_templates"];
+const MIGRATION = ["0247_sales_team.sql", "0250_sales_invitations.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../db/migrations", file), "utf8")).join("\n");
+const TABLES = ["admin_grants", "sales_invitations", "sales_member_periods", "sales_members", "sales_plan_history", "sales_plan_private", "sales_plan_versions", "sales_template_private", "sales_templates"];
 const PART_TIME = "5a1e5000-0000-4000-8000-000000000001";
 const FULL_TIME = "5a1e5000-0000-4000-8000-000000000002";
 

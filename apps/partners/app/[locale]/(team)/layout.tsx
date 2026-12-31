@@ -15,7 +15,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   const [t, messages] = await Promise.all([getTranslations("team"), getMessages()]);
   return (
     <NextIntlClientProvider messages={messages}>
-      <Frame side="team" header={<AccountMenu name={member.name} other={partner && { side: "partner", href: "/overview", label: t("toPartner") }} />}>
+      <Frame side="team" header={<AccountMenu name={member.name} other={partner && { side: "partner", href: partner.href, label: t(partner.label) }} />}>
         {children}
       </Frame>
     </NextIntlClientProvider>

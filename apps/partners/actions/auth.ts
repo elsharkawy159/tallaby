@@ -10,7 +10,7 @@ import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
 import { authError, isPassword, readEmail, type AuthError } from "@/lib/auth/auth.lib";
-import { linkEmployee } from "@/lib/auth/link-employee.server";
+import { findEmployee, linkEmployee, sessionMadeBy } from "@/lib/auth/link-employee.server";
 import { landingPage, nextPath, SIDE_COOKIE } from "@/lib/auth/next-path.lib";
 import { saysNothing } from "@/lib/auth/unreachable.lib";
 import { createClient } from "@/supabase/server";
@@ -44,7 +44,11 @@ function failed(what: string, error: Parameters<typeof authError>[0]): AuthResul
 const callbackUrl = async (next: string) => `${partnersOrigin()}/api/auth/callback?${new URLSearchParams({ next, locale: await getLocale() })}`;
 const go = async (href: string) => redirect({ href, locale: await getLocale() });
 
-export async function logIn(input: { email: string; password: string; next?: string | null }): Promise<AuthResult> {
+/**
+ * `invitation`: the token of an employee's invitation, from the page it opens. It links their
+ * record; a sign-in without it never does, and doesn't say that one waits.
+ */
+export async function logIn(input: { email: string; password: string; next?: string | null; invitation?: string }): Promise<AuthResult> {
   const email = readEmail(input.email);
   if (!email) return refuse("invalid_email");
   const ip = await clientIp();
@@ -52,7 +56,12 @@ export async function logIn(input: { email: string; password: string; next?: str
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
   if (error) return failed("login", error);
-  const member = await linkEmployee(data.user);
+  if (input.invitation !== undefined) {
+    const invited = await linkEmployee(data.user, { invitation: String(input.invitation) });
+    if (invited === "failed") return refuse("generic");
+    return invited ? go("/team") : refuse("invitation_used");
+  }
+  const member = await findEmployee(data.user.id);
   return go(landingPage(input.next, (await cookies()).get(SIDE_COOKIE)?.value, member));
 }
 
@@ -109,40 +118,50 @@ async function changePassword(password: unknown): Promise<AuthResult> {
   return error ? failed("password change", error) : { error: null };
 }
 
-/** From the reset email. Every device signs in again with the new password, this one too. */
+/** From the reset email. It shows whose email it is, so an employee's record is linked. Every device signs in again with the new password, this one too. */
 export async function resetPassword(password: string): Promise<AuthResult> {
   const result = await changePassword(password);
   if (result.error) return result;
-  await (await createClient()).auth.signOut({ scope: "global" });
+  const { auth } = await createClient();
+  // This page also opens from a session made with a password, which shows nothing.
+  if (await sessionMadeBy(auth, "recovery")) await linkEmployee((await auth.getUser()).data.user, "new_password");
+  await auth.signOut({ scope: "global" });
   return go("/login?notice=password_saved");
 }
 
-/** `opened`: the link did its work and can't be used again, so the page sends the next try without it. */
+/** `opened`: the link did its work and can't be opened again, so the page says so with the next try. */
 export type InvitationResult = AuthResult & { opened: boolean };
+
+/** Supabase's token, which signs them in, then the invitation's own, which links their record. */
+const INVITATION_LINK = /^([\w-]{20,200})\.([\w-]{43})$/;
 
 /**
  * From the invitation of an employee (F-202d). The link is opened here, together with the
  * password, and not when the page opens: a mail scanner that follows links would use it up.
- * `token` is null on another try after `opened`: the session it gave is asked instead.
+ * With `opened`, on another try, the session it gave is asked instead.
  */
-export async function choosePassword(password: string, token: string | null): Promise<InvitationResult> {
-  if (!isPassword(password)) return { error: "password_short", opened: false };
+export async function choosePassword(password: string, link: string, opened: boolean): Promise<InvitationResult> {
+  if (!isPassword(password)) return { error: "password_short", opened };
+  const [, token, invitation] = (typeof link === "string" && INVITATION_LINK.exec(link)) || [];
+  if (!token || !invitation) return { error: "link_used", opened: false };
   const supabase = await createClient();
-  if (token !== null) {
-    if (typeof token !== "string" || !/^[\w-]{20,200}$/.test(token)) return { error: "link_used", opened: false };
+  if (!opened) {
     if (!(await loginsPerAddress.consume(await clientIp())).ok) return { error: "rate_limited", opened: false };
     const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: "invite" });
     if (error) return { error: error.status === 429 ? "rate_limited" : saysNothing(error) ? "unavailable" : "link_used", opened: false };
   }
   const { error } = await changePassword(password);
-  if (error) {
+  // The same password on another try: the first one saved it, and only the record is missing.
+  if (error && !(opened && error === "same_password")) {
     // Somebody else may have made an account with this email before, never confirmed. It is confirmed now, so their password must not stay.
-    if (token !== null) await supabase.auth.updateUser({ password: `${crypto.randomUUID()}${crypto.randomUUID()}` });
+    if (!opened) await supabase.auth.updateUser({ password: `${crypto.randomUUID()}${crypto.randomUUID()}` });
     return { error, opened: true };
   }
   await signOutOthers();
   const { data } = await supabase.auth.getUser();
-  return go((await linkEmployee(data.user)) ? "/team" : "/overview");
+  const member = await linkEmployee(data.user, { invitation });
+  if (member === "failed") return { error: "generic", opened: true };
+  return go(member ? "/team" : "/overview");
 }
 
 /** From the settings page: this device stays signed in. Once the password is saved the answer says so, whatever happens to the other devices. */

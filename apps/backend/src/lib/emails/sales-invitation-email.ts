@@ -1,10 +1,12 @@
 import { createElement } from "react";
-import { and, db, emailDeliveries, eq, isNull, ne, salesMembers, sql } from "@workspace/db";
+import { and, db, eq, isNull, ne, salesMembers, sql } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { emailPathPrefix, resolveEmailLocale, SalesInvitationEmail, salesInvitationSubject } from "@workspace/emails";
+import { makeInvitationToken } from "@workspace/lib/sales/server";
 import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import { EMAIL_TYPES } from "../email-delivery";
+import { EmailNotSent } from "../resend";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
 /**
@@ -14,14 +16,15 @@ import { sendOnce, type SendOnceResult } from "./send-once";
  */
 async function passwordToken(email: string): Promise<string> {
   const { data, error } = await getServiceClient().auth.admin.generateLink({ type: "invite", email });
-  if (error) throw new Error(`Supabase made no invitation link (${error.code ?? "unknown"})`);
+  if (error) throw new EmailNotSent(`Supabase made no invitation link (${error.code ?? "unknown"})`);
   return data.properties.hashed_token;
 }
 
 /**
  * Invites a sales employee to partners.tallaby.com (ROADMAP.md F-202d, 0247). Only ids come
  * in: the address is the record's own and the link is made here, so Admin never holds
- * either. One email per invitation.
+ * either. One link and at most one email per invitation, however often it is asked for.
+ * Throws `EmailNotSent` when nothing went out for certain, anything else when it may have.
  */
 export async function sendSalesInvitation({ memberId, invitationId }: { memberId: string; invitationId: string }): Promise<SendOnceResult> {
   if (!(await isSwitchOn("sales_team_open"))) return { status: "skipped", reason: "team_closed" };
@@ -37,21 +40,16 @@ export async function sendSalesInvitation({ memberId, invitationId }: { memberId
     .limit(1);
   if (!member) return { status: "skipped", reason: "not_found" };
 
-  // Asked before a link is made: a new one would end the link of the email that went out.
-  const emailType = EMAIL_TYPES.salesTeamInvitation;
-  const [sent] = await db
-    .select({ status: emailDeliveries.status })
-    .from(emailDeliveries)
-    .where(and(eq(emailDeliveries.emailType, emailType), eq(emailDeliveries.referenceId, invitationId)))
-    .limit(1);
-  if (sent && sent.status !== "claimed" && sent.status !== "failed") return { status: "duplicate" };
+  const made = await makeInvitationToken({ memberId, invitationId });
+  if (made === "replaced") return { status: "skipped", reason: made };
+  if (typeof made === "string") return { status: "duplicate", ...(made === "sending" && { inProgress: true }) };
 
   const locale = resolveEmailLocale(member.locale);
   const site = `${partnersOrigin()}${emailPathPrefix(locale)}`;
-  // After the #: a browser never sends that part, so no server, proxy or analytics log holds the token.
-  const url = member.hasLogin ? `${site}/login?next=%2Fteam` : `${site}/set-password#${await passwordToken(member.email)}`;
+  // After the #: a browser never sends that part, so no server, proxy or analytics log holds the tokens.
+  const url = member.hasLogin ? `${site}/invitation#${made.token}` : `${site}/set-password#${await passwordToken(member.email)}.${made.token}`;
   return sendOnce({
-    emailType,
+    emailType: EMAIL_TYPES.salesTeamInvitation,
     referenceId: invitationId,
     recipient: member.email,
     subject: salesInvitationSubject(locale),

@@ -1,0 +1,112 @@
+/**
+ * The email that invites an employee to partners.tallaby.com (ROADMAP.md F-202d, 0250).
+ * `sales_invitations` holds the last one of each person. Server-only.
+ */
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { and, db, eq, gt, isNull, salesInvitations, salesMembers, sql } from "@workspace/db";
+import { z } from "zod";
+import { writeAdminAudit } from "../admin/guard.server";
+import { sendSalesInvitationEmail } from "../orders/notify";
+import { isSwitchOn } from "../stores/platform-switches.server";
+import { SalesError, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
+import { ifUnchanged } from "./people.server";
+import { assertNotOwn, lockMember } from "./plans.server";
+
+const MINUTES_BETWEEN = 10;
+const DAYS_VALID = 14;
+
+type Status = "sending" | "sent" | "unknown" | "failed";
+/** What another try hears within ten minutes. One that failed can be sent again at once. */
+const WAIT: Partial<Record<string, SalesErrorCode>> = { sending: "still_sending", sent: "sent_recently", unknown: "maybe_sent" };
+
+const AUDIT = {
+  sending: ["sales_member_invitation_asked", "Invitation asked for"],
+  sent: ["sales_member_invitation_sent", "Invitation sent"],
+  unknown: ["sales_member_invitation_unknown", "Invitation may have been sent"],
+  failed: ["sales_member_invitation_failed", "Invitation not sent"],
+} as const satisfies Record<Status, readonly [string, string]>;
+
+/** Rows of the audit log, so no address and no link. */
+function record(tx: Tx, actorId: string, memberId: string, status: Status, invitation: string) {
+  const [action, reason] = AUDIT[status];
+  return writeAdminAudit(tx, { actorId, sellerId: null, targetType: "sales_member", targetId: memberId, action, before: {}, after: { invitation }, reason });
+}
+
+/**
+ * Emails somebody who hasn't signed in yet how to, while they are still as the admin saw
+ * them. The backend reads the address and makes the link itself: neither ever comes back
+ * here. The first step saves that it is being sent, so two admins can't both send it; the
+ * email goes after that, and nobody waits for it. Every try has a new id and a new link, so
+ * the newest email holds the one that works. A corrected address never waits.
+ */
+export async function sendTeamInvitation(actorId: string, seen: { memberId: string; revision: string }): Promise<Result> {
+  const { memberId } = seen;
+  const saved = await ifUnchanged(actorId, seen, async (tx) => {
+    if (!(await isSwitchOn("sales_team_open", tx))) throw new SalesError("team_closed");
+    const member = await lockMember(tx, memberId);
+    await assertNotOwn(tx, actorId, member);
+    if (member.status === "ended") throw new SalesError("ended");
+    if (member.userId !== null) throw new SalesError("has_login");
+    if (member.linkedAt !== null) throw new SalesError("login_deleted");
+    const [last] = await tx
+      .select({ status: salesInvitations.status })
+      .from(salesInvitations)
+      .where(and(eq(salesInvitations.memberId, memberId), eq(salesInvitations.email, member.email), gt(salesInvitations.updatedAt, sql`now() - make_interval(mins => ${MINUTES_BETWEEN})`)));
+    const wait = last && WAIT[last.status];
+    if (wait) throw new SalesError(wait);
+    const invitationId = randomUUID();
+    const fresh = { invitationId, email: member.email, status: "sending", tokenHash: null, expiresAt: null, createdAt: sql`now()`, updatedAt: sql`now()` };
+    await tx.insert(salesInvitations).values({ memberId, ...fresh }).onConflictDoUpdate({ target: salesInvitations.memberId, set: fresh });
+    await record(tx, actorId, memberId, "sending", invitationId);
+    return { ok: true, invitationId };
+  });
+  if (!saved.ok) return saved;
+
+  const { invitationId } = saved;
+  const outcome = await sendSalesInvitationEmail({ memberId, invitationId });
+  if (outcome === "sending") return { ok: false, error: "still_sending" };
+  const status = outcome === "not_sent" ? "failed" : outcome;
+  await db.transaction(async (tx) => {
+    await tx.update(salesInvitations).set({ status, updatedAt: sql`now()` }).where(eq(salesInvitations.invitationId, invitationId));
+    await record(tx, actorId, memberId, status, invitationId);
+  });
+  if (status === "sent") return { ok: true };
+  return { ok: false, error: status === "unknown" ? "maybe_sent" : "not_sent" };
+}
+
+// ---------------------------------------------------------------------------
+// The token
+// ---------------------------------------------------------------------------
+
+const hashOf = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/**
+ * The one-time token for the email of an invitation. Only the backend asks, and writes it
+ * only in that email; here its hash is saved. Once per invitation: asked again, the answer
+ * is where the first try got to, so no second link ends the one that was sent. `replaced`:
+ * a newer invitation or address took its place.
+ */
+export async function makeInvitationToken({ memberId, invitationId }: { memberId: string; invitationId: string }): Promise<{ token: string } | "sent" | "sending" | "replaced"> {
+  const token = randomBytes(32).toString("base64url");
+  const mine = and(eq(salesInvitations.memberId, memberId), eq(salesInvitations.invitationId, invitationId));
+  const [made] = await db
+    .update(salesInvitations)
+    .set({ tokenHash: hashOf(token), expiresAt: sql`now() + make_interval(days => ${DAYS_VALID})` })
+    .where(and(mine, eq(salesInvitations.status, "sending"), isNull(salesInvitations.tokenHash), sql`EXISTS (SELECT 1 FROM sales_members m WHERE m.id = ${memberId} AND m.email = sales_invitations.email)`))
+    .returning({ id: salesInvitations.invitationId });
+  if (made) return { token };
+  const [now] = await db.select({ status: salesInvitations.status, tokenHash: salesInvitations.tokenHash }).from(salesInvitations).where(mine);
+  if (!now?.tokenHash) return "replaced";
+  return now.status === "sent" ? "sent" : "sending";
+}
+
+/** Whether the token is the one of the last invitation to this address, and not too old. */
+export async function invitationHolds(q: Queryable, email: string, token: string): Promise<boolean> {
+  if (!z.string().regex(/^[\w-]{43}$/).safeParse(token).success) return false;
+  const [row] = await q
+    .select({ id: salesInvitations.invitationId })
+    .from(salesInvitations)
+    .innerJoin(salesMembers, eq(salesMembers.id, salesInvitations.memberId))
+    .where(and(eq(salesInvitations.tokenHash, hashOf(token)), gt(salesInvitations.expiresAt, sql`now()`), sql`lower(${salesMembers.email}) = lower(${email.trim()})`));
+  return row !== undefined;
+}

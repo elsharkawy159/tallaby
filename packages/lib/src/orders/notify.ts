@@ -10,7 +10,8 @@
  * one email.
  */
 
-type EmailResult = { success: boolean; error?: string }
+/** `status`: the backend's answer when it refused; empty when it gave none. */
+type EmailResult = { success: boolean; error?: string; status?: number }
 
 /** Checkout waits for these calls. The backend finishes a send the caller stopped waiting for. */
 const EMAIL_POST_TIMEOUT_MS = 5_000
@@ -46,7 +47,7 @@ async function postEmail(
     if (!res.ok) {
       const text = await res.text()
       console.error(`email ${path}: backend returned error:`, res.status, text)
-      return { success: false, error: `Backend error ${res.status}` }
+      return { success: false, error: `Backend error ${res.status}`, status: res.status }
     }
 
     return { success: true }
@@ -140,12 +141,18 @@ export async function sendPartnerCloseCodeEmail(params: {
 /**
  * Invites an employee to partners.tallaby.com (F-202d). Only ids: the backend reads the
  * address and makes the link, so neither passes through Admin. One email per invitation id.
+ * The answer is only what is known: a refusal (4xx) is `not_sent`; a crash or no answer at
+ * all is `unknown`, as the email may be on its way.
  */
 export async function sendSalesInvitationEmail(params: {
   memberId: string
   invitationId: string
-}): Promise<EmailResult> {
-  return postEmail('sales-invitation', params, CONFIRMED_EMAIL_TIMEOUT_MS)
+}): Promise<'sent' | 'not_sent' | 'sending' | 'unknown'> {
+  if (!process.env.BACKEND_API_URL || !process.env.INTERNAL_API_SECRET) return 'not_sent'
+  const { success, status } = await postEmail('sales-invitation', params, CONFIRMED_EMAIL_TIMEOUT_MS)
+  if (success) return 'sent'
+  if (status === 409) return 'sending'
+  return status && status < 500 ? 'not_sent' : 'unknown'
 }
 
 /**

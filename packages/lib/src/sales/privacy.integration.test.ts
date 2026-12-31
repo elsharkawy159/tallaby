@@ -48,7 +48,7 @@ describe("the search itself", () => {
 
 // The employees' pages are open, and no backend is asked to send anything.
 vi.mock("../stores/platform-switches.server", async (original) => ({ ...(await original<object>()), isSwitchOn: async () => true }));
-vi.mock("../orders/notify", async (original) => ({ ...(await original<object>()), sendSalesInvitationEmail: async () => ({ success: false }) }));
+vi.mock("../orders/notify", async (original) => ({ ...(await original<object>()), sendSalesInvitationEmail: async () => "not_sent" }));
 
 describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
@@ -155,8 +155,18 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen).not.toBeNull();
       return seen;
     },
-    linkAtSignIn: (p) => s.linkAtSignIn(p.userId, p.email),
-    sendTeamInvitation: async (p) => [await s.sendTeamInvitation(runner, p.memberId), await s.sendTeamInvitation(runner, p.memberId), await s.sendTeamInvitation(owner, "98765.43")],
+    linkAtSignIn: async (p) => [await s.linkAtSignIn(p.userId, p.email, { invitation: "a".repeat(43) }), await s.linkAtSignIn(p.userId, p.email, "new_password")],
+    sendTeamInvitation: async (p) => {
+      const seen = await s.getPerson(runner, p.memberId);
+      if (!seen.ok) throw new Error(seen.error);
+      const send = () => s.sendTeamInvitation(runner, { memberId: p.memberId, revision: seen.revision });
+      return [await send(), await send(), await s.sendTeamInvitation(owner, { memberId: "98765.43", revision: "" })];
+    },
+    makeInvitationToken: async (p) => {
+      const ids = { memberId: p.memberId, invitationId: randomUUID() };
+      await d.db.insert(d.salesInvitations).values({ ...ids, email: p.email });
+      return [await s.makeInvitationToken(ids), await s.makeInvitationToken(ids)];
+    },
     savePlan: async (p) => [
       await s.savePlan(runner, { memberId: p.memberId, rules: PART_TIME_RULES }),
       await s.savePlan(owner, { memberId: p.memberId, rules: PART_TIME_RULES }),

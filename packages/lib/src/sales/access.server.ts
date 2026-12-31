@@ -42,8 +42,10 @@ export type SalesErrorCode =
   | "login_deleted"
   /** `sales_team_open` is off. */
   | "team_closed"
-  /** The invitation: sent less than ten minutes ago, or it didn't go out. */
+  /** The invitation: still being sent, sent less than ten minutes ago, perhaps sent, or not. */
+  | "still_sending"
   | "sent_recently"
+  | "maybe_sent"
   | "not_sent"
   | "not_admin"
   | "last_holder"

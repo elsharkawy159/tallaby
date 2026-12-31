@@ -14,6 +14,7 @@ export type AuthError =
   | "unavailable"
   | "rate_limited"
   | "link_used"
+  | "invitation_used"
   | "generic";
 
 export const PASSWORD_MIN = 8;

@@ -7,13 +7,14 @@ import { Link } from "@/i18n/navigation";
 import { nextPath, signInHref, type SignInPage } from "@/lib/auth/next-path.lib";
 import { AUTH_LINK } from "./auth-parts";
 
-type Props = { page: SignInPage; className?: string; children: React.ReactNode };
+/** `always`: the page opens for somebody who is signed in too. */
+type Props = { page: SignInPage; always?: boolean; className?: string; children: React.ReactNode };
 
-function Keeping({ page, className, children }: Props) {
+function Keeping({ page, always = false, className, children }: Props) {
   const params = useSearchParams();
   const next = nextPath(params.get("next"), "");
   return (
-    <Link href={signInHref(page, next || null, params.get("notice") === "ended")} className={cn(AUTH_LINK, className)}>
+    <Link href={signInHref(page, next || null, always || params.get("notice") === "ended")} className={cn(AUTH_LINK, className)}>
       {children}
     </Link>
   );

@@ -7691,6 +7691,29 @@ export const salesMemberPeriods = pgTable("sales_member_periods", {
 	check("sales_member_periods_dates_check", sql`ended_on >= joined_on`),
 ]);
 
+/** The last invitation of a person, until they sign in (0250). The token itself is only in the email. */
+export const salesInvitations = pgTable("sales_invitations", {
+	memberId: uuid("member_id").primaryKey().notNull(),
+	/** New for every try. */
+	invitationId: uuid("invitation_id").notNull(),
+	/** The address it was sent to. */
+	email: text().notNull(),
+	/** sending | sent | unknown | failed */
+	status: text().default('sending').notNull(),
+	/** SHA-256, hex. Empty until the backend makes the link. */
+	tokenHash: text("token_hash"),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sales_invitations_invitation_id_key").on(table.invitationId),
+	unique("sales_invitations_token_hash_key").on(table.tokenHash),
+	foreignKey({ columns: [table.memberId], foreignColumns: [salesMembers.id], name: "sales_invitations_member_id_fkey" }).onDelete("cascade"),
+	check("sales_invitations_email_check", sql`char_length(email) BETWEEN 3 AND 254`),
+	check("sales_invitations_status_check", sql`status IN ('sending', 'sent', 'unknown', 'failed')`),
+	check("sales_invitations_token_check", sql`token_hash ~ '^[0-9a-f]{64}$' AND (token_hash IS NULL) = (expires_at IS NULL)`),
+]);
+
 /** A person's bonus rules from a month on (0247). A trigger gives a new version the pay of the one before. */
 export const salesPlanVersions = pgTable("sales_plan_versions", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

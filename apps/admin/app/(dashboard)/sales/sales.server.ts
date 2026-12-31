@@ -124,8 +124,8 @@ export async function personStepAction(input: { memberId: string; revision: stri
 }
 
 /** Emails somebody who hasn't signed in yet how to. The email's link never comes back here. */
-export async function sendInvitationAction(memberId: string): Promise<SalesAnswer> {
-  return act<object>("send invitation", (actorId) => sendTeamInvitation(actorId, memberId));
+export async function sendInvitationAction(input: { memberId: string; revision: string }): Promise<SalesAnswer> {
+  return act<object>("send invitation", (actorId) => sendTeamInvitation(actorId, { memberId: input.memberId, revision: input.revision }));
 }
 
 /** A change of somebody's working days, before it is saved. */

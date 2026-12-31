@@ -7,15 +7,15 @@ import { currentNext } from "@/lib/auth/current-next.client";
 import { useServerAction } from "@/lib/use-server-action.client";
 import { AuthErrorNote } from "./auth-message.client";
 
-/** The Google button, and the "or with email" line under it. */
-export function GoogleSignIn() {
+/** The Google button, and the "or with email" line under it. `next` when the address doesn't say where it leads. */
+export function GoogleSignIn({ next }: { next?: string }) {
   const t = useTranslations("auth");
   const { pending, result, run } = useServerAction(continueWithGoogle, { error: "generic" });
   return (
     <>
       <GoogleButton
         loading={pending}
-        onClick={() => run(currentNext())}
+        onClick={() => run(next ?? currentNext())}
         className="h-[50px] w-full rounded-[14px] border-(--s-field) bg-(--s-surface) text-[15px] font-semibold text-(--s-text) hover:border-(--s-outline-hover) hover:bg-(--s-surface)"
       >
         {t("google")}

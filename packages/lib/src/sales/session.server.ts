@@ -1,18 +1,14 @@
 /**
  * Employees on partners.tallaby.com (ROADMAP.md F-202d): who the signed-in person is in the
- * team, and the email that invites them. Everything here waits for `sales_team_open`, read
+ * team, and when their login gets their record. Everything here waits for `sales_team_open`, read
  * fresh each time. Nothing here knows about pay. Server-only.
  */
-import { randomUUID } from "node:crypto";
-import { adminAuditLog, and, db, desc, eq, inArray, sql } from "@workspace/db";
-import { z } from "zod";
-import { writeAdminAudit } from "../admin/guard.server";
+import { db, eq, salesInvitations, sql } from "@workspace/db";
 import { addCalendarDays, cairoDate } from "../emails/seller-insights.lib";
-import { sendSalesInvitationEmail } from "../orders/notify";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { salesChange, SalesError, type Result, type Tx } from "./access.server";
+import { withoutValues, type Tx } from "./access.server";
+import { invitationHolds } from "./invitation.server";
 import { getSalesMember, linkSalesMember } from "./members.server";
-import { assertNotOwn, lockMember } from "./plans.server";
 import type { SalesRole } from "./roles.lib";
 
 /** An employee, for their own pages and their team's. No pay, email or phone. */
@@ -44,63 +40,32 @@ export async function getTeamMember(userId: string): Promise<TeamMember | null> 
   return { id, name, role, status, code: referralCode, managerId, joinedOn, endedOn, employed: joinedOn <= today && (endedOn === null || today <= endedOn) };
 }
 
-/** Gives a person who signed in the record that waits for their email (`linkSalesMember`), once the team is open. */
-export async function linkAtSignIn(userId: string, confirmedEmail: string): Promise<TeamMember | null> {
-  if (!(await isSwitchOn("sales_team_open"))) return null;
-  await linkSalesMember(userId, confirmedEmail);
-  return getTeamMember(userId);
+/**
+ * What shows that whoever signed in is the person invited. A password alone never does:
+ * somebody else may have signed up with this email, and its owner may have confirmed it.
+ *   new_password: they opened a link sent to the email and chose the password just now.
+ *   google: they signed in with Google. Counts only for a login without a password.
+ *   invitation: the token of the invitation, together with a sign-in just now.
+ */
+export type LinkProof = "new_password" | "google" | { invitation: string };
+
+/** Asked for every Google sign-in: somebody may know a password that was set before Google was added. */
+async function hasNoPassword(tx: Tx, userId: string): Promise<boolean> {
+  const [row] = await tx.execute<{ none: boolean }>(sql`SELECT coalesce(encrypted_password, '') = '' AS none FROM auth.users WHERE id = ${userId}`);
+  return row?.none === true;
 }
 
-// ---------------------------------------------------------------------------
-// The invitation
-// ---------------------------------------------------------------------------
-
-const SENT = "sales_member_invitation_sent";
-const FAILED = "sales_member_invitation_failed";
-const MINUTES_BETWEEN = 10;
-
-/** Rows of the audit log, so no address and no link. `invitation` is the id the email is sent under. */
-const record = (tx: Tx, actorId: string, memberId: string, action: typeof SENT | typeof FAILED, invitation: string) =>
-  writeAdminAudit(tx, { actorId, sellerId: null, targetType: "sales_member", targetId: memberId, action, before: {}, after: { invitation }, reason: action === SENT ? "Invitation sent" : "Invitation not sent" });
-
-/**
- * Emails somebody who hasn't signed in yet how to. The backend reads the address and makes
- * the link itself: neither ever comes back here. The first step saves that it is sent, so
- * two admins can't both send it; the email itself goes after that, and nobody waits for it.
- * One that failed can be tried again at once, under the same id: if it did arrive after
- * all, the second one doesn't.
- */
-export async function sendTeamInvitation(actorId: string, memberId: string): Promise<Result> {
-  const saved = await salesChange(db, actorId, "sales.manage", async (tx) => {
-    if (!z.uuid().safeParse(memberId).success) throw new SalesError("not_found");
-    if (!(await isSwitchOn("sales_team_open", tx))) throw new SalesError("team_closed");
-    const member = await lockMember(tx, memberId);
-    await assertNotOwn(tx, actorId, member);
-    if (member.status === "ended") throw new SalesError("ended");
-    if (member.userId !== null) throw new SalesError("has_login");
-    if (member.linkedAt !== null) throw new SalesError("login_deleted");
-    const [last] = await tx
-      .select({ action: adminAuditLog.action, invitation: sql<string>`${adminAuditLog.after} ->> 'invitation'` })
-      .from(adminAuditLog)
-      .where(
-        and(
-          eq(adminAuditLog.targetType, "sales_member"),
-          eq(adminAuditLog.targetId, memberId),
-          inArray(adminAuditLog.action, [SENT, FAILED]),
-          sql`${adminAuditLog.createdAt} > now() - make_interval(mins => ${MINUTES_BETWEEN})`,
-        ),
-      )
-      .orderBy(desc(adminAuditLog.createdAt))
-      .limit(1);
-    if (last?.action === SENT) throw new SalesError("sent_recently");
-    const invitationId = last?.invitation ?? randomUUID();
-    await record(tx, actorId, memberId, SENT, invitationId);
-    return { invitationId };
-  });
-  if (!saved.ok) return saved;
-
-  const { invitationId } = saved;
-  if ((await sendSalesInvitationEmail({ memberId, invitationId })).success) return { ok: true };
-  await db.transaction((tx) => record(tx, actorId, memberId, FAILED, invitationId));
-  return { ok: false, error: "not_sent" };
+/** Gives the person who signed in the record that waits for their email (`linkSalesMember`), once the team is open. The invitation has done its work then. */
+export async function linkAtSignIn(userId: string, confirmedEmail: string, proof: LinkProof): Promise<TeamMember | null> {
+  if (!(await isSwitchOn("sales_team_open"))) return null;
+  try {
+    await db.transaction(async (tx) => {
+      const proven = proof === "new_password" || (proof === "google" ? await hasNoPassword(tx, userId) : await invitationHolds(tx, confirmedEmail, proof.invitation));
+      const member = proven ? await linkSalesMember(userId, confirmedEmail, tx) : null;
+      if (member) await tx.delete(salesInvitations).where(eq(salesInvitations.memberId, member.id));
+    });
+  } catch (error) {
+    throw withoutValues(error);
+  }
+  return getTeamMember(userId);
 }

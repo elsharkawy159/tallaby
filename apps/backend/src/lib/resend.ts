@@ -32,10 +32,13 @@ export interface EmailAttachment {
   contentType: string;
 }
 
+/** Nothing went out, for certain: the provider refused it, or it was never asked. Any other error may hide an email that did. */
+export class EmailNotSent extends Error {}
+
 function getResendClient() {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    throw new Error(
+    throw new EmailNotSent(
       "RESEND_API_KEY environment variable is not set. Please configure it in your environment."
     );
   }
@@ -102,7 +105,10 @@ export async function sendEmail({
   // This key already sent, with other content (e.g. a price formatted anew): the first copy is the one that counts.
   if (error?.name === "invalid_idempotent_request") return { id: null };
   if (error) {
-    throw new Error(`Resend send failed: ${error.name}: ${error.message}`);
+    const status = error.statusCode ?? 0;
+    // 409: another request with this key is still open.
+    const refused = status >= 400 && status < 500 && status !== 409;
+    throw new (refused ? EmailNotSent : Error)(`Resend send failed: ${error.name}: ${error.message}`);
   }
 
   return { id: data?.id ?? null };

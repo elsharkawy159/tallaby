@@ -18,10 +18,12 @@ describe("the invitation of an employee", () => {
     }
   });
 
-  it("asks somebody who has an account to sign in, and never to choose a password", async () => {
+  it("asks somebody who has an account to sign in, and says how to choose a new password", async () => {
     expect(await html("en", true)).toMatch(/already have a Tallaby account/);
     expect(await html("en", true)).not.toMatch(/choose (a|your) password/i);
-    expect(await html("ar", true)).not.toContain("اختر كلمة");
+    expect(await html("en", true)).toMatch(/Forgot your password\?.*choose a new one/);
+    expect(await html("ar", true)).not.toContain("اختر كلمة المرور");
+    expect(await html("ar", true)).toMatch(/«نسيت كلمة المرور؟».*اختر كلمة جديدة/);
     expect(await html("en", false)).toMatch(/choose (a|your) password/i);
     expect(await html("ar", false)).toContain("اختر كلمة المرور");
   });

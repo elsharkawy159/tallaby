@@ -4,7 +4,7 @@ import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCod
 import { productStoreSplit } from "./schema";
 import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrMessages, hrMessageTemplates, hrMessageTemplateVersions, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerNotifications, partnerCloseCodes } from "./schema";
-import { adminGrants, salesMemberPeriods, salesMembers, salesPlanVersions, salesTemplates } from "./schema";
+import { adminGrants, salesInvitations, salesMemberPeriods, salesMembers, salesPlanVersions, salesTemplates } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
@@ -2203,7 +2203,12 @@ export const salesMembersRelations = relations(salesMembers, ({one, many}) => ({
 	manager: one(salesMembers, { fields: [salesMembers.managerId], references: [salesMembers.id], relationName: "sales_team" }),
 	team: many(salesMembers, { relationName: "sales_team" }),
 	periods: many(salesMemberPeriods),
+	invitation: one(salesInvitations),
 	planVersions: many(salesPlanVersions),
+}));
+
+export const salesInvitationsRelations = relations(salesInvitations, ({one}) => ({
+	member: one(salesMembers, { fields: [salesInvitations.memberId], references: [salesMembers.id] }),
 }));
 
 export const salesMemberPeriodsRelations = relations(salesMemberPeriods, ({one}) => ({

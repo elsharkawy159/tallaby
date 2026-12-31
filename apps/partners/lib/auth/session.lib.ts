@@ -26,14 +26,23 @@ export const NOT_FOUND = "not_found";
 
 /**
  * The one place that decides who sees what: where a page sends this person, or null to show
- * it. An employee is never sent to /join, only somebody who left may open it. Who is paused
- * or left has one page, /team, that says so. `member` is null while `sales_team_open` is off.
+ * it. An employee is never sent to /join. They may open it when they have a partner account,
+ * to finish it or read why it is closed, or once they left. Who is paused or left has one
+ * page, /team, that says so. `member` is null while `sales_team_open` is off.
  */
 export function elsewhere(page: Page, { signedIn, partner, member }: Person): string | null {
   const entry = entryFor(partner, signedIn);
   if (entry === "signed_out") return SESSION_ENDED;
   if (page === "partner") return entry !== "ready" && member ? "/team" : partnerPageRedirect(entry);
-  if (page === "join") return entry !== "ready" && member && member.status !== "ended" ? "/team" : joinPageRedirect(entry);
+  if (page === "join") return !partner && member && member.status !== "ended" ? "/team" : joinPageRedirect(entry);
   if (!member) return NOT_FOUND;
   return page === "team" && member.status !== "active" ? "/team" : null;
 }
+
+/** The way from the team to an employee's own partner account, or null without one. `label` is a key of `team`. */
+export function partnerSide(partner: Partner | null): PartnerSide | null {
+  if (!partner) return null;
+  const entry = entryFor(partner, true);
+  return { href: entry === "ready" ? "/overview" : "/join", label: entry === "join" ? "finishPartner" : "toPartner" };
+}
+export type PartnerSide = { href: "/overview" | "/join"; label: "toPartner" | "finishPartner" };

@@ -22,6 +22,7 @@ import { sendAffiliateSignInCode } from "../lib/emails/affiliate-code-email";
 import { sendCareersSignInCode } from "../lib/emails/careers-email";
 import { sendPartnerCloseCode } from "../lib/emails/partner-email";
 import { sendSalesInvitation } from "../lib/emails/sales-invitation-email";
+import { EmailNotSent } from "../lib/resend";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
 import { sendTalentEmail } from "../lib/emails/talent-email";
@@ -269,7 +270,10 @@ app.post("/partner-close-code", async (c) => {
 
 const salesInvitationSchema = z.object({ memberId: z.string().uuid(), invitationId: z.string().uuid() });
 
-/** Invites a sales employee to partners.tallaby.com (F-202d). Never logs or answers the address or the link. */
+/**
+ * Invites a sales employee to partners.tallaby.com (F-202d). Never logs or answers the address
+ * or the link. 409: it is still being sent. Any other 4xx: nothing went out. 500: it may have.
+ */
 app.post("/sales-invitation", async (c) => {
   const parsed = salesInvitationSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
@@ -278,10 +282,11 @@ app.post("/sales-invitation", async (c) => {
   try {
     const result = await sendSalesInvitation(parsed.data);
     if (result.status === "skipped") return c.json({ error: "Nobody to invite" }, 404);
+    if (result.status === "duplicate" && result.inProgress) return c.json({ error: "Still being sent" }, 409);
     return c.json({ success: true });
   } catch (error) {
     logServerError("referrals", "sales invitation failed", parsed.data, error);
-    return c.json({ error: "Failed to send the invitation" }, 500);
+    return c.json({ error: "Failed to send the invitation" }, error instanceof EmailNotSent ? 424 : 500);
   }
 });
 

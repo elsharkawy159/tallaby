@@ -5,11 +5,9 @@ import { getLocale } from "next-intl/server";
 import { getPartner, type Partner } from "@workspace/lib/partners/server";
 import { can, type SalesCapability } from "@workspace/lib/sales";
 import { getTeamMember, type TeamMember } from "@workspace/lib/sales/server";
-import { isSwitchOnForRender } from "@workspace/lib/stores/switches/server";
 import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/supabase/server";
-import { linkEmployee } from "./link-employee.server";
-import { elsewhere, NOT_FOUND, type Page } from "./session.lib";
+import { elsewhere, NOT_FOUND, partnerSide, type Page, type PartnerSide } from "./session.lib";
 import { AuthUnreachable, isOutage, saysNothing } from "./unreachable.lib";
 
 type Auth = Awaited<ReturnType<typeof createClient>>["auth"];
@@ -46,28 +44,15 @@ export const freshUserId = cache(() =>
 
 const ownPartner = cache((id: string) => getPartner(id));
 
-/** The employee behind a login, once per request, or null. For the menu and the note of a partner who works here too. */
-export const ownMember = cache((id: string) => getTeamMember(id));
-
-/**
- * The same, for a page that is about to turn somebody away: they may have signed in elsewhere
- * on Tallaby, or before their record was made, so it is linked now. While the switch is off
- * nothing more is asked.
- */
-const findMember = cache(async (id: string): Promise<TeamMember | null> => {
-  const member = await ownMember(id);
-  if (member || !(await isSwitchOnForRender("sales_team_open"))) return member;
-  const { auth } = await createClient();
-  const { data } = await auth.getUser().catch(() => ({ data: { user: null } }));
-  return linkEmployee(data.user);
-});
+/** The employee behind a login, once per request, or null. Only a sign-in links a record (`linkEmployee`), never a page. */
+const ownMember = cache((id: string) => getTeamMember(id));
 
 /** Shows the page or leaves it, as `elsewhere` decides. A partner on their own pages costs no question about the team. */
 async function visit(page: Page, userId: string | null) {
   const partner = userId ? await ownPartner(userId) : null;
   const own = page === "partner" || page === "join";
   const settled = !userId || (own && elsewhere("partner", { signedIn: true, partner, member: null }) === null);
-  const member = settled ? null : await findMember(userId);
+  const member = settled ? null : await ownMember(userId);
   const to = elsewhere(page, { signedIn: userId !== null, partner, member });
   if (to === NOT_FOUND) notFound();
   if (to || !userId) return redirect({ href: to ?? "/login", locale: await getLocale() });
@@ -98,8 +83,8 @@ export async function requireMember(capability?: SalesCapability): Promise<TeamM
   return member;
 }
 
-/** For /team and the frame around it, which also open for somebody paused or who left: the page says so. `partner` when they have that side too. */
-export async function requireTeamHome(): Promise<{ member: TeamMember; partner: Partner | null }> {
+/** For /team and the frame around it, which also open for somebody paused or who left: the page says so. `partner` leads to their partner account when they have one. */
+export async function requireTeamHome(): Promise<{ member: TeamMember; partner: PartnerSide | null }> {
   const { member, partner } = await visit("team_home", await sessionUserId());
-  return { member: member!, partner: elsewhere("partner", { signedIn: true, partner, member }) === null ? partner : null };
+  return { member: member!, partner: partnerSide(partner) };
 }

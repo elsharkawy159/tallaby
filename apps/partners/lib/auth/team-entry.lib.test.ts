@@ -3,7 +3,7 @@ import type { Partner } from "@workspace/lib/partners/server";
 import type { TeamMember } from "@workspace/lib/sales/server";
 import { askedPage, landingPage, nextPath, signInHref } from "./next-path.lib";
 import { pageRedirect, SESSION_ENDED } from "./page-access.lib";
-import { elsewhere, NOT_FOUND, type Page } from "./session.lib";
+import { elsewhere, NOT_FOUND, partnerSide, type Page } from "./session.lib";
 
 const p: Partner = {
   id: "f9de6575-0000-4000-8000-000000000001",
@@ -46,12 +46,12 @@ const TABLE: [keyof typeof PARTNERS, keyof typeof MEMBERS, ...(string | null)[]]
   ["none", "paused", "/team", "/team", SHOWN, "/team"],
   ["none", "ended", "/team", SHOWN, SHOWN, "/team"],
   ["join", "none", "/join", SHOWN, NOT_FOUND, NOT_FOUND],
-  ["join", "active", "/team", "/team", SHOWN, SHOWN],
-  ["join", "paused", "/team", "/team", SHOWN, "/team"],
+  ["join", "active", "/team", SHOWN, SHOWN, SHOWN],
+  ["join", "paused", "/team", SHOWN, SHOWN, "/team"],
   ["join", "ended", "/team", SHOWN, SHOWN, "/team"],
   ["closed", "none", "/join", SHOWN, NOT_FOUND, NOT_FOUND],
-  ["closed", "active", "/team", "/team", SHOWN, SHOWN],
-  ["closed", "paused", "/team", "/team", SHOWN, "/team"],
+  ["closed", "active", "/team", SHOWN, SHOWN, SHOWN],
+  ["closed", "paused", "/team", SHOWN, SHOWN, "/team"],
   ["closed", "ended", "/team", SHOWN, SHOWN, "/team"],
   ["suspended", "none", SHOWN, "/overview", NOT_FOUND, NOT_FOUND],
   ["suspended", "active", SHOWN, "/overview", SHOWN, SHOWN],
@@ -99,6 +99,18 @@ describe("following the redirects", () => {
     for (const start of PLACES) for (const member of ["active", "paused"] as const) expect(visit(start, "none", member)).toBe("/team");
   });
 
+  // Their earlier commissions wait there: the terms may have been cleared, or never accepted.
+  it("an employee with an unfinished or closed partner account can open /join, and is led there from the team", () => {
+    for (const partner of ["join", "closed"] as const) {
+      expect(visit("/join", partner, "active")).toBe("/join");
+      expect(visit("/overview", partner, "active")).toBe("/team");
+      expect(partnerSide(PARTNERS[partner])?.href).toBe("/join");
+    }
+    expect(partnerSide(PARTNERS.join)?.label).not.toBe(partnerSide(PARTNERS.closed)?.label);
+    for (const partner of ["ready", "suspended"] as const) expect(partnerSide(PARTNERS[partner])?.href).toBe("/overview");
+    expect(partnerSide(null)).toBeNull();
+  });
+
   it("a partner who isn't an employee gets a not-found page on every /team address", () => {
     for (const start of ["/team", "/team/settings"]) for (const partner of ["none", "join", "closed", "suspended", "ready"] as const) expect(visit(start, partner, "none")).toBe(NOT_FOUND);
   });
@@ -132,7 +144,11 @@ describe("the addresses of the team", () => {
   });
 });
 
-it("the page of an invitation opens signed in or not", () => {
-  expect(pageRedirect("/set-password", false)).toBeNull();
-  expect(pageRedirect("/set-password", true)).toBeNull();
+it("a sign-in that began at an invitation leads to the team, or back to it", () => {
+  expect(landingPage("/invitation", undefined, MEMBERS.paused)).toBe("/team");
+  expect(landingPage("/invitation", "team", null)).toBe("/invitation");
+});
+
+it("the pages of an invitation open signed in or not", () => {
+  for (const page of ["/set-password", "/invitation"]) for (const signedIn of [true, false]) expect(pageRedirect(page, signedIn)).toBeNull();
 });

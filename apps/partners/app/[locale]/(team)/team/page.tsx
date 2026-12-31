@@ -8,6 +8,7 @@ import { AuthHeading } from "@/components/auth/auth-parts";
 import { CopyField, ShareLink } from "@/components/share-link.client";
 import { Button, Note, PageContainer, PageHeader, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import type { PartnerSide } from "@/lib/auth/session.lib";
 import { requireTeamHome } from "@/lib/auth/session.server";
 import { formatDate } from "@/lib/i18n/format.lib";
 
@@ -22,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** An employee's own link and code. Leads and numbers get their own pages later. */
 export default async function TeamPage() {
   const { member, partner } = await requireTeamHome();
-  if (member.status !== "active") return <Stopped member={member} isPartner={partner !== null} />;
+  if (member.status !== "active") return <Stopped member={member} partner={partner} />;
   const [t, locale] = await Promise.all([getTranslations("team"), getLocale()]);
   return (
     <PageContainer>
@@ -37,7 +38,7 @@ export default async function TeamPage() {
 }
 
 /** Paused, or left: what that means and who to ask. */
-async function Stopped({ member, isPartner }: { member: TeamMember; isPartner: boolean }) {
+async function Stopped({ member, partner }: { member: TeamMember; partner: PartnerSide | null }) {
   const [t, locale] = await Promise.all([getTranslations("team"), getLocale()]);
   return (
     <>
@@ -46,9 +47,9 @@ async function Stopped({ member, isPartner }: { member: TeamMember; isPartner: b
       ) : (
         <AuthHeading icon={UserRoundX} tone="neutral" title={t("ended.title")} subtitle={t("ended.body", { date: member.endedOn ? formatDate(`${member.endedOn}T12:00:00Z`, locale) : "—" })} />
       )}
-      {isPartner && (
+      {partner && (
         <Button asChild size="wide" variant="solid">
-          <Link href="/overview">{t("toPartner")}</Link>
+          <Link href={partner.href}>{t(partner.label)}</Link>
         </Button>
       )}
     </>
