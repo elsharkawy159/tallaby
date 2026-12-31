@@ -16,7 +16,7 @@ const READY_ROWS = 1000;
 const FONT = "Arial";
 const COLORS = { required: "FF0F766E", other: "FF334155", options: "FFB45309", example: "FFF1F5F9", line: "FFCBD5E1", white: "FFFFFFFF", muted: "FF64748B" };
 
-export const TEMPLATE_PHOTO = "https://www.tallaby.com/samples/cotton-tshirt.jpg";
+export const TEMPLATE_PHOTO = "https://www.tallaby.com/samples/cotton-tshirt.jpg?v=2";
 
 type Text = Record<SheetLocale, string>;
 type Column = { width: number; note: Text; text?: boolean };
