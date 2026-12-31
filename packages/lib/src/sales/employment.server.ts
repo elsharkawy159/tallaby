@@ -4,6 +4,7 @@
  */
 import { and, eq, isNull, or, salesMembers, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
+import { cairoDate } from "../emails/seller-insights.lib";
 import type { Queryable } from "./access.server";
 
 /**
@@ -17,6 +18,12 @@ export const employedOn = (day: string): SQL<boolean> => sql<boolean>`(
   (${salesMembers.joinedOn} <= ${day}::date AND (${salesMembers.endedOn} IS NULL OR ${salesMembers.endedOn} >= ${day}::date))
   OR EXISTS (SELECT 1 FROM sales_member_periods p WHERE p.member_id = ${salesMembers.id} AND ${day}::date BETWEEN p.joined_on AND p.ended_on)
 )`;
+
+/** Whether this employee worked here on the Cairo day of `at`. */
+export async function worked(q: Queryable, memberId: string, at: Date): Promise<boolean> {
+  const [row] = await q.select({ employed: employedOn(cairoDate(at)) }).from(salesMembers).where(eq(salesMembers.id, memberId));
+  return row?.employed === true;
+}
 
 /**
  * Whether this login belongs to somebody employed on that Cairo day. The login's email finds

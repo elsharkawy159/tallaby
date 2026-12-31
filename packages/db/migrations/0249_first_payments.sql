@@ -103,12 +103,13 @@ CREATE INDEX IF NOT EXISTS merchant_first_payments_credited_idx ON public.mercha
 -- ── 3. Credits only an admin may decide ──────────────────────────────────
 -- account_deletion: the merchant deleted the account, or asked to.
 -- reopened: an admin took a decision back.
+-- One rejected only because the working days changed keeps its flag, for when it comes back.
 ALTER TABLE public.sales_credits ADD COLUMN IF NOT EXISTS flag text;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'sales_credits_flag_check' AND conrelid = 'public.sales_credits'::regclass) THEN
     ALTER TABLE public.sales_credits ADD CONSTRAINT sales_credits_flag_check
-      CHECK (flag IS NULL OR (flag IN ('account_deletion', 'reopened') AND state = 'pending'));
+      CHECK (flag IS NULL OR (flag IN ('account_deletion', 'reopened') AND (state = 'pending' OR outside_days)));
   END IF;
 END $$;
 -- The daily approval reads the waiting ones.

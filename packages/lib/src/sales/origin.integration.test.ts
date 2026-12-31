@@ -340,6 +340,23 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       await o.repairAcquisitions(1);
       expect(await acquisition(bad)).toBeDefined();
     });
+
+    it("rows that always fail don't keep newer ones waiting, up to the limit", async () => {
+      const ids = [await signUp(), await signUp(), await signUp()];
+      for (const id of ids) await forget(id);
+      const bad = ids.slice(0, 2);
+      await d.db.execute(sql.raw(`ALTER TABLE merchant_acquisitions ADD CONSTRAINT not_these CHECK (merchant_account_id NOT IN ('${bad.join("', '")}')) NOT VALID`));
+      try {
+        // Pages of one: the two that fail come first.
+        expect(await o.repairAcquisitions(2, 1)).toBe(0);
+        expect(logged, "each tried once in a run").toHaveLength(2);
+        expect(await o.repairAcquisitions(3, 1)).toBe(1);
+      } finally {
+        await d.db.execute(sql`ALTER TABLE merchant_acquisitions DROP CONSTRAINT not_these`);
+      }
+      expect(await Promise.all(ids.map(async (id) => Boolean(await acquisition(id))))).toEqual([false, false, true]);
+      expect(await o.repairAcquisitions()).toBe(2);
+    });
   });
 
   describe("days and months", () => {
@@ -409,6 +426,50 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       expect(await move(id, second.id)).toMatchObject({ ok: false, error: "no_change" });
     });
 
+    it("a rejected credit keeps the right person from nothing, and stays out while they have it", async () => {
+      const { decideCredit } = await import("./credits.server");
+      const [first, second] = [await makeEmployee(), await makeEmployee()];
+      const id = await signUp({ origin: { emp: first.referralCode } });
+      const [wrong] = await credits(id);
+      const decide = (creditId: string, decision: "reject" | "reopen") => decideCredit(admin, { creditId, decision, reason: "Not theirs" });
+      expect(await decide(wrong!.id, "reject")).toMatchObject({ ok: true });
+      // A rejection is a decision, not a gap to fill.
+      await o.repairAcquisitions();
+      expect(await credits(id)).toHaveLength(1);
+      expect(await move(id, second.id, { credit: both })).toEqual({ ok: true, credited: ["registered"] });
+      const live = async () => (await credits(id)).filter((row) => row.state !== "rejected");
+      expect(await live()).toEqual([expect.objectContaining({ memberId: second.id, state: "approved" })]);
+      expect(await decide(wrong!.id, "reopen")).toEqual({ ok: false, error: "credit_exists" });
+      expect(await live()).toHaveLength(1);
+      // Once the other one is rejected too, it can come back.
+      await decide((await live())[0]!.id, "reject");
+      expect(await decide(wrong!.id, "reopen")).toEqual({ ok: true, state: "pending" });
+      expect(await live()).toEqual([expect.objectContaining({ id: wrong!.id })]);
+    });
+
+    it("two moves at once give one credit", async () => {
+      const [first, second] = [await makeEmployee(), await makeEmployee()];
+      const id = await signUp();
+      const answers = await Promise.all([move(id, first.id, { credit: both }), move(id, second.id, { credit: both })]);
+      expect(answers.map((answer) => (answer.ok ? "ok" : answer.error)).sort()).toEqual(["credit_exists", "ok"]);
+      expect(await credits(id)).toHaveLength(1);
+    });
+
+    it("dates moves by the clock, also in one transaction, so they are in order", async () => {
+      const [first, second] = [await makeEmployee(), await makeEmployee()];
+      const id = await signUp();
+      await d.db.transaction(async (tx) => {
+        for (const member of [first, second, first]) {
+          const input = { merchantAccountId: id, memberId: member.id, credit: { registered: false, paying: false }, reason: REASON };
+          expect(await o.moveMerchant(admin, input, tx)).toMatchObject({ ok: true });
+        }
+      });
+      const history = (await events(id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      expect(history.map((event) => event.toMemberId)).toEqual([first.id, second.id, first.id]);
+      expect(new Set(history.map((event) => event.createdAt)).size).toBe(3);
+      expect(history.every((event) => event.madeBy === "admin")).toBe(true);
+    });
+
     it("credits nobody while a partner earns, unless both are approved with their own reason", async () => {
       const partner = await makePartner();
       const [employee, next] = [await makeEmployee(), await makeEmployee()];
@@ -418,7 +479,7 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       expect(await move(id, employee.id, { credit: both, doubleReward: { reason: "Both worked on it" } })).toMatchObject({ ok: true, credited: ["registered"] });
       const row = await acquisition(id);
       expect(row).toMatchObject({ source: "partner_link", ownerMemberId: employee.id, doubleRewardBy: admin, doubleRewardReason: "Both worked on it" });
-      expect(row!.conflictDecidedAt).not.toBeNull();
+      expect(row).toMatchObject({ conflictDecidedAt: expect.any(String), conflictDecidedBy: admin, conflictDecisionReason: REASON });
       const [seller] = await d.db.select().from(d.sellers).where(eq(d.sellers.id, id));
       expect(seller!.referredBySellerId, "the partner keeps earning").toBe(partner.id);
       await move(id, next.id);

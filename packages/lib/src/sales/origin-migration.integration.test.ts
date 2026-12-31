@@ -99,17 +99,23 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant origin migration (integration)
       expect([...(await tx`SELECT conname FROM pg_constraint WHERE contype = 'f' AND conrelid::regclass::text = ANY(${TABLES})`)]).toEqual([]);
     }));
 
-  it("credits a merchant once per kind, and has exactly one owner", () =>
+  it("credits a merchant once per kind, beside what was rejected, and has exactly one owner", () =>
     rolledBack(async (tx) => {
       const merchant = randomUUID();
-      const credit = (kind: string) =>
+      const credit = (kind: string, state = "approved", { approved = state === "approved", outside = false } = {}) =>
         tx.savepoint(
-          (inner) => inner`INSERT INTO sales_credits (member_id, kind, merchant_account_id, event_at, month, state)
-            VALUES (${randomUUID()}, ${kind}, ${merchant}, now(), '2026-12', 'approved')`,
+          (inner) => inner`INSERT INTO sales_credits (member_id, kind, merchant_account_id, event_at, month, state, reason, approved_at, outside_days)
+            VALUES (${randomUUID()}, ${kind}, ${merchant}, now(), '2026-12', ${state}, 'Why', ${approved ? "2026-12-01" : null}, ${outside})`,
         );
       await credit("registered");
       await credit("paying");
-      await expect(credit("registered")).rejects.toThrow("sales_credits_merchant_kind_key");
+      await expect(credit("registered")).rejects.toThrow("sales_credits_live_key");
+      await expect(credit("registered", "pending")).rejects.toThrow("sales_credits_live_key");
+      await credit("registered", "rejected");
+      await credit("registered", "rejected", { outside: true });
+      await expect(credit("registered", "approved", { approved: false })).rejects.toThrow("sales_credits_approved_check");
+      await expect(credit("registered", "rejected", { approved: true })).rejects.toThrow("sales_credits_approved_check");
+      await expect(credit("registered", "pending", { outside: true })).rejects.toThrow("sales_credits_outside_days_check");
 
       const owned = (kind: string, partner: string | null, member: string | null) =>
         tx.savepoint(
@@ -121,5 +127,29 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchant origin migration (integration)
       await owned("employee", null, randomUUID());
       await expect(owned("employee", randomUUID(), randomUUID())).rejects.toThrow("merchant_acquisitions_owner_check");
       await expect(owned("partner", null, null)).rejects.toThrow("merchant_acquisitions_owner_check");
+    }));
+
+  it("an admin's move names the admin, one the system makes names nobody, and both have the clock's time", () =>
+    rolledBack(async (tx) => {
+      const move = (madeBy: string, actor: string | null) =>
+        tx.savepoint(
+          (inner) => inner`INSERT INTO merchant_acquisition_events (merchant_account_id, from_kind, to_kind, made_by, actor_id, reason)
+            VALUES (${randomUUID()}, 'none', 'none', ${madeBy}, ${actor}, 'Why') RETURNING created_at > now() AS clock`,
+        );
+      expect([...(await move("admin", randomUUID()))]).toEqual([{ clock: true }]);
+      await move("system", null);
+      for (const [madeBy, actor] of [["admin", null], ["system", randomUUID()], ["other", null]] as const) await expect(move(madeBy, actor)).rejects.toThrow("merchant_acquisition_events_actor_check");
+    }));
+
+  it("a decided conflict says who decided it and why", () =>
+    rolledBack(async (tx) => {
+      const conflict = (at: string | null, by: string | null, reason: string | null) =>
+        tx.savepoint(
+          (inner) => inner`INSERT INTO merchant_acquisitions (merchant_account_id, merchant_name, registered_at, source, conflict_member_id, conflict_source, conflict_decided_at, conflict_decided_by, conflict_decision_reason)
+            VALUES (${randomUUID()}, 'Shop', now(), 'direct', ${randomUUID()}, 'employee_link', ${at}, ${by}, ${reason})`,
+        );
+      await conflict(null, null, null);
+      await conflict("2026-12-01", randomUUID(), "The partner brought them");
+      for (const [by, reason] of [[null, "Why"], [randomUUID(), null]] as const) await expect(conflict("2026-12-01", by, reason)).rejects.toThrow("merchant_acquisitions_conflict_check");
     }));
 });

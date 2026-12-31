@@ -10,7 +10,8 @@
 --      the owner now (a partner, an employee or nobody).
 --   3. merchant_acquisition_events: every change of owner, and why an employee and
 --      a partner were both rewarded.
---   4. sales_credits: what an employee is credited for, once per merchant and kind.
+--   4. sales_credits: what an employee is credited for. One live credit per merchant
+--      and kind: a rejected one stays, and doesn't keep the right person from theirs.
 --   5. platform_switches.sales_origin_repair: its `changed_at` is when this
 --      starts. The daily repair adds a missing row only for merchants made after
 --      it (sales/origin.server.ts). A second run never moves it.
@@ -84,6 +85,8 @@ CREATE TABLE IF NOT EXISTS public.merchant_acquisitions (
   conflict_member_id uuid,
   conflict_source text,
   conflict_decided_at timestamptz,
+  conflict_decided_by uuid,
+  conflict_decision_reason text,
   -- An employee may be credited although a partner earns from this merchant.
   double_reward_by uuid,
   double_reward_reason text,
@@ -101,7 +104,10 @@ CREATE TABLE IF NOT EXISTS public.merchant_acquisitions (
     OR (owner_kind = 'none' AND owner_partner_id IS NULL AND owner_member_id IS NULL)),
   CONSTRAINT merchant_acquisitions_conflict_check CHECK (
     (conflict_member_id IS NULL) = (conflict_source IS NULL)
-    AND (conflict_decided_at IS NULL OR conflict_member_id IS NOT NULL)),
+    AND (conflict_decided_at IS NULL OR conflict_member_id IS NOT NULL)
+    AND (conflict_decided_at IS NULL) = (conflict_decided_by IS NULL)
+    AND (conflict_decided_at IS NULL) = (conflict_decision_reason IS NULL)
+    AND char_length(conflict_decision_reason) <= 500),
   CONSTRAINT merchant_acquisitions_double_reward_check CHECK (
     (double_reward_at IS NULL) = (double_reward_by IS NULL)
     AND (double_reward_at IS NULL) = (double_reward_reason IS NULL)
@@ -126,16 +132,22 @@ CREATE TABLE IF NOT EXISTS public.merchant_acquisition_events (
   to_member_id uuid,
   -- What the change credited to the new owner: registered, paying, both or nothing.
   credited text[] NOT NULL DEFAULT '{}',
-  -- The admin's login, plain: the record outlives it.
-  actor_id uuid NOT NULL,
+  -- admin, or system for a move nobody made by hand (an invite, a lead).
+  made_by text NOT NULL,
+  -- The admin's login, plain: the record outlives it. NULL: the system.
+  actor_id uuid,
   reason text NOT NULL,
   -- This change also approved crediting the new owner although a partner earns from
   -- this merchant: why. The merchant's own row forgets it when the owner changes again.
   double_reward_reason text,
-  created_at timestamptz NOT NULL DEFAULT now(),
+  -- The clock, not the start of the transaction: moves wait for each other, and one
+  -- that started first can be the second.
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   CONSTRAINT merchant_acquisition_events_from_check CHECK (from_kind IN ('partner', 'employee', 'none')),
   CONSTRAINT merchant_acquisition_events_to_check CHECK (to_kind IN ('partner', 'employee', 'none')),
   CONSTRAINT merchant_acquisition_events_credited_check CHECK (credited <@ ARRAY['registered', 'paying']),
+  CONSTRAINT merchant_acquisition_events_actor_check CHECK (
+    (made_by = 'admin' AND actor_id IS NOT NULL) OR (made_by = 'system' AND actor_id IS NULL)),
   CONSTRAINT merchant_acquisition_events_reason_check CHECK (char_length(reason) BETWEEN 3 AND 500),
   CONSTRAINT merchant_acquisition_events_double_reward_check CHECK (
     double_reward_reason IS NULL OR (to_kind = 'employee' AND char_length(double_reward_reason) BETWEEN 3 AND 500))
@@ -162,17 +174,28 @@ CREATE TABLE IF NOT EXISTS public.sales_credits (
   reason text,
   decided_by uuid,
   decided_at timestamptz,
+  -- Set exactly while it is approved, whoever approved it.
+  approved_at timestamptz,
+  -- Rejected only because the person's working days changed: it comes back when they
+  -- cover the event again. False for a rejection an admin decided.
+  outside_days boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT sales_credits_merchant_kind_key UNIQUE (merchant_account_id, kind),
   CONSTRAINT sales_credits_kind_check CHECK (kind IN ('registered', 'paying')),
   CONSTRAINT sales_credits_month_check CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
   CONSTRAINT sales_credits_state_check CHECK (state IN ('pending', 'approved', 'rejected')),
   CONSTRAINT sales_credits_note_check CHECK (char_length(note) <= 500),
   CONSTRAINT sales_credits_reason_check CHECK (char_length(reason) <= 500),
   CONSTRAINT sales_credits_rejected_check CHECK (state <> 'rejected' OR reason IS NOT NULL),
-  CONSTRAINT sales_credits_decided_check CHECK ((decided_by IS NULL) = (decided_at IS NULL))
+  CONSTRAINT sales_credits_decided_check CHECK ((decided_by IS NULL) = (decided_at IS NULL)),
+  CONSTRAINT sales_credits_approved_check CHECK ((state = 'approved') = (approved_at IS NOT NULL)),
+  CONSTRAINT sales_credits_outside_days_check CHECK (NOT outside_days OR state = 'rejected')
 );
+
+-- Rejected credits stay beside a live one: count live ones only.
+CREATE UNIQUE INDEX IF NOT EXISTS sales_credits_live_key ON public.sales_credits (merchant_account_id, kind)
+  WHERE state <> 'rejected';
+CREATE INDEX IF NOT EXISTS sales_credits_merchant_idx ON public.sales_credits (merchant_account_id, kind);
 
 CREATE INDEX IF NOT EXISTS sales_credits_member_month_idx ON public.sales_credits (member_id, month);
 

@@ -448,6 +448,33 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
       expect(await f.repairFirstPayments(1)).toBe(1);
       expect(await firstPayment(bad)).toBeDefined();
     });
+
+    it("payments that always fail don't keep newer ones waiting, up to the limit", async () => {
+      const ids = [await makeMerchant(), await makeMerchant(), await makeMerchant()];
+      for (const [index, id] of ids.entries()) await makePayment(id, { at: `2026-02-0${index + 1}T10:00:00Z` });
+      const bad = ids.slice(0, 2);
+      await d.db.execute(sql.raw(`ALTER TABLE merchant_first_payments ADD CONSTRAINT not_these CHECK (merchant_account_id NOT IN ('${bad.join("', '")}')) NOT VALID`));
+      try {
+        expect(await f.repairFirstPayments(2, 1)).toBe(0);
+        expect(logged, "each tried once in a run").toHaveLength(2);
+        expect(await f.repairFirstPayments(3, 1)).toBe(1);
+      } finally {
+        await d.db.execute(sql`ALTER TABLE merchant_first_payments DROP CONSTRAINT not_these`);
+      }
+      expect(await firstPayment(ids[2]!)).toBeDefined();
+      expect(await f.repairFirstPayments()).toBe(2);
+    });
+
+    it("never credits again what an admin rejected", async () => {
+      const { decideCredit } = await import("./credits.server");
+      const id = await makeMerchant({ emp: (await makeEmployee()).referralCode });
+      await pay(id);
+      expect(await decideCredit(admin, { creditId: (await paying(id))[0]!.id, decision: "reject", reason: "Fake account" })).toMatchObject({ ok: true });
+      await pay(id);
+      await record(id);
+      await f.repairFirstPayments();
+      expect(await paying(id)).toEqual([expect.objectContaining({ state: "rejected" })]);
+    });
   });
 
   describe("a failure inside never stops the top-up or the commission", () => {

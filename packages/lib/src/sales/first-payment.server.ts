@@ -15,10 +15,10 @@ import type { SQL } from "drizzle-orm";
 import { merchantNameSql } from "../referrals/referrals.server";
 import { SUPPORT_ACCOUNT_EMAILS } from "../support/support-accounts.lib";
 import { withoutValues, type Tx } from "./access.server";
-import { addCredit, isOwnShop, partnerEarnedFrom, readMerchant, saveMissingOrigin, worked } from "./origin.server";
-import { sideSave } from "./side-save.server";
-
-const REPAIR_LIMIT = 200;
+import { firstState } from "./credits.server";
+import { worked } from "./employment.server";
+import { addCredit, isOwnShop, partnerEarnedFrom, readMerchant, saveMissingOrigin } from "./origin.server";
+import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "./side-save.server";
 
 /** Accounts whose top-ups are Tallaby's own tries: its support account and `TOP_UP_TEST_ACCOUNTS`. */
 const notMerchants = () => [
@@ -57,40 +57,52 @@ const firstPayments = (only: SQL) => sql`
 type Payment = { merchantAccountId: string; topUpId: string; creditedAt: string };
 
 /** The employee who owned the merchant at that moment, and whether crediting them beside a partner was approved by then. Null: the origin isn't saved. */
-async function ownerAt(tx: Tx, { merchantAccountId, creditedAt }: Payment): Promise<{ memberId: string | null; approved: boolean } | null> {
+export async function ownerAt(tx: Tx, { merchantAccountId, at }: { merchantAccountId: string; at: string }): Promise<{ memberId: string | null; approved: boolean } | null> {
   const [row] = await tx.execute<{ member_id: string | null; approved: boolean }>(sql`
     WITH moves AS (SELECT * FROM ${merchantAcquisitionEvents} WHERE merchant_account_id = ${merchantAccountId}),
          owner AS (
            SELECT CASE WHEN later.id IS NULL THEN a.owner_member_id ELSE later.from_member_id END AS member_id
              FROM ${merchantAcquisitions} a
-             LEFT JOIN LATERAL (SELECT id, from_member_id FROM moves WHERE created_at > ${creditedAt}::timestamptz ORDER BY created_at LIMIT 1) later ON true
+             LEFT JOIN LATERAL (SELECT id, from_member_id FROM moves WHERE created_at > ${at}::timestamptz ORDER BY created_at LIMIT 1) later ON true
             WHERE a.merchant_account_id = ${merchantAccountId})
     SELECT owner.member_id, EXISTS (
              SELECT 1 FROM moves yes
-              WHERE yes.to_member_id = owner.member_id AND yes.double_reward_reason IS NOT NULL AND yes.created_at <= ${creditedAt}::timestamptz
+              WHERE yes.to_member_id = owner.member_id AND yes.double_reward_reason IS NOT NULL AND yes.created_at <= ${at}::timestamptz
                 -- An approval is for one employee: it ends when somebody else gets the merchant.
                 AND NOT EXISTS (SELECT 1 FROM moves away
                                  WHERE away.to_member_id IS DISTINCT FROM owner.member_id
-                                   AND away.created_at > yes.created_at AND away.created_at <= ${creditedAt}::timestamptz)) AS approved
+                                   AND away.created_at > yes.created_at AND away.created_at <= ${at}::timestamptz)) AS approved
       FROM owner`);
   return row ? { memberId: row.member_id, approved: row.approved } : null;
 }
 
-async function creditOwner(tx: Tx, payment: Payment): Promise<void> {
-  let owner = await ownerAt(tx, payment);
-  // The sign-up couldn't save the origin: without it the owner would lose this credit.
-  if (!owner && (await saveMissingOrigin(tx, payment.merchantAccountId))) owner = await ownerAt(tx, payment);
-  if (!owner?.memberId) return;
-  const { memberId } = owner;
-  if (!(await worked(tx, memberId, new Date(payment.creditedAt)))) return;
-  if (!owner.approved && (await partnerEarnedFrom(tx, payment))) return;
+/** Whether the merchant is this employee's own, or one of the two is gone: no credit then. */
+export async function notCreditable(tx: Tx, memberId: string, merchantId: string): Promise<boolean> {
   const [member] = await tx
     .select({ userId: salesMembers.userId, email: salesMembers.email, phone: salesMembers.phone })
     .from(salesMembers)
     .where(eq(salesMembers.id, memberId));
-  const merchant = await readMerchant(tx, payment.merchantAccountId);
-  if (!member || !merchant || (await isOwnShop(tx, member, merchant))) return;
-  await addCredit(tx, { memberId, merchantId: payment.merchantAccountId, kind: "paying", at: payment.creditedAt, state: "pending" });
+  const merchant = await readMerchant(tx, merchantId);
+  return !member || !merchant || isOwnShop(tx, member, merchant);
+}
+
+/**
+ * Credits the employee who owned the merchant when they paid. With `only`, long after it:
+ * just that employee, whose working days changed, and the credit starts as the waiting
+ * time says today. False: there is nobody to credit.
+ */
+export async function creditOwner(tx: Tx, payment: Payment, only?: { memberId: string; by: { actorId: string; reason: string } }): Promise<boolean> {
+  const moment = { merchantAccountId: payment.merchantAccountId, at: payment.creditedAt };
+  let owner = await ownerAt(tx, moment);
+  // The sign-up couldn't save the origin: without it the owner would lose this credit.
+  if (!owner && (await saveMissingOrigin(tx, payment.merchantAccountId))) owner = await ownerAt(tx, moment);
+  if (!owner?.memberId || (only && owner.memberId !== only.memberId)) return false;
+  const { memberId } = owner;
+  if (!(await worked(tx, memberId, new Date(payment.creditedAt)))) return false;
+  if (!owner.approved && (await partnerEarnedFrom(tx, payment))) return false;
+  if (await notCreditable(tx, memberId, payment.merchantAccountId)) return false;
+  const start = only ? await firstState(tx, payment.merchantAccountId, payment.creditedAt) : { state: "pending" as const };
+  return addCredit(tx, { memberId, merchantId: payment.merchantAccountId, kind: "paying", at: payment.creditedAt, ...start, by: only?.by });
 }
 
 /** Saves the merchant's first payment and its credit once, both or neither. False: there is nothing to save. */
@@ -118,17 +130,14 @@ export async function recordFirstPayment(tx: Tx, merchantId: string): Promise<vo
 }
 
 /** Saves the first payments that failed when they were paid, oldest first: same owner, same month, as they would have been then. */
-export async function repairFirstPayments(limit: number = REPAIR_LIMIT): Promise<number> {
-  const missing = await db.execute<{ id: string }>(sql`
-    SELECT merchant_account_id AS id FROM (${firstPayments(sql`true`)}) missed ORDER BY credited_at LIMIT ${limit}`);
-  let saved = 0;
-  for (const { id } of missing) {
-    try {
-      if (await sideSave(db, (tx) => saveFirstPayment(tx, id))) saved++;
-    } catch (error) {
-      // The next run tries this one again; the others don't wait for it.
-      logServerError("sales", "first payment repair failed", { merchantId: id }, withoutValues(error));
-    }
-  }
-  return saved;
+export async function repairFirstPayments(limit: number = REPAIR_LIMIT, page: number = REPAIR_PAGE): Promise<number> {
+  return repairMissing(
+    { limit, page },
+    (skip, count) => {
+      const only = skip.length ? sql`t.seller_id NOT IN (${sql.join(skip.map((id) => sql`${id}`), sql`, `)})` : sql`true`;
+      return db.execute<{ id: string }>(sql`SELECT merchant_account_id AS id FROM (${firstPayments(only)}) missed ORDER BY credited_at LIMIT ${count}`);
+    },
+    (id) => sideSave(db, (tx) => saveFirstPayment(tx, id)),
+    (id, error) => logServerError("sales", "first payment repair failed", { merchantId: id }, withoutValues(error)),
+  );
 }

@@ -42,6 +42,39 @@ function keepDeadline(sp: Tx, deadline: number): () => void {
   };
 }
 
+/** What a daily repair tries in one run, and how much it reads at a time. */
+export const REPAIR_LIMIT = 2000;
+export const REPAIR_PAGE = 200;
+
+/**
+ * Saves what is missing, page by page, oldest first. One that fails is tried once in a run
+ * and then skipped, so rows that always fail don't keep the others waiting. Returns how
+ * many it saved.
+ */
+export async function repairMissing(
+  { limit, page }: { limit: number; page: number },
+  missing: (skip: string[], count: number) => Promise<Iterable<{ id: string }>>,
+  save: (id: string) => Promise<boolean>,
+  failed: (id: string, error: unknown) => void,
+): Promise<number> {
+  const skip: string[] = [];
+  let saved = 0;
+  while (saved + skip.length < limit) {
+    const count = Math.min(page, limit - saved - skip.length);
+    const rows = [...(await missing(skip, count))];
+    for (const { id } of rows) {
+      const done = await save(id).catch((error) => {
+        failed(id, error);
+        return false;
+      });
+      if (done) saved++;
+      else skip.push(id);
+    }
+    if (rows.length < count) break;
+  }
+  return saved;
+}
+
 /**
  * Runs `work` in its own savepoint with short limits, for each query and for all of it.
  * Whatever fails undoes only `work` and is thrown for the caller to log; the limits of the

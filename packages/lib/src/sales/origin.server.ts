@@ -10,7 +10,7 @@
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
-  and, asc, db, eq, gte, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
+  and, asc, db, eq, gte, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, notInArray, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
@@ -22,15 +22,14 @@ import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
-import { employedOn } from "./employment.server";
+import { employedOn, worked } from "./employment.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
 import { lockMember, ownRecordTest } from "./plans.server";
-import { sideSave } from "./side-save.server";
+import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "./side-save.server";
 
 /** Its `changed_at`, written by 0248, is when this started. */
 const START_KEY = "sales_origin_repair";
-const REPAIR_LIMIT = 200;
 
 export type Merchant = {
   id: string;
@@ -123,7 +122,11 @@ async function creditMonth(tx: Tx, memberId: string, at: Date): Promise<{ month:
   return { month, note: month === own ? null : `Belongs to ${own}, which was already closed` };
 }
 
-/** Gives an employee one credit. False: somebody has the merchant's credit of this kind already. */
+/**
+ * Gives an employee one credit. False: somebody has the merchant's live credit of this kind
+ * already. A rejected one doesn't count here: a sign-up and a payment ask only once, when
+ * they save their own row, and an admin may give the credit to the right person.
+ */
 export async function addCredit(
   tx: Tx,
   credit: {
@@ -150,6 +153,7 @@ export async function addCredit(
       flag: credit.flag,
       note,
       reason: credit.by?.reason,
+      approvedAt: credit.state === "approved" ? sql`now()` : null,
       // One that still waits isn't decided yet, whoever gave it.
       ...(credit.by && credit.state === "approved" && { decidedBy: credit.by.actorId, decidedAt: sql`now()` }),
     })
@@ -233,18 +237,13 @@ export async function saveMissingOrigin(tx: Tx, merchantId: string): Promise<boo
  * Saves the origins that failed at sign-up: same owner, same month, as it would have been
  * then. Only for merchants made since 0248 ran.
  */
-export async function repairAcquisitions(limit: number = REPAIR_LIMIT): Promise<number> {
-  const missing = await missingOrigins(db).limit(limit);
-  let saved = 0;
-  for (const { id } of missing) {
-    try {
-      if (await sideSave(db, (tx) => saveAcquisition(tx, id))) saved++;
-    } catch (error) {
-      // The next run tries this one again; the others don't wait for it.
-      logServerError("sales", "merchant origin repair failed", { merchantId: id }, withoutValues(error));
-    }
-  }
-  return saved;
+export async function repairAcquisitions(limit: number = REPAIR_LIMIT, page: number = REPAIR_PAGE): Promise<number> {
+  return repairMissing(
+    { limit, page },
+    (skip, count) => missingOrigins(db, skip.length ? notInArray(sellers.id, skip) : undefined).limit(count),
+    (id) => sideSave(db, (tx) => saveAcquisition(tx, id)),
+    (id, error) => logServerError("sales", "merchant origin repair failed", { merchantId: id }, withoutValues(error)),
+  );
 }
 
 /* --------------------------------------------------------- moving a merchant */
@@ -302,12 +301,6 @@ async function registrationRefusal(q: Queryable, memberId: string, at: Date): Pr
     .where(eq(salesMembers.id, memberId));
   if (!row?.started) return "before_start";
   return row.employed ? null : "not_employed";
-}
-
-/** Whether this employee worked here on the Cairo day of `at`. */
-export async function worked(q: Queryable, memberId: string, at: Date): Promise<boolean> {
-  const [row] = await q.select({ employed: employedOn(cairoDate(at)) }).from(salesMembers).where(eq(salesMembers.id, memberId));
-  return row?.employed === true;
 }
 
 /** The merchant's first payment, when an employee can still be credited for it. */
@@ -375,7 +368,7 @@ export async function moveMerchant(actorId: string, input: MoveMerchantInput, q:
         ownerMemberId: memberId,
         ownerPartnerId: null,
         method: "admin",
-        ...(before.conflictMemberId && !before.conflictDecidedAt && { conflictDecidedAt: sql`now()` }),
+        ...(before.conflictMemberId && !before.conflictDecidedAt && { conflictDecidedAt: sql`now()`, conflictDecidedBy: actorId, conflictDecisionReason: reason }),
         ...(approvesNow
           ? { doubleRewardBy: actorId, doubleRewardReason: doubleReward.reason, doubleRewardAt: sql`now()` }
           : !approved && { doubleRewardBy: null, doubleRewardReason: null, doubleRewardAt: null }),
@@ -390,8 +383,11 @@ export async function moveMerchant(actorId: string, input: MoveMerchantInput, q:
       toKind: "employee",
       toMemberId: memberId,
       credited,
+      madeBy: "admin",
       actorId,
       reason,
+      // After the team's lock, so moves are in the order they were made.
+      createdAt: sql`clock_timestamp()`,
       // The merchant's row forgets it at the next move; the credit it explains stays.
       doubleRewardReason: approvesNow ? doubleReward.reason : null,
     });

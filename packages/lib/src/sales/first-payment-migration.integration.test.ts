@@ -154,11 +154,14 @@ describe.skipIf(!TEST_DATABASE_URL)("the first payments migration (integration)"
 
   it("flags only a credit that waits", () =>
     rolledBack(async (tx) => {
-      const credit = (state: string, flag: string | null) =>
-        tx.savepoint((inner) => inner`INSERT INTO sales_credits (member_id, kind, merchant_account_id, event_at, month, state, flag) VALUES (${randomUUID()}, 'paying', ${randomUUID()}, now(), '2026-12', ${state}, ${flag})`);
+      const credit = (state: string, flag: string | null, outside = false) =>
+        tx.savepoint((inner) => inner`INSERT INTO sales_credits (member_id, kind, merchant_account_id, event_at, month, state, flag, reason, approved_at, outside_days) VALUES (${randomUUID()}, 'paying', ${randomUUID()}, now(), '2026-12', ${state}, ${flag}, 'Why', ${state === "approved" ? "2026-12-01" : null}, ${outside})`);
       await credit("approved", null);
       await credit("pending", "account_deletion");
       await credit("pending", "reopened");
+      // Out only until the working days are right again.
+      await credit("rejected", "reopened", true);
+      await expect(credit("rejected", "reopened")).rejects.toThrow("sales_credits_flag_check");
       await expect(credit("approved", "reopened")).rejects.toThrow("sales_credits_flag_check");
       await expect(credit("pending", "other")).rejects.toThrow("sales_credits_flag_check");
     }));

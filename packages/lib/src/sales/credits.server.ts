@@ -5,13 +5,14 @@
  * A `paying` credit waits `sales_settings.validation_days` from the payment. The daily run
  * approves it then, unless it is flagged: a flagged credit waits for an admin.
  */
-import { and, asc, db, eq, isNull, or, salesCredits, salesMembers, salesSettings, sql } from "@workspace/db";
+import { and, asc, db, eq, isNull, ne, or, salesCredits, salesMembers, salesSettings, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
+import { worked } from "./employment.server";
 import { assertNotOwn } from "./plans.server";
 import { sideSave } from "./side-save.server";
 
@@ -23,7 +24,7 @@ const leaving = (merchantId: SQL) => sql<boolean>`(
 /** Whether the waiting time from `paidAt` is over at `now`. A day is 24 hours. Needs `sales_settings` in the query. */
 const waited = (paidAt: SQL, now: SQL) => sql<boolean>`(${paidAt} + ${salesSettings.validationDays} * interval '24 hours' <= ${now})`;
 
-/** How a credit an admin gives for a payment starts: by the same rule as the daily run. */
+/** How a credit for a payment starts when an admin's change gives it: by the same rule as the daily run. */
 export async function firstState(tx: Tx, merchantId: string, paidAt: string): Promise<{ state: "pending" | "approved"; flag: "account_deletion" | null }> {
   const [row] = await tx
     .select({ leaving: leaving(sql`${merchantId}::uuid`), waited: waited(sql`${paidAt}::timestamptz`, sql`now()`) })
@@ -62,7 +63,7 @@ export async function approveDueCredits(now: Date = new Date()): Promise<number>
         if ((await closedMonths(tx, credit.memberId)).has(credit.month)) return false;
         await tx
           .update(salesCredits)
-          .set({ ...(credit.gone ? { flag: "account_deletion" } : { state: "approved" }), updatedAt: sql`now()` })
+          .set({ ...(credit.gone ? { flag: "account_deletion" } : { state: "approved", approvedAt: sql`now()` }), updatedAt: sql`now()` })
           .where(eq(salesCredits.id, id));
         return !credit.gone;
       });
@@ -98,6 +99,11 @@ export async function decideCredit(actorId: string, input: DecideCreditInput, q:
     if (decision === "approve" && credit.state === "rejected") throw new SalesError("credit_rejected");
     if (decision !== "approve" && !reason) throw new SalesError("reason_missing");
     if ((await closedMonths(tx, credit.memberId)).has(credit.month)) throw new SalesError("month_closed");
+    if (decision === "reopen" && credit.state === "rejected") {
+      if (!(await worked(tx, credit.memberId, new Date(credit.eventAt)))) throw new SalesError("not_employed");
+      const live = and(eq(salesCredits.merchantAccountId, credit.merchantAccountId), eq(salesCredits.kind, credit.kind), ne(salesCredits.state, "rejected"));
+      if ((await tx.$count(salesCredits, live)) > 0) throw new SalesError("credit_exists");
+    }
 
     const flag = decision === "reopen" ? "reopened" : null;
     await tx
@@ -106,6 +112,8 @@ export async function decideCredit(actorId: string, input: DecideCreditInput, q:
         state,
         flag,
         reason: reason || credit.reason,
+        outsideDays: false,
+        approvedAt: decision === "approve" ? sql`now()` : null,
         ...(decision === "reopen" ? { decidedBy: null, decidedAt: null } : { decidedBy: actorId, decidedAt: sql`now()` }),
         updatedAt: sql`now()`,
       })

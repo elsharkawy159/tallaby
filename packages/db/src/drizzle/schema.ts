@@ -7788,6 +7788,8 @@ export const merchantAcquisitions = pgTable("merchant_acquisitions", {
 	conflictMemberId: uuid("conflict_member_id"),
 	conflictSource: text("conflict_source"),
 	conflictDecidedAt: timestamp("conflict_decided_at", { withTimezone: true, mode: 'string' }),
+	conflictDecidedBy: uuid("conflict_decided_by"),
+	conflictDecisionReason: text("conflict_decision_reason"),
 	/** An admin approved crediting an employee although a partner earns from this merchant. */
 	doubleRewardBy: uuid("double_reward_by"),
 	doubleRewardReason: text("double_reward_reason"),
@@ -7802,7 +7804,7 @@ export const merchantAcquisitions = pgTable("merchant_acquisitions", {
 	check("merchant_acquisitions_method_check", sql`method IN ('code', 'link', 'invite', 'email', 'lead', 'admin')`),
 	check("merchant_acquisitions_ad_network_check", sql`ad_network IN ('google', 'meta', 'tiktok')`),
 	check("merchant_acquisitions_owner_check", sql`(owner_kind = 'partner' AND owner_partner_id IS NOT NULL AND owner_member_id IS NULL) OR (owner_kind = 'employee' AND owner_member_id IS NOT NULL AND owner_partner_id IS NULL) OR (owner_kind = 'none' AND owner_partner_id IS NULL AND owner_member_id IS NULL)`),
-	check("merchant_acquisitions_conflict_check", sql`(conflict_member_id IS NULL) = (conflict_source IS NULL) AND (conflict_decided_at IS NULL OR conflict_member_id IS NOT NULL)`),
+	check("merchant_acquisitions_conflict_check", sql`(conflict_member_id IS NULL) = (conflict_source IS NULL) AND (conflict_decided_at IS NULL OR conflict_member_id IS NOT NULL) AND (conflict_decided_at IS NULL) = (conflict_decided_by IS NULL) AND (conflict_decided_at IS NULL) = (conflict_decision_reason IS NULL) AND char_length(conflict_decision_reason) <= 500`),
 	check("merchant_acquisitions_double_reward_check", sql`(double_reward_at IS NULL) = (double_reward_by IS NULL) AND (double_reward_at IS NULL) = (double_reward_reason IS NULL) AND char_length(double_reward_reason) <= 500`),
 ]);
 
@@ -7819,21 +7821,26 @@ export const merchantAcquisitionEvents = pgTable("merchant_acquisition_events", 
 	toMemberId: uuid("to_member_id"),
 	/** What the change credited to the new owner: registered, paying, both or nothing. */
 	credited: text().array().default([]).notNull(),
-	actorId: uuid("actor_id").notNull(),
+	/** admin | system: a move nobody made by hand (an invite, a lead). */
+	madeBy: text("made_by").notNull(),
+	/** Set exactly for an admin's move. */
+	actorId: uuid("actor_id"),
 	reason: text().notNull(),
 	/** This change also approved crediting the new owner although a partner earns from this merchant: why. */
 	doubleRewardReason: text("double_reward_reason"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** The clock, not the start of the transaction, so moves are in order. */
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
 }, (table) => [
 	index("merchant_acquisition_events_merchant_idx").using("btree", table.merchantAccountId, table.createdAt),
 	check("merchant_acquisition_events_from_check", sql`from_kind IN ('partner', 'employee', 'none')`),
 	check("merchant_acquisition_events_to_check", sql`to_kind IN ('partner', 'employee', 'none')`),
 	check("merchant_acquisition_events_credited_check", sql`credited <@ ARRAY['registered', 'paying']`),
+	check("merchant_acquisition_events_actor_check", sql`(made_by = 'admin' AND actor_id IS NOT NULL) OR (made_by = 'system' AND actor_id IS NULL)`),
 	check("merchant_acquisition_events_reason_check", sql`char_length(reason) BETWEEN 3 AND 500`),
 	check("merchant_acquisition_events_double_reward_check", sql`double_reward_reason IS NULL OR (to_kind = 'employee' AND char_length(double_reward_reason) BETWEEN 3 AND 500)`),
 ]);
 
-/** What an employee is credited for, once per merchant and kind (0248). A month is counted from these rows only. */
+/** What an employee is credited for (0248): one live row per merchant and kind, beside any rejected ones. A month is counted from live rows only. */
 export const salesCredits = pgTable("sales_credits", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	/** sales_members.id, plain, as above. */
@@ -7847,7 +7854,7 @@ export const salesCredits = pgTable("sales_credits", {
 	month: text().notNull(),
 	/** pending | approved | rejected */
 	state: text().notNull(),
-	/** account_deletion | reopened: a pending credit only an admin may decide (0249). */
+	/** account_deletion | reopened: a pending credit only an admin may decide (0249). Kept while `outsideDays`. */
 	flag: text(),
 	/** Why the month isn't the event's own. */
 	note: text(),
@@ -7855,10 +7862,15 @@ export const salesCredits = pgTable("sales_credits", {
 	reason: text(),
 	decidedBy: uuid("decided_by"),
 	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	/** Set exactly while it is approved, whoever approved it. */
+	approvedAt: timestamp("approved_at", { withTimezone: true, mode: 'string' }),
+	/** Rejected only because the person's working days changed: it comes back when they cover the event again. */
+	outsideDays: boolean("outside_days").default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	unique("sales_credits_merchant_kind_key").on(table.merchantAccountId, table.kind),
+	uniqueIndex("sales_credits_live_key").using("btree", table.merchantAccountId, table.kind).where(sql`state <> 'rejected'`),
+	index("sales_credits_merchant_idx").using("btree", table.merchantAccountId, table.kind),
 	index("sales_credits_member_month_idx").using("btree", table.memberId, table.month),
 	index("sales_credits_pending_idx").using("btree", table.eventAt).where(sql`state = 'pending'`),
 	check("sales_credits_kind_check", sql`kind IN ('registered', 'paying')`),
@@ -7868,7 +7880,9 @@ export const salesCredits = pgTable("sales_credits", {
 	check("sales_credits_reason_check", sql`char_length(reason) <= 500`),
 	check("sales_credits_rejected_check", sql`state <> 'rejected' OR reason IS NOT NULL`),
 	check("sales_credits_decided_check", sql`(decided_by IS NULL) = (decided_at IS NULL)`),
-	check("sales_credits_flag_check", sql`flag IS NULL OR (flag IN ('account_deletion', 'reopened') AND state = 'pending')`),
+	check("sales_credits_approved_check", sql`(state = 'approved') = (approved_at IS NOT NULL)`),
+	check("sales_credits_outside_days_check", sql`NOT outside_days OR state = 'rejected'`),
+	check("sales_credits_flag_check", sql`flag IS NULL OR (flag IN ('account_deletion', 'reopened') AND (state = 'pending' OR outside_days))`),
 ]);
 
 /** One row: when a first payment counts, and how long its credit waits (0249). Server-only: RLS on, no policies. */

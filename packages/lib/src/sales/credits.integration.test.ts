@@ -44,7 +44,7 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
     const merchantAccountId = values.merchantAccountId ?? (await makeMerchant());
     const [row] = await d.db
       .insert(d.salesCredits)
-      .values({ memberId: values.memberId ?? (await makeEmployee()).id, kind: "paying", merchantAccountId, eventAt: paidAt.toISOString(), month: "2026-12", state: "pending", ...values })
+      .values({ memberId: values.memberId ?? (await makeEmployee()).id, kind: "paying", merchantAccountId, eventAt: paidAt.toISOString(), month: "2026-12", state: "pending", ...(values.state === "approved" && { approvedAt: paidAt.toISOString() }), ...values })
       .returning();
     return row!.id;
   }
@@ -58,7 +58,7 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
       await c.approveDueCredits(after(14, -1));
       expect(await credit(id)).toMatchObject({ state: "pending", flag: null });
       expect(await c.approveDueCredits(after(14))).toBeGreaterThanOrEqual(1);
-      expect(await credit(id)).toMatchObject({ state: "approved", flag: null, decidedBy: null, month: "2026-12" });
+      expect(await credit(id)).toMatchObject({ state: "approved", flag: null, decidedBy: null, month: "2026-12", approvedAt: expect.any(String) });
       expect(await c.approveDueCredits(after(14)), "a second run").toBe(0);
     });
 
@@ -118,11 +118,11 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
     it("approves early, rejects with a reason, and writes who and why", async () => {
       const id = await makeCredit();
       expect(await decide(id, "approve")).toEqual({ ok: true, state: "approved" });
-      expect(await credit(id)).toMatchObject({ state: "approved", decidedBy: admin });
+      expect(await credit(id)).toMatchObject({ state: "approved", decidedBy: admin, approvedAt: expect.any(String) });
       expect(await decide(id, "reject")).toMatchObject({ ok: false, error: "reason_missing" });
       expect(await decide(id, "reject", "  ")).toMatchObject({ ok: false, error: "reason_missing" });
       expect(await decide(id, "reject", "Fake account")).toEqual({ ok: true, state: "rejected" });
-      expect(await credit(id)).toMatchObject({ state: "rejected", reason: "Fake account", decidedBy: admin });
+      expect(await credit(id)).toMatchObject({ state: "rejected", reason: "Fake account", decidedBy: admin, approvedAt: null });
       const rows = (await audits(id)).sort((a, b) => a.createdAt!.localeCompare(b.createdAt!));
       expect(rows).toEqual([
         expect.objectContaining({ action: "sales_credit_decided", actorId: admin, before: { state: "pending", flag: null }, after: expect.objectContaining({ state: "approved" }) }),
@@ -140,6 +140,8 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
       expect(await credit(id)).toMatchObject({ state: "pending", flag: "reopened", reason: "The account is real" });
       expect(await decide(id, "approve")).toMatchObject({ ok: true });
       expect(await credit(id)).toMatchObject({ state: "approved", flag: null });
+      await decide(id, "reopen", "Look again");
+      expect(await credit(id)).toMatchObject({ state: "pending", approvedAt: null });
     });
 
     it.each([
@@ -159,7 +161,7 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
       for (const memberId of [mine.id, invited.id]) {
         const id = await makeCredit({ memberId });
         for (const decision of ["approve", "reject"] as const) expect(await decide(id, decision, "My own", me.id)).toMatchObject({ ok: false, error: "own_account" });
-        await d.db.update(d.salesCredits).set({ state: "approved" }).where(eq(d.salesCredits.id, id));
+        await d.db.update(d.salesCredits).set({ state: "approved", approvedAt: paidAt.toISOString() }).where(eq(d.salesCredits.id, id));
         expect(await decide(id, "reopen", "My own", me.id)).toMatchObject({ ok: false, error: "own_account" });
         expect(await audits(id)).toEqual([]);
         expect(await decide(id, "reject", "Fake account")).toMatchObject({ ok: true });
