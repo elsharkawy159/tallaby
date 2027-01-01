@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, Palette } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { NAME_MAX, WELCOME_MAX } from "@workspace/chat-agent/settings";
+import { BUTTON_TEXT_MAX, NAME_MAX, WELCOME_MAX } from "@workspace/chat-agent/settings";
 import { ButtonFace, CHAT_ICONS, chatColors, type ChatLook } from "@workspace/store-chat-ui/look";
 import { cn } from "@workspace/ui/lib/utils";
 import { saveLook, type LookInput } from "@/actions/setup";
@@ -16,6 +16,8 @@ import { FRAME_MESSAGES } from "@/widget/widget.types";
 const COLORS = ["#145163", "#111827", "#1d4ed8", "#7c3aed", "#be185d", "#b91c1c", "#c2410c", "#15803d"];
 
 type Look = LookInput & { color: string; theme: "light" | "dark" };
+/** What the dashboard adds to the setup's few choices. */
+type More = { imageUrl: string | null };
 
 /** Each option is a real radio button, so the keyboard and a screen reader know them as one choice. */
 function Options<T extends string>({ name, label, value, options, draw, onPick }: { name: string; label: string; value: T; options: readonly T[]; draw: (option: T) => React.ReactNode; onPick: (option: T) => void }) {
@@ -48,7 +50,7 @@ function LiveChat({ src, title }: { src: string; title: string }) {
   return <iframe ref={frame} src={src} title={title} className="h-[560px] w-full rounded-2xl border border-(--s-line) bg-white" />;
 }
 
-export function LookForm({ siteId, publicKey, look: saved }: { siteId: string; publicKey: string; look: Look }) {
+export function LookForm({ siteId, publicKey, look: saved, more }: { siteId: string; publicKey: string; look: Look; more?: More }) {
   const t = useTranslations("setup.look");
   const locale = useLocale();
   const router = useRouter();
@@ -68,11 +70,12 @@ export function LookForm({ siteId, publicKey, look: saved }: { siteId: string; p
     },
   );
   const { background, ink } = chatColors(look.color);
-  const face: Omit<ChatLook, "shape"> = { icon: look.icon, imageUrl: null, text: "" };
+  const buttonText = look.buttonText ?? "";
+  const face: Omit<ChatLook, "shape"> = { icon: look.icon, imageUrl: more?.imageUrl ?? null, text: buttonText };
 
   return (
     <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_400px]">
-      <SectionCard icon={Palette} title={t("title")} description={t("body")}>
+      <SectionCard icon={Palette} title={t(more ? "manageTitle" : "title")} description={t("body")}>
         <form onSubmit={onSubmitFields((_field, _form, button) => run(button === "next"))} className="flex flex-col gap-5">
           <Field label={t("name")} htmlFor="name">
             <TextInput id="name" value={look.name} onChange={(event) => set({ name: event.target.value })} maxLength={NAME_MAX} placeholder={t("namePlaceholder")} />
@@ -101,14 +104,24 @@ export function LookForm({ siteId, publicKey, look: saved }: { siteId: string; p
               </span>
             )}
           />
+          {more && (
+            <>
+              <Options name="shape" label={t("shape")} value={look.shape ?? "round"} options={["round", "square"]} onPick={(shape) => set({ shape })} draw={(shape) => t(`shapes.${shape}`)} />
+              <Field label={t("buttonText")} htmlFor="buttonText" note={t("buttonTextNote")}>
+                <TextInput id="buttonText" value={buttonText} onChange={(event) => set({ buttonText: event.target.value })} maxLength={BUTTON_TEXT_MAX} />
+              </Field>
+            </>
+          )}
           <Options name="side" label={t("side")} value={look.side} options={["right", "left"]} onPick={(side) => set({ side })} draw={(side) => t(`sides.${side}`)} />
           <Options name="theme" label={t("theme")} value={look.theme} options={["light", "dark"]} onPick={(theme) => set({ theme })} draw={(theme) => t(`themes.${theme}`)} />
           {result && !result.ok && <SetupErrorNote error={result.error} />}
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button type="submit" name="next" disabled={pending} aria-busy={pending}>
-              {t("next")}
-            </Button>
-            <Button type="submit" name="save" variant="outline" disabled={pending}>
+            {!more && (
+              <Button type="submit" name="next" disabled={pending} aria-busy={pending}>
+                {t("next")}
+              </Button>
+            )}
+            <Button type="submit" name="save" variant={more ? "amber" : "outline"} disabled={pending}>
               {t("save")}
             </Button>
             <span role="status" className="text-[13px] font-semibold text-success">
@@ -121,7 +134,7 @@ export function LookForm({ siteId, publicKey, look: saved }: { siteId: string; p
         <LiveChat key={version} src={`/frame/${publicKey}/${locale}`} title={t("preview")} />
         <Note>{t("counted")}</Note>
         <div className="flex items-center gap-3 text-[13px] text-(--s-muted)">
-          <span aria-hidden style={{ background, color: ink }} className="grid size-14 shrink-0 place-items-center rounded-full shadow-lg [&_svg]:size-[26px]">
+          <span aria-hidden style={{ background, color: ink }} className={cn("flex h-14 min-w-14 shrink-0 items-center justify-center gap-2 font-bold shadow-lg [&_img]:size-8 [&_img]:object-contain [&_svg]:size-[26px]", look.shape === "square" ? "rounded-2xl" : "rounded-full", buttonText && "px-4")}>
             <ButtonFace {...face} />
           </span>
           {t("button")}

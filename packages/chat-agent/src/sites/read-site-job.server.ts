@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, chatProducts, chatSiteReads, chatSites, chatTexts, count, db, eq, inArray, ne, sql } from "@workspace/db";
+import { and, chatProducts, chatSiteReads, chatSites, chatTexts, count, db, eq, inArray, isNull, ne, sql } from "@workspace/db";
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
 import { readSlice, startPosition, type FoundPage, type FoundProduct, type ReadDeps, type ReadPosition, type SliceResult } from "@workspace/store-reader";
 import { readChatAccount, startTrial } from "../accounts/chat-account.server";
@@ -82,7 +82,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Run = ChatScope & { run: string };
 
 /** Without what Postgres refuses: a zero character, and half of a two-part one. */
-const clean = (text: string) => text.replace(/\0|\p{Surrogate}/gu, "");
+export const clean = (text: string) => text.replace(/\0|\p{Surrogate}/gu, "");
 
 export async function saveProducts(tx: Tx, { accountId, siteId, run }: Run, found: FoundProduct[]) {
   const rows = [...new Map(found.map((product) => [product.url, product])).values()].map((product) => ({
@@ -111,9 +111,9 @@ async function savePages(tx: Tx, { accountId, siteId, run }: Run, pages: FoundPa
 
 const ofRun = (table: typeof chatProducts | typeof chatTexts, { accountId, siteId, run }: Run) => and(eq(table.siteId, siteId), eq(table.accountId, accountId), eq(table.run, run));
 
-/** Removes every reading's rows but `keep`'s. */
+/** Removes every reading's rows but `keep`'s. The seller's documents stay. */
 export async function dropOthers(tx: Tx, { accountId, siteId }: ChatScope, keep: string) {
-  for (const table of [chatProducts, chatTexts]) await tx.delete(table).where(and(eq(table.siteId, siteId), eq(table.accountId, accountId), ne(table.run, keep)));
+  for (const table of [chatProducts, chatTexts]) await tx.delete(table).where(and(eq(table.siteId, siteId), eq(table.accountId, accountId), ne(table.run, keep), table === chatTexts ? isNull(chatTexts.documentId) : undefined));
 }
 
 /** `run` takes the place of the products shown until now, which keep their ids (the cards of earlier chats still find them) and stay hidden if they were. */

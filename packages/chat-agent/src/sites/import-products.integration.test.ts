@@ -82,12 +82,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("product files and own websites 
     await importProductFile(mine, { currency: "EGP", rows });
     const before = (await createReplyQuota({ ...mine, dailyCap: null }).status()).left;
     expect((await createReplyQuota({ ...mine, dailyCap: null }).claim(randomUUID())).ok).toBe(true);
-    expect(await removeOutsideSite({ accountId: mine.accountId, siteId: theirs.siteId })).toBe(false);
-    expect(await removeOutsideSite(mine)).toBe(true);
+    expect(await removeOutsideSite({ accountId: mine.accountId, siteId: theirs.siteId }, true)).toBe(false);
+    expect(await removeOutsideSite(mine, true)).toBe(true);
     const again = await person(world.a.sellerId);
     expect((await createReplyQuota({ ...again, dailyCap: null }).status()).left).toBe(before - 1);
     await db.update(chatSites).set({ verifiedAt: new Date().toISOString() }).where(eq(chatSites.id, again.siteId));
-    expect(await removeOutsideSite(again)).toBe(false);
+    expect(await removeOutsideSite(again, true)).toBe(false);
   });
 
   it("opens only the signed-in person's own websites", async () => {

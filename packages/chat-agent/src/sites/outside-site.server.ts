@@ -40,9 +40,9 @@ export async function addOutsideSite(accountId: string, address: string, now = n
   });
 }
 
-/** For a link typed wrong: only until our code is on the website. The account's trial and the replies it used stay counted. */
-export async function removeOutsideSite({ accountId, siteId }: ChatScope): Promise<boolean> {
-  const gone = await db.delete(chatSites).where(and(eq(chatSites.id, siteId), eq(chatSites.accountId, accountId), isNotNull(chatSites.website), isNull(chatSites.verifiedAt))).returning({ id: chatSites.id });
+/** Removes a website with everything the chat knew and every chat on it. `onlyUnused`: a link typed wrong, so never one that has our code. The account's trial and the replies it used stay counted. */
+export async function removeOutsideSite({ accountId, siteId }: ChatScope, onlyUnused = false): Promise<boolean> {
+  const gone = await db.delete(chatSites).where(and(eq(chatSites.id, siteId), eq(chatSites.accountId, accountId), isNotNull(chatSites.website), onlyUnused ? isNull(chatSites.verifiedAt) : undefined)).returning({ id: chatSites.id });
   return gone.length > 0;
 }
 

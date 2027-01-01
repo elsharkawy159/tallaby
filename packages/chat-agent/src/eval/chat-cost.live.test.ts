@@ -3,8 +3,8 @@
  * 100 questions to three made-up stores, with the real prompt and model.
  *
  * Skipped by default. It calls the real model (about three US cents a run) only with
- * `CHAT_COST=live`; the key comes from the environment, else
- * `apps/dashboard/.env` (never printed). It needs the local test database and
+ * `CHAT_COST=live` and `GOOGLE_GENERATIVE_AI_API_KEY` set by whoever runs it (no
+ * `.env` file is read). It needs the local test database and
  * refuses any other. `CHAT_RUNS=3` repeats it; `CHAT_COST_OUT` saves every answer.
  *
  * `CHAT_KIND=outside` asks the same stores as websites outside Tallaby (F-206f).

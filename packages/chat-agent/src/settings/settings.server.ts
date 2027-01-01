@@ -25,6 +25,8 @@ async function save(scope: ChatScope, values: Partial<Pick<typeof storeChatSetti
   return true;
 }
 
+export const mayHideCredit = async (scope: ChatScope, now = new Date()): Promise<boolean> => rightsOf(await readChatAccount(scope, now), now).hideCredit;
+
 /** Only some plans may hide "Powered by Tallaby": checked here, and again when it is drawn. */
 export async function saveChatSettings(scope: ChatScope, input: ChatSettings, now = new Date()): Promise<boolean> {
   const settings = chatSettingsSchema.parse(input);

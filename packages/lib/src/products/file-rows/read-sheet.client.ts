@@ -17,8 +17,8 @@ export class FileReadError extends Error {
   }
 }
 
-/** A CSV from Excel on an Arabic Windows is often not UTF-8. */
-function decodeText(buffer: ArrayBuffer): string {
+/** A CSV or text file from an Arabic Windows is often not UTF-8. */
+export function decodeText(buffer: ArrayBuffer): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
   } catch {

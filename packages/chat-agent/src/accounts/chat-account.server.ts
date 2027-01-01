@@ -46,6 +46,12 @@ export async function ensureOutsideAccount(userId: string, locale: "ar" | "en"):
   return account.id;
 }
 
+/** Everything of an outside account: its websites, chats, documents and plan. Which websites had a trial stays known, as a hash. The sign-in stays: the rest of Tallaby uses it. */
+export async function deleteOutsideAccount(accountId: string): Promise<boolean> {
+  const gone = await db.delete(chatAccounts).where(and(eq(chatAccounts.id, accountId), sql`${chatAccounts.userId} IS NOT NULL`)).returning({ id: chatAccounts.id });
+  return gone.length > 0;
+}
+
 /** The trial's days start with the first products the chat can answer from. Once per account, and never after a payment. */
 export async function startTrial(accountId: string, now = new Date(), client: Pick<typeof db, "update"> = db): Promise<boolean> {
   const started = await client

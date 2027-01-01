@@ -162,6 +162,46 @@ CREATE TABLE IF NOT EXISTS public.chat_texts (
   CONSTRAINT chat_texts_run_url_key UNIQUE (site_id, run, url, piece)
 );
 
+-- Questions and answers the AI found on the website's own pages, waiting for the
+-- seller's yes, and a hash of the pages they came from.
+ALTER TABLE public.chat_site_reads
+  ADD COLUMN IF NOT EXISTS suggestions jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS suggested_for text;
+
+-- A document the seller added. We keep its text, never the file.
+CREATE TABLE IF NOT EXISTS public.chat_documents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id uuid NOT NULL,
+  site_id uuid NOT NULL,
+  name text NOT NULL,
+  kind text NOT NULL,
+  chars integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT chat_documents_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE,
+  CONSTRAINT chat_documents_kind_check CHECK (kind IN ('pdf', 'word', 'sheet', 'text'))
+);
+CREATE INDEX IF NOT EXISTS chat_documents_site_idx ON public.chat_documents (site_id, created_at);
+
+-- A document's pieces live beside the pages' ones, outside every reading
+-- (`run` is the document's id). `roots`: the words a question can find it by.
+ALTER TABLE public.chat_texts
+  ADD COLUMN IF NOT EXISTS document_id uuid CONSTRAINT chat_texts_document_id_fkey REFERENCES public.chat_documents (id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS roots text[] NOT NULL DEFAULT '{}';
+CREATE INDEX IF NOT EXISTS chat_texts_document_idx ON public.chat_texts (document_id) WHERE document_id IS NOT NULL;
+
+-- What shoppers did on a website, one row a day: numbers only.
+CREATE TABLE IF NOT EXISTS public.chat_daily (
+  site_id uuid NOT NULL,
+  account_id uuid NOT NULL,
+  day date NOT NULL,
+  opened integer NOT NULL DEFAULT 0,
+  clicked integer NOT NULL DEFAULT 0,
+  CONSTRAINT chat_daily_pkey PRIMARY KEY (site_id, day),
+  CONSTRAINT chat_daily_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE
+);
+
+ALTER TABLE public.chat_documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chat_daily ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_site_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_texts ENABLE ROW LEVEL SECURITY;

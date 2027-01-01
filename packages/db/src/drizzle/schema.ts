@@ -8377,6 +8377,10 @@ export const chatSiteReads = pgTable("chat_site_reads", {
 	liveAt: timestamp("live_at", { withTimezone: true, mode: 'string' }),
 	/** `liveRun` is the seller's own product file, not a reading. */
 	fromFile: boolean("from_file").default(false).notNull(),
+	/** Found on the website's pages by the AI, waiting for the seller's yes. */
+	suggestions: jsonb().default([]).notNull(),
+	/** A hash of the pages they came from. */
+	suggestedFor: text("suggested_for"),
 }, (table) => [
 	index("chat_site_reads_open_idx").using("btree", table.startedAt).where(sql`state IN ('waiting', 'reading')`),
 	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_site_reads_site_fkey" }).onDelete("cascade"),
@@ -8415,6 +8419,34 @@ export const chatProducts = pgTable("chat_products", {
 ]);
 
 /** Pieces of an outside website's rules pages (0259), by reading like `chatProducts`. */
+/** A document the seller of an outside website added (0259): its name and size. Its text is in `chat_texts`; the file is never kept. */
+export const chatDocuments = pgTable("chat_documents", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	name: text().notNull(),
+	/** pdf | word | sheet | text */
+	kind: text().notNull(),
+	chars: integer().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("chat_documents_site_idx").using("btree", table.siteId, table.createdAt),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_documents_site_fkey" }).onDelete("cascade"),
+	check("chat_documents_kind_check", sql`kind IN ('pdf', 'word', 'sheet', 'text')`),
+]);
+
+/** What shoppers did with the chat on an outside website (0259), one row a Cairo day: numbers only. */
+export const chatDaily = pgTable("chat_daily", {
+	siteId: uuid("site_id").notNull(),
+	accountId: uuid("account_id").notNull(),
+	day: date().notNull(),
+	opened: integer().default(0).notNull(),
+	clicked: integer().default(0).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.siteId, table.day], name: "chat_daily_pkey" }),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_daily_site_fkey" }).onDelete("cascade"),
+]);
+
 export const chatTexts = pgTable("chat_texts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	accountId: uuid("account_id").notNull(),
@@ -8425,7 +8457,13 @@ export const chatTexts = pgTable("chat_texts", {
 	piece: integer().notNull(),
 	body: text().notNull(),
 	searchText: text("search_text").notNull(),
+	/** A piece of a document instead of a page: `run` is the document's id. */
+	documentId: uuid("document_id"),
+	/** For documents: the words a question can find it by. */
+	roots: text().array().default([]).notNull(),
 }, (table) => [
+	index("chat_texts_document_idx").using("btree", table.documentId).where(sql`document_id IS NOT NULL`),
+	foreignKey({ columns: [table.documentId], foreignColumns: [chatDocuments.id], name: "chat_texts_document_id_fkey" }).onDelete("cascade"),
 	unique("chat_texts_run_url_key").on(table.siteId, table.run, table.url, table.piece),
 	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_texts_site_fkey" }).onDelete("cascade"),
 	check("chat_texts_url_check", sql`length(url) <= 2000`),

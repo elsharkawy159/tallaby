@@ -39,6 +39,8 @@ export type SiteProgress = {
   pages: number;
   reason: StopReason | "too_few" | null;
   fromFile: boolean;
+  /** When what the chat answers from was read. */
+  liveAt: string | null;
   /** A few of what the chat answers from now. */
   samples: { title: string; image: string | null; price: number | null; currency: string | null }[];
 };
@@ -47,7 +49,7 @@ const SAMPLES = 6;
 
 export async function readSiteProgress({ accountId, siteId }: ChatScope): Promise<SiteProgress> {
   const [read] = await db.select().from(chatSiteReads).where(and(eq(chatSiteReads.siteId, siteId), eq(chatSiteReads.accountId, accountId)));
-  if (!read) return { state: "none", products: 0, pages: 0, reason: null, fromFile: false, samples: [] };
+  if (!read) return { state: "none", products: 0, pages: 0, reason: null, fromFile: false, liveAt: null, samples: [] };
   const rows = read.liveRun
     ? await db
         .select({ title: chatProducts.title, image: chatProducts.image, price: chatProducts.price, currency: chatProducts.currency })
@@ -62,6 +64,7 @@ export async function readSiteProgress({ accountId, siteId }: ChatScope): Promis
     pages: read.pages,
     reason: read.reason as SiteProgress["reason"],
     fromFile: read.fromFile,
+    liveAt: read.liveAt && new Date(read.liveAt).toISOString(),
     samples: rows.map((row) => ({ ...row, image: row.image?.startsWith("https://") ? row.image : null, price: row.price === null || !row.currency ? null : Number(row.price) })),
   };
 }

@@ -24,6 +24,4 @@ export async function requireUser(): Promise<string> {
 }
 
 /** Every page about one website: the address is only an id, and somebody else's is an unknown page. */
-export async function requireSite(siteId: string): Promise<OwnSite> {
-  return (await openOwnSite(await requireUser(), siteId)) ?? notFound();
-}
+export const requireSite = cache(async (siteId: string): Promise<OwnSite> => (await openOwnSite(await requireUser(), siteId)) ?? notFound());

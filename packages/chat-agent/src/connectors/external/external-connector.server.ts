@@ -1,4 +1,4 @@
-import { and, asc, chatSiteReads, chatTexts, db, eq } from "@workspace/db";
+import { and, asc, chatSiteReads, chatTexts, db, eq, isNotNull, sql } from "@workspace/db";
 import type { KnowledgeEntry } from "../../knowledge/knowledge.dto";
 import { readKnowledge } from "../../knowledge/knowledge.server";
 import { knowledgeFor } from "../../knowledge/match-knowledge.lib";
@@ -6,7 +6,10 @@ import type { ChatScope } from "../../sites/chat-scope";
 import { siteReader } from "../../sites/site-reader.server";
 import type { StoreConnector } from "../store-connector.types";
 import { findSiteProducts, readSiteProducts, type PageDeps } from "./external-products.server";
-import { matchTexts, type SiteText } from "./match-texts.lib";
+import { documentRoots, matchTexts, type SiteText } from "./match-texts.lib";
+
+/** Enough to find the three that fit best. */
+const DOCUMENT_PIECES = 30;
 
 export type ExternalOptions = {
   /** The store's name, as the shopper knows it. */
@@ -16,6 +19,19 @@ export type ExternalOptions = {
   knowledge?: () => Promise<KnowledgeEntry[]>;
   pages?: PageDeps;
 };
+
+/** Documents are many and long, so only the pieces that share a word with the question leave the database. */
+async function readDocuments({ accountId, siteId }: ChatScope, text: string): Promise<SiteText[]> {
+  const asked = documentRoots(text);
+  if (!asked.length) return [];
+  const words = sql`ARRAY[${sql.join(asked.map((word) => sql`${word}`), sql`, `)}]::text[]`;
+  return db
+    .select({ id: chatTexts.id, title: chatTexts.title, body: chatTexts.body, roots: chatTexts.roots })
+    .from(chatTexts)
+    .where(and(eq(chatTexts.siteId, siteId), eq(chatTexts.accountId, accountId), isNotNull(chatTexts.documentId), sql`${chatTexts.roots} && ${words}`))
+    .orderBy(sql`(SELECT count(*) FROM unnest(${chatTexts.roots}) AS root WHERE root = ANY(${words})) DESC`, asc(chatTexts.id))
+    .limit(DOCUMENT_PIECES);
+}
 
 const readTexts = ({ accountId, siteId }: ChatScope): Promise<SiteText[]> =>
   db
@@ -34,9 +50,9 @@ export function createExternalConnector(scope: ChatScope, options: ExternalOptio
     info: async () => ({ name, about: null, currency: "", returnPolicy: null, shippingPolicy: null, payment: { methods: [], cashMaxOrder: null, depositRequired: false }, hasWhatsapp, rulesInAnswers: true }),
     delivery: async () => null,
     knowledge: async (text) => {
-      const [own, texts] = await Promise.all([knowledge(), readTexts(scope)]);
+      const [own, siteTexts, documents] = await Promise.all([knowledge(), readTexts(scope), readDocuments(scope, text)]);
       // The seller's own answers first: they may correct an old page.
-      return [...knowledgeFor(own, text), ...matchTexts(texts, text).map(({ id, title, body }) => ({ id, question: title, answer: body }))];
+      return [...knowledgeFor(own, text), ...matchTexts([...documents, ...siteTexts], text).map(({ id, title, body }) => ({ id, question: title, answer: body }))];
     },
   };
 }

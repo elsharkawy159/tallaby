@@ -31,11 +31,31 @@ export function FrameChat({ chatKey, locale, theme, labels, colors, off }: Props
     return () => window.removeEventListener("message", listen);
   }, []);
 
+  // Numbers for the seller. Not in the preview on our own pages, and a lost one doesn't matter.
+  const count = useCallback(
+    (event: "opened" | "clicked") => {
+      if (window.parent === window || document.referrer.startsWith(window.location.origin)) return;
+      request?.(`/api/frame/${chatKey}/event`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event }), keepalive: true }).catch(() => undefined);
+    },
+    [chatKey, request],
+  );
+  useEffect(() => {
+    if (!off) count("opened");
+  }, [count, off]);
+
   const parts = useMemo<ChatParts>(
     () => ({
       // The product's own page takes the place of the store page the chat is on.
-      Link: ({ children, ...link }) => (
-        <a {...link} target="_top" rel="noopener">
+      Link: ({ children, onClick, ...link }) => (
+        <a
+          {...link}
+          onClick={(event) => {
+            count("clicked");
+            onClick?.(event);
+          }}
+          target="_top"
+          rel="noopener"
+        >
           {children}
         </a>
       ),
@@ -44,7 +64,7 @@ export function FrameChat({ chatKey, locale, theme, labels, colors, off }: Props
       Price: ({ value, currency }) => <span dir="auto">{priceText(value, currency, locale)}</span>,
       ordersPath: null,
     }),
-    [locale],
+    [locale, count],
   );
 
   return (

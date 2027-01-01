@@ -1,4 +1,4 @@
-import { and, asc, count, db, desc, eq, inArray, products, productTranslations, sql, storeChatConversations, storeChatMessages } from "@workspace/db";
+import { and, asc, chatProducts, count, db, desc, eq, inArray, products, productTranslations, sql, storeChatConversations, storeChatMessages } from "@workspace/db";
 import { z } from "zod";
 import type { ChatScope } from "../sites/chat-scope";
 
@@ -84,8 +84,11 @@ export async function readConversation(scope: ChatScope, id: string, locale: str
   return rows.reverse().map(({ productIds, at, ...row }) => ({ ...row, at: iso(at), products: productIds.flatMap((productId) => titles.get(productId) ?? []) }) as SellerMessage);
 }
 
-async function productTitles(scope: ChatScope, ids: string[], locale: string): Promise<Map<string, string>> {
+/** Names of products shown in chats: the store's own, or what was found on an outside website. */
+export async function productTitles(scope: ChatScope, ids: string[], locale: string): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
+  const found = await db.select({ id: chatProducts.id, title: chatProducts.title }).from(chatProducts).where(and(eq(chatProducts.siteId, scope.siteId), eq(chatProducts.accountId, scope.accountId), inArray(chatProducts.id, ids)));
+  if (found.length) return new Map(found.map(({ id, title }) => [id, title]));
   const rows = await db
     .select({ id: products.id, title: productTranslations.title, locale: productTranslations.locale })
     .from(products)

@@ -3,7 +3,10 @@ import { rootsOf } from "../../knowledge/match-knowledge.lib";
 
 /** Finds the pieces of a website's own pages that fit a message, in code. */
 
-export type SiteText = { id: string; title: string; body: string };
+export type SiteText = { id: string; title: string; body: string; /** A document's words, worked out when it was saved (`documentRoots`). */ roots?: readonly string[] };
+
+/** The words and "#topics" a document's piece is found by. `words`: the same things in the other language. */
+export const documentRoots = (text: string, words = ""): string[] => [...rootsOf(`${text} ${words}`), ...[...topicsIn(`${text} ${words}`)].map((topic) => `#${topic}`)];
 
 export const MAX_TEXTS = 3;
 export const TEXTS_CHARS = 1500;
@@ -17,11 +20,11 @@ export function matchTexts(texts: readonly SiteText[], text: string): SiteText[]
   const topics = topicsIn(text);
   if (!asked.size && !topics.size) return [];
   const scored = texts.map((piece) => {
-    const [title, body] = [rootsOf(piece.title), rootsOf(piece.body)];
+    const [title, body] = [rootsOf(piece.title), piece.roots ? new Set(piece.roots) : rootsOf(piece.body)];
     let score = 0;
     for (const root of asked) score += (title.has(root) ? IN_TITLE : 0) + (body.has(root) ? IN_BODY : 0);
     for (const topic of topicsIn(piece.title)) if (topics.has(topic)) score += SAME_TOPIC;
-    for (const topic of topicsIn(piece.body)) if (topics.has(topic)) score += SAME_TOPIC;
+    for (const topic of topics) if (piece.roots ? body.has(`#${topic}`) : topicsIn(piece.body).has(topic)) score += SAME_TOPIC;
     return { piece, score };
   });
   let room = TEXTS_CHARS;

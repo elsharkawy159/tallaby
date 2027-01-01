@@ -246,13 +246,13 @@ After this task, phase 2 can go live without waiting for the rest.
 
 **Files:** `apps/chat/app/[locale]/(app)`, `documents/`, `manage/`.
 
-- [ ] **Overview:** trial days and replies left on every page, chats, answered or not, top topics, products shown and clicked. No order numbers, because orders happen on the seller's site.
-- [ ] **Conversations** and unanswered questions; turn one into a question and answer.
-- [ ] **Knowledge:** store facts, questions, pages read, documents, "Update now" with the time of the last reading.
-- [ ] **Documents:** PDF, Word, Excel, CSV and text, up to 10 MB, read in the browser. The seller sees the text before saving. A scanned PDF says it has no text. The server caps and cleans what it gets.
-- [ ] One AI call per document adds search words in the other language, so an Arabic question finds an English document.
-- [ ] **Products:** search and hide. **Settings:** pause, limits, WhatsApp number, delete website, delete account.
-- [ ] **Pass:** 20 questions about 5 real-looking documents, half in the other language, all find the right piece. Arabic PDF text reads in the right order.
+- [x] **Overview:** trial days and replies left on every page, chats, answered or not, top topics, products shown and clicked. No order numbers, because orders happen on the seller's site.
+- [x] **Conversations** and unanswered questions; turn one into a question and answer.
+- [x] **Knowledge:** store facts, questions, pages read, documents, "Update now" with the time of the last reading.
+- [x] **Documents:** PDF, Word, Excel, CSV and text, up to 10 MB, read in the browser. The seller sees the text before saving. A scanned PDF says it has no text. The server caps and cleans what it gets.
+- [x] One AI call per document adds search words in the other language, so an Arabic question finds an English document.
+- [x] **Products:** search and hide. **Settings:** pause, limits, WhatsApp number, delete website, delete account.
+- [ ] **Pass** (Arabic PDF order passed in Chromium; the 20 questions wait for an AI key): 20 questions about 5 real-looking documents, half in the other language, all find the right piece. Arabic PDF text reads in the right order.
 
 ### Task 9: Plans and Paymob
 

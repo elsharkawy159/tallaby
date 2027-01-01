@@ -1,6 +1,7 @@
 import { parseWebsite } from "@workspace/chat-agent/website";
 
 const SETUP = /^\/start\/[0-9a-f-]{36}(?:\/(?:look|install))?$/;
+const DASHBOARD = /^\/sites\/[0-9a-f-]{36}(?:\/(?:chats(?:\/[0-9a-f-]{36})?|knowledge|products|look|settings))?$/;
 const PAGES = ["/start", "/reset-password"];
 
 /** The setup page that asks for the store's link, with the one they typed. */
@@ -9,7 +10,7 @@ export const startWith = (site: string) => `/start?${new URLSearchParams({ site 
 /** A target from a query string: one of our pages, else the fallback. Built again here, so none can leave this site. */
 export function nextPath(value: unknown, fallback = "/start"): string {
   if (typeof value !== "string") return fallback;
-  if (PAGES.includes(value) || SETUP.test(value)) return value;
+  if (PAGES.includes(value) || SETUP.test(value) || DASHBOARD.test(value)) return value;
   if (!value.startsWith("/start?")) return fallback;
   const site = parseWebsite(new URLSearchParams(value.slice("/start?".length)).get("site") ?? "");
   return site.ok ? startWith(site.host) : fallback;
