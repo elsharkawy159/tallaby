@@ -8313,9 +8313,9 @@ export const chatAccounts = pgTable("chat_accounts", {
 	paidUntil: timestamp("paid_until", { withTimezone: true, mode: 'string' }),
 	/** Every reply ever bought in packs; `store_chat_periods` 'packs' counts what was used. */
 	boughtReplies: integer("bought_replies").default(0).notNull(),
-}, (table) => [
 	/** EGP paid but not turned into a month yet: it comes off the next plan payment. */
 	credit: numeric({ precision: 10, scale: 2 }).default('0').notNull(),
+}, (table) => [
 	check("chat_accounts_locale_check", sql`locale IN ('ar', 'en')`),
 	check("chat_accounts_trial_check", sql`(trial_started_at IS NULL) = (trial_ends_at IS NULL)`),
 	check("chat_accounts_plan_check", sql`(plan IS NULL AND paid_from IS NULL AND paid_until IS NULL) OR (plan IN ('start', 'grow', 'scale') AND paid_from IS NOT NULL AND paid_until IS NOT NULL)`),
@@ -8329,7 +8329,6 @@ export const chatAccounts = pgTable("chat_accounts", {
 	check("chat_accounts_owner_check", sql`num_nonnulls(seller_id, user_id) = 1 AND (seller_id IS NULL OR seller_id = id)`),
 ]);
 
-/** One website with a chat (0256): a store on Tallaby, with the store's own id, or an outside website. */
 /** What an outside account pays with Paymob (0259), one row a payment page, in EGP. Kept when the account is deleted. */
 export const chatPayments = pgTable("chat_payments", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -8365,6 +8364,7 @@ export const chatPayments = pgTable("chat_payments", {
 	check("chat_payments_amount_check", sql`amount >= 0 AND price > 0 AND unused >= 0`),
 ]);
 
+/** One website with a chat (0256): a store on Tallaby, with the store's own id, or an outside website. */
 export const chatSites = pgTable("chat_sites", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	accountId: uuid("account_id").notNull(),
