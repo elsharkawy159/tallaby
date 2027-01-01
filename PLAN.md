@@ -5119,6 +5119,12 @@ On `b8d0a9e52`, on local databases and real local builds.
 - GitHub's `test` run failed on two chat tests, not on the chat: its blank database has `stores_catalog_split` off (production has it on), and its machine read a made-up website too fast for the pause the test expects. Both tests are fixed on `main`; every step of that workflow then passed on blank local databases. The fix isn't pushed.
 - To do before the changelog entry and the docs page: the pilot.
 
+### 2027-01-02 — F-202 GitHub's `main` merged, the waiting migrations rehearsed (local only; not pushed, production untouched)
+
+- **Merge:** `88cecf626` takes digital orders (F-108f) as already resolved on `feat/digital-orders`; `f387d4b7f` joins GitHub's `main`. Its other commits were older copies of work here, so only the changelog entry "A lower Pro price and a longer trial" was new. Pickup (F-194) and digital-only orders both stay at checkout.
+- **Rehearsal:** a local database built from the live code's tables, `0221` to `0231`, `0256` and `0259`, with 3,000 made-up sellers. Every box of `docs/ops/partners-setup.md` steps 1 to 3, 9 and 10 gave its expected answer; sums equal; columns, indexes and triggers equal what the new code expects. Production's own data and size weren't tried.
+- **Known failing tests, not from this:** `theme-files` (2) and `scaffold` (1), theme files of F-148.
+
 ### 2027-01-02 — F-202d sales platform: dashboards done, last fixes before the push (not pushed, not deployed)
 
 - Built: an employee's merchants, targets, bonuses and months (CSV, print), a manager's team pages (counts only), the privacy page's section on partners and the sales team. Migrations up to `0266`; steps in `docs/ops/partners-setup.md`.
