@@ -1,4 +1,4 @@
-import { streamStructured } from "@workspace/ai";
+import { streamStructured, type AiOwner } from "@workspace/ai";
 import type { AiFeature } from "./feature.types";
 import type { AiQuota } from "./quota.types";
 
@@ -9,10 +9,9 @@ import type { AiQuota } from "./quota.types";
  * Prompts and answers are never logged here: usage rows hold ids and counts.
  */
 
-export type TurnContext = {
+export type TurnContext = AiOwner & {
   /** One per message. The quota uses it so a retry is never charged twice. */
   turnId: string;
-  sellerId: string;
   /** `ai_usage_logs.ref_id`, for example the store id. */
   refId: string;
   quota: AiQuota;
@@ -74,7 +73,7 @@ export async function runTurn<TInput, TFacts, TOutput, TAnswer>(
     let seen = false;
     const result = await generate({
       feature: feature.id,
-      sellerId: context.sellerId,
+      ...(context.ownerRef === undefined ? { sellerId: context.sellerId } : { ownerRef: context.ownerRef }),
       refId: context.refId,
       // The product logs its own conversation; the text log must never hold a shopper's words.
       messageLog: false,

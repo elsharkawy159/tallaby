@@ -4,8 +4,10 @@ import { cairoDayStart } from "./day"
 
 export type AiUsageStatus = "ok" | "error" | "blocked"
 
-export type AiUsageRow = {
-  sellerId: string
+/** Who a call is for: a seller, or another product's own account (`ownerRef`, 0259), never both. From the session or request host. */
+export type AiOwner = { sellerId: string; ownerRef?: undefined } | { ownerRef: string; sellerId?: undefined }
+
+export type AiUsageRow = AiOwner & {
   feature: string
   model: string
   status: AiUsageStatus
@@ -23,7 +25,8 @@ export type AiUsageRow = {
 export async function logAiUsage(row: AiUsageRow): Promise<void> {
   try {
     await db.insert(aiUsageLogs).values({
-      sellerId: row.sellerId,
+      sellerId: row.sellerId ?? null,
+      ownerRef: row.ownerRef ?? null,
       feature: row.feature,
       model: row.model,
       status: row.status,

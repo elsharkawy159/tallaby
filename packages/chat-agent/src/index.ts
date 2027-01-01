@@ -1,3 +1,5 @@
+export { ensureOutsideAccount, startTrial } from "./accounts/chat-account.server";
+export { CHAT_PLANS, CHAT_TRIAL, type ChatPlanId } from "./accounts/chat-plans.lib";
 export { answerShopper, readChat, type ChatContext } from "./chat/answer-message.server";
 export { clearUnanswered, countUnanswered, listConversations, listUnanswered, readConversation, type Paged, type SellerConversation, type SellerMessage, type UnansweredQuestion } from "./conversations/seller-conversations.server";
 export { visitorHash, visitorId } from "./conversations/visitor.server";
@@ -11,3 +13,5 @@ export { readUsageDays, type UsageDay } from "./quota/usage-days.server";
 export { creditShown, readChatSettings, readSellerPlan, saveChatSettings, setChatPaused } from "./settings/settings.server";
 export { STORE_CHAT_APP, type ChatSettings } from "./settings/settings.dto";
 export { tallabyScope, type ChatScope } from "./sites/chat-scope";
+export { addOutsideSite, verifyOutsideSite, type AddSiteResult } from "./sites/outside-site.server";
+export { parseWebsite, type Website, type WebsiteError } from "./sites/website.lib";

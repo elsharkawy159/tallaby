@@ -4669,7 +4669,10 @@ export const shipmentCarrierEvents = pgTable("shipment_carrier_events", {
 /** One row per AI model call (0110): daily caps now, credits and cost views later. Server-only. */
 export const aiUsageLogs = pgTable("ai_usage_logs", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	sellerId: uuid("seller_id").notNull(),
+	/** The seller, or null when the call is for another product's own account (0259). */
+	sellerId: uuid("seller_id"),
+	/** That account, for example an outside account of Tallaby Chat. Exactly one of the two is set. */
+	ownerRef: uuid("owner_ref"),
 	feature: text().notNull(),
 	model: text().notNull(),
 	inputTokens: integer("input_tokens"),
@@ -4694,6 +4697,8 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 			name: "ai_usage_logs_seller_id_fkey"
 		}).onDelete("cascade"),
 	check("ai_usage_logs_status_check", sql`status IN ('ok', 'error', 'blocked')`),
+	check("ai_usage_logs_owner_check", sql`num_nonnulls(seller_id, owner_ref) = 1`),
+	index("ai_usage_logs_owner_created_idx").using("btree", table.ownerRef, table.createdAt.desc()).where(sql`owner_ref IS NOT NULL`),
 ]);
 
 /**
@@ -8230,7 +8235,23 @@ export const chatAccounts = pgTable("chat_accounts", {
 	sellerId: uuid("seller_id"),
 	userId: uuid("user_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** From here on (0259) for a person with an outside website only: a seller's replies come from their Tallaby plan. */
+	locale: text().default('ar').notNull(),
+	trialStartedAt: timestamp("trial_started_at", { withTimezone: true, mode: 'string' }),
+	trialEndsAt: timestamp("trial_ends_at", { withTimezone: true, mode: 'string' }),
+	/** start | grow | scale */
+	plan: text(),
+	/** The Cairo day the paid months are counted from. */
+	paidFrom: date("paid_from"),
+	paidUntil: timestamp("paid_until", { withTimezone: true, mode: 'string' }),
+	/** Every reply ever bought in packs; `store_chat_periods` 'packs' counts what was used. */
+	boughtReplies: integer("bought_replies").default(0).notNull(),
 }, (table) => [
+	check("chat_accounts_locale_check", sql`locale IN ('ar', 'en')`),
+	check("chat_accounts_trial_check", sql`(trial_started_at IS NULL) = (trial_ends_at IS NULL)`),
+	check("chat_accounts_plan_check", sql`(plan IS NULL AND paid_from IS NULL AND paid_until IS NULL) OR (plan IN ('start', 'grow', 'scale') AND paid_from IS NOT NULL AND paid_until IS NOT NULL)`),
+	check("chat_accounts_bought_check", sql`bought_replies >= 0`),
+	check("chat_accounts_seller_plan_check", sql`seller_id IS NULL OR (plan IS NULL AND trial_started_at IS NULL AND bought_replies = 0)`),
 	unique("chat_accounts_seller_key").on(table.sellerId),
 	unique("chat_accounts_user_key").on(table.userId),
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "chat_accounts_seller_id_fkey" }).onDelete("cascade"),
@@ -8245,7 +8266,17 @@ export const chatSites = pgTable("chat_sites", {
 	/** Null for an outside website. */
 	storeId: uuid("store_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** An outside website's address (0259), and the same without "www." in lower case. */
+	website: text(),
+	host: text(),
+	/** In the line of code on the website. Not a secret. */
+	publicKey: text("public_key"),
+	/** When our code was found on the website. */
+	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
+	check("chat_sites_website_check", sql`(store_id IS NOT NULL AND website IS NULL AND host IS NULL AND public_key IS NULL AND verified_at IS NULL) OR (store_id IS NULL AND website IS NOT NULL AND host IS NOT NULL AND host = lower(host) AND public_key IS NOT NULL)`),
+	uniqueIndex("chat_sites_public_key_key").using("btree", table.publicKey),
+	uniqueIndex("chat_sites_account_host_key").using("btree", table.accountId, table.host),
 	unique("chat_sites_store_key").on(table.storeId),
 	unique("chat_sites_id_account_key").on(table.id, table.accountId),
 	index("chat_sites_account_idx").using("btree", table.accountId),
@@ -8253,6 +8284,13 @@ export const chatSites = pgTable("chat_sites", {
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "chat_sites_store_id_fkey" }).onDelete("cascade"),
 	check("chat_sites_store_check", sql`store_id IS NULL OR store_id = id`),
 ]);
+
+/** Websites that used their free trial (0259), as a SHA-256 of the host. Kept when the account is deleted. */
+export const chatTrials = pgTable("chat_trials", {
+	hostHash: text("host_hash").primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [check("chat_trials_hash_check", sql`host_hash ~ '^[0-9a-f]{64}$'`)]);
 
 /**
  * Tallaby Chat, the AI sales agent of a store (0256, ROADMAP.md F-206b): the pilot
@@ -8374,6 +8412,7 @@ export const storeChatClaims = pgTable("store_chat_claims", {
 	index("store_chat_claims_site_idx").using("btree", table.siteId, table.createdAt).where(sql`state <> 'returned'`),
 	index("store_chat_claims_open_idx").using("btree", table.createdAt).where(sql`state = 'open'`),
 	index("store_chat_claims_account_idx").using("btree", table.accountId),
+	index("store_chat_claims_trial_idx").using("btree", table.createdAt).where(sql`period = 'trial' AND state <> 'returned'`),
 	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "store_chat_claims_site_fkey" }).onDelete("cascade"),
 	check("store_chat_claims_state_check", sql`state IN ('open', 'spent', 'returned')`),
 ]);

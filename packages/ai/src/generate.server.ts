@@ -10,7 +10,7 @@ import { CLAUDE_HAIKU, type ModelTier } from "./models"
 import { costMicroUsd } from "./pricing"
 import { languageModel } from "./providers.server"
 import { readSharedResult, resultCacheKey, writeSharedResult, type SharedResultRef } from "./result-cache.server"
-import { logAiUsage } from "./usage.server"
+import { logAiUsage, type AiOwner } from "./usage.server"
 
 /**
  * One structured (zod) model call with usage logging (PLAN.md AI-0). Every
@@ -26,11 +26,9 @@ export type GenerateContentPart =
   | { type: "image"; data: Uint8Array; mediaType: string }
   | { type: "file"; data: Uint8Array; mediaType: string }
 
-export type GenerateStructuredOptions<TSchema extends z.ZodType> = {
+export type GenerateStructuredOptions<TSchema extends z.ZodType> = AiOwner & {
   /** Usage-log key, e.g. "product_autofill". */
   feature: string
-  /** From the session, never from the client or the model. */
-  sellerId: string
   /**
    * Written to ai_usage_logs.ref_id, e.g. the store build id, so spend can be
    * summed per build. Not part of the result-cache key.
@@ -204,7 +202,7 @@ async function callOnce<TSchema extends z.ZodType>(
     if (signal?.aborted) throw abortError(signal)
     const usage = readUsage(rawUsage)
     await logAiUsage({
-      sellerId: options.sellerId,
+      ...ownerOf(options),
       feature: options.feature,
       refId: options.refId ?? null,
       model: modelId,
@@ -230,7 +228,7 @@ async function callOnce<TSchema extends z.ZodType>(
         ? readUsage(root.usage)
         : undefined
     await logAiUsage({
-      sellerId: options.sellerId,
+      ...ownerOf(options),
       feature: options.feature,
       refId: options.refId ?? null,
       model: modelId,
@@ -277,13 +275,16 @@ function readUsage(usage: unknown): CallUsage {
   }
 }
 
+const ownerOf = ({ sellerId, ownerRef }: AiOwner): AiOwner => (ownerRef === undefined ? { sellerId } : { ownerRef })
+const ownerId = (owner: AiOwner): string => owner.ownerRef ?? owner.sellerId
+
 /** Everything that decides the answer, so a cache hit is only ever the same request. */
 const cacheKeyFor = (options: GenerateStructuredOptions<z.ZodType>, firstModel: string) =>
   resultCacheKey([
     // Switching the AI in Admin must not keep serving the other one's answers.
     firstModel,
     options.feature,
-    options.sellerId,
+    ownerId(options),
     options.tier,
     options.mediaResolution ?? "medium",
     options.system,
@@ -302,7 +303,7 @@ function schemaShape(schema: z.ZodType): string | null {
 
 const cacheRefFor = (options: GenerateStructuredOptions<z.ZodType>, firstModel: string): SharedResultRef => ({
   key: cacheKeyFor(options, firstModel),
-  sellerId: options.sellerId,
+  sellerId: ownerId(options),
   feature: options.feature,
   shape: schemaShape(options.schema),
 })
@@ -341,7 +342,8 @@ function logMessage(
   outcome: { result: { object: unknown; modelId: string; cached?: boolean } } | { error: unknown },
 ): Promise<string | null> {
   const log = options.messageLog
-  if (log === false) return Promise.resolve(null)
+  // The text log is the sellers' (Admin › AI › Messages).
+  if (log === false || options.sellerId === undefined) return Promise.resolve(null)
   const answer = "result" in outcome ? outcome.result : null
   return logAiMessage({
     sellerId: options.sellerId,

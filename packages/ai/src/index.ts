@@ -5,7 +5,7 @@ export { FALLBACK_MODELS, FAST_MODEL, isClaudeModel, modelChainForTier, modelIdF
 export { MODEL_PRICES, costMicroUsd, type ModelPrice, type TokenUsage } from "./pricing"
 export { cairoDayStart } from "./day"
 export { aiConfigured, languageModel } from "./providers.server"
-export { PLATFORM_AI_FEATURES, checkDailyCap, checkDailySpend, countAiUsageSince, logAiUsage, type AiUsageRow, type AiUsageStatus, type DailyCap, type DailySpend } from "./usage.server"
+export { PLATFORM_AI_FEATURES, checkDailyCap, checkDailySpend, countAiUsageSince, logAiUsage, type AiOwner, type AiUsageRow, type AiUsageStatus, type DailyCap, type DailySpend } from "./usage.server"
 export { AI_MESSAGE_REQUEST_MAX, AI_MESSAGE_RESPONSE_MAX, logAiMessage, type AiMessageRow } from "./messages.server"
 export { clearResultCache, createResultCache, resultCacheKey, type ResultCache } from "./result-cache.server"
 export { aiErrorKind, generateStructured, streamStructured, type AiErrorKind, type GenerateContentPart, type GenerateStructuredOptions, type StreamStructuredOptions } from "./generate.server"

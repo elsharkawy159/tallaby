@@ -50,7 +50,7 @@ const answers = (text: string) =>
     return { object: { text }, usage: { inputTokens: 10, outputTokens: 2 }, modelId: "m" };
   }) as unknown as TurnDeps["generate"] & ReturnType<typeof vi.fn>;
 
-const context = (quota: AiQuota, more: Partial<TurnContext> = {}): TurnContext => ({ turnId: "t1", sellerId: "s", refId: "store", quota, ...more });
+const context = (quota: AiQuota, more: Partial<Omit<TurnContext, "sellerId" | "ownerRef">> = {}): TurnContext => ({ turnId: "t1", sellerId: "s", refId: "store", quota, ...more });
 
 describe("runTurn", () => {
   it("gives a ready answer without facts, a claim or a model call", async () => {

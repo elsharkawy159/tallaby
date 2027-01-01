@@ -52,7 +52,7 @@ describe("AI layers", () => {
       name === "@workspace/agent/core" ||
       // Arabic spelling rules: pure text, no data.
       name === "@workspace/lib/docs/docs-search" ||
-      ((file.startsWith("chat-agent/src/connectors/tallaby/") || /^chat-agent\/src\/(?:settings|quota|knowledge|conversations|chat)\//.test(file)) && (name === "@workspace/db" || name.startsWith("@workspace/lib")));
+      ((file.startsWith("chat-agent/src/connectors/tallaby/") || /^chat-agent\/src\/(?:accounts|sites|settings|quota|knowledge|conversations|chat)\//.test(file)) && (name === "@workspace/db" || name.startsWith("@workspace/lib")));
     expect(imports.filter(([file, name]) => !allowed(file, name))).toEqual([]);
     expect(imports.length).toBeGreaterThan(5);
   });
