@@ -13,12 +13,13 @@ export type MerchantItem = Omit<SalesMerchant, "merchantId" | "owner" | "contact
 
 /** The text says it, the colour only helps. */
 const STAGE_TONES: Record<SalesMerchantStage, BadgeTone> = { no_store: "muted", trial: "info", no_payment: "warning", paying: "success" };
-const PAYMENT_COLORS: Partial<Record<SalesMerchantPayment, string>> = { none: "text-(--s-muted)", counted: "font-semibold text-(--s-ink)" };
+const PAYMENT_COLORS: Partial<Record<SalesMerchantPayment, string>> = { none: "text-(--s-muted)", below: "text-(--s-muted)", counted: "font-semibold text-(--s-ink)" };
 const SUB = "block text-xs text-(--s-subtle)";
 
 /** An employee's merchants in a table, a short card each on a phone. The list and the search show the same. */
 export function TeamMerchantsTable({ rows }: { rows: MerchantItem[] }) {
   const t = useTranslations("team.merchants");
+  const tStages = useTranslations("stages");
   const tIndustries = useTranslations("team.invites.industries");
   const locale = useLocale();
   const columns: Column<MerchantItem>[] = [
@@ -31,7 +32,7 @@ export function TeamMerchantsTable({ rows }: { rows: MerchantItem[] }) {
           {deleted ? <span className="font-semibold text-(--s-muted)">{t("deleted")}</span> : <MerchantName name={name} />}
           {industry && <span className={SUB}>{tIndustries(industry)}</span>}
           {leadId && (
-            <Link href={`/team/leads/${leadId}`} aria-label={t("leadOf", { name })} className="inline-flex min-h-8 items-center text-xs font-semibold text-(--s-link)">
+            <Link href={`/team/leads/${leadId}`} aria-label={t("leadOf", { name: name || tStages("unnamed") })} className="inline-flex min-h-8 items-center text-xs font-semibold text-(--s-link)">
               {t("lead")}
             </Link>
           )}
@@ -44,13 +45,15 @@ export function TeamMerchantsTable({ rows }: { rows: MerchantItem[] }) {
       key: "payment",
       header: t("columns.payment"),
       phone: "half",
-      cell: ({ payment, paidAt, paidWith }) => (
-        <>
-          <span className={PAYMENT_COLORS[payment]}>{t(`payments.${payment}`)}</span>
-          {paidAt && <span className={SUB}>{formatDate(paidAt, locale)}</span>}
-          {paidWith && <span className={SUB}>{t(`paidWith.${paidWith}`)}</span>}
-        </>
-      ),
+      // Of a deleted account only a first payment that was saved is still known.
+      cell: ({ deleted, payment, paidAt, paidWith }) =>
+        deleted && payment === "none" ? null : (
+          <>
+            <span className={PAYMENT_COLORS[payment]}>{t(`payments.${payment}`)}</span>
+            {paidAt && <span className={SUB}>{formatDate(paidAt, locale)}</span>}
+            {paidWith && <span className={SUB}>{t(`paidWith.${paidWith}`)}</span>}
+          </>
+        ),
     },
     {
       key: "store",

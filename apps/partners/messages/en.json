@@ -793,7 +793,8 @@
         "none": {
           "title": "Nothing found",
           "body": "Try the start of a name, a phone or an email."
-        }
+        },
+        "unavailable": "Leads aren't available right now. Ask your manager."
       },
       "empty": {
         "start": {
@@ -1106,7 +1107,7 @@
     },
     "merchants": {
       "title": "Merchants",
-      "body": "Merchants who signed up to Tallaby through you.",
+      "body": "Your merchants on Tallaby, and where each one is now.",
       "loading": "Loading your merchants...",
       "tabs": "Merchant stages",
       "all": "All",
@@ -1115,7 +1116,8 @@
       "leadOf": "See the lead {name}",
       "search": {
         "label": "Search all your merchants",
-        "found": "{count, plural, =0 {No results} one {# merchant} other {# merchants}}"
+        "found": "{count, plural, =0 {No results} one {# merchant} other {# merchants}}",
+        "unavailable": "Your merchants aren't available right now. Ask your manager."
       },
       "columns": {
         "name": "Merchant",
@@ -1134,9 +1136,10 @@
       },
       "payments": {
         "none": "Not paid yet",
-        "waiting": "Paid, under review",
+        "below": "Paid less than the amount that counts",
+        "waiting": "Paid, your credit is under review",
         "counted": "Paid, counted for you",
-        "rejected": "Payment not approved",
+        "rejected": "Paid, not approved for you",
         "elsewhere": "Paid, not counted for you"
       },
       "paidWith": {

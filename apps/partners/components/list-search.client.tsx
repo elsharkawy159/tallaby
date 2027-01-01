@@ -14,6 +14,8 @@ type Found<Row> = { error: null; rows: Row[]; total: number; page: number; pages
 type Props<Row> = {
   search: (input: { search: string; page: number }) => Promise<Found<Row> | { error: LeadError }>;
   label: string;
+  /** Said when this person has no such list any more: the page was open before that. */
+  unavailable: string;
   /** How many were found, in words. */
   count: (total: number) => string;
   table: (rows: Row[]) => React.ReactNode;
@@ -21,7 +23,7 @@ type Props<Row> = {
 };
 
 /** Searches a list of an employee, whatever it is filtered by. What is typed never goes into the address. `children` is the list, back once the search is cleared. */
-export function ListSearch<Row>({ search, label, count, table, children }: Props<Row>) {
+export function ListSearch<Row>({ search, label, unavailable, count, table, children }: Props<Row>) {
   const t = useTranslations("team.leads.search");
   const say = useLeadError();
   // What the shown answer is for: the field may hold something else by then.
@@ -70,7 +72,7 @@ export function ListSearch<Row>({ search, label, count, table, children }: Props
       </p>
       {asked !== null && !pending && result?.error && (
         <Note role="alert" tone="danger" icon={AlertCircle}>
-          {say(result.error)}
+          {result.error === "not_allowed" ? unavailable : say(result.error)}
         </Note>
       )}
       {asked === null ? (

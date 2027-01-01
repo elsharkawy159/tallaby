@@ -49,7 +49,7 @@ export async function recordContact(input: LogContactInput & { entryKey: string 
 
 /** Here and not in the page's address: a name, a phone or an email is somebody's. */
 export async function searchLeads(input: { search: string; team?: boolean; page: number }): Promise<LeadAnswer<{ rows: LeadItem[]; total: number; page: number; pages: number }>> {
-  return teamAction("search leads", "leads.own", async (id, userId) => ({ error: null, ...(await findLeads({ id, userId }, input)) }), workTries);
+  return teamAction("search leads", "leads.own", async (id, userId, { employed }) => (employed ? { error: null, ...(await findLeads({ id, userId }, input)) } : { error: "not_allowed" }), workTries);
 }
 
 /** A card put in another column. `from` is the column it was taken from: somebody may have moved it since. Refused: `card` is as it is saved now, null when it isn't theirs any more. */

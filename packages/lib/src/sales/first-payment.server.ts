@@ -23,6 +23,15 @@ import { addCredit, partnerEarnedFrom, readMerchant, saveMissingOrigin } from ".
 import { isOwnShop } from "./own-shop.server";
 import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "./side-save.server";
 
+/** When a top-up's wallet was credited, and the smallest first payment that counted then. `t` is the top-up, `w` its wallet entry. */
+const CREDITED_AT = sql`coalesce(w.created_at, t.created_at)`;
+const minimumAt = (at: SQL) => sql`SELECT m.amount FROM sales_payment_minimums m WHERE m.starts_at <= ${at} ORDER BY m.starts_at DESC LIMIT 1`;
+
+/** Whether the merchant paid less than what counted that day. Ask only for one without a first payment. */
+export const paidTooLittle = (merchantId: SQL) => sql`EXISTS (
+  SELECT 1 FROM seller_wallet_top_ups t LEFT JOIN wallet_transactions w ON w.id = t.transaction_id
+   WHERE t.seller_id = ${merchantId} AND t.status = 'succeeded' AND t.amount < (${minimumAt(CREDITED_AT)}))`;
+
 /** Accounts whose top-ups are Tallaby's own tries: its support account and `TOP_UP_TEST_ACCOUNTS`. */
 const notMerchants = () => [
   ...SUPPORT_ACCOUNT_EMAILS,
@@ -46,8 +55,8 @@ const firstPayments = (only: SQL) => sql`
     JOIN sellers s ON s.id = t.seller_id
     CROSS JOIN sales_settings settings
     LEFT JOIN wallet_transactions w ON w.id = t.transaction_id
-    CROSS JOIN LATERAL (SELECT coalesce(w.created_at, t.created_at) AS at) paid
-    CROSS JOIN LATERAL (SELECT m.amount FROM sales_payment_minimums m WHERE m.starts_at <= paid.at ORDER BY m.starts_at DESC LIMIT 1) minimum
+    CROSS JOIN LATERAL (SELECT ${CREDITED_AT} AS at) paid
+    CROSS JOIN LATERAL (${minimumAt(sql`paid.at`)}) minimum
    WHERE t.status = 'succeeded'
      AND (paid.at < settings.first_payments_since OR t.amount >= minimum.amount)
      AND NOT EXISTS (SELECT 1 FROM merchant_first_payments f WHERE f.merchant_account_id = t.seller_id)

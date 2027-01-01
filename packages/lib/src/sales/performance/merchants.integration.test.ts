@@ -16,7 +16,7 @@ vi.mock("../../stores/platform-switches.server", async (original) => ({ ...(awai
 describe.skipIf(!TEST_DATABASE_URL)("the merchants somebody brought (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("../server");
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, track, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, setMinimum, clearMinimums, track, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   const notFound = { ok: false, error: "not_found" };
@@ -176,6 +176,49 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchants somebody brought (integration
       await credit(p.id, id, "approved");
       expect((await one(p.userId)).payment).toBe("counted");
     });
+
+    it("a payment under the smallest amount that counted that day is said to be one, never as none (ruling D-7)", async () => {
+      const p = await person();
+      const small = await shop(p.id, { registeredAt: ago(1) });
+      const afterRaise = await shop(p.id, { registeredAt: ago(2) });
+      const beforeRaise = await shop(p.id, { registeredAt: ago(3) });
+      const failed = await shop(p.id, { registeredAt: ago(4) });
+      await shop(p.id, { registeredAt: ago(5) });
+      await setMinimum(ago(0.5), "500.00");
+      try {
+        await makePayment(small, { amount: "299.99", at: ago(0.9) });
+        await makePayment(afterRaise, { amount: "400.00", at: ago(0.2) });
+        await makePayment(beforeRaise, { amount: "400.00", at: ago(1) });
+        const topUp = await makePayment(failed, { amount: "100.00", at: ago(1) });
+        await d.db.update(d.sellerWalletTopUps).set({ status: "failed" }).where(d.eq(d.sellerWalletTopUps.id, topUp));
+        const { rows, counts } = await list(p.userId);
+        expect(rows.map(({ payment }) => payment === "below")).toEqual([true, true, false, false, false]);
+        expect(rows.at(-1)!.payment).toBe("none");
+        expect(rows[0]).toMatchObject({ stage: "trial", paidAt: null, paidWith: null });
+        expect(counts.paying).toBe(0);
+        expect(JSON.stringify(rows)).not.toMatch(/299\.99|400|500/);
+        // A later one that counts is what is told.
+        await paid(small);
+        await credit(p.id, small, "pending");
+        expect((await one(p.userId)).payment).toBe("waiting");
+      } finally {
+        await clearMinimums();
+      }
+    });
+
+    it("a missing credit given by an admin leaves the source; one that came from somebody else has none", async () => {
+      const [p, other] = [await person(), await person()];
+      const give = (merchantAccountId: string, memberId: string, paying: boolean) => s.moveMerchant(admin, { merchantAccountId, memberId, credit: { registered: false, paying }, reason: "A missing credit" });
+      const id = await makeMerchant({ emp: p.referralCode });
+      await paid(id);
+      expect(await give(id, p.id, true)).toMatchObject({ ok: true });
+      expect(await one(p.userId)).toMatchObject({ source: "employee_link" });
+      // There and back: who had them in between is never told.
+      expect(await give(id, other.id, false)).toMatchObject({ ok: true });
+      expect(await one(other.userId)).toMatchObject({ source: "admin" });
+      expect(await give(id, p.id, false)).toMatchObject({ ok: true });
+      expect(await one(p.userId)).toMatchObject({ source: "admin" });
+    });
   });
 
   it("each stage, by the trial's own length", async () => {
@@ -230,18 +273,26 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchants somebody brought (integration
     await lead(other.id, notTheirs, "books");
     await invite(other.id, notTheirs, "books");
     expect((await list(p.userId)).rows.map(({ industry, leadId }) => ({ industry, leadId }))).toEqual([{ industry: "fashion", leadId: row!.id }, { industry: "pets", leadId: null }, { industry: null, leadId: null }]);
+    // Two leads of one merchant: the one that won them, else the newest.
+    const [second] = await lead(p.id, fromLead, "books");
+    const shown = async () => (await list(p.userId)).rows[0]!.leadId;
+    await d.db.update(d.salesLeads).set({ createdAt: ago(3) }).where(d.eq(d.salesLeads.id, row!.id));
+    expect(await shown()).toBe(second!.id);
+    await d.db.update(d.merchantAcquisitions).set({ leadId: row!.id }).where(d.eq(d.merchantAcquisitions.merchantAccountId, fromLead));
+    expect(await shown()).toBe(row!.id);
   });
 
-  it("the last activity is the newest of a sign-in, a product and an order", async () => {
+  it("the last activity is the newest of a sign-in, a product they added and an order", async () => {
     const p = await person();
     const id = await shop(p.id);
     const at = async () => new Date((await one(p.userId)).lastActivityAt!).getTime();
     await d.db.execute(d.sql`UPDATE auth.users SET last_sign_in_at = ${ago(9)}::timestamptz WHERE id = ${id}`);
     expect(Math.round((Date.now() - (await at())) / 86_400_000)).toBe(9);
     const made = await product(id);
-    await d.db.execute(d.sql`UPDATE products SET updated_at = ${ago(5)}::timestamptz, created_at = ${ago(6)}::timestamptz WHERE id = ${made}`);
+    // A supplier's stock or an admin's edit changes a product too, and isn't theirs.
+    await d.db.execute(d.sql`UPDATE products SET updated_at = now(), created_at = ${ago(6)}::timestamptz WHERE id = ${made}`);
     const byProduct = await at();
-    expect(byProduct).toBeGreaterThan(Date.now() - 6 * 86_400_000);
+    expect(Math.round((Date.now() - byProduct) / 86_400_000)).toBe(6);
     await order(id, made, { createdAt: ago(-0.01) });
     expect(await at()).toBeGreaterThan(byProduct);
   });

@@ -9,7 +9,7 @@ import { TeamMerchantsTable } from "./merchants-table";
 export function TeamMerchantsSearch({ children }: { children: React.ReactNode }) {
   const t = useTranslations("team.merchants.search");
   return (
-    <ListSearch search={searchTeamMerchants} label={t("label")} count={(count) => t("found", { count })} table={(rows) => <TeamMerchantsTable rows={rows} />}>
+    <ListSearch search={searchTeamMerchants} label={t("label")} unavailable={t("unavailable")} count={(count) => t("found", { count })} table={(rows) => <TeamMerchantsTable rows={rows} />}>
       {children}
     </ListSearch>
   );

@@ -271,7 +271,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
       }
       expect(await actions.addLead({ businessName: "Early", email: `early-${randomUUID()}@example.test` })).toEqual({ error: "not_allowed" });
       const filters = { view: "all", whose: "team" };
-      expect(await actions.searchLeads({ search: "Hoda", team: true, page: 1 })).toMatchObject({ error: null, rows: [], total: 0 });
+      expect(await actions.searchLeads({ search: "Hoda", team: true, page: 1 })).toEqual({ error: "not_allowed" });
       expect(await actions.moreCards({ status: "new", seen: [], filters })).toEqual({ error: null, cards: [], total: 0 });
       expect(await actions.boardAgain({ sizes: { new: 50 }, filters })).toMatchObject({ error: null, board: { new: { cards: [], total: 0 } } });
       expect([await views.followUps(me), await views.assignView(me, { page: 1 })]).toEqual([{ today: 0, overdue: 0 }, null]);

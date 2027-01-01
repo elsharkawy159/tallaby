@@ -13,6 +13,7 @@ import { merchantNameSql } from "../../referrals/referrals.server";
 import { escapeLikePattern } from "../../souq/souq-search.lib";
 import { withoutValues, type Queryable } from "../access.server";
 import { notDeleted, phoneKeySql } from "../cases.server";
+import { paidTooLittle } from "../first-payment.server";
 import { leadSearch, searchWords, type LeadResult } from "../leads/leads.lib";
 import { SALES_MERCHANT_STAGES, SALES_MERCHANTS_PAGE_SIZE, type SalesMerchant, type SalesMerchantCounts, type SalesMerchantsQuery, type SalesMerchantStage } from "./merchants.lib";
 import { invalid, NOT_FOUND, teamReach, viewerWho } from "./month.server";
@@ -97,8 +98,10 @@ export async function listSalesMerchants(userId: string, query: SalesMerchantsQu
         SELECT * FROM (${reached}) reached ${stage ? sql`WHERE stage = ${stage}` : sql``}
          ORDER BY registered_at DESC, id LIMIT ${SALES_MERCHANTS_PAGE_SIZE} OFFSET ${(shown - 1) * SALES_MERCHANTS_PAGE_SIZE})
       SELECT m.id AS "merchantId", coalesce(btrim(${merchantNameSql("s")}), '') AS name, m.stage IS NULL AS deleted, m.stage, m.registered_at AS "registeredAt",
-             CASE WHEN a.method = 'admin' OR a.source LIKE 'partner%' THEN 'admin' ELSE a.source END AS source,
-             coalesce(credit.payment, CASE WHEN f.merchant_account_id IS NULL THEN 'none' ELSE 'elsewhere' END) AS payment,
+             -- An admin may only have given a missing credit: then nobody else had them, and the source stays.
+             CASE WHEN a.source LIKE 'partner%' OR (a.method = 'admin' AND (
+                    SELECT bool_and(e.from_member_id IS NOT DISTINCT FROM m.member_id) FROM merchant_acquisition_events e WHERE e.merchant_account_id = m.id) IS NOT TRUE) THEN 'admin' ELSE a.source END AS source,
+             coalesce(credit.payment, CASE WHEN f.merchant_account_id IS NOT NULL THEN 'elsewhere' WHEN ${paidTooLittle(sql`s.id`)} THEN 'below' ELSE 'none' END) AS payment,
              CASE WHEN credit.payment IS NOT NULL THEN f.credited_at END AS "paidAt", CASE WHEN credit.payment IS NOT NULL THEN f.kind END AS "paidWith",
              s.plan, s.plan_expires_at AS "planExpiresAt", s.plan_grace_until AS "planGraceUntil", s.support_phone AS phone, s.support_email AS email,
              EXISTS (SELECT 1 FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL AND st.site_status = 'published') AS published,
@@ -117,12 +120,14 @@ export async function listSalesMerchants(userId: string, query: SalesMerchantsQu
            ORDER BY c.state = 'rejected' LIMIT 1) credit ON true
         LEFT JOIN LATERAL (
           SELECT l.id, l.industry FROM sales_leads l
-           WHERE l.merchant_account_id = s.id AND l.owner_member_id = m.member_id AND l.forgotten_at IS NULL LIMIT 1) lead ON true
+           WHERE l.merchant_account_id = s.id AND l.owner_member_id = m.member_id AND l.forgotten_at IS NULL
+           ORDER BY l.id IS NOT DISTINCT FROM a.lead_id DESC, l.created_at DESC, l.id LIMIT 1) lead ON true
         LEFT JOIN LATERAL (
           SELECT i.industry FROM merchant_invites i
            WHERE i.merchant_account_id = s.id AND i.sender_kind = 'employee' AND i.sender_id = m.member_id AND i.industry IS NOT NULL
            ORDER BY i.created_at DESC LIMIT 1) invite ON true
-        CROSS JOIN LATERAL (SELECT count(*)::int AS made, max(p.updated_at) AS last_at FROM products p WHERE p.seller_id = s.id AND p.deleted_at IS NULL) product
+        -- By when a product was added: a supplier's stock or an admin's edit changes it later.
+        CROSS JOIN LATERAL (SELECT count(*) FILTER (WHERE p.deleted_at IS NULL)::int AS made, max(p.created_at) AS last_at FROM products p WHERE p.seller_id = s.id) product
         CROSS JOIN LATERAL (
           SELECT count(*)::int AS orders, max(o.created_at) AS last_at FROM orders o
            WHERE o.id IN (SELECT oi.order_id FROM order_items oi WHERE oi.seller_id = s.id AND oi.status IS DISTINCT FROM 'cancelled') AND ${COUNTED_ORDER}) bought

@@ -12,6 +12,7 @@ export function LeadsSearch({ team, today, children }: { team: boolean; today: s
     <ListSearch
       search={(input) => searchLeads({ ...input, team })}
       label={t(team ? "labelTeam" : "label")}
+      unavailable={t("unavailable")}
       count={(count) => t("found", { count })}
       table={(rows) => <LeadsTable rows={rows} today={today} withOwner={team} />}
     >

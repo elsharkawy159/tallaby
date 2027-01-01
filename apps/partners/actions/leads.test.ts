@@ -12,7 +12,7 @@ vi.mock("@workspace/lib/sales/server", () => ({ getTeamMember: async () => now.m
 import { refresh } from "next/cache";
 import { addLead, boardAgain, changeLeads, findCard, giveLeads, moreCards, moveLead, recordContact, saveLead, searchLeads, setLeadStatus } from "./leads";
 
-const member = { id: "member-1", role: "specialist", status: "active" };
+const member = { id: "member-1", role: "specialist", status: "active", employed: true };
 const viewer = { kind: "member", userId: "login" };
 const leadId = "6f1c1c9e-8a53-4b7e-9d0e-2f3b1a4c5d6e";
 /** Every action, as a page sends it. */

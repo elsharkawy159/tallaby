@@ -22,6 +22,7 @@ afterEach(async () => {
 });
 const draw = (values: Partial<MerchantItem>, locale: "ar" | "en" = "en") =>
   act(async () => root.render(<NextIntlClientProvider locale={locale} timeZone="Africa/Cairo" messages={(locale === "ar" ? ar : en) as never}><TeamMerchantsTable rows={[{ ...merchant, ...values }]} /></NextIntlClientProvider>));
+const say = () => document.body.textContent;
 const links = () => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
 
 it("opens the lead, WhatsApp, a call and an email", async () => {
@@ -36,4 +37,21 @@ it.each([["en", "Deleted account", "Paid, not counted for you"], ["ar", "حسا�
   expect(document.body.textContent).toContain(deleted);
   expect(document.body.textContent).toContain(elsewhere);
   expect(links()).toEqual([]);
+});
+
+it.each([["en", "Paid, not approved for you", "Paid less than the amount that counts"], ["ar", "دفع، ولم يُعتمد لك", "دفع أقل من المبلغ الذي يُحتسب"]] as const)("never says in %s that a payment that arrived wasn't approved, or wasn't made", async (locale, rejected, below) => {
+  await draw({ payment: "rejected" }, locale);
+  expect(say()).toContain(rejected);
+  await draw({ payment: "below", paidAt: null, paidWith: null }, locale);
+  expect(say()).toContain(below);
+});
+
+it("says nothing of payments for a deleted account that none is known of", async () => {
+  await draw({ deleted: true, name: "", stage: null, contact: null, payment: "none", paidAt: null, paidWith: null });
+  expect(say()).not.toContain(en.team.merchants.payments.none);
+});
+
+it("names the lead's link when the store has no name", async () => {
+  await draw({ name: "" });
+  expect(document.querySelector('a[href="/team/leads/lead-1"]')!.getAttribute("aria-label")).toBe(`See the lead ${en.stages.unnamed}`);
 });

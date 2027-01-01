@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addCalendarDays, cairoDate } from "../../../packages/lib/src/emails/seller-insights.lib";
 import { salesFixtures } from "../../../packages/lib/src/sales/testing";
 
 /**
@@ -21,6 +22,7 @@ vi.mock("../../../packages/lib/src/stores/platform-switches.server", async (orig
 describe.skipIf(!TEST_DATABASE_URL)("an employee's merchants (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let searchTeamMerchants: (typeof import("../actions/team-merchants"))["searchTeamMerchants"];
+  let searchLeads: (typeof import("../actions/leads"))["searchLeads"];
   let merchantsView: (typeof import("./team-merchants-view.server"))["merchantsView"];
   const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
@@ -37,6 +39,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's merchants (integration)", { t
   beforeAll(async () => {
     d = await import("@workspace/db");
     ({ searchTeamMerchants } = await import("../actions/team-merchants"));
+    ({ searchLeads } = await import("../actions/leads"));
     ({ merchantsView } = await import("./team-merchants-view.server"));
     manager = await person({ role: "manager" });
     [mona, ali] = [await person({ managerId: manager.id, name: "Mona Own" }), await person({ managerId: manager.id, name: "Ali Colleague" })];
@@ -83,6 +86,19 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's merchants (integration)", { t
     open.team = false;
     session.user = mona.userId;
     expect(await searchTeamMerchants({ search: PHONE, page: 1 })).toEqual({ error: "team_closed" });
+  });
+
+  it("with the page still open once somebody doesn't work here, a search is refused on both lists and never says that nothing was found", async () => {
+    const today = cairoDate(new Date());
+    const left = await person({ status: "ended", joinedOn: addCalendarDays(today, -30), endedOn: addCalendarDays(today, -1) });
+    const startsLater = await person({ joinedOn: addCalendarDays(today, 3) });
+    for (const [{ userId }, error] of [[left, "team_closed"], [startsLater, "not_allowed"]] as const) {
+      session.user = userId;
+      expect(await searchTeamMerchants({ search: "Hoda", page: 1 })).toEqual({ error });
+      expect(await searchLeads({ search: "Hoda", page: 1 })).toEqual({ error });
+    }
+    session.user = mona.userId;
+    expect(await searchLeads({ search: "Hoda", page: 1 })).toMatchObject({ error: null, total: 0 });
   });
 
   it("survives a search that isn't text or a page that isn't a number, and prints nothing of a merchant", async () => {

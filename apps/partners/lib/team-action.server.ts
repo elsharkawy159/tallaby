@@ -2,7 +2,7 @@ import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { logServerError } from "@workspace/db/log";
 import { can, type SalesCapability } from "@workspace/lib/sales";
-import { getTeamMember } from "@workspace/lib/sales/server";
+import { getTeamMember, type TeamMember } from "@workspace/lib/sales/server";
 import type { createSharedRateLimiter } from "@workspace/redis";
 import { freshUserId } from "./auth/session.server";
 import { AuthUnreachable } from "./auth/unreachable.lib";
@@ -13,7 +13,7 @@ export type TeamActionError = "signed_out" | "unavailable" | "rate_limited" | "t
 export async function teamAction<T>(
   what: string,
   capability: SalesCapability,
-  work: (memberId: string, /** Their login, which the functions of leads ask for. */ userId: string) => Promise<T>,
+  work: (memberId: string, /** Their login, which the functions of leads ask for. */ userId: string, member: TeamMember) => Promise<T>,
   tries?: ReturnType<typeof createSharedRateLimiter>,
 ): Promise<T | { error: TeamActionError }> {
   let userId: string | null = null;
@@ -29,7 +29,7 @@ export async function teamAction<T>(
       return { error: "team_paused" };
     }
     if (!can(member.role, capability)) return { error: "not_allowed" };
-    return await work(member.id, userId);
+    return await work(member.id, userId, member);
   } catch (error) {
     unstable_rethrow(error);
     logServerError("sales", `${what} failed`, { userId }, error);

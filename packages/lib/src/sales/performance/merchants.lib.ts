@@ -12,9 +12,10 @@ export type SalesMerchantStage = (typeof SALES_MERCHANT_STAGES)[number];
 
 /**
  * The first payment as it counts for who has the merchant. `elsewhere`: paid, and not counted for
- * them. Why, or for whom it is, is never said (ruling D-5).
+ * them. Why, or for whom it is, is never said (ruling D-5). `below`: paid, but less than the
+ * smallest first payment that counted that day (ruling D-7).
  */
-export type SalesMerchantPayment = "none" | "waiting" | "counted" | "rejected" | "elsewhere";
+export type SalesMerchantPayment = "none" | "below" | "waiting" | "counted" | "rejected" | "elsewhere";
 
 /** Never a partner's. `admin` also stands for a merchant who was moved: the first source would say who had them before. */
 export type SalesMerchantSource = Exclude<AcquisitionSource, "partner_link" | "partner_invite">;
@@ -39,6 +40,7 @@ export type SalesMerchant = {
   published: boolean;
   products: number;
   orders: number;
+  /** What they did: a sign-in, a product they added, an order. */
   lastActivityAt: string | null;
   /** Null in a team's list, and once the merchant deleted their account. */
   contact: { phone: string | null; email: string | null } | null;
