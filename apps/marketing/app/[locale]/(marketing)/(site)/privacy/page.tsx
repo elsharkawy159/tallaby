@@ -9,5 +9,5 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default function PrivacyPage() {
-  return <LegalPage doc="privacy" summaryIcons={[Ban, Lock, Download]} updated="2026-12-26" minutes={7} />;
+  return <LegalPage doc="privacy" summaryIcons={[Ban, Lock, Download]} updated="2027-01-02" minutes={7} />;
 }

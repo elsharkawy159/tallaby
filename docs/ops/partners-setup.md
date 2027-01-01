@@ -618,7 +618,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 
 ### The privacy page of this push
 
-From the push on, every sign-up has a partner code field, a merchant can let their partner see their phone number, and visits of partners' links are counted. This is so even while `partners_open` is off. So tallaby.com's privacy page must say it on the same day, not on opening day. Ask Claude to write it before the push, in Arabic and English, with these points:
+From the push on, every sign-up has a partner code field, a merchant can let their partner see their phone number, and visits of partners' links are counted. This is so even while `partners_open` is off. So tallaby.com's privacy page must say it on the same day, not on opening day. **Written 2027-01-02** (section "Partners and our sales team"), so it goes out with the push. Read it once in both languages. It says:
 
 - A merchant's partner sees their phone number only while the merchant allows it. It is off at first, and the merchant can turn it off at any time in their account settings.
 - A partner sees the store's name, its plan and stage, what it paid Tallaby, and the name of the link that brought it.
@@ -851,7 +851,7 @@ Nobody new can join, the dashboard's old page is back, and withdrawals ask for n
 
 ## 14. Open the sales team
 
-**Before the first import of leads** (Admin › Sales team › Leads works from the push on, also while this switch is off): tallaby.com's privacy page must say where we get the contacts of businesses, what we use them for, and that a business can ask us to delete them. Ask Claude to add it in Arabic and English.
+**Before the first import of leads** (Admin › Sales team › Leads works from the push on, also while this switch is off): tallaby.com's privacy page must say where we get the contacts of businesses, what we use them for, and that a business can ask us to delete them. **Written 2027-01-02**, in the same section. It says we take them from what the business publishes: if a list comes from anywhere else, change the text first.
 
 This is a switch of its own: it needs the sites running (step 11), not step 13. Until it is on, an employee sees the same as anybody else, and Admin refuses to send an invitation.
 

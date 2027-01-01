@@ -258,6 +258,22 @@
           "note": "Shopper data belongs to the seller's store. Sellers can use it to fulfil orders, not to resell it."
         },
         {
+          "id": "partners",
+          "title": "Partners and our sales team",
+          "paragraphs": [
+            "Partners recommend Tallaby to merchants and earn a commission from Tallaby. Our sales team contacts businesses and helps them start."
+          ],
+          "list": [
+            "If you came through a partner, they see your store's name, its plan and stage, what it paid Tallaby, and the name of the link that brought you.",
+            "Your partner sees your phone number only if you allow it. It is off at first, and you can turn it off at any time in your account settings.",
+            "The Tallaby employee responsible for your store sees your name, contact details, plan, last activity, and the number of your products and orders. They don't see your customers' details or your sales amounts.",
+            "A cookie remembers a partner's or an employee's link, and its name, for 60 days.",
+            "We count the visits to these links each day, with nothing about the visitor in the count. To count each visitor once a day, we keep a hash of their network address for about a day.",
+            "We may save the name, phone number, email address and web pages of a business that could benefit from Tallaby, from what it publishes, to contact it about opening a store. Email us to have them deleted.",
+            "If you delete your account, your contact details are deleted from these records. Your store's name stays in the commission records."
+          ]
+        },
+        {
           "id": "processors",
           "title": "Service providers",
           "paragraphs": [
