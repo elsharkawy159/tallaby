@@ -70,7 +70,7 @@ export function template(random = () => randomBytes(32).toString("hex")) {
     "NEXT_PUBLIC_SUPABASE_ANON_KEY=",
     "SUPABASE_SERVICE_ROLE_KEY=",
     "",
-    "# Only for building the database: the PRODUCTION Session pooler string. Read from, never written to.",
+    "# Only for building the database: PRODUCTION's Direct connection string, never a pooler one.",
     "# Delete this line's value once stage is built.",
     "PROD_DATABASE_URL=",
     "",

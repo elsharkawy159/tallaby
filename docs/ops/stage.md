@@ -8,9 +8,13 @@ A Supabase project of its own for testing, with production's structure and none 
 2. `node scripts/stage/env.mjs` makes `.env.stage` (ignored by git).
 3. Fill in the four values at the top of `.env.stage`. Each has a comment saying where to find it.
 4. `node packages/db/scripts/stage-setup.mjs` builds the database, then clear `PROD_DATABASE_URL`.
+
+   **Never point `pg_dump` at production through a pooler.** It sets an empty `search_path` on the connection, the pooler passes that connection to the live apps, and they find no tables. This happened on 2027-01-01 (about eleven minutes). The script takes only production's Direct connection (`db.<project>.supabase.co`, IPv6).
 5. In the Stage project's dashboard:
    - **Authentication > URL Configuration:** Site URL `http://localhost:3000`, and add `http://localhost:*/**` to the redirect URLs.
    - **Authentication > Providers:** set up Google only if you need to test it (production's client needs the Stage callback address added).
+
+Stores open at `http://<store>.localhost:3000`. `http://localhost:3000` itself is a 404, as tallaby.com's pages are the marketing app.
 
 ## Every day
 

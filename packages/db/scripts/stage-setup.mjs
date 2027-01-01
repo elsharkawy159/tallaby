@@ -94,7 +94,12 @@ function supabaseExtras(source) {
 
 function build() {
   const prodUrl = raw.PROD_DATABASE_URL;
-  if (projectRef(prodUrl) !== PRODUCTION_REF) throw new Error("PROD_DATABASE_URL must be the production Session pooler string.");
+  // Never through the pooler: pg_dump leaves an empty search_path on its connection,
+  // the pooler hands that connection to the live apps, and they find no tables
+  // (2027-01-01, about eleven minutes of errors on production).
+  if (projectRef(prodUrl) !== PRODUCTION_REF || new URL(prodUrl).hostname !== `db.${PRODUCTION_REF}.supabase.co`) {
+    throw new Error("PROD_DATABASE_URL must be production's Direct connection string (db.<project>.supabase.co), never a pooler.");
+  }
   const tables = ask("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'");
   if (tables !== "0") throw new Error(`Stage already has ${tables} tables. To rebuild it, reset the stage database first. For newer migrations only: --migrations`);
 
@@ -124,7 +129,7 @@ function build() {
       file("2-lists.sql", dump(["--section=data", ...REFERENCE_TABLES.map((table) => `--table=public.${table}`)])),
       file("3-rules.sql", clean(dump(["--section=post-data", ...schemas]))),
       // Nothing was copied that the counts were counting.
-      file("4-supabase.sql", `${supabaseExtras(source)}\nUPDATE public.categories SET product_count = 0;\n`),
+      file("4-supabase.sql", `${supabaseExtras(source)}\nUPDATE public.categories SET product_count = 0;\nRESET ALL;\n`),
     ];
     console.log("Building stage (all or nothing)…");
     psql(["--single-transaction", ...files.flatMap((name) => ["-f", name])]);
