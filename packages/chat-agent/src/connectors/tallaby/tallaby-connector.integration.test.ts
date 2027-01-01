@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { db, eq, productBundleItems, products, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
+import { db, eq, platformSwitches, productBundleItems, products, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
+import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import { createIsolationWorld, type IsolationWorld } from "../../../../lib/src/stores/isolation.fixtures";
 import { seedStore, type SeededStore } from "../../eval/seed.server";
 import { STORES, type StoreFixture } from "../../eval/stores.data";
@@ -10,13 +11,21 @@ import { createTallabyConnector } from "./tallaby-connector.server";
 const connect = (store: { sellerId: string; storeId: string }, locale: "ar" | "en" = "ar") => createTallabyConnector({ sellerId: store.sellerId, storeId: store.storeId, locale });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)", () => {
+  // As on production: every store has a catalogue of its own. A blank test database has this off.
+  const ownCatalogue = (enabled: boolean) => db.update(platformSwitches).set({ enabled }).where(eq(platformSwitches.key, "stores_catalog_split"));
+  let wasOn = true;
   let candles: SeededStore, fashion: SeededStore, tech: SeededStore, world: IsolationWorld;
   const find = async (store: SeededStore, text: string) => (await connect(store).findProducts({ ...searchTerms(text), limit: 6 })).map((fact) => store.keys.get(fact.id));
 
   beforeAll(async () => {
+    wasOn = await isSwitchOn("stores_catalog_split");
+    await ownCatalogue(true);
     [candles, fashion, tech, world] = await Promise.all([seedStore(STORES.candles), seedStore(STORES.fashion), seedStore(STORES.tech), createIsolationWorld(db as never)]);
   }, 120_000);
-  afterAll(async () => world?.cleanup());
+  afterAll(async () => {
+    await ownCatalogue(wasOn);
+    await world?.cleanup();
+  });
 
   describe("search", () => {
     it.each([

@@ -5113,6 +5113,12 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Failures from other work:** `scaffold` and `theme-files` (F-148), `digital-files` and `social-proof` (F-196).
 - **Not run:** the storefront's build, the Docker images, the card payment page, real emails, Arabic and dark mode in this round.
 
+### 2027-01-01 — F-206 Tallaby Chat pushed, switched off (GitHub `97c783647`); F-37i and F-126e pricing live (`830f06940`)
+
+- Both releases were built on top of the code live on GitHub, without the rest of `main`. They are kept as `refs/releases/pricing` and `refs/releases/chat`. All six apps were deployed, the worker by hand, and answered. `tallaby_chat` and `tallaby_chat_external` are off and no store is on the pilot list.
+- GitHub's `test` run failed on two chat tests, not on the chat: its blank database has `stores_catalog_split` off (production has it on), and its machine read a made-up website too fast for the pause the test expects. Both tests are fixed on `main`; every step of that workflow then passed on blank local databases. The fix isn't pushed.
+- To do before the changelog entry and the docs page: the pilot.
+
 ### 2027-01-01 — F-206 Tallaby Chat: `0256` and `0259` on production (code not pushed)
 
 - Owner approved both. Run together first inside a transaction that was undone, then `0256` and `0259` each as one transaction. The 15 tables equal the tested local copy (columns, checks, indexes); RLS on, no policies; the 2,084 rows of `ai_usage_logs` pass the new check. All live sites answered afterwards and the database logged no other error.
