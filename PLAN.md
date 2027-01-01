@@ -5119,6 +5119,12 @@ On `b8d0a9e52`, on local databases and real local builds.
 - GitHub's `test` run failed on two chat tests, not on the chat: its blank database has `stores_catalog_split` off (production has it on), and its machine read a made-up website too fast for the pause the test expects. Both tests are fixed on `main`; every step of that workflow then passed on blank local databases. The fix isn't pushed.
 - To do before the changelog entry and the docs page: the pilot.
 
+### 2027-01-02 — F-202d sales platform: dashboards done, last fixes before the push (not pushed, not deployed)
+
+- Built: an employee's merchants, targets, bonuses and months (CSV, print), a manager's team pages (counts only), the privacy page's section on partners and the sales team. Migrations up to `0266`; steps in `docs/ops/partners-setup.md`.
+- Checked: six months worked out by hand match every page and CSV; 154 answers per viewer searched, no colleague's amount or salary. Not checked: the whole journey in a browser from plan to approved payment, the last print and phone-menu fixes, `0264` to `0266` on a copy at production's state, real Supabase, Google and emails.
+- **Left out on the owner's wish to finish:** closing a month and corrections, screens to decide a credit and move a merchant by hand, cost and channel reports in Admin, partner reports (plan: `docs/superpowers/plans/2027-01-01-sales-platform-months-reports.md`); the landing page and partner kit (no plan yet). Until then every past month says "Not closed yet".
+
 ### 2027-01-01 — F-206 Tallaby Chat: `0256` and `0259` on production (code not pushed)
 
 - Owner approved both. Run together first inside a transaction that was undone, then `0256` and `0259` each as one transaction. The 15 tables equal the tested local copy (columns, checks, indexes); RLS on, no policies; the 2,084 rows of `ai_usage_logs` pass the new check. All live sites answered afterwards and the database logged no other error.
