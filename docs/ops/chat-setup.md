@@ -6,6 +6,8 @@ Nobody can sign up until the last step. Until then every page says "soon". The c
 
 ## 1. Database, before the push
 
+**Done on production 2027-01-01.** When `0242` and `0244` (Partners, Careers) run later, run `0256` once more right after them: they put back a list of reserved names without `chat`.
+
 Run `0256_store_chat.sql`, then `0259_chat_external.sql`, each as one transaction (`psql -1 -v ON_ERROR_STOP=1 -f …`), after a rolled-back dry run. First check that no store has the address `chat`: `0256` stops if one does.
 
 They must be there **before** the push: the storefront, the dashboard, Admin and the backend all read their columns. Order with the other waiting migrations: `CLAUDE.md` rule 6.
