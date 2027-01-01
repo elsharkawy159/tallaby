@@ -465,7 +465,7 @@ export async function readInvite(token: string, q: Queryable = db): Promise<Open
 
 /**
  * Empties the names, address, phone, note and web addresses of the merchants `s` in every invite, whoever sent it.
- * The hash stays, so the limits and who a merchant counts for stay as they were.
+ * The hash stays, so the limits and who a merchant counts for stay as they were. One that another merchant used is theirs, also with the same address.
  */
 export const forgetMerchants = (q: Queryable, which: SQL) =>
   q.execute(sql`
@@ -473,8 +473,9 @@ export const forgetMerchants = (q: Queryable, which: SQL) =>
       FROM sellers s
      WHERE ${which} AND i.channel = 'email' AND num_nonnulls(i.email, i.merchant_name, i.business_name, i.phone, i.notes, i.industry, i.website, i.social_links) > 0
        AND (i.merchant_account_id = s.id
-            OR i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
-            OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id))`);
+            OR i.merchant_account_id IS NULL
+               AND (i.email_hash = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })}
+                    OR i.email_hash = (SELECT encode(sha256(convert_to(lower(au.email), 'UTF8')), 'hex') FROM auth.users au WHERE au.id = s.id)))`);
 
 /**
  * A merchant deleted their account: their names, address, phone and note go from every invite,

@@ -33,6 +33,19 @@ export const merchantTermsSql = (merchant: "sellers" | "r", at: SQL) => {
   )`;
 };
 
+/** How long a top-up that waits is taken as one that may still be confirmed. An older one is a checkout somebody left. */
+const WAITING_TOP_UP_DAYS = 30;
+
+/** Whether the merchant has a top-up that waits and was started in their earning time: confirmed later, it still earns the partner a commission. */
+export const waitingTopUpEarns = (merchant: "sellers" | "r") => {
+  const column = (name: string) => sql.raw(`${merchant}.${name}`);
+  return sql<boolean>`EXISTS (
+    SELECT 1 FROM seller_wallet_top_ups waits
+    WHERE waits.seller_id = ${column("id")} AND waits.status = 'pending' AND waits.created_at > now() - make_interval(days => ${WAITING_TOP_UP_DAYS}::int)
+      AND waits.created_at < coalesce(${column("referred_at")}, ${column("created_at")})
+        + make_interval(months => (SELECT own.months FROM ${merchantTermsSql(merchant, sql`waits.created_at`)} own)))`;
+};
+
 /**
  * The newest change of a partner's terms, or no row: what a merchant who signs up now brings.
  * The one place that says which is the newest. `partner` is an id, or the partner's column in

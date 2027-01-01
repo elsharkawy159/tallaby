@@ -11,7 +11,7 @@
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
-  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, ne, notInArray, partners, platformSwitches, referralCommissions, salesCredits, salesMembers, sellers, sql,
+  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, ne, notInArray, or, partners, platformSwitches, referralCommissions, salesCredits, salesMembers, sellers, sql,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
@@ -19,6 +19,7 @@ import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { cairoDate } from "../emails/seller-insights.lib";
 import { finishPartnerLook, merchantNameSql, paidInEarningTime, partnerClosedAt } from "../referrals/referrals.server";
+import { waitingTopUpEarns } from "../partners/terms.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
@@ -356,7 +357,7 @@ export type MoveMerchantInput = z.input<typeof moveSchema>;
 type CreditKind = "registered" | "paying";
 
 /**
- * Those of these merchants a partner still earns from, when they pay; `partnerId`: this partner.
+ * Those of these merchants a partner still earns from, when they pay or when a top-up that waits is confirmed; `partnerId`: this partner.
  * The moment of asking, not of the transaction: a move waits for a change of terms being saved.
  */
 export async function earningFrom(q: Queryable, merchantIds: string[], partnerId?: string): Promise<string[]> {
@@ -365,7 +366,7 @@ export async function earningFrom(q: Queryable, merchantIds: string[], partnerId
     .select({ id: sellers.id })
     .from(sellers)
     .innerJoin(partners, eq(partners.id, sellers.referredBySellerId))
-    .where(and(inArray(sellers.id, merchantIds), partnerId ? eq(partners.id, partnerId) : undefined, isNull(sellers.referralExcludedAt), ne(partners.status, "closed"), paidInEarningTime(sql`(SELECT clock_timestamp())`)));
+    .where(and(inArray(sellers.id, merchantIds), partnerId ? eq(partners.id, partnerId) : undefined, isNull(sellers.referralExcludedAt), ne(partners.status, "closed"), or(paidInEarningTime(sql`(SELECT clock_timestamp())`), waitingTopUpEarns("sellers"))));
   return rows.map((row) => row.id);
 }
 const partnerEarns = async (q: Queryable, merchantId: string): Promise<boolean> => (await earningFrom(q, [merchantId])).length > 0;

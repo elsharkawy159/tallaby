@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createPartners } from "../../../../db/src/testing/auth-users";
 import { addCalendarDays, cairoDate } from "../../emails/seller-insights.lib";
@@ -251,6 +251,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
         const by = randomUUID();
         await d.db.update(d.merchantAcquisitions).set({ conflictMemberId: employee.id, conflictSource: "employee_link", conflictDecidedAt: sql`now()`, conflictDecidedBy: by, conflictDecisionReason: "Hoda said so" }).where(eq(d.merchantAcquisitions.merchantAccountId, merchant));
         await d.db.insert(d.merchantAcquisitionEvents).values({ merchantAccountId: merchant, fromKind: "none", toKind: "employee", toMemberId: employee.id, credited: [], madeBy: "admin", actorId: by, reason: "Hoda said so", doubleRewardReason: "Hoda said so" });
+        await d.db.insert(d.salesCredits).values({ memberId: employee.id, merchantAccountId: merchant, merchantName: "Hoda Shop", kind: "paying", eventAt: new Date().toISOString(), month: "2027-01", state: "rejected", reason: "Hoda said so" });
         const [decision] = await d.db.insert(d.salesCaseDecisions).values({ kind: "left", merchantAccountId: merchant, subjectId: employee.id, reason: "Hoda said so", decidedBy: by }).returning();
         const [past, theirs, linked, mailed] = [await old({ expiresAt: daysAgo(91) }), await old({ email, emailHash: hash(email) }), await old({ expiresAt: daysAgo(91), ...EMPTY }), await old({ expiresAt: daysAgo(91), ...EMPTY })];
         const [named, waiting, answered] = [await request({ merchantKey: email }), await request({ createdAt: daysAgo(181) }), await request({ state: "refused", answer: "Not theirs", decidedBy: by, decidedAt: daysAgo(91) })];
@@ -267,6 +268,7 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
           "decisions about them": async () => (await d.db.select().from(d.salesCaseDecisions).where(eq(d.salesCaseDecisions.id, decision!.id)))[0]!.reason === null,
           "why a claim to them was refused": async () => (await d.db.select().from(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, merchant)))[0]!.conflictDecisionReason === "[removed]",
           "why they were moved": async () => (await d.db.select().from(d.merchantAcquisitionEvents).where(eq(d.merchantAcquisitionEvents.merchantAccountId, merchant))).every((event) => event.reason === "[removed]" && event.doubleRewardReason === "[removed]"),
+          "why a credit was taken back": async () => (await d.db.select().from(d.salesCredits).where(and(eq(d.salesCredits.merchantAccountId, merchant), eq(d.salesCredits.kind, "paying")))).every((credit) => credit.reason === "[removed]"),
           "requests of 180 days": async () => (await waiting()).state === "expired",
           "answers of 90 days": async () => (await answered()).answer === null,
           links: async () => (await linksOf(linked.id)).length === 0,

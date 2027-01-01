@@ -261,7 +261,8 @@ async function forgetLeads(tx: Tx, which: SQL, limit: number): Promise<number> {
     SELECT l.id FROM sales_leads l
      WHERE l.forgotten_at IS NULL
        AND (l.merchant_account_id IN (SELECT id FROM gone)
-            OR ${hashed(sql`l.email_key`)} IN (SELECT hash FROM hashes)
+            -- One tied to somebody else is theirs, also when they use an old address of the deleted merchant.
+            OR l.merchant_account_id IS NULL AND ${hashed(sql`l.email_key`)} IN (SELECT hash FROM hashes)
             OR l.merchant_account_id IS NULL AND NOT ${confirmed(sql`NOT IN (SELECT id FROM gone)`)}
                AND (${confirmed(sql`IN (SELECT id FROM gone)`)}
                     OR l.phone_key IN (SELECT phone FROM gone)

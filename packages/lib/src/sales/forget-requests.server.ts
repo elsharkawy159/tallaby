@@ -16,7 +16,7 @@ const daysAgo = (days: number) => sql`now() - make_interval(days => ${days})`;
 /**
  * Empties every text about the merchants `which` (`s`), a query for each table: the requests
  * decided about them, or naming them by something only they have; why a case about them was
- * decided; and why a claim to them was, or why they were moved or reward two people. That it was
+ * decided; why a claim to them was, or why they were moved or reward two people; and why a credit for them was given or taken back. That it was
  * decided, by whom and when, stays. An open request is then no case any more. A
  * contact email or phone that somebody else has too names nobody.
  *
@@ -48,6 +48,7 @@ const forgetting = (which: SQL) => ({
     UPDATE merchant_acquisition_events e
        SET reason = ${REMOVED}, double_reward_reason = CASE WHEN e.double_reward_reason IS NOT NULL THEN ${REMOVED} END
       FROM sellers s WHERE ${which} AND e.merchant_account_id = s.id AND (e.reason <> ${REMOVED} OR e.double_reward_reason <> ${REMOVED})`,
+  credits: sql`UPDATE sales_credits c SET reason = ${REMOVED} FROM sellers s WHERE ${which} AND c.merchant_account_id = s.id AND c.reason <> ${REMOVED}`,
 });
 
 /** A merchant deleted their account. Runs in the transaction that records it and never stops it: `endOldRequests` repeats it every day. */
@@ -69,6 +70,7 @@ export async function endOldRequests(q: Queryable): Promise<boolean> {
     await dailyStep("decisions about deleted merchants", () => q.execute(deleted.decisions)),
     await dailyStep("claims to deleted merchants", () => q.execute(deleted.claims)),
     await dailyStep("moves of deleted merchants", () => q.execute(deleted.moves)),
+    await dailyStep("credits of deleted merchants", () => q.execute(deleted.credits)),
     // Also one that was emptied before, or its employee would see it stay.
     await dailyStep("requests nobody decided", () => q.execute(sql`UPDATE sales_merchant_requests SET state = 'expired', decided_at = now(), ${EMPTY} WHERE state = 'open' AND created_at < ${daysAgo(REQUEST_OPEN_DAYS)}`)),
     await dailyStep("old answers", () => q.execute(sql`UPDATE sales_merchant_requests SET answer = NULL, ${EMPTY} WHERE decided_at < ${daysAgo(REQUEST_DETAILS_DAYS)} AND (forgotten_at IS NULL OR answer IS NOT NULL)`)),

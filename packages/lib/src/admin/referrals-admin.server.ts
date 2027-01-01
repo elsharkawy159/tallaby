@@ -29,10 +29,11 @@ import {
   type TermsAppliesTo,
 } from "../partners/partners.lib";
 import { lockPartner } from "../partners/partners.server";
-import { getPartnerTerms, merchantTermsSql, newestTerms } from "../partners/terms.server";
+import { getPartnerTerms, merchantTermsSql, newestTerms, waitingTopUpEarns } from "../partners/terms.server";
 import { fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
 import { getReferralCounts, notifyPayoutDecision } from "../referrals/referrals.server";
 import { lockTeam } from "../sales/access.server";
+import { atLeast } from "../sales/input.lib";
 import { approveDoubleReward } from "../sales/origin.server";
 import { revisionOf } from "../sales/revision.server";
 import { holderMatchesLegalName } from "../tallaby-pay/payouts.lib";
@@ -76,7 +77,7 @@ async function run<T>(fn: () => Promise<T>): Promise<AdminResult<T, ReferralAdmi
   }
 }
 
-const reason = z.string().trim().min(ADMIN_REASON_MIN).max(ADMIN_REASON_MAX);
+const reason = z.string().trim().max(ADMIN_REASON_MAX).refine(atLeast(ADMIN_REASON_MIN));
 
 // ---------------------------------------------------------------------------
 // Reads
@@ -730,8 +731,8 @@ async function sharedMerchants(tx: Tx, partnerId: string, earnsAgain: SQL): Prom
   };
 }
 
-/** What a partner earns again from the moment a closed account opens. Their terms stay, so nothing else changes. */
-const sharedOnReopening = (tx: Tx, partnerId: string) => sharedMerchants(tx, partnerId, earnsFor(sql`terms.months`));
+/** What a partner earns again from the moment a closed account opens, a top-up that waits included. Their terms stay, so nothing else changes. */
+const sharedOnReopening = (tx: Tx, partnerId: string) => sharedMerchants(tx, partnerId, sql`(${earnsFor(sql`terms.months`)} OR ${waitingTopUpEarns("r")})`);
 
 /** Refuses unless the admin approved exactly these merchants, and saves that approval with each. Before the partner earns again, so no payment comes between. */
 async function approveShared(tx: Tx, actorId: string, shared: Shared, approved: string | null, why: string): Promise<void> {
