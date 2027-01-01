@@ -59,7 +59,7 @@ export async function PeopleData({ member, userId, query }: { member: TeamMember
           </span>
         </Note>
       )}
-      <FilterForm path={PATH} values={inAddress(sort)} aria-label={t("filters.label")} className="flex flex-wrap items-center gap-2 max-[600px]:grid max-[600px]:grid-cols-2 [&_select]:min-w-[190px] max-[600px]:[&_select]:min-w-0">
+      <FilterForm path={PATH} values={inAddress(sort)} aria-label={t("filters.label")} className="flex flex-wrap items-center gap-2 max-[600px]:grid max-[600px]:grid-cols-[1fr_auto] [&_select]:min-w-[190px] max-[600px]:[&_select]:min-w-0">
         {people.length > 1 && (
           // Where the table has no headings to press.
           <div className="max-[600px]:col-span-2 min-[721px]:hidden">

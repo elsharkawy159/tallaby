@@ -102,7 +102,7 @@ describe("how a month's bonus came about", () => {
 
   it("joined on the 20th, both targets reached: the bonus is lower too, and that comes first", () => {
     expect(lines(c(20, 8), PART_TIME_RULES, joined("20"))).toEqual([
-      "The month covers only your days on the team: 12 of 31. Lower than in a full month: the registrations target, the paying merchants target and the bonus for the targets.",
+      "The month covers only your days on the team: 12 of 31. Lower than in a full month: the registrations target, the paying merchants target, the bonus for the targets and the number that opens a bonus.",
       "Registrations: 20 of 20. The target is reached, so the bonus is the full EGP 174.19.",
       "Paying merchants: 8 of 8. The target is reached, so the bonus is the full EGP 406.45.",
     ]);

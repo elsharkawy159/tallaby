@@ -450,9 +450,11 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
 
     it("starts with the first leads given to one of today's people, and that month has its funnel", async () => {
       const [boss, other] = [await manager(), await manager()];
-      const p = await person({ managerId: boss.id, joinedOn: `${now}-01` });
+      // Their records are older than the leads they were given before their first day.
+      const createdAt = monthBounds(before(last)).start.toISOString();
+      const p = await person({ managerId: boss.id, joinedOn: `${now}-01`, createdAt });
       await lead(p.id, { givenAt: monthBounds(last).start.toISOString() });
-      await lead((await person({ managerId: other.id, joinedOn: `${now}-01` })).id, { givenAt: monthBounds(before(last)).start.toISOString() });
+      await lead((await person({ managerId: other.id, joinedOn: `${now}-01`, createdAt })).id, { givenAt: monthBounds(before(last)).start.toISOString() });
       expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now, last] });
       expect(await team(boss.userId, last)).toMatchObject({ people: [], later: [], funnel: { given: 1 } });
     });

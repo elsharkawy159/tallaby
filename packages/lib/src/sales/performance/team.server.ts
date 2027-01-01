@@ -95,12 +95,14 @@ export async function listTeamMonths(userId: string, q: Queryable = db): Promise
   try {
     const team = await teamReach(userId, "team.performance", q);
     if (!team) return NOT_FOUND;
-    const given = sql`(SELECT to_char(min(a.created_at) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM') FROM ${salesLeadActivities} a
-      WHERE a.kind = 'assignment' AND a.to_value IN (SELECT 'member:' || ${salesMembers.id} FROM ${salesMembers} WHERE ${team}))`;
-    const [row] = await q
-      .select({ first: sql<string | null>`least(to_char(min(least(${salesMembers.joinedOn}, (SELECT min(p.joined_on) FROM ${salesMemberPeriods} p WHERE p.member_id = ${salesMembers.id}))), 'YYYY-MM'), ${given})` })
-      .from(salesMembers)
-      .where(team);
+    // A lead given earlier than somebody's first month came after their record was made, so most people need no row of the history read.
+    const [row] = await q.execute<{ first: string | null }>(sql`
+      SELECT to_char(min(least(own.day, (given.at AT TIME ZONE 'Africa/Cairo')::date)), 'YYYY-MM') AS first
+        FROM ${salesMembers}
+       CROSS JOIN LATERAL (SELECT least(${salesMembers.joinedOn}, (SELECT min(p.joined_on) FROM ${salesMemberPeriods} p WHERE p.member_id = ${salesMembers.id})) AS day) own
+       CROSS JOIN LATERAL (SELECT min(a.created_at) AS at FROM ${salesLeadActivities} a WHERE a.kind = 'assignment' AND a.to_value = 'member:' || ${salesMembers.id}
+                             AND a.created_at >= ${salesMembers.createdAt} AND a.created_at < date_trunc('month', own.day::timestamp) AT TIME ZONE 'Africa/Cairo') given
+       WHERE ${team}`);
     const running = cairoMonth(new Date());
     const first = row?.first ?? running;
     const months = [running];

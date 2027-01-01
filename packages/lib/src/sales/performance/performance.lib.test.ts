@@ -128,8 +128,8 @@ describe("what the days worked lower", () => {
   const [registered, paying] = PART_TIME_RULES.kpis as [PayRules["kpis"][number], PayRules["kpis"][number]];
   const targets = (first: number, second: number): PayRules => ({ ...PART_TIME_RULES, kpis: [{ ...registered, target: first }, { ...paying, target: second }] });
 
-  it("joined on the 20th: both targets and the bonus", () => {
-    expect(lowered("2026-01-20")).toEqual(["registered", "paying", "bonus"]);
+  it("joined on the 20th: both targets, the bonus and the count that opens one", () => {
+    expect(lowered("2026-01-20")).toEqual(["registered", "paying", "bonus", "unlock"]);
   });
 
   it("the bonus alone, when both targets round back up to whole", () => {
@@ -138,6 +138,15 @@ describe("what the days worked lower", () => {
 
   it("only the target that is lower", () => {
     expect(lowered("2026-01-02", targets(50, 5))).toEqual(["registered", "bonus"]);
+  });
+
+  it("the count that opens a bonus, only when it is lower and something is behind it", () => {
+    // 10 of 31 days: 1 rounds back up to 1, 10 becomes 4.
+    const opens = (min: number, more: Partial<typeof registered> = {}): PayRules => ({ ...PART_TIME_RULES, kpis: [{ ...registered, unlock: { key: "paying", min }, ...more }, paying] });
+    expect(lowered("2026-01-22", opens(1))).not.toContain("unlock");
+    expect(lowered("2026-01-22", opens(10))).toContain("unlock");
+    expect(lowered("2026-01-22", opens(10, { weight: 0 }))).not.toContain("unlock");
+    expect(lowered("2026-01-22", opens(0))).not.toContain("unlock");
   });
 
   it("nothing in a whole month, in a plan that keeps months whole, or without a plan", () => {

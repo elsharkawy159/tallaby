@@ -38,8 +38,8 @@ export type OwnMonth = MonthCounts & {
     /** Both bonuses and `extra` add up to `approved` + `pending`. */
     bonus: Counts;
     maxBonus: Counts;
-    /** What is lower than in a full month, because the plan goes by the days worked: a target, or the most that the targets can bring. */
-    lowered: (KpiKey | "bonus")[];
+    /** What is lower than in a full month, because the plan goes by the days worked: a target, the most that the targets can bring, or the count that opens a bonus. */
+    lowered: (KpiKey | "bonus" | "unlock")[];
     extra: number;
     /** By the approved payments alone. */
     approved: number;
@@ -140,15 +140,18 @@ function moneyOf(record: MonthRecord): OwnMonth["money"] {
   const whole = calculateMonth(rules, NONE);
   // What is tied to a target of 0 can't be earned, so nobody misses it.
   const lessBonus = result.kpis.some(({ key, target, max }) => target > 0 && max < kpiOf(whole, key)!.max);
+  const unlock = unlockOf(rules, result, share);
+  const wholeUnlock = unlockOf(rules, whole, { days: share.of, of: share.of });
+  const lessNeeded = unlock?.some(({ bonus, needs }) => wholeUnlock?.some((one) => one.bonus === bonus && needs < one.needs));
   const perKpi = (field: "earned" | "max"): Counts => ({ registered: kpiOf(result, "registered")?.[field] ?? 0, paying: kpiOf(result, "paying")?.[field] ?? 0 });
   return {
     bonus: perKpi("earned"),
     maxBonus: perKpi("max"),
-    lowered: [...loweredTargets(rules, share), ...(lessBonus ? (["bonus"] as const) : [])],
+    lowered: [...loweredTargets(rules, share), ...(lessBonus ? (["bonus"] as const) : []), ...(lessNeeded ? (["unlock"] as const) : [])],
     extra: result.extra.earned,
     approved: split.approved.incentive,
     pending: split.pending,
-    unlock: unlockOf(rules, result, share),
+    unlock,
     nextExtra: nextExtraOf(rules, all, result, share),
   };
 }

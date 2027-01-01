@@ -224,7 +224,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
       expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       const lines = new TextDecoder().decode(bytes).trimEnd().split("\r\n");
       expect(lines).toHaveLength(5);
-      expect(lines[0]).toBe("الموظف (الفريق كما هو الآن),حالة الموظف,الشهر,حالة الشهر,التسجيلات مع ما ينتظر الاعتماد,هدف التسجيلات,التجار الذين دفعوا مع ما ينتظر الاعتماد,هدف التجار الذين دفعوا,مدة الهدف");
+      expect(lines[0]).toBe("الموظف (في الفريق الآن، أو انتهى عمله وهو فيه),حالة الموظف,الشهر,حالة الشهر,التسجيلات مع ما ينتظر الاعتماد,هدف التسجيلات,التجار الذين دفعوا مع ما ينتظر الاعتماد,هدف التجار الذين دفعوا,مدة الهدف");
       expect(lines).toContain(`"'=HYPERLINK(""http://evil.test"",""منى"")",نشط,${december},لم يُغلق بعد,3,50,1,20,الشهر كله`);
       expect(lines).toContain(`Nada Without,نشط,${december},لم يُغلق بعد,2,,0,,`);
       // 20 of December's 31 days, rounded up.

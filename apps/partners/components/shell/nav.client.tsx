@@ -54,7 +54,7 @@ export function BottomNav(whose: Whose) {
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-(--s-line) bg-(--s-surface) pb-[env(safe-area-inset-bottom)] min-[1021px]:hidden group-has-data-print/frame:print:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-(--s-line) bg-(--s-surface) pb-[env(safe-area-inset-bottom)] min-[1021px]:hidden print:hidden"
     >
       <ul className="mx-auto grid max-w-[640px] auto-cols-fr grid-flow-col">
         {places.map(({ key, href, icon: Icon, text, active }) => {

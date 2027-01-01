@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { KpiCount, KpiKey, MonthCounts, OwnMonth } from "@workspace/lib/sales";
 import { DataTable, StatusBadge, type Column } from "@/components/ui";
 import { formatEgp, formatMonth, formatNumber } from "@/lib/i18n/format.lib";
-import { bonusLines, bonusOf, hasTarget, type Say } from "./performance.lib";
+import { bonusLines, bonusOf, hasTarget, shareLine, type Say } from "./performance.lib";
 
 /** "12 of 30", or the count alone without a target. */
 export function CountOfTarget({ done, target }: Pick<KpiCount, "done" | "target">) {
@@ -56,15 +56,20 @@ export function MonthsTable({ label, months, running }: { label: string; months:
       rowKey={({ month }) => month}
       below={(month) => {
         if (!hasTarget(month)) return t(month.month === running ? "notSet" : "wasNotSet");
+        const lowered = shareLine(month, t, locale);
         return (
-          <details>
-            <summary className="w-fit cursor-pointer py-1 font-semibold text-(--s-link) max-[720px]:py-2.5">{t("details.open", { month: formatMonth(month.month, locale, "long") })}</summary>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 pb-1 leading-[1.7] text-(--s-text)">
-              {bonusLines(month, t, locale).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </details>
+          <>
+            <details className="peer">
+              <summary className="w-fit cursor-pointer py-1 font-semibold text-(--s-link) max-[720px]:py-2.5">{t("details.open", { month: formatMonth(month.month, locale, "long") })}</summary>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 pb-1 leading-[1.7] text-(--s-text)">
+                {bonusLines(month, t, locale).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </details>
+            {/* On paper a closed one isn't there, and a lower bonus must still say why. */}
+            {lowered && <p className="m-0 hidden print:not-peer-open:block">{lowered}</p>}
+          </>
         );
       }}
     />
