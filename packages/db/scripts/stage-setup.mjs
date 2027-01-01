@@ -69,7 +69,10 @@ function applyNewMigrations() {
   const files = readdirSync(migrationsDir).filter((file) => file.endsWith(".sql") && file >= FIRST_PENDING).sort();
   for (const file of files) {
     console.log(`  ${file}`);
-    psql(["-f", path.join(migrationsDir, file)]);
+    const full = path.join(migrationsDir, file);
+    // A file that opens no transaction of its own runs as one; several refuse anything else.
+    const opensOne = /^\s*BEGIN\s*;/im.test(readFileSync(full, "utf8"));
+    psql([...(opensOne ? [] : ["--single-transaction"]), "-f", full]);
   }
   console.log(`${files.length} newer migrations applied.`);
 }
