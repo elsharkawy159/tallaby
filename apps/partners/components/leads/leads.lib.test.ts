@@ -4,7 +4,7 @@ import { CONTACT_KINDS, LEAD_FORM_FIELDS, LEAD_STATUSES, type LeadErrorCode } fr
 import type { LeadError } from "@/actions/leads";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
-import { changeSummary, contactInput, contactLinks, dueOf, inviteFromLead, leadInvite, STATUS_TONES } from "./leads.lib";
+import { changeSummary, contactInput, contactLinks, dueOf, inviteFromLead, leadInvite, nameList, STATUS_TONES } from "./leads.lib";
 
 const today = "2027-01-10";
 
@@ -30,6 +30,11 @@ it("says what became of many leads: how many were so already, and the rest by re
     groups: [{ code: "system_status", count: 1, names: ["A"], others: false }, { code: "not_found", count: 6, names: ["B", "C", "D", "E", "F"], others: true }],
   });
   expect(changeSummary(["a"], { changed: 1, refused: [] }, names)).toEqual({ same: 0, groups: [] });
+});
+
+it("names in one line keep their order, whatever they are written in", () => {
+  expect(nameList(["متجر", "Glow Shop"], "ar")).toBe("\u2068متجر\u2069، \u2068Glow Shop\u2069");
+  expect(nameList(["متجر", "Glow Shop"], "en")).toBe("\u2068متجر\u2069, \u2068Glow Shop\u2069");
 });
 
 it("says when a follow-up is late, and only for an open lead", () => {

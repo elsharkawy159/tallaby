@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addCalendarDays, cairoDate } from "../../../packages/lib/src/emails/seller-insights.lib";
+import { boardState, reduceBoard, sizesOf, type BoardData } from "../components/leads/board.lib";
 import { salesFixtures } from "../../../packages/lib/src/sales/testing";
 
 /**
@@ -209,6 +210,49 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
     for (const secret of [mine.email!, mine.phone!, me.id, me.userId, manager.id]) expect(text).not.toContain(secret);
   });
 
+  it("after Show more, the page that comes again holds only what is theirs now, and every lead can be reached", async () => {
+    const me = await person({ managerId: manager.id });
+    const at = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString();
+    const rows = [];
+    for (let n = 0; n < 57; n++) rows.push(await lead({ ownerMemberId: me.id, createdAt: at(n) }));
+    // Newer ones fill the first 50 of another column.
+    for (let n = 0; n < 50; n++) await lead({ ownerMemberId: me.id, status: "contacted", createdAt: at(100 + n) });
+    session.user = me.userId;
+    const filters = { view: "all" };
+    const ids = (data: BoardData, status: "new" | "contacted") => data[status].cards.map(({ id }) => id);
+    const more = async (state: ReturnType<typeof boardState>, status: "new" | "contacted") => {
+      const answer = await actions.moreCards({ status, seen: ids(state.board, status), filters });
+      if (answer.error !== null) throw new Error(answer.error);
+      return reduceBoard(state, { type: "more", status, column: answer });
+    };
+    let state = await more(boardState(await board(me)), "new");
+    expect(ids(state.board, "new")).toHaveLength(57);
+
+    const [given, moved, deleted, kept] = ids(state.board, "new").slice(-4) as [string, string, string, string];
+    await d.db.update(d.salesLeads).set({ ownerMemberId: ali.id }).where(d.eq(d.salesLeads.id, given));
+    await d.db.update(d.salesLeads).set({ status: "contacted" }).where(d.eq(d.salesLeads.id, moved));
+    await d.db.delete(d.salesLeads).where(d.eq(d.salesLeads.id, deleted));
+
+    const page = await board(me);
+    const sizes = sizesOf(state.board, page);
+    expect(sizes).toEqual({ new: 57 });
+    const again = await actions.boardAgain({ filters, sizes: sizes! });
+    if (again.error !== null) throw new Error(again.error);
+    state = reduceBoard(state, { type: "fresh", data: again.board });
+    expect([ids(state.board, "new").length, state.board.new.total, state.board.contacted.total]).toEqual([54, 54, 51]);
+    expect(ids(state.board, "new")).toContain(kept);
+    expect(ids(state.board, "contacted"), "not among its first 50").not.toContain(moved);
+    state = await more(state, "contacted");
+    const all = [...ids(state.board, "new"), ...ids(state.board, "contacted")];
+    const saved = await d.db.select({ id: d.salesLeads.id }).from(d.salesLeads).where(d.eq(d.salesLeads.ownerMemberId, me.id));
+    expect(new Set(all).size, "no card twice").toBe(all.length);
+    expect([...all].sort(), "every lead, and no other").toEqual(saved.map(({ id }) => id).sort());
+
+    // Nobody reads more with it than with the page.
+    session.user = stranger.userId;
+    expect(await actions.boardAgain({ filters: { view: "all", whose: "team", ownerId: me.id }, sizes: { new: 100 } })).toMatchObject({ error: null, board: { new: { cards: [], total: 0 } } });
+  });
+
   it("a card moves only for who reaches it; two people at once, and the later one gets it as it is saved", async () => {
     const row = await lead();
     const move = (from: "new" | "contacted", status: "contacted" | "interested" | "paid") => actions.moveLead({ leadId: row.id, from, status });
@@ -275,7 +319,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
     for (const row of [owned, foreign]) expect(ids).not.toContain(row.id);
     expect(page.people.map(({ id, you }) => [id, you])).toEqual(expect.arrayContaining([[manager.id, true], [mona.id, false], [ali.id, false]]));
     expect(page.people.map(({ id }) => id)).not.toContain(stranger.id);
-    expect(Object.keys(page.people[0]!).sort()).toEqual(["id", "name", "open", "overdue", "you"]);
+    expect(Object.keys(page.people[0]!).sort()).toEqual(["id", "name", "open", "overdue", "startsOn", "you"]);
     for (const secret of [mona.userId, manager.userId, "salary", "bonus", "target"]) expect(JSON.stringify(page)).not.toContain(secret);
     for (const me of [mona, stranger, paused]) expect(await views.assignView(me, { page: 1 })).toBeNull();
   });

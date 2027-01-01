@@ -9,10 +9,10 @@ import { Dialog, DialogContent } from "@workspace/ui/components/dialog";
 import { changeLeads, giveLeads } from "@/actions/leads";
 import { WindowTitle } from "@/components/invite/invite-parts.client";
 import { Button, Field, invalidProps, Note, SelectInput, TextInput } from "@/components/ui";
-import { formatNumber } from "@/lib/i18n/format.lib";
+import { formatDate, formatNumber } from "@/lib/i18n/format.lib";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 import { nameOf } from "./lead-parts";
-import { changeSummary, type LeadItem, type LeadReceiver } from "./leads.lib";
+import { changeSummary, nameList, type LeadItem, type LeadReceiver } from "./leads.lib";
 import { useRefusal } from "./use-lead-error.client";
 
 type Pickable = Pick<LeadItem, "id" | "businessName" | "contactName" | "forgotten">;
@@ -116,7 +116,7 @@ export function ManyLeads({ rows, people, only = false, today, children }: { row
         <ChangeForm {...shared} names={names} today={today} />
       </ManyWindow>
       {people && (
-        <ManyWindow open={open === "assign"} title={t("assign.windowTitle")} body={t("assign.windowBody")} onClose={() => setOpen(null)} back={said}>
+        <ManyWindow open={open === "assign"} title={t("assign.windowTitle")} body={t(people.some(({ startsOn }) => startsOn) ? "assign.windowBodyLater" : "assign.windowBody")} onClose={() => setOpen(null)} back={said}>
           <AssignForm {...shared} people={people} toTeam={!only} />
         </ManyWindow>
       )}
@@ -153,7 +153,7 @@ function ChangeForm({ ids, done, names, today }: Shared & { names: Map<string, s
   const t = useTranslations("team.leads.many");
   const tStatuses = useTranslations("team.leads.statuses");
   const refusal = useRefusal();
-  const comma = useLocale() === "ar" ? "، " : ", ";
+  const locale = useLocale();
   const id = useId();
   const [day, setDay] = useState<"" | "set" | "none">("");
   const [wrong, setWrong] = useState<"day" | "nothing" | null>(null);
@@ -165,7 +165,7 @@ function ChangeForm({ ids, done, names, today }: Shared & { names: Map<string, s
       lines: [
         ...(answer.changed || !same || groups.length ? [t("changed", { count: answer.changed })] : []),
         ...(same ? [t("already", { count: same })] : []),
-        ...groups.map(({ code, count, names: some, others }) => `${t("refused", { count })} ${others ? t("names", { names: some.join(comma) }) : some.join(comma)}. ${refusal(code)}`),
+        ...groups.map(({ code, count, names: some, others }) => `${t("refused", { count })} ${others ? t("names", { names: nameList(some, locale) }) : nameList(some, locale)}. ${refusal(code)}`),
       ],
     });
   });
@@ -236,7 +236,8 @@ function AssignForm({ ids, done, people, toTeam }: Shared & { people: LeadReceiv
   });
   const called = ({ name, you }: LeadReceiver) => (you ? t("you", { name }) : name);
   const number = (value: number) => formatNumber(value, locale);
-  const load = ({ open, overdue }: LeadReceiver) => t("load", { open: number(open), overdue: number(overdue) });
+  const starts = ({ startsOn }: LeadReceiver) => startsOn && t("starts", { date: formatDate(`${startsOn}T12:00:00Z`, locale) });
+  const load = (person: LeadReceiver) => [starts(person), t("load", { open: number(person.open), overdue: number(person.overdue) })].filter(Boolean).join(" · ");
   const receiver = people.find((person) => person.id === to);
   // Somebody may have left since the window opened.
   const ready = sharers.filter((one) => people.some((person) => person.id === one));
@@ -307,7 +308,7 @@ function AssignForm({ ids, done, people, toTeam }: Shared & { people: LeadReceiv
             <option value="">{t("pick")}</option>
             {people.map((person) => (
               <option key={person.id} value={person.id}>
-                {called(person)}
+                {[called(person), starts(person)].filter(Boolean).join(" · ")}
               </option>
             ))}
             {toTeam && <option value="team">{t("team")}</option>}

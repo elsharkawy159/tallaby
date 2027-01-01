@@ -887,6 +887,11 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       expect(more.new!.total).toBe(102);
       expect((await s.leadColumns(mona.viewer, { status: "new", seen: [...seen, ...all.slice(50, 100)] })).new!.rows.map((row) => row.id)).toEqual(all.slice(100));
 
+      // The whole board again, as long as somebody had made a column.
+      const again = await s.leadColumns(mona.viewer, { sizes: { new: 101 } });
+      expect(again.new!.rows.map((row) => row.id)).toEqual(all.filter((id) => id !== all[3]).slice(0, 101));
+      expect([again.new!.total, again.contacted!.rows.length, again.paid!.rows.length]).toEqual([102, 1, 1]);
+
       expect((await s.leadColumns(manager.viewer, {})).interested!.rows.map((row) => row.id)).toEqual([theirs.id]);
       expect((await s.leadColumns(manager.viewer, { ownerId: mona.id })).interested!.total).toBe(0);
       for (const viewer of [stranger.viewer, (await person({ status: "paused" })).viewer]) expect((await s.leadColumns(viewer, { status: "new", seen: [] })).new).toEqual({ rows: [], total: 0 });
@@ -898,7 +903,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       const found = async (filter: object) => (await s.leadColumns(mona.viewer, filter as never)).contacted?.rows.map((row) => row.id);
       expect(await found({ due: "now" })).toEqual([late.id]);
       expect(await found({ industry: "books" })).toEqual([books.id]);
-      for (const filter of [{ industry: "guns" }, { ownerId: "x" }, { status: "won" }, { seen: ["x"] }, { seen: "x" }, { seen: Array.from({ length: 2001 }, () => randomUUID()) }, null]) expect(Object.values(await s.leadColumns(mona.viewer, filter as never)).every(({ total, rows }) => total === 0 && rows.length === 0), JSON.stringify(filter)?.slice(0, 60)).toBe(true);
+      for (const filter of [{ industry: "guns" }, { ownerId: "x" }, { status: "won" }, { seen: ["x"] }, { seen: "x" }, { sizes: { new: 2001 } }, { sizes: { new: 0 } }, { sizes: { won: 5 } }, { seen: Array.from({ length: 2001 }, () => randomUUID()) }, null]) expect(Object.values(await s.leadColumns(mona.viewer, filter as never)).every(({ total, rows }) => total === 0 && rows.length === 0), JSON.stringify(filter)?.slice(0, 60)).toBe(true);
     });
   });
 
@@ -906,6 +911,9 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     const { manager, other, mona, ali } = await teams();
     await person({ managerId: manager.id, status: "paused" });
     await person({ managerId: manager.id, status: "ended", endedOn: "2026-06-01" });
+    const starts = addCalendarDays(today, 9);
+    const newcomer = await person({ managerId: manager.id, joinedOn: starts });
+    const first = await person({ managerId: manager.id, joinedOn: today });
     const late = addCalendarDays(today, -1);
     await lead({ ownerMemberId: mona.id, nextFollowUp: late });
     await lead({ ownerMemberId: mona.id, nextFollowUp: today });
@@ -914,9 +922,10 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     await lead({ ownerMemberId: manager.id, nextFollowUp: late });
     const people = await s.leadReceivers(manager.viewer);
     expect(people!.map(({ id, open, overdue }) => ({ id, open, overdue })).sort((a, b) => a.id.localeCompare(b.id))).toEqual(
-      [{ id: manager.id, open: 1, overdue: 1 }, { id: mona.id, open: 3, overdue: 1 }, { id: ali.id, open: 0, overdue: 0 }].sort((a, b) => a.id.localeCompare(b.id)),
+      [{ id: manager.id, open: 1, overdue: 1 }, { id: mona.id, open: 3, overdue: 1 }, { id: ali.id, open: 0, overdue: 0 }, { id: newcomer.id, open: 0, overdue: 0 }, { id: first.id, open: 0, overdue: 0 }].sort((a, b) => a.id.localeCompare(b.id)),
     );
-    expect(Object.keys(people![0]!).sort(), "no login, no email").toEqual(["id", "name", "open", "overdue"]);
+    expect(Object.keys(people![0]!).sort(), "no login, no email").toEqual(["id", "name", "open", "overdue", "startsOn"]);
+    expect(people!.filter(({ startsOn }) => startsOn).map(({ id, startsOn }) => [id, startsOn]), "only who hasn't started").toEqual([[newcomer.id, starts]]);
     // Each of them can really be given leads.
     for (const { id } of people!) expect(await s.assignLeads(manager.viewer, { leadIds: [(await lead({ teamManagerId: manager.id })).id], to: { memberId: id } })).toMatchObject({ ok: true, moved: 1 });
     expect((await s.leadReceivers(other.viewer))!.map(({ id }) => id)).not.toContain(mona.id);

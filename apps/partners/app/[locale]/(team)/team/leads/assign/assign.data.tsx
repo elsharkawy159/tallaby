@@ -13,7 +13,7 @@ import { NotEmployed } from "@/components/leads/not-employed";
 import { ListLink, ListRegion } from "@/components/list-link.client";
 import { Pager } from "@/components/pager";
 import { Button, Card, DataTable, EmptyState, SectionCard, SelectInput, type Column } from "@/components/ui";
-import { formatNumber } from "@/lib/i18n/format.lib";
+import { formatDate, formatNumber } from "@/lib/i18n/format.lib";
 import { assignView } from "@/lib/leads-view.server";
 import { listHref, type leadsQuery } from "@/lib/list-query.lib";
 
@@ -30,7 +30,17 @@ export async function AssignData({ member, userId, query }: { member: TeamMember
   const isFiltered = Boolean(status || industry);
   const number = (value: number) => formatNumber(value, locale);
   const columns: Column<LeadReceiver>[] = [
-    { key: "name", header: tAssign("name"), phone: "title", cell: ({ name, you }) => <bdi className="font-semibold [overflow-wrap:anywhere]">{you ? tAssign("you", { name }) : name}</bdi> },
+    {
+      key: "name",
+      header: tAssign("name"),
+      phone: "title",
+      cell: ({ name, you, startsOn }) => (
+        <>
+          <bdi className="font-semibold [overflow-wrap:anywhere]">{you ? tAssign("you", { name }) : name}</bdi>
+          {startsOn && <span className="block text-xs text-(--s-subtle)">{tAssign("starts", { date: formatDate(`${startsOn}T12:00:00Z`, locale) })}</span>}
+        </>
+      ),
+    },
     { key: "open", header: tAssign("openLeads"), phone: "half", cell: ({ open }) => number(open) },
     { key: "overdue", header: tAssign("overdue"), phone: "half", cell: ({ overdue }) => <span className={cn(overdue > 0 && "font-semibold text-destructive")}>{number(overdue)}</span> },
   ];

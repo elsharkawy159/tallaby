@@ -1,7 +1,7 @@
 /** What the pages of an employee's leads share (ROADMAP.md F-202d). Safe on the client. */
 import { z } from "zod";
 import { teamInviteSchema, WAITING_STATES, type InviteIndustry, type InviteLocale, type InviteState } from "@workspace/lib/sales/invites";
-import { CLOSED_STATUSES, CONTACT_KINDS, type ContactKind, type LeadErrorCode, type LeadFormField, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
+import { CLOSED_STATUSES, CONTACT_KINDS, type ContactKind, type LeadErrorCode, type LeadFormField, type LeadReceiverRow, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
 import type { BadgeTone } from "@/components/ui";
 import type { InviteValues } from "@/components/invite/invite.lib";
 import { fieldErrors } from "@/lib/field-errors.lib";
@@ -53,7 +53,7 @@ export type LeadView = LeadItem & {
 };
 
 /** Somebody who can get leads from this manager, and what they have to do now. */
-export type LeadReceiver = { id: string; name: string; open: number; overdue: number; you: boolean };
+export type LeadReceiver = LeadReceiverRow & { you: boolean };
 
 const NAMES_SHOWN = 5;
 /** What became of many leads at once: how many were as asked already, and the refused by reason. `others`: more than are named. */
@@ -65,6 +65,9 @@ export function changeSummary(asked: string[], { changed, refused }: LeadsChange
   });
   return { same: asked.length - changed - refused.length, groups };
 }
+
+/** Names in one line of plain text. Each is isolated, so that Arabic and Latin ones don't change places. */
+export const nameList = (names: string[], locale: string) => names.map((name) => `\u2068${name}\u2069`).join(locale === "ar" ? "، " : ", ");
 
 /** The text says it, the colour only helps. */
 export const STATUS_TONES: Record<LeadStatus, BadgeTone> = {

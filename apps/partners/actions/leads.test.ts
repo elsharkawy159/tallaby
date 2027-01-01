@@ -10,7 +10,7 @@ vi.mock("@workspace/db/log", () => ({ logServerError: log }));
 vi.mock("@workspace/lib/sales/server", () => ({ getTeamMember: async () => now.member, ...calls }));
 
 import { refresh } from "next/cache";
-import { addLead, changeLeads, findCard, giveLeads, moreCards, moveLead, recordContact, saveLead, searchLeads, setLeadStatus } from "./leads";
+import { addLead, boardAgain, changeLeads, findCard, giveLeads, moreCards, moveLead, recordContact, saveLead, searchLeads, setLeadStatus } from "./leads";
 
 const member = { id: "member-1", role: "specialist", status: "active" };
 const viewer = { kind: "member", userId: "login" };
@@ -26,6 +26,7 @@ const ALL = {
   findCard: () => findCard({ leadId }),
   moreCards: () => moreCards({ status: "new", seen: [leadId], filters: { view: "all" } }),
   changeLeads: () => changeLeads({ leadIds: [leadId], status: "interested" }),
+  boardAgain: () => boardAgain({ sizes: { new: 57 }, filters: {} }),
   giveLeads: () => giveLeads({ leadIds: [leadId], to: { memberId: "ali" } }),
 };
 
@@ -73,6 +74,21 @@ describe("an employee's leads", () => {
     await giveLeads({ leadIds: [leadId], to: "team" });
     await giveLeads({ leadIds: [leadId], to: { evenly: ["ali", "mona"] } });
     expect(calls.assignLeads.mock.calls).toEqual([{ memberId: "ali" }, { teamManagerId: "member-1" }, { evenly: ["ali", "mona"] }].map((to) => [viewer, { leadIds: [leadId], to }]));
+  });
+
+  it("no more than 100 different leads are given at once, whatever the page sends", async () => {
+    now.member = { ...member, role: "manager" };
+    const ids = Array.from({ length: 101 }, (_, n) => `lead-${n}`);
+    for (const to of [{ memberId: "ali" }, { evenly: ["ali", "mona"] }, "team" as const]) expect(await giveLeads({ leadIds: ids, to })).toEqual({ error: "too_many" });
+    expect(calls.assignLeads).not.toHaveBeenCalled();
+    expect(await giveLeads({ leadIds: [...ids.slice(1), ids[1]!], to: "team" }), "100, one of them twice").toMatchObject({ error: null });
+  });
+
+  it("the board read again asks for as many as were shown, and brings no page", async () => {
+    calls.leadColumns.mockResolvedValue({ new: { rows: [], total: 0 } });
+    expect(await ALL.boardAgain()).toEqual({ error: null, board: { new: { cards: [], total: 0 } } });
+    expect(calls.leadColumns.mock.calls).toEqual([[viewer, expect.objectContaining({ ownerId: "member-1", sizes: { new: 57 } })]]);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a refused move answers the card as it is saved now, and brings the page again", async () => {

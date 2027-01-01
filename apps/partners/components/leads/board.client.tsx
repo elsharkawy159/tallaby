@@ -1,25 +1,23 @@
 "use client";
 
 import { useEffect, useId, useReducer, useRef, useState, useTransition } from "react";
-import { DndContext, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
+import { DndContext, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type Modifier } from "@dnd-kit/core";
 import { ChevronDown, GripVertical, Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { HAND_STATUSES, LEAD_STATUSES, type LeadStatus } from "@workspace/lib/sales/leads";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
-import { findCard, moreCards, moveLead } from "@/actions/leads";
+import { boardAgain, moreCards, moveLead } from "@/actions/leads";
 import { Button, Note, SelectInput } from "@/components/ui";
 import { Link, useRouter } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/i18n/format.lib";
-import { boardState, isHandStatus, mayMove, nextStatus, reduceBoard, type BoardData, type LeadCard } from "./board.lib";
+import { boardState, CHIP, chipPlace, isHandStatus, mayMove, nextStatus, reduceBoard, sizesOf, type BoardData, type LeadCard } from "./board.lib";
+import { EdgeScroll } from "./edge-scroll.client";
 import { FollowUp, LeadName, LeadStatusBadge, LeadStore, nameOf } from "./lead-parts";
 import { useRefusal } from "./use-lead-error.client";
+import { useUnsureCards } from "./use-unsure-cards.client";
 
-/** How long until a card whose answer never came is looked up again. */
-const LOOK_AGAIN_MS = 5_000;
-/** So near to an edge the board scrolls while a card is held over it. */
-const EDGE = 72;
 /** The part of a card that gets the focus back once it is in another column. */
 type Part = "hold" | "menu" | "link";
 type Props = {
@@ -42,24 +40,17 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
   const refusal = useRefusal();
   const id = useId();
   const [state, dispatch] = useReducer(reduceBoard, data, boardState);
-  const [shown, setShown] = useState(data);
-  if (shown !== data) {
-    setShown(data);
-    dispatch({ type: "fresh", data });
-  }
   const { board, moving } = state;
   const [, start] = useTransition();
   const [picked, setPicked] = useState(first);
-  const [dragged, setDragged] = useState<LeadCard | null>(null);
+  const [dragged, setDragged] = useState<{ card: LeadCard; onPhone: boolean } | null>(null);
   /** A card held with the keyboard, and the status it would go to. */
   const [held, setHeld] = useState<{ card: LeadCard; to: LeadStatus } | null>(null);
   const [said, setSaid] = useState("");
   const [loading, setLoading] = useState<LeadStatus | null>(null);
-  /** Moved without an answer: nobody knows yet where they are saved. */
-  const [unsure, setUnsure] = useState<string[]>([]);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const focus = useRef<{ id: string; part: Part } | null>(null);
+  const focus = useRef<{ id: string; part: Part; column?: LeadStatus } | null>(null);
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }));
 
   const called = (card: LeadCard) => nameOf(card) ?? tLeads(card.forgotten ? "forgotten" : "noName");
@@ -73,15 +64,47 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
       return;
     }
     const part = root.current?.querySelector<HTMLElement>(`[data-lead="${wanted.id}"] [data-part="${wanted.part}"]`);
-    // On a phone it may be in a column that isn't shown.
-    (part?.offsetParent ? part : root.current?.querySelector("select"))?.focus();
+    // It may not be among the cards any more, and on a phone in a column that isn't shown.
+    const near = [part, root.current?.querySelector<HTMLElement>(`[data-column="${wanted.column}"] [data-more]`), root.current?.querySelector("select")];
+    near.find((element) => element?.offsetParent)?.focus();
   }, [board, moving]);
+
+  // The page came again with the first cards of each column. Where more were shown they are read
+  // again with everything else, in one answer, so nothing of before is kept and no place is lost.
+  const latest = useRef(data);
+  useEffect(() => {
+    if (latest.current === data) return;
+    latest.current = data;
+    const show = (now: BoardData) => {
+      const at = document.activeElement?.closest<HTMLElement>("[data-part]");
+      const lead = at?.closest<HTMLElement>("[data-lead]")?.dataset.lead;
+      if (at && lead && root.current?.contains(at)) focus.current = { id: lead, part: at.dataset.part as Part, column: at.closest<HTMLElement>("[data-column]")?.dataset.column as LeadStatus };
+      dispatch({ type: "fresh", data: now });
+    };
+    const sizes = sizesOf(board, data, loading);
+    if (!sizes) return show(data);
+    start(async () => {
+      const answer = await boardAgain({ sizes, filters }).catch(() => null);
+      // A newer page is asking already. Without an answer the first cards are shown, and "Show more" is back.
+      if (latest.current === data) show(answer?.error === null ? answer.board : data);
+    });
+  });
+
+  const unsure = useUnsureCards({
+    onRefused: (error) => toast.error(refusal(error)),
+    onFound: (leadId, now) => {
+      const before = LEAD_STATUSES.flatMap((status) => board[status].cards).find((card) => card.id === leadId);
+      dispatch({ type: "refused", id: leadId, now });
+      if (now) toast.info(t("found", { name: called(now), status: tStatuses(now.status) }));
+      else if (before) toast.info(t("gone", { name: called(before) }));
+    },
+  });
 
   const move = (card: LeadCard, to: LeadStatus) => {
     if (to === card.status || moving[card.id]) return;
     if (!isHandStatus(to)) return void toast.error(t("system"));
     dispatch({ type: "move", id: card.id, to });
-    setUnsure((ids) => ids.filter((one) => one !== card.id));
+    unsure.forget(card.id);
     start(async () => {
       const answer = await moveLead({ leadId: card.id, from: card.status, status: to }).catch(() => null);
       if (answer?.error === null) {
@@ -91,41 +114,11 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
       }
       const now = answer && "card" in answer ? answer.card : undefined;
       dispatch({ type: "refused", id: card.id, now });
-      if (!answer || answer.error === "generic") setUnsure((ids) => [...ids, card.id]);
+      if (!answer || answer.error === "generic") unsure.add(card.id);
       const other = answer?.leadId;
       toast.error(answer ? refusal(answer.error) : t("offline"), other ? { action: { label: tLeads("errors.openOther"), onClick: () => router.push(`/team/leads/${other}`) } } : undefined);
     });
   };
-
-  // Asked until the server answers; `online` comes sooner when the browser noticed.
-  const look = useRef<() => void>(() => {});
-  useEffect(() => {
-    look.current = () => {
-      for (const leadId of unsure) {
-        start(async () => {
-          const answer = await findCard({ leadId }).catch(() => null);
-          if (!answer || answer.error === "generic") return;
-          setUnsure((ids) => ids.filter((one) => one !== leadId));
-          if (answer.error !== null) return void toast.error(refusal(answer.error));
-          const before = LEAD_STATUSES.flatMap((status) => board[status].cards).find((card) => card.id === leadId);
-          dispatch({ type: "refused", id: leadId, now: answer.card });
-          if (answer.card) toast.info(t("found", { name: called(answer.card), status: tStatuses(answer.card.status) }));
-          else if (before) toast.info(t("gone", { name: called(before) }));
-        });
-      }
-    };
-  });
-  const isUnsure = unsure.length > 0;
-  useEffect(() => {
-    if (!isUnsure) return;
-    const again = () => look.current();
-    const timer = setInterval(again, LOOK_AGAIN_MS);
-    window.addEventListener("online", again);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("online", again);
-    };
-  }, [isUnsure]);
 
   const more = (status: LeadStatus) => {
     if (loading) return;
@@ -163,7 +156,7 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
         setHeld(null);
         if (held.to === card.status) return setSaid(t("cancelled", { name: called(card), status: tStatuses(card.status) }));
         setSaid("");
-        focus.current = { id: card.id, part: "hold" };
+        focus.current = { id: card.id, part: "hold", column: held.to };
         move(card, held.to);
       } else if (event.key === "Escape") {
         setHeld(null);
@@ -178,7 +171,7 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
     },
   });
   const onMenu = (card: LeadCard, to: LeadStatus) => {
-    focus.current = { id: card.id, part: "menu" };
+    focus.current = { id: card.id, part: "menu", column: to };
     move(card, to);
   };
 
@@ -191,7 +184,7 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
       // Sideways it is done below: dnd-kit reads the edges of a board that runs from right to left wrongly.
       autoScroll={{ canScroll: (element) => element !== scroller.current }}
       accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: "" } }}
-      onDragStart={({ active }) => setDragged((active.data.current?.card as LeadCard) ?? null)}
+      onDragStart={({ active }) => setDragged({ card: active.data.current!.card as LeadCard, onPhone: matchMedia("(max-width: 720px)").matches })}
       onDragCancel={() => setDragged(null)}
       onDragEnd={({ active, over }) => {
         setDragged(null);
@@ -229,7 +222,7 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
                 {cards.length < total && (
                   <li className="flex flex-col items-center gap-1.5 py-1">
                     <span className="text-xs text-(--s-subtle)">{t("shown", { shown: count(cards.length), total: count(total) })}</span>
-                    <Button variant="mini" size="sm" aria-label={loading === status ? undefined : t("moreFor", { status: tStatuses(status) })} aria-disabled={loading !== null || undefined} aria-busy={loading === status} onClick={() => more(status)}>
+                    <Button variant="mini" size="sm" data-more aria-label={loading === status ? undefined : t("moreFor", { status: tStatuses(status) })} aria-disabled={loading !== null || undefined} aria-busy={loading === status} onClick={() => more(status)}>
                       {t(loading === status ? "loadingMore" : "more")}
                     </Button>
                   </li>
@@ -240,11 +233,17 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
         </div>
       </div>
       {(dragged || held) && <PhoneTargets target={held?.to} />}
-      <DragOverlay dropAnimation={null}>
-        {dragged && (
-          <div className={cn(CARD, "rotate-1 shadow-(--s-shadow-menu) max-[720px]:opacity-80")}>
-            <CardText card={dragged} today={today} withOwner={withOwner} />
+      <DragOverlay dropAnimation={null} {...(dragged?.onPhone && { modifiers: OVER_FINGER, style: { width: CHIP.width, height: CHIP.height } })}>
+        {dragged?.onPhone ? (
+          <div data-chip className="flex h-full items-center rounded-full border border-(--s-primary) bg-(--s-surface) px-4 text-[13px] font-semibold text-(--s-ink) shadow-(--s-shadow-menu)">
+            <bdi className="w-full truncate text-center">{called(dragged.card)}</bdi>
           </div>
+        ) : (
+          dragged && (
+            <div className={cn(CARD, "rotate-1 shadow-(--s-shadow-menu)")}>
+              <CardText card={dragged.card} today={today} withOwner={withOwner} />
+            </div>
+          )
         )}
       </DragOverlay>
     </DndContext>
@@ -259,6 +258,15 @@ const under: CollisionDetection = (args) => {
   const phone = all.filter(({ id }) => String(id).startsWith(PHONE));
   return phone.length ? phone : all;
 };
+/** On a phone the held card is drawn by the finger, not where it was taken. */
+const OVER_FINGER: Modifier[] = [
+  ({ activatorEvent, draggingNodeRect, transform }) => {
+    const from = activatorEvent && ("touches" in activatorEvent ? (activatorEvent as TouchEvent).touches[0] : (activatorEvent as MouseEvent));
+    if (!from || !draggingNodeRect) return transform;
+    const { x, y } = chipPlace({ x: from.clientX + transform.x, y: from.clientY + transform.y }, document.documentElement.clientWidth);
+    return { ...transform, x: x - draggingNodeRect.left, y: y - draggingNodeRect.top };
+  },
+];
 const PHONE = "phone:";
 const CARD = "flex flex-col gap-2 rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface) p-3 text-[13px] text-(--s-text)";
 
@@ -307,6 +315,7 @@ function Card({ card, name, today, withOwner, isMoving, helpId, hold, onMenu }: 
   const canMove = mayMove(card);
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: card.id, data: { card }, disabled: !canMove || isMoving });
   const chosen = useRef(false);
+  const [isOpen, setOpen] = useState(false);
   return (
     <li
       ref={setNodeRef}
@@ -317,38 +326,40 @@ function Card({ card, name, today, withOwner, isMoving, helpId, hold, onMenu }: 
     >
       <CardText card={card} today={today} withOwner={withOwner} link />
       {canMove && (
-        // A press on these is no drag.
-        <div className="flex items-center justify-between gap-2" onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="mini" size="sm" data-part="menu" aria-label={`${t("move")}: ${name}`} aria-disabled={isMoving || undefined} className="h-9 text-xs">
-                {t("move")}
-                <ChevronDown aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="min-w-44 rounded-(--s-r-menu) border-(--s-line) bg-(--s-surface) p-1.5 shadow-(--s-shadow-menu)"
-              onCloseAutoFocus={(event) => {
-                // The board puts it on the card where it is now.
-                if (chosen.current) event.preventDefault();
-                chosen.current = false;
-              }}
-            >
-              {HAND_STATUSES.filter((status) => status !== card.status).map((status) => (
-                <DropdownMenuItem
-                  key={status}
-                  className="min-h-10 rounded-xl px-2.5 text-[13px] font-medium text-(--s-text) focus:bg-(--s-hover) focus:text-(--s-ink)"
-                  onSelect={() => {
-                    chosen.current = true;
-                    onMenu(status);
-                  }}
-                >
-                  {tStatuses(status)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div className="flex items-center justify-between gap-2">
+          {/* A press on the menu is no drag. */}
+          <div onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
+            <DropdownMenu open={isOpen} onOpenChange={setOpen}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="mini" size="sm" data-part="menu" aria-label={`${t("move")}: ${name}`} aria-disabled={isMoving || undefined} className="h-9 text-xs">
+                  {t("move")}
+                  <ChevronDown aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="min-w-44 rounded-(--s-r-menu) border-(--s-line) bg-(--s-surface) p-1.5 shadow-(--s-shadow-menu)"
+                onCloseAutoFocus={(event) => {
+                  // The board puts it on the card where it is now.
+                  if (chosen.current) event.preventDefault();
+                  chosen.current = false;
+                }}
+              >
+                {HAND_STATUSES.filter((status) => status !== card.status).map((status) => (
+                  <DropdownMenuItem
+                    key={status}
+                    className="min-h-10 rounded-xl px-2.5 text-[13px] font-medium text-(--s-text) focus:bg-(--s-hover) focus:text-(--s-ink)"
+                    onSelect={() => {
+                      chosen.current = true;
+                      onMenu(status);
+                    }}
+                  >
+                    {tStatuses(status)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           <button
             type="button"
             data-part="hold"
@@ -358,6 +369,10 @@ function Card({ card, name, today, withOwner, isMoving, helpId, hold, onMenu }: 
             aria-disabled={isMoving || undefined}
             onBlur={hold.onBlur}
             onKeyDown={hold.onKeyDown}
+            // Firefox presses a button when space comes up, whatever became of it going down.
+            onKeyUp={(event) => event.key === " " && event.preventDefault()}
+            // Not from the keyboard: a screen reader, voice control, or a mouse that doesn't move.
+            onClick={() => !isMoving && setOpen(true)}
             className="grid size-9 cursor-grab place-items-center rounded-lg text-(--s-subtle) hover:bg-(--s-hover) max-[720px]:sr-only max-[720px]:focus-visible:not-sr-only max-[720px]:focus-visible:grid"
           >
             <GripVertical aria-hidden className="size-4" />
@@ -424,31 +439,4 @@ function PhoneTarget({ status, isTarget }: { status: LeadStatus; isTarget: boole
       {useTranslations("team.leads.statuses")(status)}
     </div>
   );
-}
-
-/** Scrolls the board sideways while a card is held near one of its edges, in both directions of writing. */
-function EdgeScroll({ scroller, active }: { scroller: React.RefObject<HTMLDivElement | null>; active: boolean }) {
-  useEffect(() => {
-    if (!active) return;
-    let x: number | null = null;
-    let frame = 0;
-    const follow = (event: MouseEvent | TouchEvent) => void (x = ("touches" in event ? event.touches[0]?.clientX : event.clientX) ?? null);
-    const step = () => {
-      const box = scroller.current?.getBoundingClientRect();
-      if (box && x !== null) {
-        const [left, right] = [x - box.left, box.right - x];
-        if (left < EDGE || right < EDGE) scroller.current!.scrollBy({ left: left < right ? -12 : 12 });
-      }
-      frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    window.addEventListener("mousemove", follow);
-    window.addEventListener("touchmove", follow);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("mousemove", follow);
-      window.removeEventListener("touchmove", follow);
-    };
-  }, [scroller, active]);
-  return null;
 }

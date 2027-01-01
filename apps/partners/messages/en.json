@@ -1054,6 +1054,8 @@
         "windowOpen": "Assign",
         "windowTitle": "Assign the selected leads",
         "windowBody": "The person you choose sees them right away.",
+        "windowBodyLater": "The person you choose sees them right away. Somebody who hasn't started yet sees them from their first day.",
+        "starts": "Starts on {date}",
         "to": "Assign to",
         "pick": "Choose a person",
         "you": "{name} (you)",

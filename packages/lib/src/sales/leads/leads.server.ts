@@ -484,12 +484,12 @@ export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Query
 
 /**
  * The columns of a board: the first BOARD_PAGE_SIZE leads of each status within reach, and how
- * many there are. With `status` only that one, without the ones `seen` already: a page by
+ * many there are; `sizes` reads more of some. With `status` only that one, without the ones `seen` already: a page by
  * number would skip or repeat cards once some were moved.
  */
 export async function leadColumns(viewer: LeadViewer, filter: LeadColumnsFilter, q: Queryable = db): Promise<Partial<Record<LeadStatus, LeadColumn>>> {
   const read = leadColumnsFilter.safeParse(filter);
-  const { status, seen = [], sort, ...asked } = read.success ? read.data : { sort: "newest" as const };
+  const { status, seen = [], sizes, sort, ...asked } = read.success ? read.data : { sort: "newest" as const };
   const columns = Object.fromEntries((status ? [status] : LEAD_STATUSES).map((one) => [one, { rows: [], total: 0 }])) as Partial<Record<LeadStatus, LeadColumn>>;
   if (!read.success) return columns;
   try {
@@ -500,7 +500,7 @@ export async function leadColumns(viewer: LeadViewer, filter: LeadColumnsFilter,
       const order = SORTS[sort];
       for (const { status: one, leads } of await countByStatus(tx, where)) {
         const fresh = seen.length ? sql`${salesLeads.id} <> ALL(${`{${seen.join(",")}}`}::uuid[])` : undefined;
-        const ids = sql`SELECT ${salesLeads.id} FROM ${salesLeads} WHERE ${and(where, eq(salesLeads.status, one), fresh)} ORDER BY ${sql.join(order, sql`, `)} LIMIT ${BOARD_PAGE_SIZE}`;
+        const ids = sql`SELECT ${salesLeads.id} FROM ${salesLeads} WHERE ${and(where, eq(salesLeads.status, one), fresh)} ORDER BY ${sql.join(order, sql`, `)} LIMIT ${sizes?.[one] ?? BOARD_PAGE_SIZE}`;
         columns[one] = { rows: await rowsOf(tx, reach, ids, order), total: leads };
       }
       return columns;
@@ -519,6 +519,7 @@ export async function leadReceivers(viewer: LeadViewer, q: Queryable = db): Prom
       id: salesMembers.id,
       name: salesMembers.name,
       role: sql<SalesRole>`${salesMembers.role}`,
+      joinedOn: salesMembers.joinedOn,
       open: count(salesLeads.id),
       overdue: sql<number>`count(*) FILTER (WHERE ${salesLeads.nextFollowUp} < ${cairoToday()})::int`,
     })
@@ -527,7 +528,7 @@ export async function leadReceivers(viewer: LeadViewer, q: Queryable = db): Prom
     .where(and(eq(salesMembers.status, "active"), or(eq(salesMembers.id, reach.id), eq(salesMembers.managerId, reach.id))))
     .groupBy(salesMembers.id)
     .orderBy(salesMembers.name, salesMembers.id);
-  return people.filter(({ role }) => can(role, "leads.own")).map(({ id, name, open, overdue }) => ({ id, name, open, overdue }));
+  return people.filter(({ role }) => can(role, "leads.own")).map(({ id, name, open, overdue, joinedOn }) => ({ id, name, open, overdue, startsOn: joinedOn > cairoToday() ? joinedOn : null }));
 }
 
 /** One lead with its newest history, or null when the viewer doesn't reach it. */

@@ -1,11 +1,12 @@
 /** The board of leads without the browser (ROADMAP.md F-202d): what a move does to it until the server answers. */
-import { HAND_STATUSES, LEAD_STATUSES, type LeadStatus } from "@workspace/lib/sales/leads";
+import { BOARD_COLUMN_MAX, BOARD_PAGE_SIZE, HAND_STATUSES, LEAD_STATUSES, type LeadStatus } from "@workspace/lib/sales/leads";
 import type { LeadItem } from "./leads.lib";
 
 /** What a card shows. Phones and emails are on the lead's page. */
 export type LeadCard = Pick<LeadItem, "id" | "businessName" | "contactName" | "status" | "nextFollowUp" | "merchant" | "forgotten" | "mine" | "owner">;
 export type BoardColumn = { cards: LeadCard[]; total: number };
 export type BoardData = Record<LeadStatus, BoardColumn>;
+export type BoardSizes = Partial<Record<LeadStatus, number>>;
 
 export const isHandStatus = (status: LeadStatus) => HAND_STATUSES.includes(status);
 /** The system's statuses give no card away. */
@@ -22,7 +23,7 @@ export type BoardAction =
   /** `now`: the card as it is saved; null: this person doesn't reach it any more; left out: nobody knows yet. */
   | { type: "refused"; id: string; now?: LeadCard | null }
   | { type: "more"; status: LeadStatus; column: BoardColumn }
-  /** The page came again. */
+  /** The board as the server has it now. Nothing of before stays but what is on its way. */
   | { type: "fresh"; data: BoardData };
 
 const find = (board: BoardData, id: string) => LEAD_STATUSES.flatMap((status) => board[status].cards).find((card) => card.id === id);
@@ -45,16 +46,19 @@ const putMoving = (board: BoardData, moving: BoardState["moving"]) =>
     return card && card.status !== to ? place(now, { ...card, status: to }) : now;
   }, board);
 
-/** The page's first cards, then those "Show more" had added, as far as there are so many. */
-function refreshed(old: BoardData, fresh: BoardData): BoardData {
-  const first = new Set(LEAD_STATUSES.flatMap((status) => fresh[status].cards.map(({ id }) => id)));
-  return Object.fromEntries(
-    LEAD_STATUSES.map((status) => {
-      const { cards, total } = fresh[status];
-      const added = cards.length < total && old[status].cards.length > cards.length ? old[status].cards.filter(({ id }) => !first.has(id)) : [];
-      return [status, { cards: [...cards, ...added].slice(0, total), total }];
-    }),
-  ) as BoardData;
+/**
+ * How many cards of each status to ask for when the page came again with only the first ones:
+ * as many as were shown. Null when the page holds enough. `loading`: the column whose next cards
+ * are on their way.
+ */
+export function sizesOf(shown: BoardData, page: BoardData, loading?: LeadStatus | null): BoardSizes | null {
+  const sizes: BoardSizes = {};
+  for (const status of LEAD_STATUSES) {
+    const { cards, total } = page[status];
+    const wanted = Math.min(BOARD_COLUMN_MAX, shown[status].cards.length + (status === loading ? BOARD_PAGE_SIZE : 0));
+    if (cards.length < total && wanted > cards.length) sizes[status] = wanted;
+  }
+  return Object.keys(sizes).length ? sizes : null;
 }
 
 export function reduceBoard(state: BoardState, action: BoardAction): BoardState {
@@ -86,7 +90,7 @@ export function reduceBoard(state: BoardState, action: BoardAction): BoardState 
       return { board: { ...board, [status]: { cards: [...own, ...added], total: column.total - leaving + coming } }, moving };
     }
     case "fresh":
-      return { board: putMoving(refreshed(board, action.data), moving), moving };
+      return { board: putMoving(action.data, moving), moving };
   }
 }
 
@@ -95,3 +99,11 @@ export function nextStatus(from: LeadStatus, key: string, rtl: boolean): LeadSta
   const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }[key];
   return (step && HAND_STATUSES[HAND_STATUSES.indexOf(from) + step]) || null;
 }
+
+/** A held card on a phone: small, and so far above the finger that the target under it can be read. */
+export const CHIP = { width: 200, height: 40, gap: 32, edge: 8 };
+/** Where it is drawn: over the finger, but never off the screen. */
+export const chipPlace = (finger: { x: number; y: number }, screenWidth: number) => ({
+  x: Math.min(Math.max(finger.x - CHIP.width / 2, CHIP.edge), screenWidth - CHIP.edge - CHIP.width),
+  y: Math.max(finger.y - CHIP.gap - CHIP.height, CHIP.edge),
+});

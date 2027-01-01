@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HAND_STATUSES, LEAD_STATUSES, type LeadStatus } from "@workspace/lib/sales/leads";
-import { boardState, mayMove, nextStatus, reduceBoard, type BoardAction, type BoardData, type LeadCard } from "./board.lib";
+import { boardState, CHIP, chipPlace, mayMove, nextStatus, reduceBoard, sizesOf, type BoardAction, type BoardData, type LeadCard } from "./board.lib";
 
 const card = (id: string, status: LeadStatus = "new", more: Partial<LeadCard> = {}): LeadCard => ({ id, status, businessName: id, contactName: null, nextFollowUp: null, merchant: null, forgotten: false, mine: true, owner: null, ...more });
 /** A board with these cards; `totals` where there are more than are shown. */
@@ -68,10 +68,22 @@ describe("show more", () => {
     expect(shown(moved), "one that is on its way isn't shown in two columns").toMatchObject({ new: ["b c", 3], contacted: ["a", 1] });
   });
 
-  it("what was added stays when the page comes again, but never more than there are, nor one that is elsewhere now", () => {
-    expect(shown(after(many, more, { type: "fresh", data: many }))).toEqual({ new: ["a b c", 4] });
-    expect(shown(after(many, more, { type: "fresh", data: data([card("a"), card("b")]) }))).toEqual({ new: ["a b", 2] });
-    expect(shown(after(many, more, { type: "fresh", data: data([card("a"), card("b"), card("c", "interested")], { new: 3 }) }))).toEqual({ new: ["a b", 3], interested: ["c", 1] });
+  it("when the page comes again nothing is kept from before, in whatever column it was", () => {
+    // c was given to a colleague, moved to a column where it isn't among the first, or deleted: the page doesn't hold it.
+    for (const totals of [{ new: 3 }, { new: 3, contacted: 51 }]) {
+      const page = data([card("a"), card("b"), card("x", "contacted")], totals);
+      expect(after(many, more, { type: "fresh", data: page })).toEqual(page);
+    }
+  });
+
+  it("asks for a longer column again with as many cards as it had, and for nothing when none was longer", () => {
+    const longer = after(many, more);
+    expect(sizesOf(longer, many)).toEqual({ new: 3 });
+    expect(sizesOf(longer, data([card("a"), card("b")])), "the page holds them all").toBeNull();
+    expect(sizesOf(many, many)).toBeNull();
+    expect(sizesOf(many, many, "new"), "more are on their way").toEqual({ new: 52 });
+    const long = data(Array.from({ length: 2100 }, (_, n) => card(`${n}`)), { new: 3000 });
+    expect(sizesOf(long, many)).toEqual({ new: 2000 });
   });
 });
 
@@ -80,4 +92,12 @@ it("arrow keys follow what is seen: in Arabic the next status is on the left", (
   expect([nextStatus("contacted", "ArrowLeft", false), nextStatus("contacted", "ArrowRight", true)]).toEqual(["new", "new"]);
   expect([nextStatus("new", "ArrowLeft", false), nextStatus("new", "ArrowRight", true), nextStatus("not_interested", "ArrowRight", false)], "at the ends, and never into the system's").toEqual([null, null, null]);
   expect([nextStatus("new", "ArrowDown", true), nextStatus("contacted", "ArrowUp", false), nextStatus("new", "KeyA", false)]).toEqual(["contacted", "new", null]);
+});
+
+it("on a phone the held card is above the finger and never leaves the screen", () => {
+  const place = (x: number, y: number) => chipPlace({ x, y }, 390);
+  expect(place(195, 700)).toEqual({ x: 195 - CHIP.width / 2, y: 700 - CHIP.gap - CHIP.height });
+  expect([place(5, 700).x, place(388, 700).x, place(195, 10).y]).toEqual([8, 390 - 8 - CHIP.width, 8]);
+  // The targets are 56 px high: the one under the finger stays free.
+  expect(CHIP.gap).toBeGreaterThanOrEqual(28);
 });

@@ -32,6 +32,8 @@ export const LEADS_PAGE_SIZE = 25;
 export const LEADS_PAGE_MAX = 100;
 /** Cards of one status that a board shows at a time. */
 export const BOARD_PAGE_SIZE = 50;
+/** The most cards of one status a board asks about in one go. */
+export const BOARD_COLUMN_MAX = 2000;
 /** Leads changed in one go by `changeLeads`. */
 export const CHANGE_MAX = 100;
 export const ASSIGN_MAX = 500;
@@ -159,9 +161,12 @@ export type LeadColumn = { rows: LeadRow[]; total: number };
 export type LeadColumnsFilter = Omit<LeadFilter, "search" | "page" | "size"> & {
   /** With `status`, the ids the board has already: it gets the next ones. */
   seen?: string[];
+  /** How many cards of a status to read where it isn't BOARD_PAGE_SIZE. */
+  sizes?: Partial<Record<LeadStatus, number>>;
 };
 /** Somebody a manager can give leads to, and the open leads they have now; `overdue` of them should have been followed up before today. */
-export type LeadReceiverRow = LeadPerson & { open: number; overdue: number };
+/** `startsOn`: the day they start, when that is still to come; they see no lead before it. */
+export type LeadReceiverRow = LeadPerson & { open: number; overdue: number; startsOn: string | null };
 /** What became of many leads at once. One that was as asked already is in neither. */
 export type LeadsChanged = { changed: number; refused: { leadId: string; code: LeadErrorCode }[] };
 
@@ -394,7 +399,7 @@ export const leadFilter = z.object({
   size: z.number().int().min(1).max(LEADS_PAGE_MAX).catch(LEADS_PAGE_SIZE),
 });
 /** The same for a board. A search isn't in it: its answer is a list. */
-export const leadColumnsFilter = leadFilter.omit({ search: true, page: true, size: true }).extend({ seen: z.array(z.uuid()).max(2000).optional() });
+export const leadColumnsFilter = leadFilter.omit({ search: true, page: true, size: true }).extend({ seen: z.array(z.uuid()).max(BOARD_COLUMN_MAX).optional(), sizes: z.partialRecord(z.enum(LEAD_STATUSES), z.number().int().min(1).max(BOARD_COLUMN_MAX)).optional() });
 
 const phoneField = z.union([z.string().max(100), z.number(), z.null()]).optional().transform((raw, context) => {
   if (isEmpty(raw)) return null;

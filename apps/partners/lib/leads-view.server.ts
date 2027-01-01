@@ -1,11 +1,12 @@
 /**
  * What an employee's pages and search show of leads (ROADMAP.md F-202d). The functions of
  * @workspace/lib/sales/server decide what they reach; here only what a page needs goes on to
- * the browser: no id of a colleague, a merchant or an invite. Server-only.
+ * the browser: no id of a merchant or an invite, and of a colleague only the id of their record
+ * in the team, for the manager who gives leads out (`receiversOf`). Server-only.
  */
 import { LEADS_PAGE_MAX, LEADS_PAGE_SIZE, type LeadActivity, type LeadHolder, type LeadRow, type LeadStatus, type LeadViewer } from "@workspace/lib/sales/leads";
 import { getLead, leadColumns, leadReceivers, listLeads } from "@workspace/lib/sales/server";
-import type { BoardColumn, BoardData, LeadCard } from "@/components/leads/board.lib";
+import type { BoardColumn, BoardData, BoardSizes, LeadCard } from "@/components/leads/board.lib";
 import type { HistoryHolder, HistoryItem, LeadItem, LeadReceiver, LeadView } from "@/components/leads/leads.lib";
 import { pageOf, type leadsQuery } from "./list-query.lib";
 
@@ -58,10 +59,15 @@ export async function leadsView(me: Me, query: Filters & Pick<LeadsQuery, "page"
   return { rows: list.rows.map((row) => itemOf(me, row)), total: list.total, counts: list.counts, tabs, ...pageOf(page, list.total, LEADS_PAGE_SIZE) };
 }
 
-/** The same leads on a board: the first cards of every status. A chosen status isn't asked for, since each has its column. */
+/** Every column of the board: its first cards, or as many as `sizes` says. A chosen status isn't asked for, since each has its column. */
+export async function boardOf(me: Me, query: Filters, sizes?: BoardSizes): Promise<BoardData> {
+  const columns = await leadColumns(viewer(me), { ...filtersOf(me, query), ...(sizes && { sizes }) });
+  return Object.fromEntries(Object.entries(columns).map(([status, column]) => [status, { cards: column.rows.map((row) => cardOf(me, row)), total: column.total }])) as BoardData;
+}
+
+/** The same leads on a board. */
 export async function boardView(me: Me, query: Filters) {
-  const [columns, tabs] = await Promise.all([leadColumns(viewer(me), filtersOf(me, query)), tabsOf(me, query.whose)]);
-  const board = Object.fromEntries(Object.entries(columns).map(([status, column]) => [status, { cards: column.rows.map((row) => cardOf(me, row)), total: column.total }])) as BoardData;
+  const [board, tabs] = await Promise.all([boardOf(me, query), tabsOf(me, query.whose)]);
   return { board, tabs };
 }
 
@@ -80,7 +86,7 @@ export async function cardView(me: Me, leadId: string): Promise<LeadCard | null>
 /** Who a manager can give leads to, or null for anybody else. The ids are of the team's records: no login, no email. */
 export async function receiversOf(me: Me): Promise<LeadReceiver[] | null> {
   const people = await leadReceivers(viewer(me));
-  return people && people.map(({ id, name, open, overdue }) => ({ id, name, open, overdue, you: id === me.id }));
+  return people && people.map(({ id, name, open, overdue, startsOn }) => ({ id, name, open, overdue, startsOn, you: id === me.id }));
 }
 
 /** The leads of a manager's team that nobody has yet, and who can get them. Null for anybody else. */

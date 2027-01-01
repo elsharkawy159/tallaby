@@ -1,12 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
-import type { LeadErrorCode, LeadInput, LeadResult, LeadsChanged, LeadStatus } from "@workspace/lib/sales/leads";
+import { CHANGE_MAX, type LeadErrorCode, type LeadInput, type LeadResult, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
 import { assignLeads, changeLeads as saveChanges, createLead, logContact, setLeadStatus as saveStatus, updateLead } from "@workspace/lib/sales/server";
 import { createSharedRateLimiter } from "@workspace/redis";
-import type { BoardColumn, LeadCard } from "@/components/leads/board.lib";
+import type { BoardColumn, BoardData, BoardSizes, LeadCard } from "@/components/leads/board.lib";
 import type { LeadItem } from "@/components/leads/leads.lib";
-import { cardView, findLeads, nextCards } from "@/lib/leads-view.server";
+import { boardOf, cardView, findLeads, nextCards } from "@/lib/leads-view.server";
 import { leadsQuery, type AddressParams } from "@/lib/list-query.lib";
 import { fewTries } from "@/lib/own-action.server";
 import { teamAction, type TeamActionError } from "@/lib/team-action.server";
@@ -76,6 +76,11 @@ export async function moreCards({ status, seen, filters }: { status: LeadStatus;
   return teamAction("more cards", "leads.own", async (id, userId) => ({ error: null, ...(await nextCards({ id, userId }, leadsQuery(filters), status, seen)) }), workTries);
 }
 
+/** The board as it is now, with as many cards of a status as it had: after "Show more", a page that comes again holds only the first. */
+export async function boardAgain({ sizes, filters }: { sizes: BoardSizes; filters: AddressParams }): Promise<LeadAnswer<{ board: BoardData }>> {
+  return teamAction("board again", "leads.own", async (id, userId) => ({ error: null, board: await boardOf({ id, userId }, leadsQuery(filters), sizes) }), workTries);
+}
+
 export async function changeLeads(input: Parameters<typeof saveChanges>[1]): Promise<LeadAnswer<LeadsChanged>> {
   return teamAction("change leads", "leads.own", async (_, userId) => answer(await saveChanges(viewer(userId), input), ({ changed, refused }) => ({ changed, refused })), workTries);
 }
@@ -86,6 +91,8 @@ export async function giveLeads({ leadIds, to }: { leadIds: string[]; to: { memb
     "give leads",
     "leads.assign",
     async (id, userId) => {
+      // `assignLeads` takes more, for an admin.
+      if (new Set(leadIds).size > CHANGE_MAX) return { error: "too_many" };
       const result = await assignLeads(viewer(userId), { leadIds, to: to === "team" ? { teamManagerId: id } : to });
       // The people to choose from are old.
       if (!result.ok && result.error === "assignee_invalid") refresh();
