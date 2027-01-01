@@ -24,7 +24,7 @@ export function StoreLogoStrip({ stores, labels, locale }: { stores: readonly Di
   return (
     <section aria-labelledby="trusted-stores-title" className="py-10 min-[641px]:py-14">
       <Container className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id="trusted-stores-title" className="text-[24px] leading-snug font-bold text-ink-900">
+        <h2 id="trusted-stores-title" className="text-[clamp(20px,2.4vw,26px)] leading-snug font-bold text-ink-900">
           {labels.title}
         </h2>
       </Container>

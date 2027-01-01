@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({ locale, page: "home", path: "/", absoluteTitle: true, values: await getMarketingPriceVars(locale, { isolate: false }), image: HOME_OG_IMAGE });
 }
 
-/** Section order: the owner's list (2026-11-25), with "What is Tallaby?" right after the hero (owner, 2027-01-02). */
+/** Section order: the owner's list (2026-11-25, kept 2027-01-02). */
 export default function HomePage() {
   return (
     <>
@@ -37,10 +37,10 @@ export default function HomePage() {
       {/* The same questions as <HomeFaq />. */}
       <FaqJsonLd namespace="home.faq" />
       <HomeHero />
-      <HomeBento />
       <HomeStats />
       <HomePartners />
       {/* The store logos (TrustedStoresSection) are hidden for now (owner, 2026-11-25); add it back here and to the import. */}
+      <HomeBento />
       <HomeSteps />
       {/* <HomeTallabyPay /> hidden (owner, 2026-12-24) */}
       <HomeBuilder />

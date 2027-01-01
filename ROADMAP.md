@@ -2621,6 +2621,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2027-01-02 | "no I don't like the new homepage ui", then "return it back as it was, like tallaby.com and keep it Hero, Stats, What is Tallaby etc" | F-52 | **Built** 2027-01-02: the live design is back (§7) |
 | 2027-01-02 | "can you run the skill /unslop:unslop on homepage to see if we can improve it's design ?", then "Apply the polish. All the fixes in the table, Arabic and English; theme pictures stay English" | F-52 | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "8 H1 ??? Fix this now. Also, put the "What is tallaby" section to be the one that after hero section" | F-52 | **Built** 2027-01-02: section moved. The H1s needed no change (§7) |
 | 2027-01-01 | "for digital products, customer receive the file via email automatically once seller confirms that he received the order amount … if paid using payment gateway order should be confirmed then delivered and auto send the file via mail … checkout page should exclude the customer address data … and shipping cost isn't included"; "digital product order statuses shouldn't be included Out for delivery" | F-108 (F-108f) | **Built and live** 2027-01-01, no migration (§7). Tallaby Pay money is released when the file is sent (owner, option A). Open: the list of old paid digital orders still before "delivered" waits for the owner |
@@ -3472,9 +3473,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-51b Unlimited stock migration, form and readers (2026-11-03; `891604f7`; 0138 on staging)
 - [x] F-52a Homepage redesign (2026-11-04; from the owner's Claude Design project; not seen on a real phone)
 - [x] F-52c Homepage shows new pricing (2026-11-04; goes live with the USD switch)
-- [x] F-52d Homepage matched to the owner's new design (2026-12-26; not deployed)
-- [x] F-52e Homepage integrations orbit: logos moving on circles (2026-12-27; not deployed)
-- [x] F-52f Homepage design polish: plainer cards, fewer sizes, no glow, logos at rest (2027-01-02; not deployed)
+- [x] F-52d Homepage matched to the owner's new design (2026-12-26; taken out 2027-01-02, never on production)
+- [x] F-52e Homepage integrations orbit: logos moving on circles (2026-12-27; taken out 2027-01-02, never on production)
+- [x] F-52f Homepage design polish: plainer cards, fewer sizes, no glow, logos at rest (2027-01-02; taken out the same day, never on production)
 - [x] F-53a Public-site SEO audit (2026-11-03; `docs/seo-audit-tallaby-com.md`)
 - [x] F-53b Public-site SEO fixes (2026-11-03; `c17c3c53`; the main canonical host fix needs an owner setting)
 - [x] F-53c Industries hub `/industries` + 11 industry pages (2026-11-10; SEO_PLAN.md H2, N1–N11; no migration)
@@ -3868,6 +3869,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 
 ## 7. Log
+
+### 2027-01-02 — F-52 tallaby.com homepage back to the live design (owner request; no migration; no changelog: visitors see no change)
+
+- **Why:** the owner didn't like the new look on stage and asked for the page "as it was, like tallaby.com".
+- **Done:** the home page's files are back to `8fc9a643e`, the last version before F-52d, which is the design live today. F-52d, F-52e and F-52f are out of the code, and can be read in git.
+- **Order:** as live: hero, stats, the strip of partner logos, What is Tallaby?, steps, then the rest.
+- **Kept from later work:** the Plus plan's name, the WhatsApp logo, protected theme demos, hidden apps left out of the count, and the real stores carousel of the other pages (it now holds its own card). The plan cards and FAQ shared with /pricing didn't change.
+- **Known:** the live page's slow taps on phones (Search Console, F-213) come from about 50 animations that run off screen. F-52d would have removed them; they are back with this design.
 
 ### 2027-01-02 — F-52f tallaby.com homepage design polish (owner request; no migration; not on production; no changelog yet)
 

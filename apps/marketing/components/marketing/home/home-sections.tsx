@@ -6,7 +6,6 @@ import {
   Check,
   CreditCard,
   Globe,
-  Headset,
   Import,
   LayoutTemplate,
   Mail,
@@ -17,7 +16,6 @@ import {
   Sparkles,
   TicketPercent,
   Truck,
-  Wallet,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -25,8 +23,9 @@ import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
+import { CtaBand } from "@/components/marketing/site/cta-band";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
-import { Container, Num, Section } from "@/components/marketing/site/layout-primitives";
+import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { richTags } from "@/components/marketing/site/rich-text";
 import { SignupTrigger, SlugClaimForm } from "@/components/marketing/signup/signup-trigger.client";
@@ -34,6 +33,7 @@ import { PlanCards } from "@/components/marketing/pricing/plan-cards";
 // Grid instead of carousel on the home page (owner, 2026-11-13); the carousel file stays so it can come back.
 // import { TemplateCarousel } from "@/components/marketing/templates/template-carousel.client";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { TemplatePreviewCard } from "@/components/marketing/templates/template-preview-card";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { selectStoreLine } from "@/lib/marketing/recent-stores.lib";
 import { CONTACT } from "@/lib/marketing/site.lib";
@@ -43,13 +43,10 @@ import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
 import type { GalleryEntry } from "@/lib/marketing/templates.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
-import { Link } from "@/i18n/navigation";
 import { HeroDemo } from "./hero-demo";
-import { HomeHeading } from "./home-card";
-import { homeThemeFilters, latestHomeTemplates } from "./home-templates.lib";
-import { HomeThemes, type HomeThemeCard } from "./home-themes.client";
+import { HomeTemplateCarousel, type HomeCarouselCard } from "./home-template-carousel.client";
+import { latestHomeTemplates } from "./home-templates.lib";
 import { LiveStoreLine } from "./live-store-line.client";
-import { NewOrderRow } from "./order-row";
 import { StoreLogoStrip } from "./store-logo-strip";
 import { RealStoresCarousel } from "./real-stores-carousel";
 import { TopStoresGrid } from "./top-stores-grid";
@@ -62,7 +59,6 @@ const MARQUEE_ICONS: readonly LucideIcon[] = [
   LayoutTemplate, // 100+ templates
   Banknote, // Cash on delivery
   CreditCard, // Paymob and Kashier
-  Wallet, // InstaPay and wallets
   Truck, // Bosta
   Mail, // Email campaigns
   WhatsAppIcon, // WhatsApp follow-up
@@ -73,7 +69,6 @@ const MARQUEE_ICONS: readonly LucideIcon[] = [
   PackageOpen, // Meta and Google catalogs
   Globe, // Your own domain
   Import, // Import from Shopify
-  Headset, // 24-hour support
 ];
 
 /** The "a new store opened … ago" badge above the hero title. Off for now (owner, 2026-12-05). */
@@ -90,13 +85,20 @@ export async function HomeHero() {
     { key: "check2", label: t.rich("check2", { fee: FREE_ORDER_FEE_PIASTRES / 100, num: (chunks) => <Num>{chunks}</Num> }), href: "#pricing" },
     { key: "check3", label: t("check3") },
   ];
-  const checkIcon = <Check className="size-5 shrink-0 text-ok" aria-hidden />;
+  const checkIcon = <Check className="size-4 shrink-0 text-[#16a34a]" aria-hidden />;
   // Hidden for now (owner, 2026-12-05): flip LIVE_STORE_LINE_ON back to true to show it again.
   const showLine = LIVE_STORE_LINE_ON && selectStoreLine(recent.stores, recent.readAt).kind !== "none";
 
   return (
-    // `data-home-hero`: marketing.css keeps the page's fog behind this section only.
-    <section id="top" data-home-hero="" aria-labelledby="home-h1" className="relative overflow-hidden pt-10 pb-14 min-[641px]:pt-14 min-[641px]:pb-[72px]">
+    <section id="top" aria-labelledby="home-h1" className="relative isolate -mt-[69px] overflow-hidden pt-[calc(2.5rem+69px)] pb-24 min-[641px]:pt-[calc(4rem+69px)]">
+      {/* Pulled up 69px (the header: 68px plus its 1px border) so the pattern also runs behind the transparent header at the
+          top of the page (owner, 2026-11-25: no header band at scroll 0). */}
+      {/* A soft, near-white pattern over the fog (home-hero-pattern, 4 KB). A CSS background, so it never
+          competes with the title for bandwidth; it fades out before the demo ends. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(100%,1100px)] bg-[url(/marketing/home/home-hero-pattern.webp)] bg-cover bg-top opacity-70 [mask-image:linear-gradient(to_bottom,#000_60%,transparent)] dark:opacity-[0.06]"
+      />
       <Container className="relative flex flex-col items-center text-center">
         {/* First thing in the hero, above the title (owner, 2026-11-06; was after the call to action),
             in a slot of fixed height so nothing moves when it changes. */}
@@ -107,20 +109,20 @@ export async function HomeHero() {
         ) : null}
         <h1
           id="home-h1"
-          className="max-w-[980px] text-[clamp(36px,4.8vw,68px)] leading-[1.3] font-bold text-balance text-ink-900 en:leading-[1.1] en:tracking-[-0.02em]"
+          className="max-w-[900px] text-[clamp(34px,6.2vw,68px)] leading-[1.25] font-bold text-balance text-ink-900 en:leading-[1.08] en:tracking-[-0.02em] [&_em]:text-amber-700 [&_em]:not-italic"
         >
-          {t.rich("title", { ...richTags, em: (chunks) => <em className="text-ink-accent not-italic">{chunks}</em> })}
+          {t.rich("title", richTags)}
         </h1>
-        <p className="mx-auto mt-[18px] mb-[30px] max-w-[640px] text-[18px] text-balance text-ink-500">{t("lead")}</p>
+        <p className="mx-auto mt-4 mb-6 max-w-[640px] text-[clamp(16px,2vw,19px)] text-pretty text-ink-500 min-[641px]:mt-5 min-[641px]:mb-8">{t("lead")}</p>
         {/* A plain signup button; the AI composer that stood here is no longer shown (owner, 2026-11-10). */}
-        <SignupTrigger className="h-[58px] max-w-full px-6 text-lg min-[400px]:px-10">{t("cta")}</SignupTrigger>
-        <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-7 gap-y-2 p-0 text-[16px] text-ink-700">
+        <SignupTrigger className="h-[58px] max-w-full px-6 text-[17px] min-[400px]:px-10">{t("cta")}</SignupTrigger>
+        <ul className="m-0 mt-7 flex list-none flex-wrap justify-center gap-x-3.5 gap-y-1.5 p-0 text-[13px] text-ink-500 min-[641px]:gap-x-[22px] min-[641px]:gap-y-2 min-[641px]:text-sm">
           {checks.map((check) => (
-            <li key={check.key} className="flex items-center gap-2">
+            <li key={check.key} className="flex items-center gap-1.5">
               {check.href ? (
                 <a
                   href={check.href}
-                  className="flex items-center gap-2 rounded-sm underline-offset-2 hover:text-ink-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-brand"
+                  className="flex items-center gap-1.5 rounded-sm underline-offset-2 hover:text-ink-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-brand"
                 >
                   {checkIcon}
                   <span>{check.label}</span>
@@ -136,14 +138,10 @@ export async function HomeHero() {
         </ul>
       </Container>
 
-      <Container>
-        <HeroDemo />
-      </Container>
-
       {/* The first copy is a real list (visible text for readers and search engines); the second only closes the loop.
           Arabic pages move right, English left (owner, F-73). 120s (was the 60s default) so each item is easy to read. */}
       <div
-        className="store-marquee mt-8 overflow-hidden min-[641px]:mt-10"
+        className="store-marquee mt-5 overflow-hidden min-[641px]:mt-7"
         dir="ltr"
         data-direction={locale === "ar" ? "rtl" : "ltr"}
         style={{ "--marquee-duration": "120s" } as React.CSSProperties}
@@ -155,13 +153,13 @@ export async function HomeHero() {
               aria-label={copy === 0 ? t("marqueeLabel") : undefined}
               aria-hidden={copy === 1 ? true : undefined}
               data-marquee-copy={copy === 1 ? "" : undefined}
-              className="m-0 flex flex-none list-none gap-3 p-0 pe-3"
+              className="m-0 flex flex-none list-none gap-2.5 p-0 pe-2.5"
             >
               {features.map((label, index) => {
                 const Icon = MARQUEE_ICONS[index] ?? Sparkles;
                 return (
-                  <li key={label} dir={locale === "ar" ? "rtl" : "ltr"} className="inline-flex h-[38px] items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm whitespace-nowrap text-ink-900">
-                    <Icon aria-hidden className="size-[17px] shrink-0 text-ink-accent" strokeWidth={2} />
+                  <li key={label} dir={locale === "ar" ? "rtl" : "ltr"} className="inline-flex h-[38px] items-center gap-2 rounded-full border border-line bg-surface/75 px-4 text-[13.5px] font-semibold whitespace-nowrap text-ink-700">
+                    <Icon aria-hidden className="size-4 shrink-0 text-amber-600" strokeWidth={2} />
                     {label}
                   </li>
                 );
@@ -170,6 +168,10 @@ export async function HomeHero() {
           ))}
         </div>
       </div>
+
+      <Container>
+        <HeroDemo />
+      </Container>
     </section>
   );
 }
@@ -190,7 +192,7 @@ export async function TopStoresSection() {
   return (
     <TopStoresGrid
       stores={stores}
-      labels={{ title: t("title"), body: t("body"), visit: t("visit") }}
+      labels={{ kicker: t("kicker"), title: t("title"), body: t("body") }}
       locale={locale}
     />
   );
@@ -205,77 +207,111 @@ export async function RealStoresSection({ title }: { title: string }) {
 }
 
 /**
- * Themes (owner's redesign, 2026-12-26): filter chips and a grid of cards, the 9 last added or
- * updated themes first (latestHomeTemplates; owner, 2026-12-08), then a link to the full gallery.
+ * A home card's width, so the browser picks the 600 px or 1200 px desktop shot: three across the
+ * 1400 px container (40 px gutters, 32 px gaps) from 1081 px, so the 9 cards fill three rows; two
+ * (24 px gutters, 24 px gap) from 641 px. Phones show the carousel (slides about 80vw) and get the
+ * phone shot.
+ */
+const HOME_TEMPLATE_CARD_SIZES = "(min-width: 1081px) calc((min(100vw, 1400px) - 144px) / 3), (min-width: 641px) calc(50vw - 36px), 80vw";
+
+/**
+ * The home page's templates (2026-11-16): themes.tallaby.com's tall full-page cards
+ * (TemplatePreviewCard). Phones get a centred carousel (HomeTemplateCarousel); from 641 px a grid,
+ * 2 across up to 1080 px and 3 on desktop, so the 6 cards fill whole rows. Both are in the HTML and
+ * CSS shows one; both use the same `sizes`, so the hidden copy's images resolve to the files the
+ * visible copy loads (one download each), and its live frames never mount.
+ * Each card is one link to its theme's page there, with the name and category under it and no buttons.
+ */
+async function TemplateGrid({ entries, locale }: { entries: GalleryEntry[]; locale: string }) {
+  const [t, th] = await Promise.all([getTranslations("templates"), getTranslations("home.templates")]);
+  if (!entries.length) return null;
+  const cards: HomeCarouselCard[] = entries.map((entry) => {
+    return {
+      id: entry.id,
+      href: themesUrl(locale, `/themes/${entry.id}`),
+      name: entry.name,
+      tag: t(`categories.${entry.category}`),
+      linkLabel: t("previewNamed", { name: entry.name }),
+      badge: entry.price ? null : t("detail.free"),
+      shot: entry.shot,
+      liveSrc: themeDemoSrc({ locale, key: entry.id, thumb: true, edition: entry.shot?.edition }),
+    };
+  });
+  return (
+    <>
+      <div className="min-[641px]:hidden">
+        <HomeTemplateCarousel
+          cards={cards}
+          rtl={locale === "ar"}
+          sizes={HOME_TEMPLATE_CARD_SIZES}
+          labels={{
+            region: th("carousel"),
+            prev: th("prev"),
+            next: th("next"),
+            slides: cards.map((_, index) => th("slide", { index: index + 1, total: cards.length })),
+          }}
+        />
+      </div>
+      <div className="hidden grid-cols-2 gap-x-6 gap-y-10 min-[641px]:grid min-[1081px]:grid-cols-3 min-[1081px]:gap-x-8 min-[1081px]:gap-y-12">
+        {cards.map((card) => (
+          <TemplatePreviewCard
+            key={card.id}
+            href={card.href}
+            name={card.name}
+            tag={card.tag}
+            linkLabel={card.linkLabel}
+            badge={card.badge}
+            shot={card.shot}
+            liveSrc={card.liveSrc}
+            sizes={HOME_TEMPLATE_CARD_SIZES}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Templates and the builder in one section: the 9 last added or updated templates, newest first (latestHomeTemplates; owner, 2026-12-08), then a link to the full gallery.
  * The heading keeps the old builder section's id for the "/#builder" links in the footer and feature pages.
  */
 export async function TemplatesSection() {
   const locale = await getLocale();
-  const [t, tt, entries] = await Promise.all([getTranslations("home.templates"), getTranslations("templates"), getTemplateGallery(locale)]);
-  const latest = latestHomeTemplates(entries);
-  const groups = homeThemeFilters(entries);
-  const toCard = (entry: GalleryEntry): HomeThemeCard => ({
-    id: entry.id,
-    href: themesUrl(locale, `/themes/${entry.id}`),
-    name: entry.name,
-    tag: tt(`categories.${entry.category}`),
-    linkLabel: tt("previewNamed", { name: entry.name }),
-    badge: entry.price ? null : tt("detail.free"),
-    shot: entry.shot,
-    liveSrc: themeDemoSrc({ locale, key: entry.id, thumb: true, edition: entry.shot?.edition }),
-  });
-  const cards = [...new Map([...latest, ...groups.flatMap((group) => group.entries)].map((entry) => [entry.id, toCard(entry)])).values()];
-  const filters = [
-    { id: "all", label: t("all"), cardIds: latest.map((entry) => entry.id) },
-    ...groups.map((group) => ({ id: group.category, label: tt(`categories.${group.category}`), cardIds: group.entries.map((entry) => entry.id) })),
-  ];
-
+  const [t, entries] = await Promise.all([getTranslations("home.templates"), getTemplateGallery(locale)]);
   return (
-    <Section id="templates" aria-labelledby="templates-title">
+    <section id="templates" aria-labelledby="templates-title" className="py-14 min-[861px]:py-[72px]">
       <Container>
         <Reveal id="builder">
-          <HomeHeading id="templates-title" title={t("title")} description={t("body", { count: entries.length })} centered className="mb-[26px]" />
+          <SectionHeading id="templates-title" kicker={t("kicker")} title={t("title")} description={t("body", { count: entries.length })} centered />
         </Reveal>
-        {latest.length ? <HomeThemes cards={cards} filters={filters} label={t("filter")} /> : null}
-        <div className="mt-9 flex justify-center">
-          <CtaButton asChild tone="outline" size="lg">
+        {/* Grid instead of carousel (owner, 2026-11-13). */}
+        {/* <TemplateCarousel entries={latestHomeTemplates(entries)} /> */}
+        <TemplateGrid entries={latestHomeTemplates(entries)} locale={locale} />
+        <div className="mt-10 flex justify-center min-[641px]:mt-12">
+          <CtaButton asChild tone="outline">
             <a href={themesUrl(locale, "/themes")} aria-label={t("moreCount", { count: entries.length })}>
               {t("more")}
+              {/* The whole gallery's size, as a small badge (owner, 2026-11-16). Numbers stay LTR in Arabic. */}
+              <span aria-hidden dir="ltr" className="ms-2 inline-flex min-w-9 items-center justify-center rounded-full bg-teal-600 px-2 py-0.5 text-xs font-bold leading-5 text-white tabular-nums">
+                +{entries.length}
+              </span>
             </a>
           </CtaButton>
         </div>
       </Container>
-    </Section>
+    </section>
   );
 }
 
-/** The plan cards with their monthly / yearly switch, what a new seller worries about, then the links to the full comparisons. */
 export async function PricingTeaser() {
   const t = await getTranslations("home.pricing");
-  const linkClass = "text-ink-brand underline underline-offset-[6px] hover:text-ink-900";
   return (
-    <Section id="pricing" data-home-scale aria-labelledby="pricing-title">
+    <Section id="pricing" aria-labelledby="pricing-title">
       <Container>
         <Reveal>
-          <HomeHeading id="pricing-title" title={t("title")} description={t("body")} centered className="mb-9" />
+          <SectionHeading id="pricing-title" kicker={t("kicker")} title={t("title")} description={t("body")} centered />
         </Reveal>
-        <PlanCards switches />
-        <ul className="m-0 mt-8 flex list-none flex-wrap justify-center gap-x-7 gap-y-2.5 p-0 text-[16px]">
-          {(["noCard", "switch", "noPercent"] as const).map((key) => (
-            <li key={key} className="flex items-center gap-2">
-              <Check className="size-5 flex-none text-ok" aria-hidden />
-              {t(`calm.${key}`)}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 flex flex-wrap justify-center gap-x-7 gap-y-2 text-[16px]">
-          <Link href="/pricing" className={linkClass}>
-            {t("comparePlans")}
-          </Link>
-          <Link href="/compare" className={linkClass}>
-            {t("comparePlatforms")}
-          </Link>
-        </p>
+        <PlanCards />
       </Container>
     </Section>
   );
@@ -285,41 +321,32 @@ export async function HomeFaq() {
   const t = await getTranslations("home.faq");
   const items = (t.raw("items") as FaqEntry[]).map((item) => ({ q: item.q, a: withPrices(String(item.a)) }));
   return (
-    <Section id="faq" data-home-scale aria-labelledby="faq-title">
-      <Container className="grid gap-9 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] min-[901px]:gap-[72px]">
+    <Section id="faq" aria-labelledby="faq-title">
+      <Container className="grid gap-7 min-[1081px]:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] min-[1081px]:gap-14">
         <Reveal className="flex flex-col">
-          <HomeHeading id="faq-title" title={t("title")} className="mb-0 max-[901px]:mb-0" description={t.rich("desc", { link: (chunks) => <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="text-ink-brand underline-offset-2 hover:underline">{chunks}</a> })} />
+          <SectionHeading id="faq-title" kicker={t("kicker")} title={t("title")} className="mb-0" description={t.rich("desc", { link: (chunks) => <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink-brand underline-offset-2 hover:underline">{chunks}</a> })} />
           {/* Fills the empty height under the heading on wide screens only. */}
-          <Image src="/marketing/home/home-faq.webp" alt="" width={440} height={440} unoptimized className="mt-7 hidden h-auto w-[210px] self-center min-[901px]:block" />
+          <Image src="/marketing/home/home-faq.webp" alt="" width={440} height={440} unoptimized className="mt-6 hidden h-auto w-[220px] self-center min-[1081px]:block" />
         </Reveal>
         <Reveal>
-          <FaqAccordion items={items} openFirst />
+          <FaqAccordion items={items} />
         </Reveal>
       </Container>
     </Section>
   );
 }
 
-/** The closing band: the picture, then one message and the link field. Same verb as the hero's button: one call to action on the page. */
 export async function FinalCta() {
   const t = await getTranslations("home.final");
   return (
-    <section id="final" data-home-scale aria-labelledby="final-title" className="pt-4 pb-20">
-      <Container>
-        <Reveal className="flex flex-col items-center gap-7 rounded-card bg-teal-900 p-7 text-ink-on-dark min-[901px]:flex-row min-[901px]:gap-11 min-[901px]:p-[52px]">
-          <div aria-hidden className="flex w-full max-w-[300px] flex-none flex-col items-center gap-4">
-            <Image src="/marketing/home/home-cta.webp" alt="" width={440} height={325} unoptimized className="h-auto w-[210px]" />
-            <NewOrderRow className="w-full rounded-xl" />
-          </div>
-          <div className="w-full min-w-0 flex-1">
-            <h2 id="final-title" className="text-[clamp(28px,4vw,44px)] leading-[1.4] font-bold text-balance text-white en:leading-[1.2]">
-              {t("title")}
-            </h2>
-            <p className="mt-1.5 mb-6 text-[18px]">{t("body")}</p>
-            <SlugClaimForm className="max-w-none [&_label]:text-[16px]" submitLabel={t("cta")} />
-          </div>
-        </Reveal>
-      </Container>
-    </section>
+    <div id="final">
+      {/* Same verb as the hero's button: one call to action on the page. */}
+      <CtaBand
+        title={t("title")}
+        body={t("body")}
+        art={<Image src="/marketing/home/home-cta.webp" alt="" width={440} height={325} unoptimized className="h-auto w-[220px]" />}
+        action={<SlugClaimForm className="w-full sm:w-[420px]" submitLabel={t("cta")} />}
+      />
+    </div>
   );
 }

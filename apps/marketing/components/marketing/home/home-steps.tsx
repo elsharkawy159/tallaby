@@ -1,19 +1,17 @@
 import * as React from "react";
-import { Banknote, Bike, type LucideIcon } from "lucide-react";
+import { Banknote, Bike, Check, ShoppingBag, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
-import { Container, Num, Section } from "@/components/marketing/site/layout-primitives";
+import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger, SlugClaimForm } from "@/components/marketing/signup/signup-trigger.client";
 import { Link } from "@/i18n/navigation";
 import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
-import { HOME_SLIDE, HomeHeading, HomeStage, MockRow } from "./home-card";
-import { NewOrderRow } from "./order-row";
-import { HOME_SHOT_THEMES, HomeThemeShot } from "./home-theme-shot";
+import { loop } from "./home-bento";
 
 /** Google's "G" mark, for the sign-in button look (it opens the real signup, which offers Google). */
-function GoogleMark({ className }: { className?: string }) {
+export function GoogleMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden className={cn("size-[18px]", className)}>
       <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -24,10 +22,15 @@ function GoogleMark({ className }: { className?: string }) {
   );
 }
 
-/** A shipping or payment tile: a real brand file, our own mark, or an icon for our own features. */
-function LogoTile({ src, icon: Icon, label }: { src?: string; icon?: LucideIcon; label: string }) {
+/** A uniform logo tile: a real brand file, our own mark, or an icon for our own features. */
+export function LogoTile({ src, icon: Icon, label, highlight }: { src?: string; icon?: React.ComponentType<{ className?: string }>; label: string; highlight?: boolean }) {
   return (
-    <span className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-line bg-surface px-1 pt-[11px] pb-[7px] text-center text-xs">
+    <span
+      className={cn(
+        "flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-surface px-1.5 py-2 text-center shadow-soft",
+        highlight ? "border-amber-500 ring-2 ring-amber-100" : "border-line",
+      )}
+    >
       {src ? (
         <Image src={src} alt="" width={32} height={32} className="size-8 rounded-lg object-contain" />
       ) : Icon ? (
@@ -35,100 +38,135 @@ function LogoTile({ src, icon: Icon, label }: { src?: string; icon?: LucideIcon;
           <Icon className="size-[18px]" />
         </span>
       ) : null}
-      <span className="line-clamp-2 w-full leading-tight text-balance">{label}</span>
+      <span className="line-clamp-2 w-full text-[10.5px] leading-tight font-semibold text-balance text-ink-700">{label}</span>
     </span>
   );
 }
 
-function StepCard({ index, title, body, interactive, children }: { index: number; title: string; body: string; interactive?: boolean; children: React.ReactNode }) {
+function StepCard({ index, title, body, children }: { index: number; title: string; body: string; children: React.ReactNode }) {
   return (
-    <li className="flex min-w-0 flex-col">
-      <Num className="mb-5 grid size-[52px] flex-none place-items-center self-center rounded-full bg-amber-600 text-[18px] font-bold text-teal-900">{index}</Num>
-      <div className="flex flex-1 flex-col">
-        <HomeStage aria-hidden={interactive ? undefined : true} className="min-h-[268px]">
-          {children}
-        </HomeStage>
-        <h3 className="mt-4 text-lg leading-normal font-bold text-ink-900">{title}</h3>
-        <p className="mt-1 text-[16px] text-pretty text-ink-500">{body}</p>
+    <Reveal as="li" className="flex min-w-0 flex-col gap-4 rounded-card-lg border border-line bg-surface p-4 shadow-soft min-[641px]:p-5">
+      <div className="flex items-center gap-3">
+        <Num className="grid size-10 flex-none place-items-center rounded-full bg-amber-500 text-[17px] font-bold text-amber-ink">{index}</Num>
+        <h3 className="text-[18px] leading-snug font-bold text-ink-900">{title}</h3>
       </div>
-    </li>
+      <p className="text-sm text-pretty text-ink-500">{body}</p>
+      <div className="relative mt-auto flex min-h-[230px] flex-col justify-center gap-3 overflow-hidden rounded-card-sm border border-line-soft bg-[linear-gradient(160deg,#f3f8f9_0%,#fff_70%)] dark:bg-[linear-gradient(160deg,var(--tint)_0%,var(--surface)_70%)] p-3.5">
+        {children}
+      </div>
+    </Reveal>
   );
 }
 
 /**
- * "Create your store in 3 minutes" (2026-11-25, redesigned 2026-12-26): three numbered cards on a
- * dashed line, each with a small mock-up, then the call to action. Step 1 is the real signup (the
- * Google button look and the link field both open the signup dialog). Tallaby Pay's tile shows only
- * while its switch is on.
+ * "Create your store in 3 minutes" (2026-11-25): three numbered cards, each with
+ * a small mock-up. Step 1 is the real signup (Google button look and the link
+ * field both open the signup dialog). Payment logos list Tallaby Pay first, while its switch is on.
  */
 export async function HomeSteps() {
-  const [t, locale, pay] = await Promise.all([getTranslations("home.steps"), getLocale(), getTallabyPayFacts("minute")]);
-  const guides = [
-    { key: "create", href: "/solutions/create-online-store" },
-    { key: "free", href: "/solutions/free-online-store" },
-    { key: "egypt", href: "/solutions/online-store-egypt" },
-  ] as const;
+  const [t, pay] = await Promise.all([getTranslations("home.steps"), getTallabyPayFacts("minute")]);
+  const payLive = Boolean(pay?.live);
+  const themes = [
+    { key: "a", top: "bg-teal-700", tile: "bg-amber-100" },
+    { key: "b", top: "bg-amber-500", tile: "bg-tint" },
+    { key: "c", top: "bg-ink-700", tile: "bg-[#f4e9e1]" },
+  ];
 
   return (
-    <Section id="how" data-home-scale aria-labelledby="how-title">
+    <Section id="how" aria-labelledby="how-title">
       <Container>
         <Reveal>
-          <HomeHeading id="how-title" title={t("title")} description={t("lead")} centered />
+          <SectionHeading id="how-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} centered />
         </Reveal>
-        <div className="relative">
-          <div aria-hidden className="absolute inset-x-[16%] top-[26px] hidden border-t-2 border-dashed border-amber-600 min-[901px]:block" />
-          <ol className={cn(HOME_SLIDE, "relative m-0 list-none gap-5 min-[901px]:grid-cols-3 min-[901px]:p-0")}>
-            <StepCard index={1} title={t("one.title")} body={t("one.body")} interactive>
-              <SignupTrigger tone="outline" className="w-full gap-2.5 border-line bg-surface text-sm">
-                <GoogleMark />
-                {t("one.google")}
-              </SignupTrigger>
-              <span className="text-center text-[14px] text-ink-500">{t("one.or")}</span>
-              {/* Stacked at every width: the whole link fits, and the button stays under it. */}
-              <SlugClaimForm flat className="border-2 border-amber-600 [&_label]:text-[16px] sm:flex-col sm:items-stretch sm:gap-1.5 sm:rounded-2xl sm:[&_button]:w-full sm:[&_label]:h-11 sm:[&_label]:flex-none" submitLabel={t("one.claim")} />
-            </StepCard>
+        <ol className="m-0 grid list-none gap-4 p-0 min-[1081px]:grid-cols-3 min-[1081px]:gap-5">
+          <StepCard index={1} title={t("one.title")} body={t("one.body")}>
+            <SignupTrigger tone="outline" className="w-full gap-2.5 bg-surface">
+              <GoogleMark />
+              {t("one.google")}
+            </SignupTrigger>
+            <span className="flex items-center gap-2 text-[12px] text-ink-400">
+              <span className="h-px flex-1 bg-line" />
+              {t("one.or")}
+              <span className="h-px flex-1 bg-line" />
+            </span>
+            <SlugClaimForm flat className="border border-line" submitLabel={t("one.claim")} />
+          </StepCard>
 
-            <StepCard index={2} title={t("two.title")} body={t("two.body")}>
-              <div className="grid grid-cols-3 gap-2.5">
-                {HOME_SHOT_THEMES.steps.map((theme, index) => (
-                  <HomeThemeShot key={theme} theme={theme} locale={locale} className={cn("h-[118px]", index === 0 && "border-[3px] border-amber-600")} />
-                ))}
-              </div>
-              <MockRow>
-                <Image src="/marketing/home/home-hero-bag.webp" alt="" width={52} height={52} unoptimized className="size-[52px] flex-none object-contain" />
-                <span className="min-w-0 leading-relaxed">
-                  <span className="block">{t("two.product")}</span>
-                  <span className="text-[14px] text-ink-brand">{t("two.ai")}</span>
+          <StepCard index={2} title={t("two.title")} body={t("two.body")}>
+            <div aria-hidden className="grid grid-cols-3 gap-2">
+              {themes.map((theme, index) => (
+                <span key={theme.key} className={cn("relative flex flex-col gap-1 rounded-lg border bg-surface p-1.5", index === 0 ? "border-amber-500 ring-2 ring-amber-100" : "border-line")}>
+                  <span className={cn("h-2 rounded-sm", theme.top)} />
+                  <span className={cn("h-7 rounded-sm", theme.tile)} />
+                  <span className="grid grid-cols-2 gap-1">
+                    <span className="h-3 rounded-sm bg-tint" />
+                    <span className="h-3 rounded-sm bg-tint" />
+                  </span>
+                  {index === 0 ? (
+                    <span className="absolute -top-1.5 -end-1.5 grid size-4 place-items-center rounded-full bg-amber-500 text-amber-ink">
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                  ) : null}
                 </span>
-              </MockRow>
-            </StepCard>
+              ))}
+            </div>
+            <div aria-hidden className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 shadow-soft">
+              <span className="grid size-12 flex-none place-items-center rounded-lg bg-[linear-gradient(135deg,var(--color-amber-100),var(--color-teal-50))] dark:bg-[linear-gradient(135deg,rgb(253_173_40/0.16),var(--tint))]">
+                <ShoppingBag className="size-5 text-ink-brand" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="truncate text-[12px] font-bold text-ink-900">{t("two.product")}</span>
+                <span style={loop(0)} className="mk-shimmer h-1.5 w-full rounded-full bg-tint-strong" />
+                <span style={loop(0.3)} className="mk-shimmer h-1.5 w-3/4 rounded-full bg-tint-strong" />
+              </span>
+            </div>
+            <span aria-hidden className="inline-flex items-center gap-1.5 self-start rounded-full bg-teal-900 px-3 py-1.5 text-[11.5px] font-bold text-white">
+              <Sparkles className="mk-pulse size-3.5 text-amber-300" />
+              {t("two.ai")}
+            </span>
+          </StepCard>
 
-            <StepCard index={3} title={t("three.title")} body={t("three.body")}>
-              <div className="grid grid-cols-3 gap-2.5">
-                <LogoTile src="/marketing/home/logos/bosta.png" label="Bosta" />
-                <LogoTile src="/marketing/home/logos/egypt-post.png" label={t("three.wassalha")} />
-                {pay?.live ? <LogoTile src="/logo-mark.png" label={t("three.tallabyPay")} /> : <LogoTile icon={Banknote} label={t("three.cod")} />}
-                <LogoTile src="/marketing/home/logos/paymob.png" label="Paymob" />
-                <LogoTile src="/marketing/home/logos/kashier.png" label="Kashier" />
-                <LogoTile icon={Bike} label={t("three.riders")} />
-              </div>
-              <NewOrderRow className="rounded-xl border border-line" />
-            </StepCard>
-          </ol>
-        </div>
-        <div className="mt-9 text-center">
-          <SignupTrigger className="h-14 px-[38px] text-[18px]">{t("cta")}</SignupTrigger>
-          <p className="mt-3 text-sm text-ink-500">{t("ctaNote")}</p>
-        </div>
-        <p className="mt-[22px] flex flex-wrap items-center justify-center gap-x-[22px] gap-y-1.5 text-center text-sm text-ink-500">
+          <StepCard index={3} title={t("three.title")} body={t(payLive ? "three.body" : "three.bodyNoPay")}>
+            <span className="text-[11.5px] font-bold text-ink-500">{t("three.shipping")}</span>
+            <div className="grid grid-cols-3 gap-2">
+              <LogoTile src="/marketing/home/logos/bosta.png" label="Bosta" />
+              <LogoTile src="/marketing/home/logos/egypt-post.png" label={t("three.wassalha")} />
+              <LogoTile icon={Bike} label={t("three.riders")} />
+            </div>
+            <span className="text-[11.5px] font-bold text-ink-500">{t("three.payments")}</span>
+            <div className={cn("grid gap-2", payLive ? "grid-cols-4" : "grid-cols-3")}>
+              {payLive ? <LogoTile src="/logo-mark.png" label={t("three.tallabyPay")} highlight /> : null}
+              <LogoTile src="/marketing/home/logos/paymob.png" label="Paymob" />
+              <LogoTile src="/marketing/home/logos/kashier.png" label="Kashier" />
+              <LogoTile icon={Banknote} label={t("three.cod")} />
+            </div>
+            <span
+              aria-hidden
+              style={loop(0.6, 6)}
+              className="mk-toast mt-1 flex items-center gap-2 rounded-xl bg-teal-900 px-3 py-2 text-[12px] text-white shadow-raise"
+            >
+              <span className="size-2 rounded-full bg-[#4ade80]" />
+              <span className="font-bold">{t("three.toast")}</span>
+              <span className="ms-auto">
+                <Num>1,340</Num> {t("three.currency")}
+              </span>
+            </span>
+          </StepCard>
+        </ol>
+        <p className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-[14px] text-ink-500">
           <span>{t("guides.label")}</span>
-          {guides.map((guide) => (
-            <Link key={guide.key} href={guide.href} className="text-ink-brand underline-offset-4 hover:underline">
-              {t(`guides.${guide.key}`)}
-            </Link>
-          ))}
+          <Link href="/solutions/create-online-store" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+            {t("guides.create")}
+          </Link>
+          <Link href="/solutions/free-online-store" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+            {t("guides.free")}
+          </Link>
+          <Link href="/solutions/online-store-egypt" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+            {t("guides.egypt")}
+          </Link>
         </p>
       </Container>
     </Section>
   );
 }
+

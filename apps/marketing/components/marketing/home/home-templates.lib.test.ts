@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GalleryEntry } from "@/lib/marketing/templates.lib";
-import { HOME_TEMPLATE_COUNT, homeThemeFilters, latestHomeTemplates, pickHomeTemplates } from "./home-templates.lib";
+import { HOME_TEMPLATE_COUNT, latestHomeTemplates, pickHomeTemplates } from "./home-templates.lib";
 
 const entry = (id: string, category: string, shot = true) => ({ id, category, shot: shot ? {} : null }) as unknown as GalleryEntry;
 
@@ -61,17 +61,5 @@ describe("latestHomeTemplates (owner, 2026-12-08: the most updated first)", () =
     const picked = latestHomeTemplates([entry("vella", 900), entry("no-release-row", 9999), entry("jouri", 1), entry("tallaby-classic", 5)], 3);
     // Vella and Tallaby Classic (v11) both shipped on 2026-12-15, Jouri on 2026-12-08.
     expect(picked.map((item) => item.id)).toEqual(["vella", "tallaby-classic", "jouri"]);
-  });
-});
-
-describe("homeThemeFilters", () => {
-  const entry = (id: string, category: string, sortOrder: number) => ({ id, category, sortOrder, shot: null }) as unknown as GalleryEntry;
-
-  it("offers the biggest categories first, each with only its own latest themes", () => {
-    const entries = [entry("a1", "a", 1), entry("b1", "b", 1), entry("b2", "b", 2), entry("c1", "c", 1), entry("c2", "c", 2), entry("c3", "c", 3)];
-    const picked = homeThemeFilters(entries, 2, 2);
-    expect(picked.map((filter) => filter.category)).toEqual(["c", "b"]);
-    expect(picked[0]!.entries.map((item) => item.id)).toEqual(["c3", "c2"]);
-    expect(homeThemeFilters([])).toEqual([]);
   });
 });

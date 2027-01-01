@@ -333,16 +333,6 @@
     pointer-events: none;
     background: var(--bg-fog);
   }
-  /*
-   * The home page is plain, and its amber buttons don't glow (owner, 2027-01-02). `:not([style*="display"])`:
-   * Next.js keeps a visited home page in the document, hidden, and the page after it keeps its own look.
-   */
-  .site-fog:has([data-home-hero]:not([style*="display"]))::before {
-    background: none;
-  }
-  .site-fog:has([data-home-hero]:not([style*="display"])) [data-tone="amber"] {
-    --tw-shadow: 0 0 #0000 !important;
-  }
   .cta-glow::before {
     content: "";
     position: absolute;
@@ -431,30 +421,21 @@
 }
 
 /*
- * The home page's sizes (owner, 2027-01-02): 12, 14, 16, 18, 24 and 44px, corners 10, 14, 16 and 24px.
- * Blocks shared with other pages (plan cards, FAQ, the link form) follow them inside `data-home-scale`
- * only. Unlayered, so it wins over the utilities.
+ * Home hero decorations: a slow drift inside a few pixels, on the inner element
+ * (the outer one keeps the pop-in). Each sets its own --float-* so no two move
+ * in step.
  */
-[data-home-scale] .text-\[11\.5px\] {
-  font-size: 12px;
+.hero-float {
+  animation: hero-float var(--float-run, 10s) ease-in-out var(--float-delay, 0s) infinite;
 }
-[data-home-scale] .text-\[13px\] {
-  font-size: 14px;
-}
-[data-home-scale] :is(.text-\[15px\], .text-\[15\.5px\]) {
-  font-size: 16px;
-}
-[data-home-scale] .text-\[22px\] {
-  font-size: 24px;
-}
-[data-home-scale] .text-\[44px\] {
-  font-size: 44px;
-}
-[data-home-scale] :is(.rounded-card-sm, .rounded-\[18px\]) {
-  border-radius: 16px;
-}
-[data-home-scale] .rounded-card {
-  border-radius: 24px;
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(calc(var(--float-turn, 2.5deg) * -0.5));
+  }
+  50% {
+    transform: translate3d(var(--float-x, 3px), var(--float-y, -7px), 0) rotate(calc(var(--float-turn, 2.5deg) * 0.5));
+  }
 }
 
 /*
@@ -508,6 +489,27 @@
     transform: translateX(100%);
   }
 }
+/* A bar that fills from the reading start, holds, and starts again. */
+.mk-fill {
+  transform-origin: left center;
+  animation: mk-fill var(--mk-run, 4s) cubic-bezier(0.3, 0.7, 0.3, 1) var(--mk-delay, 0s) infinite;
+}
+.mk-fill:dir(rtl) {
+  transform-origin: right center;
+}
+@keyframes mk-fill {
+  0% {
+    transform: scaleX(0.04);
+  }
+  60%,
+  90% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
 /* A toast that rises in, rests, and fades out. */
 .mk-toast {
   animation: mk-toast var(--mk-run, 6s) cubic-bezier(0.2, 0.7, 0.2, 1) var(--mk-delay, 0s) infinite both;
@@ -544,6 +546,21 @@
   }
   100% {
     opacity: 0;
+  }
+}
+/* A soft pulse on a live dot or a selected tile. */
+.mk-pulse {
+  animation: mk-pulse 2.4s ease-in-out var(--mk-delay, 0s) infinite;
+}
+@keyframes mk-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.7;
   }
 }
 

@@ -1,42 +1,114 @@
+import type { CSSProperties } from "react";
 import { cacheLife } from "next/cache";
 import Image from "next/image";
-import { AppWindow, Banknote, Eye, Globe, LayoutDashboard, Megaphone, Package, Percent, Settings, ShoppingBag, Truck, Wallet, type LucideIcon } from "lucide-react";
+import {
+  AppWindow,
+  Banknote,
+  Bell,
+  ChevronsUpDown,
+  Eye,
+  Globe,
+  LayoutDashboard,
+  Megaphone,
+  Menu,
+  Package,
+  Percent,
+  Search,
+  Settings,
+  ShoppingBag,
+  Truck,
+  UserRound,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
-import { Ltr, Num } from "@/components/marketing/site/layout-primitives";
+import { Ltr } from "@/components/marketing/site/layout-primitives";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
-import { MockChip } from "./home-card";
 import { HeroPhoneScreen } from "./hero-phone.client";
 import { type HeroPhoneShot, heroPhoneShots } from "./hero-phone.lib";
-import { OrderRow, type DemoOrder } from "./order-row";
 
-/** The sidebar: the seller dashboard's top-level entries, in its order (apps/dashboard sidebar.config.ts). */
-const NAV: { key: string; icon: LucideIcon }[] = [
-  { key: "dashboard", icon: LayoutDashboard },
+/** The order list's rows: each row's placeholder text width and its status pill's tint (pending, shipped, delivered). */
+const ROWS = [
+  { width: "w-[46%]", badge: "bg-[#fff4dc] dark:bg-amber-600/25" },
+  { width: "w-[38%]", badge: "bg-[#e8f1fb] dark:bg-[#1d5fa8]/30" },
+  { width: "w-[52%]", badge: "bg-[#e5f6ea] dark:bg-[#15803d]/25" },
+  { width: "w-[34%]", badge: "bg-[#e5f6ea] dark:bg-[#15803d]/25" },
+];
+
+/** A grey placeholder line standing in for text or a figure. */
+function Bar({ className }: { className: string }) {
+  return <span className={cn("block rounded-full bg-ink-900/[0.07] dark:bg-white/10", className)} />;
+}
+
+/**
+ * The seller dashboard's sidebar (apps/dashboard sidebar.config.ts): the same top-level entries,
+ * icons and section headings, in its order. `heading` starts a section.
+ */
+type NavRow = { key: string; icon?: LucideIcon; heading?: true; active?: true };
+const NAV: NavRow[] = [
+  { key: "dashboard", icon: LayoutDashboard, active: true },
+  { key: "sectionSell", heading: true },
   { key: "products", icon: Package },
   { key: "orders", icon: ShoppingBag },
   { key: "shipping", icon: Truck },
   { key: "wallet", icon: Wallet },
+  { key: "sectionStore", heading: true },
   { key: "design", icon: Globe },
   { key: "marketing", icon: Megaphone },
   { key: "apps", icon: AppWindow },
   { key: "settings", icon: Settings },
 ];
 
-/** Sample figures: the demo says so under its greeting. */
-const KPIS = [
-  { key: "sales", icon: Banknote, value: "12,480" },
-  { key: "orders", icon: ShoppingBag, value: "36" },
-  { key: "visits", icon: Eye, value: "1,200" },
-  { key: "conversion", icon: Percent, value: "3%" },
-] as const;
-
-/** One of the order's things (bag, parcel): it pops in once. */
-function Floating({ src, className }: { src: string; className: string }) {
+/** One of the order's things (bag, parcel): the outer box pops in once, the image inside drifts slowly (`.hero-float`). */
+function Floating({ src, className, float }: { src: string; className: string; float: Record<`--float-${string}`, string> }) {
   return (
-    <span className={cn("absolute z-[4] hidden motion-safe:animate-pop min-[901px]:block", className)}>
-      <Image src={src} alt="" width={256} height={256} unoptimized className="block h-auto w-full" />
+    <span className={cn("absolute z-[2] block motion-safe:animate-pop", className)}>
+      <Image src={src} alt="" width={256} height={256} unoptimized className="hero-float block h-auto w-full" style={float as CSSProperties} />
     </span>
+  );
+}
+
+/**
+ * The dashboard's sidebar. Like the real one it is dark in both themes (`teal-950`, a dark band), with the
+ * active item on the light teal of the dashboard's dark frame. Hidden on phones (the top bar shows the menu
+ * button instead), an icon rail from 641 px and the full sidebar from 1081 px, as the real one collapses.
+ */
+function DemoSidebar({ label, storeName, storeUrl }: { label: (key: string) => string; storeName: string; storeUrl: string }) {
+  return (
+    <div className="hidden w-[60px] shrink-0 flex-col gap-0.5 overflow-hidden bg-teal-950 px-2 pb-3 text-ink-on-dark min-[641px]:flex min-[1081px]:w-[200px] min-[1081px]:px-3">
+      <div className="flex h-[50px] shrink-0 items-center justify-center min-[1081px]:justify-start min-[1081px]:px-1">
+        <Image src="/logo-mark.png" alt="" width={28} height={28} className="size-7 rounded-lg min-[1081px]:hidden" />
+        <Image src="/logo-white.png" alt="" width={94} height={24} className="hidden h-6 w-auto min-[1081px]:block" />
+      </div>
+      {/* The store switcher: the selected store's initial, name and link. */}
+      <div className="mb-2 flex items-center justify-center gap-2 rounded-xl bg-white/[0.06] p-1.5 min-[1081px]:justify-start">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-amber-600 text-[12px] font-bold text-teal-950">{storeName.slice(0, 1)}</span>
+        <span className="hidden min-w-0 flex-1 min-[1081px]:block">
+          <b className="block truncate text-[12px] font-bold text-white">{storeName}</b>
+          <Ltr className="block truncate text-[10.5px] text-teal-300">{storeUrl}</Ltr>
+        </span>
+        <ChevronsUpDown className="hidden size-3.5 shrink-0 text-teal-300 min-[1081px]:block" />
+      </div>
+      {NAV.map(({ key, icon: Icon, heading, active }) =>
+        heading ? (
+          <span key={key} className="hidden px-2.5 pt-2 pb-0.5 text-[10.5px] font-semibold text-teal-300 min-[1081px]:block">
+            {label(key)}
+          </span>
+        ) : (
+          <span
+            key={key}
+            className={cn(
+              "relative flex h-[30px] shrink-0 items-center justify-center gap-2.5 rounded-[10px] text-[12px] font-medium min-[1081px]:justify-start min-[1081px]:px-2.5",
+              active ? "bg-[#4fa3b8] font-bold text-teal-950" : "text-ink-on-dark",
+            )}
+          >
+            {Icon && <Icon className={cn("size-4 shrink-0", !active && "text-teal-300")} />}
+            <span className="hidden min-w-0 flex-1 truncate min-[1081px]:block">{label(key)}</span>
+          </span>
+        ),
+      )}
+    </div>
   );
 }
 
@@ -52,86 +124,124 @@ async function getHeroPhoneShots(locale: string): Promise<HeroPhoneShot[]> {
 }
 
 /**
- * The hero's stage (owner's redesign, 2026-12-26): the seller's dashboard with
- * sample figures, marked as such, and the store on a phone over its end corner.
- * The phone shows a real theme that scrolls itself, a different one on every
- * load (owner, 2026-11-17; HeroPhoneScreen). Up to 900 px the sidebar is
- * hidden and the phone stands under the dashboard.
+ * The hero's stage: the seller's dashboard, where an order has just landed,
+ * and the store on a phone. The dashboard is a simple coded mockup of the real
+ * seller dashboard (its sidebar, top bar, greeting, stat cards and order list)
+ * with grey placeholder lines instead of figures, amounts or orders (owner,
+ * 2026-12-02: a simple look at the dashboard, no numbers or data). The phone
+ * shows a real template that scrolls itself, a different one on every load
+ * (owner, 2026-11-17; HeroPhoneScreen).
  */
 export async function HeroDemo() {
   const locale = await getLocale();
   const [t, tm, phoneShots] = await Promise.all([getTranslations("home.demo.hero"), getTranslations("home.hero.mockup"), getHeroPhoneShots(locale)]);
   const hasPhone = phoneShots.length > 0;
-  const orders = t.raw("orders") as DemoOrder[];
+  const kpis = [
+    { label: t("kpi.sales"), icon: Banknote },
+    { label: t("kpi.orders"), icon: ShoppingBag },
+    { label: t("kpi.visits"), icon: Eye, wide: true },
+    { label: t("kpi.conversion"), icon: Percent, wide: true },
+  ];
 
   return (
-    <div aria-hidden className={cn("relative mx-auto mt-12 w-full max-w-[1192px] text-start text-ink-700 min-[901px]:ps-10 min-[901px]:pb-14", hasPhone ? "min-[901px]:pe-[190px]" : "min-[901px]:pe-10")}>
-      <div className="flex overflow-hidden rounded-card border border-line bg-surface shadow-stage">
-        {/* Dark in both themes, like the real one. */}
-        <div className="hidden w-[230px] flex-none bg-teal-950 px-3.5 py-5 text-sm text-[#d5e2e5] min-[901px]:block">
-          <Image src="/logo-white.png" alt="" width={94} height={24} className="mx-2 mb-[18px] block h-6 w-auto" />
-          <div className="mb-3.5 flex items-center gap-2.5 rounded-xl bg-[#12343e] px-2.5 py-2">
-            <span className="grid size-[30px] flex-none place-items-center rounded-xl bg-amber-600 text-teal-900">{tm("storeName").slice(0, 1)}</span>
-            <span className="min-w-0 leading-[1.4] text-white">
-              <span className="block truncate">{tm("storeName")}</span>
-              <Ltr className="block truncate font-latin text-[12px] text-haze">{tm("storeUrl")}</Ltr>
+    // The bottom margin clears what hangs below the dashboard (the phone, the bag and the parcel), which used to be
+    // the job of the "sample data" note under it (removed, owner 2026-12-01).
+    <div aria-hidden className="relative mx-auto mt-[68px] mb-[184px] w-full max-w-[1060px] text-start text-[13px] text-ink-700 min-[641px]:mt-20 min-[641px]:mb-[84px] min-[1081px]:mb-[124px]">
+      {/* The phone covers only the dashboard's last 30 px (its padding): the end margin and the top bar's wider end padding keep the bell and the status pills clear of it. */}
+      <div className={cn("flex overflow-hidden rounded-2xl border border-line bg-surface-muted shadow-soft min-[641px]:rounded-[20px]", hasPhone && "min-[641px]:me-[190px] min-[1081px]:me-[210px]")}>
+        <DemoSidebar label={(key) => tm(`nav.${key}`)} storeName={tm("storeName")} storeUrl={tm("storeUrl")} />
+
+        <div className="min-w-0 flex-1">
+          <div className={cn("flex h-[50px] items-center gap-2 border-b border-line bg-surface px-3 min-[641px]:ps-4", hasPhone ? "min-[641px]:pe-12" : "min-[641px]:pe-4")}>
+            <Menu className="size-[18px] shrink-0 text-ink-500 min-[641px]:hidden" />
+            <b className="text-[14px] font-bold text-ink-900 min-[641px]:text-[15px]">{t("title")}</b>
+            <span className="flex-1" />
+            <span className="hidden h-[30px] w-[min(240px,32%)] items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 text-[11.5px] text-ink-400 min-[1081px]:flex">
+              <Search className="size-3.5 shrink-0" />
+              <span className="truncate">{tm("search")}</span>
+            </span>
+            <span className="flex h-[30px] items-center gap-1.5 rounded-full border border-line px-2.5 text-ink-500">
+              <Wallet className="size-3.5" />
+              <Bar className="h-2 w-10" />
+            </span>
+            <span className="relative grid size-[30px] place-items-center text-ink-500">
+              <Bell className="size-4" />
+              <i className="absolute end-1 top-1 size-2 rounded-full bg-amber-600" />
+            </span>
+            <span className="hidden size-[30px] place-items-center rounded-full bg-tint text-ink-brand min-[641px]:grid">
+              <UserRound className="size-4" />
             </span>
           </div>
-          {NAV.map(({ key, icon: Icon }, index) => (
-            <div key={key} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-[7px]", index === 0 && "bg-amber-600 text-teal-900")}>
-              <Icon className="size-[17px] flex-none" />
-              <span className="truncate">{tm(`nav.${key}`)}</span>
-            </div>
-          ))}
-        </div>
 
-        <div className={cn("min-w-0 flex-1 bg-stage px-4 pt-5 min-[901px]:ps-7 min-[901px]:pt-[22px] min-[901px]:pb-[30px]", hasPhone ? "pb-14 min-[901px]:pe-24" : "pb-5 min-[901px]:pe-7")}>
-          <div className="mb-[18px] flex items-center justify-between gap-3">
-            <div>
-              <strong className="block text-[24px] leading-normal font-bold text-ink-900">{t("greeting")}</strong>
-              <span className="text-[14px] text-ink-500">{t("sample")}</span>
+          {/* Under 641 px the phone stands in the space kept below the order list; from 641 px it covers the
+              end padding, made as wide as the top bar's so the cards and statuses stay clear of it. */}
+          <div className={cn("flex flex-col gap-3 p-3 min-[641px]:p-[18px]", hasPhone && "pb-[160px] min-[641px]:pe-12")}>
+            <div className="flex flex-col gap-2">
+              <b className="block text-[16px] font-bold text-ink-900 min-[641px]:text-xl">{t("greeting")}</b>
+              <Bar className="h-2 w-40" />
             </div>
-            <MockChip className="text-[14px] text-ink-900">
-              <span className="size-2 rounded-full bg-ok" />
-              {t("live")}
-            </MockChip>
-          </div>
-          <div className="grid grid-cols-2 gap-3 min-[1081px]:grid-cols-4">
-            {KPIS.map(({ key, icon: Icon, value }) => (
-              <div key={key} className="min-w-0 rounded-xl border border-line bg-surface px-4 py-3.5">
-                <span className="flex items-start justify-between gap-1 text-[14px] text-ink-500">
-                  {t(`kpi.${key}`)}
-                  <Icon className="mt-0.5 size-[17px] flex-none text-ink-accent" />
-                </span>
-                <Num dir="ltr" className="mt-1 block text-[24px] leading-[1.4] font-bold text-ink-900 rtl:text-right">
-                  {value}
-                </Num>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3.5 overflow-hidden rounded-2xl border border-line bg-surface">
-            <strong className="block px-[18px] py-3 text-[16px] font-normal text-ink-900">{t("latest")}</strong>
-            {orders.map((order) => (
-              <OrderRow key={order.id} order={order} labels={{ currency: t("egp"), status: t(`status.${order.status}`) }} showId className="border-t border-line px-[18px]" />
-            ))}
+            <div className="grid grid-cols-2 gap-2 min-[641px]:gap-2.5 min-[861px]:grid-cols-4">
+              {kpis.map(({ label, icon: Icon, wide }) => (
+                <div key={label} className={cn("flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-3", wide && "hidden min-[861px]:flex")}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 text-[11.5px] leading-tight font-semibold text-ink-500">{label}</span>
+                    <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-tint text-ink-brand">
+                      <Icon className="size-3.5" />
+                    </span>
+                  </div>
+                  <Bar className="h-3.5 w-3/5" />
+                  <Bar className="h-2 w-2/5" />
+                </div>
+              ))}
+            </div>
+            <ul className="m-0 list-none overflow-hidden rounded-2xl border border-line bg-surface p-0">
+              <li className="px-3.5 py-2.5 text-[14px] font-bold text-ink-900">{t("latest")}</li>
+              {ROWS.map(({ width, badge }, i) => (
+                <li key={i} className={cn("flex items-center gap-2.5 border-t border-line px-3.5 py-2.5", i === 0 && "bg-amber-50 dark:bg-amber-600/10")}>
+                  <span className="size-6 shrink-0 rounded-lg bg-ink-900/[0.06] dark:bg-white/10" />
+                  <span className="min-w-0 flex-1">
+                    <Bar className={cn("h-2", width)} />
+                  </span>
+                  <Bar className="hidden h-2 w-12 min-[861px]:block" />
+                  <span className={cn("block h-4 w-12 shrink-0 rounded-full", badge)} />
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>
 
-      {hasPhone ? (
-        <div className="relative z-[3] mx-auto -mt-10 w-[226px] overflow-hidden rounded-[38px] border-8 border-[#071b21] bg-[#071b21] shadow-stage outline outline-line min-[901px]:absolute min-[901px]:end-9 min-[901px]:bottom-0 min-[901px]:mt-0">
-          <HeroPhoneScreen shots={phoneShots} className="h-[446px] rounded-[30px]" />
+      {/* The store on a phone, over the end corner: a template's home page that scrolls itself. */}
+      {hasPhone && (
+        <div className="absolute -end-1 -bottom-[176px] z-[3] w-[160px] rounded-[28px] bg-[#0f1d21] p-1.5 shadow-stage min-[641px]:end-0 min-[641px]:-bottom-[70px] min-[641px]:w-[220px] min-[641px]:rounded-[36px] min-[641px]:p-2 min-[1081px]:-bottom-[112px] min-[1081px]:w-[240px] min-[1081px]:rounded-[40px] min-[1081px]:p-[9px]">
+          <HeroPhoneScreen shots={phoneShots} className="aspect-[9/19] rounded-[22px] min-[641px]:rounded-[28px] min-[1081px]:rounded-[30px]" />
+          <i className="absolute top-2.5 left-1/2 h-2 w-[30%] -translate-x-1/2 rounded-full bg-[#0f1d21] min-[641px]:top-3.5 min-[641px]:h-2.5 min-[1081px]:top-4 min-[1081px]:h-3" />
         </div>
-      ) : null}
+      )}
 
+      {/* The order's bag and parcel drift slowly, each at its own pace. From 641 px they sit off the free corners
+          (opposite the notice and behind the phone's top); on phones, in the space beside the phone. Not directional, so not mirrored. */}
       <Floating
         src="/marketing/home/home-hero-bag.webp"
-        className="end-[88px] -top-[34px] w-[120px] [animation-delay:300ms]"
+        className="start-[92px] -bottom-[150px] w-[66px] [animation-delay:300ms] min-[641px]:start-auto min-[641px]:end-7 min-[641px]:-top-14 min-[641px]:bottom-auto min-[641px]:w-[104px] min-[1081px]:-top-[68px] min-[1081px]:w-[128px]"
+        float={{ "--float-run": "9s", "--float-delay": "-2s", "--float-x": "3px", "--float-y": "-7px", "--float-turn": "3deg" }}
       />
       <Floating
         src="/marketing/home/home-hero-parcel.webp"
-        className="-bottom-1.5 start-0 w-[124px] [animation-delay:450ms] min-[1281px]:-start-11"
+        className="start-2 -bottom-[62px] w-[92px] [animation-delay:450ms] min-[641px]:-start-4 min-[641px]:-bottom-[76px] min-[641px]:w-[96px] min-[1081px]:-start-8 min-[1081px]:-bottom-[100px] min-[1081px]:w-[124px] min-[1281px]:-start-20"
+        float={{ "--float-run": "12s", "--float-delay": "-7s", "--float-x": "-4px", "--float-y": "-5px", "--float-turn": "-2.5deg" }}
       />
+
+      {/* The new order's notice, above the dashboard's start corner (clear of its title). */}
+      <div className="absolute -top-[56px] start-2 z-[4] flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3 py-2 shadow-raise min-[641px]:start-7">
+        <span className="grid size-8 place-items-center rounded-xl bg-amber-100 text-amber-700">
+          <ShoppingBag className="size-[18px]" />
+        </span>
+        <div className="flex flex-col gap-1.5">
+          <b className="block text-[13.5px] text-ink-900">{t("newOrder")}</b>
+          <Bar className="h-2 w-20" />
+        </div>
+      </div>
     </div>
   );
 }

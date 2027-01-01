@@ -1,123 +1,90 @@
-import * as React from "react";
-import { Banknote, Bike } from "lucide-react";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
-import { Container, Num } from "@/components/marketing/site/layout-primitives";
-import { Reveal } from "@/components/marketing/site/reveal.client";
+import { Container } from "@/components/marketing/site/layout-primitives";
 import { ChatGptMark, ClaudeMark } from "./ai-brand-marks";
-import { HomeHeading } from "./home-card";
-import { drawn, ORBIT_RINGS, orbitPosition, PARTNER_GROUPS, type OrbitRing, type PartnerMark } from "./home-partners.lib";
+import { HOME_PARTNERS, type PartnerMark } from "./home-partners.lib";
 
-/** Logos shown in a row, four where rows are narrow; the row's number still counts them all. */
-const ROW_LOGOS = 6;
-
-function MarkArt({ mark }: { mark: PartnerMark }) {
+/** A partner's mark in a 48 px square; decorative, since its name is in the card for screen readers. */
+function Mark({ mark }: { mark: PartnerMark }) {
+  const box = "flex size-12 flex-none items-center justify-center rounded-xl";
   switch (mark.kind) {
-    case "logo":
-      return <Image src={mark.src} alt="" width={64} height={64} loading="lazy" className="size-full object-cover" />;
-    case "mark":
-      return <Image src={mark.src} alt="" width={64} height={64} loading="lazy" className="size-[74%] object-contain" />;
-    case "cash":
-      return <Banknote className="size-[56%]" aria-hidden />;
-    case "riders":
-      return <Bike className="size-[56%]" aria-hidden />;
+    case "image":
+      return <Image src={mark.src} alt="" width={48} height={48} loading="lazy" className="size-12 flex-none rounded-xl object-contain" />;
     case "claude":
-      return <ClaudeMark className="size-[62%]" />;
+      return (
+        <span className={box}>
+          <ClaudeMark className="size-10" />
+        </span>
+      );
     case "chatgpt":
-      return <ChatGptMark className="size-[62%]" />;
+      return (
+        <span className={cn(box, "text-ink-900")}>
+          <ChatGptMark className="size-10" />
+        </span>
+      );
     case "path":
       return (
-        <svg viewBox="0 0 24 24" aria-hidden focusable="false" className="size-[58%]">
-          <path d={mark.path} fill={mark.fill} />
-        </svg>
+        <span className={cn(box, "text-ink-900")} style={mark.chip ? { backgroundColor: mark.chip } : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden focusable="false" className={mark.chip ? "size-8" : "size-10"}>
+            <path d={mark.path} fill={mark.fill} />
+          </svg>
+        </span>
       );
   }
 }
 
-/** One mark on its tile. The tile stays white in dark mode, so black marks still show. Decorative: the rows name every service. */
-function PartnerTile({ mark, className, style, ...props }: { mark: PartnerMark } & React.ComponentProps<"span">) {
-  return (
-    <span
-      className={cn("grid place-items-center overflow-hidden rounded-[24%] border border-line bg-white text-teal-900", className)}
-      style={mark.kind === "path" && mark.chip ? { ...style, backgroundColor: mark.chip } : style}
-      {...props}
-    >
-      <MarkArt mark={mark} />
-    </span>
-  );
-}
-
-/** One circle with its logos at rest (owner, 2027-01-02; they used to turn). */
-function Ring({ ring }: { ring: OrbitRing }) {
-  return (
-    <span
-      className="absolute rounded-full border border-dashed border-teal-700/25 dark:border-teal-300/25"
-      style={{ inset: `${50 - ring.radius}%` }}
-    >
-        {ring.partners.map((partner, index) => (
-          <PartnerTile
-            key={partner.id}
-            mark={partner.mark}
-            className="absolute size-[10cqw] -translate-1/2 shadow-raise"
-            style={orbitPosition(index, ring.partners.length, ring.start)}
-          />
-        ))}
-    </span>
-  );
-}
-
 /**
- * The integrations orbit (owner, 2026-12-27; it replaced the static "works with" grid): the services a
- * Tallaby store connects to, on circles around the store, with how many there are of each kind
- * (home-partners.lib). The marks name integrations only: no endorsement is implied.
+ * "Works with the names you trust" (owner, 2026-12-24): the payment, shipping, AI and marketing
+ * services a Tallaby store connects to (home-partners.lib), in the same slow loop as the store logo
+ * strip (`.store-marquee` in marketing.css: pauses on hover, one static wrapped row under reduced
+ * motion). Logos only (owner, 2026-12-24): the names are for screen readers. The first copy is the
+ * real list; the others only close the loop and are hidden from readers. The marks name integrations
+ * only: no endorsement is implied.
  */
 export async function HomePartners() {
   const [t, locale] = await Promise.all([getTranslations("home.partners"), getLocale()]);
-  const lang = locale === "ar" ? "ar" : "en";
+  const rtl = locale === "ar";
+  // The track slides by half its width (two copies), about 2.5 seconds a logo: the store strip's calm speed.
+  const duration = `${HOME_PARTNERS.length * 2 * 2.5}s`;
 
   return (
-    <section aria-labelledby="home-partners-title" className="pt-14 pb-6 min-[861px]:pt-[72px]">
-      <Container>
-        <div className="grid items-center gap-x-14 gap-y-8 overflow-hidden rounded-card bg-tint px-4 py-10 min-[641px]:px-10 min-[1081px]:grid-cols-2 min-[1081px]:grid-rows-[1fr_auto_auto_1fr] min-[1081px]:gap-y-9 min-[1081px]:px-16 min-[1081px]:py-14">
-          <Reveal className="min-w-0 max-[1081px]:mx-auto min-[1081px]:row-start-2">
-            <HomeHeading
-              id="home-partners-title"
-              title={t("title")}
-              description={t("lead")}
-              className="mb-0 max-[1081px]:items-center max-[1081px]:text-center max-[901px]:mb-0"
-            />
-          </Reveal>
-
-          {/* Decorative: the rows say the same in text. */}
-          <div aria-hidden className="@container relative mx-auto aspect-square w-full max-w-[580px] min-[1081px]:col-start-2 min-[1081px]:row-span-4 min-[1081px]:row-start-1">
-            <span className="absolute top-1/2 left-1/2 flex size-[21cqw] -translate-1/2 flex-col items-center justify-center gap-[1cqw] rounded-full bg-teal-900 text-white shadow-stage ring-[1.4cqw] ring-white/70 dark:ring-white/10">
-              <Image src="/logo-white.png" alt="" width={94} height={24} className="h-auto w-[13cqw]" />
-              <span className="text-xs min-[641px]:text-sm leading-tight text-white/75">{t("yourStore")}</span>
-            </span>
-            {ORBIT_RINGS.map((ring) => (
-              <Ring key={ring.id} ring={ring} />
-            ))}
-          </div>
-
-          <ul aria-label={t("listLabel")} className="m-0 flex w-full min-w-0 list-none flex-col gap-3 p-0 max-[1081px]:mx-auto max-[1081px]:max-w-[580px] min-[1081px]:row-start-3">
-            {PARTNER_GROUPS.map((group) => (
-              <li key={group.id} className="flex min-h-[62px] items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 min-[641px]:gap-4 min-[641px]:px-5">
-                <Num className="w-6 flex-none text-center text-[24px] leading-none font-bold text-ink-900 min-[641px]:w-8">{group.partners.length}</Num>
-                <span className="min-w-0 flex-1 text-[16px] leading-snug text-ink-900">{t(`groups.${group.id}`, { count: group.partners.length })}</span>
-                <span className="sr-only">{group.partners.map((partner) => partner.name[lang]).join(lang === "ar" ? "، " : ", ")}</span>
-                <span aria-hidden className="flex flex-none gap-1 min-[641px]:gap-1.5">
-                  {drawn(group.partners)
-                    .slice(0, ROW_LOGOS)
-                    .map((partner) => (
-                      <PartnerTile key={partner.id} mark={partner.mark} className="size-7 min-[641px]:size-9 max-[640px]:nth-[n+5]:hidden min-[1081px]:max-[1279px]:nth-[n+5]:hidden" />
-                    ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <section aria-labelledby="home-partners-title" className="py-10 min-[641px]:py-14">
+      <Container className="mb-7 text-center">
+        <h2 id="home-partners-title" className="text-[clamp(15px,1.6vw,17px)] leading-snug font-semibold text-ink-500">
+          {t("title")}
+        </h2>
       </Container>
+      <div
+        className="store-marquee logo-marquee overflow-hidden"
+        dir="ltr"
+        data-direction={rtl ? "rtl" : "ltr"}
+        style={{ "--marquee-duration": duration } as CSSProperties}
+      >
+        <div className="store-marquee-track logo-marquee-track flex">
+          {/* Four copies: half the track (about 3,000 px) must be wider than the screen, or the loop shows a gap. */}
+          {[0, 1, 2, 3].map((copy) => (
+            <ul
+              key={copy}
+              aria-label={copy === 0 ? t("listLabel") : undefined}
+              aria-hidden={copy > 0 ? true : undefined}
+              data-marquee-copy={copy > 0 ? "" : undefined}
+              className="m-0 flex flex-none list-none gap-3 p-0 pe-3"
+            >
+              {HOME_PARTNERS.map((partner) => (
+                <li
+                  key={partner.id}
+                  className="relative flex h-[76px] w-24 flex-none items-center justify-center rounded-2xl border border-line bg-surface transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-soft"
+                >
+                  <Mark mark={partner.mark} />
+                  <span className="sr-only">{partner.name[rtl ? "ar" : "en"]}</span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

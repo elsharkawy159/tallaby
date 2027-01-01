@@ -1,47 +1,53 @@
-import { ArrowUp } from "lucide-react";
-import Image from "next/image";
+import { CircleCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Num } from "@/components/marketing/site/layout-primitives";
+import { cn } from "@workspace/ui/lib/utils";
 import { ChatGptMark, ClaudeMark } from "./ai-brand-marks";
-import { MockRow } from "./home-card";
 
-const ASK = "max-w-[84%] self-start rounded-2xl rounded-ss-[4px] bg-teal-700 px-[18px] py-3 text-[16px] text-white min-[901px]:text-base";
-const ANSWER = "max-w-[88%] self-end rounded-2xl rounded-ee-[4px] border border-line bg-surface px-[18px] py-3 text-[16px]";
-const MARK = "grid size-8 place-items-center rounded-xl border border-line bg-white text-teal-900";
-
-/** A still chat with an AI assistant connected to a store: it adds a product, then changes prices (both are real tools of the Tallaby connection). */
+/**
+ * A still chat with an AI assistant connected to a store, using the real tool
+ * names of the Tallaby connection (only product tools exist today). It sits at
+ * the bottom of its box like a chat, so a short card hides the oldest line.
+ */
 export async function McpChatDemo() {
   const t = await getTranslations("home.demo.mcp");
+  const lines = [
+    { kind: "user", text: t("user1") },
+    { kind: "tool", text: "create_product" },
+    { kind: "ai", text: t("ai1") },
+    { kind: "user", text: t("user2") },
+    { kind: "tool", text: "update_product × 12" },
+    { kind: "ai", text: t("ai2") },
+  ] as const;
+
   return (
-    <>
-      <div className="flex items-center gap-2 border-b border-line pb-3.5 text-sm text-ink-500">
-        <span className={MARK}>
-          <ClaudeMark className="size-5" />
-        </span>
-        <span className={MARK}>
-          <ChatGptMark className="size-5" />
+    <div aria-hidden className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-line bg-surface p-3 min-[641px]:p-4">
+      <div className="flex items-center gap-2 border-b border-[#f0f4f5] dark:border-line pb-2.5 text-[12.5px] text-ink-400">
+        <span dir="ltr" className="flex gap-1 font-latin text-[11px] font-bold text-ink-600">
+          <ClaudeMark className="size-3.5" />
+          <ChatGptMark className="size-3.5" />
         </span>
         {t("connected")}
       </div>
-      <p className={ASK}>{t("user1")}</p>
-      <div className={ANSWER}>
-        {t("ai1")}
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-stage p-2.5">
-          <Image src="/marketing/home/home-hero-bag.webp" alt="" width={48} height={48} unoptimized className="size-12 object-contain" />
-          <span>{t("product")}</span>
-          <strong className="ms-auto font-normal whitespace-nowrap">
-            <Num>950</Num> {t("currency")}
-          </strong>
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-end gap-2.5 overflow-hidden pt-2.5 [mask-image:linear-gradient(180deg,transparent,#000_40px)]">
+        {lines.map((line, i) =>
+          line.kind === "tool" ? (
+            <span key={i} dir="ltr" className="flex flex-none items-center gap-2 self-end rounded-[10px] border border-dashed border-tint-strong px-2.5 py-1.5 font-latin text-xs font-semibold text-ink-600">
+              <CircleCheck className="size-3.5 text-[#16a34a]" />
+              {line.text}
+            </span>
+          ) : (
+            <p
+              key={i}
+              className={cn(
+                "max-w-[88%] flex-none rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-[1.65]",
+                line.kind === "user" ? "self-start rounded-es-[4px] bg-teal-700 text-white" : "self-end rounded-ee-[4px] bg-[#f4f7f8] dark:bg-surface-muted text-ink-700",
+              )}
+            >
+              {line.text}
+            </p>
+          ),
+        )}
       </div>
-      <p className={ASK}>{t("user2")}</p>
-      <p className={ANSWER}>{t("ai2")}</p>
-      <MockRow className="mt-auto rounded-full py-2 ps-[18px] pe-2 text-[16px] text-ink-500">
-        <span className="min-w-0 truncate">{t("ask")}</span>
-        <span className="ms-auto grid size-10 flex-none place-items-center rounded-full bg-amber-600 text-teal-900">
-          <ArrowUp className="size-5" />
-        </span>
-      </MockRow>
-    </>
+    </div>
   );
 }

@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 import { MarqueeFrame } from "@/components/marketing/site/marquee-frame.client";
-import { Container, Section } from "@/components/marketing/site/layout-primitives";
+import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
+import { STORE_INDUSTRY_NAMES } from "@/lib/marketing/recent-stores.lib";
 import type { DirectoryStore } from "@/lib/marketing/store-directory.lib";
-import { HomeHeading } from "./home-card";
-import { StoreCard, type TopStoresLabels } from "./top-stores-grid";
+import type { TopStoresLabels } from "./top-stores-grid";
 
 /** Stores needed before they split into two rows, so a row never repeats the same few cards. */
 export const TWO_ROWS_FROM = 8;
@@ -18,7 +18,7 @@ const SECONDS_PER_CARD = 7;
  * pointer, on keyboard focus, off screen and with the button; with reduced
  * motion they are still rows to swipe. Only the first copy of a row is read out.
  */
-export function RealStoresCarousel({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: TopStoresLabels & { kicker: string; pause: string; play: string }; locale: string }) {
+export function RealStoresCarousel({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: TopStoresLabels & { visit: string; pause: string; play: string }; locale: string }) {
   if (stores.length === 0) return null;
   const rtl = locale === "ar";
   const rows = stores.length >= TWO_ROWS_FROM ? [stores.filter((_, i) => i % 2 === 0), stores.filter((_, i) => i % 2 === 1)] : [stores];
@@ -26,7 +26,7 @@ export function RealStoresCarousel({ stores, labels, locale }: { stores: readonl
   return (
     <Section aria-labelledby="real-stores-title" className="overflow-hidden">
       <Container>
-        <HomeHeading id="real-stores-title" kicker={labels.kicker} title={labels.title} description={labels.body} />
+        <SectionHeading className="gap-2.5 max-[901px]:mb-6 [&_h2]:leading-[1.4] [&_h2_em]:text-ink-accent" id="real-stores-title" kicker={labels.kicker} title={labels.title} description={labels.body} />
       </Container>
       <MarqueeFrame pause={labels.pause} play={labels.play} className="mask-none! gap-4 md:gap-5">
         {rows.map((row, r) => {
@@ -53,5 +53,49 @@ export function RealStoresCarousel({ stores, labels, locale }: { stores: readonl
         })}
       </MarqueeFrame>
     </Section>
+  );
+}
+
+/** A store's hero photo with its logo, name and industry; opens the live store in a new tab. */
+function StoreCard({ store, visit, locale, tabIndex }: { store: DirectoryStore; visit: string; locale: string; tabIndex?: number }) {
+  const industry = store.industry ? STORE_INDUSTRY_NAMES[store.industry][locale === "ar" ? "ar" : "en"] : null;
+  return (
+    <a
+      href={store.url}
+      tabIndex={tabIndex}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group block h-full overflow-hidden rounded-card border border-line bg-surface shadow-soft transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:no-underline hover:shadow-raise dark:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-brand"
+    >
+      <div className="relative aspect-[16/10] overflow-hidden bg-tint">
+        {/* eslint-disable-next-line @next/next/no-img-element -- store photos can live on any https host */}
+        <img
+          src={store.heroImageUrl ?? ""}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </div>
+      <div className="flex items-center gap-3.5 px-[18px] py-4">
+        {/* eslint-disable-next-line @next/next/no-img-element -- seller logos can live on any https host */}
+        <img
+          src={store.logoUrl ?? ""}
+          alt={store.name}
+          width={52}
+          height={52}
+          loading="lazy"
+          decoding="async"
+          className="size-[52px] flex-none rounded-[14px] border border-line bg-white object-contain p-1"
+        />
+        <div className="min-w-0 leading-relaxed">
+          <p className="m-0 truncate text-base font-bold text-ink-900">{store.name}</p>
+          {industry ? <p className="m-0 truncate text-sm text-ink-500">{industry}</p> : null}
+        </div>
+        <span aria-hidden className="ms-auto hidden flex-none text-sm font-semibold text-ink-brand min-[901px]:block">
+          {visit}
+        </span>
+      </div>
+    </a>
   );
 }
