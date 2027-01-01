@@ -11,7 +11,7 @@ import { DEFAULT_PARTNER_TERMS, type PartnerTerms, type TermsAppliesTo } from ".
 
 type Queryable = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 /** What may be read of a change. Never the note or the admin. */
-const TERMS = { percent: partnerTerms.percent, months: partnerTerms.months, appliesTo: partnerTerms.appliesTo, effectiveFrom: partnerTerms.effectiveFrom };
+const termsColumns = () => ({ percent: partnerTerms.percent, months: partnerTerms.months, appliesTo: partnerTerms.appliesTo, effectiveFrom: partnerTerms.effectiveFrom });
 
 /**
  * `percent` and `months` of a merchant's payment started at `at`, always one row: the
@@ -40,7 +40,7 @@ export const merchantTermsSql = (merchant: "sellers" | "r", at: SQL) => {
  */
 export const newestTerms = (partner: string | SQLWrapper, q: Queryable = db) =>
   q
-    .select(TERMS)
+    .select(termsColumns())
     .from(partnerTerms)
     .where(eq(partnerTerms.partnerId, partner))
     .orderBy(desc(partnerTerms.effectiveFrom))
@@ -62,7 +62,7 @@ export type TermsChange = PartnerTerms & { who: TermsAppliesTo | "current"; effe
  */
 export async function getRecentTermsChanges(partnerId: string, q: Queryable = db): Promise<TermsChange[]> {
   const changes = await q
-    .select(TERMS)
+    .select(termsColumns())
     .from(partnerTerms)
     .where(and(eq(partnerTerms.partnerId, partnerId), sql`${partnerTerms.effectiveFrom} > now() - interval '30 days'`))
     .orderBy(desc(partnerTerms.effectiveFrom));

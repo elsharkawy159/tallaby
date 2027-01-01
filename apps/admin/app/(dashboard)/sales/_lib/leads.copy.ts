@@ -158,6 +158,7 @@ export const LEADS_COPY = {
     statusTitle: "Status and owner",
     status: "Status",
     statusSaved: "Status saved.",
+    statusChanged: "Someone else changed this status first. You see what is saved now.",
     systemStatus: "Tallaby sets this status by itself.",
     owner: "Assigned to",
     change: "Change",

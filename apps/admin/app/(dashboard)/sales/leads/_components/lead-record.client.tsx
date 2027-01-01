@@ -58,7 +58,7 @@ function StatusAndOwner({ page }: { page: LeadPage }) {
       setError(null);
       const answer = await setLeadStatusAction({ leadId: lead.id, from: lead.status, status }).catch((): LeadAnswer => ({ ok: false, error: "failed" }));
       if (answer.ok) toast.success(text.statusSaved);
-      else setError(LEAD_ERRORS[answer.error]);
+      else setError(answer.error === "changed" ? text.statusChanged : LEAD_ERRORS[answer.error]);
     });
 
   return (

@@ -9,7 +9,7 @@ vi.mock("../leads.server", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { LEAD_ERRORS } from "../../_lib/leads.copy";
+import { LEADS_COPY } from "../../_lib/leads.copy";
 import type { LeadPage } from "../_lib/leads-pages.server";
 import { LeadRecord } from "./lead-record.client";
 
@@ -43,5 +43,5 @@ it("a status is sent with the one the page showed, so a newer one isn't overwrit
   await key(document.querySelector('[role="combobox"]')!, "Enter");
   await key([...document.querySelectorAll('[role="option"]')].find((one) => one.textContent === "Contacted")!, "Enter");
   expect(actions.setLeadStatusAction).toHaveBeenCalledExactlyOnceWith({ leadId: "1", from: "interested", status: "contacted" });
-  expect(document.querySelector("[role=alert]")!.textContent).toBe(LEAD_ERRORS.changed);
+  expect(document.querySelector("[role=alert]")!.textContent, "the page came again by itself").toBe(LEADS_COPY.lead.statusChanged);
 });
