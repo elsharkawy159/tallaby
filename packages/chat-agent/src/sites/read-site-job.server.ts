@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, chatProducts, chatSiteReads, chatSites, chatTexts, count, db, eq, inArray, ne, sql } from "@workspace/db";
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
-import { createGet, readSlice, startPosition, type FoundPage, type FoundProduct, type ReadDeps, type ReadPosition, type SliceResult } from "@workspace/store-reader";
+import { readSlice, startPosition, type FoundPage, type FoundProduct, type ReadDeps, type ReadPosition, type SliceResult } from "@workspace/store-reader";
 import { readChatAccount, startTrial } from "../accounts/chat-account.server";
 import { CHAT_PLANS, CHAT_TRIAL } from "../accounts/chat-plans.lib";
 import { planActive } from "../quota/allowances.lib";
 import type { ChatScope } from "./chat-scope";
+import { siteReader } from "./site-reader.server";
 import { textPieces } from "./text-pieces.lib";
 
 /**
@@ -24,11 +25,7 @@ const SAVE_AT_ONCE = 200;
 /** Longer than the slowest honest reading. */
 const GIVE_UP_HOURS = 24;
 
-const AGENT = "TallabyChat";
-const USER_AGENT = `${AGENT}/1.0 (+https://chat.tallaby.com)`;
-
 export type JobDeps = { reader?: ReadDeps; sliceMs?: number };
-const ownReader = (): ReadDeps => ({ get: createGet(USER_AGENT), agent: AGENT });
 
 /** Starts reading a website again, or for the first time. False when a reading is already going on. */
 export async function startReading({ accountId, siteId }: ChatScope): Promise<boolean> {
@@ -149,11 +146,15 @@ async function saveSlice(claimed: Claimed, slice: SliceResult, limit: number): P
     const tooFew = isUpdate && products * 2 < Math.min(before?.value ?? 0, limit);
     const good = products > 0 && !tooFew && !(isUpdate && slice.stopped);
     if (good) {
-      if (isUpdate)
+      if (isUpdate) {
         await tx.execute(sql`
           UPDATE public.chat_products n SET hidden = true FROM public.chat_products o
           WHERE n.site_id = ${scope.siteId} AND n.run = ${claimed.run} AND o.site_id = n.site_id AND o.run = ${held.liveRun} AND o.url = n.url AND o.hidden`);
-      else await startTrial(scope.accountId, new Date(), tx);
+        // A product keeps its id, so the cards of earlier chats still find it.
+        await tx.execute(sql`
+          WITH gone AS (DELETE FROM public.chat_products WHERE site_id = ${scope.siteId} AND account_id = ${scope.accountId} AND run = ${held.liveRun} RETURNING url, id)
+          UPDATE public.chat_products n SET id = gone.id FROM gone WHERE n.site_id = ${scope.siteId} AND n.run = ${claimed.run} AND n.url = gone.url`);
+      } else await startTrial(scope.accountId, new Date(), tx);
       await dropOthers(tx, scope, claimed.run);
     } else if (held.liveRun) await dropOthers(tx, scope, held.liveRun);
     await tx
@@ -181,7 +182,7 @@ const release = ({ site_id, lease }: Claimed, pauseMs = 0) =>
     .where(and(eq(chatSiteReads.siteId, site_id), eq(chatSiteReads.lease, lease)));
 
 /** Works on one reading until it ends or the time is up. Null when none waits. */
-async function workOnReading(until: number, { reader = ownReader(), sliceMs = SLICE_MS }: JobDeps, siteId?: string): Promise<"ended" | "paused" | "lost" | null> {
+async function workOnReading(until: number, { reader = siteReader, sliceMs = SLICE_MS }: JobDeps, siteId?: string): Promise<"ended" | "paused" | "lost" | null> {
   const claimed = await claimReading(siteId);
   if (!claimed) return null;
   const limit = await productLimit({ accountId: claimed.account_id, siteId: claimed.site_id });

@@ -44,7 +44,7 @@ const NOT_SET = "not written by the store: say you don't know, needsHuman true";
 const data = (text: string, max: number) => fence(capText(text, max));
 
 /** "أبيض: S, M, L; أسود: S": one group per first option, so no size is lost among the colours. */
-function optionNames(product: ProductFact, available: boolean): string {
+function optionNames(product: ProductFact, available: boolean | null): string {
   const names = product.options.filter((option) => option.available === available).map((option) => option.name);
   const groups = new Map<string, string[]>();
   for (const name of names.slice(0, OPTIONS_SHOWN)) {
@@ -59,13 +59,15 @@ function productLine(code: string, product: ProductFact): string {
   const parts = [
     code,
     data(product.title, 120),
-    `${product.price} ${product.currency}${product.listPrice ? ` (on sale, was ${product.listPrice})` : ""}`,
-    product.preorder ? "pre-order" : product.available ? "in stock" : "SOLD OUT",
+    product.price === null ? "price only on its page" : `${product.priceFrom ? "from " : ""}${product.price} ${product.currency}${product.listPrice ? ` (on sale, was ${product.listPrice})` : ""}`,
+    product.preorder ? "pre-order" : product.available === null ? "stock not known" : product.available ? "in stock" : "SOLD OUT",
   ];
   const inStock = optionNames(product, true);
   const soldOut = optionNames(product, false);
+  const unknown = optionNames(product, null);
   if (inStock && product.available) parts.push(`options in stock: ${data(inStock, 400)}`);
   if (soldOut) parts.push(`options SOLD OUT: ${data(soldOut, 250)}`);
+  if (unknown) parts.push(`options it comes in, NOT known which are left: ${data(unknown, 400)}`);
   if (product.summary) parts.push(data(product.summary, 180));
   return parts.join(" | ");
 }
@@ -92,6 +94,10 @@ export function storeText({ info, topics, products, delivery }: ChatFacts): stri
   const nothingElse = topics.size === 0 && products.length === 0;
   const lines = [`Name: ${data(info.name, 80)}`];
   if (!info.hasWhatsapp) lines.push("It has no WhatsApp: never mention WhatsApp.");
+  if (info.rulesInAnswers) {
+    lines.push("Its returns, delivery, payment and contact rules are only in <answers>, copied from its website. What isn't there you don't know: needsHuman true.");
+    return lines.join("\n");
+  }
   if (info.about && nothingElse) lines.push(`About: ${data(info.about, 200)}`);
   if (topics.has("returns") || nothingElse) lines.push(`Returns: ${info.returnPolicy ? data(info.returnPolicy, POLICY_CHARS) : NOT_SET}`);
   if (delivery || nothingElse) {
@@ -123,7 +129,9 @@ export function answerLanguage(text: string): "Arabic" | "English" {
 
 export function chatPrompt(input: Pick<ChatInput, "text" | "history">, facts: ChatFacts, tone: ChatTone = "friendly"): string {
   const note = facts.overBudget ? `Nothing fits the budget of ${facts.budget}. These cost more; say so.\n` : "";
-  const products = facts.products.length ? note + facts.products.map(({ code, fact }) => productLine(code, fact)).join("\n") : facts.showsProducts ? "No product matches this question." : "This chat doesn't show products: ask the shopper to look in the store.";
+  const unpriced = facts.products.some(({ fact }) => fact.price === null) ? "Where a line has no price, say that the price is on the product's page.\n" : "";
+  const unsure = facts.products.some(({ fact }) => fact.available === null || fact.options.some((option) => option.available === null)) ? "Where stock is not known, never say that it is or isn't available: say that the product's page shows it.\n" : "";
+  const products = facts.products.length ? note + unpriced + unsure + facts.products.map(({ code, fact }) => productLine(code, fact)).join("\n") : facts.showsProducts ? "No product matches this question." : "This chat doesn't show products: ask the shopper to look in the store.";
   const delivery = deliveryText(facts);
   const answers = knowledgeText(facts);
   const history = trimHistory(input.history, HISTORY).map(({ role, text }) => `${role === "user" ? "Shopper" : "You"}: ${fence(maskPhones(text))}`);

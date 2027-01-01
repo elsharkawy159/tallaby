@@ -228,7 +228,8 @@ export async function readSlice(from: ReadPosition, limits: ReadLimits, deps: Re
         for (const product of answer.products) product.currency = at.apiCurrency;
       }
     }
-    keep(answer?.products ?? []);
+    // A product whose page robots.txt closes is left out: its price can't be checked again there.
+    keep((answer?.products ?? []).filter(({ url }) => robotsAllow(at.robots.rules, url)));
     if (!answer || answer.sent < PAGE_SIZE || at.found >= limits.products) at.step = "texts";
     at.apiPage++;
     await wait(Math.max(LIST_GAP_MS, at.robots.delayMs));

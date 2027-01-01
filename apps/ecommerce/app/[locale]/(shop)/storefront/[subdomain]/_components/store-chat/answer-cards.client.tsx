@@ -31,9 +31,11 @@ export function ProductCards({ products, locale, t, onOpen }: { products: Produc
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="line-clamp-2 pb-0.5 text-sm leading-normal font-semibold">{product.title}</span>
               <span className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-                <span className="font-bold">
-                  <Price value={product.price} locale={locale} />
-                </span>
+                {product.price !== null && (
+                  <span className="font-bold">
+                    <Price value={product.price} locale={locale} />
+                  </span>
+                )}
                 {product.listPrice !== null && (
                   <s className="text-xs text-(--s-muted)">
                     <span className="sr-only">{t("before")} </span>

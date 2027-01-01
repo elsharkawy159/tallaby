@@ -7,6 +7,8 @@
  * `apps/dashboard/.env` (never printed). It needs the local test database and
  * refuses any other. `CHAT_RUNS=3` repeats it; `CHAT_COST_OUT` saves every answer.
  *
+ * `CHAT_KIND=outside` asks the same stores as websites outside Tallaby (F-206f).
+ *
  *   CHAT_COST=live pnpm --filter @workspace/chat-agent exec vitest run chat-cost.live
  */
 import { randomUUID } from "node:crypto";
@@ -15,6 +17,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { runTurn, type AiQuota } from "@workspace/agent/core";
 import { costMicroUsd, mapLimit, spread } from "@workspace/agent/core/eval";
 import { aiUsageLogs, db, inArray } from "@workspace/db";
+import { createExternalConnector } from "../connectors/external/external-connector.server";
+import type { StoreConnector } from "../connectors/store-connector.types";
 import { createTallabyConnector } from "../connectors/tallaby/tallaby-connector.server";
 import { createChatFeature } from "../definition";
 import { answerLanguage } from "../prompt/chat-prompt.lib";
@@ -22,8 +26,9 @@ import { chatInputSchema } from "../dto/chat.dto";
 import { judge } from "./judge.lib";
 import { canRunLive } from "./live.server";
 import { FRESH_QUESTIONS, QUESTIONS } from "./questions.data";
-import { seedStore, type SeededStore } from "./seed.server";
-import { STORES } from "./stores.data";
+import { seedOutside } from "./seed-outside.server";
+import { seedStore } from "./seed.server";
+import { STORES, type StoreFixture } from "./stores.data";
 
 const EGP_PER_USD = 50;
 const AT_ONCE = 8;
@@ -31,10 +36,21 @@ const PASS_EGP = 0.08;
 
 const free: AiQuota = { claim: async (turnId) => ({ ok: true, claimId: turnId }), refund: async () => {}, balance: async () => null };
 
+type Store = { ids: Map<string, string>; keys: Map<string, string>; owner: { sellerId: string } | { ownerRef: string }; connect: (locale: "ar" | "en") => StoreConnector };
+
+async function open(fixture: StoreFixture): Promise<Store> {
+  if (process.env.CHAT_KIND === "outside") {
+    const { scope, pages, ...site } = await seedOutside(fixture);
+    return { ...site, owner: { ownerRef: scope.accountId }, connect: () => createExternalConnector(scope, { name: fixture.name, hasWhatsapp: true, pages }) };
+  }
+  const { sellerId, storeId, ...store } = await seedStore(fixture);
+  return { ...store, owner: { sellerId }, connect: (locale) => createTallabyConnector({ sellerId, storeId, locale }) };
+}
+
 describe.skipIf(!canRunLive())("the cost and quality of one reply", () => {
-  let seeded: Record<keyof typeof STORES, SeededStore>;
+  let seeded: Record<keyof typeof STORES, Store>;
   beforeAll(async () => {
-    const [candles, fashion, tech] = await Promise.all([seedStore(STORES.candles), seedStore(STORES.fashion), seedStore(STORES.tech)]);
+    const [candles, fashion, tech] = await Promise.all([open(STORES.candles), open(STORES.fashion), open(STORES.tech)]);
     seeded = { candles, fashion, tech };
   }, 120_000);
 
@@ -45,7 +61,7 @@ describe.skipIf(!canRunLive())("the cost and quality of one reply", () => {
       const store = seeded[question.store];
       const locale = answerLanguage(question.text) === "Arabic" ? "ar" : "en";
       const input = chatInputSchema.parse({ text: question.text, locale, history: question.history, recentProductIds: question.recent?.map((key) => store.ids.get(key)) });
-      const feature = createChatFeature(createTallabyConnector({ sellerId: store.sellerId, storeId: store.storeId, locale }));
+      const feature = createChatFeature(store.connect(locale));
       let raw: unknown;
       let promptChars = 0;
       let factsMs = 0;
@@ -72,7 +88,7 @@ describe.skipIf(!canRunLive())("the cost and quality of one reply", () => {
         },
         input,
         // The usage rows of one question, failed attempts and fallbacks included, share its ref id.
-        { turnId: refId, sellerId: store.sellerId, refId, quota: free, onFirstOutput: () => (firstMs = performance.now() - started) },
+        { turnId: refId, ...store.owner, refId, quota: free, onFirstOutput: () => (firstMs = performance.now() - started) },
       );
       const totalMs = performance.now() - started;
       const answer = turn.status === "answered" && turn.answer.kind === "ai" ? turn.answer : null;

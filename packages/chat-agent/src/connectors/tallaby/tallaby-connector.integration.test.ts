@@ -38,8 +38,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
     it("keeps to the budget and puts the cheapest first", async () => {
       const facts = await connect(candles).findProducts({ groups: [["شمعه"]], maxPrice: 200, sort: "cheapest", limit: 6 });
       expect(facts.length).toBeGreaterThan(2);
-      expect(facts.every((fact) => fact.price <= 200)).toBe(true);
-      expect(facts.map((fact) => fact.price)).toEqual(facts.map((fact) => fact.price).sort((a, b) => a - b));
+      expect(facts.every((fact) => fact.price! <= 200)).toBe(true);
+      expect(facts.map((fact) => fact.price)).toEqual(facts.map((fact) => fact.price).sort((a, b) => a! - b!));
     });
 
     it("doesn't offer kettles for a fryer that is over the budget", async () => {

@@ -3,7 +3,7 @@ import type { ReadyCode } from "./chat.dto";
 
 /** What the shopper's page gets. Types only, so the page never loads server code. */
 
-export type ProductCard = Pick<ProductFact, "id" | "title" | "price" | "listPrice" | "currency" | "available" | "preorder" | "image" | "path"> & {
+export type ProductCard = Pick<ProductFact, "id" | "title" | "price" | "priceFrom" | "listPrice" | "currency" | "available" | "preorder" | "image" | "path"> & {
   /** The options that can be bought now, the first few. */
   options: string[];
 };

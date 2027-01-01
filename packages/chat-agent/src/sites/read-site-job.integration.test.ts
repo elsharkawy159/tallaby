@@ -148,11 +148,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
       await readSiteNow(scope, { reader: site.reader });
       return { ...(await row(scope)), found: await live(scope) };
     };
-    await again(website(20));
+    const idsOf = (found: { url: string; id: string }[]) => Object.fromEntries(found.map(({ url, id }) => [url, id]));
+    const first = idsOf((await again(website(20))).found);
     await db.update(chatProducts).set({ hidden: true }).where(sql`${chatProducts.siteId} = ${scope.siteId} AND ${chatProducts.url} LIKE '%/product/3'`);
 
     const good = await again(website(15, { price: 99 }));
     expect([good.state, good.found.length, new Set(good.found.map(({ price }) => price)), good.found.filter(({ hidden }) => hidden).map(({ url }) => url.at(-1))]).toEqual(["done", 15, new Set(["99.000"]), ["3"]]);
+
+    // Cards of earlier chats still find their products.
+    expect(first).toMatchObject(idsOf(good.found));
 
     const few = await again(website(7, { price: 1 }));
     expect([few.state, few.reason, few.found.length, few.found[0]!.price]).toEqual(["stopped", "too_few", 15, "99.000"]);

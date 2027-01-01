@@ -1,7 +1,8 @@
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
 import type { ChatAnswer, ChatInput, ChatOutput } from "../dto/chat.dto";
 import type { ChatFacts } from "../facts/find-facts";
-import { deliveryText, knowledgeText, storeText } from "../prompt/chat-prompt.lib";
+import { answerLanguage, deliveryText, knowledgeText, storeText } from "../prompt/chat-prompt.lib";
+import { withoutStockClaims } from "./option-stock.lib";
 
 /**
  * The last word on an answer: code, not the model. Money, percentages and
@@ -113,12 +114,12 @@ export function checkAnswer(
   const offTopic = output.topic === "off_topic";
   const picked = offTopic ? [] : [...new Set(output.products)].flatMap((code) => byCode.get(code) ?? []);
   // "What do you sell?" always shows something, even when the model only talks about it.
-  const products = !picked.length && facts.browse && output.topic === "products" ? facts.products.map(({ fact }) => fact).filter((fact) => fact.available).slice(0, 4) : picked;
+  const products = !picked.length && facts.browse && output.topic === "products" ? facts.products.map(({ fact }) => fact).filter((fact) => fact.available !== false).slice(0, 4) : picked;
   return {
     ok: true,
     answer: {
       kind: "ai",
-      text,
+      text: withoutStockClaims(text, input.text, products, answerLanguage(input.text)),
       topic: output.topic,
       products,
       delivery: offTopic || !facts.delivery?.area ? null : facts.delivery,

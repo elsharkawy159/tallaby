@@ -1,5 +1,5 @@
 /**
- * What the chat may read of one store. Tallaby is the first implementation.
+ * What the chat may read of one store: a store on Tallaby, or an outside website.
  * Every method answers for the connector's own store only, whatever ids it gets.
  * Nothing here holds a cost price, a stock count or another shopper's data.
  */
@@ -17,21 +17,26 @@ export type ProductQuery = {
   limit: number;
 };
 
-export type ProductOption = { name: string; available: boolean; price: number };
+/** `available` and `price` are null when the store doesn't say them of one option. */
+export type ProductOption = { name: string; available: boolean | null; price: number | null };
 
 export type ProductFact = {
   id: string;
   title: string;
-  price: number;
+  /** Null: not confirmed just now, so nobody is told one. */
+  price: number | null;
+  /** Options cost different amounts, and `price` is the lowest. */
+  priceFrom?: boolean;
   /** The price before the discount, only when it is higher. */
   listPrice: number | null;
   currency: string;
-  available: boolean;
+  /** Null: the store doesn't say. */
+  available: boolean | null;
   preorder: boolean;
   options: ProductOption[];
   /** The first photo as the store saved it: a storage path or a full address. */
   image: string | null;
-  /** The product's page on the store, without the language. */
+  /** The product's page: on Tallaby a path without the language, outside a full https address. */
   path: string;
   /** The seller's own description, as plain text. */
   summary: string;
@@ -61,6 +66,8 @@ export type StoreInfo = {
   shippingPolicy: string | null;
   payment: { methods: PaymentMethod[]; cashMaxOrder: number | null; depositRequired: boolean };
   hasWhatsapp: boolean;
+  /** Returns, delivery and payment are only in what `knowledge` gives. */
+  rulesInAnswers?: boolean;
 };
 
 export type StoreConnector = {

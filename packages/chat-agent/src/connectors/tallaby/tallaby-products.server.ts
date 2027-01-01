@@ -4,8 +4,9 @@ import { availableUnits } from "@workspace/lib/orders/min-order-quantity";
 import { applyBundleAvailability, firstImage } from "@workspace/lib/products/bundles/server";
 import { aliasedProductShownInStore } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
-import type { ProductFact, ProductQuery, SearchGroup } from "../store-connector.types";
-import { exactPatterns, francoPattern, typoPatterns, wordPatterns } from "./search-patterns.lib";
+import { wordPatterns } from "../search-patterns.lib";
+import { scoreSql, searchTextSql, searchTwice, skeletonSql, textArray, type SQL } from "../search-score.server";
+import type { ProductFact, ProductQuery } from "../store-connector.types";
 
 /**
  * A store's products as its storefront shows them: active, not hidden from
@@ -40,29 +41,6 @@ type Row = {
   options: { title: string | null; option1: string | null; option2: string | null; option3: string | null; price: unknown; stock: number | null }[] | null;
   score: number;
 };
-
-type SQL = ReturnType<typeof sql>;
-
-const textArray = (values: readonly string[]) => sql`ARRAY[${sql.join(values.map((value) => sql`${value}`), sql`, `)}]::text[]`;
-
-/** `normalizeDocsSearch` in SQL, words parted by one space, a space at each end. */
-const searchTextSql = (value: SQL) =>
-  sql`(' ' || regexp_replace(translate(lower(coalesce(${value}, '')), 'أإآٱةى٠١٢٣٤٥٦٧٨٩ًٌٍَُِّْـ', 'ااااهي0123456789'), '[^[:alnum:]ء-ي]+', ' ', 'g') || ' ')`;
-
-/** Consonants only, for Franco: "جزمه سودا" is "جزم سد". */
-const skeletonSql = (text: SQL) => sql`translate(${text}, 'اويهئؤءطصضظذ', '      ')`;
-
-function scoreSql(group: SearchGroup, loose: boolean): SQL {
-  const exact = exactPatterns(group);
-  const typos = loose ? typoPatterns(group) : [];
-  const franco = loose ? francoPattern(group) : null;
-  return sql`CASE
-    ${exact.length ? sql`WHEN s.title LIKE ANY(${textArray(exact)}) THEN 10 WHEN s.category LIKE ANY(${textArray(exact)}) THEN 6 WHEN s.options LIKE ANY(${textArray(exact)}) THEN 6` : sql``}
-    ${typos.length ? sql`WHEN s.title LIKE ANY(${textArray(typos)}) THEN 5` : sql``}
-    ${franco ? sql`WHEN s.bones LIKE ${franco} THEN 4` : sql``}
-    ${exact.length ? sql`WHEN s.description LIKE ANY(${textArray(exact)}) THEN 2` : sql``}
-    WHEN false THEN 0 ELSE 0 END`;
-}
 
 /** Its category, or its name as the shopper sees it, says one of these. */
 const isCalled = (patterns: string[], locale: string) => sql`(
@@ -154,15 +132,7 @@ const toFacts = async (rows: Row[], scope: StoreScope) => (await applyBundleAvai
 
 export async function findStoreProducts(scope: StoreScope, query: ProductQuery): Promise<ProductFact[]> {
   const catalogSplit = await isSwitchOn("stores_catalog_split");
-  const exact = await readRows(scope, { query, catalogSplit });
-  // The slower search that forgives typos runs only when no product has every word in its name, category or options.
-  const good = (rows: Row[]) => rows.some((row) => row.score >= query.groups.length * 6);
-  let needsLoose = query.groups.length > 0 && !good(exact);
-  if (needsLoose && query.maxPrice !== undefined && good(await readRows(scope, { query: { ...query, maxPrice: undefined, limit: 1 }, catalogSplit }))) {
-    // The store has it, only dearer: a "typo" would offer something else ("قلايه" is one letter from "غلايه").
-    needsLoose = false;
-  }
-  const rows = needsLoose ? await readRows(scope, { query, catalogSplit, loose: true }) : exact;
+  const rows = await searchTwice(query, (wanted, loose) => readRows(scope, { query: wanted, catalogSplit, loose }));
   return toFacts(rows, scope);
 }
 

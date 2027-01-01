@@ -1,4 +1,5 @@
 import { maskPhones, runTurn, type TurnDeps } from "@workspace/agent/core";
+import { createExternalConnector } from "../connectors/external/external-connector.server";
 import { createTallabyConnector } from "../connectors/tallaby/tallaby-connector.server";
 import type { ProductFact, StoreConnector } from "../connectors/store-connector.types";
 import { readTurn, readTurns, saveTurn, type SavedAnswer, type SavedTurn, type Shopper } from "../conversations/conversations.server";
@@ -22,6 +23,8 @@ import type { ChatSettings } from "../settings/settings.dto";
 export type ChatContext = Shopper & {
   settings: ChatSettings;
   locale: "ar" | "en";
+  /** An outside website and its name. Without it, a store on Tallaby. */
+  outside?: { name: string };
   /** The store's own answers, for example from a cache. */
   knowledge?: () => Promise<KnowledgeEntry[]>;
 };
@@ -31,7 +34,8 @@ export type AnswerDeps = Partial<TurnDeps> & { quota?: ReplyQuota; save?: typeof
 const HISTORY_TURNS = 6;
 
 function connectorFor(context: ChatContext): StoreConnector {
-  const { accountId, siteId, locale, settings, knowledge } = context;
+  const { accountId, siteId, locale, settings, knowledge, outside } = context;
+  if (outside) return createExternalConnector({ accountId, siteId }, { name: outside.name, knowledge });
   return createTallabyConnector(
     { sellerId: accountId, storeId: siteId, locale },
     { use: settings.use, sharesContact: settings.can.shareContact, hiddenProductIds: settings.hiddenProductIds, hiddenCategoryIds: settings.hiddenCategoryIds, knowledge },
@@ -40,8 +44,8 @@ function connectorFor(context: ChatContext): StoreConnector {
 
 const OPTIONS_SHOWN = 6;
 
-const toCard = ({ id, title, price, listPrice, currency, available, preorder, image, path, options }: ProductFact): ProductCard => ({
-  ...{ id, title, price, listPrice, currency, available, preorder, image, path },
+const toCard = ({ id, title, price, priceFrom, listPrice, currency, available, preorder, image, path, options }: ProductFact): ProductCard => ({
+  ...{ id, title, price, ...(priceFrom && { priceFrom }), listPrice, currency, available, preorder, image, path },
   options: options.filter((option) => option.available).map((option) => option.name).slice(0, OPTIONS_SHOWN),
 });
 
@@ -128,7 +132,7 @@ export async function answerShopper(context: ChatContext, message: ShopperMessag
 
   const feature = createChatFeature(connector, { tone: settings.tone, showsProducts });
   const input: ChatInput = { text, locale, ...historyOf(turns) };
-  const result = await runTurn(feature, input, { turnId: message.turnId, sellerId: context.accountId, refId: context.siteId, quota, signal }, turnDeps);
+  const result = await runTurn(feature, input, { turnId: message.turnId, ...(context.outside ? { ownerRef: context.accountId } : { sellerId: context.accountId }), refId: context.siteId, quota, signal }, turnDeps);
   if (result.status === "failed") {
     if (result.error === "aborted") return { kind: "failed" };
     return failed(result.error === "no_quota" ? "closed" : null);

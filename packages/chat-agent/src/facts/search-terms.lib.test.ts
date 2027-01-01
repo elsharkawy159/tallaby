@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exactPatterns, francoPattern, typoPatterns } from "../connectors/tallaby/search-patterns.lib";
+import { exactPatterns, francoPattern, typoPatterns } from "../connectors/search-patterns.lib";
 import { budgetIn, searchTerms, topicsIn } from "./search-terms.lib";
 
 describe("searchTerms", () => {

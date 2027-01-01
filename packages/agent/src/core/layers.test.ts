@@ -52,6 +52,9 @@ describe("AI layers", () => {
       name === "@workspace/agent/core" ||
       // Arabic spelling rules: pure text, no data.
       name === "@workspace/lib/docs/docs-search" ||
+      // An outside store is its saved rows and its public pages, never Tallaby's own stores.
+      (/^chat-agent\/src\/connectors\/(?:external\/|search-score\.server)/.test(file) && name === "@workspace/db") ||
+      (/^chat-agent\/src\/(?:connectors\/external|sites)\//.test(file) && name === "@workspace/store-reader") ||
       ((file.startsWith("chat-agent/src/connectors/tallaby/") || /^chat-agent\/src\/(?:accounts|sites|settings|quota|knowledge|conversations|chat)\//.test(file)) && (name === "@workspace/db" || name.startsWith("@workspace/lib")));
     expect(imports.filter(([file, name]) => !allowed(file, name))).toEqual([]);
     expect(imports.length).toBeGreaterThan(5);

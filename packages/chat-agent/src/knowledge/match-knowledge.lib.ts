@@ -17,7 +17,7 @@ function rootOf(word: string): string {
   return bare.replace(/^[بهح]?[يتن](?=.{3})/, "").replace(/(?<=.{3})(?:وا|ها|كم|كو|ين|ون|ات|ه|و|ي)$/, "");
 }
 
-const rootsOf = (text: string): Set<string> => new Set(wordsOf(text).filter((word) => word.length > 1 && !STOP_WORDS.has(word) && !STOP_WORDS.has(withoutArticle(word))).map(rootOf));
+export const rootsOf = (text: string): Set<string> => new Set(wordsOf(text).filter((word) => word.length > 1 && !STOP_WORDS.has(word) && !STOP_WORDS.has(withoutArticle(word))).map(rootOf));
 
 const IN_QUESTION = 3;
 const IN_ANSWER = 1;

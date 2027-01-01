@@ -1,4 +1,4 @@
-import type { SearchGroup } from "../store-connector.types";
+import type { SearchGroup } from "./store-connector.types";
 
 /**
  * LIKE patterns for text that `searchTextSql` prepared: one spelling, words
