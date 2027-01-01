@@ -42,4 +42,4 @@ export { applyTemplate, listTemplates, saveTemplate } from "./templates.server";
 export type { SalesTemplate, TemplateEffect, TemplateInput } from "./templates.server";
 export { getOwnMonth, listOwnMonths } from "./performance/own.server";
 export { listSalesMerchants } from "./performance/merchants.server";
-export { getTeamMonth, getTeamPerson, listTeamMonths } from "./performance/team.server";
+export { getTeamMonth, getTeamPerson, getTeamPersonName, listTeamMonths } from "./performance/team.server";

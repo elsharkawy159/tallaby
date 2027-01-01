@@ -148,20 +148,20 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
   it("the list and the search hold nobody else's, whatever is asked for", async () => {
     const word = `w${randomUUID().slice(0, 8)}`;
     const [a, b] = [await lead({ searchWords: word }), await lead({ ownerMemberId: ali.id, businessName: "Theirs", searchWords: word })];
-    const found = async (team?: boolean) => {
-      const answer = await actions.searchLeads({ search: word, team, page: 1 });
+    const found = async (whose?: string) => {
+      const answer = await actions.searchLeads({ search: word, whose, page: 1 });
       return answer.error === null ? answer.rows.map(({ id }) => id).sort() : answer.error;
     };
-    expect([await found(), await found(true)]).toEqual([[a.id], [a.id]]);
+    expect([await found(), await found("team"), await found(ali.id), await found("none")]).toEqual([[a.id], [a.id], [], []]);
     for (const whose of [undefined, "team" as const]) {
       const { rows } = await views.leadsView(mona, { ...ask, whose });
       expect(rows.length).toBeGreaterThan(0);
       expect(rows.every(({ mine }) => mine)).toBe(true);
     }
     session.user = manager.userId;
-    expect([await found(), await found(true)], "a manager asks for the team").toEqual([[], [a.id, b.id].sort()]);
+    expect([await found(), await found("team")], "a manager asks for the team").toEqual([[], [a.id, b.id].sort()]);
     session.user = stranger.userId;
-    expect([await found(), await found(true)]).toEqual([[], []]);
+    expect([await found(), await found("team")]).toEqual([[], []]);
     expect(inspect(printed)).not.toContain(word);
   });
 
@@ -271,7 +271,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
       }
       expect(await actions.addLead({ businessName: "Early", email: `early-${randomUUID()}@example.test` })).toEqual({ error: "not_allowed" });
       const filters = { view: "all", whose: "team" };
-      expect(await actions.searchLeads({ search: "Hoda", team: true, page: 1 })).toEqual({ error: "not_allowed" });
+      expect(await actions.searchLeads({ search: "Hoda", whose: "team", page: 1 })).toEqual({ error: "not_allowed" });
       expect(await actions.moreCards({ status: "new", seen: [], filters })).toEqual({ error: null, cards: [], total: 0 });
       expect(await actions.boardAgain({ sizes: { new: 50 }, filters })).toMatchObject({ error: null, board: { new: { cards: [], total: 0 } } });
       expect([await views.followUps(me), await views.assignView(me, { page: 1 })]).toEqual([{ today: 0, overdue: 0 }, null]);
@@ -401,11 +401,11 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
   });
 
   it("the page that gives leads out: the team's unassigned ones and who can get them, with no login, email or pay", async () => {
-    const [pool, owned, foreign] = [await lead({ ownerMemberId: null, teamManagerId: manager.id }), await lead(), await lead({ ownerMemberId: null })];
+    const [pool, owned, foreign, closed] = [await lead({ ownerMemberId: null, teamManagerId: manager.id }), await lead(), await lead({ ownerMemberId: null }), await lead({ ownerMemberId: null, teamManagerId: manager.id, status: "not_interested" })];
     const page = (await views.assignView(manager, { page: 1 }))!;
     const ids = page.rows.map(({ id }) => id);
     expect(ids).toContain(pool.id);
-    for (const row of [owned, foreign]) expect(ids).not.toContain(row.id);
+    for (const row of [owned, foreign, closed]) expect(ids).not.toContain(row.id);
     expect(page.people.map(({ id, you }) => [id, you])).toEqual(expect.arrayContaining([[manager.id, true], [mona.id, false], [ali.id, false]]));
     expect(page.people.map(({ id }) => id)).not.toContain(stranger.id);
     expect(Object.keys(page.people[0]!).sort()).toEqual(["id", "name", "open", "overdue", "startsOn", "you"]);

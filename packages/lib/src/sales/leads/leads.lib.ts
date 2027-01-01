@@ -153,6 +153,8 @@ export type LeadFilter = {
   city?: string | null;
   /** Open leads whose follow-up is today, was before, or both (`now`). */
   due?: "today" | "overdue" | "now" | null;
+  /** Only what can still be given to somebody. */
+  waiting?: boolean;
   sort?: LeadSort | null;
   page: number;
   /** Up to LEADS_PAGE_MAX; else LEADS_PAGE_SIZE. */
@@ -397,6 +399,8 @@ export const leadFilter = z.object({
   industry: choice(z.enum(INVITE_INDUSTRIES)),
   city: z.string().max(500).transform(plain).nullish(),
   due: choice(z.enum(["today", "overdue", "now"])),
+  /** Only what can still be given to somebody: not closed, and not forgotten. */
+  waiting: z.boolean().optional(),
   sort: z.enum(LEAD_SORTS).catch("newest"),
   /** Text in an address. */
   page: z.coerce.number().catch(1),

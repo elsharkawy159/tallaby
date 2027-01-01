@@ -423,6 +423,12 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       const total = async (due?: "today" | "overdue") => (await s.listLeads(viewer, { ...filter, due, page: 1 })).total;
       expect(await s.leadCounts(viewer, filter)).toEqual({ all: await total(), today: await total("today"), overdue: await total("overdue") });
     }
+    // Waiting to be given: nobody's, and not closed or forgotten.
+    for (const status of ["not_interested", "paid"] as const) await lead({ teamManagerId: manager.id, status });
+    await lead({ teamManagerId: manager.id, forgottenAt: new Date().toISOString() });
+    const waiting = { ownerId: "none", waiting: true } as const;
+    expect([await s.leadCounts(manager.viewer, waiting), (await s.listLeads(manager.viewer, { ...waiting, page: 1 })).total]).toEqual([{ all: 1, today: 0, overdue: 0 }, 1]);
+    expect((await s.leadCounts(manager.viewer, { ownerId: "none" })).all).toBe(4);
     const starts = await person({ joinedOn: later });
     await lead({ ownerMemberId: starts.id, nextFollowUp: today });
     expect(await s.leadCounts(starts.viewer), "before the first day").toEqual({ all: 0, today: 0, overdue: 0 });

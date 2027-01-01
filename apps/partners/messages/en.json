@@ -796,7 +796,8 @@
           "title": "Nothing found",
           "body": "Try the start of a name, a phone or an email."
         },
-        "unavailable": "Leads aren't available right now. Ask your manager."
+        "unavailable": "Leads aren't available right now. Ask your manager.",
+        "labelPerson": "Search the leads of {name}"
       },
       "empty": {
         "start": {
@@ -814,13 +815,14 @@
         "person": "This person has no leads now.",
         "due": {
           "title": "Nothing to follow up today",
-          "body": "A lead shows up here on the day you set for it.",
+          "body": "A lead shows up here on the day set for its follow-up.",
           "action": "See all leads"
         },
         "filtered": {
           "title": "No leads match these filters",
           "body": "Change or clear them."
-        }
+        },
+        "team": "Your team's leads show up here."
       },
       "columns": {
         "lead": "Lead",
@@ -1129,7 +1131,8 @@
         "placeholderTeam": "Merchant name",
         "nothingTeam": "Try the start of the name. The team's merchants are found by name only.",
         "found": "{count, plural, =0 {No results} one {# merchant} other {# merchants}}",
-        "unavailable": "Your merchants aren't available right now. Ask your manager."
+        "unavailable": "Your merchants aren't available right now. Ask your manager.",
+        "labelPerson": "Search the merchants of {name}"
       },
       "columns": {
         "name": "Merchant",
@@ -1433,11 +1436,13 @@
         "extra": "Extra, waiting included (EGP)",
         "approved": "Approved (EGP)",
         "waiting": "Waiting to be approved (EGP)"
-      }
+      },
+      "ofTarget": "{done} of {target} by people who have a target",
+      "partTarget": "Target for part of the month"
     },
     "people": {
       "title": "Team",
-      "body": "The team's counts and targets, month by month.",
+      "body": "Counts and targets of the people on your team now, month by month.",
       "loading": "Loading the team's numbers...",
       "noMoney": "Managers see counts and targets, never the team's bonuses.",
       "filters": {
@@ -1451,15 +1456,15 @@
         "assign": "Assign leads"
       },
       "total": {
-        "title": "The whole team in {month}",
-        "running": "The whole team this month so far",
+        "title": "Everybody on your team now: {month}",
+        "running": "Everybody on your team now: this month so far",
         "withoutTarget": "{count, plural, one {# person has no target: they add to the count, not to the target.} other {# people have no target: they add to the count, not to the target.}}",
         "notYou": "Your own numbers aren't included. They are on your Performance page."
       },
       "funnel": {
-        "title": "Leads given to the team in {month}",
-        "body": "Counts what happened after a lead was given, up to now. Leads that employees add themselves aren't included.",
-        "empty": "No leads were given to the team in this month.",
+        "title": "Leads given in {month}",
+        "body": "Leads given to the people on your team now, and what happened after that, up to today. Leads that employees add themselves aren't included.",
+        "empty": "No leads were given in this month to the people on your team now.",
         "steps": {
           "given": "Given",
           "contacted": "Contacted",
@@ -1470,8 +1475,9 @@
       },
       "list": {
         "title": "People",
-        "body": "Open leads and late follow-ups are as of now, whatever the month.",
-        "download": "Download CSV"
+        "body": "Counts include what is waiting to be approved. Open leads and late follow-ups are as of now, whatever the month.",
+        "download": "Download CSV",
+        "waiting": "Counts include what is waiting to be approved."
       },
       "columns": {
         "name": "Name",
@@ -1498,7 +1504,13 @@
       },
       "csv": {
         "status": "Employee status",
-        "state": "Month state"
+        "state": "Month state",
+        "employee": "Employee (team as it is now)",
+        "registered": "Registrations, waiting included",
+        "paying": "Paying merchants, waiting included",
+        "covers": "Target covers",
+        "whole": "The whole month",
+        "part": "Part of the month"
       },
       "empty": {
         "start": {
@@ -1510,8 +1522,8 @@
           "body": "Ask your manager about it."
         },
         "none": {
-          "title": "Nobody worked on your team in this month",
-          "body": "Everybody who worked on your team in the month you choose shows up here."
+          "title": "Nobody who is on your team now worked in this month",
+          "body": "Each month shows the people who are on your team now, if they worked in it."
         }
       },
       "person": {
@@ -1536,7 +1548,9 @@
           "all": "See the leads",
           "merchants": "See the merchants"
         }
-      }
+      },
+      "later": "Starting later:",
+      "laterAnd": ", "
     }
   }
 }

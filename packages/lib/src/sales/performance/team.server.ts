@@ -12,7 +12,7 @@ import { CONTACT_KINDS, type LeadResult } from "../leads/leads.lib";
 import { isOpenLead } from "../leads/reach.server";
 import { cairoMonth, monthBounds, nextMonth } from "../month.lib";
 import { FIRST_MONTH, invalid, isMonth, NOT_FOUND, readMonth, teamReach, type PersonMonth } from "./month.server";
-import { isOfPerson, monthCounts, teamTotal, type MonthCounts, type TeamFunnel, type TeamPerson } from "./performance.lib";
+import { isOfPerson, monthCounts, teamTotal, type LaterPerson, type MonthCounts, type TeamFunnel, type TeamPerson, type TeamTotal } from "./performance.lib";
 
 type Leads = TeamPerson["leads"];
 const NO_LEADS: Leads = { open: 0, dueToday: 0, late: 0, contactedThisMonth: 0 };
@@ -68,32 +68,37 @@ async function readLeads(q: Queryable, month: string, people: string[], receiver
 
 /**
  * A month of everybody whose manager this is today and who worked in it, by name. The manager's
- * own counts aren't in it. `not_found`: no team to read, or a month that hasn't started.
+ * own counts aren't in it. With the running month also who starts later (ruling D-10): they are in
+ * no count. `not_found`: no team to read, or a month that hasn't started.
  */
-export async function getTeamMonth(userId: string, month: string, q: Queryable = db): Promise<LeadResult<{ people: TeamPerson[]; total: MonthCounts; funnel: TeamFunnel }>> {
+export async function getTeamMonth(userId: string, month: string, q: Queryable = db): Promise<LeadResult<{ people: TeamPerson[]; later: LaterPerson[]; total: TeamTotal; funnel: TeamFunnel }>> {
   if (!isMonth(month)) return invalid("month");
   try {
     const team = await teamReach(userId, "team.performance", q);
-    if (!team || month > cairoMonth(new Date())) return NOT_FOUND;
+    const running = cairoMonth(new Date());
+    if (!team || month > running) return NOT_FOUND;
     const all = await readMonth(q, team, month);
     const rows = all.filter(({ record }) => isOfPerson(record));
     const idsOf = (months: PersonMonth[]) => months.map(({ person }) => person.id);
     // Leads may be given to somebody before their first month.
     const leads = await readLeads(q, month, idsOf(rows), idsOf(all));
     const people = rows.map((row) => personOf(row, leads.of.get(row.person.id)));
-    return { ok: true, people, total: teamTotal(month, people.map((person) => person.month)), funnel: leads.funnel };
+    const later = month < running ? [] : all.filter((row) => !rows.includes(row) && row.person.status !== "ended").map(({ person, record }) => ({ memberId: person.id, name: person.name, startsOn: record.periods[0]!.joinedOn }));
+    return { ok: true, people, later, total: teamTotal(month, people.map((person) => person.month)), funnel: leads.funnel };
   } catch (error) {
     throw withoutValues(error);
   }
 }
 
-/** The months a manager can ask for, the newest first: from the first one that one of their people worked in to the running one, which is there without people too. */
+/** The months a manager can ask for, the newest first: from the first one that one of their people worked or was given a lead in, to the running one, which is there without people too. */
 export async function listTeamMonths(userId: string, q: Queryable = db): Promise<LeadResult<{ months: string[] }>> {
   try {
     const team = await teamReach(userId, "team.performance", q);
     if (!team) return NOT_FOUND;
+    const given = sql`(SELECT to_char(min(a.created_at) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM') FROM ${salesLeadActivities} a
+      WHERE a.kind = 'assignment' AND a.to_value IN (SELECT 'member:' || ${salesMembers.id} FROM ${salesMembers} WHERE ${team}))`;
     const [row] = await q
-      .select({ first: sql<string | null>`to_char(min(least(${salesMembers.joinedOn}, (SELECT min(p.joined_on) FROM ${salesMemberPeriods} p WHERE p.member_id = ${salesMembers.id}))), 'YYYY-MM')` })
+      .select({ first: sql<string | null>`least(to_char(min(least(${salesMembers.joinedOn}, (SELECT min(p.joined_on) FROM ${salesMemberPeriods} p WHERE p.member_id = ${salesMembers.id}))), 'YYYY-MM'), ${given})` })
       .from(salesMembers)
       .where(team);
     const running = cairoMonth(new Date());
@@ -101,6 +106,18 @@ export async function listTeamMonths(userId: string, q: Queryable = db): Promise
     const months = [running];
     for (let month = first < FIRST_MONTH ? FIRST_MONTH : first; month < running; month = nextMonth(month)) months.splice(1, 0, month);
     return { ok: true, months };
+  } catch (error) {
+    throw withoutValues(error);
+  }
+}
+
+/** The name of one of a manager's people, for a page that shows nothing else of them. Null for everybody else. */
+export async function getTeamPersonName(userId: string, memberId: string, q: Queryable = db): Promise<string | null> {
+  try {
+    const team = isUuid(memberId) ? await teamReach(userId, "team.performance", q) : null;
+    if (!team) return null;
+    const [person] = await q.select({ name: salesMembers.name }).from(salesMembers).where(and(eq(salesMembers.id, memberId), team));
+    return person?.name ?? null;
   } catch (error) {
     throw withoutValues(error);
   }

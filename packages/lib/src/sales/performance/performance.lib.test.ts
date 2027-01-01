@@ -168,7 +168,7 @@ describe("the counts of a month", () => {
 
   it("of a team: everything done, and the targets of those who have one", () => {
     const people = [record({ all: c(5, 3), approved: c(5, 1) }), record({ rules: FULL_TIME_RULES, all: c(7, 2) }), record({ rules: null, all: c(1, 1) })].map(monthCounts);
-    expect(teamTotal("2026-01", people)).toEqual({ month: "2026-01", registered: { done: 13, pending: 0, target: 150 }, paying: { done: 6, pending: 2, target: 60 }, share: { days: 31, of: 31, prorated: false } });
+    expect(teamTotal("2026-01", people)).toEqual({ month: "2026-01", registered: { done: 13, pending: 0, target: 150 }, paying: { done: 6, pending: 2, target: 60 }, share: { days: 31, of: 31, prorated: false }, ofTarget: { registered: 12, paying: 5 } });
     expect(teamTotal("2026-02", [])).toMatchObject({ registered: { done: 0, target: null }, share: { days: 28, of: 28, prorated: false } });
   });
 });

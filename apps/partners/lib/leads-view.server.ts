@@ -89,17 +89,17 @@ export async function receiversOf(me: Me): Promise<LeadReceiver[] | null> {
   return people && people.map(({ id, name, open, overdue, startsOn }) => ({ id, name, open, overdue, startsOn, you: id === me.id }));
 }
 
-/** The leads of a manager's team that nobody has yet, and who can get them. Null for anybody else. */
+/** The leads of a manager's team that nobody has yet and can still be given out, and who can get them. Null for anybody else. */
 export async function assignView(me: Me, { status, industry, sort, page }: Partial<LeadsQuery> & Pick<LeadsQuery, "page">) {
   const people = await receiversOf(me);
   if (!people) return null;
-  const { rows, total, counts } = await listLeads(viewer(me), { ownerId: "none", status, industry, sort, page, size: LEADS_PAGE_MAX });
+  const { rows, total, counts } = await listLeads(viewer(me), { ownerId: "none", waiting: true, status, industry, sort, page, size: LEADS_PAGE_MAX });
   return { people, rows: rows.map((row) => itemOf(me, row)), total, counts, ...pageOf(page, total, LEADS_PAGE_MAX) };
 }
 
 /** What is searched for stays out of addresses and logs: only an action asks this. */
-export async function findLeads(me: Me, { search, team, page }: { search: string; team?: boolean; page: number }) {
-  const { rows, total } = await listLeads(viewer(me), { ...scope(me, team === true ? "team" : undefined), search, page });
+export async function findLeads(me: Me, { search, whose, page }: { search: string; whose?: string; page: number }) {
+  const { rows, total } = await listLeads(viewer(me), { ...scope(me, whose), search, page });
   return { rows: rows.map((row) => itemOf(me, row)), total, ...pageOf(page, total, LEADS_PAGE_SIZE) };
 }
 

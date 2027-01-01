@@ -29,7 +29,7 @@ async function search(page: ReactElement, locale: "ar" | "en") {
   return document.querySelector("[role=alert]")!.textContent;
 }
 const LISTS = {
-  leads: <LeadsSearch team={false} today="2027-01-10">{null}</LeadsSearch>,
+  leads: <LeadsSearch today="2027-01-10">{null}</LeadsSearch>,
   merchants: <TeamMerchantsSearch>{null}</TeamMerchantsSearch>,
 };
 
@@ -38,4 +38,12 @@ it.each([["leads", "en"], ["leads", "ar"], ["merchants", "en"], ["merchants", "a
   expect(await search(LISTS[list], locale)).toBe((locale === "ar" ? ar : en).team[list].search.unavailable);
   answer.mockResolvedValue({ error: "team_paused" });
   expect(await search(LISTS[list], locale)).toBe((locale === "ar" ? ar : en).team.invites.errors.team_paused);
+});
+
+it.each([["leads", "en"], ["leads", "ar"], ["merchants", "en"], ["merchants", "ar"]] as const)("%s, %s: a search from one person's list stays within that person, and says whose it is", async (list, locale) => {
+  answer.mockResolvedValue({ error: "not_allowed" });
+  const whose = "0f0e5a52-8a4e-4f4f-9a53-0a7f3f1b2c11";
+  await search(list === "leads" ? <LeadsSearch whose={whose} person="Mona" today="2027-01-10">{null}</LeadsSearch> : <TeamMerchantsSearch whose={whose} person="Mona">{null}</TeamMerchantsSearch>, locale);
+  expect(answer).toHaveBeenLastCalledWith({ search: "Hoda", page: 1, whose });
+  expect(document.querySelector("[role=search]")!.getAttribute("aria-label")).toContain("Mona");
 });

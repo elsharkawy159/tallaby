@@ -3,9 +3,9 @@ import type { KpiCount, TeamPerson } from "@workspace/lib/sales";
 import { nextSort, PEOPLE_SORTS, sortPeople, withoutTarget } from "./people.lib";
 
 const kpi = (done: number, target: number | null): KpiCount => ({ done, pending: 0, target });
-const person = (name: string, registered: KpiCount, paying: KpiCount, open = 0, late = 0): TeamPerson => ({
+const person = (name: string, registered: KpiCount, paying: KpiCount, open = 0, late = 0, prorated = false): TeamPerson => ({
   memberId: name, name, avatarUrl: null, status: "active",
-  month: { month: "2027-01", registered, paying, share: { days: 31, of: 31, prorated: false } },
+  month: { month: "2027-01", registered, paying, share: { days: prorated ? 1 : 31, of: 31, prorated } },
   leads: { open, dueToday: 0, late, contactedThisMonth: 0 },
 });
 const people = [
@@ -21,6 +21,14 @@ it("goes by the share of the target that was reached, and who has none comes las
   expect(names("registered_up")).toEqual(["Ziad", "Mona", "Aya", "Basma"]);
   expect(names("paying_down")).toEqual(["Basma", "Ziad", "Mona", "Aya"]);
   expect(names("paying_up")).toEqual(["Mona", "Ziad", "Basma", "Aya"]);
+});
+
+it("who has a target for part of the month comes after those with a whole one and before those with none, by their counts", () => {
+  const team = [...people, person("Hany", kpi(10, 2), kpi(0, 1), 0, 0, true), person("Dina", kpi(3, 2), kpi(6, 1), 0, 0, true)];
+  const order = (sort: (typeof PEOPLE_SORTS)[number]) => sortPeople(team, sort, "en").map(({ name }) => name);
+  expect(order("registered_down")).toEqual(["Mona", "Ziad", "Hany", "Dina", "Basma", "Aya"]);
+  expect(order("registered_up")).toEqual(["Ziad", "Mona", "Dina", "Hany", "Aya", "Basma"]);
+  expect(order("paying_down")).toEqual(["Basma", "Ziad", "Mona", "Dina", "Hany", "Aya"]);
 });
 
 it("goes by leads and late follow-ups, the same number by name", () => {

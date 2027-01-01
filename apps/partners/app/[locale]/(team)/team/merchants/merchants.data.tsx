@@ -59,7 +59,7 @@ export async function TeamMerchantsData({ member, userId, query, person }: { mem
   return (
     <>
       {ways}
-      <TeamMerchantsSearch key={whose ?? "own"} team={whose !== undefined}>
+      <TeamMerchantsSearch key={whose ?? "own"} whose={whose} person={person}>
         <Card>
           <div className="p-(--s-pad-card) max-[600px]:p-3">
             <TabRow current={stage ?? "all"} aria-label={t("tabs")} className="-mx-1 flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]">

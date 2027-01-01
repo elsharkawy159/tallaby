@@ -7,7 +7,7 @@ import { formatEgp, formatList, formatNumber } from "@/lib/i18n/format.lib";
 export type Say = ReturnType<typeof useTranslations<"team.performance">>;
 
 /** How many are missing to the target of a count; 0 without one. */
-export const leftTo = ({ target, done }: KpiCount) => Math.max(0, (target ?? 0) - done);
+export const leftTo = ({ target, done }: Pick<KpiCount, "done" | "target">) => Math.max(0, (target ?? 0) - done);
 
 /** Whether anything is asked for in this month. Without it there is no bonus either, whatever the plan says. */
 export const hasTarget = (month: MonthCounts) => KPI_KEYS.some((key) => month[key].target !== null);

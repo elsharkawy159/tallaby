@@ -5,13 +5,14 @@ import { searchTeamMerchants } from "@/actions/team-merchants";
 import { ListSearch } from "@/components/list-search.client";
 import { TeamMerchantsTable } from "./merchants-table";
 
-/** Searches every merchant of the page's owner, or of their team, in every stage. A team's are found by name only: their phones and emails are for who has them. */
-export function TeamMerchantsSearch({ team = false, children }: { team?: boolean; children: React.ReactNode }) {
+/** Searches every merchant of the page's owner, or for a manager of their team or one `person`, in every stage. A team's are found by name only: their phones and emails are for who has them. */
+export function TeamMerchantsSearch({ whose, person, children }: { whose?: string; person?: string; children: React.ReactNode }) {
   const t = useTranslations("team.merchants.search");
+  const team = whose !== undefined;
   return (
     <ListSearch
-      search={(input) => searchTeamMerchants({ ...input, team })}
-      label={t(team ? "labelTeam" : "label")}
+      search={(input) => searchTeamMerchants({ ...input, whose })}
+      label={person ? t("labelPerson", { name: person }) : t(team ? "labelTeam" : "label")}
       unavailable={t("unavailable")}
       placeholder={team ? t("placeholderTeam") : undefined}
       nothing={team ? t("nothingTeam") : undefined}

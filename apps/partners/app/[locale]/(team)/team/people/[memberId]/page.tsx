@@ -8,6 +8,7 @@ import { CountsTable } from "@/components/performance/months-table";
 import { MonthsCard } from "@/components/performance/months-card";
 import { MonthsChart } from "@/components/performance/months-chart";
 import { hasTarget } from "@/components/performance/performance.lib";
+import { targetCovers } from "@/components/performance/people.lib";
 import { PersonStatus } from "@/components/performance/person-status";
 import { Progress } from "@/components/performance/progress";
 import { Button, Card, EmptyState, Note, PageContainer, PageHeader, SectionCard } from "@/components/ui";
@@ -35,6 +36,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
   const { person, statuses, latest, years, year, months } = view;
   const running = cairoMonth(new Date());
   const current = latest[0]?.month === running ? latest[0] : undefined;
+  const part = current && targetCovers(current) === "part";
   const number = (value: number) => formatNumber(value, locale);
   const leadsOf = (status?: string) => listHref("/team/leads", { view: "all", whose: person.memberId, status });
   const held = LEAD_STATUSES.filter((status) => statuses[status] > 0);
@@ -60,13 +62,13 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <section aria-label={tCounts("month.title")} className="flex flex-col gap-3">
           <h2 className="text-(length:--s-fs-section) leading-normal font-bold text-(--s-ink)">{tCounts("month.title")}</h2>
           <div className="grid grid-cols-2 gap-3.5 max-[600px]:gap-2.5">
-            <Progress of="registered" month={current} />
-            <Progress of="paying" month={current} />
+            <Progress of="registered" month={current} countsOnly={part} />
+            <Progress of="paying" month={current} countsOnly={part} />
           </div>
           {!hasTarget(current) ? (
             <Note tone="amber">{t("person.notSet")}</Note>
           ) : (
-            current.share.prorated && <Note>{t("person.share", { days: number(current.share.days), of: number(current.share.of) })}</Note>
+            part && <Note>{t("person.share", { days: number(current.share.days), of: number(current.share.of) })}</Note>
           )}
         </section>
       )}
@@ -110,7 +112,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
       {year ? (
         <>
           <MonthsChart months={latest.toReversed()} running={running} description={t("person.chart", { months: latest.length })} />
-          <MonthsCard path={`/team/people/${person.memberId}`} year={year} years={years} label={t("person.months", { name: person.name })}>
+          <MonthsCard path={`/team/people/${person.memberId}`} year={year} years={years} label={t("person.months", { name: person.name })} body={t("list.waiting")}>
             <CountsTable label={t("person.months", { name: person.name })} months={months} running={running} />
           </MonthsCard>
         </>

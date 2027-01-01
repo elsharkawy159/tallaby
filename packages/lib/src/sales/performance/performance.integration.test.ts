@@ -268,7 +268,22 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
       expect(answer.people.map(({ memberId }) => memberId)).toEqual([a.id, b.id]);
       expect(answer.people[0]).toMatchObject({ name: "Aya", avatarUrl: "https://example.test/a.png", status: "active", month: { registered: { done: 3, pending: 0, target: 50 }, paying: { done: 2, pending: 2, target: 20 } } });
       expect(answer.people[1]!.month.registered).toEqual({ done: 1, pending: 0, target: null });
-      expect(answer.total).toMatchObject({ month: now, registered: { done: 4, target: 50 }, paying: { done: 2, pending: 2, target: 20 } });
+      expect(answer.total).toMatchObject({ month: now, registered: { done: 4, target: 50 }, paying: { done: 2, pending: 2, target: 20 }, ofTarget: { registered: 3, paying: 2 } });
+    });
+
+    it("names who starts later beside the running month, and counts them nowhere", async () => {
+      const boss = await manager();
+      const first = addCalendarDays(today, 40);
+      const later = await person({ name: "Later", managerId: boss.id, joinedOn: first });
+      const back = await person({ name: "Back", managerId: boss.id, joinedOn: first });
+      await d.db.insert(d.salesMemberPeriods).values({ memberId: back.id, joinedOn: `${last}-01`, endedOn: `${last}-10` });
+      await person({ name: "Gone", managerId: boss.id, joinedOn: first, status: "ended", endedOn: first });
+      await person({ name: "Theirs", managerId: (await manager()).id, joinedOn: first });
+      const answer = await team(boss.userId);
+      expect(answer.later).toEqual([{ memberId: back.id, name: "Back", startsOn: first }, { memberId: later.id, name: "Later", startsOn: first }]);
+      expect([answer.people, answer.total.registered]).toEqual([[], { done: 0, pending: 0, target: null }]);
+      const before = await team(boss.userId, last);
+      expect([before.later, before.people.map(({ name }) => name)]).toEqual([[], ["Back"]]);
     });
 
     it("what each has to do now, and the leads they contacted in the month", async () => {
@@ -432,6 +447,15 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
       expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now, last, before(last)] });
     });
 
+    it("starts with the first leads given to one of today's people, and that month has its funnel", async () => {
+      const [boss, other] = [await manager(), await manager()];
+      const p = await person({ managerId: boss.id, joinedOn: `${now}-01` });
+      await lead(p.id, { givenAt: monthBounds(last).start.toISOString() });
+      await lead((await person({ managerId: other.id, joinedOn: `${now}-01` })).id, { givenAt: monthBounds(before(last)).start.toISOString() });
+      expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now, last] });
+      expect(await team(boss.userId, last)).toMatchObject({ people: [], later: [], funnel: { given: 1 } });
+    });
+
     it("is the running month alone without people, or before the first one starts", async () => {
       const boss = await manager();
       expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now] });
@@ -441,6 +465,22 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
 
     it("nobody else has them", async () => {
       for (const viewer of [await person(), await manager({ status: "paused" }), { userId: randomUUID() }]) expect(await s.listTeamMonths(viewer.userId)).toEqual(notFound);
+    });
+  });
+
+  describe("getTeamPersonName", () => {
+    it("the name alone, by a small read, for their present manager and nobody else", async () => {
+      const [boss, other] = [await manager(), await manager()];
+      const p = await person({ name: "Aya", managerId: boss.id });
+      expect(await s.getTeamPersonName(boss.userId, p.id)).toBe("Aya");
+      for (const [viewer, id] of [[other.userId, p.id], [p.userId, p.id], [boss.userId, boss.id], [boss.userId, randomUUID()], [boss.userId, "x"], [randomUUID(), p.id], [(await manager({ status: "paused" })).userId, p.id]] as const) expect(await s.getTeamPersonName(viewer, id)).toBeNull();
+      const asked: string[] = [];
+      const q = drizzle((d.db as unknown as { $client: never }).$client, { logger: { logQuery: (query) => void asked.push(query) } });
+      await s.getTeamPersonName(boss.userId, p.id, q as never);
+      expect(asked).toHaveLength(2);
+      expect(asked.join()).not.toMatch(/sales_credits|sales_plan_versions|sales_leads/);
+      await d.db.update(d.salesMembers).set({ managerId: other.id }).where(d.eq(d.salesMembers.id, p.id));
+      expect([await s.getTeamPersonName(boss.userId, p.id), await s.getTeamPersonName(other.userId, p.id)]).toEqual([null, "Aya"]);
     });
   });
 

@@ -47,8 +47,8 @@ export async function recordContact(input: LogContactInput & { entryKey: string 
   return teamAction("lead contact", "leads.own", async (_, userId) => answer(await logContact(viewer(userId), input), nothing), workTries);
 }
 
-/** Here and not in the page's address: a name, a phone or an email is somebody's. */
-export async function searchLeads(input: { search: string; team?: boolean; page: number }): Promise<LeadAnswer<{ rows: LeadItem[]; total: number; page: number; pages: number }>> {
+/** Here and not in the page's address: a name, a phone or an email is somebody's. `whose`: as in the address of the list it is searched from. */
+export async function searchLeads(input: { search: string; whose?: string; page: number }): Promise<LeadAnswer<{ rows: LeadItem[]; total: number; page: number; pages: number }>> {
   return teamAction("search leads", "leads.own", async (id, userId, { employed }) => (employed ? { error: null, ...(await findLeads({ id, userId }, input)) } : { error: "not_allowed" }), workTries);
 }
 

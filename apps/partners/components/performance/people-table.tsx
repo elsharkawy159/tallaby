@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { KpiCount, TeamPerson } from "@workspace/lib/sales";
+import type { KpiKey, MonthCounts, TeamPerson } from "@workspace/lib/sales";
 import { cn } from "@workspace/ui/lib/utils";
 import { DataTable, type Column } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -33,10 +33,10 @@ export function PeopleTable({ people, sort, sortHref }: { people: TeamPerson[]; 
       ...rest,
     };
   };
-  const count = (kpi: KpiCount) => (
+  const count = (month: MonthCounts, key: KpiKey) => (
     <span className="flex flex-col">
-      <CountOfTarget {...kpi} />
-      <span className="text-xs text-(--s-subtle)">{kpi.target === null ? tCounts("noTarget") : formatPercent(reachedShare(kpi), locale)}</span>
+      <CountOfTarget {...month[key]} />
+      <span className="text-xs text-(--s-subtle)">{month[key].target === null ? tCounts("noTarget") : month.share.prorated ? tCounts("partTarget") : formatPercent(reachedShare(month, key), locale)}</span>
     </span>
   );
   return (
@@ -57,8 +57,8 @@ export function PeopleTable({ people, sort, sortHref }: { people: TeamPerson[]; 
             </span>
           ),
         }),
-        column("registered", tCounts("columns.registered"), { phone: "half", cell: ({ month }) => count(month.registered) }),
-        column("paying", tCounts("columns.paying"), { phone: "half", cell: ({ month }) => count(month.paying) }),
+        column("registered", tCounts("columns.registered"), { phone: "half", cell: ({ month }) => count(month, "registered") }),
+        column("paying", tCounts("columns.paying"), { phone: "half", cell: ({ month }) => count(month, "paying") }),
         column("open", t("columns.open"), { phone: "half", className: "tabular-nums", cell: ({ leads }) => number(leads.open) }),
         column("late", t("columns.late"), { phone: "half", className: "tabular-nums", cell: ({ leads }) => number(leads.late) }),
       ]}

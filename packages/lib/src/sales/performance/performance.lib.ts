@@ -54,6 +54,12 @@ export type OwnMonth = MonthCounts & {
   cohort: { registered: number; paidSince: number };
 };
 
+/** A team's month: the counts of everybody in it. */
+export type TeamTotal = MonthCounts & {
+  /** What the people who have a target did: only this is compared with the team's target. */
+  ofTarget: Counts;
+};
+
 /** One of a manager's people. Counts only. */
 export type TeamPerson = {
   memberId: string;
@@ -64,6 +70,9 @@ export type TeamPerson = {
   /** `open`, `dueToday` and `late` are of now; `contactedThisMonth` is the leads they called, wrote to or met in `month`. */
   leads: { open: number; dueToday: number; late: number; contactedThisMonth: number };
 };
+
+/** One of a manager's people whose first day is still to come, a Cairo day. */
+export type LaterPerson = { memberId: string; name: string; startsOn: string };
 
 /**
  * The leads given to a manager's people in the month, each once, by how far they got by now
@@ -167,11 +176,12 @@ function nextExtraOf(rules: PayRules, all: Counts, { extra }: MonthResult, share
 }
 
 /** A team's month. Somebody without a target adds to what was done, and nothing to the target. */
-export function teamTotal(month: string, people: MonthCounts[]): MonthCounts {
+export function teamTotal(month: string, people: MonthCounts[]): TeamTotal {
   const { of } = monthShare(month, null, null);
   const total = (key: KpiKey): KpiCount => {
     const sum = (field: keyof KpiCount) => people.reduce((all, person) => all + (person[key][field] ?? 0), 0);
     return { done: sum("done"), pending: sum("pending"), target: sum("target") || null };
   };
-  return { month, registered: total("registered"), paying: total("paying"), share: { days: of, of, prorated: false } };
+  const ofTarget = (key: KpiKey) => people.reduce((all, person) => all + (person[key].target === null ? 0 : person[key].done), 0);
+  return { month, registered: total("registered"), paying: total("paying"), share: { days: of, of, prorated: false }, ofTarget: { registered: ofTarget("registered"), paying: ofTarget("paying") } };
 }

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Download, UserRoundPlus, UsersRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cairoToday } from "@workspace/lib/products/preorder";
@@ -12,7 +13,7 @@ import { Progress } from "@/components/performance/progress";
 import { Button, Card, EmptyState, Note, SelectInput } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { localePath, resolveLocale } from "@/i18n/routing";
-import { formatMonth } from "@/lib/i18n/format.lib";
+import { formatDate, formatMonth } from "@/lib/i18n/format.lib";
 import { listHref, type peopleQuery } from "@/lib/list-query.lib";
 import { teamView } from "@/lib/people-view.server";
 
@@ -22,7 +23,7 @@ const FIRST_SORT: PeopleSort = "name_up";
 export async function PeopleData({ member, userId, query }: { member: TeamMember; userId: string; query: ReturnType<typeof peopleQuery> }) {
   const [t, tCounts, locale, view] = await Promise.all([getTranslations("team.people"), getTranslations("team.performance"), getLocale(), teamView({ id: member.id, userId }, query.month)]);
   if (!view) return <NotEmployed of="people" member={member} today={cairoToday()} />;
-  const { months, running, month, people, total, funnel, waiting } = view;
+  const { months, running, month, people, later, total, funnel, waiting } = view;
   const { sort } = query;
   const named = formatMonth(month, locale, "long");
   // The running month and the first order need nothing in the address.
@@ -32,6 +33,20 @@ export async function PeopleData({ member, userId, query }: { member: TeamMember
     return count > 0 ? t("total.withoutTarget", { count }) : undefined;
   };
   const title = month === running ? t("total.running") : t("total.title", { month: named });
+  const starting = later.length > 0 && (
+    <p className="m-0 border-t border-(--s-line-soft) p-(--s-pad-card) text-[13px] leading-[1.9] text-(--s-muted) max-[600px]:p-4">
+      {t("later")}{" "}
+      {later.map(({ memberId, name, startsOn }, at) => (
+        <Fragment key={memberId}>
+          {at > 0 && t("laterAnd")}
+          <Link href={`/team/people/${memberId}`} className="font-semibold text-(--s-link) [overflow-wrap:anywhere]">
+            <bdi>{name}</bdi>
+          </Link>{" "}
+          ({formatDate(`${startsOn}T12:00:00Z`, locale)})
+        </Fragment>
+      ))}
+    </p>
+  );
   return (
     <>
       {waiting > 0 && (
@@ -69,19 +84,25 @@ export async function PeopleData({ member, userId, query }: { member: TeamMember
         </Button>
       </FilterForm>
       {people.length === 0 ? (
-        <Card>
-          <EmptyState icon={UsersRound} title={t("empty.none.title")} description={t("empty.none.body")} />
-        </Card>
+        <>
+          {/* Leads may be given to somebody before their first month. */}
+          {funnel.given > 0 && <Funnel funnel={funnel} month={named} />}
+          <Card>
+            <EmptyState icon={UsersRound} title={t("empty.none.title")} description={t("empty.none.body")} />
+            {starting}
+          </Card>
+        </>
       ) : (
         <>
           <section aria-label={title} className="flex flex-col gap-3">
             <h2 className="text-(length:--s-fs-section) leading-normal font-bold text-(--s-ink)">{title}</h2>
             <div className="grid grid-cols-2 gap-3.5 max-[600px]:gap-2.5">
-              <Progress of="registered" month={total} note={without("registered")} />
-              <Progress of="paying" month={total} note={without("paying")} />
+              <Progress of="registered" month={total} ofTarget={total.ofTarget.registered} note={without("registered")} />
+              <Progress of="paying" month={total} ofTarget={total.ofTarget.paying} note={without("paying")} />
             </div>
             <Note>{t("total.notYou")}</Note>
           </section>
+          <Funnel funnel={funnel} month={named} />
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-(--s-pad-card) max-[600px]:p-4">
               <div className="min-w-0">
@@ -99,8 +120,8 @@ export async function PeopleData({ member, userId, query }: { member: TeamMember
             <ListRegion label={t("list.title")}>
               <PeopleTable people={sortPeople(people, sort, locale)} sort={sort} sortHref={(one) => listHref(PATH, inAddress(one))} />
             </ListRegion>
+            {starting}
           </Card>
-          <Funnel funnel={funnel} month={named} />
         </>
       )}
     </>

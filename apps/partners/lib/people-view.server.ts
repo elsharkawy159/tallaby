@@ -3,7 +3,7 @@
  * @workspace/lib/sales/server decide whom they reach, and their answers hold counts and targets
  * only: nobody's money. Null everywhere: this login has no such team or person. Server-only.
  */
-import { getTeamMonth, getTeamPerson, leadCounts, listLeads, listTeamMonths } from "@workspace/lib/sales/server";
+import { getTeamMonth, getTeamPerson, getTeamPersonName, leadCounts, listLeads, listTeamMonths } from "@workspace/lib/sales/server";
 import type { Me } from "./leads-view.server";
 import { yearOf } from "./performance-view.server";
 
@@ -16,10 +16,10 @@ export async function teamView(me: Me, asked?: string) {
   const { months } = list;
   const running = months[0]!;
   const month = asked !== undefined && months.includes(asked) ? asked : running;
-  const [answer, waiting] = await Promise.all([getTeamMonth(me.userId, month), leadCounts(viewer(me), { ownerId: "none" })]);
+  const [answer, waiting] = await Promise.all([getTeamMonth(me.userId, month), leadCounts(viewer(me), { ownerId: "none", waiting: true })]);
   if (!answer.ok) return null;
-  const { people, total, funnel } = answer;
-  return { months, running, month, people, total, funnel, waiting: waiting.all };
+  const { people, later, total, funnel } = answer;
+  return { months, running, month, people, later, total, funnel, waiting: waiting.all };
 }
 
 /** One person: every month of one year, the last twelve, and their leads by status. */
@@ -31,7 +31,4 @@ export async function personView(me: Me, memberId: string, asked?: number) {
 }
 
 /** The name of one of their people, for a list of that person's leads or merchants. */
-export async function personName(userId: string, memberId: string): Promise<string | null> {
-  const answer = await getTeamPerson(userId, memberId);
-  return answer.ok ? answer.person.name : null;
-}
+export { getTeamPersonName as personName };

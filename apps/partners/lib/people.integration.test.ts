@@ -37,6 +37,8 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
   let views: typeof import("./people-view.server");
   let merchantsView: (typeof import("./team-merchants-view.server"))["merchantsView"];
   let leadsView: (typeof import("./leads-view.server"))["leadsView"];
+  let assignView: (typeof import("./leads-view.server"))["assignView"];
+  let searchLeads: (typeof import("../actions/leads"))["searchLeads"];
   let searchTeamMerchants: (typeof import("../actions/team-merchants"))["searchTeamMerchants"];
   let PART_TIME_RULES: (typeof import("@workspace/lib/sales"))["PART_TIME_RULES"];
   const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
@@ -69,7 +71,8 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
     ({ GET } = await import("../app/[locale]/(team)/team/people/export/route"));
     views = await import("./people-view.server");
     ({ merchantsView } = await import("./team-merchants-view.server"));
-    ({ leadsView } = await import("./leads-view.server"));
+    ({ leadsView, assignView } = await import("./leads-view.server"));
+    ({ searchLeads } = await import("../actions/leads"));
     ({ searchTeamMerchants } = await import("../actions/team-merchants"));
     ({ PART_TIME_RULES } = await import("@workspace/lib/sales"));
     [boss, other] = [await person({ role: "manager", name: "Boss Own" }), await person({ role: "manager" })];
@@ -92,11 +95,12 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
       { businessName: "Of Mona", status: "interested", ownerMemberId: mona.id },
       { businessName: "Of Ali", status: "new", ownerMemberId: ali.id },
       { businessName: "Of nobody", status: "new", teamManagerId: boss.id },
+      { businessName: "Closed, of nobody", status: "not_interested", teamManagerId: boss.id },
       { businessName: "Of the other team", status: "new", ownerMemberId: elsewhere.id },
     ] as const).map((one) => {
       // A lead needs a way to be reached.
       const email = `${crypto.randomUUID()}@example.test`;
-      return { ...one, email, emailKey: email };
+      return { ...one, email, emailKey: email, searchWords: one.businessName.toLowerCase() };
     })).returning({ id: d.salesLeads.id });
     lead = at[0]!.id;
   }, 240_000);
@@ -118,6 +122,10 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
       expect(view.people.map(({ name, status }) => [name, status])).toEqual(expect.arrayContaining([["Left Early", "ended"], ["Nada Without", "active"]]));
       expect(view.people).toHaveLength(4);
       for (const asked of [undefined, "2019-01", "2999-01", "x"]) expect((await views.teamView(me(boss), asked))!.month).toBe(month);
+    });
+
+    it("the leads waiting are as many as the page that gives them out has", async () => {
+      expect((await views.teamView(me(boss)))!.waiting).toBe((await assignView(me(boss), { page: 1 }))!.total);
     });
 
     it("is nobody's but a manager's who works here today", async () => {
@@ -180,18 +188,29 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
 
     it("the search goes over the team by name, never by phone, and refuses a specialist who asks for it", async () => {
       const name = (await merchantsView(boss.userId, { whose: "team", page: 1 }))!.rows[0]!.name!;
-      expect(await searchTeamMerchants({ search: name, page: 1, team: true })).toMatchObject({ error: null, total: 1, rows: [{ owner: mona.name, contact: null }] });
-      expect(await searchTeamMerchants({ search: "01055512345", page: 1, team: true })).toMatchObject({ error: null, total: 0 });
+      expect(await searchTeamMerchants({ search: name, page: 1, whose: "team" })).toMatchObject({ error: null, total: 1, rows: [{ owner: mona.name, contact: null }] });
+      expect(await searchTeamMerchants({ search: "01055512345", page: 1, whose: "team" })).toMatchObject({ error: null, total: 0 });
       session.user = ali.userId;
-      expect(await searchTeamMerchants({ search: name, page: 1, team: true })).toEqual({ error: "not_allowed" });
+      expect(await searchTeamMerchants({ search: name, page: 1, whose: "team" })).toEqual({ error: "not_allowed" });
       expect(await searchTeamMerchants({ search: name, page: 1 })).toMatchObject({ error: null, total: 0 });
     });
+  });
+
+  it("a search from one person's list stays within them, and finds nothing of somebody else's person", async () => {
+    const name = (await merchantsView(boss.userId, { whose: "team", page: 1 }))!.rows[0]!.name!;
+    const totals = async (whose: string) => {
+      const [merchants, leads] = [await searchTeamMerchants({ search: name, whose, page: 1 }), await searchLeads({ search: "Of", whose, page: 1 })];
+      return [merchants.error === null ? merchants.total : merchants.error, leads.error === null ? leads.rows.map(({ businessName }) => businessName) : leads.error];
+    };
+    expect(await totals(mona.id)).toEqual([1, ["Of Mona"]]);
+    expect(await totals(ali.id)).toEqual([0, ["Of Ali"]]);
+    for (const whose of [elsewhere.id, "x"]) expect(await totals(whose), whose).toEqual(["not_allowed", []]);
   });
 
   it("leads of one person: theirs alone, and none of somebody outside the team", async () => {
     const of = async (who: Person, whose?: string) => (await leadsView(me(who), { view: "all", whose, page: 1 })).rows.map(({ id }) => id);
     expect(await of(boss, mona.id)).toEqual([lead]);
-    expect(await of(boss, "team")).toHaveLength(3);
+    expect(await of(boss, "team")).toHaveLength(4);
     for (const [who, whose] of [[boss, elsewhere.id], [ali, mona.id], [other, mona.id]] as const) expect(await of(who, whose)).toEqual([]);
   });
 
@@ -204,11 +223,11 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
       expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       const lines = new TextDecoder().decode(bytes).trimEnd().split("\r\n");
       expect(lines).toHaveLength(5);
-      expect(lines[0]).toBe("الموظف,حالة الموظف,الشهر,حالة الشهر,التسجيلات,هدف التسجيلات,التجار الذين دفعوا,هدف التجار الذين دفعوا");
-      expect(lines).toContain(`"'=HYPERLINK(""http://evil.test"",""منى"")",نشط,${december},لم يُغلق بعد,3,50,1,20`);
-      expect(lines).toContain(`Nada Without,نشط,${december},لم يُغلق بعد,2,,0,`);
+      expect(lines[0]).toBe("الموظف (الفريق كما هو الآن),حالة الموظف,الشهر,حالة الشهر,التسجيلات مع ما ينتظر الاعتماد,هدف التسجيلات,التجار الذين دفعوا مع ما ينتظر الاعتماد,هدف التجار الذين دفعوا,مدة الهدف");
+      expect(lines).toContain(`"'=HYPERLINK(""http://evil.test"",""منى"")",نشط,${december},لم يُغلق بعد,3,50,1,20,الشهر كله`);
+      expect(lines).toContain(`Nada Without,نشط,${december},لم يُغلق بعد,2,,0,,`);
       // 20 of December's 31 days, rounded up.
-      expect(lines).toContain(`Left Early,غادر الفريق,${december},لم يُغلق بعد,0,33,0,13`);
+      expect(lines).toContain(`Left Early,غادر الفريق,${december},لم يُغلق بعد,0,33,0,13,جزء من الشهر`);
       expect(lines.join()).not.toMatch(secret);
       expect(lines.join()).not.toMatch(/جنيه|مكافأة|Boss Own|Other Team/);
     });
@@ -230,7 +249,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
       expect((await ask()).status).toBe(404);
     });
 
-    it("is not found for everybody else, and in an outage", async () => {
+    it("is not found for everybody else, and says so when it fails", async () => {
       const gone = await person({ role: "manager", status: "ended", endedOn: addCalendarDays(today, -1) });
       for (const user of [null, partner, mona.userId, paused.userId, gone.userId]) {
         session.user = user;
@@ -243,7 +262,8 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
       open.team = true;
       vi.spyOn(console, "error").mockImplementation(() => {});
       session.down = true;
-      expect((await ask()).status).toBe(404);
+      const answer = await ask();
+      expect([answer.status, answer.headers.get("cache-control"), await answer.text()]).toEqual([503, "private, no-store", "Unavailable"]);
     });
   });
 });

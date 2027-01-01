@@ -443,13 +443,14 @@ function searched(typed: string): SQL {
 }
 
 /** What a checked filter asks for, but the status and who asks. */
-export const matches = ({ search, ownerId, industry, city, due }: Pick<z.output<typeof leadFilter>, "search" | "ownerId" | "industry" | "city" | "due">): SQL | undefined =>
+export const matches = ({ search, ownerId, industry, city, due, waiting }: Pick<z.output<typeof leadFilter>, "search" | "ownerId" | "industry" | "city" | "due" | "waiting">): SQL | undefined =>
   and(
     search?.trim() ? searched(search) : undefined,
     ownerId === "none" ? isNull(salesLeads.ownerMemberId) : ownerId ? eq(salesLeads.ownerMemberId, ownerId) : undefined,
     industry ? eq(salesLeads.industry, industry) : undefined,
     city ? sql`lower(${salesLeads.city}) = lower(${city})` : undefined,
     due ? and(isOpenLead, { today: eq, overdue: lt, now: lte }[due](salesLeads.nextFollowUp, cairoToday())) : undefined,
+    waiting ? and(isOpenLead, isNull(salesLeads.forgottenAt)) : undefined,
   );
 
 /** The leads of a query of ids, in this order, with what a list shows of them. */
@@ -471,12 +472,12 @@ export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Query
   const counts = Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<LeadStatus, number>;
   const read = leadFilter.safeParse(filter);
   if (!read.success) return { rows: [], total: 0, counts };
-  const { search, ownerId, industry, city, due, status, sort, size } = read.data;
+  const { search, ownerId, industry, city, due, waiting, status, sort, size } = read.data;
   try {
     return await q.transaction(async (tx) => {
       const reach = await leadReach(tx, viewer);
       if (!reach) return { rows: [], total: 0, counts };
-      const where = and(inReach(reach), matches({ search, ownerId, industry, city, due }));
+      const where = and(inReach(reach), matches({ search, ownerId, industry, city, due, waiting }));
       for (const row of await countByStatus(tx, where)) counts[row.status] = row.leads;
       const total = status ? counts[status] : Object.values(counts).reduce((sum, leads) => sum + leads, 0);
       if (total === 0) return { rows: [], total, counts };
@@ -494,13 +495,13 @@ export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Query
   }
 }
 
-/** How many leads the viewer reaches, or has with `ownerId`, and how many of them wait for a follow-up today and since before. */
-export async function leadCounts(viewer: LeadViewer, { ownerId }: { ownerId?: string } = {}, q: Queryable = db): Promise<{ all: number; today: number; overdue: number }> {
+/** How many leads the viewer reaches, or has with `ownerId` (`waiting`: that can still be given to somebody), and how many of them wait for a follow-up today and since before. */
+export async function leadCounts(viewer: LeadViewer, { ownerId, waiting }: { ownerId?: string; waiting?: boolean } = {}, q: Queryable = db): Promise<{ all: number; today: number; overdue: number }> {
   return q.transaction(async (tx) => {
     const reach = await leadReach(tx, viewer);
     if (!reach) return { all: 0, today: 0, overdue: 0 };
     const due = (day: "today" | "overdue") => sql<number>`(count(*) FILTER (WHERE ${matches({ due: day })}))::int`;
-    const [counts] = await tx.select({ all: count(), today: due("today"), overdue: due("overdue") }).from(salesLeads).where(and(inReach(reach), matches({ ownerId })));
+    const [counts] = await tx.select({ all: count(), today: due("today"), overdue: due("overdue") }).from(salesLeads).where(and(inReach(reach), matches({ ownerId, waiting })));
     return counts!;
   });
 }

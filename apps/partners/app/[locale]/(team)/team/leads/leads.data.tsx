@@ -53,7 +53,7 @@ export async function LeadsData({ member, userId, query, person }: { member: Tea
       ) : isFiltered ? (
         <EmptyState icon={SearchX} title={t("empty.filtered.title")} description={t("empty.filtered.body")} action={<Way href={listHref(PATH, { view: shownView, layout, whose })}>{t("filters.clear")}</Way>} />
       ) : tabs.all === 0 ? (
-        <EmptyState icon={Contact} title={t("empty.none.title")} description={t(person ? "empty.person" : "empty.none.body")} />
+        <EmptyState icon={Contact} title={t("empty.none.title")} description={t(person ? "empty.person" : whose ? "empty.team" : "empty.none.body")} />
       ) : (
         <EmptyState icon={CalendarCheck} title={t("empty.due.title")} description={t("empty.due.body")} action={<Way href={listHref(PATH, { view: "all", layout, whose })}>{t("empty.due.action")}</Way>} />
       )}
@@ -130,7 +130,7 @@ export async function LeadsData({ member, userId, query, person }: { member: Tea
   return tabs.all === 0 && !hasTeam ? (
     shown
   ) : (
-    <LeadsSearch key={whose ?? "own"} team={whose !== undefined} today={today}>
+    <LeadsSearch key={whose ?? "own"} whose={whose} person={person} today={today}>
       {shown}
     </LeadsSearch>
   );
