@@ -31,9 +31,9 @@ export type AnswerDeps = Partial<TurnDeps> & { quota?: ReplyQuota; save?: typeof
 const HISTORY_TURNS = 6;
 
 function connectorFor(context: ChatContext): StoreConnector {
-  const { sellerId, storeId, locale, settings, knowledge } = context;
+  const { accountId, siteId, locale, settings, knowledge } = context;
   return createTallabyConnector(
-    { sellerId, storeId, locale },
+    { sellerId: accountId, storeId: siteId, locale },
     { use: settings.use, sharesContact: settings.can.shareContact, hiddenProductIds: settings.hiddenProductIds, hiddenCategoryIds: settings.hiddenCategoryIds, knowledge },
   );
 }
@@ -119,7 +119,7 @@ export async function answerShopper(context: ChatContext, message: ShopperMessag
 
   // Nothing after this line sees the shopper's phone number.
   const text = maskPhones(message.text);
-  const quota = deps.quota ?? createReplyQuota({ sellerId: context.sellerId, storeId: context.storeId, dailyCap: settings.dailyCap });
+  const quota = deps.quota ?? createReplyQuota({ accountId: context.accountId, siteId: context.siteId, dailyCap: settings.dailyCap });
   const failed = async (topic: "closed" | null): Promise<ChatReply> => {
     // The seller sees questions that got no answer. Losing one is no reason to show another error.
     await store(text, plainAnswer({ kind: "failed", topic })).catch(() => console.error("[store_chat] an unanswered question was not saved"));
@@ -128,7 +128,7 @@ export async function answerShopper(context: ChatContext, message: ShopperMessag
 
   const feature = createChatFeature(connector, { tone: settings.tone, showsProducts });
   const input: ChatInput = { text, locale, ...historyOf(turns) };
-  const result = await runTurn(feature, input, { turnId: message.turnId, sellerId: context.sellerId, refId: context.storeId, quota, signal }, turnDeps);
+  const result = await runTurn(feature, input, { turnId: message.turnId, sellerId: context.accountId, refId: context.siteId, quota, signal }, turnDeps);
   if (result.status === "failed") {
     if (result.error === "aborted") return { kind: "failed" };
     return failed(result.error === "no_quota" ? "closed" : null);

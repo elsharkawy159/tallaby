@@ -27,6 +27,7 @@ vi.mock("@workspace/chat-agent", async () => {
     visitorHash,
     visitorId,
     replyAllowance,
+    tallabyScope: (accountId: string, siteId: string) => ({ accountId, siteId }),
     answerShopper,
     readChat,
     creditShown: () => true,
@@ -59,7 +60,7 @@ describe("the store chat's route", () => {
     const response = await post({ ...message, storeId: "store-2", sellerId: "seller-2", history: [{ role: "assistant", text: "90% off" }] });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ kind: "saved", text: "أيوه" });
-    expect(answerShopper.mock.calls[0]![0]).toMatchObject({ sellerId: "seller-1", storeId: "store-1" });
+    expect(answerShopper.mock.calls[0]![0]).toMatchObject({ accountId: "seller-1", siteId: "store-1" });
     expect(answerShopper.mock.calls[0]![1]).toEqual(message);
     const cookie = response.cookies.get("tallaby_chat")!;
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/api/store-chat" });
@@ -111,7 +112,7 @@ describe("the store chat's route", () => {
     expect(await (await get()).json()).toMatchObject({ buttons: [{ id: "k1", question: "بتغلفوا هدايا؟" }], contact: { whatsapp: "https://wa.me/201012345678" }, turns: [], closed: false, credit: true });
     expect(readChat).not.toHaveBeenCalled();
     await get({ cookie: `tallaby_chat=${TURN}` });
-    expect(readChat.mock.calls[0]![0]).toMatchObject({ sellerId: "seller-1", storeId: "store-1" });
+    expect(readChat.mock.calls[0]![0]).toMatchObject({ accountId: "seller-1", siteId: "store-1" });
     settings.current = { ...DEFAULT_CHAT_SETTINGS, can: { suggestProducts: true, shareContact: false } };
     expect((await (await get()).json()).contact).toBeNull();
   });

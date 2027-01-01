@@ -1,5 +1,5 @@
 import { and, count, db, eq, gte, ne, sql, storeChatClaims } from "@workspace/db";
-import type { ChatScope } from "../settings/settings.server";
+import type { ChatScope } from "../sites/chat-scope";
 import { cairoDayStart } from "./period.lib";
 
 export const USAGE_DAYS = 30;
@@ -17,7 +17,7 @@ export async function readUsageDays(scope: ChatScope, now = new Date()): Promise
   const rows = await db
     .select({ day, replies: count() })
     .from(storeChatClaims)
-    .where(and(eq(storeChatClaims.storeId, scope.storeId), eq(storeChatClaims.sellerId, scope.sellerId), ne(storeChatClaims.state, "returned"), gte(storeChatClaims.createdAt, cairoDayStart(days[0]!).toISOString())))
+    .where(and(eq(storeChatClaims.siteId, scope.siteId), eq(storeChatClaims.accountId, scope.accountId), ne(storeChatClaims.state, "returned"), gte(storeChatClaims.createdAt, cairoDayStart(days[0]!).toISOString())))
     .groupBy(sql`1`);
   const used = new Map(rows.map((row) => [row.day, row.replies]));
   return days.map((at) => at.toISOString().slice(0, 10)).map((key) => ({ day: key, replies: used.get(key) ?? 0 }));

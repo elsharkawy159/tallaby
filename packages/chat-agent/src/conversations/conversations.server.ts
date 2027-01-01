@@ -1,5 +1,5 @@
 import { and, db, desc, eq, gte, inArray, sql, storeChatConversations, storeChatMessages } from "@workspace/db";
-import type { ChatScope } from "../settings/settings.server";
+import type { ChatScope } from "../sites/chat-scope";
 
 /**
  * A shopper's saved chat. Every read is for one store and one visitor (the hash
@@ -17,7 +17,7 @@ export type SavedAnswer = { kind: "ready" | "ai" | "failed"; body: string; topic
 export type SavedTurn = { turnId: string; question: string; answer: SavedAnswer };
 
 const ownConversation = (shopper: Shopper) =>
-  and(eq(storeChatConversations.storeId, shopper.storeId), eq(storeChatConversations.sellerId, shopper.sellerId), eq(storeChatConversations.visitorHash, shopper.visitorHash));
+  and(eq(storeChatConversations.siteId, shopper.siteId), eq(storeChatConversations.accountId, shopper.accountId), eq(storeChatConversations.visitorHash, shopper.visitorHash));
 
 type Reader = Pick<typeof db, "select">;
 
@@ -56,7 +56,7 @@ export async function readTurns(shopper: Shopper, now: Date): Promise<SavedTurn[
   const rows = await db
     .select(messageColumns)
     .from(storeChatMessages)
-    .where(and(eq(storeChatMessages.conversationId, id), eq(storeChatMessages.storeId, shopper.storeId)))
+    .where(and(eq(storeChatMessages.conversationId, id), eq(storeChatMessages.siteId, shopper.siteId)))
     .orderBy(desc(storeChatMessages.createdAt))
     .limit(TURNS_READ * 2);
   return toTurns(rows.reverse());
@@ -69,7 +69,7 @@ export async function readTurn(shopper: Shopper, turnId: string): Promise<SavedT
     .from(storeChatMessages)
     .where(
       and(
-        eq(storeChatMessages.storeId, shopper.storeId),
+        eq(storeChatMessages.siteId, shopper.siteId),
         eq(storeChatMessages.turnId, turnId),
         inArray(storeChatMessages.conversationId, db.select({ id: storeChatConversations.id }).from(storeChatConversations).where(ownConversation(shopper))),
       ),
@@ -82,11 +82,11 @@ export async function readTurn(shopper: Shopper, turnId: string): Promise<SavedT
  * answered: the first answer stays. A failed one is replaced when it is sent again.
  */
 export async function saveTurn(shopper: Shopper, turn: SavedTurn & { locale: "ar" | "en"; askedAt: Date }, now: Date): Promise<boolean> {
-  const { storeId, sellerId, visitorHash } = shopper;
+  const { siteId, accountId, visitorHash } = shopper;
   const { turnId, answer } = turn;
   return db.transaction(async (tx) => {
     // Two first messages at once make one conversation.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`store_chat:${storeId}:${visitorHash}`}, 0))`);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`store_chat:${siteId}:${visitorHash}`}, 0))`);
     const at = now.toISOString();
     let conversationId = await openConversationId(shopper, now, tx);
     if (conversationId) {
@@ -97,11 +97,11 @@ export async function saveTurn(shopper: Shopper, turn: SavedTurn & { locale: "ar
     } else {
       const [made] = await tx
         .insert(storeChatConversations)
-        .values({ storeId, sellerId, visitorHash, locale: turn.locale, needsHuman: answer.needsHuman, createdAt: at, lastMessageAt: at })
+        .values({ siteId, accountId, visitorHash, locale: turn.locale, needsHuman: answer.needsHuman, createdAt: at, lastMessageAt: at })
         .returning({ id: storeChatConversations.id });
       conversationId = made!.id;
     }
-    const row = { conversationId, storeId, sellerId, turnId };
+    const row = { conversationId, siteId, accountId, turnId };
     // Always before its answer, also when both take less than a millisecond.
     const askedAt = new Date(Math.min(turn.askedAt.getTime(), now.getTime() - 1)).toISOString();
     await tx.insert(storeChatMessages).values({ ...row, role: "user", kind: "user", body: turn.question, createdAt: askedAt }).onConflictDoNothing();
@@ -110,7 +110,7 @@ export async function saveTurn(shopper: Shopper, turn: SavedTurn & { locale: "ar
       .insert(storeChatMessages)
       .values({ ...row, role: "assistant", ...values })
       .onConflictDoUpdate({
-        target: [storeChatMessages.storeId, storeChatMessages.turnId, storeChatMessages.role],
+        target: [storeChatMessages.siteId, storeChatMessages.turnId, storeChatMessages.role],
         set: values,
         setWhere: and(eq(storeChatMessages.kind, "failed"), eq(storeChatMessages.conversationId, conversationId)),
       })

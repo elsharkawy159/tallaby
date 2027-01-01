@@ -1,9 +1,11 @@
-import { and, asc, count, db, eq, ne, sql, storeChatKnowledge, stores } from "@workspace/db";
+import { and, asc, chatSites, count, db, eq, ne, sql, storeChatKnowledge } from "@workspace/db";
 import { getPlanLimits } from "@workspace/lib/plans";
-import { readSellerPlan, type ChatScope } from "../settings/settings.server";
+import { readSellerPlan } from "../settings/settings.server";
+import type { ChatScope } from "../sites/chat-scope";
+import { ensureTallabySite } from "../sites/tallaby-site.server";
 import { knowledgeInputSchema, MAX_BUTTONS, type KnowledgeEntry, type KnowledgeInput } from "./knowledge.dto";
 
-const own = (scope: ChatScope) => and(eq(storeChatKnowledge.storeId, scope.storeId), eq(storeChatKnowledge.sellerId, scope.sellerId));
+const own = (scope: ChatScope) => and(eq(storeChatKnowledge.siteId, scope.siteId), eq(storeChatKnowledge.accountId, scope.accountId));
 
 /** The store's own questions and answers, in the seller's order. */
 export async function readKnowledge(scope: ChatScope): Promise<KnowledgeEntry[]> {
@@ -20,9 +22,9 @@ export type SaveKnowledgeResult = { ok: true; id: string } | { ok: false; error:
 export async function saveKnowledge(scope: ChatScope, input: KnowledgeInput, id: string | null = null, now = new Date()): Promise<SaveKnowledgeResult> {
   const values = knowledgeInputSchema.parse(input);
   return db.transaction(async (tx) => {
-    // The store's row is locked, so two saves at once can't both take the last place.
-    const [store] = await tx.select({ id: stores.id }).from(stores).where(and(eq(stores.id, scope.storeId), eq(stores.sellerId, scope.sellerId))).for("update");
-    if (!store) return { ok: false, error: "not_found" };
+    if (!(await ensureTallabySite(tx, scope))) return { ok: false, error: "not_found" };
+    // The site's row is locked, so two saves at once can't both take the last place.
+    await tx.select({ id: chatSites.id }).from(chatSites).where(eq(chatSites.id, scope.siteId)).for("update");
     if (values.isButton) {
       const [buttons] = await tx.select({ value: count() }).from(storeChatKnowledge).where(and(own(scope), eq(storeChatKnowledge.isButton, true), id ? ne(storeChatKnowledge.id, id) : undefined));
       if ((buttons?.value ?? 0) >= MAX_BUTTONS) return { ok: false, error: "too_many_buttons" };
@@ -32,7 +34,7 @@ export async function saveKnowledge(scope: ChatScope, input: KnowledgeInput, id:
       return row ? { ok: true, id: row.id } : { ok: false, error: "not_found" };
     }
     const [all] = await tx.select({ value: count(), last: sql<number>`coalesce(max(${storeChatKnowledge.position}), 0)::int` }).from(storeChatKnowledge).where(own(scope));
-    if ((all?.value ?? 0) >= getPlanLimits(await readSellerPlan(scope.sellerId, now, tx)).chatKnowledgeMax) return { ok: false, error: "limit" };
+    if ((all?.value ?? 0) >= getPlanLimits(await readSellerPlan(scope.accountId, now, tx)).chatKnowledgeMax) return { ok: false, error: "limit" };
     const [row] = await tx.insert(storeChatKnowledge).values({ ...scope, ...values, position: (all?.last ?? 0) + 1 }).returning({ id: storeChatKnowledge.id });
     return { ok: true, id: row!.id };
   });

@@ -39,18 +39,20 @@ describe.skipIf(!TEST_DATABASE_URL)("the products to hide (integration)", { time
     }
   });
 
+  const scope = () => ({ accountId: mine!.sellerId, siteId: mine!.storeId });
+
   it("are this store's own, named in the seller's language", async () => {
     const { chatProductOptions } = await load();
     const both = stores.map(({ productId }) => productId);
-    expect(await chatProductOptions(mine!, "ar", {})).toEqual([{ id: mine!.productId, title: "شمعة 100%" }]);
-    expect(await chatProductOptions(mine!, "en", { ids: both })).toEqual([{ id: mine!.productId, title: "Candle 100%" }]);
+    expect(await chatProductOptions(scope(), "ar", {})).toEqual([{ id: mine!.productId, title: "شمعة 100%" }]);
+    expect(await chatProductOptions(scope(), "en", { ids: both })).toEqual([{ id: mine!.productId, title: "Candle 100%" }]);
     // One account's store id with another's seller id finds nothing.
-    expect(await chatProductOptions({ ...mine!, storeId: other!.storeId }, "ar", {})).toEqual([]);
+    expect(await chatProductOptions({ ...scope(), siteId: other!.storeId }, "ar", {})).toEqual([]);
   });
 
   it("are found by name in either language, with % as plain text", async () => {
     const { chatProductOptions } = await load();
-    const found = async (query: string) => (await chatProductOptions(mine!, "ar", { query })).length;
+    const found = async (query: string) => (await chatProductOptions(scope(), "ar", { query })).length;
     expect([await found("candle"), await found("شمعة"), await found("0%"), await found("%x%"), await found("_")]).toEqual([1, 1, 1, 0, 0]);
   });
 });

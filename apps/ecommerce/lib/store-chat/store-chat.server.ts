@@ -1,5 +1,5 @@
 import { cacheProfiles, createCachedQuery, storeTags } from "@workspace/cache";
-import { creditShown, readChatSettings, readKnowledge, readSellerPlan, replyAllowance, STORE_CHAT_APP, type ChatScope, type ChatSettings } from "@workspace/chat-agent";
+import { creditShown, readChatSettings, readKnowledge, readSellerPlan, replyAllowance, STORE_CHAT_APP, tallabyScope, type ChatScope, type ChatSettings } from "@workspace/chat-agent";
 import { isStoreAppActive } from "@workspace/lib/billing/apps";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
@@ -16,7 +16,7 @@ export type OpenChat = { store: Storefront; scope: ChatScope; settings: ChatSett
 
 /** Installed, on the pilot list, not paused, and a plan with AI replies. */
 export async function readOpenChat(scope: ChatScope, now = new Date()): Promise<Pick<OpenChat, "settings" | "credit"> | null> {
-  const [active, stored, plan] = await Promise.all([isStoreAppActive(scope.sellerId, scope.storeId, STORE_CHAT_APP), readChatSettings(scope), readSellerPlan(scope.sellerId, now)]);
+  const [active, stored, plan] = await Promise.all([isStoreAppActive(scope.accountId, scope.siteId, STORE_CHAT_APP), readChatSettings(scope), readSellerPlan(scope.accountId, now)]);
   if (!active || !stored.pilot || stored.paused || replyAllowance(plan, now).limit === 0) return null;
   return { settings: stored.settings, credit: creditShown(stored.settings, plan) };
 }
@@ -27,7 +27,7 @@ export async function openRequestChat(): Promise<OpenChat | null> {
   const subdomain = await getRequestStoreSubdomain();
   const store = subdomain ? await getStorefrontBySubdomain(subdomain) : null;
   if (!store) return null;
-  const scope = { sellerId: store.id, storeId: store.storeId };
+  const scope = tallabyScope(store.id, store.storeId);
   const [offline, chat] = await Promise.all([isStorefrontOfflineForVisitors(store), readOpenChat(scope)]);
   return offline || !chat ? null : { store, scope, ...chat };
 }
@@ -37,7 +37,7 @@ export const cachedChatKnowledge = createCachedQuery({
   name: "storefront:chat-knowledge:v1",
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string) => [storeTags.integrations(sellerId, storeId)],
-  query: (sellerId: string, storeId: string) => readKnowledge({ sellerId, storeId }),
+  query: (sellerId: string, storeId: string) => readKnowledge(tallabyScope(sellerId, storeId)),
 });
 
 export type ChatContact = { whatsapp: string | null; phone: string | null; address: string | null };

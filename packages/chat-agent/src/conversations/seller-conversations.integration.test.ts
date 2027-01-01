@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tallabyScope, type ChatScope } from "../sites/chat-scope";
+import { ensureTallabySite } from "../sites/tallaby-site.server";
 import { and, db, eq, products, productTranslations, storeChatClaims } from "@workspace/db";
 import { createIsolationWorld, type IsolationWorld } from "../../../lib/src/stores/isolation.fixtures";
 import { seedStore } from "../eval/seed.server";
 import { STORES } from "../eval/stores.data";
 import { readUsageDays, USAGE_DAYS } from "../quota/usage-days.server";
-import type { ChatScope } from "../settings/settings.server";
 import { saveTurn, type SavedAnswer } from "./conversations.server";
 import { clearUnanswered, countUnanswered, listConversations, listUnanswered, readConversation } from "./seller-conversations.server";
 import { visitorHash } from "./visitor.server";
@@ -15,14 +16,15 @@ const minutes = (count: number) => new Date(NOW.getTime() - count * 60_000);
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("the chats as the seller reads them (integration)", () => {
   let world: IsolationWorld;
-  const a1 = (): ChatScope => ({ sellerId: world.a.sellerId, storeId: world.a.a1 });
+  const a1 = (): ChatScope => (tallabyScope(world.a.sellerId, world.a.a1));
   const others = (): ChatScope[] => [
-    { sellerId: world.a.sellerId, storeId: world.a.a2 },
-    { sellerId: world.b.sellerId, storeId: world.b.b1 },
-    { sellerId: world.b.sellerId, storeId: world.a.a1 },
+    tallabyScope(world.a.sellerId, world.a.a2),
+    tallabyScope(world.b.sellerId, world.b.b1),
+    tallabyScope(world.b.sellerId, world.a.a1),
   ];
   beforeAll(async () => {
     world = await createIsolationWorld(db as never);
+    for (const [seller, store] of [[world.a.sellerId, world.a.a1], [world.a.sellerId, world.a.a2], [world.b.sellerId, world.b.b1]] as const) await ensureTallabySite(db, tallabyScope(seller, store));
   }, 60_000);
   afterAll(async () => world?.cleanup());
 
@@ -73,7 +75,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the chats as the seller reads t
   });
 
   it("pages without losing or repeating a chat, also when two end at the same moment", async () => {
-    const scope = { sellerId: world.a.sellerId, storeId: world.a.a2 };
+    const scope = tallabyScope(world.a.sellerId, world.a.a2);
     await Promise.all(Array.from({ length: 23 }, (_, i) => say(scope, randomUUID(), `سؤال ${i}`, { needsHuman: true }, minutes(Math.floor(i / 4)))));
     for (const list of [listConversations, listUnanswered]) {
       const first = await list(scope);

@@ -1,4 +1,5 @@
 import { cacheProfiles, createCachedQuery, storeTags } from "@workspace/cache";
+import { tallabyScope } from "@workspace/chat-agent";
 import type { ChatSettings } from "@workspace/chat-agent/settings";
 import { logServerError } from "@workspace/db/log";
 import { readRenderSwitch } from "@/lib/platform-switches.server";
@@ -16,7 +17,7 @@ const cachedLauncher = createCachedQuery({
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string) => [storeTags.integrations(sellerId, storeId)],
   query: async (sellerId: string, storeId: string): Promise<LauncherSettings | null> => {
-    const chat = await readOpenChat({ sellerId, storeId });
+    const chat = await readOpenChat(tallabyScope(sellerId, storeId));
     return chat && { color: chat.settings.color, side: chat.settings.side, pages: chat.settings.pages };
   },
 });

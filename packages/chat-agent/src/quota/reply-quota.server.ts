@@ -1,6 +1,7 @@
 import type { AiQuota } from "@workspace/agent/core";
 import { and, count, db, eq, gte, lt, ne, sql, storeChatClaims, storeChatPeriods } from "@workspace/db";
-import { readSellerPlan, type ChatScope } from "../settings/settings.server";
+import { readSellerPlan } from "../settings/settings.server";
+import type { ChatScope } from "../sites/chat-scope";
 import { cairoDayStart, dailyCapFor, replyAllowance } from "./period.lib";
 
 /**
@@ -34,8 +35,8 @@ export type ReplyQuota = AiQuota & {
 class NothingLeft extends Error {}
 
 export function createReplyQuota(input: ChatScope & { dailyCap: number | null; now?: () => Date }): ReplyQuota {
-  const { sellerId, storeId, now = () => new Date() } = input;
-  const ownClaim = and(eq(storeChatClaims.storeId, storeId), eq(storeChatClaims.sellerId, sellerId));
+  const { accountId, siteId, now = () => new Date() } = input;
+  const ownClaim = and(eq(storeChatClaims.siteId, siteId), eq(storeChatClaims.accountId, accountId));
 
   const usedToday = async (client: Pick<Tx, "select">, at: Date) => {
     const [row] = await client
@@ -48,14 +49,14 @@ export function createReplyQuota(input: ChatScope & { dailyCap: number | null; n
   /** Takes the claim's row for this turn. False when the turn already holds a reply. */
   const takeClaim = async (tx: Tx, turnId: string, period: string, at: Date): Promise<{ id: string; fresh: boolean }> => {
     const createdAt = at.toISOString();
-    const [made] = await tx.insert(storeChatClaims).values({ sellerId, storeId, turnId, period, createdAt }).onConflictDoNothing().returning({ id: storeChatClaims.id });
+    const [made] = await tx.insert(storeChatClaims).values({ accountId, siteId, turnId, period, createdAt }).onConflictDoNothing().returning({ id: storeChatClaims.id });
     if (made) return { id: made.id, fresh: true };
     const thisTurn = and(ownClaim, eq(storeChatClaims.turnId, turnId));
     // Sent again after a failure: the claim given back is taken again.
     const [again] = await tx.update(storeChatClaims).set({ state: "open", period, createdAt }).where(and(thisTurn, eq(storeChatClaims.state, "returned"))).returning({ id: storeChatClaims.id });
     if (again) return { id: again.id, fresh: true };
     const [held] = await tx.select({ id: storeChatClaims.id }).from(storeChatClaims).where(thisTurn);
-    if (!held) throw new Error("store_chat: the turn belongs to another seller");
+    if (!held) throw new Error("store_chat: the turn belongs to another account");
     return { id: held.id, fresh: false };
   };
 
@@ -66,7 +67,7 @@ export function createReplyQuota(input: ChatScope & { dailyCap: number | null; n
       await tx
         .update(storeChatPeriods)
         .set({ used: sql`greatest(${storeChatPeriods.used} - 1, 0)`, updatedAt: sql`now()` })
-        .where(and(eq(storeChatPeriods.sellerId, sellerId), eq(storeChatPeriods.period, claim.period)));
+        .where(and(eq(storeChatPeriods.accountId, accountId), eq(storeChatPeriods.period, claim.period)));
     });
 
   return {
@@ -74,14 +75,14 @@ export function createReplyQuota(input: ChatScope & { dailyCap: number | null; n
       const at = now();
       try {
         return await db.transaction(async (tx) => {
-          const { period, limit } = replyAllowance(await readSellerPlan(sellerId, at, tx), at);
+          const { period, limit } = replyAllowance(await readSellerPlan(accountId, at, tx), at);
           const claim = await takeClaim(tx, turnId, period, at);
           if (!claim.fresh) return { ok: true as const, claimId: claim.id };
-          await tx.insert(storeChatPeriods).values({ sellerId, period }).onConflictDoNothing();
+          await tx.insert(storeChatPeriods).values({ accountId, period }).onConflictDoNothing();
           const [taken] = await tx
             .update(storeChatPeriods)
             .set({ used: sql`${storeChatPeriods.used} + 1`, updatedAt: sql`now()` })
-            .where(and(eq(storeChatPeriods.sellerId, sellerId), eq(storeChatPeriods.period, period), lt(storeChatPeriods.used, limit)))
+            .where(and(eq(storeChatPeriods.accountId, accountId), eq(storeChatPeriods.period, period), lt(storeChatPeriods.used, limit)))
             .returning({ used: storeChatPeriods.used });
           // The row above is locked until the end, so the seller's claims are counted one at a time. This one is included.
           if (!taken || (await usedToday(tx, at)) > dailyCapFor(limit, input.dailyCap)) throw new NothingLeft();
@@ -100,9 +101,9 @@ export function createReplyQuota(input: ChatScope & { dailyCap: number | null; n
     },
     async status() {
       const at = now();
-      const { period, limit, resetsAt } = replyAllowance(await readSellerPlan(sellerId, at), at);
+      const { period, limit, resetsAt } = replyAllowance(await readSellerPlan(accountId, at), at);
       const [[row], today] = await Promise.all([
-        db.select({ used: storeChatPeriods.used }).from(storeChatPeriods).where(and(eq(storeChatPeriods.sellerId, sellerId), eq(storeChatPeriods.period, period))),
+        db.select({ used: storeChatPeriods.used }).from(storeChatPeriods).where(and(eq(storeChatPeriods.accountId, accountId), eq(storeChatPeriods.period, period))),
         usedToday(db, at),
       ]);
       const used = row?.used ?? 0;

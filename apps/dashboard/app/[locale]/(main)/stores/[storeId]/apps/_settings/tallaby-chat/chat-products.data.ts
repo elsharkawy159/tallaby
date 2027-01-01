@@ -14,7 +14,7 @@ export async function chatProductOptions(scope: ChatScope, locale: string, { que
   const rows = await db
     .select({ id: products.id, title: sql<string | null>`${title}` })
     .from(products)
-    .where(and(eq(products.storeId, scope.storeId), eq(products.sellerId, scope.sellerId), isNull(products.deletedAt), ids ? inArray(products.id, ids) : query.trim() ? exists(named) : undefined))
+    .where(and(eq(products.storeId, scope.siteId), eq(products.sellerId, scope.accountId), isNull(products.deletedAt), ids ? inArray(products.id, ids) : query.trim() ? exists(named) : undefined))
     .orderBy(desc(products.createdAt))
     .limit(ids ? ids.length : FOUND);
   return rows.map(({ id, title }) => ({ id, title: title ?? "" }));

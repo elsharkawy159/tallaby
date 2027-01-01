@@ -8,5 +8,6 @@ export type { KnowledgeEntry } from "./knowledge/knowledge.dto";
 export { dailyCapFor, replyAllowance } from "./quota/period.lib";
 export { createReplyQuota, type ReplyStatus } from "./quota/reply-quota.server";
 export { readUsageDays, type UsageDay } from "./quota/usage-days.server";
-export { creditShown, readChatSettings, readSellerPlan, saveChatSettings, setChatPaused, type ChatScope } from "./settings/settings.server";
+export { creditShown, readChatSettings, readSellerPlan, saveChatSettings, setChatPaused } from "./settings/settings.server";
 export { STORE_CHAT_APP, type ChatSettings } from "./settings/settings.dto";
+export { tallabyScope, type ChatScope } from "./sites/chat-scope";

@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   ) as Record<string, ReturnType<typeof vi.fn>>,
 }));
 
-vi.mock("@workspace/chat-agent", () => mocks.chat);
+vi.mock("@workspace/chat-agent", () => ({ ...mocks.chat, tallabyScope: (accountId: string, siteId: string) => ({ accountId, siteId }) }));
 vi.mock("@workspace/db/log", () => ({ logServerError: vi.fn() }));
 vi.mock("@workspace/lib/billing/apps", () => ({ installStoreApp: mocks.install }));
 vi.mock("@/lib/auth/require-seller.server", () => ({ isAccessError: (error: { code?: string }) => Boolean(error.code) }));
@@ -26,7 +26,7 @@ import * as actions from "./tallaby-chat.server";
 
 // What the page sends is never the scope: the checked store is.
 const SENT = "store-from-the-page";
-const SCOPE = { sellerId: "owner", storeId: "checked-store" };
+const SCOPE = { accountId: "owner", siteId: "checked-store" };
 const ID = "3f0e2c1a-8a0f-4b53-9c1e-2a7d5b8f6e10";
 const ENTRY = { question: "س", answer: "ج", isButton: false };
 
@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe("Tallaby Chat's actions (F-206b)", () => {
   it("do nothing for a store the person can't manage, or that isn't in the pilot", async () => {
-    for (const refuse of [() => mocks.access.mockRejectedValue(Object.assign(new Error(), { code: "not_found" })), () => (mocks.access.mockResolvedValue({ actor: { permissions: mocks.permissions }, seller: SCOPE, store: { id: "x" } }), mocks.open.mockResolvedValue(false))]) {
+    for (const refuse of [() => mocks.access.mockRejectedValue(Object.assign(new Error(), { code: "not_found" })), () => (mocks.access.mockResolvedValue({ actor: { permissions: mocks.permissions }, seller: { sellerId: "owner", userId: "actor" }, store: { id: "x" } }), mocks.open.mockResolvedValue(false))]) {
       refuse();
       for (const [name, run] of all) expect(await run(), name).toEqual({ success: false, error: "notFound" });
       expect(await actions.findChatProducts(SENT, { query: "" })).toEqual([]);
@@ -69,7 +69,7 @@ describe("Tallaby Chat's actions (F-206b)", () => {
   it("use the checked store, and ask for a store that can be changed before every write", async () => {
     for (const [, run] of all) expect(await run()).toMatchObject({ success: true });
     for (const call of Object.values(mocks.chat)) expect(call.mock.calls[0]![0]).toEqual(SCOPE);
-    expect(mocks.install).toHaveBeenCalledWith({ ...SCOPE, appKey: "tallaby_chat", actorId: "actor" });
+    expect(mocks.install).toHaveBeenCalledWith({ sellerId: "owner", storeId: "checked-store", appKey: "tallaby_chat", actorId: "actor" });
     expect(mocks.access.mock.calls.map(([, permission, options]) => [permission, options.forWrite])).toEqual([true, true, true, true, false, false, false, true].map((write) => ["integrations.manage", write]));
   });
 

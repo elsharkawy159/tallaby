@@ -1,6 +1,7 @@
 import type { KnowledgeEntry } from "../../knowledge/knowledge.dto";
 import { readKnowledge } from "../../knowledge/knowledge.server";
 import { knowledgeFor } from "../../knowledge/match-knowledge.lib";
+import { tallabyScope } from "../../sites/chat-scope";
 import type { ChatSettings } from "../../settings/settings.dto";
 import type { StoreConnector } from "../store-connector.types";
 import { readStore, storeCurrency, storeDelivery, storeInfo } from "./tallaby-info.server";
@@ -23,7 +24,7 @@ export type TallabyOptions = {
  * needs it; a store that isn't this seller's, or isn't live, throws.
  */
 export function createTallabyConnector(ids: { sellerId: string; storeId: string; locale: "ar" | "en" }, options: TallabyOptions = {}): StoreConnector {
-  const { use, sharesContact = true, hiddenProductIds = [], hiddenCategoryIds = [], knowledge = () => readKnowledge(ids) } = options;
+  const { use, sharesContact = true, hiddenProductIds = [], hiddenCategoryIds = [], knowledge = () => readKnowledge(tallabyScope(ids.sellerId, ids.storeId)) } = options;
   const load = async () => {
     const store = await readStore(ids.sellerId, ids.storeId);
     if (!store) throw new Error("store_chat: no such store");

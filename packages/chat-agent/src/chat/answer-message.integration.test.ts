@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { tallabyScope } from "../sites/chat-scope";
 import type { TurnDeps } from "@workspace/agent/core";
 import { and, db, eq, sellers, storeChatClaims, storeChatConversations, storeChatMessages } from "@workspace/db";
 import { visitorHash } from "../conversations/visitor.server";
@@ -31,15 +32,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one shopper message (integratio
     visitor = visitorHash(randomUUID());
   });
 
-  const context = (store = candles, more: Partial<ChatContext> = {}): ChatContext => ({ sellerId: store.sellerId, storeId: store.storeId, visitorHash: visitor, settings: DEFAULT_CHAT_SETTINGS, locale: "ar", ...more });
+  const context = (store = candles, more: Partial<ChatContext> = {}): ChatContext => ({ ...tallabyScope(store.sellerId, store.storeId), visitorHash: visitor, settings: DEFAULT_CHAT_SETTINGS, locale: "ar", ...more });
   const send = (text: string, deps: AnswerDeps = {}, ctx = context(), turnId = randomUUID()) => answerShopper(ctx, { turnId, locale: "ar", text }, undefined, deps);
-  const used = async (store = candles) => (await createReplyQuota({ sellerId: store.sellerId, storeId: store.storeId, dailyCap: null }).status()).used;
+  const used = async (store = candles) => (await createReplyQuota({ ...tallabyScope(store.sellerId, store.storeId), dailyCap: null }).status()).used;
   const saved = (store = candles) =>
     db
       .select({ role: storeChatMessages.role, kind: storeChatMessages.kind, body: storeChatMessages.body, needsHuman: storeChatMessages.needsHuman, conversationId: storeChatMessages.conversationId })
       .from(storeChatMessages)
       .innerJoin(storeChatConversations, eq(storeChatConversations.id, storeChatMessages.conversationId))
-      .where(and(eq(storeChatMessages.storeId, store.storeId), eq(storeChatConversations.visitorHash, visitor)))
+      .where(and(eq(storeChatMessages.siteId, store.storeId), eq(storeChatConversations.visitorHash, visitor)))
       .orderBy(storeChatMessages.createdAt);
 
   it("answers, saves both sides and uses one reply", async () => {
@@ -128,10 +129,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one shopper message (integratio
   });
 
   it("answers ready questions with no AI, and says so when no replies are left", async () => {
-    const entry = await saveKnowledge({ sellerId: candles.sellerId, storeId: candles.storeId }, { question: "بتغلفوا هدايا؟", answer: "أيوه، بـ 25 جنيه.", isButton: true });
+    const entry = await saveKnowledge(tallabyScope(candles.sellerId, candles.storeId), { question: "بتغلفوا هدايا؟", answer: "أيوه، بـ 25 جنيه.", isButton: true });
     if (!entry.ok) throw new Error(entry.error);
     const generate = says({});
-    const quota = { ...createReplyQuota({ sellerId: candles.sellerId, storeId: candles.storeId, dailyCap: null }), claim: async () => ({ ok: false as const }) };
+    const quota = { ...createReplyQuota({ ...tallabyScope(candles.sellerId, candles.storeId), dailyCap: null }), claim: async () => ({ ok: false as const }) };
     const ctx = context();
     expect(await send("السلام عليكم", { generate, quota })).toEqual({ kind: "ready", code: "greeting" });
     expect(await answerShopper(ctx, { turnId: randomUUID(), locale: "ar", buttonId: entry.id }, undefined, { generate, quota })).toEqual({ kind: "saved", text: "أيوه، بـ 25 جنيه." });

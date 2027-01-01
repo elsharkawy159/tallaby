@@ -11,6 +11,7 @@ import {
   saveChatSettings,
   saveKnowledge,
   setChatPaused,
+  tallabyScope,
   type ChatScope,
   type Paged,
   type SellerConversation,
@@ -50,10 +51,10 @@ type Need = { write?: boolean; customers?: boolean };
 async function forChat<T>(storeId: string, need: Need, work: (scope: ChatScope, userId: string) => Promise<T>): Promise<ChatResult<T>> {
   try {
     const { actor, seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: need.write === true });
-    const scope = { sellerId: seller.sellerId, storeId: store.id };
+    const scope = tallabyScope(seller.sellerId, store.id);
     if (need.customers && !actor.permissions.includes("customers.view")) throw new Refused("notFound");
-    if (!(await isStoreChatOpen(scope.sellerId, scope.storeId))) throw new Refused("notFound");
-    if (need.write && !saveLimiter.check(`store-chat:${scope.sellerId}`)) throw new Refused("rateLimited");
+    if (!(await isStoreChatOpen(scope.accountId, scope.siteId))) throw new Refused("notFound");
+    if (need.write && !saveLimiter.check(`store-chat:${scope.accountId}`)) throw new Refused("rateLimited");
     return { success: true, data: await work(scope, seller.userId) };
   } catch (error) {
     if (error instanceof Refused) return { success: false, error: error.key };
@@ -70,13 +71,13 @@ function valid<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 /** The store's site reads the app, the settings and the answers under its integrations tag. */
-const changed = ({ sellerId, storeId }: ChatScope) => afterAppChange(sellerId, storeId, STORE_CHAT_APP);
+const changed = ({ accountId, siteId }: ChatScope) => afterAppChange(accountId, siteId, STORE_CHAT_APP);
 
 /** The one switch: on installs the app when it isn't yet; off pauses it and keeps everything. */
 export async function setTallabyChatOn(storeId: string, on: boolean): Promise<ChatResult> {
   return forChat(storeId, { write: true }, async (scope, userId) => {
     if (on === true) {
-      const installed = await installStoreApp({ ...scope, appKey: STORE_CHAT_APP, actorId: userId });
+      const installed = await installStoreApp({ sellerId: scope.accountId, storeId: scope.siteId, appKey: STORE_CHAT_APP, actorId: userId });
       if (!installed.success && installed.error !== "already_installed") throw new Refused("generic");
     }
     if (!(await setChatPaused(scope, on !== true))) throw new Refused("notFound");

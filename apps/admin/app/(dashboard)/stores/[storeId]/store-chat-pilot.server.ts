@@ -25,7 +25,7 @@ export async function setStoreChatPilotAction(input: unknown): Promise<AdminActi
   try {
     const result = await setStoreChatPilot(actorId, { storeId, pilot, reason: ADMIN_DEFAULT_REASON });
     if (!result.success) return { success: false, error: result.error === "not_admin" ? "Only admins can do this." : "This store no longer exists." };
-    await applyInvalidation(invalidateStoreIntegrations(result.scope.sellerId, storeId), { from: "admin", mode: "action" });
+    await applyInvalidation(invalidateStoreIntegrations(result.scope.accountId, storeId), { from: "admin", mode: "action" });
     revalidatePath(`/stores/${storeId}`);
     return { success: true, message: pilot ? "Added to the Tallaby Chat pilot and logged." : "Removed from the Tallaby Chat pilot and logged." };
   } catch (error) {

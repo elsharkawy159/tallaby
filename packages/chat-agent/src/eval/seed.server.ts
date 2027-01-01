@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, categories, db, eq, products, productTranslations, productVariants, sellerProductCategories, sellers, sql, stores, storeShippingZones, users } from "@workspace/db";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
+import { tallabyScope, type ChatScope } from "../sites/chat-scope";
+import { ensureTallabySite } from "../sites/tallaby-site.server";
 import type { StoreFixture } from "./stores.data";
 
 /** Test only: writes a made-up store into the local test database. Removed after the test file by `createAuthUsers`. */
 
-export type SeededStore = { sellerId: string; storeId: string; ids: Map<string, string>; keys: Map<string, string> };
+export type SeededStore = ChatScope & { sellerId: string; storeId: string; ids: Map<string, string>; keys: Map<string, string> };
 
 const chunk = <T>(rows: T[], size = 500) => Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size));
 
@@ -65,5 +67,7 @@ export async function seedStore(fixture: StoreFixture, into?: { sellerId: string
     await db.update(products).set({ status: "draft" }).where(and(eq(products.id, ids.get(product.key)!), eq(products.sellerId, sellerId)));
   // As a running database has them. Without it, the first searches plan for empty tables and take seconds.
   await db.execute(sql`ANALYZE products, product_translations, product_variants, seller_product_categories`);
-  return { sellerId, storeId, ids, keys: new Map([...ids].map(([key, id]) => [id, key])) };
+  const scope = tallabyScope(sellerId, storeId);
+  await ensureTallabySite(db, scope);
+  return { ...scope, sellerId, storeId, ids, keys: new Map([...ids].map(([key, id]) => [id, key])) };
 }

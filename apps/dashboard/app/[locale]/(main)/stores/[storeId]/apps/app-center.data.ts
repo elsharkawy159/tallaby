@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
-import { readChatSettings } from "@workspace/chat-agent";
+import { readChatSettings, tallabyScope } from "@workspace/chat-agent";
 import { CART_REMINDER_APPS } from "@workspace/lib/cart-reminders";
 import { canUseGoogleSheets, listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
@@ -19,7 +19,7 @@ import type { AppCenterStoreState } from "./app-center.lib";
 
 /** Tallaby Chat (F-206b): its Admin switch is on, and the store is on the pilot list. */
 export async function isStoreChatOpen(sellerId: string, storeId: string): Promise<boolean> {
-  return (await isSwitchOn("tallaby_chat")) && (await readChatSettings({ sellerId, storeId })).pilot;
+  return (await isSwitchOn("tallaby_chat")) && (await readChatSettings(tallabyScope(sellerId, storeId))).pilot;
 }
 
 /**

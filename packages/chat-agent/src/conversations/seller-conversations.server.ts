@@ -1,6 +1,6 @@
 import { and, asc, count, db, desc, eq, inArray, products, productTranslations, sql, storeChatConversations, storeChatMessages } from "@workspace/db";
 import { z } from "zod";
-import type { ChatScope } from "../settings/settings.server";
+import type { ChatScope } from "../sites/chat-scope";
 
 /**
  * The chats as the store's seller reads them. The caller has checked the seller,
@@ -29,8 +29,8 @@ function paged<R, T>(rows: R[], toItem: (row: R) => T, place: (row: R) => string
   return { items: shown.map(toItem), next: rows.length > PAGE ? place(shown.at(-1)!) : null };
 }
 
-const ownMessages = (scope: ChatScope) => and(eq(storeChatMessages.storeId, scope.storeId), eq(storeChatMessages.sellerId, scope.sellerId));
-const ownConversations = (scope: ChatScope) => and(eq(storeChatConversations.storeId, scope.storeId), eq(storeChatConversations.sellerId, scope.sellerId));
+const ownMessages = (scope: ChatScope) => and(eq(storeChatMessages.siteId, scope.siteId), eq(storeChatMessages.accountId, scope.accountId));
+const ownConversations = (scope: ChatScope) => and(eq(storeChatConversations.siteId, scope.siteId), eq(storeChatConversations.accountId, scope.accountId));
 /** Asked the AI, which didn't know. A shopper who asked for a person isn't a missing answer. */
 const unanswered = (scope: ChatScope) => and(ownMessages(scope), eq(storeChatMessages.needsHuman, true), eq(storeChatMessages.role, "assistant"), eq(storeChatMessages.kind, "ai"));
 
@@ -90,7 +90,7 @@ async function productTitles(scope: ChatScope, ids: string[], locale: string): P
     .select({ id: products.id, title: productTranslations.title, locale: productTranslations.locale })
     .from(products)
     .innerJoin(productTranslations, eq(productTranslations.productId, products.id))
-    .where(and(eq(products.storeId, scope.storeId), eq(products.sellerId, scope.sellerId), inArray(products.id, ids)));
+    .where(and(eq(products.storeId, scope.siteId), eq(products.sellerId, scope.accountId), inArray(products.id, ids)));
   // The shown language last, so it wins.
   return new Map(rows.sort((a, b) => Number(a.locale === locale) - Number(b.locale === locale)).map((row) => [row.id, row.title]));
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tallabyScope } from "../sites/chat-scope";
 import { adminAuditLog, db, eq, users } from "@workspace/db";
 import { createIsolationWorld, type IsolationWorld } from "../../../lib/src/stores/isolation.fixtures";
 import { setStoreChatPilot } from "./pilot-admin.server";
@@ -10,7 +11,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the pilot list (integration)", 
   let world: IsolationWorld;
   // The second seller's own user plays the admin.
   const admin = () => world.b.sellerId;
-  const scope = () => ({ sellerId: world.a.sellerId, storeId: world.a.a1 });
+  const scope = () => (tallabyScope(world.a.sellerId, world.a.a1));
   const change = (actorId: string, pilot: boolean, storeId = world.a.a1) => setStoreChatPilot(actorId, { storeId, pilot, reason: "Pilot store" });
   const logged = () => db.select({ action: adminAuditLog.action, before: adminAuditLog.before, after: adminAuditLog.after, sellerId: adminAuditLog.sellerId }).from(adminAuditLog).where(eq(adminAuditLog.storeId, world.a.a1)).orderBy(adminAuditLog.createdAt);
 
@@ -29,7 +30,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the pilot list (integration)", 
     await saveChatSettings(scope(), { ...DEFAULT_CHAT_SETTINGS, name: "نور" });
     expect(await change(admin(), true)).toEqual({ success: true, scope: scope() });
     expect(await readChatSettings(scope())).toMatchObject({ pilot: true, settings: { name: "نور" } });
-    expect((await readChatSettings({ sellerId: world.a.sellerId, storeId: world.a.a2 })).pilot).toBe(false);
+    expect((await readChatSettings(tallabyScope(world.a.sellerId, world.a.a2))).pilot).toBe(false);
   });
 
   it("is logged once per real change", async () => {

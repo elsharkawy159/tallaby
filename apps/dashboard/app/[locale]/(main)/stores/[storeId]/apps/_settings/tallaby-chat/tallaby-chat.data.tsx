@@ -1,5 +1,5 @@
 import { getLocale } from "next-intl/server";
-import { countUnanswered, createReplyQuota, dailyCapFor, readChatSettings, readKnowledge, readSellerPlan, readUsageDays } from "@workspace/chat-agent";
+import { countUnanswered, createReplyQuota, dailyCapFor, readChatSettings, readKnowledge, readSellerPlan, readUsageDays, tallabyScope, type ChatScope } from "@workspace/chat-agent";
 import { STORE_CHAT_APP } from "@workspace/chat-agent/settings";
 import { asc, db, sellerProductCategories } from "@workspace/db";
 import { getPlanLimits, hasFeature } from "@workspace/lib/plans";
@@ -16,7 +16,7 @@ const CATEGORIES_READ = 300;
 
 /** Tallaby Chat's settings screen (F-206b). The store was checked by `AppScreen`; the chats load when their tab is opened. */
 export async function TallabyChatScreen({ store, state, readOnly, staff = false, permissions = [] }: AppSettingsContext) {
-  const scope = { sellerId: store.sellerId, storeId: store.id };
+  const scope = tallabyScope(store.sellerId, store.id);
   const contact = (store.contact ?? {}) as { whatsapp?: unknown; phone?: unknown };
   const seesCustomers = permissions.includes("customers.view");
   const [locale, { paused, settings }, answers, days, unanswered, catalogSplit, brandColor] = await Promise.all([
@@ -34,7 +34,7 @@ export async function TallabyChatScreen({ store, state, readOnly, staff = false,
     db
       .select({ id: sellerProductCategories.id, name: sellerProductCategories.name, nameAr: sellerProductCategories.nameAr, parentId: sellerProductCategories.parentId, position: sellerProductCategories.position })
       .from(sellerProductCategories)
-      .where(taxonomyInStore(sellerProductCategories, { ...scope, catalogSplit }))
+      .where(taxonomyInStore(sellerProductCategories, { sellerId: store.sellerId, storeId: store.id, catalogSplit }))
       .orderBy(asc(sellerProductCategories.position), asc(sellerProductCategories.name))
       .limit(CATEGORIES_READ),
   ]);
@@ -56,8 +56,8 @@ export async function TallabyChatScreen({ store, state, readOnly, staff = false,
   );
 }
 
-async function readPlan(scope: { sellerId: string; storeId: string }): Promise<ChatPlan> {
-  const [status, plan] = await Promise.all([createReplyQuota({ ...scope, dailyCap: null }).status(), readSellerPlan(scope.sellerId, new Date())]);
+async function readPlan(scope: ChatScope): Promise<ChatPlan> {
+  const [status, plan] = await Promise.all([createReplyQuota({ ...scope, dailyCap: null }).status(), readSellerPlan(scope.accountId, new Date())]);
   const { used, limit, left, resetsAt } = status;
   return { used, limit, left, resetsAt: resetsAt?.toISOString() ?? null, defaultDailyCap: dailyCapFor(limit, null), answersMax: getPlanLimits(plan).chatKnowledgeMax, canHideCredit: hasFeature(plan, "removeTallabyBadge") };
 }

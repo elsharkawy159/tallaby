@@ -35,11 +35,11 @@ async function giveBackLostReplies(): Promise<number> {
       FOR UPDATE SKIP LOCKED
     ), returned AS (
       UPDATE public.store_chat_claims c SET state = 'returned' FROM lost WHERE c.id = lost.id
-      RETURNING c.seller_id, c.period
+      RETURNING c.account_id, c.period
     ), counts AS (
       UPDATE public.store_chat_periods p SET used = greatest(p.used - r.replies, 0), updated_at = now()
-      FROM (SELECT seller_id, period, count(*)::int AS replies FROM returned GROUP BY 1, 2) r
-      WHERE p.seller_id = r.seller_id AND p.period = r.period
+      FROM (SELECT account_id, period, count(*)::int AS replies FROM returned GROUP BY 1, 2) r
+      WHERE p.account_id = r.account_id AND p.period = r.period
     )
     SELECT count(*)::int AS count FROM returned`);
   return row?.count ?? 0;

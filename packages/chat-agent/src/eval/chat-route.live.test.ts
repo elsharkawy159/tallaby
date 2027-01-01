@@ -33,11 +33,11 @@ describe.skipIf(!canRunLive())("a shopper's message, the whole way", () => {
   let seeded: Stores;
   const started = new Date();
   const context = (store: SeededStore, text: string): ChatContext => ({
-    sellerId: store.sellerId, storeId: store.storeId, visitorHash: visitorHash(randomUUID()),
+    accountId: store.sellerId, siteId: store.storeId, visitorHash: visitorHash(randomUUID()),
     settings: { ...DEFAULT_CHAT_SETTINGS, dailyCap: 1000 }, locale: answerLanguage(text) === "Arabic" ? "ar" : "en",
   });
-  const claims = (store: SeededStore) => db.select({ state: storeChatClaims.state }).from(storeChatClaims).where(and(eq(storeChatClaims.sellerId, store.sellerId), ne(storeChatClaims.state, "returned")));
-  const used = async (store: SeededStore) => (await db.select({ used: storeChatPeriods.used }).from(storeChatPeriods).where(eq(storeChatPeriods.sellerId, store.sellerId)))[0]?.used ?? 0;
+  const claims = (store: SeededStore) => db.select({ state: storeChatClaims.state }).from(storeChatClaims).where(and(eq(storeChatClaims.accountId, store.sellerId), ne(storeChatClaims.state, "returned")));
+  const used = async (store: SeededStore) => (await db.select({ used: storeChatPeriods.used }).from(storeChatPeriods).where(eq(storeChatPeriods.accountId, store.sellerId)))[0]?.used ?? 0;
 
   beforeAll(async () => {
     const { candles, fashion, tech } = STORES;
@@ -75,7 +75,7 @@ describe.skipIf(!canRunLive())("a shopper's message, the whole way", () => {
     console.info(JSON.stringify(summary, null, 1));
     for (const store of [seeded.candles, seeded.fashion, seeded.tech, seeded.own]) {
       const held = await claims(store);
-      const saved = await db.select({ needsHuman: storeChatMessages.needsHuman }).from(storeChatMessages).innerJoin(storeChatClaims, and(eq(storeChatClaims.turnId, storeChatMessages.turnId), eq(storeChatClaims.storeId, storeChatMessages.storeId))).where(and(eq(storeChatMessages.sellerId, store.sellerId), eq(storeChatMessages.kind, "ai")));
+      const saved = await db.select({ needsHuman: storeChatMessages.needsHuman }).from(storeChatMessages).innerJoin(storeChatClaims, and(eq(storeChatClaims.turnId, storeChatMessages.turnId), eq(storeChatClaims.siteId, storeChatMessages.siteId))).where(and(eq(storeChatMessages.accountId, store.sellerId), eq(storeChatMessages.kind, "ai")));
       expect(held.every(({ state }) => state === "spent")).toBe(true);
       expect(await used(store)).toBe(held.length);
       expect(held).toHaveLength(saved.filter(({ needsHuman }) => !needsHuman).length);
@@ -84,7 +84,7 @@ describe.skipIf(!canRunLive())("a shopper's message, the whole way", () => {
 
   it("50 shoppers at once with 40 replies left: none lost, none extra", { timeout: 120_000 }, async () => {
     const { period, limit } = replyAllowance("basic", new Date());
-    await db.insert(storeChatPeriods).values({ sellerId: seeded.busy.sellerId, period, used: limit - 40 });
+    await db.insert(storeChatPeriods).values({ accountId: seeded.busy.sellerId, period, used: limit - 40 });
     const texts = ["عندكم شمعة فانيليا؟", "عايز هدية تحت 300 جنيه", "do you have lavender candles?", "عندكم شمع كبير؟", "وريني ارخص شمعة"];
     const results = await Promise.all(
       Array.from({ length: 50 }, async (_, i) => {

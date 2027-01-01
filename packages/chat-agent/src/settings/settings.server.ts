@@ -1,14 +1,13 @@
-import { and, db, eq, sellers, sql, storeChatSettings, stores } from "@workspace/db";
+import { and, db, eq, sellers, sql, storeChatSettings } from "@workspace/db";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { hasFeature, type PlanId } from "@workspace/lib/plans";
+import type { ChatScope } from "../sites/chat-scope";
+import { ensureTallabySite } from "../sites/tallaby-site.server";
 import { chatSettingsSchema, parseChatSettings, type ChatSettings } from "./settings.dto";
-
-/** Ids checked by the caller: the session's seller and store, or the request host's store. */
-export type ChatScope = { sellerId: string; storeId: string };
 
 export type StoredChatSettings = { pilot: boolean; paused: boolean; settings: ChatSettings };
 
-const own = (scope: ChatScope) => and(eq(storeChatSettings.storeId, scope.storeId), eq(storeChatSettings.sellerId, scope.sellerId));
+const own = (scope: ChatScope) => and(eq(storeChatSettings.siteId, scope.siteId), eq(storeChatSettings.accountId, scope.accountId));
 
 export async function readChatSettings(scope: ChatScope): Promise<StoredChatSettings> {
   const [row] = await db.select({ pilot: storeChatSettings.pilot, paused: storeChatSettings.paused, config: storeChatSettings.config }).from(storeChatSettings).where(own(scope)).limit(1);
@@ -24,19 +23,18 @@ export async function readSellerPlan(sellerId: string, now: Date, client: Pick<t
 
 /** Writes one part of the store's row. Nothing is written when the store isn't this seller's. */
 async function save(scope: ChatScope, values: Partial<Pick<typeof storeChatSettings.$inferInsert, "paused" | "config">>): Promise<boolean> {
-  const [store] = await db.select({ id: stores.id }).from(stores).where(and(eq(stores.id, scope.storeId), eq(stores.sellerId, scope.sellerId))).limit(1);
-  if (!store) return false;
+  if (!(await ensureTallabySite(db, scope))) return false;
   await db
     .insert(storeChatSettings)
     .values({ ...scope, ...values })
-    .onConflictDoUpdate({ target: storeChatSettings.storeId, set: { ...values, updatedAt: sql`now()` }, setWhere: eq(storeChatSettings.sellerId, scope.sellerId) });
+    .onConflictDoUpdate({ target: storeChatSettings.siteId, set: { ...values, updatedAt: sql`now()` }, setWhere: eq(storeChatSettings.accountId, scope.accountId) });
   return true;
 }
 
 /** Only Pro may hide "Powered by Tallaby": checked here, and again when it is drawn (`creditShown`). */
 export async function saveChatSettings(scope: ChatScope, input: ChatSettings, now = new Date()): Promise<boolean> {
   const settings = chatSettingsSchema.parse(input);
-  const showCredit = creditShown(settings, await readSellerPlan(scope.sellerId, now));
+  const showCredit = creditShown(settings, await readSellerPlan(scope.accountId, now));
   return save(scope, { config: { ...settings, showCredit } });
 }
 

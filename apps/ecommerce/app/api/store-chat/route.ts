@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { answerShopper, createReplyQuota, readChat, shopperMessageSchema, visitorHash, visitorId, type ChatReply } from "@workspace/chat-agent";
+import { answerShopper, createReplyQuota, readChat, shopperMessageSchema, visitorHash, visitorId, type ChatReply, type ChatScope } from "@workspace/chat-agent";
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { isSameOriginRequest } from "@workspace/lib/http/same-origin";
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
     const pageLocale = request.nextUrl.searchParams.get("locale") ?? "en";
     const locale = pageLocale === "ar" ? "ar" : "en";
     const cookie = request.cookies.get(COOKIE)?.value;
-    const knowledge = () => cachedChatKnowledge(scope.sellerId, scope.storeId);
+    const knowledge = () => cachedChatKnowledge(scope.accountId, scope.siteId);
     const [entries, turns, status, messages] = await Promise.all([
       knowledge(),
       cookie ? readChat({ ...scope, visitorHash: visitorHash(visitorId(cookie)), settings, locale, knowledge }) : [],
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  let scope: { sellerId: string; storeId: string } | undefined;
+  let scope: ChatScope | undefined;
   try {
     if (!isSameOriginRequest(request)) return none(403);
     const message = shopperMessageSchema.safeParse(await readBody(request));
@@ -85,11 +85,11 @@ export async function POST(request: NextRequest) {
 
     const visitor = visitorId(request.cookies.get(COOKIE)?.value);
     const hash = visitorHash(visitor);
-    const allowed = await allowsMessage({ storeId: scope.storeId, visitorHash: hash, ip: getClientIp(request.headers) ?? "unknown", perVisitorDaily: settings.perVisitorDaily });
+    const allowed = await allowsMessage({ storeId: scope.siteId, visitorHash: hash, ip: getClientIp(request.headers) ?? "unknown", perVisitorDaily: settings.perVisitorDaily });
     if (!allowed) return answer({ kind: "later" } satisfies ChatReply, 429);
 
-    const { sellerId, storeId } = scope;
-    const context = { sellerId, storeId, visitorHash: hash, settings, locale: message.data.locale, knowledge: () => cachedChatKnowledge(sellerId, storeId) };
+    const { accountId, siteId } = scope;
+    const context = { accountId, siteId, visitorHash: hash, settings, locale: message.data.locale, knowledge: () => cachedChatKnowledge(accountId, siteId) };
     const response = answer(toPageReply(await answerShopper(context, message.data, request.signal)));
     response.cookies.set(COOKIE, visitor, { maxAge: COOKIE_SECONDS, path: "/api/store-chat", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return response;

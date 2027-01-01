@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tallabyScope, type ChatScope } from "../sites/chat-scope";
 import { db, eq, products, sellerProductCategories, sellers } from "@workspace/db";
 import { createIsolationWorld, type IsolationWorld } from "../../../lib/src/stores/isolation.fixtures";
 import { createTallabyConnector } from "../connectors/tallaby/tallaby-connector.server";
@@ -13,9 +14,9 @@ const entry = (question: string, isButton = false) => ({ question, answer: "نع
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("the seller's own answers (integration)", () => {
   let world: IsolationWorld, fashion: SeededStore;
-  const a1 = () => ({ sellerId: world.a.sellerId, storeId: world.a.a1 });
-  const a2 = () => ({ sellerId: world.a.sellerId, storeId: world.a.a2 });
-  const b1 = () => ({ sellerId: world.b.sellerId, storeId: world.b.b1 });
+  const a1 = () => (tallabyScope(world.a.sellerId, world.a.a1));
+  const a2 = () => (tallabyScope(world.a.sellerId, world.a.a2));
+  const b1 = () => (tallabyScope(world.b.sellerId, world.b.b1));
   beforeAll(async () => {
     [world, fashion] = await Promise.all([createIsolationWorld(db as never), seedStore(STORES.fashion)]);
   }, 60_000);
@@ -24,10 +25,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the seller's own answers (integ
   it("belongs to one store: no other reads, changes or deletes it", async () => {
     const saved = await saveKnowledge(a1(), entry("بتغلفوا هدايا؟"));
     if (!saved.ok) throw new Error(saved.error);
-    const ask = (scope: { sellerId: string; storeId: string }) => createTallabyConnector({ ...scope, locale: "ar" }).knowledge("تغليف هدايا");
+    const ask = (scope: ChatScope) => createTallabyConnector({ sellerId: scope.accountId, storeId: scope.siteId, locale: "ar" }).knowledge("تغليف هدايا");
     expect(await ask(a1())).toHaveLength(1);
     expect([await ask(a2()), await ask(b1())]).toEqual([[], []]);
-    for (const other of [a2(), b1(), { sellerId: world.b.sellerId, storeId: world.a.a1 }]) {
+    for (const other of [a2(), b1(), tallabyScope(world.b.sellerId, world.a.a1)]) {
       expect(await saveKnowledge(other, entry("x"), saved.id)).toEqual({ ok: false, error: "not_found" });
       expect(await deleteKnowledge(other, saved.id)).toBe(false);
     }
