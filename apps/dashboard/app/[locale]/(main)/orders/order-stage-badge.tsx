@@ -24,7 +24,7 @@ export function OrderStageBadge({ order, className }: { order: Pick<SellerOrderR
   const stage = shownOrderStage(order);
   return (
     <StatusBadge tone={STAGE_TONE[stage]} className={className}>
-      {orderWord(t, pickup, stage)}
+      {orderWord(t, order.pickup, stage)}
     </StatusBadge>
   );
 }
