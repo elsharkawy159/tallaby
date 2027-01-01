@@ -47,7 +47,8 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
   const productId = randomUUID();
   const phone = `1${String(parseInt(run.slice(0, 7), 16)).padStart(9, "0").slice(0, 9)}`;
   const orderIds = { paid: randomUUID(), unpaid: randomUUID(), cod: randomUUID(), test: randomUUID(), cancelled: randomUUID() };
-  const ids: Partial<Record<TodoType, string[]>> = {};
+  // Only a clean-up that failed is waiting there, and none does here (its own test: the emails of invites).
+  const ids: Partial<Record<TodoType, string[]>> = { sales_cleanup: [] };
   let storeId: string;
 
   let d: typeof import("@workspace/db");
