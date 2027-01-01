@@ -1,0 +1,40 @@
+# Running on Tallaby Stage
+
+A Supabase project of its own for testing, with production's structure and none of its sellers, customers or orders. The apps run on your computer.
+
+## Once
+
+1. Install the PostgreSQL 17 command line tools: `winget install --id PostgreSQL.PostgreSQL.17 --exact`.
+2. `node scripts/stage/env.mjs` makes `.env.stage` (ignored by git).
+3. Fill in the four values at the top of `.env.stage`. Each has a comment saying where to find it.
+4. `node packages/db/scripts/stage-setup.mjs` builds the database, then clear `PROD_DATABASE_URL`.
+5. In the Stage project's dashboard:
+   - **Authentication > URL Configuration:** Site URL `http://localhost:3000`, and add `http://localhost:*/**` to the redirect URLs.
+   - **Authentication > Providers:** set up Google only if you need to test it (production's client needs the Stage callback address added).
+
+## Every day
+
+```powershell
+pnpm dev:stage
+```
+
+Starts backend (4000), ecommerce (3000), dashboard (3002) and admin (3001). Name apps to choose (`pnpm dev:stage dashboard marketing`), or `all`. Ports: shipping 3003, marketing 3004, talent 3005, partners 3006, careers 3007, chat 3008.
+
+`.env.stage` wins over the apps' own `.env` files. Whatever those files have and stage doesn't is set empty, and a production address anywhere in `.env.stage` stops the start.
+
+After a stage run, the next plain `pnpm dev` may show stage data from Next's cache: delete `apps/<app>/.next/cache/fetch-cache`.
+
+## New migrations
+
+Apply to stage first (rule 6): `node packages/db/scripts/stage-setup.mjs --migrations` runs every file from `0232` on; they are idempotent.
+
+## Rebuilding
+
+The build refuses a database that has tables. Reset the Stage database in its dashboard, then run step 4 again with `PROD_DATABASE_URL` filled.
+
+## What is not on stage
+
+- No sellers, stores, products or admin accounts: sign up in the dashboard to make a test seller.
+- Copied rows: categories, platform switches, exchange rates, and Talent's categories and settings.
+- Payments, email, AI, Redis and custom domains are off unless you put **test** keys in `.env.stage`.
+- Files in production's storage are not copied, so category pictures load from production's public addresses.

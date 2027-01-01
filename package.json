@@ -5,6 +5,7 @@
   "scripts": {
     "build": "turbo build --concurrency=2",
     "dev": "turbo dev",
+    "dev:stage": "node scripts/stage/dev.mjs",
     "start": "turbo start --filter=ecommerce --filter=admin --filter=dashboard --filter=shipping",
     "lint": "turbo lint --continue",
     "typecheck": "turbo typecheck",
