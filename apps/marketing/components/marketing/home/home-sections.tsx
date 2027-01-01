@@ -138,10 +138,15 @@ export async function HomeHero() {
         </ul>
       </Container>
 
-      {/* The first copy is a real list (visible text for readers and search engines); the second only closes the loop.
+      <Container>
+        <HeroDemo />
+      </Container>
+
+      {/* Under the dashboard picture (owner, 2027-01-02); its bottom margin clears the phone and the parcel.
+          The first copy is a real list (visible text for readers and search engines); the second only closes the loop.
           Arabic pages move right, English left (owner, F-73). 120s (was the 60s default) so each item is easy to read. */}
       <div
-        className="store-marquee mt-5 overflow-hidden min-[641px]:mt-7"
+        className="store-marquee mt-5 overflow-hidden"
         dir="ltr"
         data-direction={locale === "ar" ? "rtl" : "ltr"}
         style={{ "--marquee-duration": "120s" } as React.CSSProperties}
@@ -168,10 +173,6 @@ export async function HomeHero() {
           ))}
         </div>
       </div>
-
-      <Container>
-        <HeroDemo />
-      </Container>
     </section>
   );
 }
