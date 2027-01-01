@@ -28,6 +28,25 @@ Starts backend (4000), ecommerce (3000), dashboard (3002) and admin (3001). Name
 
 After a stage run, the next plain `pnpm dev` may show stage data from Next's cache: delete `apps/<app>/.next/cache/fetch-cache`.
 
+## Deploying stage on Vercel
+
+Use separate Vercel projects (or the Preview environment only), so no production value is ever shared. Never add `PROD_DATABASE_URL`.
+
+**Every app:**
+
+- `DATABASE_URL`: Stage's **Transaction pooler** string (port **6543**) on Vercel, not the Session one.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PROJECT_ID`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Stage's).
+- The generated secrets from `.env.stage`, the same value in every project.
+- `NEXT_PUBLIC_ROOT_DOMAIN`: the stage domain.
+- `NEXT_PUBLIC_SITE_URL`: that app's own stage address.
+- `ECOMMERCE_URL`, `DASHBOARD_URL`, `ADMIN_URL`, `MARKETING_URL`, `FRONTEND_URL`, `BACKEND_API_URL`, `NEXT_PUBLIC_DASHBOARD_URL`, `NEXT_PUBLIC_STOREFRONT_URL`: the stage addresses.
+
+Anything else is optional; `apps/<app>/.env.example` lists it. Test keys only.
+
+- **Store pages** need a wildcard domain (`*.your-stage-domain`) on the ecommerce project; a `vercel.app` address can't serve them.
+- **Crons** in `vercel.json` (admin, dashboard, ecommerce) run on a project's production deployment. They need `CRON_SECRET`, and they act on Stage data.
+- **Supabase:** set Stage's Site URL and redirect URLs to the deployed addresses.
+
 ## New migrations
 
 Apply to stage first (rule 6): `node packages/db/scripts/stage-setup.mjs --migrations` runs every file from `0232` on; they are idempotent.
