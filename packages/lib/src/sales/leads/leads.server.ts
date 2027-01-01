@@ -260,7 +260,7 @@ export async function assignLeads(viewer: LeadViewer, input: AssignLeadsInput, q
   });
 }
 
-/** Who gets the leads, locked so they can't leave meanwhile. They must work now, or nobody would see the leads. */
+/** Who gets the leads, locked so they can't leave meanwhile. They must be active, or nobody would see the leads; the leads can wait for somebody who starts later. */
 async function lockAssignee(tx: Tx, reach: LeadReach, to: { memberId: string } | { teamManagerId: string }) {
   const toTeam = "teamManagerId" in to;
   const id = toTeam ? to.teamManagerId : to.memberId;

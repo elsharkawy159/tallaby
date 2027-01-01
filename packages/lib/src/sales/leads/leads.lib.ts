@@ -48,7 +48,7 @@ export type LeadErrorCode =
   /** Invited, registered and paid: only the system sets them, and nobody undoes them. */
   | "system_status"
   | "daily_limit"
-  /** Who gets the leads must work now, and be in the manager's own team. */
+  /** Who gets the leads must be active (they may start later), and be in the manager's own team. */
   | "assignee_invalid";
 export type LeadRefusal = {
   ok: false;
@@ -137,60 +137,110 @@ export type LeadFilter = {
 const EGYPT_LANDLINE = /^0(?:2\d{8}|3\d{7}|(?:13|4[05-8]|5[057]|6[24-689]|8[2468]|9[235-7])\d{7})$/;
 
 /**
- * Countries where a zero is dialled inside the country only, or no number starts with one: the
- * list of address/phone.lib without Italy, whose zeros belong to the number. Elsewhere the zero stays.
+ * The mobiles and landlines of the countries of address/phone.lib, without the country's code
+ * and its zero. Source: the metadata of libphonenumber-js 1.13 (ITU's numbering plans).
  */
-const TRUNK_ZERO = /^(966|971|965|974|973|968|962|964|961|970|963|967|218|249|216|213|212|90|44|49|33|34|31|61|20)0/;
+const NATIONAL: Readonly<Record<string, RegExp>> = {
+  966: /^[1-9]\d{8}$/,
+  971: /^(?:5\d{8}|[2-4679][2-8]\d{6})$/,
+  965: /^[1-9]\d{7}$/,
+  974: /^[1-9]\d{7}$/,
+  973: /^[1-9]\d{7}$/,
+  968: /^[1-9]\d{7}$/,
+  962: /^(?:7\d{8}|[2356]\d{7})$/,
+  964: /^(?:7\d{9}|1\d{7}|[2-6]\d{7,8})$/,
+  961: /^(?:(?:7[01689]|81|2\d)\d{6}|(?:3\d|[14-69]\d|7[2-57]|8[02-9])\d{5})$/,
+  970: /^(?:5\d{8}|[2489]\d{7})$/,
+  963: /^(?:(?:9\d|50|1[1478]|21|3[13])\d{7}|(?:1[2356]|2[1-5]|34|4[134]|5[1-3])\d{6})$/,
+  967: /^(?:7[0-378]\d{7}|17\d{6}|(?:1[2-68]|[2-6]\d|7[4-6])\d{5})$/,
+  218: /^[1-9]\d{8}$/,
+  249: /^[1-9]\d{8}$/,
+  216: /^[1-9]\d{7}$/,
+  213: /^(?:[5-7]\d{8}|[1-4]\d{7})$/,
+  212: /^[1-9]\d{8}$/,
+  90: /^[1-9]\d{9}$/,
+  44: /^[1-9]\d{9}$/,
+  33: /^[1-9]\d{8}$/,
+  34: /^[1-9]\d{8}$/,
+  31: /^[1-9]\d{8}$/,
+  61: /^[1-9]\d{8}$/,
+  1: /^[2-9]\d{9}$/,
+  49: /^(?:1[5-7]\d{8,9}|[2-9]\d{5,10})$/,
+  39: /^(?:3\d{8,9}|0\d{5,10})$/,
+};
+/** Their numbers differ in length, so a length doesn't show where one ends. */
+const ANY_LENGTH = ["49", "39"];
+const countryOf = (digits: string) => Object.keys(NATIONAL).find((code) => digits.startsWith(code));
 
-/** One line of digits as they were typed; `plus`: with the country's code, after + or 00, which aren't in `digits`. Null when anything else is in it. */
-function digitsOf(raw: unknown): { text: string; plus: boolean; digits: string } | null {
+/** After these codes a zero is dialled inside the country only, or no number starts with one. Italy's zeros belong to the number. */
+const TRUNK_ZERO = new RegExp(`^(20|${Object.keys(NATIONAL).filter((code) => code !== "39" && code !== "1").join("|")})0`);
+
+type Typed = { text: string; digits: string; /** With the country's code, after + or 00, which aren't in `digits`. */ plus: boolean; /** The + was after the code or the number, as right-to-left text leaves it. */ moved: boolean };
+
+/** One line of digits as they were typed; null when anything else is in it. */
+function digitsOf(raw: unknown): Typed | null {
   if (typeof raw === "number" ? !Number.isSafeInteger(raw) || raw <= 0 : typeof raw !== "string") return null;
-  const text = String(raw)
+  const typed = String(raw)
     .replace(/\p{Cf}/gu, "")
     .replace(/\p{Pd}/gu, "-")
     .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
     .trim()
     // Excel keeps a number as text with an apostrophe before it.
     .replace(/^'/, "");
-  // A + only at the start: "01012345678+2" is a number and the end of another.
-  if (text.length > 40 || !/^\(?\+?[()\d\s.-]+$/.test(text)) return null;
+  if (typed.length > 40) return null;
+  const text = typed.replace(/^([()\d\s.-]+)\+$/, "+$1").replace(/^(\(?)(\d{1,3})\+/, (all, open, code) => (code === "20" || code in NATIONAL ? `+${open}${code}` : all));
+  // Any other + is between a number and the next one: "01012345678+2".
+  if (!/^\(?\+?[()\d\s.-]+$/.test(text)) return null;
   const all = text.replace(/\D/g, "");
   const plus = /^\(?\+/.test(text) || all.startsWith("00");
   const digits = plus ? all.replace(/^00/, "") : all;
-  // "+20 (0)10…", "+966 05…": the zero is for calls inside the country.
-  return { text, plus, digits: plus ? digits.replace(TRUNK_ZERO, "$1") : digits.replace(/^200(?=\d{8})/, "20") };
+  // "+20 (0)10…", "+966 05…".
+  return { text, plus, moved: text !== typed, digits: plus ? digits.replace(TRUNK_ZERO, "$1") : digits.replace(/^200(?=\d{8})/, "20") };
 }
 
-/** Whether digits may be in it that aren't of the phone: a decimal's, an extension's, or the end of a second number. */
-function isDoubtful(text: string): boolean {
-  // "101234567.0"
-  if (/^(?:0|[1-9]\d*)\.\d+$/.test(text)) return true;
-  const groups = text.match(/\d+/g) ?? [];
-  const [before = "", last = ""] = groups.slice(-2);
-  const few = groups.length > 1 && last.length <= 3;
-  return (
-    // "0101234567 8", "0101234567 (8)", "+966 51 234 5678-2": a few digits after a whole number, or set apart from the rest.
-    (few && (before.length >= 7 || /\(\d+\)$/.test(text) || (text.match(/[.-]/g)?.length === 1 && /[.-]\d+$/.test(text)))) ||
-    // "+96522345678 1234"
-    groups.slice(0, -1).some((group) => group.length >= 10)
-  );
+/** The key of some digits by their length alone, however they were grouped. */
+function keyOf({ text, digits, plus, moved }: Typed): string | null {
+  const country = plus ? countryOf(digits) : undefined;
+  if (country) return NATIONAL[country]!.test(digits.slice(country.length)) ? digits : null;
+  // "00227654321": a landline of Cairo with one zero too many, or a number of Niger.
+  if (text.replace(/\D/g, "").startsWith("00") && EGYPT_LANDLINE.test(`0${digits}`)) return null;
+  const known = toWhatsAppPhone(`${plus ? "+" : ""}${digits}`);
+  if (known) return moved && !known.startsWith("20") ? null : known;
+  const inEgypt = digits.replace(/^20(?=\d{8,9}$)/, "0");
+  return EGYPT_LANDLINE.test(inEgypt) ? `20${inEgypt.slice(1)}` : null;
+}
+
+/** Whether digits may be in it that aren't of the phone, where the length can't tell: a decimal's, an extension's, or the end of a second number. */
+function isDoubtful(text: string, key: string): boolean {
+  // "101234567.0", "1.012.345.678"
+  if (/^(?:0|[1-9]\d*)\.\d+$/.test(text) || /^[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(text)) return true;
+  const groups = [...text.matchAll(/\d+/g)];
+  const [before = "", last = ""] = groups.slice(-2).map(([digits]) => digits);
+  const country = countryOf(key);
+  const hasLength = key.startsWith("20") || (country !== undefined && !ANY_LENGTH.includes(country));
+  // "0101234567 8", "0101234567-8": one digit after a number that lost one. Where lengths differ, up to three.
+  const few = groups.length > 1 && last.length <= (hasLength ? 1 : 3);
+  if (few && (before.length >= 7 || (text.match(/[.-]/g)?.length === 1 && /[.-]\s*\d+$/.test(text)))) return true;
+  // "0101234567 (8)"
+  if (groups.length > 1 && /\(\d{1,3}\)$/.test(text)) return true;
+  if (!hasLength) return groups.slice(0, -1).some(([digits]) => digits.length >= 10);
+  // "+964 24 123456 7": a whole number already, before its last digits.
+  return groups.slice(0, -1).some((group) => {
+    const start = digitsOf(text.slice(0, group.index + group[0].length));
+    return start !== null && keyOf(start) !== null;
+  });
 }
 
 /**
  * One form for every way to write a number: digits with the country's code, `201012345678`.
  * Egyptian mobiles and landlines in any writing, also a mobile that lost its zero in Excel;
- * other countries only with + or 00. What can't be read for certain is null, never guessed.
+ * other countries only with their code after + or 00. What can't be read for certain is null,
+ * never guessed.
  */
 export function phoneKey(raw: unknown): string | null {
   const typed = digitsOf(raw);
-  if (!typed || isDoubtful(typed.text)) return null;
-  const { plus, digits } = typed;
-  // "+1012345678", "001012345678": neither America's nor Egypt's.
-  if (plus && /^1(?![2-9]\d{9}$)/.test(digits)) return null;
-  const known = toWhatsAppPhone(`${plus ? "+" : ""}${digits}`);
-  if (known) return known;
-  const inEgypt = digits.replace(/^20(?=\d{8,9}$)/, "0");
-  return EGYPT_LANDLINE.test(inEgypt) ? `20${inEgypt.slice(1)}` : null;
+  const key = typed && keyOf(typed);
+  return key && !isDoubtful(typed.text, key) ? key : null;
 }
 
 /** A key as people write the number: `01012345678`, `0227654321`, `+966512345678`. */
@@ -250,7 +300,8 @@ export const leadFilter = z.object({
   city: z.string().max(500).transform(plain).nullish(),
   due: choice(z.enum(["today", "overdue"])),
   sort: z.enum(LEAD_SORTS).catch("newest"),
-  page: z.number().catch(1),
+  /** Text in an address. */
+  page: z.coerce.number().catch(1),
 });
 
 const phoneField = z.union([z.string().max(100), z.number(), z.null()]).optional().transform((raw, context) => {

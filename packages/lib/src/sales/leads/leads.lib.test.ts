@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { describe, expect, it } from "vitest";
 import { emailKey, HAND_STATUSES, leadFields, LEAD_STATUSES, leadSearch, phoneKey, phoneText, searchWords } from "./leads.lib";
 
@@ -54,6 +55,53 @@ describe("the key of a phone", () => {
     expect(phoneKey("+225 07 12 34 56 78")).toBe("2250712345678");
   });
 
+  it("a number of a country on the list has the length of that country's mobiles and landlines", () => {
+    // A mobile and a landline of each. The library the seller's own phone is read with knows them too.
+    for (const key of [
+      "966512345678", "966112345678", "971501234567", "97142345678", "96550012345", "96522345678", "97433123456", "97444123456", "97336001234", "97317001234",
+      "96892123456", "96823123456", "962790123456", "96262001234", "9647912345678", "96412345678", "96424123456", "9613123456", "9611123456", "9617212345", "970599123456", "97022234567",
+      "963944567890", "963112345678", "96315234567", "967712345678", "96717123456", "9671234567", "218912345678", "218212345678", "249911231234", "249153123456", "21620123456", "21630010123",
+      "213551234567", "21312345678", "212650123456", "212520123456", "905012345678", "902123456789", "447400123456", "442079460958", "4915123456789", "493012345678", "33612345678", "33123456789",
+      "393123456789", "390212345678", "34612345678", "34912345678", "31612345678", "31101234567", "61412345678", "61212345678", "12125550100",
+    ]) {
+      expect(phoneKey(`+${key}`), key).toBe(key);
+      // (The number for examples in America is nobody's.)
+      if (key !== "12125550100") expect(parsePhoneNumberFromString(`+${key}`)?.isValid(), key).toBe(true);
+      // Germany's and Italy's own numbers differ in length.
+      if (/^(49|39)/.test(key)) continue;
+      const code = /^(1|20|33|34|31|44|61|90|\d{3})/.exec(key)![0];
+      const local = key.slice(code.length);
+      for (const end of ["12", "101"]) for (const raw of [`+${key}${end}`, `+${code} ${local} - ${end}`, `+${code}-${local.slice(0, 2)}-${local.slice(2, 5)}-${local.slice(5)}-${end}`, `+${code} ${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5)} ${end}`])
+        expect(phoneKey(raw), raw).toBeNull();
+      // One digit more.
+      expect([phoneKey(`+${key}-1`), phoneKey(`+${code} ${local.slice(0, 2)} ${local.slice(2)} - 1`)], key).toEqual([null, null]);
+    }
+    for (const raw of [
+      "+966 11 234 5678 - 12", "+971 4 123 4567 - 101", "+971-4-123-4567-101", "+965 2234 5678 - 79", "+966 51 234 5678 12", "+971 4 234 5678 1", "+964 24 123456 7", "+49 30 1234567 - 12", "+49 30 1234 5678 12",
+      "+96651234567", "+9665123456789", "+966 0051234567", "+96170 12345",
+    ]) expect(phoneKey(raw), raw).toBeNull();
+    // Another country keeps 8 to 15 digits.
+    expect([phoneKey("+22790123456"), phoneKey("+35312345678"), phoneKey("+3531234")]).toEqual(["22790123456", "35312345678", null]);
+  });
+
+  it("one number in unusual groups is read, and so is a + that went to the end in right-to-left text", () => {
+    for (const raw of ["201012345678+", "(20+) 1012345678", "20+ 1012345678", "20 10 1234 5678 +", "٢٠١٠١٢٣٤٥٦٧٨+", "01012345 678", "010 1234-5678", "010 1234 56-78"]) expect(phoneKey(raw), raw).toBe("201012345678");
+    for (const raw of ["966512345678+", "(966+) 51 234 5678", "966+ 0512345678", "+9665123456 78"]) expect(phoneKey(raw), raw).toBe("966512345678");
+    expect(phoneKey("0100 1234-567")).toBe("201001234567");
+    expect(phoneKey("+961 70 123-456")).toBe("96170123456");
+    expect(phoneKey("+216 71 123.456")).toBe("21671123456");
+    expect(phoneKey("+90 532 123 45-67")).toBe("905321234567");
+    expect(phoneKey("040 330 12-34")).toBe("20403301234");
+    // Not a number with its code: what the + belongs to isn't sure.
+    for (const raw of ["201012345678+2", "1012345678+", "227654321+", "966+512345678+", "+966+512345678", "01012345678+01112345678", "2+01012345678", "1.012.345.678"]) expect(phoneKey(raw), raw).toBeNull();
+  });
+
+  it("an Egyptian landline with one zero too many isn't another country's number", () => {
+    for (const raw of ["00227654321", "0034876543", "00 2 27654321", "00403301234"]) expect(phoneKey(raw), raw).toBeNull();
+    expect(phoneKey("0034912345678")).toBe("34912345678");
+    expect(phoneKey("0022790123456")).toBe("22790123456");
+  });
+
   it("a shop's landline is a phone, written with its area code", () => {
     for (const raw of ["0227654321", "02 2765 4321", "+20 2 27654321", "0020227654321", "+20 (02) 27654321", "٠٢٢٧٦٥٤٣٢١"]) expect(phoneKey(raw), raw).toBe("20227654321");
     expect(phoneKey("03 4876543")).toBe("2034876543");
@@ -95,6 +143,7 @@ describe("the words of a search", () => {
     for (const typed of ["0101", "+20 101", "+20 0101", "0020101", "20101", "101", "٠١٠١"]) expect(leadSearch(typed)?.phone, typed).toBe("20101");
     expect(leadSearch("01012345678")?.phone).toBe("201012345678");
     for (const typed of ["+9665", "+96605", "0096605"]) expect(leadSearch(typed)?.phone, typed).toBe("9665");
+    expect(leadSearch("201012345678+")?.phone).toBe("201012345678");
     expect(leadSearch("02276")?.phone).toBe("202276");
     expect(leadSearch("01")?.phone).toBeNull();
     for (const nothing of ["", "  ", "!!", undefined, null]) expect(leadSearch(nothing)).toBeNull();

@@ -537,6 +537,40 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       expect(errors).toContain("40P01");
       expect((await history(mine.id)).map((row) => row.kind)).toEqual(["call", "status"]);
     });
+
+    it("a deadlock the caller's own locks cause: busy, and the caller's transaction goes on without the lead", async () => {
+      const { mona } = await teams();
+      const [mine, other] = [await lead({ ownerMemberId: mona.id }), await lead({ ownerMemberId: mona.id })];
+      let waiting!: Promise<unknown>;
+      let free!: () => void;
+      const freed = new Promise<void>((resolve) => (free = resolve));
+      let holds!: () => void;
+      const holding = new Promise<void>((resolve) => (holds = resolve));
+      const holder = d.db.transaction(async (tx) => {
+        // The caller is the one Postgres stops, both times.
+        await tx.execute(sql`SET LOCAL deadlock_timeout = '20s'`);
+        await tx.select().from(d.salesLeads).where(eq(d.salesLeads.id, mine.id)).for("update");
+        holds();
+        await freed;
+        waiting = tx.select().from(d.salesMembers).where(eq(d.salesMembers.id, mona.id)).for("update").execute();
+        await waiting;
+      });
+      await holding;
+      await d.db.transaction(async (tx) => {
+        // Kept by the caller through both tries.
+        await tx.select().from(d.salesMembers).where(eq(d.salesMembers.id, mona.id)).for("share");
+        expect(await s.updateLead(mona.viewer, { leadId: other.id, seenAt: other.updatedAt, city: "Giza" }, tx)).toMatchObject({ ok: true });
+        errors.length = 0;
+        free();
+        expect(await s.logContact(mona.viewer, { leadId: mine.id, kind: "call", status: "interested" }, tx)).toEqual({ ok: false, error: "busy" });
+        expect(errors).toEqual(["40P01", "40P01"]);
+        expect((await s.getLead(mona.viewer, other.id, tx))!.city).toBe("Giza");
+      });
+      await holder;
+      expect(await read(mine.id)).toEqual(mine);
+      expect(await history(mine.id)).toEqual([]);
+      expect((await read(other.id)).city).toBe("Giza");
+    });
   });
 
   it("an employee adds 50 a day by hand, refused ones not counted; imports and admins don't count", async () => {
@@ -609,6 +643,15 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     for (const filter of [{ status: "constructor" }, { status: ["new"] }, { industry: "guns" }, { industry: {} }, { due: "toString" }, { ownerId: "x\0" }, { ownerId: 5 }, { city: {} }, { city: "x".repeat(5000) }, { search: ["a"] }])
       expect(await s.listLeads(mona.viewer, { page: 1, ...filter } as never), JSON.stringify(filter).slice(0, 80)).toMatchObject({ rows: [], total: 0, counts: { new: 0 } });
     expect((await s.listLeads(mona.viewer, null as never)).total).toBe(0);
+  });
+
+  it("a page given as text, as in an address, is that page", async () => {
+    const { mona } = await teams();
+    for (let made = 0; made < 26; made++) await lead({ ownerMemberId: mona.id });
+    const second = await s.listLeads(mona.viewer, { page: 2 });
+    expect(second.rows).toHaveLength(1);
+    expect((await s.listLeads(mona.viewer, { page: "2" } as never)).rows).toEqual(second.rows);
+    for (const page of ["", "x", "0", "-1", [], {}, true]) expect((await s.listLeads(mona.viewer, { page } as never)).rows, String(page)).toHaveLength(25);
   });
 
   it("a lead's page has its history, with who did what", async () => {
