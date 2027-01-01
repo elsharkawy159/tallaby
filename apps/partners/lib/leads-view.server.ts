@@ -5,7 +5,7 @@
  * in the team, for the manager who gives leads out (`receiversOf`). Server-only.
  */
 import { LEADS_PAGE_MAX, LEADS_PAGE_SIZE, type LeadActivity, type LeadHolder, type LeadRow, type LeadStatus, type LeadViewer } from "@workspace/lib/sales/leads";
-import { getLead, leadColumns, leadReceivers, listLeads } from "@workspace/lib/sales/server";
+import { getLead, leadColumns, leadCounts, leadReceivers, listLeads } from "@workspace/lib/sales/server";
 import type { BoardColumn, BoardData, BoardSizes, LeadCard } from "@/components/leads/board.lib";
 import type { HistoryHolder, HistoryItem, LeadItem, LeadReceiver, LeadView } from "@/components/leads/leads.lib";
 import { pageOf, type leadsQuery } from "./list-query.lib";
@@ -47,9 +47,8 @@ const filtersOf = (me: Me, { view, whose, industry, sort }: Filters) => ({ ...sc
 
 /** How many each tab has without the filters. */
 async function tabsOf(me: Me, whose: LeadsQuery["whose"]) {
-  const mine = scope(me, whose === "team");
-  const [due, all] = await Promise.all([listLeads(viewer(me), { ...mine, due: "now", page: 1, size: 1 }), listLeads(viewer(me), { ...mine, page: 1, size: 1 })]);
-  return { due: due.total, all: all.total };
+  const { all, today, overdue } = await leadCounts(viewer(me), scope(me, whose === "team"));
+  return { due: today + overdue, all };
 }
 
 /** One page of the list, and how many each tab has without the filters. */
@@ -105,8 +104,8 @@ export async function findLeads(me: Me, { search, team, page }: { search: string
 
 /** Their own follow-ups: today's, and those that are late. */
 export async function followUps(me: Me): Promise<{ today: number; overdue: number }> {
-  const [today, overdue] = await Promise.all((["today", "overdue"] as const).map((due) => listLeads(viewer(me), { ...scope(me, false), due, page: 1, size: 1 })));
-  return { today: today!.total, overdue: overdue!.total };
+  const { today, overdue } = await leadCounts(viewer(me), scope(me, false));
+  return { today, overdue };
 }
 
 /** One lead with its history, or null when it isn't theirs to see. */

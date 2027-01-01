@@ -402,6 +402,26 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     expect((await read(mine.id)).nextFollowUp).toBeNull();
   });
 
+  it("how many leads somebody reaches, and how many are due, as the list counts them", async () => {
+    const { manager, mona, ali, stranger } = await teams();
+    const [late, later] = [addCalendarDays(today, -1), addCalendarDays(today, 1)];
+    for (const values of [{}, { nextFollowUp: today }, { nextFollowUp: late }, { nextFollowUp: late }, { nextFollowUp: later }, { nextFollowUp: late, status: "not_interested" }, { nextFollowUp: today, status: "paid" }]) await lead({ ownerMemberId: mona.id, ...values });
+    await lead({ ownerMemberId: ali.id, nextFollowUp: late });
+    await lead({ teamManagerId: manager.id });
+    expect(await s.leadCounts(mona.viewer)).toEqual({ all: 7, today: 1, overdue: 2 });
+    expect(await s.leadCounts(manager.viewer)).toEqual({ all: 9, today: 1, overdue: 3 });
+    expect(await s.leadCounts(manager.viewer, { ownerId: manager.id })).toEqual({ all: 0, today: 0, overdue: 0 });
+    expect(await s.leadCounts(mona.viewer, { ownerId: ali.id }), "a colleague's").toEqual({ all: 0, today: 0, overdue: 0 });
+    expect(await s.leadCounts(stranger.viewer)).toEqual({ all: 0, today: 0, overdue: 0 });
+    for (const [viewer, filter] of [[mona.viewer, {}], [manager.viewer, {}], [manager.viewer, { ownerId: mona.id }]] as const) {
+      const total = async (due?: "today" | "overdue") => (await s.listLeads(viewer, { ...filter, due, page: 1 })).total;
+      expect(await s.leadCounts(viewer, filter)).toEqual({ all: await total(), today: await total("today"), overdue: await total("overdue") });
+    }
+    const starts = await person({ joinedOn: later });
+    await lead({ ownerMemberId: starts.id, nextFollowUp: today });
+    expect(await s.leadCounts(starts.viewer), "before the first day").toEqual({ all: 0, today: 0, overdue: 0 });
+  });
+
   describe("a contact", () => {
     it("its follow-up and its status are saved together", async () => {
       const { mona } = await teams();
@@ -451,6 +471,55 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       await s.logContact(mona.viewer, { leadId: interested.id, kind: "call" });
       expect((await read(interested.id)).status).toBe("interested");
       expect(await s.logContact(mona.viewer, { leadId: mine.id, kind: "system" as never, text: "x" })).toMatchObject({ error: "invalid", fields: ["kind"] });
+    });
+
+    it("ends a follow-up that was due, and leaves a later one, unless a day is given (ruling L-25)", async () => {
+      const { mona } = await teams();
+      const [late, later, chosen] = [-2, 3, 5].map((days) => addCalendarDays(today, days)) as [string, string, string];
+      for (const [kind, had, given, left] of [
+        ["call", late, undefined, null],
+        ["meeting", today, undefined, null],
+        ["call", later, undefined, later],
+        ["call", null, undefined, null],
+        ["note", late, undefined, late],
+        ["note", today, undefined, today],
+        ["call", late, chosen, chosen],
+        ["call", today, today, today],
+        ["note", late, chosen, chosen],
+        ["call", later, null, null],
+        ["note", later, null, null],
+      ] as const) {
+        const mine = await lead({ ownerMemberId: mona.id, nextFollowUp: had });
+        expect(await s.logContact(mona.viewer, { leadId: mine.id, kind, text: "Spoke", nextFollowUp: given })).toMatchObject({ ok: true });
+        expect((await read(mine.id)).nextFollowUp, `${kind}, had ${had}, given ${given}`).toBe(left);
+      }
+    });
+
+    it("sent again after a lost answer, or twice at once, is saved once; another one is another contact", async () => {
+      const { mona } = await teams();
+      for (const atOnce of [false, true]) {
+        const mine = await lead({ ownerMemberId: mona.id, nextFollowUp: today });
+        const input = { leadId: mine.id, kind: "call", text: "Spoke", status: "interested", entryKey: randomUUID() } as const;
+        const send = () => s.logContact(mona.viewer, input);
+        const first = send();
+        const answers = atOnce ? await Promise.all([first, send()]) : [await first, await send()];
+        expect(answers[0]).toMatchObject({ ok: true, status: "interested" });
+        expect(answers[1]).toEqual(answers[0]);
+        expect((await history(mine.id)).map(({ kind }) => kind)).toEqual(["call", "status"]);
+        expect(await s.logContact(mona.viewer, { ...input, entryKey: randomUUID() })).toMatchObject({ ok: true });
+        expect(await s.logContact(mona.viewer, { ...input, entryKey: undefined }), "a caller without a key").toMatchObject({ ok: true });
+        expect((await history(mine.id)).filter(({ kind }) => kind === "call")).toHaveLength(3);
+      }
+    });
+
+    it("a key says nothing to somebody who doesn't reach the lead, and is never shown", async () => {
+      const { mona, ali } = await teams();
+      const mine = await lead({ ownerMemberId: mona.id });
+      const input = { leadId: mine.id, kind: "call", entryKey: randomUUID() } as const;
+      await s.logContact(mona.viewer, input);
+      expect(await s.logContact(ali.viewer, input)).toEqual({ ok: false, error: "not_found" });
+      expect(JSON.stringify(await s.getLead(mona.viewer, mine.id))).not.toContain(input.entryKey);
+      expect(await s.logContact(mona.viewer, { ...input, entryKey: "x" })).toEqual({ ok: false, error: "invalid", fields: ["entryKey"] });
     });
   });
 

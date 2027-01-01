@@ -16,7 +16,7 @@ export function useLeadError({ typing = false } = {}) {
   };
 }
 
-/** The words of a refusal where nothing was typed: on the board, for many at once, and for giving leads. */
+/** The words of a refusal where nothing was typed: on the board, for a status, for many at once, and for giving leads. */
 export function useRefusal() {
   const t = useTranslations("team.leads.refused");
   const say = useLeadError();

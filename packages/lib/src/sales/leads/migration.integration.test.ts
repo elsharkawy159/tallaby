@@ -4,10 +4,10 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
-/** The tables of leads (0258, then 0260, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
+/** The tables of leads (0258, then 0260 and 0262, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const [FIRST, SECOND] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string];
-const MIGRATION = `${FIRST}\n${SECOND}`;
+const [FIRST, SECOND, THIRD] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql", "0262_sales_lead_entry_key.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string, string];
+const MIGRATION = `${FIRST}\n${SECOND}\n${THIRD}`;
 const TABLES = ["sales_lead_activities", "sales_lead_imports", "sales_leads"];
 
 type Tx = postgres.TransactionSql;
@@ -130,6 +130,18 @@ describe.skipIf(!TEST_DATABASE_URL)("the leads migration (integration)", { timeo
       for (const wrong of [{ kind: "edit" }, { kind: "note", changed_fields: ["city"] }, { kind: "note", email_hash_before: "none" }, { kind: "edit", changed_fields: ["email"], email_hash_before: "hoda@example.test" }]) {
         await expect(row(wrong), JSON.stringify(wrong)).rejects.toThrow("sales_lead_activities_edit_check");
       }
+    }));
+
+  it("a contact or a note is saved once for its key, on its own lead", () =>
+    rolledBack(async (tx) => {
+      const [id, other] = [await add(tx, {}), await add(tx, { email: "c@d.test", email_key: "c@d.test" })];
+      const key = randomUUID();
+      const row = (values: Record<string, string | string[] | null>) => tx.savepoint((inner) => inner`INSERT INTO sales_lead_activities ${inner({ lead_id: id, kind: "call", entry_key: key, ...values } as Record<string, string>)}`);
+      await row({});
+      await expect(row({ kind: "note" })).rejects.toThrow("sales_lead_activities_entry_key_idx");
+      await row({ lead_id: other });
+      for (let n = 0; n < 2; n++) await row({ entry_key: null });
+      for (const wrong of [{ kind: "status" }, { kind: "edit", changed_fields: ["city"] }]) await expect(row({ ...wrong, entry_key: randomUUID() })).rejects.toThrow("sales_lead_activities_entry_key_check");
     }));
 
   it("0258 alone puts its older trigger function back, and 0260 after it brings the newer one", () =>

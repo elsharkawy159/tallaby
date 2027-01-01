@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { CHANGE_MAX, type LeadErrorCode, type LeadInput, type LeadResult, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
-import { assignLeads, changeLeads as saveChanges, createLead, logContact, setLeadStatus as saveStatus, updateLead } from "@workspace/lib/sales/server";
+import { assignLeads, changeLeads as saveChanges, createLead, logContact, setLeadStatus as saveStatus, updateLead, type LogContactInput } from "@workspace/lib/sales/server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import type { BoardColumn, BoardData, BoardSizes, LeadCard } from "@/components/leads/board.lib";
 import type { LeadItem } from "@/components/leads/leads.lib";
@@ -42,7 +42,7 @@ export async function setLeadStatus(input: { leadId: string; status: LeadStatus 
   return teamAction("lead status", "leads.own", async (_, userId) => answer(await saveStatus(viewer(userId), input), nothing), workTries);
 }
 
-export async function recordContact(input: Parameters<typeof logContact>[1]): Promise<LeadAnswer> {
+export async function recordContact(input: LogContactInput & { entryKey: string }): Promise<LeadAnswer> {
   return teamAction("lead contact", "leads.own", async (_, userId) => answer(await logContact(viewer(userId), input), nothing), workTries);
 }
 

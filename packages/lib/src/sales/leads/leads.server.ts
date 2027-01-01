@@ -19,7 +19,7 @@ import { ownRecordTest } from "../plans.server";
 import { can, type SalesRole } from "../roles.lib";
 import { hashOf } from "../token.server";
 import {
-  ASSIGN_MAX, BOARD_PAGE_SIZE, CHANGE_MAX, leadColumnsFilter, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, leadSearch, phoneText, searchWords,
+  ASSIGN_MAX, BOARD_PAGE_SIZE, CHANGE_MAX, leadColumnsFilter, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, isDue, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, leadSearch, phoneText, searchWords,
   type LeadActivity, type LeadColumn, type LeadColumnsFilter, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadReceiverRow, type LeadRefusal, type LeadResult, type LeadRow, type LeadsChanged, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
 import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type Holder, type LeadReach } from "./reach.server";
@@ -279,21 +279,34 @@ const contactSchema = z
     /** Left out: the day stays as it is; null: none. */
     nextFollowUp: z.iso.date().nullable().optional(),
     status: z.enum(LEAD_STATUSES).optional(),
+    /** Made by the page, once for each contact: sent again, it saves nothing new. */
+    entryKey: idSchema.optional(),
   })
   .refine(({ kind, text }) => kind !== "note" || text !== null, { path: ["text"] });
 export type LogContactInput = z.input<typeof contactSchema>;
 
-/** Records a contact or a note, with the next follow-up and the status, all or nothing. A new lead that was contacted is `contacted` by itself (ruling L-6). */
+/**
+ * Records a contact or a note, with the next follow-up and the status, all or nothing. A new
+ * lead that was contacted is `contacted` by itself (ruling L-6), and a contact ends a follow-up
+ * that is due by now, unless a day is given (ruling L-25).
+ */
 export async function logContact(viewer: LeadViewer, input: LogContactInput, q: Queryable = db): Promise<LeadResult<{ status: LeadStatus; updatedAt: string }>> {
   return leadChange(q, async (tx) => {
-    const { leadId, kind, text, nextFollowUp, status } = parseInput(contactSchema, input);
+    const { leadId, kind, text, nextFollowUp, status, entryKey } = parseInput(contactSchema, input);
     const { reach, lead } = await lockLead(tx, viewer, leadId);
-    if (nextFollowUp && nextFollowUp < cairoToday()) throw invalid("nextFollowUp");
+    if (entryKey) {
+      // The answer to the first try was lost: it is saved already.
+      const [before] = await tx.select({ id: salesLeadActivities.id }).from(salesLeadActivities).where(and(eq(salesLeadActivities.leadId, lead.id), eq(salesLeadActivities.entryKey, entryKey)));
+      if (before) return { status: lead.status as LeadStatus, updatedAt: lead.updatedAt };
+    }
+    const today = cairoToday();
+    if (nextFollowUp && nextFollowUp < today) throw invalid("nextFollowUp");
     const contacted = kind !== "note";
+    const day = nextFollowUp === undefined && contacted && isDue(lead.nextFollowUp, today) ? null : nextFollowUp;
     return saveStep(tx, reach, lead, status ?? (contacted && lead.status === "new" ? "contacted" : undefined), {
       ...(contacted && { lastContactedAt: sql`now()` }),
-      ...(nextFollowUp !== undefined && { nextFollowUp }),
-    }, [{ kind, text }]);
+      ...(day !== undefined && { nextFollowUp: day }),
+    }, [{ kind, text, entryKey }]);
   });
 }
 
@@ -480,6 +493,17 @@ export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Query
   } catch (error) {
     throw withoutValues(error);
   }
+}
+
+/** How many leads the viewer reaches, or has with `ownerId`, and how many of them wait for a follow-up today and since before. */
+export async function leadCounts(viewer: LeadViewer, { ownerId }: { ownerId?: string } = {}, q: Queryable = db): Promise<{ all: number; today: number; overdue: number }> {
+  return q.transaction(async (tx) => {
+    const reach = await leadReach(tx, viewer);
+    if (!reach) return { all: 0, today: 0, overdue: 0 };
+    const due = (day: "today" | "overdue") => sql<number>`(count(*) FILTER (WHERE ${matches({ due: day })}))::int`;
+    const [counts] = await tx.select({ all: count(), today: due("today"), overdue: due("overdue") }).from(salesLeads).where(and(inReach(reach), matches({ ownerId })));
+    return counts!;
+  });
 }
 
 /**

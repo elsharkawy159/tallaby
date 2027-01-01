@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { cairoToday } from "@workspace/lib/products/preorder";
 import { can } from "@workspace/lib/sales";
 import { AddLead } from "@/components/leads/add-lead.client";
 import { Button, LoadingCards, PageContainer, PageHeader } from "@/components/ui";
@@ -31,7 +32,7 @@ export default async function TeamLeadsPage({ searchParams }: { searchParams: Pr
                   <Link href="/team/leads/assign">{t("assign.open")}</Link>
                 </Button>
               )}
-              <AddLead />
+              <AddLead today={cairoToday()} />
             </>
           )
         } />

@@ -1,28 +1,34 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { CONTACT_KINDS, HAND_STATUSES, type ContactKind, type LeadStatus } from "@workspace/lib/sales/leads";
+import { CONTACT_KINDS, HAND_STATUSES, isDue, type ContactKind, type LeadStatus } from "@workspace/lib/sales/leads";
 import { recordContact } from "@/actions/leads";
 import { Button, Field, FieldRow, invalidProps, Note, SelectInput, TextInput } from "@/components/ui";
+import { formatDate } from "@/lib/i18n/format.lib";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 import { AREA, LeadRefusal } from "./lead-fields.client";
-import { contactFormSchema, contactInput, nextDay, type LeadView } from "./leads.lib";
+import { contactFormSchema, contactInput, nextDay, type ContactForm, type LeadFacts } from "./leads.lib";
 
 type Answer = Awaited<ReturnType<typeof recordContact>>;
 
 /** How a contact went, in one short form. `opened`: an app was just opened for it, and nothing says yet that they talked. */
-export function RecordContact({ lead, today, kind: first, opened, onClose }: { lead: LeadView; today: string; kind: ContactKind; opened: boolean; onClose: () => void }) {
+export function RecordContact({ lead, today, kind: first, opened, onClose }: { lead: LeadFacts; today: string; kind: ContactKind; opened: boolean; onClose: () => void }) {
   const t = useTranslations("team.leads.contact");
   const tKinds = useTranslations("team.leads.kinds");
   const tStatuses = useTranslations("team.leads.statuses");
   const tInvite = useTranslations("invite");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const fields = useFields();
   const { id, isWrong } = fields;
   const [kind, setKind] = useState(first);
+  // Null until somebody changes it: the page may come again with another day.
+  const [day, setDay] = useState<string | null>(null);
+  const shownDay = day ?? nextDay(lead.nextFollowUp, today);
+  const [tried, setTried] = useState<{ form: string; entryKey: string } | null>(null);
   const box = useRef<HTMLFormElement>(null);
   const { pending, result, run, reset } = useServerAction(recordContact, { error: "generic" } as Answer, ({ error }) => {
     if (error !== null) return;
@@ -38,6 +44,7 @@ export function RecordContact({ lead, today, kind: first, opened, onClose }: { l
   const [textError, dayError] = [wrong("text", t("noteNeeded")), wrong("nextFollowUp", t("nextWrong"))];
   // A new lead is "contacted" by itself once it was.
   const unchanged = lead.status === "new" && kind !== "note" ? tStatuses("contacted") : t("same", { status: tStatuses(lead.status) });
+  const nextNote = isDue(lead.nextFollowUp, today) ? t(kind === "note" ? "dueNote" : "dueContact", { date: formatDate(`${lead.nextFollowUp}T12:00:00Z`, locale) }) : t("nextNote");
 
   return (
     <form
@@ -53,8 +60,13 @@ export function RecordContact({ lead, today, kind: first, opened, onClose }: { l
       }}
       onSubmit={onSubmitFields((field, form) => {
         if (pending) return;
-        const typed = { kind, status: field("status") as LeadStatus | "", text: field("text"), nextFollowUp: field("nextFollowUp") };
-        if (fields.accepts(contactFormSchema(today), typed, form)) run(contactInput(typed, lead, today));
+        const typed: ContactForm = { kind, status: field("status") as LeadStatus | "", text: field("text"), nextFollowUp: day };
+        if (!fields.accepts(contactFormSchema(today), { ...typed, nextFollowUp: shownDay }, form)) return;
+        // The same form sent again, after an answer that was lost, is the same contact.
+        const same = JSON.stringify(typed);
+        const { entryKey } = tried?.form === same ? tried : { entryKey: crypto.randomUUID() };
+        setTried({ form: same, entryKey });
+        run(contactInput(typed, lead, today, entryKey));
       })}
     >
       {opened && <Note>{t("opened")}</Note>}
@@ -84,8 +96,8 @@ export function RecordContact({ lead, today, kind: first, opened, onClose }: { l
       <Field label={t("note")} hint={kind !== "note" && tInvite("optional")} htmlFor={id("text")} error={textError}>
         <textarea id={id("text")} name="text" rows={2} dir="auto" className={`${AREA} text-start`} {...invalidProps(id("text"), textError)} />
       </Field>
-      <Field label={t("next")} hint={tInvite("optional")} note={t("nextNote")} htmlFor={id("nextFollowUp")} error={dayError} className="max-w-[300px] max-[600px]:max-w-none">
-        <TextInput id={id("nextFollowUp")} name="nextFollowUp" type="date" min={today} defaultValue={nextDay(lead.nextFollowUp, today)} className="text-start" {...invalidProps(id("nextFollowUp"), dayError)} />
+      <Field label={t("next")} hint={tInvite("optional")} note={nextNote} htmlFor={id("nextFollowUp")} error={dayError} className="max-w-[300px] max-[600px]:max-w-none">
+        <TextInput id={id("nextFollowUp")} name="nextFollowUp" type="date" min={today} value={shownDay} onChange={(event) => setDay(event.target.value)} className="text-start" {...invalidProps(id("nextFollowUp"), dayError)} />
       </Field>
       {refused && <LeadRefusal refused={refused} />}
       <div className="flex flex-wrap gap-2 max-[600px]:[&>*]:flex-1">

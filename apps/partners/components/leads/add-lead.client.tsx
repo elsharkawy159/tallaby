@@ -16,11 +16,11 @@ const EMPTY: LeadForm = leadForm({ businessName: null, contactName: null, phone:
 type Answer = Awaited<ReturnType<typeof addLead>>;
 
 /** Adds a lead by hand, then opens its page. Closing the window keeps what was typed until the page is left. */
-export function AddLead() {
+export function AddLead({ today }: { today: string }) {
   const t = useTranslations("team.leads.add");
   const tCommon = useTranslations("common");
   const router = useRouter();
-  const fields = useLeadFields();
+  const fields = useLeadFields(today);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const { pending, result, run, reset } = useServerAction(addLead, { error: "generic" } as Answer, (answer) => {

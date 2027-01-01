@@ -3,6 +3,8 @@ import type { LeadDetail, LeadInput } from "./leads.lib";
 
 export const LEAD_FORM_FIELDS = ["businessName", "contactName", "phone", "email", "industry", "city", "website", "source", "score", "nextFollowUp", "socialLinks", "note"] as const;
 export type LeadFormField = (typeof LEAD_FORM_FIELDS)[number];
+/** One of each is enough. */
+export const LEAD_NEEDS = [["businessName", "contactName"], ["phone", "email"]] as const satisfies readonly (readonly LeadFormField[])[];
 export type LeadForm = Record<LeadFormField, string>;
 
 export const leadForm = (lead: Pick<LeadDetail, LeadFormField>): LeadForm => ({
@@ -10,6 +12,9 @@ export const leadForm = (lead: Pick<LeadDetail, LeadFormField>): LeadForm => ({
   socialLinks: lead.socialLinks.join("\n"),
 });
 export const isSameForm = (a: LeadForm, b: LeadForm) => LEAD_FORM_FIELDS.every((field) => a[field] === b[field]);
+
+/** What a lead can't be without: one of its names, and a phone or an email. */
+export const missingOf = (form: LeadForm): LeadFormField[] => LEAD_NEEDS.flatMap((fields) => (fields.some((field) => form[field].trim()) ? [] : [...fields]));
 
 /** Only what changed goes to the server, so an old value that wouldn't pass today never stops another field. */
 export function changesOf(form: LeadForm, base: LeadForm): { fields: LeadInput } | { wrong: LeadFormField[] } {

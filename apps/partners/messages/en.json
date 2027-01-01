@@ -936,6 +936,8 @@
         "noteNeeded": "Write the note, up to 2000 characters.",
         "next": "Next follow-up",
         "nextNote": "Leave it empty for no follow-up.",
+        "dueContact": "Saving this contact ends the follow-up due on {date}. Pick a day to follow up again.",
+        "dueNote": "The follow-up due on {date} stays, unless you pick another day.",
         "nextWrong": "Pick today or a later day.",
         "save": "Save the contact",
         "saving": "Saving...",

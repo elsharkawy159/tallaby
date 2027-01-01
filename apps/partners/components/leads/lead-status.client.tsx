@@ -25,7 +25,6 @@ export function LeadStatusForm({ lead }: { lead: Pick<LeadView, "id" | "status">
     <SectionCard icon={Flag} title={<label htmlFor={byHand ? id : undefined}>{t("title")}</label>} description={byHand ? undefined : t("system")}>
       {byHand ? (
         <form
-          key={lead.status}
           method="post"
           className="flex gap-2"
           onSubmit={onSubmitFields((field) => {
@@ -34,7 +33,7 @@ export function LeadStatusForm({ lead }: { lead: Pick<LeadView, "id" | "status">
           })}
         >
           <div className="min-w-0 flex-1">
-            <SelectInput id={id} name="status" defaultValue={lead.status}>
+            <SelectInput key={lead.status} id={id} name="status" defaultValue={lead.status}>
               {HAND_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {tStatuses(status)}
@@ -51,7 +50,7 @@ export function LeadStatusForm({ lead }: { lead: Pick<LeadView, "id" | "status">
           <LeadStatusBadge status={lead.status} />
         </div>
       )}
-      {!pending && result?.error && <LeadRefusal refused={result} />}
+      {!pending && result?.error && <LeadRefusal refused={result} untyped />}
     </SectionCard>
   );
 }

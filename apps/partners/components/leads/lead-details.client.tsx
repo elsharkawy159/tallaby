@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -12,20 +12,20 @@ import { useFocusBack } from "@/lib/use-focus-back.client";
 import { useServerAction } from "@/lib/use-server-action.client";
 import { LeadFields, LeadRefusal, useLeadFields } from "./lead-fields.client";
 import { FollowUp } from "./lead-parts";
-import type { LeadView } from "./leads.lib";
+import type { LeadFacts } from "./leads.lib";
 
 type Answer = Awaited<ReturnType<typeof saveLead>>;
 /** `seenAt`: the version a save must still find. `base`: what that version held. `theirs`: what others changed while this was being typed. */
 type Held = { seenAt: string; base: LeadForm; form: LeadForm; theirs: LeadFormField[] };
 
 /** What is known of a lead, and its form. `editing`: the field it starts at, or null while it is only read. */
-export function LeadDetails({ lead, today, editing, onEdit }: { lead: LeadView; today: string; editing: LeadFormField | null; onEdit: (field: LeadFormField | null) => void }) {
+export function LeadDetails({ lead, today, editing, onEdit }: { lead: LeadFacts; today: string; editing: LeadFormField | null; onEdit: (field: LeadFormField | null) => void }) {
   const t = useTranslations("team.leads.lead");
   const back = useFocusBack<HTMLButtonElement>(editing !== null);
   return (
     <SectionCard icon={ClipboardList} title={t("details")}>
       {editing ? (
-        <EditForm lead={lead} start={editing} onClose={() => onEdit(null)} />
+        <EditForm lead={lead} today={today} start={editing} onClose={() => onEdit(null)} />
       ) : (
         <>
           <Facts lead={lead} today={today} />
@@ -46,7 +46,7 @@ function useFieldWords() {
 }
 
 /** Only what there is; an address opens without telling that site where the reader came from. */
-function Facts({ lead, today }: { lead: LeadView; today: string }) {
+function Facts({ lead, today }: { lead: LeadFacts; today: string }) {
   const t = useTranslations("team.leads");
   const say = useFieldWords();
   const form = leadForm(lead);
@@ -77,12 +77,13 @@ function Facts({ lead, today }: { lead: LeadView; today: string }) {
   );
 }
 
-function EditForm({ lead, start, onClose }: { lead: LeadView; start: LeadFormField; onClose: () => void }) {
+function EditForm({ lead, today, start, onClose }: { lead: LeadFacts; today: string; start: LeadFormField; onClose: () => void }) {
   const t = useTranslations("team.leads.lead");
   const tFields = useTranslations("team.leads.fields");
   const tCommon = useTranslations("common");
   const say = useFieldWords();
-  const fields = useLeadFields();
+  const fields = useLeadFields(today);
+  const box = useRef<HTMLFormElement>(null);
   const [held, setHeld] = useState<Held>(() => ({ seenAt: lead.updatedAt, base: leadForm(lead), form: leadForm(lead), theirs: [] }));
   const { pending, result, run, reset } = useServerAction(saveLead, { error: "generic" } as Answer, (answer) => {
     if (answer.error === "invalid") fields.mark(answer.fields ?? []);
@@ -99,6 +100,9 @@ function EditForm({ lead, start, onClose }: { lead: LeadView; start: LeadFormFie
     setHeld({ seenAt: lead.updatedAt, base: saved, form, theirs: isSameForm(saved, held.base) ? held.theirs : [...new Set([...held.theirs, ...theirs])] });
   }
 
+  // The form took the place of the button that was pressed. Only then: the page comes again with every save on it.
+  useEffect(() => (box.current?.elements.namedItem(start) as HTMLElement | null)?.focus(), [start]);
+
   const refused = !pending && result?.error && result.error !== "changed" ? result : null;
   const isChanged = !pending && (result?.error === "changed" || held.theirs.length > 0);
   return (
@@ -106,10 +110,7 @@ function EditForm({ lead, start, onClose }: { lead: LeadView; start: LeadFormFie
       method="post"
       noValidate
       className="flex flex-col gap-4"
-      // The form took the place of the button that was pressed.
-      ref={(element) => {
-        if (element && !element.contains(document.activeElement)) (element.elements.namedItem(start) as HTMLElement | null)?.focus();
-      }}
+      ref={box}
       onSubmit={(event) => {
         event.preventDefault();
         if (pending) return;

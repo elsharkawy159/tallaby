@@ -12,11 +12,11 @@ import { LeadDetails } from "./lead-details.client";
 import { LeadInvite } from "./lead-invite.client";
 import { nameOf } from "./lead-parts";
 import { LeadStatusForm } from "./lead-status.client";
-import { contactLinks, type LeadView } from "./leads.lib";
+import { contactLinks, type LeadFacts } from "./leads.lib";
 import { RecordContact } from "./record-contact.client";
 
 /** Everything somebody does with a lead. `children` is its history. */
-export function LeadWork({ lead, today, children }: { lead: LeadView; today: string; children: React.ReactNode }) {
+export function LeadWork({ lead, today, children }: { lead: LeadFacts; today: string; children: React.ReactNode }) {
   const [editing, setEditing] = useState<LeadFormField | null>(null);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-(--s-gap-page) max-[1020px]:grid-cols-1 max-[600px]:gap-3.5">
@@ -40,7 +40,7 @@ const WAYS = [
 ] as const;
 
 /** The three ways to reach them, above the menu on a phone. Opening an app saves nothing: it offers the form that does. */
-function LeadContact({ lead, today }: { lead: LeadView; today: string }) {
+function LeadContact({ lead, today }: { lead: LeadFacts; today: string }) {
   const t = useTranslations("team.leads.contact");
   const tLeads = useTranslations("team.leads");
   // A form that is open stays: what was typed in it would be gone.

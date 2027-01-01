@@ -1,7 +1,7 @@
 /** What the pages of an employee's leads share (ROADMAP.md F-202d). Safe on the client. */
 import { z } from "zod";
 import { teamInviteSchema, WAITING_STATES, type InviteIndustry, type InviteLocale, type InviteState } from "@workspace/lib/sales/invites";
-import { CLOSED_STATUSES, CONTACT_KINDS, type ContactKind, type LeadErrorCode, type LeadFormField, type LeadReceiverRow, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
+import { CLOSED_STATUSES, CONTACT_KINDS, isDue, type ContactKind, type LeadErrorCode, type LeadFormField, type LeadReceiverRow, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
 import type { BadgeTone } from "@/components/ui";
 import type { InviteValues } from "@/components/invite/invite.lib";
 import { fieldErrors } from "@/lib/field-errors.lib";
@@ -51,6 +51,8 @@ export type LeadView = LeadItem & {
   updatedAt: string;
   history: HistoryItem[];
 };
+/** What the forms of a lead's page get: its history is drawn on the server. */
+export type LeadFacts = Omit<LeadView, "history">;
 
 /** Somebody who can get leads from this manager, and what they have to do now. */
 export type LeadReceiver = LeadReceiverRow & { you: boolean };
@@ -88,20 +90,20 @@ export function dueOf({ nextFollowUp, status }: Pick<LeadItem, "nextFollowUp" | 
   return nextFollowUp === today ? "today" : "overdue";
 }
 
-/** The day the contact form starts with: one that is due is what this contact was for. */
-export const nextDay = (nextFollowUp: string | null, today: string) => (nextFollowUp && nextFollowUp > today ? nextFollowUp : "");
+/** The day the contact form shows: one that is due is what this contact was for. */
+export const nextDay = (nextFollowUp: string | null, today: string) => (isDue(nextFollowUp, today) ? "" : (nextFollowUp ?? ""));
 
-export type ContactForm = { kind: ContactKind; status: LeadStatus | ""; text: string; nextFollowUp: string };
-/** What is saved of a contact. A day nobody touched stays, unless it was due and they were contacted now. */
-export function contactInput({ kind, status, text, nextFollowUp }: ContactForm, lead: Pick<LeadItem, "id" | "nextFollowUp">, today: string) {
-  const shown = nextDay(lead.nextFollowUp, today);
-  const isDone = kind !== "note" && !shown && lead.nextFollowUp !== null;
+/** `nextFollowUp`: null while nobody touched it, and empty once somebody emptied it. */
+export type ContactForm = { kind: ContactKind; status: LeadStatus | ""; text: string; nextFollowUp: string | null };
+/** What is sent of a contact. A day only when the person changed it: this page may be old, and the server sees whether one is due. */
+export function contactInput({ kind, status, text, nextFollowUp }: ContactForm, lead: Pick<LeadItem, "id" | "nextFollowUp">, today: string, entryKey: string) {
   return {
     leadId: lead.id,
     kind,
     ...(text.trim() && { text }),
     ...(status && { status }),
-    ...((nextFollowUp !== shown || isDone) && { nextFollowUp: nextFollowUp || null }),
+    ...(nextFollowUp !== null && nextFollowUp !== nextDay(lead.nextFollowUp, today) && { nextFollowUp: nextFollowUp || null }),
+    entryKey,
   };
 }
 

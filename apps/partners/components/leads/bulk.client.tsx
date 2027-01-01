@@ -227,7 +227,7 @@ function AssignForm({ ids, done, people, toTeam }: Shared & { people: LeadReceiv
   const id = useId();
   const [evenly, setEvenly] = useState(false);
   const [to, setTo] = useState("");
-  const [sharers, setSharers] = useState<string[]>(people.filter(({ you }) => !you).map((person) => person.id));
+  const [sharers, setSharers] = useState<string[]>(people.filter(({ you, startsOn }) => !you && !startsOn).map((person) => person.id));
   const [wrong, setWrong] = useState(false);
   const { pending, result, run } = useServerAction(giveLeads, { error: "generic" } as Awaited<ReturnType<typeof giveLeads>>, (answer) => {
     if (answer.error !== null) return;

@@ -23,14 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TeamLeadPage({ params }: { params: Promise<{ leadId: string }> }) {
   const { member, userId } = await requireTeamLogin("leads.own");
   const [t, locale, { leadId }] = await Promise.all([getTranslations("team.leads"), getLocale(), params]);
-  const lead = await leadView({ id: member.id, userId }, leadId);
+  const view = await leadView({ id: member.id, userId }, leadId);
   const back = (
     <Link href="/team/leads" className="inline-flex min-h-8 w-fit items-center gap-1 text-[13px] font-semibold text-(--s-link)">
       <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
       {t("lead.back")}
     </Link>
   );
-  if (!lead) {
+  if (!view) {
     return (
       <PageContainer>
         {back}
@@ -49,8 +49,10 @@ export default async function TeamLeadPage({ params }: { params: Promise<{ leadI
       </PageContainer>
     );
   }
+  // The browser gets the lead without its history, which is drawn here.
+  const { history: happened, ...lead } = view;
   const dates = [t("lead.added", { date: formatDate(lead.createdAt, locale) }), lead.lastContactedAt && t("lead.lastContacted", { date: formatDate(lead.lastContactedAt, locale) })].filter(Boolean);
-  const history = <LeadHistory history={lead.history} />;
+  const history = <LeadHistory history={happened} />;
   return (
     <PageContainer className={lead.forgotten ? undefined : "max-[1020px]:pb-20"}>
       <div className="flex flex-col gap-1">

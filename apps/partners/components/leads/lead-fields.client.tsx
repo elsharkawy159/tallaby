@@ -4,14 +4,14 @@ import { useId, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { INVITE_INDUSTRIES, INVITE_LINKS_MAX } from "@workspace/lib/sales/invites";
-import { changesOf, LEAD_FORM_FIELDS, leadFields, type LeadForm, type LeadFormField, type LeadInput } from "@workspace/lib/sales/leads";
+import { changesOf, LEAD_FORM_FIELDS, LEAD_NEEDS, leadFields, missingOf, type LeadForm, type LeadFormField, type LeadInput } from "@workspace/lib/sales/leads";
 import { cn } from "@workspace/ui/lib/utils";
 import type { LeadRefused } from "@/actions/leads";
 import { Field, invalidProps, Note, SelectInput, TextInput } from "@/components/ui";
 import { fieldClass } from "@/components/ui/fields";
 import { Link } from "@/i18n/navigation";
 import { fieldErrors } from "@/lib/field-errors.lib";
-import { useLeadError } from "./use-lead-error.client";
+import { useLeadError, useRefusal } from "./use-lead-error.client";
 
 export const AREA = `${fieldClass} h-auto min-h-[76px] resize-y py-2.5 leading-[1.7]`;
 const INPUTS: Partial<Record<LeadFormField, React.ComponentProps<"input">>> = {
@@ -23,8 +23,8 @@ const INPUTS: Partial<Record<LeadFormField, React.ComponentProps<"input">>> = {
 };
 const HINTS = ["phone", "score", "socialLinks", "source"] as const satisfies readonly LeadFormField[];
 
-/** Which fields of a lead's form are wrong, and the first of them in focus. */
-export function useLeadFields() {
+/** Which fields of a lead's form are wrong, and the first of them in focus. `today`: the Cairo day of the server. */
+export function useLeadFields(today: string) {
   const form = useId();
   const [wrong, setWrong] = useState<string[]>([]);
   const id = (field: LeadFormField) => `${form}${field}`;
@@ -38,13 +38,19 @@ export function useLeadFields() {
     id,
     wrong,
     mark,
-    fixed: (field: LeadFormField) => setWrong((now) => now.filter((one) => one !== field)),
+    /** With the other one of a pair of which one is enough. */
+    fixed(field: LeadFormField) {
+      const pair = LEAD_NEEDS.find((fields) => (fields as readonly string[]).includes(field)) ?? [field];
+      setWrong((now) => now.filter((one) => !(pair as readonly string[]).includes(one)));
+    },
     /** What changed, or null after marking what can't be saved. Asked here first: each try on the server counts for the day. */
     changes(typed: LeadForm, base: LeadForm): LeadInput | null {
       const changed = changesOf(typed, base);
-      const refused = "wrong" in changed ? changed.wrong : fieldErrors(leadFields, changed.fields);
+      const fields = "fields" in changed ? changed.fields : {};
+      const isPast = fields.nextFollowUp && fields.nextFollowUp < today;
+      const refused = [...missingOf(typed), ...("wrong" in changed ? changed.wrong : fieldErrors(leadFields, fields)), ...(isPast ? ["nextFollowUp"] : [])];
       mark(refused);
-      return refused.length || "wrong" in changed ? null : changed.fields;
+      return refused.length ? null : fields;
     },
   };
 }
@@ -86,13 +92,13 @@ export function LeadFields({ form, onChange, fields: { id, wrong } }: { form: Le
   );
 }
 
-/** Why nothing was saved, with the way to the lead that is in the way when this person may open it. */
-export function LeadRefusal({ refused, typing, children }: { refused: LeadRefused; typing?: boolean; children?: React.ReactNode }) {
+/** Why nothing was saved, with the way to the lead that is in the way when this person may open it. `typing`: in a form with the day's limit. `untyped`: where there is no text to keep. */
+export function LeadRefusal({ refused, typing, untyped, children }: { refused: LeadRefused; typing?: boolean; untyped?: boolean; children?: React.ReactNode }) {
   const t = useTranslations("team.leads.errors");
-  const say = useLeadError({ typing });
+  const [sayTyped, sayUntyped] = [useLeadError({ typing }), useRefusal()];
   return (
     <Note role="alert" tone={refused.error === "changed" ? "amber" : "danger"} icon={AlertCircle}>
-      {say(refused.error)}{" "}
+      {(untyped ? sayUntyped : sayTyped)(refused.error)}{" "}
       {refused.leadId && (
         <Link href={`/team/leads/${refused.leadId}`} className="font-semibold underline">
           {t("openOther")}

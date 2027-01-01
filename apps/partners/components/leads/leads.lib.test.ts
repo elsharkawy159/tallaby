@@ -43,20 +43,19 @@ it("says when a follow-up is late, and only for an open lead", () => {
 });
 
 describe("recording a contact", () => {
-  const typed = { kind: "call", status: "", text: "", nextFollowUp: "" } as const;
-  const send = (values: object, nextFollowUp: string | null = null) => contactInput({ ...typed, ...values }, { id: "1", nextFollowUp }, today);
+  const typed = { kind: "call", status: "", text: "", nextFollowUp: null } as const;
+  const send = (values: object, nextFollowUp: string | null = null) => contactInput({ ...typed, ...values }, { id: "1", nextFollowUp }, today, "key");
 
   it("sends only what was chosen", () => {
-    expect(send({})).toEqual({ leadId: "1", kind: "call" });
-    expect(send({ kind: "whatsapp", status: "interested", text: "Call later", nextFollowUp: "2027-01-12" })).toEqual({ leadId: "1", kind: "whatsapp", status: "interested", text: "Call later", nextFollowUp: "2027-01-12" });
+    expect(send({})).toEqual({ leadId: "1", kind: "call", entryKey: "key" });
+    expect(send({ kind: "whatsapp", status: "interested", text: "Call later", nextFollowUp: "2027-01-12" })).toEqual({ leadId: "1", kind: "whatsapp", status: "interested", text: "Call later", nextFollowUp: "2027-01-12", entryKey: "key" });
   });
 
-  it("a follow-up that was due is done once they were contacted; a note or a later day leaves it", () => {
-    expect(send({}, "2027-01-09")).toMatchObject({ nextFollowUp: null });
-    expect(send({}, today)).toMatchObject({ nextFollowUp: null });
-    expect(send({ kind: "note", text: "x" }, today)).not.toHaveProperty("nextFollowUp");
-    expect(send({ nextFollowUp: "2027-01-15" }, "2027-01-15")).not.toHaveProperty("nextFollowUp");
-    expect(send({}, "2027-01-15"), "emptied by hand").toMatchObject({ nextFollowUp: null });
+  it("sends a day only when the person changed it: whether one was due is the server's to see", () => {
+    for (const day of ["2027-01-09", today, "2027-01-15", null]) for (const kind of ["call", "note"]) expect(send({ kind, text: "x" }, day), `${kind} ${day}`).not.toHaveProperty("nextFollowUp");
+    for (const [nextFollowUp, had] of [["2027-01-15", "2027-01-15"], ["", today], ["", null]] as const) expect(send({ nextFollowUp }, had), "put back as it was shown").not.toHaveProperty("nextFollowUp");
+    expect(send({ nextFollowUp: "" }, "2027-01-15"), "emptied by hand").toMatchObject({ nextFollowUp: null });
+    expect(send({ nextFollowUp: today }, today), "due today, and chosen again").toMatchObject({ nextFollowUp: today });
   });
 });
 

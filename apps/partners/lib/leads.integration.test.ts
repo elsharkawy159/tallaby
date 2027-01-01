@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addCalendarDays, cairoDate } from "../../../packages/lib/src/emails/seller-insights.lib";
+import { contactInput } from "../components/leads/leads.lib";
 import { boardState, reduceBoard, sizesOf, type BoardData } from "../components/leads/board.lib";
 import { salesFixtures } from "../../../packages/lib/src/sales/testing";
 
@@ -15,7 +16,11 @@ if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 const session = vi.hoisted(() => ({ user: null as string | null }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auth/session.server", () => ({ freshUserId: async () => session.user }));
+vi.mock("@/lib/auth/session.server", () => {
+  const requireTeamLogin = async () => ({ member: await (await import("@workspace/lib/sales/server")).getTeamMember(session.user!), userId: session.user });
+  return { freshUserId: async () => session.user, requireTeamLogin, requireMember: requireTeamLogin };
+});
+vi.mock("next-intl/server", () => ({ getLocale: async () => "en", getTranslations: async () => Object.assign((key: string) => key, { rich: (key: string) => key, has: () => true }) }));
 vi.mock("next/cache", () => ({ refresh, revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {}, unstable_cache: (fn: unknown) => fn }));
 vi.mock("../../../packages/lib/src/stores/platform-switches.server", async (original) => {
   const real = await original<typeof import("../../../packages/lib/src/stores/platform-switches.server")>();
@@ -74,7 +79,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
   const CHANGES = (row: { id: string; updatedAt: string }) => ({
     saveLead: () => actions.saveLead({ leadId: row.id, seenAt: row.updatedAt, city: "Giza" }),
     setLeadStatus: () => actions.setLeadStatus({ leadId: row.id, status: "interested" }),
-    recordContact: () => actions.recordContact({ leadId: row.id, kind: "call", text: "Spoke" }),
+    recordContact: () => actions.recordContact({ leadId: row.id, kind: "call", text: "Spoke", entryKey: randomUUID() }),
   });
 
   it("only who reaches a lead changes it: the owner and their manager", async () => {
@@ -187,6 +192,90 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
     expect(Object.keys(pages[1]!).sort()).toEqual([
       "businessName", "city", "contactName", "createdAt", "email", "forgotten", "history", "id", "industry", "inviteState", "lastContactedAt", "merchant", "mine", "nextFollowUp", "note", "owner", "phone", "phoneKey", "phoneOfMerchant", "score", "socialLinks", "source", "status", "updatedAt", "website",
     ]);
+  });
+
+  /* The pages themselves. */
+
+  type Element = { type: unknown; props: Record<string, unknown> };
+  /** Every element a page answers, before any of them is drawn. */
+  function elementsOf(node: unknown): Element[] {
+    if (Array.isArray(node)) return node.flatMap(elementsOf);
+    if (typeof node !== "object" || node === null || !("$$typeof" in node && "props" in node)) return [];
+    const element = node as unknown as Element;
+    return [element, ...Object.values(element.props).flatMap(elementsOf)];
+  }
+  const has = (page: unknown, type: unknown) => elementsOf(page).some((element) => element.type === type);
+  const leadPage = async (leadId: string) => (await import("../app/[locale]/(team)/team/leads/[leadId]/page")).default({ params: Promise.resolve({ leadId }) });
+
+  it("a contact from an old page leaves the day the manager chose since; one that is still due ends", async () => {
+    const sunday = addCalendarDays(today, 4);
+    const send = (row: { id: string; nextFollowUp: string | null }) => actions.recordContact(contactInput({ kind: "whatsapp", status: "", text: "Sent the prices", nextFollowUp: null }, row, today, randomUUID()));
+    const [moved, due] = [await lead({ nextFollowUp: today }), await lead({ nextFollowUp: today })];
+    const [old, same] = [(await views.leadView(mona, moved.id))!, (await views.leadView(mona, due.id))!];
+    session.user = manager.userId;
+    expect(await actions.saveLead({ leadId: moved.id, seenAt: old.updatedAt, nextFollowUp: sunday })).toMatchObject({ error: null });
+    session.user = mona.userId;
+    expect([await send(old), await send(same)]).toEqual([{ error: null }, { error: null }]);
+    expect([(await read(moved.id)).nextFollowUp, (await read(due.id)).nextFollowUp]).toEqual([sunday, null]);
+  });
+
+  it("the same form sent again saves one contact", async () => {
+    const row = await lead();
+    const input = contactInput({ kind: "call", status: "", text: "Spoke", nextFollowUp: null }, row, today, randomUUID());
+    expect([await actions.recordContact(input), ...(await Promise.all([actions.recordContact(input), actions.recordContact(input)]))]).toEqual(Array(3).fill({ error: null }));
+    expect((await views.leadView(mona, row.id))!.history.filter(({ kind }) => kind === "call")).toHaveLength(1);
+  });
+
+  it("the page hands the browser a lead without its history, which is drawn here", async () => {
+    const [{ LeadWork }, { LeadHistory }] = [await import("../components/leads/lead-work.client"), await import("../components/leads/lead-history")];
+    const row = await lead();
+    await s.logContact({ kind: "member", userId: mona.userId }, { leadId: row.id, kind: "note", text: "Only in the history" });
+    const all = elementsOf(await leadPage(row.id));
+    const [work, history] = [LeadWork, LeadHistory].map((type) => all.find((element) => element.type === type)!);
+    expect(history!.props.history).toMatchObject([{ text: "Only in the history" }]);
+    expect(work!.props.lead).toMatchObject({ id: row.id, businessName: "Hoda Shop" });
+    expect(work!.props.lead).not.toHaveProperty("history");
+    expect(JSON.stringify(work!.props.lead)).not.toContain("Only in the history");
+  });
+
+  it("before their first day: no lead on any page, and no action", async () => {
+    const [{ LeadsData }, { AssignData }, { NotEmployed }, { LeadWork }, { AddLead }] = [
+      await import("../app/[locale]/(team)/team/leads/leads.data"),
+      await import("../app/[locale]/(team)/team/leads/assign/assign.data"),
+      await import("../components/leads/not-employed"),
+      await import("../components/leads/lead-work.client"),
+      await import("../components/leads/add-lead.client"),
+    ];
+    const listPage = async () => (await import("../app/[locale]/(team)/team/leads/page")).default({ searchParams: Promise.resolve({}) });
+    session.user = mona.userId;
+    expect(has(await listPage(), AddLead), "who started can add").toBe(true);
+    for (const role of ["specialist", "manager"] as const) {
+      const me = await person({ role, joinedOn: addCalendarDays(today, 1) });
+      const rep = await person({ managerId: role === "manager" ? me.id : null });
+      const [mine, theirs] = [await lead({ ownerMemberId: me.id, nextFollowUp: today }), await lead({ ownerMemberId: rep.id, nextFollowUp: today })];
+      session.user = me.userId;
+      const member = (await s.getTeamMember(me.userId))!;
+      const query = { view: "all", page: 1, whose: "team" } as never;
+      for (const data of [LeadsData, AssignData]) expect((await data({ member, userId: me.userId, query }))!.type).toBe(NotEmployed);
+      expect(has(await listPage(), AddLead)).toBe(false);
+      for (const row of [mine, theirs]) {
+        const page = await leadPage(row.id);
+        expect(has(page, LeadWork)).toBe(false);
+        expect(inspect(page, { depth: 30 })).not.toContain("Hoda Shop");
+        for (const [name, change] of Object.entries(CHANGES(row))) expect(await change(), name).toEqual({ error: "not_found" });
+        expect(await actions.moveLead({ leadId: row.id, from: "new", status: "contacted" })).toEqual({ error: "not_found", card: null });
+        expect(await actions.findCard({ leadId: row.id })).toEqual({ error: null, card: null });
+        expect(await actions.changeLeads({ leadIds: [row.id], status: "contacted" })).toEqual({ error: null, changed: 0, refused: [{ leadId: row.id, code: "not_found" }] });
+        expect(await actions.giveLeads({ leadIds: [row.id], to: { memberId: me.id } })).toEqual({ error: "not_allowed" });
+        expect(await read(row.id)).toEqual(row);
+      }
+      expect(await actions.addLead({ businessName: "Early", email: `early-${randomUUID()}@example.test` })).toEqual({ error: "not_allowed" });
+      const filters = { view: "all", whose: "team" };
+      expect(await actions.searchLeads({ search: "Hoda", team: true, page: 1 })).toMatchObject({ error: null, rows: [], total: 0 });
+      expect(await actions.moreCards({ status: "new", seen: [], filters })).toEqual({ error: null, cards: [], total: 0 });
+      expect(await actions.boardAgain({ sizes: { new: 50 }, filters })).toMatchObject({ error: null, board: { new: { cards: [], total: 0 } } });
+      expect([await views.followUps(me), await views.assignView(me, { page: 1 })]).toEqual([{ today: 0, overdue: 0 }, null]);
+    }
   });
 
   /* The board, many at once, and giving leads out. */

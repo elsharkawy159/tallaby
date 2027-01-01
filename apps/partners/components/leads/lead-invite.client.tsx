@@ -9,10 +9,10 @@ import { useInviteWindow, WindowTitle } from "@/components/invite/invite-parts.c
 import { TeamInviteForm } from "@/components/invite/team-invite-form.client";
 import { Button, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { inviteFromLead, leadInvite, type LeadView } from "./leads.lib";
+import { inviteFromLead, leadInvite, type LeadFacts } from "./leads.lib";
 
 /** The invite of a lead: the window of the invites page, filled in. It stays while that window is open, so what was done can be read. */
-export function LeadInvite({ lead, onAddEmail }: { lead: LeadView; onAddEmail: () => void }) {
+export function LeadInvite({ lead, onAddEmail }: { lead: LeadFacts; onAddEmail: () => void }) {
   const t = useTranslations("team.leads.invite");
   const tStates = useTranslations("team.invites.states");
   const tInvites = useTranslations("team.invites");

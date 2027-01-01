@@ -22,6 +22,8 @@ export const CLOSED_STATUSES: readonly LeadStatus[] = ["not_interested", "paid"]
 /** What a person can record. All but the note mean that they contacted the business. */
 export const CONTACT_KINDS = ["call", "whatsapp", "email", "meeting", "note"] as const;
 export type ContactKind = (typeof CONTACT_KINDS)[number];
+/** Whether a follow-up's day has come. A contact ends such a one, a note doesn't (ruling L-25). `today`: the Cairo day. */
+export const isDue = (nextFollowUp: string | null, today: string): nextFollowUp is string => nextFollowUp !== null && nextFollowUp <= today;
 /** A merchant counts for who had their lead when that person contacted them at most this long before the sign-up. */
 export const CONTACT_DAYS = 60;
 

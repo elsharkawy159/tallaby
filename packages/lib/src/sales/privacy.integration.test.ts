@@ -248,6 +248,12 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen.map((board) => board.new!.total)).toEqual([1, 1]);
       return seen;
     },
+    leadCounts: async (p) => {
+      const { viewer } = await leadOf(p);
+      const seen = [await s.leadCounts(viewer), await s.leadCounts({ kind: "admin", userId: runner }, { ownerId: p.memberId })];
+      expect(seen).toEqual([{ all: 1, today: 0, overdue: 0 }, { all: 1, today: 0, overdue: 0 }]);
+      return seen;
+    },
     leadReceivers: async (p) => {
       await leadOf(p);
       const specialist = await s.leadReceivers({ kind: "member", userId: p.userId });

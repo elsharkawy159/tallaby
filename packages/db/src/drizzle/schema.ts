@@ -8227,12 +8227,16 @@ export const salesLeadActivities = pgTable("sales_lead_activities", {
 	changedFields: text("changed_fields").array(),
 	/** Of an `edit` that changed the email: the hash of the one before (as `merchant_invites.email_hash`), or `none`. Never shown; emptied when the lead is forgotten. */
 	emailHashBefore: text("email_hash_before"),
+	/** Of a contact or a note: made by the page, so that one sent again is saved once (0262). Never shown. */
+	entryKey: uuid("entry_key"),
 }, (table) => [
 	index("sales_lead_activities_lead_idx").using("btree", table.leadId, table.id),
 	index("sales_lead_activities_email_before_idx").using("btree", table.emailHashBefore).where(sql`email_hash_before IS NOT NULL`),
+	uniqueIndex("sales_lead_activities_entry_key_idx").using("btree", table.leadId, table.entryKey).where(sql`entry_key IS NOT NULL`),
 	foreignKey({ columns: [table.leadId], foreignColumns: [salesLeads.id], name: "sales_lead_activities_lead_id_fkey" }).onDelete("cascade"),
 	check("sales_lead_activities_kind_check", sql`kind IN ('call', 'whatsapp', 'email', 'meeting', 'note', 'status', 'assignment', 'system', 'edit')`),
 	check("sales_lead_activities_edit_check", sql`(kind = 'edit') = (changed_fields IS NOT NULL) AND (email_hash_before IS NULL OR (kind = 'edit' AND email_hash_before ~ '^([0-9a-f]{64}|none)$'))`),
+	check("sales_lead_activities_entry_key_check", sql`entry_key IS NULL OR kind IN ('call', 'whatsapp', 'email', 'meeting', 'note')`),
 	check("sales_lead_activities_text_check", sql`char_length(text) <= 2000 AND char_length(from_value) <= 60 AND char_length(to_value) <= 60`),
 	check("sales_lead_activities_actor_check", sql`(actor_kind IS NULL) = (actor_id IS NULL) AND (actor_kind IS NULL OR actor_kind IN ('member', 'admin'))`),
 ]);
