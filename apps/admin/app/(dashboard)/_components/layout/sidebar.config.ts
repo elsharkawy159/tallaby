@@ -18,6 +18,7 @@ import {
   Newspaper,
   Package,
   PlugZap,
+  Scale,
   Send,
   Settings,
   ShoppingBag,
@@ -174,6 +175,7 @@ export const sidebarSections: SidebarSection[] = [
     links: [
       { key: "salesPeople", title: "People", icon: IdCard, pages: [{ href: "/sales/people", title: "Sales people", keywords: "employees managers salary targets" }] },
       { key: "salesLeads", title: "Leads", icon: Contact, pages: [{ href: "/sales/leads", title: "Leads", keywords: "shops contacts prospects assign import excel csv" }] },
+      { key: "salesConflicts", title: "Conflicts", icon: Scale, pages: [{ href: "/sales/conflicts", title: "Conflicts and requests", todo: ["sales_case"], keywords: "disputes claims merchants employee left phone ask" }] },
       { key: "salesTemplates", title: "Templates", icon: LayoutTemplate, pages: [{ href: "/sales/templates", title: "Plan templates", keywords: "bonus targets" }] },
       { key: "salesAccess", title: "Access", icon: KeyRound, pages: [{ href: "/sales/access", title: "Sales access", keywords: "permissions pay" }] },
     ],

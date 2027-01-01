@@ -127,7 +127,7 @@ function cells(item: TodoItem) {
 
 /** The seller and the store it is about, linked; a freelancer, a partner with no store or a gone account is only a name. */
 function Who({ item }: { item: TodoItem }) {
-  const other = item.data.email ?? item.data.partner ?? (item.type === "freelancer_service" ? item.data.freelancer : null);
+  const other = item.data.email ?? item.data.partner ?? item.data.employee ?? (item.type === "freelancer_service" ? item.data.freelancer : null);
   if (!item.sellerId && !item.storeId) return <span className="block truncate sm:max-w-[240px]">{typeof other === "string" ? other : "—"}</span>;
   return (
     <div className="min-w-0 sm:max-w-[240px]">

@@ -14,6 +14,7 @@
 import { and, db, eq, isNull, merchantInviteLinks, merchantInviteOptOuts, merchantInvites, merchantInviteStopLinks, sql } from "@workspace/db";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import type { Queryable } from "../access.server";
+import { forgetOldRequests } from "../forget-requests.server";
 import { leadsFollowInvites } from "../leads/system.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses, worksHere } from "./invites.server";
@@ -218,6 +219,7 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
       if (done.length < BATCH) break;
     }
     await forgetMerchants(q, sql`s.id IN (SELECT gone.seller_id FROM seller_account_deletions gone WHERE gone.status = 'pending')`);
+    await forgetOldRequests(q);
     await q.execute(sql`
       DELETE FROM merchant_invite_links link USING merchant_invites i
        WHERE i.id = link.invite_id AND ${ENDED} < now() - make_interval(days => ${INVITE_DETAILS_DAYS})`);

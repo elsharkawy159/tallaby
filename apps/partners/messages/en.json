@@ -711,6 +711,7 @@
       "home": "Home",
       "leads": "Leads",
       "invites": "Invites",
+      "requests": "Requests",
       "settings": "Settings"
     },
     "roles": {
@@ -1163,6 +1164,53 @@
           "title": "No ended invites",
           "body": "Invites that brought a merchant, were cancelled, expired or weren't delivered show up here."
         }
+      }
+    },
+    "requests": {
+      "notYet": {
+        "title": "Requests aren't open for you yet",
+        "body": "You can send them from your first day of work."
+      },
+      "title": "Ask for a merchant",
+      "body": "Worked with a merchant who doesn't count for you? Send us their details and why. An admin reviews it.",
+      "form": "New request",
+      "merchant": "The merchant's email or store link",
+      "merchantNote": "If you have neither, enter the store's name.",
+      "reason": "Why should they count for you?",
+      "reasonNote": "Say when you were in touch with the merchant, and how.",
+      "send": "Send request",
+      "sending": "Sending...",
+      "done": "We received your request. The answer shows in your requests.",
+      "another": "Send another request",
+      "wrong": {
+        "merchant": "Enter 3 to {max} characters.",
+        "reason": "Enter 3 to {max} characters."
+      },
+      "errors": {
+        "daily_limit": "You reached today's limit of {count} requests. Try again tomorrow.",
+        "busy": "The request wasn't sent because others were saving too. Try again.",
+        "invalid": "Check what you entered, then try again.",
+        "not_allowed": "You can't send requests right now. Ask your manager.",
+        "team_paused": "Your team account is paused. Ask your manager.",
+        "team_closed": "The team's pages aren't available to you right now. Ask your manager."
+      },
+      "list": "Your requests",
+      "kept": "A request's details are deleted {days} days after its answer.",
+      "columns": {
+        "merchant": "Merchant",
+        "state": "Status",
+        "asked": "Asked on",
+        "decided": "Answered on",
+        "answer": "Why not"
+      },
+      "states": {
+        "asked": "Asked",
+        "given": "Given to you",
+        "refused": "Not given"
+      },
+      "empty": {
+        "title": "No requests yet",
+        "body": "Every request you send shows here, with its answer."
       }
     }
   }

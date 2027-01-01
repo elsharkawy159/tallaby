@@ -1,12 +1,14 @@
 // Deliberately NOT "use server": read only by Server Components.
 import { cache } from "react";
+import { db } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { TODO_TYPES, mergeTodo, todoTotal, type TodoCounts, type TodoItem, type TodoType } from "@workspace/lib/admin";
 import { countTodoForAdmin, listTodoForAdmin } from "@workspace/lib/admin/server";
+import { hasGrant } from "@workspace/lib/sales/server";
 import { runLimited } from "@/lib/analytics/analytics.lib";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { hasPermission } from "@/lib/auth/middleware-utils";
-import { MANAGER_TYPES, TODO_PAGE_SIZE } from "./todo.lib";
+import { MANAGER_TYPES, SALES_TYPES, TODO_PAGE_SIZE } from "./todo.lib";
 
 /**
  * The work waiting on the team, shared by the menu badges, the shared tab bars,
@@ -17,7 +19,8 @@ import { MANAGER_TYPES, TODO_PAGE_SIZE } from "./todo.lib";
 export const getTodoCounts = cache(async function getTodoCounts(): Promise<TodoCounts> {
   const admin = await getCurrentAdminUser();
   const manager = hasPermission(admin.role, "canManageUsers");
-  const types = TODO_TYPES.filter((type) => manager || !MANAGER_TYPES.has(type));
+  const sales = manager && (await runsSalesTeam(admin.id));
+  const types = TODO_TYPES.filter((type) => (manager || !MANAGER_TYPES.has(type)) && (sales || !SALES_TYPES.has(type)));
   try {
     return await countTodoForAdmin(types);
   } catch (error) {
@@ -35,6 +38,16 @@ export const getTodoCounts = cache(async function getTodoCounts(): Promise<TodoC
   );
   return Object.fromEntries(types.map((type, i) => [type, counts[i]]));
 });
+
+/** Unknown is no: the rest of the counts still show. */
+async function runsSalesTeam(adminId: string): Promise<boolean> {
+  try {
+    return await hasGrant(db, adminId, "sales.manage");
+  } catch (error) {
+    logServerError("admin", "sales access check failed", {}, error);
+    return false;
+  }
+}
 
 export interface TodoPage {
   rows: TodoItem[];

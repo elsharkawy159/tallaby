@@ -11,7 +11,7 @@
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
-  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, notInArray, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
+  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, ne, notInArray, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
@@ -19,7 +19,7 @@ import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { cairoDate } from "../emails/seller-insights.lib";
 import { finishPartnerLook, merchantNameSql, paidInEarningYear, partnerClosedAt } from "../referrals/referrals.server";
-import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
+import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { employedOn, worked } from "./employment.server";
@@ -404,6 +404,56 @@ async function creditablePayment(q: Queryable, merchantId: string, memberId: str
   if (!payment.rewardable) throw new SalesError("paid_before_start");
   if (!(await worked(q, memberId, new Date(payment.creditedAt)))) throw new SalesError("not_employed");
   return payment;
+}
+
+/** What `moveMerchant` would answer now. A code is why it would refuse; null: it wouldn't. */
+export type MovePreview = {
+  /** Nothing can be given: they left, or it is their own shop. */
+  refused: SalesErrorCode | null;
+  /** They have the merchant already, so only a credit would change something. */
+  isTheirs: boolean;
+  registered: { refused: SalesErrorCode | null; rewardsTwice: boolean };
+  paying: { refused: SalesErrorCode | null; rewardsTwice: boolean };
+  /** A partner still earns from what this merchant pays, also after the move. */
+  partnerEarns: boolean;
+};
+
+/**
+ * What giving this merchant to this employee would credit, and what it can't: the rules of
+ * `moveMerchant`, which decides again when it is done. Only reads. Whether the admin may
+ * decide about them isn't asked here.
+ */
+export async function previewMove(q: Queryable, { merchantAccountId, memberId }: { merchantAccountId: string; memberId: string }): Promise<MovePreview> {
+  const [member] = await q.select().from(salesMembers).where(eq(salesMembers.id, memberId));
+  const [origin] = await q.select().from(merchantAcquisitions).where(eq(merchantAcquisitions.merchantAccountId, merchantAccountId));
+  const merchant = await readMerchant(q, merchantAccountId);
+  if (!member || (!origin && !merchant)) throw new SalesError("not_found");
+  const live = await q
+    .select({ kind: salesCredits.kind })
+    .from(salesCredits)
+    .where(and(eq(salesCredits.merchantAccountId, merchantAccountId), ne(salesCredits.state, "rejected")));
+  const taken = (kind: CreditKind) => (live.some((credit) => credit.kind === kind) ? "credit_exists" : null);
+  const payment = await creditablePayment(q, merchantAccountId, memberId).catch((error) => {
+    if (error instanceof SalesError) return error.code;
+    throw error;
+  });
+  const isPayment = typeof payment !== "string";
+  const isTheirs = origin?.ownerMemberId === memberId;
+  const approved = isTheirs && origin.doubleRewardAt !== null;
+  const earns = await partnerEarns(q, merchantAccountId);
+  return {
+    refused: member.status === "ended" ? "ended" : merchant && (await isOwnShop(q, member, merchant)) ? "own_shop" : null,
+    isTheirs,
+    registered: {
+      refused: (await registrationRefusal(q, memberId, origin ? new Date(origin.registeredAt) : merchant!.registeredAt)) ?? taken("registered"),
+      rewardsTwice: earns && !approved,
+    },
+    paying: {
+      refused: isPayment ? taken("paying") : payment,
+      rewardsTwice: !approved && (earns || (isPayment && (await partnerEarnedFrom(q, payment)))),
+    },
+    partnerEarns: earns,
+  };
 }
 
 /**

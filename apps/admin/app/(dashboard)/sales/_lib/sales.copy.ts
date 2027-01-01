@@ -44,6 +44,8 @@ export const ERRORS: Record<SalesAnswerCode, string> = {
   credit_rejected: "This credit was rejected. Reopen it first.",
   no_change: "This is already so. Nothing was changed.",
   changed: "Someone else changed this while you had it open. Nothing was saved. Reload to see it, then make your change again.",
+  case_decided: "Another admin decided this already. Reload the list.",
+  no_merchant: "No merchant was found from what the employee wrote.",
   failed: "This didn't work, and nothing was saved. Try again.",
 };
 

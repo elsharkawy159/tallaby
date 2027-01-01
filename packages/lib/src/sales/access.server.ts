@@ -66,6 +66,10 @@ export type SalesErrorCode =
   /** A rejected credit is reopened before it is approved. */
   | "credit_rejected"
   | "no_change"
+  /** Another admin decided this case already. */
+  | "case_decided"
+  /** What the employee typed leads to no merchant, so there is nobody to give. */
+  | "no_merchant"
   /** Somebody else saved it after this admin opened it. */
   | "changed";
 

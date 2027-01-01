@@ -5,7 +5,7 @@ import { productStoreSplit } from "./schema";
 import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrMessages, hrMessageTemplates, hrMessageTemplateVersions, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
 import { partners, partnerIdentities, partnerLinkClicks, partnerNotifications, partnerCloseCodes, salesLinkClicks } from "./schema";
 import { adminGrants, salesInvitations, salesMemberPeriods, salesMembers, salesPlanVersions, salesTemplates } from "./schema";
-import { salesLeadActivities, salesLeadImports, salesLeads } from "./schema";
+import { salesLeadActivities, salesLeadImports, salesLeads, salesMerchantRequests } from "./schema";
 import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
@@ -2238,6 +2238,10 @@ export const salesLeadImportsRelations = relations(salesLeadImports, ({many}) =>
 
 export const salesLeadActivitiesRelations = relations(salesLeadActivities, ({one}) => ({
 	lead: one(salesLeads, { fields: [salesLeadActivities.leadId], references: [salesLeads.id] }),
+}));
+
+export const salesMerchantRequestsRelations = relations(salesMerchantRequests, ({one}) => ({
+	member: one(salesMembers, { fields: [salesMerchantRequests.memberId], references: [salesMembers.id] }),
 }));
 
 export const salesPlanVersionsRelations = relations(salesPlanVersions, ({one}) => ({

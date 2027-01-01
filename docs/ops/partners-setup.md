@@ -14,8 +14,8 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` for other features, and `0258` and `0260` for the leads of the sales team (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
-- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0258`, and `0260`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` for other features, and `0258`, `0260` and `0261` for the leads of the sales team (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0258`, and `0260` and `0261`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
 
@@ -440,13 +440,13 @@ You see: one `done` line for each file. **If not:** `lock timeout` means paste t
 
 ### Then the leads of the sales team
 
-Right after the boxes above, and before the push: `0258` and `0260`, always together. `0258` adds three tables: the businesses the sales team may invite, what happened to each, and the files they were imported from. `0260` lets those tables forget a merchant who deleted their account, and remember who edited a business. Without them, ending somebody's work in Admin fails after the push. Rehearse them:
+Right after the boxes above, and before the push: `0258`, `0260` and `0261`, always together. `0258` adds three tables: the businesses the sales team may invite, what happened to each, and the files they were imported from. `0260` lets those tables forget a merchant who deleted their account, and remember who edited a business. `0261` adds two tables: the merchants an employee asked for, and what an admin decided about a merchant. Without them, ending somebody's work in Admin fails after the push, and so do the To do list and deleting a merchant's account. Rehearse them:
 
 ```bash
 REHEARSED_0258=no
 if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.sales_members') IS NOT NULL")" != t ]; then echo "STOP: run 0247 first"
 else
-  (echo "BEGIN;"; cat 0258_sales_leads.sql 0260_sales_leads_forgotten.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0258=yes
+  (echo "BEGIN;"; cat 0258_sales_leads.sql 0260_sales_leads_forgotten.sql 0261_sales_merchant_cases.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0258=yes
   echo "rehearsal ok: $REHEARSED_0258"
 fi
 ```
@@ -456,12 +456,12 @@ You see: `rehearsal ok: yes`. Then run it:
 ```bash
 if [ "$REHEARSED_0258" != yes ]; then echo "STOP: the rehearsal above must say yes first"
 else
-  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0258_sales_leads.sql -f 0260_sales_leads_forgotten.sql && echo "0258 and 0260 done"
-  psql "$PROD" -Atc "SELECT count(*) || ' of 3 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('sales_leads', 'sales_lead_activities', 'sales_lead_imports')"
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0258_sales_leads.sql -f 0260_sales_leads_forgotten.sql -f 0261_sales_merchant_cases.sql && echo "0258, 0260 and 0261 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 5 tables, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname IN ('sales_leads', 'sales_lead_activities', 'sales_lead_imports', 'sales_merchant_requests', 'sales_case_decisions')"
 fi
 ```
 
-You see: `0258 and 0260 done` and `3 of 3 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+You see: `0258, 0260 and 0261 done` and `5 of 5 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
 ### The login table
 
@@ -516,7 +516,7 @@ You see: `set`. The value itself is never shown. **If it says `missing`,** copy 
 
 ### Undo of step 3
 
-**Undo of `0258` and `0260`:** the "Rollback" lines at the top of `0258`, with Claude, only while the old code runs. Every lead and its history are lost.
+**Undo of `0258`, `0260` and `0261`:** the "Rollback" lines at the top of `0261`, then those of `0258`, with Claude, only while the old code runs. Every lead and its history are lost, and so is every request for a merchant.
 
 **Undo of `0255` to `0257`:** none needed. The code live today works with them. Each has a "Rollback" at its top, for Claude.
 
@@ -555,7 +555,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 - [ ] [`0247`, and the owner's access](#then-the-sales-team-migration)
 - [ ] [Nobody reads `sellers` from outside, then `0248`](#then-where-merchants-come-from)
 - [ ] [`0249`](#then-first-payments), [`0250`](#then-invitations), [`0251`](#then-invites-of-merchants), [`0252`](#then-the-emails-of-those-invites), [`0253`](#then-what-an-employee-notes-about-a-merchant), [`0254`](#then-link-visits-and-the-permission-to-be-contacted)
-- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations), [`0258` and `0260`](#then-the-leads-of-the-sales-team)
+- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations), [`0258`, `0260` and `0261`](#then-the-leads-of-the-sales-team)
 - [ ] [The login table answers quickly](#the-login-table)
 - [ ] `0243` is **not** run yet. It comes after the push (step 9)
 

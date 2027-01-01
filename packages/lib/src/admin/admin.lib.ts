@@ -214,6 +214,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "sales_access_granted",
   "sales_access_revoked",
   "sales_merchant_moved",
+  "sales_case_refused",
   // A bonus credit approved, rejected or reopened, and when a first payment counts (0249). The threshold is no pay
   "sales_credit_decided",
   "sales_settings_saved",

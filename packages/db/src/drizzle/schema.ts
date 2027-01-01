@@ -8237,6 +8237,61 @@ export const salesLeadActivities = pgTable("sales_lead_activities", {
 	check("sales_lead_activities_actor_check", sql`(actor_kind IS NULL) = (actor_id IS NULL) AND (actor_kind IS NULL OR actor_kind IN ('member', 'admin'))`),
 ]);
 
+/**
+ * An employee asks for a merchant (0261, F-202d). What they typed is for admins only, and the
+ * employee is never told whether such a merchant exists. Ids are plain. Server-only: RLS on,
+ * no policies.
+ */
+export const salesMerchantRequests = pgTable("sales_merchant_requests", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** sales_members.id of who asks. */
+	memberId: uuid("member_id").notNull(),
+	/** The merchant's email or store address as it was typed, and why. Empty once `forgottenAt`. */
+	merchant: text(),
+	reason: text(),
+	/** The email or store address in the typed text (`merchantKey`). */
+	merchantKey: text("merchant_key"),
+	/** open | given | refused */
+	state: text().default('open').notNull(),
+	/** sellers.id of the merchant the admin decided about. */
+	merchantAccountId: uuid("merchant_account_id"),
+	decidedBy: uuid("decided_by"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	/** Why, in the admin's words. The employee reads it when the request was refused. */
+	answer: text(),
+	/** When the texts were emptied. */
+	forgottenAt: timestamp("forgotten_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
+}, (table) => [
+	index("sales_merchant_requests_open_idx").using("btree", table.createdAt).where(sql`state = 'open' AND forgotten_at IS NULL`),
+	index("sales_merchant_requests_member_idx").using("btree", table.memberId, table.createdAt),
+	index("sales_merchant_requests_key_idx").using("btree", table.merchantKey).where(sql`merchant_key IS NOT NULL`),
+	index("sales_merchant_requests_decided_idx").using("btree", table.decidedAt).where(sql`decided_at IS NOT NULL AND forgotten_at IS NULL`),
+	check("sales_merchant_requests_state_check", sql`state IN ('open', 'given', 'refused')`),
+	check("sales_merchant_requests_decided_check", sql`(state = 'open') = (decided_at IS NULL) AND (decided_at IS NULL) = (decided_by IS NULL) AND (state <> 'given' OR merchant_account_id IS NOT NULL)`),
+	check("sales_merchant_requests_texts_check", sql`CASE WHEN forgotten_at IS NULL THEN merchant IS NOT NULL AND reason IS NOT NULL AND (answer IS NOT NULL) = (state <> 'open') ELSE num_nonnulls(merchant, reason, merchant_key, answer) = 0 END`),
+	check("sales_merchant_requests_length_check", sql`char_length(merchant) BETWEEN 3 AND 300 AND char_length(reason) BETWEEN 3 AND 1000 AND char_length(merchant_key) BETWEEN 1 AND 300 AND char_length(answer) BETWEEN 3 AND 500`),
+]);
+
+/** What an admin decided about a case that is found by looking (0261), so it never comes back. Ids are plain. Server-only: RLS on, no policies. */
+export const salesCaseDecisions = pgTable("sales_case_decisions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** phone_match | left */
+	kind: text().notNull(),
+	merchantAccountId: uuid("merchant_account_id").notNull(),
+	/** phone_match: sales_leads.id. left: sales_members.id of who left. */
+	subjectId: uuid("subject_id").notNull(),
+	/** sales_members.id of who got the merchant; null: nobody did. */
+	givenTo: uuid("given_to"),
+	reason: text().notNull(),
+	decidedBy: uuid("decided_by").notNull(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sales_case_decisions_case_key").on(table.merchantAccountId, table.kind, table.subjectId),
+	check("sales_case_decisions_kind_check", sql`kind IN ('phone_match', 'left')`),
+	check("sales_case_decisions_reason_check", sql`char_length(reason) BETWEEN 3 AND 500`),
+]);
+
 /** Whose chat it is (0256): a seller, with the seller's own id, or a person with an outside website. */
 export const chatAccounts = pgTable("chat_accounts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

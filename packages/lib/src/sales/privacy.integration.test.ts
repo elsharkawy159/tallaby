@@ -135,6 +135,16 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     return { ...made, viewer };
   }
 
+  /** A request of this person for a merchant nobody knows, and its case in Admin. */
+  async function askOf(p: Paid) {
+    await s.linkSalesMember(p.userId, p.email);
+    const asked = await s.askForMerchant(p.userId, { merchant: `ask-${randomUUID()}@example.test`, reason: "I visited them" });
+    const list = await s.listCases(runner, { kind: "request", page: 10_000 });
+    const found = list.ok ? list.rows.find((row) => row.employee?.id === p.memberId) : undefined;
+    if (!found) throw new Error("no case");
+    return { asked, found };
+  }
+
   // Each case returns everything the function can answer about a person with a salary.
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
@@ -184,6 +194,28 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       await s.linkSalesMember(p.userId, p.email);
       const answers = [await s.worksHereToday(p.userId), await s.worksHereToday(randomUUID())];
       expect(answers, "a yes or a no, and nothing of the record").toEqual([true, false]);
+      return answers;
+    },
+    askForMerchant: async (p) => [(await askOf(p)).asked, await s.askForMerchant(p.userId, { merchant: "", reason: "" }), await s.askForMerchant(randomUUID(), { merchant: "a shop", reason: "I visited" })],
+    listMyRequests: async (p) => {
+      await askOf(p);
+      const mine = await s.listMyRequests(p.userId, {});
+      expect(mine?.rows).toHaveLength(1);
+      return [mine, await s.listMyRequests(randomUUID(), {})];
+    },
+    listCases: async (p) => {
+      const { found } = await askOf(p);
+      return [await s.listCases(runner, {}), found];
+    },
+    previewCase: async (p) => {
+      const { found } = await askOf(p);
+      return [await s.previewCase(runner, { caseId: found.caseId }), await s.previewCase(runner, { caseId: "x" })];
+    },
+    decideCase: async (p) => {
+      const { found } = await askOf(p);
+      const decision = { caseId: found.caseId, revision: found.revision, reason: "We looked at it" };
+      const answers = [await s.decideCase(runner, { ...decision, give: true }), await s.decideCase(runner, { ...decision, give: false }), await s.decideCase(runner, { ...decision, give: false })];
+      expect(answers).toMatchObject([{ error: "no_merchant" }, { ok: true }, { error: "case_decided" }]);
       return answers;
     },
     createLead: async (p) => {

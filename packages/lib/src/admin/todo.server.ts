@@ -8,6 +8,7 @@
 import { db, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { OPEN_FULFILLMENT_STATUSES } from "../fulfillment/queue";
+import { openCases } from "../sales/cases.server";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { TALLABY_PAY_WAITING } from "../tallaby-pay/admin.server";
 import { FREELANCER_SERVICE_SINCE, FREELANCER_SERVICE_WAITING, RATING_REPORT_WAITING } from "./freelancers-admin.server";
@@ -48,6 +49,11 @@ const SOURCES: Record<TodoType, SQL> = {
     SELECT partner_id::text AS id, partner_id AS seller_id, NULL::uuid AS store_id, submitted_at AS since,
       jsonb_build_object('partner', (SELECT p.name FROM partners p WHERE p.id = partner_id)) AS data
     FROM partner_identities WHERE status = 'submitted'`,
+  // Only for admins with sales.manage.
+  sales_case: sql`
+    SELECT concat_ws(':', c.kind, c.subject_id, c.merchant_id) AS id, c.merchant_id AS seller_id, NULL::uuid AS store_id, c.since,
+      jsonb_build_object('kind', c.kind, 'employee', (SELECT m.name FROM sales_members m WHERE m.id = c.member_id)) AS data
+    FROM (${openCases()}) c`,
   account_deletion: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, requested_at AS since,
       jsonb_build_object('purgeAfter', purge_after, 'email', email) AS data

@@ -41,18 +41,18 @@ const OLD_ADDRESSES = [
 ];
 
 describe("the menu", () => {
-  it("is the 32 links of the design, in their groups", () => {
+  it("is the 33 links of the design, in their groups", () => {
     expect(sidebarSections.map((section) => [section.title, section.links.map((entry) => entry.title)])).toEqual([
       ["Overview", ["Home", "To do", "Analytics"]],
       ["Sellers", ["Sellers", "Stores", "Domains", "Messages"]],
       ["Sales", ["Orders", "Carts", "Customers", "Products", "Categories", "Coupons"]],
       ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing", "Partners"]],
-      ["Sales team", ["People", "Leads", "Templates", "Access"]],
+      ["Sales team", ["People", "Leads", "Conflicts", "Templates", "Access"]],
       ["Services", ["Shipping", "Apps", "WhatsApp", "Marketing"]],
       ["Tallaby", ["AI", "Blog", "Roadmap"]],
       ["System", ["Audit log", "Health", "Settings"]],
     ]);
-    expect(links).toHaveLength(32);
+    expect(links).toHaveLength(33);
     expect(sidebarSections[0]!.key).toBe(PINNED_SECTION_KEY);
   });
 
@@ -133,6 +133,7 @@ describe("active link", () => {
       "/sales/templates/1": "salesTemplates",
       "/sales/leads/1": "salesLeads",
       "/sales/leads/import": "salesLeads",
+      "/sales/conflicts": "salesConflicts",
     };
     for (const [pathname, key] of Object.entries(expected)) expect(activePage(pathname)?.link.key, pathname).toBe(key);
   });

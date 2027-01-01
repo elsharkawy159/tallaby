@@ -21,6 +21,7 @@ import { cairoToday } from "../../products/preorder.lib";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "../access.server";
 import { employedOn, worksHereToday } from "../employment.server";
+import { forgetMerchantRequests } from "../forget-requests.server";
 import { forgetMerchantLeads, leadsFollowInvites } from "../leads/system.server";
 import { can, type SalesRole } from "../roles.lib";
 import { sideSave } from "../side-save.server";
@@ -473,8 +474,8 @@ export const forgetMerchants = (q: Queryable, which: SQL) =>
 
 /**
  * A merchant deleted their account: their names, address, phone and note go from every invite,
- * whoever sent it, and from every lead. Runs in the transaction that records the deletion and
- * never stops it; the daily `emptyOldInvites` and `repairLeads` repeat it.
+ * whoever sent it, from every lead and from what employees typed to ask for them. Runs in the
+ * transaction that records the deletion and never stops it; the daily `emptyOldInvites` and `repairLeads` repeat it.
  */
 export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise<void> {
   try {
@@ -484,4 +485,5 @@ export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise
   }
   // Apart, so a lead somebody is saving doesn't keep the invites.
   await forgetMerchantLeads(tx, merchantId);
+  await forgetMerchantRequests(tx, merchantId);
 }

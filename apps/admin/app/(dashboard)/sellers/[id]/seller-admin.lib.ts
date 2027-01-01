@@ -163,6 +163,7 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   sales_access_granted: "Sales access given",
   sales_access_revoked: "Sales access removed",
   sales_merchant_moved: "Merchant given to an employee",
+  sales_case_refused: "Merchant not given to an employee",
   sales_credit_decided: "Bonus credit decided",
   sales_settings_saved: "Sales settings saved",
   sales_leads_import_started: "Lead import started",

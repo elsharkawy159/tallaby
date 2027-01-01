@@ -30,7 +30,7 @@ import { getPersonPay, listTemplatePay, type PersonPay, type TemplatePay } from 
 export type Loaded<T> = T | "no_access" | "not_found";
 
 /** The value, or the refusal as a page state. Any other refusal is a mistake in this file. */
-function read<T extends object>(result: Result<T>): T | "no_access" | "not_found" {
+export function read<T extends object>(result: Result<T>): T | "no_access" | "not_found" {
   if (result.ok) return result;
   if (result.error === "not_allowed") return "no_access";
   if (result.error === "not_found") return "not_found";
