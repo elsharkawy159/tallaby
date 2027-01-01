@@ -3,7 +3,7 @@
   "git": {
     "deploymentEnabled": { "main": true, "stage": true, "**": false }
   },
-  "ignoreCommand": "npx turbo-ignore",
+  "ignoreCommand": "[ \"$APP_ENV\" = development ] || exit 0; npx turbo-ignore",
   "crons": [
     { "path": "/api/cron/custom-domains", "schedule": "0 3 * * *" },
     { "path": "/api/cron/fee-trial-reminders", "schedule": "0 7 * * *" },

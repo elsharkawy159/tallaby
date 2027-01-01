@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
-    "deploymentEnabled": { "main": false, "stage": false, "**": false }
+    "deploymentEnabled": { "main": false, "stage": true, "**": false }
   },
-  "ignoreCommand": "npx turbo-ignore",
+  "ignoreCommand": "[ \"$APP_ENV\" = development ] || exit 0; npx turbo-ignore",
   "crons": [
     { "path": "/api/cron/bosta-sync", "schedule": "15 4 * * *" },
     { "path": "/api/cron/seller-push", "schedule": "45 4 * * *" },

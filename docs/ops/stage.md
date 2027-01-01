@@ -35,6 +35,8 @@ Use separate Vercel projects (or the Preview environment only), so no production
 - **Never build stage from `main` while it is ahead of production:** a push to `main` redeploys production (the image workflows). Use another branch.
 - **`APP_ENV=development`** keeps a deployment out of search engines (`X-Robots-Tag: noindex, nofollow`). Unset or `production` changes nothing. It is read at build time, so redeploy after changing it.
 
+- **The `stage` branch** is what Vercel builds: `git push origin main:stage`. In admin, backend, dashboard, ecommerce and shipping, `vercel.json` skips any project without `APP_ENV=development`, so a production-configured project never builds stage code.
+
 **Every app:**
 
 - `DATABASE_URL`: Stage's **Transaction pooler** string (port **6543**) on Vercel, not the Session one.

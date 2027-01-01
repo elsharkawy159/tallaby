@@ -1,7 +1,7 @@
 {
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": { "main": false, "stage": true, "**": false }
   },
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "npx turbo-ignore"
+  "ignoreCommand": "[ \"$APP_ENV\" = development ] || exit 0; npx turbo-ignore"
 }
