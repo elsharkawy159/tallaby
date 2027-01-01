@@ -3098,6 +3098,7 @@
     "stage": {
       "awaiting_payment": "بانتظار الدفع",
       "awaiting_deposit": "بانتظار العربون",
+      "confirmed": "تم التأكيد",
       "new": "جديد",
       "to_ship": "جاهز للشحن",
       "out_for_delivery": "في الطريق",

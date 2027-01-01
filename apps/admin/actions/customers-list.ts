@@ -24,6 +24,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { isSavedAddress } from "@workspace/lib/shipping/contact-address/server";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
 import {
   customerCountsByAccount,
@@ -259,7 +260,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
       ? await db
           .select()
           .from(userAddresses)
-          .where(inArray(userAddresses.userId, ids))
+          .where(and(inArray(userAddresses.userId, ids), isSavedAddress))
           .orderBy(desc(userAddresses.isDefault), desc(userAddresses.createdAt))
       : [];
     const storeIds = [

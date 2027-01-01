@@ -86,6 +86,7 @@ export async function getUserWithAddresses() {
       where: eq(users.id, session.user.id),
       with: {
         userAddresses: {
+          where: (addresses, { ne }) => ne(addresses.addressLine1, ""), // not a digital order's contact row (F-108f)
           orderBy: (addresses, { desc }) => [desc(addresses.isDefault)],
         },
         paymentMethods: {

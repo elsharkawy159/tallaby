@@ -10,6 +10,7 @@ import {
 } from "@workspace/db";
 import { enqueueOutbox } from "@workspace/db/outbox";
 import { DIGITAL_LINK_MAX_DOWNLOADS, digitalLinkExpiresAt } from "./access.lib";
+import { afterDigitalOrderDelivered, deliverDigitalOrderIfReady, markDigitalOrderDelivered } from "./deliver.server";
 import { generateDownloadToken } from "./token.lib";
 import { CONFIRMED_EMAIL_TIMEOUT_MS, sendDigitalDeliveryEmail } from "./notify";
 
@@ -39,6 +40,10 @@ type CreatedDigitalOrder = {
  * (F-108d), and the code does not need it. Only rows made by this call are emailed, so a repeated
  * webhook never mails twice. A license key is claimed with
  * FOR UPDATE SKIP LOCKED, so two orders never get the same key.
+ *
+ * A paid order with only digital products is then delivered (deliver.server.ts,
+ * F-108f), in the same transaction when the links' email is saved with them,
+ * else once that email was tried.
  */
 export async function fulfillDigitalOrderItems(
   orderId: string,
@@ -152,13 +157,26 @@ export async function fulfillDigitalOrderItems(
             { kind: "digital-delivery-email", refId: orderId, storeId: order.storeId, payload: { digitalOrderIds: ready } },
           ])
         : true;
-    return { created, unsent: emailSaved ? [] : ready };
+    // A savepoint: if delivering fails, the customer still gets the links.
+    const delivered =
+      emailSaved &&
+      (await tx
+        .transaction((sp) => markDigitalOrderDelivered(sp, orderId))
+        .catch((error) => {
+          console.error("[digital] order not marked delivered", { orderId, error: (error as Error)?.name });
+          return false;
+        }));
+    return { created, unsent: emailSaved ? [] : ready, delivered };
   });
 
   if (result === null) return { success: false as const, error: "Order not found" };
 
   // The backend finds the address (a guest's order email or the account's), the language and the store.
-  if (result.unsent.length > 0) await sendDigitalDeliveryEmail({ orderId, digitalOrderIds: result.unsent });
+  if (result.unsent.length > 0) {
+    await sendDigitalDeliveryEmail({ orderId, digitalOrderIds: result.unsent });
+    await deliverDigitalOrderIfReady(orderId);
+  }
+  if (result.delivered) await afterDigitalOrderDelivered(orderId);
 
   return { success: true as const, data: result.created };
 }

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { Panel, PanelBody, PanelHeader, statusMeta } from "@/components/admin-ui";
-import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/orders/order-status.lib";
+import { orderStatusChoices, PAYMENT_STATUSES } from "@/lib/orders/order-status.lib";
 import { useOrderChange, type EditablePaymentStatus } from "../_components/use-order-change.client";
 import { isAdminEditablePaymentMethod } from "../orders.lib";
 import type { Order } from "../orders.types";
@@ -12,7 +12,7 @@ import type { Order } from "../orders.types";
 export function OrderStatusPanel({
   order,
 }: {
-  order: Pick<Order, "id" | "orderNumber" | "status" | "paymentStatus" | "paymentMethod">;
+  order: Pick<Order, "id" | "orderNumber" | "status" | "paymentStatus" | "paymentMethod" | "isDigitalOnly">;
 }) {
   const { changeStatus, changePaymentStatus, pending, dialog } = useOrderChange();
   const paymentEditable = isAdminEditablePaymentMethod(order.paymentMethod);
@@ -30,7 +30,7 @@ export function OrderStatusPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {ORDER_STATUSES.map((status) => (
+              {orderStatusChoices(order).map((status) => (
                 <SelectItem key={status} value={status}>
                   {statusMeta("order", status).label}
                 </SelectItem>

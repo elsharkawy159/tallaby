@@ -182,6 +182,37 @@ describe.skipIf(!TEST_DATABASE_URL)("Tallaby Pay release and refunds (integratio
     expect(await totals(store)).toMatchObject({ pending: "0.00", available: "97.00" });
   });
 
+  it("a digital-only order is delivered when its link is made, and its money is released once (F-108f)", async () => {
+    const store = await makeStore();
+    const { orderId, saleId } = await paidOrder(store);
+    const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1);
+    const [product] = await db
+      .insert(s.products)
+      .values({ sellerId: store.sellerId, storeId: store.storeId, categoryId: category!.id, status: "active", quantity: "0", sku: `tpr-d-${orderId.slice(0, 8)}`, productType: "digital" })
+      .returning({ id: s.products.id });
+    await db.execute(sql`
+      INSERT INTO digital_products (product_id, seller_id, digital_type, delivery_method, price, status)
+      VALUES (${product!.id}, ${store.sellerId}, 'ebook', 'automatic', 100, 'active')
+    `);
+    await db.execute(sql`
+      INSERT INTO order_items (order_id, product_id, seller_id, sku, product_name, price, subtotal, total, commission_amount, commission_rate, seller_earning)
+      VALUES (${orderId}, ${product!.id}, ${store.sellerId}, 'D', 'Guide', 100, 100, 100, 0, 0, 100)
+    `);
+    await db.execute(sql`UPDATE orders SET is_digital_only = true WHERE id = ${orderId}`);
+    expect(await totals(store)).toMatchObject({ pending: "97.00", available: "0.00" });
+
+    const { fulfillDigitalOrderItems } = await import("../digital/fulfillment");
+    await Promise.all([fulfillDigitalOrderItems(orderId), fulfillDigitalOrderItems(orderId)]);
+    await fulfillDigitalOrderItems(orderId);
+
+    expect((await saleRow(saleId)).status).toBe("available");
+    expect(await entries(store, "release")).toHaveLength(1);
+    expect(await totals(store)).toMatchObject({ pending: "0.00", available: "97.00" });
+
+    await db.execute(sql`DELETE FROM order_items WHERE order_id = ${orderId}`);
+    await db.execute(sql`DELETE FROM products WHERE id = ${product!.id}`);
+  });
+
   it("releases only a delivered order; the cron picks it up once delivered", async () => {
     const store = await makeStore();
     const { orderId, saleId } = await paidOrder(store);

@@ -9,7 +9,7 @@ import { translateStatus } from "@/lib/i18n/status";
 import { downloadXlsx, todayStamp } from "@/lib/product-excel";
 import { chunk } from "./orders-bulk.lib";
 import { listFilteredOrderIdsAction, loadOrdersForExportAction } from "./orders-list.server";
-import { ORDER_EXPORT_COLUMNS, orderExportRow } from "./orders-export.lib";
+import { ORDER_EXPORT_COLUMNS, orderExportRow, type OrderExportLabels } from "./orders-export.lib";
 import type { SellerOrderRow } from "./orders.types";
 import { BAR_BUTTON } from "./orders-ui";
 import type { OrdersListFilters } from "./orders-view.lib";
@@ -63,7 +63,7 @@ export function ExportOrdersButton({
         const header = ORDER_EXPORT_COLUMNS.map((column) => t(`export.columns.${column}`));
         const labels = {
           marketplace: t("channel.marketplace"),
-          stage: (stage: SellerOrderRow["flow"]["stage"]) => t(`stage.${stage}`),
+          stage: (stage: Parameters<OrderExportLabels["stage"]>[0]) => t(`stage.${stage}`),
           paymentMethod: (method: string) =>
             t.has(`details.paymentMethods.${method}`) ? t(`details.paymentMethods.${method}`) : method.replace(/_/g, " "),
           paymentStatus: (status: string) => translateStatus(tStatus, "payment", status),

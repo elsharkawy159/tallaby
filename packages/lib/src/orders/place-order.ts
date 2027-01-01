@@ -59,6 +59,7 @@ import {
   type OrderDiscountLine,
 } from './order-discounts'
 import { orderPlacedJobs } from './follow-ups.lib'
+import { fulfillDigitalOrderItems } from '../digital/fulfillment'
 import { notifyOrderWhatsApp, sendOrderConfirmationEmail, sendOrderEventEmail } from './notify'
 import { computeOrderLineFees, type PlatformFeeSnapshot } from './platform-fee.lib'
 import { detectFeeHolds } from './fee-hold.server'
@@ -419,9 +420,22 @@ export async function placeOrderFromCart(
       ),
     })
 
-    if (!shippingAddress) {
+    // A row with no address is a digital order's name and phone (F-108f): nothing can be shipped to it.
+    if (!shippingAddress?.addressLine1.trim()) {
       return { success: false, error: 'Shipping address not found' }
     }
+  }
+
+  // Only digital products (F-108f): no address, just the customer's own name and phone row.
+  const contact =
+    isDigitalOnlyCart && shippingAddressId
+      ? await db.query.userAddresses.findFirst({
+          where: and(eq(userAddresses.id, shippingAddressId), eq(userAddresses.userId, userId)),
+          columns: { phone: true },
+        })
+      : undefined
+  if (isDigitalOnlyCart && shippingAddressId && !contact) {
+    return { success: false, error: 'Shipping address not found' }
   }
 
   for (const item of cart.cartItems) {
@@ -520,8 +534,8 @@ export async function placeOrderFromCart(
   if (
     isStoreOrder &&
     cart.storeId &&
-    shippingAddress &&
-    (await isStorePhoneBlocked(cart.storeId, shippingAddress.phone))
+    (shippingAddress ?? contact) &&
+    (await isStorePhoneBlocked(cart.storeId, (shippingAddress ?? contact)!.phone))
   ) {
     return { success: false, error: 'storeCustomerBlocked' }
   }
@@ -1141,6 +1155,8 @@ export async function placeOrderFromCart(
   let createdOrderItems: (typeof orderItems.$inferSelect)[] = []
   // True when the order's messages were saved with it (0219), so nothing is sent from here.
   let followUpsSaved = false
+  let digitalDue = false
+  let digitalSaved = false
   let stockResults: Awaited<ReturnType<typeof decrementStock>> = []
 
   try {
@@ -1381,6 +1397,14 @@ export async function placeOrderFromCart(
         })
         .where(eq(carts.id, cartId))
 
+      // Already paid (the customer's whole balance, or a payment recorded with the order): its files go out now (F-108f).
+      digitalDue = hasDigitalItems && newOrder!.paymentStatus === 'paid'
+      if (digitalDue) {
+        digitalSaved = await enqueueOutbox(tx, [
+          { kind: 'digital-delivery', refId: newOrder!.id, storeId: newOrder!.storeId ?? null, sellerId: null },
+        ])
+      }
+
       if (sendConfirmationEmail) {
         followUpsSaved = await enqueueOutbox(
           tx,
@@ -1411,6 +1435,12 @@ export async function placeOrderFromCart(
       return { success: false, error: 'Wallet is not available for payment' }
     }
     throw err
+  }
+
+  if (digitalDue && !digitalSaved) {
+    await fulfillDigitalOrderItems(newOrder!.id).catch((error) =>
+      console.error('placeOrderFromCart: digital delivery failed for', newOrder!.orderNumber, (error as Error)?.name),
+    )
   }
 
   // Past this point the order is committed. Its messages were saved with it

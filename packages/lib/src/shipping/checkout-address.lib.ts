@@ -317,6 +317,20 @@ export function parseCheckoutAddress(raw: unknown, locale: string): ParsedChecko
   }
 }
 
+/** The customer of an order with no address (only digital products): a name and a phone, by the same rules. `country` is an ISO code. */
+export function parseCheckoutContact(
+  input: { fullName: unknown; phone: unknown },
+  country: string = EGYPT,
+): { ok: true; value: { fullName: string; phone: string } } | { ok: false; errors: ('fullName' | 'phone')[] } {
+  const fullName = typeof input.fullName === 'string' ? input.fullName.trim().replace(/\s+/g, ' ') : ''
+  const nameOk = fullName.length <= NAME_MAX && (fullName.match(/\p{L}/gu) ?? []).length >= NAME_MIN_LETTERS
+  const typed = typeof input.phone === 'string' ? input.phone.slice(0, 40) : ''
+  const egyptian = typed.replace(/[\s-]/g, '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  const phone = country === EGYPT ? (PHONE_RE.test(egyptian) ? egyptian : null) : normalizeCountryPhone(country, typed)
+  if (nameOk && phone) return { ok: true, value: { fullName, phone } }
+  return { ok: false, errors: [...(nameOk ? [] : ['fullName' as const]), ...(phone ? [] : ['phone' as const])] }
+}
+
 /** The one line the form shows for a saved address, from whichever columns it has. */
 export function savedAddressLine(address: {
   addressLine1?: string | null

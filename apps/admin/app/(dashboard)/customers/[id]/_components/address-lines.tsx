@@ -23,9 +23,11 @@ export function AddressLines({ address, name = true }: { address: AddressFields;
       <Line text={address.company} />
       <Line text={address.addressLine1} />
       <Line text={address.addressLine2} />
-      <p>
-        <bdi>{address.city}</bdi>, <bdi>{getGovernorateLabel(address.state) || address.state}</bdi> {address.postalCode}
-      </p>
+      {(address.city || address.state) && (
+        <p>
+          <bdi>{address.city}</bdi>, <bdi>{getGovernorateLabel(address.state) || address.state}</bdi> {address.postalCode}
+        </p>
+      )}
       <p>{address.country}</p>
       {address.phone && (
         <p className="flex items-center gap-1">

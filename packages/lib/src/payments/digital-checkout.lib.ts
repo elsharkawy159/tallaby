@@ -17,6 +17,11 @@ export function cartHasDigitalProduct(lines: readonly { product?: { productType?
   return lines.some((line) => line.product?.productType === "digital");
 }
 
+/** Nothing in the cart is shipped, so checkout asks for no address (F-108f). An empty cart isn't digital. */
+export function cartIsDigitalOnly(lines: readonly { product?: { productType?: string | null } | null }[]): boolean {
+  return lines.length > 0 && lines.every((line) => line.product?.productType === "digital");
+}
+
 /** Cash paid to the deliverer, alone or as a customer-wallet remainder. */
 export function isCashOnDeliveryMethod(method: string): boolean {
   return COD_METHODS.includes(method);

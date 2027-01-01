@@ -370,7 +370,8 @@ export async function loadSellerOrders(
               totalAmount: o.totalAmount ?? "0",
               currency: o.currency,
               lines: mine.map((i) => ({ productName: i.productName, variantName: i.variantName, quantity: i.quantity ?? 1 })),
-              address: addr
+              // A digital-only order's row is a name and phone, no address (F-108f).
+              address: addr?.addressLine1
                 ? {
                     line: [addr.addressLine1, addr.addressLine2].filter(Boolean).join(", "),
                     area: [addr.city, addr.state].filter(Boolean).join(" , "),

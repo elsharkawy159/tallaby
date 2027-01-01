@@ -32,6 +32,8 @@ describe.skipIf(!TEST_DATABASE_URL)("digital delivery (integration)", { timeout:
     const { db, sql, categories, eq, users } = await load();
     for (const id of [sellerId, otherSellerId, customerId]) {
       await db.execute(sql`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${`dd-${id.slice(0, 8)}@example.test`}, 'authenticated', 'authenticated')`);
+      // Production's sign-up trigger makes this row; a fresh test database has no such trigger.
+      await db.insert(users).values({ id, email: `dd-${id.slice(0, 8)}@example.test` }).onConflictDoNothing();
     }
     await db.update(users).set({ isGuest: true, fullName: "Mona Adel" }).where(eq(users.id, customerId));
     for (const id of [sellerId, otherSellerId]) {
@@ -119,9 +121,12 @@ describe.skipIf(!TEST_DATABASE_URL)("digital delivery (integration)", { timeout:
     const again = await confirmDigitalOrderPayment(sellerId, storeId, orderId, sellerId);
     expect(again.ok && again.view.stage).toBe("ready");
     expect(await linkRows()).toHaveLength(1);
-    const [order] = await db.select({ paymentStatus: orders.paymentStatus, paidAt: orders.paidAt }).from(orders).where(eq(orders.id, orderId));
+    const [order] = await db.select({ paymentStatus: orders.paymentStatus, paidAt: orders.paidAt, status: orders.status, deliveredAt: orders.deliveredAt }).from(orders).where(eq(orders.id, orderId));
     expect(order?.paymentStatus).toBe("paid");
     expect(order?.paidAt).toBeTruthy();
+    // Only digital products: nothing is left to ship (F-108f).
+    expect(order?.status).toBe("delivered");
+    expect(order?.deliveredAt).toBeTruthy();
   });
 
   it("gives the link only to the order's seller, and a new link ends the old one", async () => {

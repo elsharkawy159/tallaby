@@ -33,16 +33,19 @@ export function StoreCheckoutFields({
   answers,
   onAnswersChange,
   error,
+  hideEmail = false,
 }: {
   form: UseFormReturn<CheckoutFormData>;
   checkoutForm: StoreCheckoutForm;
   answers: StoreCheckoutAnswers;
   onAnswersChange: (next: StoreCheckoutAnswers) => void;
   error: { field: CheckoutFieldKey; error: CheckoutAnswersError } | null;
+  /** The email is already asked for beside the name, for a digital product's file (F-108f). */
+  hideEmail?: boolean;
 }) {
   const t = useTranslations("checkout");
   const tf = useTranslations("storeCheckoutForm");
-  const fields = visibleCheckoutFields(checkoutForm);
+  const fields = visibleCheckoutFields(checkoutForm).filter((field) => !hideEmail || field.key !== "email");
   if (fields.length === 0) return null;
 
   const label = (text: string, required: boolean, htmlFor: string) => (

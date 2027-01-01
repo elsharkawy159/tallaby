@@ -34,6 +34,7 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
   const customerId = randomUUID();
   const storeA = randomUUID();
   const storeB = randomUUID();
+  const otherStore = randomUUID();
   const productId = randomUUID();
   const otherProductId = randomUUID();
   const ids: string[] = [];
@@ -60,6 +61,8 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
     const { db, sql, categories, orderItems, orders, products, shipments, userAddresses, users, eq } = await load();
     for (const id of [sellerId, otherSellerId, customerId]) {
       await db.execute(sql`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${`qa-${id.slice(0, 8)}@example.test`}, 'authenticated', 'authenticated')`);
+      // Production's sign-up trigger makes this row; a fresh test database has no such trigger.
+      await db.insert(users).values({ id, email: `qa-${id.slice(0, 8)}@example.test` }).onConflictDoNothing();
     }
     await db.update(users).set({ isGuest: true, fullName: "Guest User", phone: null }).where(eq(users.id, customerId));
     for (const id of [sellerId, otherSellerId]) {
@@ -69,13 +72,13 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
         VALUES (${id}, ${sub}, ${sub}, ${sub}, ${sub}, 'ol@example.com', 'approved')
       `);
     }
-    for (const [id, owner] of [[storeA, sellerId], [storeB, sellerId]] as const) {
+    for (const [id, owner] of [[storeA, sellerId], [storeB, sellerId], [otherStore, otherSellerId]] as const) {
       const sub = `ol-${id.slice(0, 8)}`;
       await db.execute(sql`INSERT INTO stores (id, seller_id, name, subdomain) VALUES (${id}, ${owner}, ${sub}, ${sub})`);
     }
     const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
-    for (const [id, owner] of [[productId, sellerId], [otherProductId, otherSellerId]] as const) {
-      await db.insert(products).values({ id, sellerId: owner, categoryId: category!.id, status: "active", quantity: "1000", price: 10, images: [] });
+    for (const [id, owner, storeId] of [[productId, sellerId, storeA], [otherProductId, otherSellerId, otherStore]] as const) {
+      await db.insert(products).values({ id, sellerId: owner, storeId, categoryId: category!.id, status: "active", quantity: "1000", price: 10, images: [] });
     }
     const [mona] = await db
       .insert(userAddresses)
@@ -104,6 +107,7 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
         totalAmount: String(10 + i),
         status: c.status,
         paymentStatus: c.paymentStatus,
+        isDigitalOnly: i % 5 === 0, // F-108f: never to ship
         storeId: i % 3 === 0 ? null : i % 3 === 1 ? storeA : storeB,
         shippingAddressId: i % 2 === 0 ? mona!.id : karim!.id,
         createdAt: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(),
@@ -191,7 +195,7 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
     const rows = await allRows();
     const statuses = await db.select({ id: orders.id, status: orders.status }).from(orders).where(inArray(orders.id, ids));
     const statusOf = new Map(statuses.map((o) => [o.id, o.status]));
-    const waiting = rows.filter((r) => isAwaitingPrep(statusOf.get(r.id) ?? null, r.flow.stage));
+    const waiting = rows.filter((r) => !r.isDigitalOnly && isAwaitingPrep(statusOf.get(r.id) ?? null, r.flow.stage));
     expect(waiting.length).toBeGreaterThan(0);
     expect(await countOrdersAwaitingPrep(sellerId, "all")).toBe(waiting.length);
     expect(await countOrdersAwaitingPrep(sellerId, storeA)).toBe(waiting.filter((r) => r.storeId === storeA).length);

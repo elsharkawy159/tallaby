@@ -44,6 +44,8 @@ interface StatusStep {
 interface OrderStatusTrackerProps {
   status: string
   paymentMethod?: string
+  /** Nothing is shipped (F-108f): payment, confirmed, delivered. */
+  digitalOnly?: boolean
   className?: string
 }
 
@@ -56,7 +58,7 @@ const BASE_STATUS_FLOW: OrderStatusType[] = [
   "delivered",
 ]
 
-function getStatusFlow(paymentMethod?: string): OrderStatusType[] {
+function getStatusFlow(paymentMethod?: string, digitalOnly = false): OrderStatusType[] {
   const flow: OrderStatusType[] = ["pending"]
 
   // Only the card-payment gateway flow has a real intermediate processing step.
@@ -66,7 +68,7 @@ function getStatusFlow(paymentMethod?: string): OrderStatusType[] {
   }
 
   // Add the rest of the flow (excluding shipping_soon)
-  flow.push("confirmed", "shipped", "out_for_delivery", "delivered")
+  flow.push("confirmed", ...(digitalOnly ? [] : (["shipped", "out_for_delivery"] as const)), "delivered")
 
   return flow
 }
@@ -104,7 +106,7 @@ const STATUS_ICONS: Record<OrderStatusType, React.ComponentType<{ className?: st
   returned: RotateCcw,
 }
 
-function getStatusSteps(currentStatus: string, paymentMethod: string | undefined, t: (key: string) => string): StatusStep[] {
+function getStatusSteps(currentStatus: string, paymentMethod: string | undefined, digitalOnly: boolean, t: (key: string) => string): StatusStep[] {
   const currentStatusKey = currentStatus as OrderStatusType
   const isErrorState = ["cancelled", "refund_requested", "refunded", "returned"].includes(
     currentStatus
@@ -124,7 +126,7 @@ function getStatusSteps(currentStatus: string, paymentMethod: string | undefined
   }
 
   // Get the appropriate status flow based on payment method
-  const statusFlow = getStatusFlow(paymentMethod)
+  const statusFlow = getStatusFlow(paymentMethod, digitalOnly)
 
   // For normal flow, show all steps up to current
   const currentIndex = statusFlow.indexOf(currentStatusKey)
@@ -139,13 +141,13 @@ function getStatusSteps(currentStatus: string, paymentMethod: string | undefined
   }))
 }
 
-function getProgressValue(status: string, paymentMethod?: string): number {
+function getProgressValue(status: string, paymentMethod?: string, digitalOnly = false): number {
   const isErrorState = ["cancelled", "refund_requested", "refunded", "returned"].includes(status)
   if (isErrorState) {
     return 0
   }
 
-  const statusFlow = getStatusFlow(paymentMethod)
+  const statusFlow = getStatusFlow(paymentMethod, digitalOnly)
   const currentIndex = statusFlow.indexOf(status as OrderStatusType)
   if (currentIndex === -1) return 0
 
@@ -163,11 +165,12 @@ function getProgressValue(status: string, paymentMethod?: string): number {
 export function OrderStatusTracker({
   status,
   paymentMethod,
+  digitalOnly = false,
   className,
 }: OrderStatusTrackerProps) {
   const t = useTranslations("orders");
-  const steps = getStatusSteps(status, paymentMethod, (key: string) => t(key as any))
-  const progressValue = getProgressValue(status, paymentMethod)
+  const steps = getStatusSteps(status, paymentMethod, digitalOnly, (key: string) => t(key as any))
+  const progressValue = getProgressValue(status, paymentMethod, digitalOnly)
   const isErrorState = ["cancelled", "refund_requested", "refunded", "returned"].includes(status)
   const isCompleted = status === "delivered"
 

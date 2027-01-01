@@ -114,7 +114,7 @@ export function OrderCard({
             <p className="break-words text-xs text-(--s-subtle)">{order.storeName ?? t("channel.marketplace")}</p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <OrderStageBadge stage={order.flow.stage} />
+            <OrderStageBadge order={order} />
             <BostaChip order={order} />
           </div>
         </div>

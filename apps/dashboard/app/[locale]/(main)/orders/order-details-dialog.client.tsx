@@ -15,7 +15,7 @@ import { Money } from "@/components/money";
 import { humanizeStatus, translateStatus } from "@/lib/i18n/status";
 import { BlockCustomerButton } from "./block-customer.client";
 import { BostaDeliveryCard, canShipWithBosta, ShipWithBostaButton } from "./bosta-ship.client";
-import { PROGRESS_STEPS, progressIndex } from "./order-flow.lib";
+import { DIGITAL_PROGRESS_STEPS, PROGRESS_STEPS, progressIndex, shownOrderStage } from "./order-flow.lib";
 import { OrderActions } from "./order-actions.client";
 import { OrderRiskNote } from "./order-risk.client";
 import { OrderStageBadge } from "./order-stage-badge";
@@ -39,9 +39,14 @@ const BOX = "rounded-2xl border border-(--s-line) p-3.5";
  */
 function ProgressTrack({ order }: { order: SellerOrderRow }) {
   const t = useTranslations("orders.progress");
+  const tStage = useTranslations("orders.stage");
   const locale = useLocale();
   const { stage } = order.flow;
-  const current = progressIndex(stage);
+  // A digital-only order is never shipped (F-108f): payment, confirmed, delivered.
+  const digital = order.isDigitalOnly;
+  const steps: readonly string[] = digital ? DIGITAL_PROGRESS_STEPS : PROGRESS_STEPS;
+  const open = progressIndex(stage);
+  const current = digital && open >= 0 ? Math.max(0, steps.indexOf(shownOrderStage(order))) : open;
 
   if (current < 0) {
     const at = stage === "cancelled" ? order.cancelledAt : null;
@@ -57,12 +62,12 @@ function ProgressTrack({ order }: { order: SellerOrderRow }) {
   const delivered = stage === "delivered";
 
   return (
-    <ol className="grid grid-cols-4" aria-label={t("label")}>
-      {PROGRESS_STEPS.map((step, i) => {
+    <ol className={cn("grid", digital ? "grid-cols-3" : "grid-cols-4")} aria-label={t("label")}>
+      {steps.map((step, i) => {
         const done = i < current || (delivered && i === current);
         const active = i === current && !delivered;
         const isFailedStep = failed && i === current;
-        const label = isFailedStep ? t("failed") : t(step);
+        const label = isFailedStep ? t("failed") : digital ? tStage(step) : t(step);
         return (
           <li
             key={step}
@@ -189,7 +194,7 @@ export function OrderDetailsDialog({
             <header className="shrink-0 border-b border-(--s-line-soft) px-6 py-4 pe-14 max-[720px]:px-[18px] max-[720px]:pe-12">
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-bold leading-normal text-(--s-ink)">
                 <span className="font-montserrat">{t("title", { number: order.orderNumber })}</span>
-                <OrderStageBadge stage={order.flow.stage} />
+                <OrderStageBadge order={order} />
               </DialogTitle>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <DialogDescription className="min-w-0 flex-1 basis-56 text-[13px] text-(--s-muted)">
@@ -385,6 +390,7 @@ export function OrderDetailsDialog({
                     </div>
                   </PanelSection>
 
+                  {!order.isDigitalOnly && (
                   <PanelSection title={t("shippingAddress")}>
                     {order.address ? (
                       <div className={cn(BOX, "flex flex-col items-start gap-2 text-[13px] text-(--s-body)")}>
@@ -408,6 +414,7 @@ export function OrderDetailsDialog({
                       <p className="text-[13px] text-(--s-subtle)">{t("noAddress")}</p>
                     )}
                   </PanelSection>
+                  )}
                 </div>
               </div>
             </div>

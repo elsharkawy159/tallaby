@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   matchGovernorateInText,
   parseCheckoutAddress,
+  parseCheckoutContact,
   resolveCheckoutGovernorate,
   resolvePickedPlace,
   savedAddressLine,
@@ -13,6 +14,22 @@ const one = (text: string) => {
   const match = matchGovernorateInText(text)
   return match.kind === 'one' ? match.code : match.kind
 }
+
+describe('parseCheckoutContact (F-108f)', () => {
+  it('takes a name and an Egyptian mobile, spaces and Arabic digits included', () => {
+    expect(parseCheckoutContact({ fullName: '  Sara   Ali ', phone: '010 1234-5678' })).toEqual({ ok: true, value: { fullName: 'Sara Ali', phone: '01012345678' } })
+    expect(parseCheckoutContact({ fullName: 'سارة علي', phone: '٠١٠١٢٣٤٥٦٧٨' })).toEqual({ ok: true, value: { fullName: 'سارة علي', phone: '01012345678' } })
+  })
+  it('names every field that is wrong, whatever was sent', () => {
+    expect(parseCheckoutContact({ fullName: 'Al', phone: '123' })).toEqual({ ok: false, errors: ['fullName', 'phone'] })
+    expect(parseCheckoutContact({ fullName: undefined, phone: { a: 1 } })).toEqual({ ok: false, errors: ['fullName', 'phone'] })
+    expect(parseCheckoutContact({ fullName: 'x'.repeat(101), phone: '01012345678' })).toEqual({ ok: false, errors: ['fullName'] })
+  })
+  it('reads the phone by the chosen country', () => {
+    expect(parseCheckoutContact({ fullName: 'Sara Ali', phone: '0512345678' }, 'SA')).toMatchObject({ ok: true })
+    expect(parseCheckoutContact({ fullName: 'Sara Ali', phone: '0512345678' })).toEqual({ ok: false, errors: ['phone'] })
+  })
+})
 
 describe('matchGovernorateInText', () => {
   it('reads Arabic and English governorate names', () => {

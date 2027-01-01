@@ -64,7 +64,7 @@ import {
   DEFAULT_MANUAL_PAYMENT_METHOD,
   isManualPaymentMethod,
 } from "@/lib/manual-payment-methods";
-import type { StorefrontCheckoutPayments } from "@workspace/lib/payments/store-methods";
+import { cartHasDigitalProduct, cartIsDigitalOnly, type StorefrontCheckoutPayments } from "@workspace/lib/payments/store-methods";
 import { depositAppliesTo, splitDeposit } from "@workspace/lib/orders/cod-deposit";
 import {
   applyCheckoutAnswers,
@@ -137,7 +137,12 @@ export const CheckoutData = ({
   const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>(usableAddresses);
   const [cartLines, setCartLines] = useState<any[]>(cart?.cartItems ?? []);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const orderEmailField: { lastEmail: string | null } | null = checkoutData.orderEmail ?? null;
+  // Only digital products: no address and no shipping. Any digital product: its file goes to the
+  // email, so it is required (F-108f). Read from the lines on screen; createOrder decides again.
+  const digitalOnly = cartIsDigitalOnly(cartLines);
+  const hasDigital = cartHasDigitalProduct(cartLines);
+  const orderEmailField: { lastEmail: string | null } | null =
+    hasDigital || (checkoutData.storePayments && !checkoutData.formAsksEmail) ? (checkoutData.orderEmail ?? null) : null;
   const [orderEmail, setOrderEmail] = useState<string>(orderEmailField?.lastEmail ?? "");
   const [orderEmailInvalid, setOrderEmailInvalid] = useState(false);
   // Bumped when the saved address or the cart changes, to price the order again.
@@ -211,12 +216,14 @@ export const CheckoutData = ({
     },
   });
 
-  const shippingAddressId = form.watch("shippingAddressId");
+  const savedAddressId = form.watch("shippingAddressId");
+  const shippingAddressId = digitalOnly ? "" : savedAddressId;
   const paymentMethod = form.watch("paymentMethod");
 
   const address = useCheckoutAddress({
     initial: activeAddress,
     countries: addressCountries,
+    contactOnly: digitalOnly,
     prefill: { fullName: checkoutData.customer?.fullName, phone: checkoutData.customer?.phone },
     onSaved: (saved) => {
       form.setValue("shippingAddressId", saved.id, { shouldDirty: true });
@@ -588,14 +595,19 @@ export const CheckoutData = ({
   };
 
   const handleSubmit = (data: CheckoutFormData) => {
-    if (orderEmailField && !parseOptionalOrderEmail(orderEmail).ok) {
-      setOrderEmailInvalid(true);
-      toast.error(t("simpleForm.fixForm"));
+    const contact = digitalOnly ? address.checkContact() : null;
+    const email = parseOptionalOrderEmail(orderEmail);
+    const emailInvalid = Boolean(orderEmailField) && (!email.ok || (hasDigital && !email.email));
+    if (emailInvalid) setOrderEmailInvalid(true);
+    if (emailInvalid || (digitalOnly && !contact)) {
+      toast.error(t(digitalOnly ? "simpleForm.fixContact" : "simpleForm.fixForm"));
       return;
     }
+    // One email field: the store's own form gets the same answer.
+    const answers = orderEmailField && hasDigital ? { ...checkoutAnswers, email: orderEmail } : checkoutAnswers;
     if (storeCheckoutForm) {
       // The same check the server runs, for an instant message.
-      const checked = applyCheckoutAnswers(storeCheckoutForm, { ...checkoutAnswers, notes: data.notes });
+      const checked = applyCheckoutAnswers(storeCheckoutForm, { ...answers, notes: data.notes });
       if (!checked.ok) {
         setCheckoutAnswersError({ field: checked.field, error: checked.error });
         return;
@@ -605,21 +617,20 @@ export const CheckoutData = ({
     startTransition(async () => {
       try {
         // The address goes in first; everything after this works from its row.
-        const addressId = await address.ensureSaved();
-        if (!addressId) {
+        const addressId = contact ? undefined : await address.ensureSaved();
+        if (!contact && !addressId) {
           toast.error(t("simpleForm.fixForm"));
           return;
         }
         const result = await createOrder({
           cartId: cart.id,
-          shippingAddressId: addressId,
-          billingAddressId: addressId,
+          ...(contact ? { contact } : { shippingAddressId: addressId ?? undefined, billingAddressId: addressId ?? undefined }),
           paymentMethod: data.paymentMethod,
           couponCode: data.couponCode,
           notes: data.notes,
           isGift: data.isGift,
           giftMessage: data.giftMessage,
-          ...(storeCheckoutForm && { checkoutAnswers }),
+          ...(storeCheckoutForm && { checkoutAnswers: answers }),
           ...(orderEmailField && { notificationEmail: orderEmail }),
         });
 
@@ -749,6 +760,7 @@ export const CheckoutData = ({
                   ? {
                       value: orderEmail,
                       invalid: orderEmailInvalid,
+                      forFile: hasDigital,
                       onChange: (value) => {
                         setOrderEmail(value);
                         setOrderEmailInvalid(false);
@@ -757,10 +769,11 @@ export const CheckoutData = ({
                   : null
               }
               whatsappNote={checkoutData.whatsappConfirmation === true}
+              contactOnly={digitalOnly}
             >
               {!storeCheckoutForm && noteField}
             </SimpleCheckoutForm>
-            {isStorefront && (
+            {isStorefront && !digitalOnly && (
               <p className="-mt-2 px-1 text-xs text-gray-500 md:-mt-4">{t("leadConsent")}</p>
             )}
             {/* Store websites only: one offer when the shopper tries to leave (F-116). */}
@@ -966,6 +979,7 @@ export const CheckoutData = ({
                   setCheckoutAnswersError(null);
                 }}
                 error={checkoutAnswersError}
+                hideEmail={Boolean(orderEmailField) && hasDigital}
               />
             )}
           </div>
@@ -977,7 +991,7 @@ export const CheckoutData = ({
               onQuantityChange={handleQuantityChange}
               busyItemId={busyItemId}
               summary={summary}
-              showShipping
+              showShipping={!digitalOnly}
               enableCoupons
               isLoggedIn={isLoggedIn}
               shippingAddressId={shippingAddressId}

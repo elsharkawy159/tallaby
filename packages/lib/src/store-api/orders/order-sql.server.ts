@@ -39,10 +39,10 @@ const stageCase = sql`CASE
     ELSE CASE COALESCE(${orders.status}::text, 'pending')
       WHEN 'delivered' THEN 'delivered'
       WHEN 'returned' THEN 'returned'
-      WHEN 'out_for_delivery' THEN 'out_for_delivery'
+      WHEN 'out_for_delivery' THEN CASE WHEN ${orders.isDigitalOnly} THEN 'new' ELSE 'out_for_delivery' END
       WHEN 'payment_processing' THEN 'awaiting_payment'
-      WHEN 'pending' THEN CASE WHEN ${orders.paymentStatus} IN ('paid', 'collected') THEN 'to_ship' ELSE 'new' END
-      ELSE 'to_ship'
+      WHEN 'pending' THEN CASE WHEN ${orders.paymentStatus} IN ('paid', 'collected') AND ${orders.isDigitalOnly} IS NOT TRUE THEN 'to_ship' ELSE 'new' END
+      ELSE CASE WHEN ${orders.isDigitalOnly} THEN 'new' ELSE 'to_ship' END
     END END
   )
 END`;

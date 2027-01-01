@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, LoaderCircle, LocateFixed, MapPin, Pencil, Plus } from "lucide-react";
+import { Check, LoaderCircle, LocateFixed, MapPin, Pencil, Plus, User } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Card, CardContent, CardTitle } from "@workspace/ui/components/card";
@@ -38,14 +38,17 @@ export function SimpleCheckoutForm({
   saved,
   email,
   whatsappNote,
+  contactOnly = false,
   children,
 }: {
   address: ReturnType<typeof useCheckoutAddress>;
   saved: SavedCheckoutAddress[];
   /** Store websites, for a customer with no real email: the order's confirmation goes there. */
-  email?: { value: string; invalid: boolean; onChange: (value: string) => void } | null;
+  email?: { value: string; invalid: boolean; /** The cart has a digital product: its file goes there (F-108f). */ forFile: boolean; onChange: (value: string) => void } | null;
   /** The store sends the order confirmation on WhatsApp (F-127): one line under the phone says so. */
   whatsappNote?: boolean;
+  /** Only digital products (F-108f): nothing is shipped, so no address is asked for. */
+  contactOnly?: boolean;
   children?: ReactNode;
 }) {
   const t = useTranslations("checkout.simpleForm");
@@ -75,10 +78,14 @@ export function SimpleCheckoutForm({
     <Card className="gap-0 overflow-hidden rounded-xl border border-gray-200 p-0 md:rounded-2xl">
       <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-linear-to-r from-gray-50 to-gray-100 px-4 py-3 md:px-6 md:py-5">
         <CardTitle className="flex items-center gap-2 text-sm font-bold text-gray-900 md:text-xl">
-          <MapPin className="size-4 md:size-5" aria-hidden />
-          {t("title")}
+          {contactOnly ? (
+            <User className="size-4 md:size-5" aria-hidden />
+          ) : (
+            <MapPin className="size-4 md:size-5" aria-hidden />
+          )}
+          {t(contactOnly ? "contactTitle" : "title")}
         </CardTitle>
-        {saved.length > 0 && (
+        {!contactOnly && saved.length > 0 && (
           <Button type="button" variant="outline" size="sm" onClick={() => setChoosing(true)}>
             <Pencil className="size-3.5" aria-hidden />
             {t("editAddress")}
@@ -125,7 +132,7 @@ export function SimpleCheckoutForm({
 
         {email && (
           <div className="grid gap-1.5">
-            <Label htmlFor="checkout-email">{t("email")}</Label>
+            <Label htmlFor="checkout-email">{t(email.forFile ? "emailForFile" : "email")}</Label>
             <Input
               id="checkout-email"
               type="email"
@@ -135,18 +142,21 @@ export function SimpleCheckoutForm({
               maxLength={ORDER_EMAIL_MAX}
               className="text-start rtl:text-end"
               value={email.value}
+              aria-required={email.forFile || undefined}
               aria-invalid={email.invalid || undefined}
               onChange={(e) => email.onChange(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
+            <p className="text-xs text-muted-foreground">{t(email.forFile ? "emailForFileHint" : "emailHint")}</p>
             {email.invalid && (
               <p role="alert" className="text-xs text-red-500">
-                {t("errors.email")}
+                {t(email.forFile ? "errors.emailForFile" : "errors.email")}
               </p>
             )}
           </div>
         )}
 
+        {/* With no address, the country only sets the phone's format, so it shows when there is a choice. */}
+        {(!contactOnly || (address.countries?.options.length ?? 0) > 1) && (
         <div className="grid gap-1.5">
           <Label htmlFor="checkout-country">{t("country")}</Label>
           {/* The plain Egypt form, unless the store sells abroad (ROADMAP.md F-61e). */}
@@ -171,8 +181,9 @@ export function SimpleCheckoutForm({
             <Input id="checkout-country" value={t("egypt")} readOnly aria-readonly className="bg-muted/40" />
           )}
         </div>
+        )}
 
-        {regions.length > 0 && (
+        {!contactOnly && regions.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="checkout-region">{t("region")}</Label>
@@ -210,7 +221,7 @@ export function SimpleCheckoutForm({
           </div>
         )}
 
-        {!abroad && (
+        {!contactOnly && !abroad && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="checkout-governorate">{t("governorate")}</Label>
@@ -253,6 +264,7 @@ export function SimpleCheckoutForm({
           </div>
         )}
 
+        {!contactOnly && (
         <div className="grid gap-1.5">
           <Label htmlFor="checkout-address">{t("address")}</Label>
           <div className="relative">
@@ -297,6 +309,7 @@ export function SimpleCheckoutForm({
           )}
           {fieldError("address")}
         </div>
+        )}
 
         {address.saveFailed && (
           <p role="alert" className="text-xs text-red-500">

@@ -87,6 +87,7 @@ export async function OrderDetailData({ orderId }: { orderId: string }) {
               status: order.status ?? "pending",
               paymentStatus: order.paymentStatus ?? "pending",
               paymentMethod: order.paymentMethod,
+              isDigitalOnly: order.isDigitalOnly,
             }}
           />
         </div>
@@ -97,8 +98,8 @@ export async function OrderDetailData({ orderId }: { orderId: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:col-start-2">
           <PersonCard title="Customer" account={customerAccount(order, customer, relations)} />
-          <AddressPanel title="Delivery address" address={shipping} />
-          {billing && <AddressPanel title="Billing address" address={billing} />}
+          <AddressPanel title={order.isDigitalOnly ? "Customer contact" : "Delivery address"} address={shipping} />
+          {billing && !order.isDigitalOnly && <AddressPanel title="Billing address" address={billing} />}
           <PaymentPanel order={order} moved={moved} />
           <WalletEntriesPanel order={order} moved={moved} />
           <OrderFactsPanel order={order} />

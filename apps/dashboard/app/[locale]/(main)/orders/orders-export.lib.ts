@@ -1,5 +1,5 @@
 import { amountToCollect } from "@/app/[locale]/print/orders/print-orders.lib";
-import type { SellerOrderStage } from "./order-flow.lib";
+import { shownOrderStage, type SellerOrderStage } from "./order-flow.lib";
 import type { SellerOrderRow } from "./orders.types";
 
 /** Columns of the orders .xlsx export (ROADMAP.md F-04b), in sheet order. */
@@ -31,7 +31,7 @@ export type OrderExportColumn = (typeof ORDER_EXPORT_COLUMNS)[number];
 /** Translated values, so the sheet reads in the dashboard's language. */
 export interface OrderExportLabels {
   marketplace: string;
-  stage: (stage: SellerOrderStage) => string;
+  stage: (stage: SellerOrderStage | "confirmed") => string;
   paymentMethod: (method: string) => string;
   paymentStatus: (status: string) => string;
 }
@@ -77,7 +77,7 @@ export function orderExportRow(
     orderNumber: order.orderNumber,
     date: cairoStamp(order.createdAt),
     channel: order.storeName ?? labels.marketplace,
-    stage: labels.stage(order.flow.stage),
+    stage: labels.stage(shownOrderStage(order)),
     customer: order.address?.fullName || order.customerName,
     // Text, so Excel keeps the leading 0.
     phone: order.address?.phone || order.customerPhone || "",

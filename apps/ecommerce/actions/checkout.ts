@@ -27,7 +27,8 @@ import {
 } from "@/lib/product-translations";
 import { validateCoupon } from "./coupons";
 import { isOnlineCardPaymentEnabled } from "@workspace/lib/payments";
-import { allowedPaymentMethodsForCart, cartHasDigitalProduct } from "@workspace/lib/payments/store-methods";
+import { allowedPaymentMethodsForCart, cartHasDigitalProduct, cartIsDigitalOnly } from "@workspace/lib/payments/store-methods";
+import { isSavedAddress } from "@workspace/lib/shipping/contact-address/server";
 import { ONLINE_CARD_PAYMENT_ENABLED } from "@/lib/constants";
 import { getCheckoutShipping } from "@/lib/shipping.server";
 import { getStorefrontShippingContext } from "@workspace/lib/stores/server";
@@ -192,7 +193,9 @@ export async function recalculateCheckoutSummary(data: {
       return { success: false, error: "Cart is empty" };
     }
 
-    const address = await getShippingAddress(userId, data.shippingAddressId);
+    // Only digital products: no address, so no shipping (F-108f).
+    const shippingAddressId = cartIsDigitalOnly(cart.cartItems) ? undefined : data.shippingAddressId;
+    const address = await getShippingAddress(userId, shippingAddressId);
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
       await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: data.paymentMethod });
 
@@ -208,7 +211,7 @@ export async function recalculateCheckoutSummary(data: {
 
     if (data.couponCode?.trim()) {
       const couponValidation = await validateCoupon(data.couponCode, cart, {
-        shippingAddressId: data.shippingAddressId,
+        shippingAddressId,
         paymentMethod: data.paymentMethod,
       });
 
@@ -258,7 +261,7 @@ export async function getCheckoutData() {
     const localizedCart = { ...cart, currency: scope?.currency ?? cart.currency, cartItems: localizedCartItems };
 
     const addresses = await db.query.userAddresses.findMany({
-      where: eq(userAddresses.userId, userId),
+      where: and(eq(userAddresses.userId, userId), isSavedAddress),
       orderBy: [desc(userAddresses.isDefault)],
     });
 
@@ -302,9 +305,11 @@ export async function getCheckoutData() {
       : addresses;
     const defaultAddress =
       usableAddresses.find((address) => address.isDefault) ?? usableAddresses[0] ?? null;
+    // Only digital products: no address, so no shipping (F-108f).
+    const pricedAddress = cartIsDigitalOnly(cart.cartItems) ? null : defaultAddress;
 
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(localizedCartItems, defaultAddress, scope);
+      await getCheckoutShipping(localizedCartItems, pricedAddress, scope);
 
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems);
     let summary = buildBaseSummary(
@@ -325,7 +330,7 @@ export async function getCheckoutData() {
         const couponValidation = await validateCoupon(
           pendingCouponCode,
           cart,
-          { shippingAddressId: defaultAddress?.id },
+          { shippingAddressId: pricedAddress?.id },
         );
         if (couponValidation.success && couponValidation.data?.summary) {
           summary = couponValidation.data.summary;
@@ -352,7 +357,9 @@ export async function getCheckoutData() {
     const storeMinOrder = storePayments ? await getStorefrontMinOrder() : null;
     // Store websites: an optional email for the order's mail (F-64; every store since 2026-11-08), unless the
     // store's own checkout form already asks for one.
-    const emailField = storePayments && scope ? await getOrderEmailField(userId, scope.storeId) : null;
+    // A digital product's file goes to it, so that cart always asks, on the marketplace too (F-108f).
+    const emailField =
+      (storePayments && scope) || hasDigitalProduct ? await getOrderEmailField(userId, scope?.storeId ?? null) : null;
     const formAsksEmail = storeCheckoutForm ? visibleCheckoutFields(storeCheckoutForm).some((f) => f.key === "email") : false;
     // Store websites: whether the order confirmation goes out on WhatsApp (F-127), for the line under the phone.
     // Uncached; any read error is false, so the checkout never breaks on it.
@@ -387,7 +394,9 @@ export async function getCheckoutData() {
         addressCountries,
         currency: scope?.currency ?? "EGP",
         currencyLabel: scope ? (await getStoreCurrencyLabel(scope.storeId)) : "EGP",
-        orderEmail: emailField?.show && !formAsksEmail ? { lastEmail: emailField.lastEmail } : null,
+        orderEmail: emailField?.show && (hasDigitalProduct || !formAsksEmail) ? { lastEmail: emailField.lastEmail } : null,
+        // The store's own form asks for the email too: the checkout shows one field, never two.
+        formAsksEmail,
         whatsappConfirmation,
         // F-108b: the checkout hides cash on delivery (placeOrderFromCart refuses it too).
         digitalNoCod: hasDigitalProduct,

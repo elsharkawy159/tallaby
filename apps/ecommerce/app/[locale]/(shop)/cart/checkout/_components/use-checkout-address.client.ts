@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { savedAddressLine, type CheckoutAddressField } from "@workspace/lib/shipping/checkout-address";
+import { parseCheckoutContact, savedAddressLine, type CheckoutAddressField } from "@workspace/lib/shipping/checkout-address";
 import { EGYPT, resolveAddressPlace } from "@workspace/lib/places";
 import { reverseGeocode } from "@/components/shared/address-dialog-steps/map-location-step.lib";
 import { saveCheckoutAddress } from "@/actions/checkout-address";
@@ -73,6 +73,8 @@ export function useCheckoutAddress(input: {
   initial: SavedCheckoutAddress | null;
   prefill: Prefill;
   countries?: CheckoutCountries;
+  /** Only digital products (F-108f): a name and phone, and no address is saved. */
+  contactOnly?: boolean;
   onSaved: (address: SavedCheckoutAddress) => void;
   /** A new address was started, so no saved row applies until it's saved. */
   onCleared: () => void;
@@ -177,12 +179,12 @@ export function useCheckoutAddress(input: {
 
   // Saves when the customer pauses, once every field has something in it.
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || input.contactOnly) return;
     const { fullName, phone, address } = values;
     if (!fullName.trim() || !phone.trim() || !address.trim()) return;
     const timer = setTimeout(() => void save(), SAVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [dirty, values, save]);
+  }, [dirty, values, save, input.contactOnly]);
 
   /** Before placing an order: the saved row's id, or null with every error showing. */
   const ensureSaved = useCallback(async (): Promise<string | null> => {
@@ -190,6 +192,14 @@ export function useCheckoutAddress(input: {
     const id = await save();
     return id;
   }, [save]);
+
+  /** With only digital products: the name and phone, or null with their errors showing. The order saves them. */
+  const checkContact = () => {
+    setShowAll(true);
+    const parsed = parseCheckoutContact({ fullName: values.fullName, phone: values.phone }, values.country);
+    setErrors(parsed.ok ? [] : parsed.errors);
+    return parsed.ok ? { ...parsed.value, country: values.country } : null;
+  };
 
   const selectSaved = useCallback((address: SavedCheckoutAddress) => {
     editCount.current += 1;
@@ -272,6 +282,7 @@ export function useCheckoutAddress(input: {
     location,
     setField,
     ensureSaved,
+    checkContact,
     selectSaved,
     startNew,
     detectLocation,

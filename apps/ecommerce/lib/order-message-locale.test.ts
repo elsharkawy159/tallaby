@@ -13,7 +13,7 @@ const stubs = (named: Record<string, unknown> = {}) =>
 vi.mock("next-intl/server", () => ({ getLocale: async () => mocks.locale, getTranslations: async () => (key: string) => key }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@workspace/db", () => stubs({ db: stubs() }));
+vi.mock("@workspace/db", () => stubs({ and: vi.fn(), eq: vi.fn(), sql: vi.fn(), cartItems: {}, db: stubs({ query: { cartItems: { findMany: async () => [{ product: { productType: "physical" } }] } } }) }));
 vi.mock("@workspace/db/inventory", () => stubs());
 vi.mock("@workspace/db/affiliates", () => stubs());
 vi.mock("@workspace/db/wallet", () => stubs({ WALLET_REFERENCE_TYPES: {}, DuplicateWalletTransactionError: class extends Error {} }));
@@ -23,7 +23,8 @@ vi.mock("@workspace/lib/orders", () => stubs({ placeOrderFromCart: mocks.placeOr
 vi.mock("@workspace/lib/orders/cod-deposit", () => stubs());
 vi.mock("@workspace/lib/orders/cod-deposit/server", () => stubs());
 vi.mock("@workspace/lib/orders/notification-email/server", () => ({ resolveOrderNotificationEmail: async () => ({ ok: true, email: null }) }));
-vi.mock("@workspace/lib/stores/server", () => ({ cartProductsOutsideStoreCatalog: async () => [] }));
+vi.mock("@workspace/lib/stores/server", () => ({ cartProductsOutsideStoreCatalog: async () => [], getStorefrontShippingContext: async () => null }));
+vi.mock("@workspace/lib/shipping/contact-address/server", () => stubs());
 vi.mock("@workspace/lib/payments", () => ({ isOnlineCardPaymentEnabled: () => false }));
 vi.mock("@/lib/constants", () => ({ ONLINE_CARD_PAYMENT_ENABLED: false }));
 vi.mock("@/lib/platform-switches.server", () => ({ isSwitchOn: async () => false }));

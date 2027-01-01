@@ -215,6 +215,7 @@ export async function getOrderConfirmationData(
         currency: order.currency || "",
         paymentStatus: order.paymentStatus || "",
         paymentMethod: order.paymentMethod || "",
+        digitalOnly: order.isDigitalOnly === true,
         hasPaymentProof: readPaymentProof(order.id, order.metadata) !== null,
         deposit: (() => {
           const deposit = order.paymentMethod === "cash_on_delivery" ? readOrderDeposit(order) : null;

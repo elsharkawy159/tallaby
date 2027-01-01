@@ -2,6 +2,7 @@ import {
   CheckCircle,
   Package,
   Truck,
+  User,
   Calendar,
   ArrowRight,
 } from "lucide-react";
@@ -309,6 +310,7 @@ export async function OrderConfirmationContent({
       <OrderStatusTracker
         status={order.status}
         paymentMethod={order.paymentMethod}
+        digitalOnly={order.digitalOnly}
       />
 
       <DeliveryTimeline placedAt={order.createdAt} shipments={shipments} />
@@ -481,28 +483,33 @@ export async function OrderConfirmationContent({
       <Card className="rounded-xl md:rounded-2xl border overflow-hidden pt-0 bg-background">
         <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-5 border-b border-border">
           <CardTitle className="flex items-center gap-2 text-sm md:text-xl font-bold text-foreground">
-            <Truck className="h-4 w-4 md:h-5 md:w-5" /> {t("shippingAddress")}
+            {order.digitalOnly ? <User className="h-4 w-4 md:h-5 md:w-5" /> : <Truck className="h-4 w-4 md:h-5 md:w-5" />}{" "}
+            {t(order.digitalOnly ? "yourDetails" : "shippingAddress")}
           </CardTitle>
         </div>
         <CardContent>
           <p className="text-xs md:text-sm font-medium text-foreground">
             {shippingAddress.fullName}
           </p>
-          <p className="text-xs md:text-sm text-muted-foreground">
-            {shippingAddress.addressLine1}
-          </p>
-          {shippingAddress.addressLine2 && (
-            <p className="text-xs md:text-sm text-muted-foreground">
-              {shippingAddress.addressLine2}
-            </p>
+          {!order.digitalOnly && (
+            <>
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {shippingAddress.addressLine1}
+              </p>
+              {shippingAddress.addressLine2 && (
+                <p className="text-xs md:text-sm text-muted-foreground">
+                  {shippingAddress.addressLine2}
+                </p>
+              )}
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {shippingAddress.city}, {shippingAddress.state}{" "}
+                {shippingAddress.postalCode}
+              </p>
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {shippingAddress.country}
+              </p>
+            </>
           )}
-          <p className="text-xs md:text-sm text-muted-foreground">
-            {shippingAddress.city}, {shippingAddress.state}{" "}
-            {shippingAddress.postalCode}
-          </p>
-          <p className="text-xs md:text-sm text-muted-foreground">
-            {shippingAddress.country}
-          </p>
           {shippingAddress.phone && (
             <p className="text-xs md:text-sm text-muted-foreground">
               {t("phone")}: {shippingAddress.phone}
@@ -626,10 +633,10 @@ export async function OrderConfirmationContent({
               </div>
               <div>
                 <p className="text-xs md:text-sm font-medium text-foreground">
-                  {t("orderProcessing")}
+                  {t(order.digitalOnly ? "digitalNextPayment" : "orderProcessing")}
                 </p>
                 <p className="text-xs md:text-sm text-muted-foreground">
-                  {t("orderProcessingDescription")}
+                  {t(order.digitalOnly ? "digitalNextPaymentDescription" : "orderProcessingDescription")}
                 </p>
               </div>
             </div>
@@ -639,13 +646,14 @@ export async function OrderConfirmationContent({
               </div>
               <div>
                 <p className="text-xs md:text-sm font-medium text-foreground">
-                  {t("shippingNotification")}
+                  {t(order.digitalOnly ? "digitalNextFile" : "shippingNotification")}
                 </p>
                 <p className="text-xs md:text-sm text-muted-foreground">
-                  {t("shippingNotificationDescription")}
+                  {t(order.digitalOnly ? "digitalNextFileDescription" : "shippingNotificationDescription")}
                 </p>
               </div>
             </div>
+            {!order.digitalOnly && (
             <div className="flex items-start space-x-2 md:space-x-3">
               <div className="w-5 h-5 md:w-6 md:h-6 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-primary text-xs font-bold">3</span>
@@ -659,6 +667,7 @@ export async function OrderConfirmationContent({
                 </p>
               </div>
             </div>
+            )}
           </div>
         </CardContent>
       </Card>

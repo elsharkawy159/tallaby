@@ -54,8 +54,8 @@ describe.skipIf(!TEST_DATABASE_URL)("digital download link (integration)", { tim
     const buyerId = await newUser("customer");
     const [product] = rows<{ id: string }>(
       await db.execute(sql`
-        INSERT INTO products (seller_id, category_id, status, quantity, sku, images, product_type)
-        VALUES (${sellerId}, ${categoryId}, 'active'::product_status, 0, ${`dl-${randomUUID().slice(0, 8)}`}, '[]'::jsonb, 'digital')
+        INSERT INTO products (seller_id, store_id, category_id, status, quantity, sku, images, product_type)
+        VALUES (${sellerId}, (SELECT id FROM stores WHERE seller_id = ${sellerId} LIMIT 1), ${categoryId}, 'active'::product_status, 0, ${`dl-${randomUUID().slice(0, 8)}`}, '[]'::jsonb, 'digital')
         RETURNING id
       `),
     );
@@ -128,6 +128,69 @@ describe.skipIf(!TEST_DATABASE_URL)("digital download link (integration)", { tim
     const days = (new Date(links[0]!.expires_at).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(6.9);
     expect(days).toBeLessThanOrEqual(7);
+  });
+
+  describe("a paid digital-only order is delivered once its links are ready (F-108f)", () => {
+    const orderOf = async (orderId: string) =>
+      rows<{ status: string; delivered_at: string | null; item_status: string }>(
+        await db.execute(sql`
+          SELECT o.status::text, o.delivered_at::text, i.status::text AS item_status
+            FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = ${orderId}
+        `),
+      )[0]!;
+    const set = (orderId: string, patch: ReturnType<typeof sql>) => db.execute(sql`UPDATE orders SET ${patch} WHERE id = ${orderId}`);
+    const digitalOnly = async () => {
+      const made = await paidDigitalOrder();
+      await set(made.orderId, sql`is_digital_only = true, has_digital_items = true, status = 'confirmed'`);
+      return made;
+    };
+
+    it("delivers it once, even when two payment webhooks race, and tells nobody it was shipped", async () => {
+      const { orderId } = await digitalOnly();
+      await Promise.all([fulfillment.fulfillDigitalOrderItems(orderId), fulfillment.fulfillDigitalOrderItems(orderId)]);
+      const first = await orderOf(orderId);
+      expect(first).toMatchObject({ status: "delivered", item_status: "delivered" });
+      expect(first.delivered_at).not.toBeNull();
+      await fulfillment.fulfillDigitalOrderItems(orderId);
+      expect((await orderOf(orderId)).delivered_at).toBe(first.delivered_at);
+      const jobs = rows<{ kind: string }>(await db.execute(sql`SELECT kind FROM job_outbox WHERE ref_id = ${orderId}`));
+      expect(jobs.map((j) => j.kind)).not.toContain("order-status-email");
+    });
+
+    it("delivers a transfer order the seller just marked paid", async () => {
+      const { orderId } = await digitalOnly();
+      await set(orderId, sql`status = 'pending'`);
+      await fulfillment.fulfillDigitalOrderItems(orderId);
+      expect((await orderOf(orderId)).status).toBe("delivered");
+    });
+
+    it("stays confirmed while a license key is missing, then a new link delivers it", async () => {
+      const { orderId, sellerId } = await digitalOnly();
+      await set(orderId, sql`status = 'pending'`);
+      await db.execute(sql`
+        UPDATE digital_products SET requires_license_key = true
+         WHERE product_id IN (SELECT product_id FROM order_items WHERE order_id = ${orderId})
+      `);
+      await fulfillment.fulfillDigitalOrderItems(orderId);
+      expect(await orderOf(orderId)).toMatchObject({ status: "confirmed", delivered_at: null });
+      const [link] = await linksOf(orderId);
+      expect((await access.reissueDigitalAccess(link!.id, { sellerId })).success).toBe(true);
+      expect((await orderOf(orderId)).status).toBe("delivered");
+    });
+
+    it.each([
+      ["a mixed order", sql`is_digital_only = false`, "confirmed"],
+      ["an unpaid order", sql`payment_status = 'pending', status = 'pending'`, "pending"],
+      ["a refunded payment", sql`payment_status = 'refunded'`, "confirmed"],
+      ["a cancelled order", sql`status = 'cancelled'`, "cancelled"],
+      ["a refund request", sql`status = 'refund_requested'`, "refund_requested"],
+      ["a test order", sql`is_test = true`, "confirmed"],
+    ])("leaves %s alone", async (_name, patch, status) => {
+      const { orderId } = await digitalOnly();
+      await set(orderId, patch);
+      await fulfillment.fulfillDigitalOrderItems(orderId);
+      expect(await orderOf(orderId)).toMatchObject({ status, delivered_at: null });
+    });
   });
 
   it("reads without using the link, and two downloads at once give exactly one file", async () => {
