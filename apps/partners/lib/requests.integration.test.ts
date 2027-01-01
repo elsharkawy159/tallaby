@@ -23,7 +23,7 @@ vi.mock("../../../packages/lib/src/stores/platform-switches.server", async (orig
 describe.skipIf(!TEST_DATABASE_URL)("asking for a merchant (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let actions: typeof import("../actions/requests");
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
 
   async function person(values: Parameters<typeof makeEmployee>[0] = {}) {
@@ -33,6 +33,7 @@ describe.skipIf(!TEST_DATABASE_URL)("asking for a merchant (integration)", { tim
 
   beforeAll(async () => {
     d = await import("@workspace/db");
+    await loadSignUp();
     actions = await import("../actions/requests");
     for (const method of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, method).mockImplementation((...args) => void printed.push(args));
   }, 120_000);

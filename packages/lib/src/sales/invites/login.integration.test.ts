@@ -11,11 +11,12 @@ describe.skipIf(!TEST_DATABASE_URL)("the login of an invited address (integratio
   let d: typeof import("@workspace/db");
   let l: typeof import("./login.server");
   let i: typeof import("./invites.server");
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     l = await import("./login.server");
     i = await import("./invites.server");
   }, 120_000);

@@ -16,7 +16,7 @@ vi.mock("../../stores/platform-switches.server", async (original) => ({ ...(awai
 describe.skipIf(!TEST_DATABASE_URL)("the merchants somebody brought (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("../server");
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, setMinimum, clearMinimums, track, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, makePayment, setMinimum, clearMinimums, track, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   const notFound = { ok: false, error: "not_found" };
@@ -26,6 +26,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the merchants somebody brought (integration
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("../server");
     admin = (await makeAdmin("sales.manage")).id;
     // As Supabase has it; a test database may have been made without it.

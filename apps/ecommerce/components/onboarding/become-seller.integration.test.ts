@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "@workspace/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthUsers, createPartners } from "../../../../packages/db/src/testing/auth-users";
+import { insertEmployee } from "@workspace/lib/sales/testing";
 import { onboardingDefaults, toSubmission } from "./become-seller.dto";
 
 /** The marketplace's own way to become a seller saves where they came from too (F-202d). Skipped without TEST_DATABASE_URL. */
@@ -23,11 +24,7 @@ describe.skipIf(!TEST_DATABASE_URL)("submitSellerApplication (integration)", { t
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
     ({ submitSellerApplication: submit } = await import("./become-seller.server"));
-    const [row] = await d.db
-      .insert(d.salesMembers)
-      .values({ email: `w-${randomUUID()}@example.test`, name: "Mona", role: "specialist", status: "active", employmentType: "part_time", hoursPerDay: "4", joinedOn: "2026-01-01", referralCode: `E1${String(Math.floor(Math.random() * 1e5)).padStart(5, "0")}` })
-      .returning();
-    employee = row!.id;
+    employee = (await insertEmployee(d)).id;
     mocks.jar = {};
   }, 120_000);
   beforeEach(async () => {

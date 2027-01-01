@@ -522,6 +522,29 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       expect(await move(id, employee.id, { credit: both })).toMatchObject({ ok: true, credited: ["registered"] });
     });
 
+    it("a top-up that waits still earns the partner, if it was started in time and isn't an old checkout", async () => {
+      const [partner, employee] = [await makePartner(), await makeEmployee()];
+      const started = async (daysBeforeEnd: number, age: number) => {
+        const id = await signUp({ ref: partner.code });
+        // Their 12 months ended `age - daysBeforeEnd` days ago.
+        await d.db.execute(sql`UPDATE sellers SET referred_at = now() - make_interval(days => ${age - daysBeforeEnd}) - interval '12 months' WHERE id = ${id}`);
+        await d.db.execute(sql`INSERT INTO seller_wallet_top_ups (seller_id, amount, created_at) VALUES (${id}, 300, now() - make_interval(days => ${age}))`);
+        return id;
+      };
+      expect(await move(await started(3, 5), employee.id, { credit: both }), "in time").toMatchObject({ ok: false, error: "partner_earns" });
+      expect(await move(await started(-3, 2), employee.id, { credit: both }), "too late").toMatchObject({ ok: true });
+      expect(await move(await started(3, 40), employee.id, { credit: both }), "an old checkout").toMatchObject({ ok: true });
+    });
+
+    it("why a credit was given goes with a deleted merchant, and the credit stays", async () => {
+      const employee = await makeEmployee();
+      const id = await signUp();
+      expect(await move(id, employee.id, { credit: both, reason: "Hoda called" })).toMatchObject({ ok: true });
+      const { forgetMerchantRequests } = await import("./forget-requests.server");
+      await d.db.transaction((tx) => forgetMerchantRequests(tx, id));
+      expect(await credits(id)).toMatchObject([{ memberId: employee.id, reason: "[removed]" }]);
+    });
+
     it("refuses what can't be credited or given", async () => {
       const employee = await makeEmployee({ phone: "01055509999" });
       const id = await signUp();

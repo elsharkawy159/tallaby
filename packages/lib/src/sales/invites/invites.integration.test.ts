@@ -18,7 +18,7 @@ vi.mock("../../stores/platform-switches.server", async (original) => ({ ...(awai
 describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let i: typeof import("./invites.server");
-  const { makeLogin, makeEmployee, makeMerchant, changeEmail, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, changeEmail, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   const senders: string[] = [];
   const optedOut: string[] = [];
@@ -27,6 +27,7 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     i = await import("./invites.server");
     for (const method of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, method).mockImplementation((...args) => void printed.push(args));
   }, 120_000);

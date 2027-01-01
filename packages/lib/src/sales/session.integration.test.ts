@@ -33,7 +33,7 @@ vi.mock("../orders/notify", async (original) => ({
 describe.skipIf(!TEST_DATABASE_URL)("employees on the partner site (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   let runner: string;
   const today = cairoDate(new Date());
   const refused = (error: string) => ({ ok: false, error });
@@ -41,6 +41,7 @@ describe.skipIf(!TEST_DATABASE_URL)("employees on the partner site (integration)
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("./server");
     runner = (await makeAdmin("sales.manage")).id;
   }, 120_000);

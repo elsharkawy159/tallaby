@@ -471,6 +471,10 @@
       "types": "./src/sales/server.ts",
       "default": "./src/sales/server.ts"
     },
+    "./sales/testing": {
+      "types": "./src/sales/testing.ts",
+      "default": "./src/sales/testing.ts"
+    },
     "./sales/private": {
       "types": "./src/sales/private/index.ts",
       "default": "./src/sales/private/index.ts"

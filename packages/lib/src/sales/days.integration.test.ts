@@ -18,13 +18,14 @@ describe.skipIf(!TEST_DATABASE_URL)("credits when working days change (integrati
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
   let access: typeof import("./access.server");
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, makePayment, cleanUp } = salesFixtures(() => d);
   let admin: string;
   let started: string | undefined;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("./server");
     access = await import("./access.server");
     admin = (await makeAdmin("sales.manage")).id;

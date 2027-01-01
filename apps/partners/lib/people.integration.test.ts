@@ -41,7 +41,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
   let searchLeads: (typeof import("../actions/leads"))["searchLeads"];
   let searchTeamMerchants: (typeof import("../actions/team-merchants"))["searchTeamMerchants"];
   let PART_TIME_RULES: (typeof import("@workspace/lib/sales"))["PART_TIME_RULES"];
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   const month = today.slice(0, 7);
   const thisYear = Number(today.slice(0, 4));
@@ -68,6 +68,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a manager's pages (integration)", { timeout
 
   beforeAll(async () => {
     d = await import("@workspace/db");
+    await loadSignUp();
     ({ GET } = await import("../app/[locale]/(team)/team/people/export/route"));
     views = await import("./people-view.server");
     ({ merchantsView } = await import("./team-merchants-view.server"));

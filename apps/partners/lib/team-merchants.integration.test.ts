@@ -24,7 +24,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's merchants (integration)", { t
   let searchTeamMerchants: (typeof import("../actions/team-merchants"))["searchTeamMerchants"];
   let searchLeads: (typeof import("../actions/leads"))["searchLeads"];
   let merchantsView: (typeof import("./team-merchants-view.server"))["merchantsView"];
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
 
   async function person(values: Parameters<typeof makeEmployee>[0] = {}) {
@@ -38,6 +38,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's merchants (integration)", { t
 
   beforeAll(async () => {
     d = await import("@workspace/db");
+    await loadSignUp();
     ({ searchTeamMerchants } = await import("../actions/team-merchants"));
     ({ searchLeads } = await import("../actions/leads"));
     ({ merchantsView } = await import("./team-merchants-view.server"));

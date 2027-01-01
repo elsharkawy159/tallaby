@@ -19,7 +19,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales pages of Admin (integration)", { 
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
   let pay: typeof import("./private");
-  const { makeLogin, makeAdmin, track, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, track, cleanUp } = salesFixtures(() => d);
   let owner: string;
   let runner: string;
   const tag = randomUUID().slice(0, 8);
@@ -84,14 +84,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the sales pages of Admin (integration)", { 
 
     it("gives one page at a time, and the last one for a page past the end", async () => {
       const many = `${tag}page`;
-      const rows = Array.from({ length: 27 }, (_, i) => ({
-        ...input(),
-        hoursPerDay: "4",
-        name: `${many} ${String(i).padStart(2, "0")}`,
-        referralCode: `E0${String(Math.floor(Math.random() * 1e5)).padStart(5, "0")}`,
-      }));
-      const made = await d.db.insert(d.salesMembers).values(rows).onConflictDoNothing().returning({ id: d.salesMembers.id });
-      made.forEach((row) => track.member(row.id));
+      const made = await Promise.all(Array.from({ length: 27 }, (_, i) => makeEmployee({ name: `${many} ${String(i).padStart(2, "0")}` })));
       const first = await list({ q: many });
       const last = await list({ q: many, page: 99 });
       expect(first.total).toBe(made.length);

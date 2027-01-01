@@ -2,7 +2,8 @@ import { createHash, randomInt, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, db, emailDeliveries, emailEvents, eq, inArray, merchantInviteLinks, merchantInviteOptOuts, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
-import { generateSalesCode } from "@workspace/lib/sales";
+import * as d from "@workspace/db";
+import { insertEmployee } from "@workspace/lib/sales/testing";
 
 type Mail = { to: string; subject: string; idempotencyKey: string; from?: string; replyTo?: string; headers: Record<string, string>; content: { props: Record<string, unknown> } };
 /** What the provider took: `mail` is what our code asked for, `body` what reached Resend, `account` the key it came with. */
@@ -82,12 +83,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("emails of merchants' invites (d
     return { kind: "partner", id };
   }
   async function employee(): Promise<Sender> {
-    const [row] = await db
-      .insert(salesMembers)
-      .values({ email: `e-${randomUUID()}@example.test`, name: "Mona Ali", role: "specialist", status: "active", employmentType: "part_time", hoursPerDay: "4", joinedOn: "2026-01-01", referralCode: generateSalesCode() })
-      .returning();
-    members.push(row!.id);
-    return { kind: "employee", id: row!.id };
+    const { id } = await insertEmployee(d);
+    members.push(id);
+    return { kind: "employee", id };
   }
   async function invite(sender: Sender, email = address(), extra: { locale?: "ar" | "en"; merchantName?: string } = {}) {
     const input = { email, merchantName: "Hoda Ali", locale: "ar" as const, ...extra };

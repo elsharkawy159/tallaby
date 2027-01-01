@@ -16,13 +16,14 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
   let d: typeof import("@workspace/db");
   let e: typeof import("./emails.server");
   let i: typeof import("./invites.server");
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const senders: string[] = [];
   const hashes: string[] = [];
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     e = await import("./emails.server");
     i = await import("./invites.server");
   }, 120_000);

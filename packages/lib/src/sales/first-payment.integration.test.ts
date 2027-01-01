@@ -28,7 +28,7 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
   let s: typeof import("./settings.server");
   let applyWebhook: typeof import("../store-wallet/top-up.server").applyStoreTopUpWebhook;
   let review: typeof import("../admin/top-ups.server").reviewManualStoreTopUp;
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, setMinimum, clearMinimums, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, makePayment, setMinimum, clearMinimums, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   let admin: string;
   let started: string;
@@ -37,6 +37,7 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     f = await import("./first-payment.server");
     o = await import("./origin.server");
     s = await import("./settings.server");

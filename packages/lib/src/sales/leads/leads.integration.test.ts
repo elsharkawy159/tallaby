@@ -33,7 +33,7 @@ vi.mock("../../partners/partners.server", async (original) => {
 describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("../server");
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
   const today = cairoDate(new Date());
   let admin: LeadViewer;
@@ -73,6 +73,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("../server");
     admin = { kind: "admin", userId: (await makeAdmin("sales.manage")).id };
     for (const method of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, method).mockImplementation((...args) => void printed.push(args));

@@ -16,7 +16,7 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
   let d: typeof import("@workspace/db");
   let c: typeof import("./credits.server");
   let settings: typeof import("./settings.server");
-  const { makeAdmin, makeEmployee, makeLogin, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeAdmin, makeEmployee, makeLogin, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const paidAt = new Date("2026-12-10T10:00:00.000Z");
   const after = (days: number, ms = 0) => new Date(paidAt.getTime() + days * DAY + ms);
   let admin: string;
@@ -25,6 +25,7 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     c = await import("./credits.server");
     settings = await import("./settings.server");
     admin = (await makeAdmin("sales.manage")).id;

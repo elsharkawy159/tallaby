@@ -18,7 +18,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
   let d: typeof import("@workspace/db");
   let s: typeof import("../server");
   let addCredit: typeof import("../origin.server").addCredit;
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant, track, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, track, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   const now = cairoMonth(new Date());
   const before = (month: string) => cairoMonth(new Date(monthBounds(month).start.getTime() - 1));
@@ -28,6 +28,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("../server");
     ({ addCredit } = await import("../origin.server"));
     admin = (await makeAdmin("sales.manage")).id;

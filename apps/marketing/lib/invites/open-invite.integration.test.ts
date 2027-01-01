@@ -27,7 +27,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
   let s: typeof import("@workspace/lib/sales/server");
   let page: typeof import("./open-invite.server");
   let action: typeof import("@/app/[locale]/invite/[token]/invite.server");
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const { auth, admin, open, emailConfirmation, openConfirmation, made, refusal, isLive } = fakeAuth(() => d);
   mocks.auth = auth;
   mocks.admin = admin;
@@ -39,6 +39,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a merchant opens an invite (integration)", 
 
   beforeAll(async () => {
     d = await import("@workspace/db");
+    await loadSignUp();
     ({ eq, inArray, sql } = d);
     s = await import("@workspace/lib/sales/server");
     page = await import("./open-invite.server");

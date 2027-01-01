@@ -26,13 +26,14 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Conflicts (integration)", { timeo
   let actions: typeof import("./conflicts.server");
   let pages: typeof import("./_lib/conflicts-pages.server");
   let todo: typeof import("../../todo/todo.server");
-  const { makeAdmin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeAdmin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   let runner: string;
   let outsider: string;
   const as = (id: string, role = "admin") => Object.assign(session, { id, role });
 
   beforeAll(async () => {
     d = await import("@workspace/db");
+    await loadSignUp();
     actions = await import("./conflicts.server");
     pages = await import("./_lib/conflicts-pages.server");
     todo = await import("../../todo/todo.server");

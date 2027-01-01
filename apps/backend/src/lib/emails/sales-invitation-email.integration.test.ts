@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, emailDeliveries, eq, inArray, salesInvitations, salesMembers, sql } from "@workspace/db";
-import { generateSalesCode } from "@workspace/lib/sales";
+import * as d from "@workspace/db";
+import { insertEmployee } from "@workspace/lib/sales/testing";
 
 // Only the provider, the switch and Supabase's own link maker are faked: the claims are the real ones.
 type Mail = { to: string; subject: string; idempotencyKey: string; content: { props: Record<string, unknown> } };
@@ -47,12 +48,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("the invitation of an employee (
   let errors: ReturnType<typeof vi.spyOn>;
 
   async function makeMember(set: Partial<typeof salesMembers.$inferInsert> = {}) {
-    const [row] = await db
-      .insert(salesMembers)
-      .values({ email: `qa-${randomUUID()}@example.test`, name: "Mona Ali", role: "specialist", status: "invited", employmentType: "part_time", hoursPerDay: "4", joinedOn: "2026-01-01", referralCode: generateSalesCode(), ...set })
-      .returning();
-    members.push(row!.id);
-    return row!;
+    const row = await insertEmployee(d, { email: `qa-${randomUUID()}@example.test`, status: "invited", ...set });
+    members.push(row.id);
+    return row;
   }
   /** The invitation as Admin saves it before it asks for the email. */
   async function invite(memberId: string, email?: string) {

@@ -7,6 +7,22 @@ import { generateSalesCode } from "./code.lib";
 
 type AppDb = typeof import("@workspace/db");
 
+/**
+ * Adds somebody to the sales team, with any dates. A code drawn here that another row has is
+ * drawn again, so no run fails by chance; one the test chose itself has to be free.
+ */
+export async function insertEmployee(d: AppDb, values: Partial<AppDb["salesMembers"]["$inferInsert"]> = {}) {
+  for (;;) {
+    const [row] = await d.db
+      .insert(d.salesMembers)
+      .values({ email: `e-${randomUUID()}@example.test`, name: "Mona Ali", role: "specialist", status: "active", employmentType: "part_time", hoursPerDay: "4", joinedOn: "2026-01-01", referralCode: generateSalesCode(), ...values })
+      .onConflictDoNothing({ target: d.salesMembers.referralCode })
+      .returning();
+    if (row) return row;
+    if (values.referralCode) throw new Error(`The code ${values.referralCode} is taken`);
+  }
+}
+
 export function salesFixtures(getDb: () => AppDb) {
   const members: string[] = [];
   const templates: string[] = [];
@@ -40,13 +56,9 @@ export function salesFixtures(getDb: () => AppDb) {
 
   /** A person of the team as the table keeps them, with any dates. */
   async function makeEmployee(values: Partial<AppDb["salesMembers"]["$inferInsert"]> = {}) {
-    const d = getDb();
-    const [row] = await d.db
-      .insert(d.salesMembers)
-      .values({ email: `e-${randomUUID()}@example.test`, name: "Mona Ali", role: "specialist", status: "active", employmentType: "part_time", hoursPerDay: "4", joinedOn: "2026-01-01", referralCode: generateSalesCode(), ...values })
-      .returning();
-    members.push(row!.id);
-    return row!;
+    const row = await insertEmployee(getDb(), values);
+    members.push(row.id);
+    return row;
   }
 
   /** The login's own email, on both sides, as a change of email in Supabase leaves it. */
@@ -56,9 +68,15 @@ export function salesFixtures(getDb: () => AppDb) {
     await d.db.update(d.users).set({ email }).where(eq(d.users.id, id));
   }
 
+  /**
+   * Loads the code of a sign-up, every store template with it: about 15 seconds the first time
+   * in a file. Call it in `beforeAll`, or the first test that makes a merchant pays for it.
+   */
+  const loadSignUp = () => import("../sellers/ensure-seller-account");
+
   /** A real sign-up, with an employee's code or a partner's. */
   async function makeMerchant({ emp, ref, phone, email }: { emp?: string; ref?: string; phone?: string; email?: string } = {}) {
-    const { ensureSellerAccount } = await import("../sellers/ensure-seller-account");
+    const { ensureSellerAccount } = await loadSignUp();
     const login = await makeLogin({ email });
     merchants.push(login.id);
     const result = await ensureSellerAccount({
@@ -120,5 +138,5 @@ export function salesFixtures(getDb: () => AppDb) {
     if (templates.length) await d.db.delete(d.salesTemplates).where(inArray(d.salesTemplates.id, templates));
   }
 
-  return { makeLogin, makeAdmin, makeEmployee, makeMerchant, makePayment, setMinimum, clearMinimums, changeEmail, track, cleanUp };
+  return { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant, makePayment, setMinimum, clearMinimums, changeEmail, track, cleanUp };
 }

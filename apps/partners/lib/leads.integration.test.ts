@@ -32,7 +32,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
   let s: typeof import("@workspace/lib/sales/server");
   let actions: typeof import("../actions/leads");
   let views: typeof import("./leads-view.server");
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
   const today = cairoDate(new Date());
 
@@ -56,6 +56,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
 
   beforeAll(async () => {
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("@workspace/lib/sales/server");
     actions = await import("../actions/leads");
     views = await import("./leads-view.server");

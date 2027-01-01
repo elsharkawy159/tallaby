@@ -27,7 +27,7 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
   let moves: typeof import("./origin.server");
-  const { makeLogin, makeAdmin, makeEmployee, makeMerchant: signUp, makePayment, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, loadSignUp, makeMerchant: signUp, makePayment, cleanUp } = salesFixtures(() => d);
   /** Their address says nothing of their id, so a test can look for the id. */
   const makeMerchant = (values: Parameters<typeof signUp>[0] = {}) => signUp({ email: `shop-${randomUUID()}@example.test`, ...values });
   const today = cairoDate(new Date());
@@ -37,6 +37,7 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     s = await import("./server");
     moves = await import("./origin.server");
     admin = (await makeAdmin("sales.manage")).id;

@@ -22,13 +22,14 @@ describe.skipIf(!TEST_DATABASE_URL)("a partner's invites look the same (integrat
   let d: typeof import("@workspace/db");
   let e: typeof import("./emails.server");
   let i: typeof import("./invites.server");
-  const { makeLogin, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, loadSignUp, makeMerchant, cleanUp } = salesFixtures(() => d);
   const senders: string[] = [];
   const hashes: string[] = [];
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
+    await loadSignUp();
     e = await import("./emails.server");
     i = await import("./invites.server");
   }, 120_000);
