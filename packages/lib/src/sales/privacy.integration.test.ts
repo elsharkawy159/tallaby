@@ -499,6 +499,11 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       await d.db.update(d.salesSettings).set({ firstPaymentMin: before!.firstPaymentMin, validationDays: before!.validationDays });
       return answers;
     },
+    creditWaitingDays: async () => {
+      const days = await s.creditWaitingDays();
+      expect(days).toBe(14);
+      return days;
+    },
     listAccess: async () => [await s.listAccess(owner), await s.listAccess(runner)],
     whoGivesAccess: async () => [await s.whoGivesAccess(owner), await s.whoGivesAccess(runner)],
     saveTemplate: async (p) => [await s.saveTemplate(runner, { ...templateInput(), id: p.templateId, archived: true }), await s.saveTemplate(owner, { ...templateInput(), id: p.templateId })],

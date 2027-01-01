@@ -91,80 +91,82 @@
   --destructive-soft: #fdecec;
 }
 
-/* The sidebar is dark in both themes. */
-.dark,
-[data-dark-frame] {
-  --s-ink: #e3ebed;
-  --s-text: #dbe5e8;
-  --s-body: #c6d3d7;
-  --s-muted: #9aaab0;
-  --s-subtle: #88999f;
-  --s-faint: #6f8389;
-  --s-placeholder: #5f7277;
-  --s-line: #22343b;
-  --s-line-soft: #1c2c32;
-  --s-field: #2c434b;
-  --s-field-strong: #38525b;
-  --s-outline: #2c434b;
-  --s-outline-hover: #4fa3b8;
-  --s-surface: #142126;
-  --s-surface-2: #18272d;
-  --s-tint: #18272d;
-  --s-fill: #1c2c32;
-  --s-hover: #1a3038;
-  --s-primary: #4fa3b8;
-  --s-link: #8cc9d8;
-  --s-solid: #1f6f85;
-  --s-solid-hover: #268198;
-  --s-solid-fg: #ffffff;
-  --s-amber-hover: #ffbd52;
-  --s-glass: rgb(20 33 38 / 0.92);
-  --s-series-1: #2a9bbd;
-  --s-series-2: #c98500;
-  --s-whatsapp: #22a55a;
-  --s-whatsapp-hover: #1f9651;
-  --s-whatsapp-soft: #13261c;
-  --s-whatsapp-line: #1e3d2c;
-  --s-whatsapp-ink: #bbf0cd;
-  --s-whatsapp-sub: #7dbf95;
-  --s-focus-soft: rgb(79 163 184 / 0.2);
-  --s-scrim: rgb(0 0 0 / 0.55);
-  --s-scrim-strong: rgb(0 0 0 / 0.6);
-  --s-shadow-card: none;
-  --s-shadow-hover: 0 14px 32px rgb(0 0 0 / 0.35);
-  --s-shadow-pop: 0 24px 60px rgb(0 0 0 / 0.5);
-  --s-shadow-menu: 0 18px 40px rgb(0 0 0 / 0.45);
-  --s-shadow-amber: 0 6px 18px rgb(253 173 40 / 0.18);
-  --s-wash:
-    radial-gradient(900px 560px at 70% -180px, rgb(79 163 184 / 0.13), transparent 72%),
-    radial-gradient(600px 500px at 6% 4%, rgb(253 173 40 / 0.05), transparent 70%),
-    radial-gradient(800px 700px at 100% 70%, rgb(79 163 184 / 0.05), transparent 70%);
+/* The sidebar is dark in both themes. On paper everything is light. */
+@media screen {
+  .dark,
+  [data-dark-frame] {
+    --s-ink: #e3ebed;
+    --s-text: #dbe5e8;
+    --s-body: #c6d3d7;
+    --s-muted: #9aaab0;
+    --s-subtle: #88999f;
+    --s-faint: #6f8389;
+    --s-placeholder: #5f7277;
+    --s-line: #22343b;
+    --s-line-soft: #1c2c32;
+    --s-field: #2c434b;
+    --s-field-strong: #38525b;
+    --s-outline: #2c434b;
+    --s-outline-hover: #4fa3b8;
+    --s-surface: #142126;
+    --s-surface-2: #18272d;
+    --s-tint: #18272d;
+    --s-fill: #1c2c32;
+    --s-hover: #1a3038;
+    --s-primary: #4fa3b8;
+    --s-link: #8cc9d8;
+    --s-solid: #1f6f85;
+    --s-solid-hover: #268198;
+    --s-solid-fg: #ffffff;
+    --s-amber-hover: #ffbd52;
+    --s-glass: rgb(20 33 38 / 0.92);
+    --s-series-1: #2a9bbd;
+    --s-series-2: #c98500;
+    --s-whatsapp: #22a55a;
+    --s-whatsapp-hover: #1f9651;
+    --s-whatsapp-soft: #13261c;
+    --s-whatsapp-line: #1e3d2c;
+    --s-whatsapp-ink: #bbf0cd;
+    --s-whatsapp-sub: #7dbf95;
+    --s-focus-soft: rgb(79 163 184 / 0.2);
+    --s-scrim: rgb(0 0 0 / 0.55);
+    --s-scrim-strong: rgb(0 0 0 / 0.6);
+    --s-shadow-card: none;
+    --s-shadow-hover: 0 14px 32px rgb(0 0 0 / 0.35);
+    --s-shadow-pop: 0 24px 60px rgb(0 0 0 / 0.5);
+    --s-shadow-menu: 0 18px 40px rgb(0 0 0 / 0.45);
+    --s-shadow-amber: 0 6px 18px rgb(253 173 40 / 0.18);
+    --s-wash:
+      radial-gradient(900px 560px at 70% -180px, rgb(79 163 184 / 0.13), transparent 72%),
+      radial-gradient(600px 500px at 6% 4%, rgb(253 173 40 / 0.05), transparent 70%),
+      radial-gradient(800px 700px at 100% 70%, rgb(79 163 184 / 0.05), transparent 70%);
 
-  --background: #0e171a;
-  --foreground: var(--s-text);
-  --card: #142126;
-  --card-foreground: var(--s-text);
-  --popover: #142126;
-  --popover-foreground: var(--s-text);
-  --primary: #4fa3b8;
-  --primary-foreground: #0e171a;
-  --muted: var(--s-fill);
-  --muted-foreground: var(--s-muted);
-  --accent: var(--tallaby-amber-600);
-  --accent-foreground: #2b1d00;
-  --destructive: #f87171;
-  --border: var(--s-line);
-  --input: var(--s-field);
-  --ring: #4fa3b8;
+    --background: #0e171a;
+    --foreground: var(--s-text);
+    --card: #142126;
+    --card-foreground: var(--s-text);
+    --popover: #142126;
+    --popover-foreground: var(--s-text);
+    --primary: #4fa3b8;
+    --primary-foreground: #0e171a;
+    --muted: var(--s-fill);
+    --muted-foreground: var(--s-muted);
+    --accent: var(--tallaby-amber-600);
+    --accent-foreground: #2b1d00;
+    --destructive: #f87171;
+    --border: var(--s-line);
+    --input: var(--s-field);
+    --ring: #4fa3b8;
 
-  --faint: var(--s-faint);
-  --primary-soft: #1a3038;
-  --primary-ink: #8cc9d8;
-  --accent-soft: #33290f;
-  --accent-ink: #ffcf7a;
-  --success: #4ade80;
-  --success-soft: #173226;
-  --destructive-soft: #3a1d1d;
+    --faint: var(--s-faint);
+    --primary-soft: #1a3038;
+    --primary-ink: #8cc9d8;
+    --accent-soft: #33290f;
+    --accent-ink: #ffcf7a;
+    --success: #4ade80;
+    --success-soft: #173226;
+    --destructive-soft: #3a1d1d;
+  }
 }
 
 :root {
@@ -316,5 +318,31 @@ html[lang="ar"] body {
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* A table of months needs the width. Colours stay: the bars of a chart are backgrounds. */
+@page wide {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  body {
+    background: none;
+    print-color-adjust: exact;
+  }
+
+  body:has([data-print-wide]) {
+    page: wide;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  /* Nobody can open them on paper. */
+  details:not([open]) {
+    display: none;
   }
 }

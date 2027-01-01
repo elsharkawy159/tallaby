@@ -1,8 +1,8 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 
-/** One tab of a `TabRow`: a page's list with another filter, and how many it has. */
-export function TabLink({ href, current, count, children }: { href: string; current: boolean; count: string; children: React.ReactNode }) {
+/** One tab of a `TabRow`: a page's list with another filter, and how many it has, when that says something. */
+export function TabLink({ href, current, count, children }: { href: string; current: boolean; count?: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
@@ -14,7 +14,7 @@ export function TabLink({ href, current, count, children }: { href: string; curr
       )}
     >
       {children}
-      <span className={cn("text-xs font-medium", !current && "text-(--s-subtle)")}>{count}</span>
+      {count !== undefined && <span className={cn("text-xs font-medium", !current && "text-(--s-subtle)")}>{count}</span>}
     </Link>
   );
 }

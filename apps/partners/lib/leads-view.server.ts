@@ -108,6 +108,12 @@ export async function followUps(me: Me): Promise<{ today: number; overdue: numbe
   return { today, overdue };
 }
 
+/** The last few they got. */
+export async function newestLeads(me: Me): Promise<LeadItem[]> {
+  const { rows } = await listLeads(viewer(me), { ...scope(me, false), sort: "newest", page: 1, size: 5 });
+  return rows.map((row) => itemOf(me, row));
+}
+
 /** One lead with its history, or null when it isn't theirs to see. */
 export async function leadView(me: Me, leadId: string): Promise<LeadView | null> {
   const lead = await getLead(viewer(me), leadId);

@@ -54,6 +54,10 @@ export const commissionsQuery = (params: AddressParams) => commissionsSchema.par
 export const leadsQuery = (params: AddressParams) => leadsSchema.parse(params);
 export const teamMerchantsQuery = (params: AddressParams) => teamMerchantsSchema.parse(params);
 
+/** The year of an employee's months. */
+const year = optional(z.string().regex(/^20\d{2}$/).transform(Number));
+export const performanceYear = (params: AddressParams): number | undefined => year.parse(params.year);
+
 export const overviewDays = ({ days }: AddressParams): 7 | 30 => (days === "7" ? 7 : 30);
 
 /** Why the merchants list shows nobody. `found` is what the search matches in every stage. */

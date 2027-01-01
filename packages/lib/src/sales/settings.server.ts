@@ -13,6 +13,13 @@ const settingsSchema = z.strictObject({
 });
 export type SalesSettingsInput = z.input<typeof settingsSchema>;
 
+/** How many days after a payment its credit is approved. No secret: everybody who waits for one hears it. */
+export async function creditWaitingDays(q: Queryable = db): Promise<number> {
+  const [row] = await q.select({ days: salesSettings.validationDays }).from(salesSettings);
+  if (!row) throw new SalesError("not_found");
+  return row.days;
+}
+
 /**
  * A new waiting time also counts for credits that still wait. A new smallest payment counts
  * only for payments from now on: an earlier one is judged by what was in force when its

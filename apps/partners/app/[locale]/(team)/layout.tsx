@@ -11,7 +11,7 @@ export const instant = false;
 export default async function TeamLayout({ children }: { children: React.ReactNode }) {
   const { member, partner } = await requireTeamHome();
   // Paused, or left: one page that says so, and no menu.
-  if (member.status !== "active") return <SingleFrame>{children}</SingleFrame>;
+  if (member.status !== "active") return <SingleFrame wide>{children}</SingleFrame>;
   const [t, messages] = await Promise.all([getTranslations("team"), getMessages()]);
   return (
     <NextIntlClientProvider messages={messages}>

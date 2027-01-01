@@ -16,14 +16,14 @@ export type ChartColumn = {
   /** In the tooltip and the table. */
   name: string;
   /** One per series, with its text. */
-  values: { value: number; text: string }[];
+  values: { value: number; /** What was asked for, drawn as a line across the bar. `text` says it too. */ target?: number | null; text: string }[];
 };
 
 /**
  * One or two series of bars over time, the oldest at the line's start, so Arabic reads right to left.
  * The same numbers are in the table under it. The arrow keys walk through the columns.
  */
-export function BarChart({ label, periodLabel, series, columns, steps, empty }: { label: string; periodLabel: string; series: ChartSeries[]; columns: ChartColumn[]; steps: { value: number; text: string }[]; empty: string }) {
+export function BarChart({ label, periodLabel, series, columns, steps, empty, targetLabel }: { label: string; periodLabel: string; series: ChartSeries[]; columns: ChartColumn[]; steps: { value: number; text: string }[]; empty: string; /** What the lines across the bars are. */ targetLabel?: string }) {
   const t = useTranslations("chart");
   const [active, setActive] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
@@ -54,7 +54,7 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty }: 
 
   return (
     <figure className="m-0 flex flex-col gap-3">
-      {series.length > 1 && (
+      {(series.length > 1 || targetLabel) && (
         <figcaption className="flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-(--s-muted)">
           {series.map(({ label: name, total }, index) => (
             <span key={name} className="inline-flex items-center gap-2">
@@ -63,6 +63,12 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty }: 
               <b className="font-bold text-(--s-ink)">{total}</b>
             </span>
           ))}
+          {targetLabel && (
+            <span className="inline-flex items-center gap-2">
+              <i aria-hidden className="h-0.5 w-3.5 bg-(--s-ink)" />
+              {targetLabel}
+            </span>
+          )}
         </figcaption>
       )}
       <div className="flex gap-2 pt-2 text-[11px] text-(--s-subtle)">
@@ -96,8 +102,12 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty }: 
                 onPointerDown={() => setActive(index)}
                 className={cn("relative flex min-w-0 flex-1 items-end justify-center gap-0.5 px-px", active === index && "bg-(--s-hover)")}
               >
-                {column.values.map(({ value }, which) => (
-                  <i key={which} className={cn("block w-full max-w-6 rounded-t-[4px]", COLORS[which])} style={{ height: value ? `max(2px, ${(value / highest) * 100}%)` : 0 }} />
+                {column.values.map(({ value, target }, which) => (
+                  <span key={which} className="relative flex h-full w-full max-w-6 items-end">
+                    <i className={cn("block w-full rounded-t-[4px]", COLORS[which])} style={{ height: value ? `max(2px, ${(value / highest) * 100}%)` : 0 }} />
+                    {/* A ring of the card's colour keeps the line readable on a bar. */}
+                    {!!target && <i className="absolute inset-x-0 h-0.5 bg-(--s-ink) ring-1 ring-(--s-surface)" style={{ bottom: `calc(${(target / highest) * 100}% - 1px)` }} />}
+                  </span>
                 ))}
               </div>
             ))}
@@ -111,7 +121,7 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty }: 
                 {series.map(({ label: name }, index) => (
                   <span key={name} className="flex items-center gap-2">
                     {series.length > 1 && <i aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", COLORS[index])} />}
-                    <b className="text-[13px] font-bold text-(--s-ink)">{shown.values[index]!.text}</b>
+                    <b className="text-[13px] font-bold whitespace-nowrap text-(--s-ink)">{shown.values[index]!.text}</b>
                     {series.length > 1 && name}
                   </span>
                 ))}

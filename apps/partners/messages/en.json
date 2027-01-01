@@ -715,6 +715,7 @@
       "home": "Overview",
       "leads": "Leads",
       "merchants": "Merchants",
+      "performance": "Performance",
       "invites": "Invites",
       "requests": "Requests",
       "settings": "Settings",
@@ -1137,7 +1138,7 @@
       "payments": {
         "none": "Not paid yet",
         "below": "Paid less than the amount that counts",
-        "waiting": "Paid, your credit is under review",
+        "waiting": "Paid, your credit is waiting to be approved",
         "counted": "Paid, counted for you",
         "rejected": "Paid, not approved for you",
         "elsewhere": "Paid, not counted for you"
@@ -1293,6 +1294,118 @@
       "empty": {
         "title": "No requests yet",
         "body": "Every request you send shows here, with its answer."
+      }
+    },
+    "performance": {
+      "title": "Performance",
+      "body": "Targets and bonuses, month by month.",
+      "kpi": {
+        "registered": "Registrations",
+        "paying": "Paying merchants"
+      },
+      "bonus": {
+        "registered": "the registration bonus",
+        "paying": "the paying merchants bonus"
+      },
+      "more": {
+        "registered": "{count, plural, one {# more registration} other {# more registrations}}",
+        "paying": "{count, plural, one {# more paying merchant} other {# more paying merchants}}"
+      },
+      "needs": {
+        "registered": "{count, plural, one {# registration} other {# registrations}}",
+        "paying": "{count, plural, one {# paying merchant} other {# paying merchants}}"
+      },
+      "of": "{done} of {target}",
+      "left": "{left} to go",
+      "reached": "Target reached",
+      "noTarget": "No target",
+      "waitingCount": "Waiting to be approved: {waiting}",
+      "notSet": "Your target for this month isn't set yet. Ask your manager.",
+      "wasNotSet": "No target was set for this month.",
+      "share": "The month's targets are lower because they cover only your days on the team: {days} of {of}.",
+      "step": {
+        "unlock": "{more} to open {bonus}.",
+        "extra": "{more} for an extra {amount}.",
+        "target": "{more} to reach your target.",
+        "targets": "{more} and {also} to reach your targets.",
+        "reached": "You reached your target for this month."
+      },
+      "month": {
+        "title": "This month so far"
+      },
+      "money": {
+        "title": "This month's bonus so far",
+        "approved": "Approved",
+        "waiting": "Waiting to be approved",
+        "why": "{days, plural, =0 {A payment is usually approved within a day.} one {A payment is usually approved # day after it is made.} other {A payment is usually approved # days after it is made.}} Until then, what it would add shows as waiting."
+      },
+      "conversion": {
+        "title": "From registration to payment",
+        "body": "Only payments that count for you, including those waiting to be approved.",
+        "month": "Paid this month, against registered this month",
+        "monthNote": "{paid} paid, {registered} registered. It can pass 100%: a merchant may register in one month and pay in another.",
+        "cohort": "Registered this month and paid by now",
+        "none": "Nobody has registered this month yet."
+      },
+      "newest": {
+        "title": "Newest leads",
+        "all": "See all leads"
+      },
+      "chart": {
+        "title": "Registrations and paying merchants against targets",
+        "running": "{month}, so far",
+        "body": "{months, plural, one {One month so far} other {Your last # months}}",
+        "target": "Target",
+        "empty": "Nothing to show yet."
+      },
+      "months": {
+        "title": "Your months",
+        "ofYear": "Months of {year}",
+        "past": "Your past months",
+        "body": "The bonuses and the extra include what is waiting to be approved.",
+        "years": "Year",
+        "download": "Download CSV",
+        "print": "Print",
+        "empty": {
+          "title": "No months yet",
+          "body": "Your numbers show up here from {date}."
+        }
+      },
+      "columns": {
+        "month": "Month",
+        "state": "State",
+        "registered": "Registrations",
+        "paying": "Paying merchants",
+        "bonusRegistered": "Registration bonus",
+        "bonusPaying": "Paying merchants bonus",
+        "extra": "Extra",
+        "approved": "Approved",
+        "waiting": "Waiting to be approved"
+      },
+      "state": {
+        "running": "So far",
+        "open": "Not closed yet"
+      },
+      "details": {
+        "now": "How this bonus came about",
+        "open": "How the bonus of {month} came about",
+        "part": "{kpi}: {done} of {target}. That brings {earned} of the {max} for the whole target.",
+        "full": "{kpi}: {done} of {target}. The target is reached, so the bonus is the full {max}.",
+        "locked": "{kpi}: {done} of {target}. This bonus opens at {needs}. The month has {have}, so it stays at {none}.",
+        "noTarget": "{kpi}: {done}. There is no target, so there is no bonus for it.",
+        "noBonus": "{kpi}: {done} of {target}. No bonus is tied to this target.",
+        "extra": "Extra for going above the target: {amount}.",
+        "waiting": "Of all this, {waiting} is waiting to be approved and {approved} is approved."
+      },
+      "csv": {
+        "employee": "Employee",
+        "registeredTarget": "Registrations target",
+        "payingTarget": "Paying merchants target",
+        "bonusRegistered": "Registration bonus, waiting included (EGP)",
+        "bonusPaying": "Paying merchants bonus, waiting included (EGP)",
+        "extra": "Extra, waiting included (EGP)",
+        "approved": "Approved (EGP)",
+        "waiting": "Waiting to be approved (EGP)"
       }
     }
   }

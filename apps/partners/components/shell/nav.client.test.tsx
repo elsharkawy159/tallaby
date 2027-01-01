@@ -48,7 +48,7 @@ it("opens by keyboard, and closing it gives the focus back", async () => {
   more()!.focus();
   await press("Enter");
   const items = [...document.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')];
-  expect(items.map((item) => item.getAttribute("href"))).toEqual(["/team/requests", "/team/settings"]);
+  expect(items.map((item) => item.getAttribute("href"))).toEqual(["/team/invites", "/team/requests", "/team/settings"]);
   expect(items).toContain(document.activeElement);
   await press("Escape");
   await vi.waitFor(() => expect(document.activeElement).toBe(more()));

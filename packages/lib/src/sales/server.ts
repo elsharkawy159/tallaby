@@ -34,7 +34,7 @@ export { repairLeads } from "./leads/system.server";
 export { recordFirstPayment, repairFirstPayments } from "./first-payment.server";
 export { approveDueCredits, decideCredit } from "./credits.server";
 export type { DecideCreditInput } from "./credits.server";
-export { saveSalesSettings } from "./settings.server";
+export { creditWaitingDays, saveSalesSettings } from "./settings.server";
 export type { SalesSettingsInput } from "./settings.server";
 export { listAccess, whoGivesAccess } from "./access-list.server";
 export type { AccessHolder, AccessPerson } from "./access-list.server";
