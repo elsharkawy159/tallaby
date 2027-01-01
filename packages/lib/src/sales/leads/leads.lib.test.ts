@@ -27,6 +27,33 @@ describe("the key of a phone", () => {
     ]) expect(phoneKey(raw), String(raw)).toBeNull();
   });
 
+  it("a number that could be read in two ways is refused, never guessed", () => {
+    for (const raw of [
+      // One zero too many: nobody's number, also after 00.
+      "001012345678", "001112345678", "+001012345678", "+11012345678",
+      // A cell exported as a decimal: its zero isn't a digit of the phone.
+      "101234567.0", "152345678.0", "1012345678.0", "101234567.00", "0101234567.0", "+20101234567.0", "101234.5670", "0.1012345678", "101234567٫0", "١٠١٢٣٤٥٦٧٫٠", "101234567,0",
+      // Thousands.
+      "1,012,345,678", "1٬012٬345٬678", "1'012'345'678",
+      // Two numbers, or a number and the end of another.
+      "0227654321 - 0227654322", "01012345678\n01112345678", "01012345678+01112345678", "0101234567-8", "0101234567 8", "010 1234567 8", "+966512345678-2", "+966512345678 12", "+96522345678 1234", "0227654321-2",
+      // An extension.
+      "0101234567 (8)", "+966 51 234 5678 (12)", "0227654321 x2", "0227654321#2", "+966512345678 ext. 2", "٠١٠١٢٣٤٥٦٧ داخلي ٨", "O1012345678", "01012345678a",
+    ]) expect(phoneKey(raw), raw).toBeNull();
+    // Written with dots, or in any groups, it is still one number.
+    for (const raw of ["010.1234.5678", "010.12345678", "010 12 34 56 78", "0101234 5678", "+20101234 5678", "(+20) 10 1234 5678"]) expect(phoneKey(raw), raw).toBe("201012345678");
+    for (const raw of ["+33 6 12 34 56 78", "+33 6.12.34.56.78", "+33-6-12-34-56-78"]) expect(phoneKey(raw), raw).toBe("33612345678");
+  });
+
+  it("the zero of calls inside a country is dropped after its code, but not where it belongs to the number", () => {
+    for (const raw of ["+9660512345678", "+966 (0)512345678", "+966 05 1234 5678", "00966 0512345678", "+966 5 1234 5678", "+٩٦٦ ٠٥ ١٢٣٤ ٥٦٧٨"]) expect(phoneKey(raw), raw).toBe("966512345678");
+    expect(phoneKey("+971 050 123 4567")).toBe("971501234567");
+    expect(phoneKey("+218 091 234 5678")).toBe("218912345678");
+    expect(phoneKey("+44 (0)20 7946 0958")).toBe("442079460958");
+    expect(phoneKey("+39 06 6982 1234")).toBe("390669821234");
+    expect(phoneKey("+225 07 12 34 56 78")).toBe("2250712345678");
+  });
+
   it("a shop's landline is a phone, written with its area code", () => {
     for (const raw of ["0227654321", "02 2765 4321", "+20 2 27654321", "0020227654321", "+20 (02) 27654321", "٠٢٢٧٦٥٤٣٢١"]) expect(phoneKey(raw), raw).toBe("20227654321");
     expect(phoneKey("03 4876543")).toBe("2034876543");
@@ -65,9 +92,9 @@ describe("the words of a search", () => {
     expect(leadSearch("  Hoda  Sh ")).toEqual({ words: "'hoda':* & 'sh':*", phone: null, email: null });
     expect(leadSearch("hoda@sh")).toEqual({ words: "'hoda':* & 'sh':*", phone: null, email: "hoda@sh" });
     // One of three digits or more, however it starts.
-    for (const typed of ["0101", "+20 101", "0020101", "20101", "101", "٠١٠١"]) expect(leadSearch(typed)?.phone, typed).toBe("20101");
+    for (const typed of ["0101", "+20 101", "+20 0101", "0020101", "20101", "101", "٠١٠١"]) expect(leadSearch(typed)?.phone, typed).toBe("20101");
     expect(leadSearch("01012345678")?.phone).toBe("201012345678");
-    expect(leadSearch("+9665")?.phone).toBe("9665");
+    for (const typed of ["+9665", "+96605", "0096605"]) expect(leadSearch(typed)?.phone, typed).toBe("9665");
     expect(leadSearch("02276")?.phone).toBe("202276");
     expect(leadSearch("01")?.phone).toBeNull();
     for (const nothing of ["", "  ", "!!", undefined, null]) expect(leadSearch(nothing)).toBeNull();

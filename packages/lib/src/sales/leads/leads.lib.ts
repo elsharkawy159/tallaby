@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { normalizeArabicSearch } from "../../souq/souq-search.lib";
 import { toWhatsAppPhone } from "../../whatsapp/phone.lib";
-import { line, longText, web } from "../input.lib";
+import { line, longText, plain, web } from "../input.lib";
 import { INVITE_INDUSTRIES, INVITE_LINKS_MAX, type InviteIndustry } from "../invites/invites.lib";
 
 /** Who asks. It comes from the session, never from the browser; what they reach is worked out by the server. */
@@ -43,6 +43,8 @@ export type LeadErrorCode =
   | "is_merchant"
   /** Somebody saved the lead after it was opened. */
   | "changed"
+  /** Somebody else was saving the same leads for too long: nothing was saved, try again. */
+  | "busy"
   /** Invited, registered and paid: only the system sets them, and nobody undoes them. */
   | "system_status"
   | "daily_limit"
@@ -130,8 +132,14 @@ export type LeadFilter = {
 /** Egypt's area codes. Without 015: ten digits that start so may be a mobile that lost one. */
 const EGYPT_LANDLINE = /^0(?:2\d{8}|3\d{7}|(?:13|4[05-8]|5[057]|6[24-689]|8[2468]|9[235-7])\d{7})$/;
 
-/** One line of digits as they were typed, with the + if there was one; null when anything else is in it. */
-function digitsOf(raw: unknown): { plus: boolean; digits: string } | null {
+/**
+ * Countries where a zero is dialled inside the country only, or no number starts with one: the
+ * list of address/phone.lib without Italy, whose zeros belong to the number. Elsewhere the zero stays.
+ */
+const TRUNK_ZERO = /^(966|971|965|974|973|968|962|964|961|970|963|967|218|249|216|213|212|90|44|49|33|34|31|61|20)0/;
+
+/** One line of digits as they were typed; `plus`: with the country's code, after + or 00, which aren't in `digits`. Null when anything else is in it. */
+function digitsOf(raw: unknown): { text: string; plus: boolean; digits: string } | null {
   if (typeof raw === "number" ? !Number.isSafeInteger(raw) || raw <= 0 : typeof raw !== "string") return null;
   const text = String(raw)
     .replace(/\p{Cf}/gu, "")
@@ -140,9 +148,28 @@ function digitsOf(raw: unknown): { plus: boolean; digits: string } | null {
     .trim()
     // Excel keeps a number as text with an apostrophe before it.
     .replace(/^'/, "");
-  if (text.length > 40 || !/^[+()\d\s.-]+$/.test(text)) return null;
-  // "+20 (0)10…": the zero is for calls inside Egypt.
-  return { plus: text.startsWith("+"), digits: text.replace(/\D/g, "").replace(/^((?:00)?20)0(?=\d{8})/, "$1") };
+  // A + only at the start: "01012345678+2" is a number and the end of another.
+  if (text.length > 40 || !/^\(?\+?[()\d\s.-]+$/.test(text)) return null;
+  const all = text.replace(/\D/g, "");
+  const plus = /^\(?\+/.test(text) || all.startsWith("00");
+  const digits = plus ? all.replace(/^00/, "") : all;
+  // "+20 (0)10…", "+966 05…": the zero is for calls inside the country.
+  return { text, plus, digits: plus ? digits.replace(TRUNK_ZERO, "$1") : digits.replace(/^200(?=\d{8})/, "20") };
+}
+
+/** Whether digits may be in it that aren't of the phone: a decimal's, an extension's, or the end of a second number. */
+function isDoubtful(text: string): boolean {
+  // "101234567.0"
+  if (/^(?:0|[1-9]\d*)\.\d+$/.test(text)) return true;
+  const groups = text.match(/\d+/g) ?? [];
+  const [before = "", last = ""] = groups.slice(-2);
+  const few = groups.length > 1 && last.length <= 3;
+  return (
+    // "0101234567 8", "0101234567 (8)", "+966 51 234 5678-2": a few digits after a whole number, or set apart from the rest.
+    (few && (before.length >= 7 || /\(\d+\)$/.test(text) || (text.match(/[.-]/g)?.length === 1 && /[.-]\d+$/.test(text)))) ||
+    // "+96522345678 1234"
+    groups.slice(0, -1).some((group) => group.length >= 10)
+  );
 }
 
 /**
@@ -152,13 +179,13 @@ function digitsOf(raw: unknown): { plus: boolean; digits: string } | null {
  */
 export function phoneKey(raw: unknown): string | null {
   const typed = digitsOf(raw);
-  if (!typed) return null;
+  if (!typed || isDoubtful(typed.text)) return null;
   const { plus, digits } = typed;
-  // Ten digits after "+1" are nobody's: neither America's nor Egypt's.
-  if (plus && /^1\d{9}$/.test(digits)) return null;
+  // "+1012345678", "001012345678": neither America's nor Egypt's.
+  if (plus && /^1(?![2-9]\d{9}$)/.test(digits)) return null;
   const known = toWhatsAppPhone(`${plus ? "+" : ""}${digits}`);
   if (known) return known;
-  const inEgypt = digits.replace(/^(?:00)?20(?=\d{8,9}$)/, "0");
+  const inEgypt = digits.replace(/^20(?=\d{8,9}$)/, "0");
   return EGYPT_LANDLINE.test(inEgypt) ? `20${inEgypt.slice(1)}` : null;
 }
 
@@ -196,18 +223,31 @@ export function leadSearch(typed: string | null | undefined): { words: string | 
 function phoneStart(text: string): string | null {
   const typed = digitsOf(text);
   if (!typed || typed.digits.length < 3) return null;
-  const { digits } = typed;
+  const { plus, digits } = typed;
   const whole = phoneKey(text);
   if (whole) return whole;
-  if (digits.startsWith("00")) return digits.slice(2) || null;
+  if (plus) return digits || null;
   if (digits.startsWith("0")) return `20${digits.slice(1)}`;
-  return !typed.plus && /^1[0125]/.test(digits) ? `20${digits}` : digits;
+  return /^1[0125]/.test(digits) ? `20${digits}` : digits;
 }
 
 /* ------------------------------------------------------------------ input */
 
 const nullable = <T extends z.ZodType>(field: T) => z.union([field, z.null()]);
 const isEmpty = (raw: unknown) => raw === undefined || raw === null || raw === "";
+
+const choice = <T extends z.ZodType>(field: T) => z.union([z.literal("").transform(() => null), z.null(), field]).optional();
+/** The filter of a list as it came from a page's address. A wrong order or page is left out; anything else wrong in it finds nothing. */
+export const leadFilter = z.object({
+  search: z.string().nullish(),
+  status: choice(z.enum(LEAD_STATUSES)),
+  ownerId: choice(z.union([z.literal("none"), z.uuid()])),
+  industry: choice(z.enum(INVITE_INDUSTRIES)),
+  city: z.string().max(500).transform(plain).nullish(),
+  due: choice(z.enum(["today", "overdue"])),
+  sort: z.enum(LEAD_SORTS).catch("newest"),
+  page: z.number().catch(1),
+});
 
 const phoneField = z.union([z.string().max(100), z.number(), z.null()]).optional().transform((raw, context) => {
   if (isEmpty(raw)) return null;

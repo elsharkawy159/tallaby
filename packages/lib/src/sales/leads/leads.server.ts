@@ -17,7 +17,7 @@ import type { InviteIndustry } from "../invites/invites.lib";
 import { longText } from "../input.lib";
 import { can, type SalesRole } from "../roles.lib";
 import {
-  ASSIGN_MAX, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
+  ASSIGN_MAX, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
   type LeadActivity, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadRefusal, type LeadResult, type LeadRow, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
 import { giveLeads, inReach, isOpenLead, leadReach, savedNow, type LeadReach } from "./reach.server";
@@ -32,13 +32,17 @@ class LeadError extends Error {
   }
 }
 
-/** One write in a transaction (a savepoint inside the caller's): saved whole, or refused with nothing saved. */
-async function leadChange<T extends object>(q: Queryable, run: (tx: Tx) => Promise<T>): Promise<LeadResult<T>> {
+/** Two transactions that wait for each other, or a wait longer than the caller allows. */
+const BUSY = ["40P01", "55P03"];
+
+/** One write in a transaction (a savepoint inside the caller's): saved whole, or refused with nothing saved. A blocked one is tried once more. */
+async function leadChange<T extends object>(q: Queryable, run: (tx: Tx) => Promise<T>, again = true): Promise<LeadResult<T>> {
   try {
     return { ok: true, ...(await q.transaction(run)) };
   } catch (error) {
     if (error instanceof LeadError) return { ok: false, error: error.code, ...error.more };
     if (error instanceof SalesError && error.code === "invalid") return { ok: false, error: "invalid", fields: error.fields };
+    if (BUSY.includes(pgCode(error) ?? "")) return again ? leadChange(q, run, false) : { ok: false, error: "busy" };
     // A failed query's message has its values, so also a phone: only the code goes on.
     throw withoutValues(error);
   }
@@ -56,33 +60,38 @@ async function lockLead(tx: Tx, viewer: LeadViewer, leadId: string): Promise<{ r
   return { reach, lead };
 }
 
-/** An open lead has this phone or email: whether the viewer reaches it, and nothing more. */
-async function takenBy(tx: Tx, reach: LeadReach, keys: Pick<Lead, "phoneKey" | "emailKey">, exceptId?: string): Promise<LeadError> {
+type Keys = Pick<Lead, "phoneKey" | "emailKey">;
+const isTaken = (yours?: { id: string }) => new LeadError("is_lead", yours ? { whose: "yours", leadId: yours.id } : { whose: "another" });
+
+/** Another open lead with this phone or email, as a refusal: whether the viewer reaches it, and nothing more. */
+async function takenBy(tx: Tx, reach: LeadReach, keys: Keys, exceptId?: string): Promise<LeadError | null> {
   const same = or(keys.phoneKey ? eq(salesLeads.phoneKey, keys.phoneKey) : undefined, keys.emailKey ? eq(salesLeads.emailKey, keys.emailKey) : undefined);
-  const [yours] = await tx
-    .select({ id: salesLeads.id })
+  const yours = sql<boolean>`coalesce(${inReach(reach)}, false)`;
+  const [found] = await tx
+    .select({ id: salesLeads.id, yours })
     .from(salesLeads)
-    .where(and(same, isOpenLead, inReach(reach), exceptId ? sql`${salesLeads.id} <> ${exceptId}` : undefined))
+    .where(and(same, isOpenLead, exceptId ? sql`${salesLeads.id} <> ${exceptId}` : undefined))
+    .orderBy(desc(yours))
     .limit(1);
-  return new LeadError("is_lead", yours ? { whose: "yours", leadId: yours.id } : { whose: "another" });
+  return found ? isTaken(found.yours ? found : undefined) : null;
 }
 
-/** Runs a write that the unique indexes of open leads may refuse, also because of somebody at the same moment. */
-async function unlessTaken<T>(tx: Tx, reach: LeadReach, keys: Pick<Lead, "phoneKey" | "emailKey">, exceptId: string | undefined, write: (inner: Tx) => Promise<T>): Promise<T> {
-  try {
-    return await tx.transaction(write);
-  } catch (error) {
-    if (pgCode(error) === "23505") throw await takenBy(tx, reach, keys, exceptId);
-    throw error;
-  }
-}
-
-/** Saves a locked lead with its history, and answers the time for the next `updateLead`. */
+/**
+ * Saves a locked lead with its history, and answers the time for the next `updateLead`. Looks
+ * for another lead with its phone or email first: Postgres writes the contact of a unique
+ * violation into its own log, so that is only for two saves at the same moment.
+ */
 async function save(tx: Tx, reach: LeadReach, lead: Lead, changes: Partial<Record<keyof Lead, unknown>>, activities: Activity[] = []): Promise<string> {
-  const keys = { phoneKey: lead.phoneKey, emailKey: lead.emailKey, ...changes } as Pick<Lead, "phoneKey" | "emailKey">;
-  const [saved] = await unlessTaken(tx, reach, keys, lead.id, (inner) =>
-    inner.update(salesLeads).set({ ...(changes as Partial<Lead>), updatedAt: savedNow }).where(eq(salesLeads.id, lead.id)).returning({ updatedAt: salesLeads.updatedAt }),
-  );
+  const next = { ...lead, ...changes } as Lead;
+  const claims = !isClosed(next.status) && (isClosed(lead.status) || next.phoneKey !== lead.phoneKey || next.emailKey !== lead.emailKey);
+  const taken = claims && (await takenBy(tx, reach, next, lead.id));
+  if (taken) throw taken;
+  const write = (inner: Tx) => inner.update(salesLeads).set({ ...(changes as Partial<Lead>), updatedAt: savedNow }).where(eq(salesLeads.id, lead.id)).returning({ updatedAt: salesLeads.updatedAt });
+  const [saved] = await (claims
+    ? tx.transaction(write).catch(async (error) => {
+        throw pgCode(error) === "23505" ? ((await takenBy(tx, reach, next, lead.id)) ?? isTaken()) : error;
+      })
+    : write(tx));
   if (activities.length) await tx.insert(salesLeadActivities).values(activities.map((activity) => ({ ...activity, leadId: lead.id, actorKind: reach.kind, actorId: reach.id })));
   return saved!.updatedAt;
 }
@@ -132,13 +141,14 @@ export async function createLead(viewer: LeadViewer, input: LeadInput, q: Querya
       if (today!.made >= LEADS_A_DAY) throw new LeadError("daily_limit");
     }
     await assertNoMerchant(tx, lead.emailKey);
-    const [saved] = await unlessTaken(tx, reach, lead, undefined, (inner) =>
-      inner
-        .insert(salesLeads)
-        .values({ ...lead, searchWords: searchWords(lead.businessName, lead.contactName), ownerMemberId: reach.kind === "member" ? reach.id : null, createdBy: reach.id })
-        .returning({ leadId: salesLeads.id, updatedAt: salesLeads.updatedAt }),
-    );
-    return { ...saved!, phoneOfMerchant: await isPhoneOfMerchant(tx, lead.phoneKey) };
+    // A refused one is no error, which Postgres would log with the phone or email. It also waits for somebody at the same moment.
+    const [saved] = await tx
+      .insert(salesLeads)
+      .values({ ...lead, searchWords: searchWords(lead.businessName, lead.contactName), ownerMemberId: reach.kind === "member" ? reach.id : null, createdBy: reach.id })
+      .onConflictDoNothing()
+      .returning({ leadId: salesLeads.id, updatedAt: salesLeads.updatedAt });
+    if (!saved) throw (await takenBy(tx, reach, lead)) ?? isTaken();
+    return { ...saved, phoneOfMerchant: await isPhoneOfMerchant(tx, lead.phoneKey) };
   });
 }
 
@@ -164,7 +174,7 @@ export async function updateLead(viewer: LeadViewer, input: UpdateLeadInput, q: 
 }
 
 /** What another status chosen by a person changes, or null for the same one. */
-async function statusChange(tx: Tx, lead: Lead, status: LeadStatus): Promise<{ changes: Partial<Record<keyof Lead, unknown>>; activities: Activity[]; from?: Lead } | null> {
+function statusChange(lead: Lead, status: LeadStatus): { changes: Partial<Record<keyof Lead, unknown>>; activities: Activity[] } | null {
   if (!HAND_STATUSES.includes(status) || !HAND_STATUSES.includes(lead.status as LeadStatus)) throw new LeadError("system_status");
   if (status === lead.status) return null;
   return { changes: { status, statusAt: sql`now()` }, activities: [{ kind: "status", fromValue: lead.status, toValue: status }] };
@@ -191,7 +201,7 @@ export async function setLeadStatus(viewer: LeadViewer, input: z.input<typeof st
 
 /** Saves what one step changes, its status included. */
 async function saveStep(tx: Tx, reach: LeadReach, lead: Lead, status: LeadStatus | undefined, changes: Partial<Record<keyof Lead, unknown>>, activities: Activity[]): Promise<{ status: LeadStatus; updatedAt: string }> {
-  const moved = status && (await statusChange(tx, lead, status));
+  const moved = status && statusChange(lead, status);
   const now = (moved ? status : lead.status) as LeadStatus;
   if (!moved && activities.length === 0) return { status: now, updatedAt: lead.updatedAt };
   const updatedAt = await save(tx, reach, lead, { ...changes, ...(moved && moved.changes) }, [...activities, ...(moved ? moved.activities : [])]);
@@ -319,24 +329,26 @@ function searched(typed: string): SQL {
 /** One page of the leads the viewer reaches; a page past the end is the last one. `counts` are of every status, with the other filters. */
 export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Queryable = db): Promise<{ rows: LeadRow[]; total: number; counts: Record<LeadStatus, number> }> {
   const counts = Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<LeadStatus, number>;
+  const read = leadFilter.safeParse(filter);
+  if (!read.success) return { rows: [], total: 0, counts };
+  const { search, ownerId, industry, city, due, status, sort } = read.data;
   try {
     return await q.transaction(async (tx) => {
       const reach = await leadReach(tx, viewer);
       if (!reach) return { rows: [], total: 0, counts };
-      const { search, ownerId, industry, city, due, status } = filter;
       const where = and(
         inReach(reach),
         search?.trim() ? searched(search) : undefined,
-        ownerId === "none" ? isNull(salesLeads.ownerMemberId) : ownerId ? (isUuid(ownerId) ? eq(salesLeads.ownerMemberId, ownerId) : sql`false`) : undefined,
+        ownerId === "none" ? isNull(salesLeads.ownerMemberId) : ownerId ? eq(salesLeads.ownerMemberId, ownerId) : undefined,
         industry ? eq(salesLeads.industry, industry) : undefined,
-        city?.trim() ? sql`lower(${salesLeads.city}) = lower(${city.trim()})` : undefined,
+        city ? sql`lower(${salesLeads.city}) = lower(${city})` : undefined,
         due ? and(isOpenLead, due === "today" ? eq(salesLeads.nextFollowUp, cairoToday()) : sql`${salesLeads.nextFollowUp} < ${cairoToday()}::date`) : undefined,
       );
       for (const row of await tx.select({ status: sql<LeadStatus>`${salesLeads.status}`, leads: count() }).from(salesLeads).where(where).groupBy(salesLeads.status)) counts[row.status] = row.leads;
-      const total = status ? (counts[status] ?? 0) : Object.values(counts).reduce((sum, leads) => sum + leads, 0);
+      const total = status ? counts[status] : Object.values(counts).reduce((sum, leads) => sum + leads, 0);
       if (total === 0) return { rows: [], total, counts };
-      const page = Math.min(Math.max(1, Math.trunc(filter.page) || 1), Math.max(1, Math.ceil(total / LEADS_PAGE_SIZE)));
-      const order = SORTS[filter.sort ?? "newest"] ?? SORTS.newest;
+      const page = Math.min(Math.max(1, Math.trunc(read.data.page)), Math.max(1, Math.ceil(total / LEADS_PAGE_SIZE)));
+      const order = SORTS[sort];
       // The page's ids first, or every match is joined and carried whole through the sort. The few
       // matches of a search are read before they are sorted (OFFSET 0): for one phone Postgres
       // would rather walk all leads in their order until it meets it.

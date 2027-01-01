@@ -15,6 +15,20 @@ vi.mock("../../stores/platform-switches.server", async (original) => {
   return { ...real, isSwitchOn: async (...args: Parameters<typeof real.isSwitchOn>) => (args[0] === "sales_team_open" ? open.team : real.isSwitchOn(...args)) };
 });
 
+/** The codes of the database errors that reached our code: with a unique violation Postgres logs the phone or email itself. */
+const errors = vi.hoisted(() => [] as (string | undefined)[]);
+vi.mock("../../partners/partners.server", async (original) => {
+  const real = await original<typeof import("../../partners/partners.server")>();
+  return {
+    ...real,
+    pgCode: (error: unknown) => {
+      const code = real.pgCode(error);
+      errors.push(code);
+      return code;
+    },
+  };
+});
+
 describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let s: typeof import("../server");
@@ -74,6 +88,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
   describe("one open lead per phone and per email", () => {
     it("whoever has it, and says only whether it is within reach", async () => {
       const { mona, ali, manager } = await teams();
+      errors.length = 0;
       const number = phone();
       const leadId = created(await s.createLead(mona.viewer, { businessName: "Hoda Shop", phone: number, email: "" }));
       expect(await read(leadId)).toMatchObject({ ownerMemberId: mona.id, createdBy: mona.id, status: "new", phone: number, phoneKey: `2${number}`, email: null, importId: null });
@@ -101,10 +116,12 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       expect(await s.updateLead(mona.viewer, { leadId: third.id, seenAt: third.updatedAt, phone: number })).toEqual({ ok: false, error: "is_lead", whose: "another" });
       await d.db.delete(d.salesLeads).where(eq(d.salesLeads.id, second));
       expect(await s.setLeadStatus(mona.viewer, { leadId, status: "interested" })).toMatchObject({ ok: true });
+      expect(errors, "no refusal was an error of the database, which would log the contact").toEqual([]);
     });
 
     it("also for two at the same moment", async () => {
       const { mona, ali, stranger } = await teams();
+      errors.length = 0;
       const [number, email] = [phone(), `twice-${randomUUID()}@example.test`];
       const answers = await Promise.all([
         ...[mona, ali, stranger].map((who) => s.createLead(who.viewer, { businessName: "Shop", phone: number })),
@@ -115,6 +132,20 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
         expect(won).toHaveLength(1);
         created(won[0]!);
         expect(three.filter((answer) => !answer.ok).map((answer) => (answer as { error: string }).error)).toEqual(["is_lead", "is_lead"]);
+      }
+      expect(errors).toEqual([]);
+    });
+
+    it("and for two saves at the same moment", async () => {
+      const { mona, ali } = await teams();
+      for (let round = 0; round < 5; round++) {
+        const number = phone();
+        const both = await Promise.all([mona, ali].map(async ({ id, viewer }) => {
+          const mine = await lead({ ownerMemberId: id });
+          return s.updateLead(viewer, { leadId: mine.id, seenAt: mine.updatedAt, phone: number });
+        }));
+        expect(both.filter((answer) => answer.ok)).toHaveLength(1);
+        expect(both.find((answer) => !answer.ok)).toEqual({ ok: false, error: "is_lead", whose: "another" });
       }
     });
   });
@@ -203,6 +234,31 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       expect(await s.setLeadStatus(mona.viewer, { leadId: mine.id, status: "interested" })).toEqual({ ok: false, error: "not_found" });
       expect(await s.createLead(mona.viewer, { businessName: "Shop", phone: phone() })).toEqual({ ok: false, error: "not_allowed" });
       expect(await s.getLead(admin, mine.id)).not.toBeNull();
+    });
+
+    it("somebody who starts tomorrow reaches nothing until then, but leads can wait for them (ruling L-8)", async () => {
+      const tomorrow = addCalendarDays(today, 1);
+      for (const role of ["specialist", "manager"] as const) {
+        const starts = await person({ role, joinedOn: tomorrow });
+        const rep = await person({ managerId: role === "manager" ? starts.id : null });
+        const [mine, other] = [await lead(), await lead({ ownerMemberId: rep.id })];
+        expect(await s.assignLeads(admin, { leadIds: [mine.id], to: { memberId: starts.id } })).toMatchObject({ ok: true, moved: 1 });
+        const before = await read(mine.id);
+        expect(await s.listLeads(starts.viewer, { page: 1 })).toMatchObject({ rows: [], total: 0 });
+        expect(await s.getLead(starts.viewer, mine.id)).toBeNull();
+        expect(await s.updateLead(starts.viewer, { leadId: mine.id, seenAt: before.updatedAt, city: "Giza" })).toEqual({ ok: false, error: "not_found" });
+        expect(await s.setLeadStatus(starts.viewer, { leadId: mine.id, status: "interested" })).toEqual({ ok: false, error: "not_found" });
+        expect(await s.logContact(starts.viewer, { leadId: mine.id, kind: "call" })).toEqual({ ok: false, error: "not_found" });
+        expect(await s.createLead(starts.viewer, { businessName: "Shop", phone: phone() })).toEqual({ ok: false, error: "not_allowed" });
+        expect(await s.assignLeads(starts.viewer, { leadIds: [mine.id], to: { memberId: starts.id } })).toEqual({ ok: false, error: "not_allowed" });
+        expect(await read(mine.id)).toEqual(before);
+
+        // The day itself.
+        await d.db.update(d.salesMembers).set({ joinedOn: today }).where(eq(d.salesMembers.id, starts.id));
+        expect(await listed(starts.viewer)).toEqual((role === "manager" ? [mine.id, other.id] : [mine.id]).sort());
+        expect(await s.getLead(starts.viewer, mine.id)).not.toBeNull();
+        expect(await s.logContact(starts.viewer, { leadId: mine.id, kind: "call" })).toMatchObject({ ok: true });
+      }
     });
 
     it("a new manager reaches the person's leads at once, the old one no longer", async () => {
@@ -443,6 +499,46 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     });
   });
 
+  describe("a lead somebody else is saving", () => {
+    /** Holds the lead in another transaction while `run` starts, until the promise it gets back is done. */
+    async function held(leadId: string, run: (holder: Parameters<Parameters<typeof d.db.transaction>[0]>[0]) => Promise<void>) {
+      await d.db.transaction(async (holder) => {
+        await holder.select().from(d.salesLeads).where(eq(d.salesLeads.id, leadId)).for("update");
+        await run(holder);
+      });
+    }
+
+    it("for too long: try again, and nothing was saved", async () => {
+      const { mona } = await teams();
+      const mine = await lead({ ownerMemberId: mona.id });
+      await held(mine.id, async () => {
+        await d.db.transaction(async (tx) => {
+          await tx.execute(sql`SET LOCAL lock_timeout = '150ms'`);
+          expect(await s.logContact(mona.viewer, { leadId: mine.id, kind: "call", status: "interested" }, tx)).toEqual({ ok: false, error: "busy" });
+          expect(await s.assignLeads(admin, { leadIds: [mine.id], to: null }, tx)).toEqual({ ok: false, error: "busy" });
+          expect((await s.getLead(mona.viewer, mine.id, tx))!.history, "the caller's transaction goes on").toEqual([]);
+        });
+      });
+      expect(await read(mine.id)).toEqual(mine);
+    });
+
+    it("a deadlock is tried once more", async () => {
+      const { mona } = await teams();
+      const mine = await lead({ ownerMemberId: mona.id });
+      let saved!: ReturnType<typeof s.logContact>;
+      await held(mine.id, async (holder) => {
+        saved = s.logContact(mona.viewer, { leadId: mine.id, kind: "call" });
+        // It has its member's row by now and waits for the lead; then each waits for the other, and Postgres stops the one that waited first.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        errors.length = 0;
+        await holder.select().from(d.salesMembers).where(eq(d.salesMembers.id, mona.id)).for("update");
+      });
+      expect(await saved).toMatchObject({ ok: true, status: "contacted" });
+      expect(errors).toContain("40P01");
+      expect((await history(mine.id)).map((row) => row.kind)).toEqual(["call", "status"]);
+    });
+  });
+
   it("an employee adds 50 a day by hand, refused ones not counted; imports and admins don't count", async () => {
     const { mona } = await teams();
     const values = (createdBy: string, createdAt?: string) => {
@@ -499,6 +595,20 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       // Somebody else's id finds nothing.
       expect(await listed(mona.viewer, { ownerId: ali.id })).toEqual([]);
     });
+  });
+
+  it("what is wrong in the list's filter is never an error", async () => {
+    const { mona } = await teams();
+    const mine = await lead({ ownerMemberId: mona.id, city: "Cairo", searchWords: "hoda shop" });
+    // Left out: an order, a page, an empty field, and characters nobody sees.
+    for (const filter of [
+      { sort: "constructor" }, { sort: 5 }, { page: "x" }, { page: -3 }, { page: Number.NaN }, { page: 1e300 }, { page: null }, { city: "Cai\0ro" }, { search: "Hoda\0" },
+      { status: "", ownerId: "", industry: "", city: "", due: "", sort: "", search: "" }, { unknown: 1 },
+    ]) expect(await listed(mona.viewer, filter), JSON.stringify(filter)).toEqual([mine.id]);
+    // It can't be any lead's: none.
+    for (const filter of [{ status: "constructor" }, { status: ["new"] }, { industry: "guns" }, { industry: {} }, { due: "toString" }, { ownerId: "x\0" }, { ownerId: 5 }, { city: {} }, { city: "x".repeat(5000) }, { search: ["a"] }])
+      expect(await s.listLeads(mona.viewer, { page: 1, ...filter } as never), JSON.stringify(filter).slice(0, 80)).toMatchObject({ rows: [], total: 0, counts: { new: 0 } });
+    expect((await s.listLeads(mona.viewer, null as never)).total).toBe(0);
   });
 
   it("a lead's page has its history, with who did what", async () => {

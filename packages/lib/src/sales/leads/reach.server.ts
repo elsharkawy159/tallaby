@@ -2,8 +2,9 @@
  * Who may reach which lead (ROADMAP.md F-202d, 0258; spec, sections 4 and 10): the one place
  * that decides it. Server-only.
  *
- * - A member's record is found by their login, active only, in the transaction of the lead:
- *   nobody passes a member's id in. An admin needs `sales.manage`.
+ * - A member's record is found by their login, in the transaction of the lead: nobody passes a
+ *   member's id in. They must be active, and have reached their joining day; leads can be given
+ *   to them before it. An admin needs `sales.manage`.
  * - Own leads: `leads.own`. The team's: `leads.team`, which is every person whose manager this
  *   is today, and the leads given to the team that nobody owns.
  * - Locks, always in this order: the viewer's row, the row of who gets the leads, the leads by id.
@@ -11,8 +12,10 @@
 import { and, eq, inArray, isNull, or, salesLeadActivities, salesLeads, salesMembers, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { isUuid } from "../../admin/saas.lib";
+import { cairoToday } from "../../products/preorder.lib";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import { assertSalesAdmin, SalesAccessError, type Queryable, type Tx } from "../access.server";
+import { employedOn } from "../employment.server";
 import { can, type SalesRole } from "../roles.lib";
 import { CLOSED_STATUSES, type LeadViewer } from "./leads.lib";
 
@@ -40,7 +43,7 @@ export async function leadReach(q: Queryable, viewer: LeadViewer, lock?: "share"
   const query = q
     .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}` })
     .from(salesMembers)
-    .where(and(eq(salesMembers.userId, viewer.userId), eq(salesMembers.status, "active")));
+    .where(and(eq(salesMembers.userId, viewer.userId), eq(salesMembers.status, "active"), employedOn(cairoToday())));
   const [member] = lock ? await query.for(lock) : await query;
   if (!member || !can(member.role, "leads.own")) return null;
   const team = can(member.role, "leads.team")

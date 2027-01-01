@@ -124,7 +124,6 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     return (await s.takeInviteMail(100)).find((mail) => mail.inviteId === id)!;
   }
 
-  // Each case returns everything the function can answer about a person with a salary.
   /** A lead of this person's own. */
   async function leadOf(p: Paid) {
     await s.linkSalesMember(p.userId, p.email);
@@ -134,6 +133,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     return { ...made, viewer };
   }
 
+  // Each case returns everything the function can answer about a person with a salary.
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
     SalesAccessError: async () => new s.SalesAccessError(),
