@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { OPTIMIZED_IMAGE_HOSTS } from "./lib/image-hosts";
+import { withDevNoindex } from "@workspace/lib/env/noindex";
 
 // Self-hosted Docker image (docs/plans/hetzner-migration.md §6 step 2.1):
 // `NEXT_OUTPUT=standalone` (set only by apps/dashboard/Dockerfile) emits
@@ -63,4 +64,4 @@ const nextConfig: NextConfig = {
 };
 
 const withNextIntl = createNextIntlPlugin();
-export default withNextIntl(nextConfig);
+export default withNextIntl(withDevNoindex(nextConfig));

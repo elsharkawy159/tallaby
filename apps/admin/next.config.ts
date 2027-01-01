@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import { OPTIMIZED_IMAGE_HOSTS } from "./lib/image-hosts";
+import { withDevNoindex } from "@workspace/lib/env/noindex";
 
 // Self-hosted Docker image (docs/plans/hetzner-migration.md §6 step 2.1):
 // `NEXT_OUTPUT=standalone` (set only by apps/admin/Dockerfile) emits
@@ -42,4 +43,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withDevNoindex(nextConfig);

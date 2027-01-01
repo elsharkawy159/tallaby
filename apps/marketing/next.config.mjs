@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import createNextIntlPlugin from "next-intl/plugin";
 import { redirects } from "./redirects.mjs";
 import { platformRedirects } from "./platform-redirects.mjs";
+import { withDevNoindex } from "@workspace/lib/env/noindex";
 const withNextIntl = createNextIntlPlugin();
 
 // Self-hosted Docker image (docs/plans/hetzner-migration.md): `NEXT_OUTPUT=standalone`
@@ -150,4 +151,4 @@ const nextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default withNextIntl(withDevNoindex(nextConfig));

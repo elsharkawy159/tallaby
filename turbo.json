@@ -3,6 +3,7 @@
   "ui": "tui",
   "globalPassThroughEnv": ["CRON_SECRET"],
   "globalEnv": [
+    "APP_ENV",
     "DATABASE_URL",
     "REVALIDATE_SECRET",
     "REDIS_CACHE_URL",

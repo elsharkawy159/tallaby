@@ -1,3 +1,4 @@
+import { noindexResponse } from '@workspace/lib/env/noindex'
 import { app } from './api/hono-app'
 import { mcpApp } from './mcp/http'
 import { isRestPath, restApp } from './rest/http'
@@ -11,7 +12,7 @@ export function isMcpPath (pathname: string): boolean {
  * Vercel Build Output API — Node.js Web Handler.
  * Named `fetch` export (not default Response / hono handle).
  */
-export function fetch (request: Request): Response | Promise<Response> {
+function route (request: Request): Response | Promise<Response> {
   const url = new URL(request.url)
 
   if (isMcpPath(url.pathname)) {
@@ -28,4 +29,9 @@ export function fetch (request: Request): Response | Promise<Response> {
   }
 
   return app.fetch(request)
+}
+
+/** A development deployment is kept out of search engines (APP_ENV=development). */
+export async function fetch (request: Request): Promise<Response> {
+  return noindexResponse(await route(request))
 }

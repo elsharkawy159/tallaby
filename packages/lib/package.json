@@ -34,6 +34,10 @@
   },
   "types": "index.ts",
   "exports": {
+    "./env/noindex": {
+      "types": "./src/env/noindex.d.mts",
+      "default": "./src/env/noindex.mjs"
+    },
     "./auth": "./src/auth/index.ts",
     "./analytics/ga4": "./src/analytics/ga4.server.ts",
     "./analytics/store-sales/server": "./src/analytics/store-sales.server.ts",

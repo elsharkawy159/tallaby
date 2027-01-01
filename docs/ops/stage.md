@@ -32,6 +32,9 @@ After a stage run, the next plain `pnpm dev` may show stage data from Next's cac
 
 Use separate Vercel projects (or the Preview environment only), so no production value is ever shared. Never add `PROD_DATABASE_URL`.
 
+- **Never build stage from `main` while it is ahead of production:** a push to `main` redeploys production (the image workflows). Use another branch.
+- **`APP_ENV=development`** keeps a deployment out of search engines (`X-Robots-Tag: noindex, nofollow`). Unset or `production` changes nothing. It is read at build time, so redeploy after changing it.
+
 **Every app:**
 
 - `DATABASE_URL`: Stage's **Transaction pooler** string (port **6543**) on Vercel, not the Session one.
