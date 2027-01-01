@@ -36,4 +36,6 @@ export type ChatAnswer =
       delivery: DeliveryFact | null;
       /** Show the store's WhatsApp. */
       handoff: boolean;
+      /** Why the model's own words were replaced by ours. For the log only. */
+      refused?: string;
     };

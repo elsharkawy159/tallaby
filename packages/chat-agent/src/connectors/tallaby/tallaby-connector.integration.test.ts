@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { db, eq, platformSwitches, productBundleItems, products, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
+import { and, db, eq, platformSwitches, productBundleItems, products, productTranslations, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import { createIsolationWorld, type IsolationWorld } from "../../../../lib/src/stores/isolation.fixtures";
 import { seedStore, type SeededStore } from "../../eval/seed.server";
@@ -54,6 +54,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
     it("doesn't offer kettles for a fryer that is over the budget", async () => {
       const facts = await connect(tech).findProducts({ ...searchTerms("قلاية تحت 1000 جنيه"), limit: 6 });
       expect(facts.filter((fact) => fact.title.includes("غلاية"))).toEqual([]);
+    });
+
+    it("finds a thermal bottle in the budget for \"ترمس\"", async () => {
+      const id = tech.ids.get("airfryer")!;
+      const arabic = and(eq(productTranslations.productId, id), eq(productTranslations.locale, "ar"));
+      const [before] = await db.select({ title: productTranslations.title, price: products.price }).from(productTranslations).innerJoin(products, eq(products.id, productTranslations.productId)).where(arabic);
+      await db.update(productTranslations).set({ title: "زجاجة حرارية 500 مل" }).where(arabic);
+      await db.update(products).set({ price: { ...(before!.price as object), final: 200 } }).where(eq(products.id, id));
+      try {
+        expect(await find(tech, "عايز ترمس تحت 300 جنيه")).toEqual(["airfryer"]);
+      } finally {
+        await db.update(productTranslations).set({ title: before!.title }).where(arabic);
+        await db.update(products).set({ price: before!.price }).where(eq(products.id, id));
+      }
     });
 
     it("finds nothing for what the store doesn't sell", async () => {

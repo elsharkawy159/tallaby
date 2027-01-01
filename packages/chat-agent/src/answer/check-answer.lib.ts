@@ -7,7 +7,8 @@ import { withoutStockClaims } from "./option-stock.lib";
 /**
  * The last word on an answer: code, not the model. Money, percentages and
  * times must be in the store's own facts, product codes must be ones we sent,
- * and links are removed. A wrong number refuses the whole answer.
+ * and links are removed. A wrong number refuses the answer, or its sentence
+ * when the products beside it are enough.
  */
 
 const NUMBER = "\\d+(?:\\.\\d+)?";
@@ -85,6 +86,32 @@ function plainDays(text: string, facts: ChatFacts): string {
     .replace(/(\d+)\s+(?:working|business)\s+(days?)/gi, (whole, count: string, days: string) => (said(count) ? whole : `${count} ${days}`));
 }
 
+/** "14 days from receipt", when the store only wrote "14 days". */
+const PERIOD = "(?:[\\d٠-٩]+\\s*(?:يوم[ًا]*|[أا]يام|[أا]سبوع|[أا]سابيع|شهر|شهور|ساع[ةه])|[أا]سبوع(?:ين)?|يومين|شهر(?:ين)?)";
+const STARTS_AR = new RegExp(`(${PERIOD})\\s+(?:من|بعد)\\s+(?:(?:تاريخ|يوم|وقت)\\s+)?(?:ال)?([إا]ستلام|توصيل|وصول|شراء)(?:ك|ه|ها)?(?:\\s+(?:لل|ال)(?:منتج|طلب|[أا]وردر|شحنة))?(?!\\p{L})`, "gu");
+const STARTS_EN = /(\d+\s*(?:days?|weeks?|months?|hours?))\s+(?:of|from|after)\s+(?:the\s+)?(?:(?:date|day)\s+of\s+)?(receipt|receiving|delivery|arrival|purchase|buying)(?:\s+(?:of\s+)?(?:the|your|it)\b(?:\s+(?:item|order|product|purchase))?)?/gi;
+const WHEN = "(?:من|بعد) (?:(?:تاريخ|يوم|وقت) )?(?:ما )?(?:ال)?";
+const WHEN_EN = "(?:of|from|after) (?:the )?(?:(?:date|day) of )?";
+const FROM_RECEIPT = new RegExp(`${WHEN}(?:استلام|توصيل|وصول|تستلم|يوصل)|${WHEN_EN}(?:receipt|receiving|delivery|arrival)`);
+const FROM_PURCHASE = new RegExp(`${WHEN}(?:شراء|تشتري)|${WHEN_EN}(?:purchase|buying)`);
+
+function withoutStartDates(text: string, facts: ChatFacts): string {
+  const known = storeWords(facts);
+  const keepOrDrop = (whole: string, period: string, start: string) => ((/شراء|purchase|buying/i.test(start) ? FROM_PURCHASE : FROM_RECEIPT).test(known) ? whole : period);
+  return text.replace(STARTS_AR, keepOrDrop).replace(STARTS_EN, keepOrDrop);
+}
+
+const OUR_WORDS = {
+  Arabic: {
+    bestSellers: "معنديش معلومة عن الأكثر مبيعًا", someProducts: "، لكن دي منتجات من المتجر",
+    overBudget: "ملقيتش حاجة في الميزانية دي. ", closest: "دي أقرب المنتجات لسؤالك، ", onCard: "والسعر على كارت كل منتج.", onPage: "والسعر في صفحة كل منتج.",
+  },
+  English: {
+    bestSellers: "I don't know which products sell the most", someProducts: ", but here are some from the store",
+    overBudget: "I found nothing in that budget. ", closest: "These are the closest products to your question. ", onCard: "Each card shows the price.", onPage: "Each product's page shows the price.",
+  },
+};
+
 /** "ممكن تشوفي", said to someone who never said they are a woman. */
 const TO_A_WOMAN = /(?<!\p{L})(و?(?:تقدر|تشوف|تحب|تجرب|تختار|تتواصل|تطلب|تسأل|تسال|تتابع|تعرف|تبدل|تستبدل|ترجع|تدفع|تضيف|تكتب|تبعت|تستخدم))ي(?=(?:ها|ه|هم|نا)?(?!\p{L}))/gu;
 const SHE_SAID = /(?<!\p{L})(?:عايزه|عاوزه|محتاجه|حابه|انا ام|لابسه|بدوره|خايفه|مش عارفه)(?!\p{L})/u;
@@ -101,24 +128,33 @@ export function checkAnswer(
   input: Pick<ChatInput, "text" | "history">,
 ): { ok: true; answer: ChatAnswer } | { ok: false; reason: string } {
   const byCode = new Map(facts.products.map(({ code, fact }) => [code, fact]));
-  const text = neutralWords(plainDays(output.text, facts), input)
+  const written = neutralWords(withoutStartDates(plainDays(output.text, facts), facts), input)
     .replace(LINK, "")
     .replace(/\(?\b(p\d)\b\)?/g, (whole, code: string) => byCode.get(code)?.title ?? whole)
     .replace(/[*_#`]+/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!text) return { ok: false, reason: "empty" };
-  const wrong = wrongNumber(text, facts, input);
-  if (wrong) return { ok: false, reason: `wrong_${wrong}` };
+  if (!written) return { ok: false, reason: "empty" };
 
   const offTopic = output.topic === "off_topic";
   const picked = offTopic ? [] : [...new Set(output.products)].flatMap((code) => byCode.get(code) ?? []);
+  const bestSellers = facts.popular && (output.topic === "products" || output.topic === "unknown");
   // "What do you sell?" always shows something, even when the model only talks about it.
-  const products = !picked.length && facts.browse && output.topic === "products" ? facts.products.map(({ fact }) => fact).filter((fact) => fact.available !== false).slice(0, 4) : picked;
+  const products = !picked.length && (bestSellers || (facts.browse && output.topic === "products")) ? facts.products.map(({ fact }) => fact).filter((fact) => fact.available !== false).slice(0, 4) : picked;
+
+  const ours = OUR_WORDS[answerLanguage(input.text)];
+  let text = bestSellers ? `${ours.bestSellers}${products.length ? ours.someProducts : ""}.` : written;
+  const wrong = wrongNumber(text, facts, input);
+  if (wrong) {
+    // The cards already show the right price, so they stay and only the sentence goes. Not for delivery, returns or times: no card answers those.
+    if (wrong === "time" || output.topic !== "products" || !picked.length || facts.topics.size > 0) return { ok: false, reason: `wrong_${wrong}` };
+    text = `${facts.overBudget ? ours.overBudget : ""}${ours.closest}${picked.some(({ price }) => price === null) ? ours.onPage : ours.onCard}`;
+  }
   return {
     ok: true,
     answer: {
       kind: "ai",
+      ...(wrong && { refused: `wrong_${wrong}` }),
       text: withoutStockClaims(text, input.text, products, answerLanguage(input.text)),
       topic: output.topic,
       products,

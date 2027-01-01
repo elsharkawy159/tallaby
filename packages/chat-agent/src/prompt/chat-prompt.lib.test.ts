@@ -10,6 +10,7 @@ const facts = (more: Partial<ChatFacts> = {}): ChatFacts => ({
   topics: new Set(),
   delivery: null,
   browse: false,
+  popular: false,
   budget: null,
   overBudget: false,
   knowledge: [],

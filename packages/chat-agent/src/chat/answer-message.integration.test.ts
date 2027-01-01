@@ -100,6 +100,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("one shopper message (integratio
     expect(await used()).toBe(before + 1);
   });
 
+  it("shows the real price on the card when only the sentence was wrong, and logs why without the words", async () => {
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const reply = await send("ايه ارخص شمعة عندكم؟", { generate: says({ text: "أرخص شمعة بـ 7 جنيه", products: ["p1"] }) });
+    expect(reply).toMatchObject({ kind: "ai", text: expect.stringContaining("أقرب المنتجات"), products: [{ price: expect.any(Number) }] });
+    expect(JSON.stringify(reply)).not.toMatch(/refused|7 جنيه/);
+    expect(log.mock.calls).toEqual([[expect.stringMatching(/wrong_money, products shown/)]]);
+    expect(String(log.mock.calls)).not.toContain("شمعة");
+    log.mockRestore();
+  });
+
   it("charges nothing for a refused or failed answer, and answers it when it is sent again", async () => {
     const before = await used();
     const turnId = randomUUID();

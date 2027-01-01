@@ -11,6 +11,7 @@ const facts = (more: Partial<ChatFacts> = {}): ChatFacts => ({
   topics: new Set(["returns", "payment"]),
   delivery: { currency: "EGP", place: "القاهرة", area: { name: "القاهرة", price: 50, daysMin: 2, daysMax: 3, freeOver: 1000 }, areas: [], estimate: false },
   browse: false,
+  popular: false,
   budget: null,
   overBudget: false,
   knowledge: [],
@@ -77,6 +78,44 @@ describe("checkAnswer", () => {
     const soldOut = { code: "p2", fact: { ...product, id: "id-2", available: false } };
     expect(check("بنبيع شموع", "عندكم ايه؟", { browse: true, products: [soldOut, ...facts().products] })).toMatchObject({ answer: { products: [{ id: "id-1" }] } });
     expect(check("بنبيع شموع")).toMatchObject({ answer: { products: [] } });
+  });
+
+  it("keeps the right products when only a number in the text was wrong", () => {
+    const says = (text: string, more: Partial<ChatFacts> = {}, question = "ايه ارخص شمعة؟") =>
+      checkAnswer(output(text, { products: ["p1"] }), facts({ topics: new Set(), ...more }), { text: question, history: [] });
+    for (const text of ["أرخص شمعة بـ 180 جنيه", "عليها خصم 50%", "فاضل 9 قطع"]) {
+      const result = says(text);
+      expect(result, text).toMatchObject({ ok: true, answer: { products: [product], text: "دي أقرب المنتجات لسؤالك، والسعر على كارت كل منتج." } });
+      expect(result, text).toHaveProperty("answer.refused");
+    }
+    expect(says("أقل سعر 180 جنيه", { overBudget: true, budget: 100 })).toMatchObject({ answer: { text: expect.stringContaining("ملقيتش حاجة في الميزانية دي") } });
+    expect(says("It is EGP 180", {}, "what is the cheapest candle?")).toMatchObject({ answer: { text: "These are the closest products to your question. Each card shows the price." } });
+    expect(says("180 جنيه", { products: [{ code: "p1", fact: { ...product, price: null } }] })).toMatchObject({ answer: { text: "دي أقرب المنتجات لسؤالك، والسعر في صفحة كل منتج." } });
+    // A question about delivery or returns isn't answered by a card, and a wrong time is never hidden.
+    expect(says("الشحن 30 جنيه", { topics: new Set(["delivery"]) })).toEqual({ ok: false, reason: "wrong_money" });
+    expect(says("هتوصلك خلال 9 أيام")).toEqual({ ok: false, reason: "wrong_time" });
+  });
+
+  it("adds no start date that the store didn't write", () => {
+    const says = (text: string, returnPolicy: string) => {
+      const result = check(text, "؟", { info: { ...facts().info, returnPolicy } });
+      return result.ok && result.answer.kind === "ai" ? result.answer.text : result;
+    };
+    expect(says("متاح ترجع المنتج خلال 14 يوم من تاريخ الاستلام.", "خلال 14 يوم")).toBe("متاح ترجع المنتج خلال 14 يوم.");
+    expect(says("خلال ١٤ يوم من استلامك للمنتج، والمنتج سليم", "خلال 14 يوم")).toBe("خلال ١٤ يوم، والمنتج سليم");
+    expect(says("You can return it within 14 days of receiving your order.", "خلال 14 يوم")).toBe("You can return it within 14 days.");
+    expect(says("خلال 14 يوم من تاريخ الاستلام", "الاسترجاع خلال 14 يوم من استلام الطلب")).toBe("خلال 14 يوم من تاريخ الاستلام");
+    expect(says("خلال 14 يوم من تاريخ الشراء", "الاسترجاع خلال 14 يوم من استلام الطلب")).toBe("خلال 14 يوم");
+  });
+
+  it("never names best sellers: it says it doesn't know, and shows some products", () => {
+    const popular = { popular: true, browse: true, topics: new Set<never>() };
+    for (const topic of ["products", "unknown"] as const) {
+      expect(checkAnswer(output("الأكثر مبيعًا عندنا شمعة الفانيليا", { topic }), facts(popular), { text: "ايه الأكثر مبيعًا؟", history: [] })).toMatchObject({
+        answer: { text: "معنديش معلومة عن الأكثر مبيعًا، لكن دي منتجات من المتجر.", products: [product] },
+      });
+    }
+    expect(checkAnswer(output("Our best seller"), facts({ ...popular, products: [] }), { text: "best sellers?", history: [] })).toMatchObject({ answer: { text: "I don't know which products sell the most.", products: [] } });
   });
 
   it("offers a person when it doesn't know, and nothing to buy off topic", () => {

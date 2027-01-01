@@ -48,6 +48,17 @@ describe("the chat feature", () => {
     expect(paid.refund).toHaveBeenCalledTimes(1);
   });
 
+  it("doesn't answer \"best sellers\" with the last products, unless the seller wrote an answer", async () => {
+    const question = input({ text: "ايه الأكثر مبيعًا عندكم؟", history: [{ role: "user", text: "لانش بوكس" }], recentProductIds: ["11111111-1111-4111-8111-111111111111"] });
+    const generate = model({ text: "الأكثر مبيعًا هو المج", products: [], topic: "products", needsHuman: false });
+    const store = emptyStore();
+    expect(await runTurn(createChatFeature(store), question, context(quota()), { generate })).toMatchObject({ answer: { text: expect.stringContaining("معنديش معلومة") } });
+    expect(store.productsByIds).not.toHaveBeenCalled();
+    expect(store.findProducts).toHaveBeenCalled();
+    const known = { ...emptyStore(), knowledge: async () => [{ id: "k", question: "ايه الأكثر مبيعا؟", answer: "المج الأسود" }] };
+    expect(await runTurn(createChatFeature(known), question, context(quota()), { generate })).toMatchObject({ answer: { text: "الأكثر مبيعًا هو المج" } });
+  });
+
   it("never asks another store for products it was told about: ids go through the connector", async () => {
     const store = emptyStore();
     const id = "11111111-1111-4111-8111-111111111111";
