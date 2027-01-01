@@ -280,9 +280,9 @@ After this task, phase 2 can go live without waiting for the rest.
 
 ### Task 11: Everything together
 
-- [ ] The whole path on this computer: sign up, read, change the look, install on a test website, chat, trial ends, pay with test keys, chat returns.
-- [ ] Load: 50 shoppers at once on one site, and 10 readings at once, without slowing the chat.
-- [ ] The host page's Lighthouse score with and without the script.
+- [ ] The whole path on this computer: sign up, read, change the look, install on a test website, chat, trial ends, pay with test keys, chat returns. (Passes with a stand-in for Paymob; real test keys are still to do.)
+- [x] Load: 50 shoppers at once on one site, and 10 readings at once, without slowing the chat.
+- [x] The host page's Lighthouse score with and without the script.
 - [ ] Read every answer of the last question run. Report results, cost, times and what was not tested.
 
 ## Pass checks for the phase
