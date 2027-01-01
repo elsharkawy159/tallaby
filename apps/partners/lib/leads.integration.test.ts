@@ -78,7 +78,7 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
   /** Every action on a lead, as the page sends it. */
   const CHANGES = (row: { id: string; updatedAt: string }) => ({
     saveLead: () => actions.saveLead({ leadId: row.id, seenAt: row.updatedAt, city: "Giza" }),
-    setLeadStatus: () => actions.setLeadStatus({ leadId: row.id, status: "interested" }),
+    setLeadStatus: () => actions.setLeadStatus({ leadId: row.id, from: "new", status: "interested" }),
     recordContact: () => actions.recordContact({ leadId: row.id, kind: "call", text: "Spoke", entryKey: randomUUID() }),
   });
 
