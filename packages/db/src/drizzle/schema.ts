@@ -8314,11 +8314,14 @@ export const chatAccounts = pgTable("chat_accounts", {
 	/** Every reply ever bought in packs; `store_chat_periods` 'packs' counts what was used. */
 	boughtReplies: integer("bought_replies").default(0).notNull(),
 }, (table) => [
+	/** EGP paid but not turned into a month yet: it comes off the next plan payment. */
+	credit: numeric({ precision: 10, scale: 2 }).default('0').notNull(),
 	check("chat_accounts_locale_check", sql`locale IN ('ar', 'en')`),
 	check("chat_accounts_trial_check", sql`(trial_started_at IS NULL) = (trial_ends_at IS NULL)`),
 	check("chat_accounts_plan_check", sql`(plan IS NULL AND paid_from IS NULL AND paid_until IS NULL) OR (plan IN ('start', 'grow', 'scale') AND paid_from IS NOT NULL AND paid_until IS NOT NULL)`),
 	check("chat_accounts_bought_check", sql`bought_replies >= 0`),
-	check("chat_accounts_seller_plan_check", sql`seller_id IS NULL OR (plan IS NULL AND trial_started_at IS NULL AND bought_replies = 0)`),
+	check("chat_accounts_credit_check", sql`credit >= 0`),
+	check("chat_accounts_seller_plan_check", sql`seller_id IS NULL OR (plan IS NULL AND trial_started_at IS NULL AND bought_replies = 0 AND credit = 0)`),
 	unique("chat_accounts_seller_key").on(table.sellerId),
 	unique("chat_accounts_user_key").on(table.userId),
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "chat_accounts_seller_id_fkey" }).onDelete("cascade"),
@@ -8327,6 +8330,41 @@ export const chatAccounts = pgTable("chat_accounts", {
 ]);
 
 /** One website with a chat (0256): a store on Tallaby, with the store's own id, or an outside website. */
+/** What an outside account pays with Paymob (0259), one row a payment page, in EGP. Kept when the account is deleted. */
+export const chatPayments = pgTable("chat_payments", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id"),
+	/** start | grow | scale | replies_1000 | replies_5000 */
+	item: text().notNull(),
+	price: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** Off the price: the days left of `fromPlan`, as agreed when the page opened. */
+	unused: numeric({ precision: 10, scale: 2 }).default('0').notNull(),
+	fromPlan: text("from_plan"),
+	fromUntil: timestamp("from_until", { withTimezone: true, mode: 'string' }),
+	amount: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** pending | processing | paid | failed | expired */
+	state: text().default('pending').notNull(),
+	/** For a person in Admin: wrong_amount | wrong_mode | paid_again | no_account */
+	problem: text(),
+	live: boolean(),
+	/** Paymob's own order number: it is signed, our reference isn't. */
+	paymobOrder: text("paymob_order"),
+	paymobTransaction: text("paymob_transaction"),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	/** The paid months after this payment. Null for a pack, and for a plan payment kept as credit. */
+	paidUntil: timestamp("paid_until", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("chat_payments_transaction_key").using("btree", table.paymobTransaction),
+	index("chat_payments_account_idx").using("btree", table.accountId, table.createdAt.desc()),
+	index("chat_payments_open_idx").using("btree", table.createdAt).where(sql`state IN ('pending', 'processing', 'failed')`),
+	foreignKey({ columns: [table.accountId], foreignColumns: [chatAccounts.id], name: "chat_payments_account_id_fkey" }).onDelete("set null"),
+	check("chat_payments_item_check", sql`item IN ('start', 'grow', 'scale', 'replies_1000', 'replies_5000')`),
+	check("chat_payments_state_check", sql`state IN ('pending', 'processing', 'paid', 'failed', 'expired') AND (state = 'paid') = (paid_at IS NOT NULL)`),
+	check("chat_payments_problem_check", sql`problem IN ('wrong_amount', 'wrong_mode', 'paid_again', 'no_account')`),
+	check("chat_payments_amount_check", sql`amount >= 0 AND price > 0 AND unused >= 0`),
+]);
+
 export const chatSites = pgTable("chat_sites", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	accountId: uuid("account_id").notNull(),

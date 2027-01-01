@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CHAT_PLANS, CHAT_TRIAL, type ChatPlanId } from "@workspace/chat-agent";
+import { CHAT_PLAN_IDS, CHAT_TRIAL } from "@workspace/chat-agent";
 import { chatOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { AuthLegal } from "@/components/auth/auth-legal";
+import { PlanCard } from "@/components/plan-card";
 import { Logo } from "@/components/shell/logo";
 import { LanguageSwitch } from "@/components/shell/switches.client";
-import { Button, Card, Field, TextInput } from "@/components/ui";
+import { Button, Field, TextInput } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { localePath, resolveLocale } from "@/i18n/routing";
-import { priceText } from "@/lib/price-text.lib";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, locale] = await Promise.all([getTranslations("meta"), getLocale().then(resolveLocale)]);
   const at = (language: "ar" | "en") => `${chatOrigin()}${localePath("/", language)}`;
   return { title: { absolute: t("title") }, description: t("description"), robots: { index: true, follow: true }, alternates: { canonical: at(locale), languages: { ar: at("ar"), en: at("en"), "x-default": at("ar") } } };
 }
-
-const number = new Intl.NumberFormat("en");
 
 /** The link first: the form is a plain address, so it works before the page's code loads and survives signing up. */
 export default async function HomePage() {
@@ -53,24 +51,11 @@ export default async function HomePage() {
             {t("plansTitle")}
           </h2>
           <ul className="grid gap-4 min-[760px]:grid-cols-3">
-            {(Object.keys(CHAT_PLANS) as ChatPlanId[]).map((id) => {
-              const plan = CHAT_PLANS[id];
-              return (
-                <li key={id}>
-                  <Card className="flex h-full flex-col gap-3 p-(--s-pad-card)">
-                    <h3 className="text-[15px] font-bold text-(--s-ink)">{t(`plans.${id}`)}</h3>
-                    <p className="text-[13.5px] text-(--s-muted)">
-                      <b className="text-2xl font-bold text-(--s-ink)">{priceText(plan.pricePiastres / 100, "EGP", locale)}</b> {t("month")}
-                    </p>
-                    <ul className="flex flex-col gap-1.5 text-[13.5px]">
-                      <li>{t("replies", { count: number.format(plan.replies) })}</li>
-                      <li>{t("sites", { count: plan.sites })}</li>
-                      <li>{t("products", { count: number.format(plan.products) })}</li>
-                    </ul>
-                  </Card>
-                </li>
-              );
-            })}
+            {CHAT_PLAN_IDS.map((id) => (
+              <li key={id}>
+                <PlanCard id={id} />
+              </li>
+            ))}
           </ul>
         </section>
       </main>

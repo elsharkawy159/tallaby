@@ -100,6 +100,10 @@ export const EMAIL_TYPES = {
   careersInterviewChangeAsked: "careers_interview_change_asked",
   /** reference_id = hr_emails.id: what the hiring team wrote to an applicant (0246). */
   careersMessage: "careers_message",
+  /** Tallaby Chat for outside websites (F-206f, 0259). reference_id = a uuid derived from (account, kind, step, end date): one email each. */
+  chatPlanEnds: "chat_plan_ends",
+  chatStopped: "chat_stopped",
+  chatDataDeleted: "chat_data_deleted",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

@@ -79,6 +79,10 @@ export const EMAIL_RULES = {
   careers_interview_reminder: "keep",
   careers_interview_change_asked: "keep",
   careers_message: "keep",
+  // Tallaby Chat for outside websites (F-206f, 0259): 7, 3 and 1 days before a plan ends, once when the chat stops, and once 8 days before its data is deleted
+  chat_plan_ends: "keep",
+  chat_stopped: "keep",
+  chat_data_deleted: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

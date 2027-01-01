@@ -258,17 +258,17 @@ After this task, phase 2 can go live without waiting for the rest.
 
 **Files:** `billing/`, `apps/backend/src/routes/paymob.ts`, `apps/chat` plan pages and cron, emails, `schedules.ts`.
 
-- [ ] Reuse the Paymob functions with the reference `chatpay_<id>`. The amount is always worked out on the server.
-- [ ] Only the signed webhook, or Paymob's own answer to our question for a lost callback, marks a payment as paid. The return page only shows the state.
-- [ ] Plan and payment change in one transaction, claimed by state.
-- [ ] Database tests:
+- [x] Reuse the Paymob functions with the reference `chatpay_<id>`. The amount is always worked out on the server.
+- [x] Only the signed webhook, or Paymob's own answer to our question for a lost callback, marks a payment as paid. The return page only shows the state.
+- [x] Plan and payment change in one transaction, claimed by state.
+- [x] Database tests:
   - The same callback 10 times at once gives one month.
   - A wrong amount, currency or test payment in live mode gives nothing and shows in Admin.
   - A failed attempt followed by a paid one works.
   - Two plans paid at once: both count, neither is lost.
   - Early renewal, upgrade credit, grace, end, and 31 January to 28 February.
-- [ ] Each reminder is sent once, in the account's language.
-- [ ] **Pass:** order payments, customer top-ups and store top-ups through the same webhook pass their old tests unedited. A payment with Paymob's test keys works from start to end.
+- [x] Each reminder is sent once, in the account's language.
+- [ ] **Pass** (older tests pass unedited; the run with Paymob's test keys waits for the keys): order payments, customer top-ups and store top-ups through the same webhook pass their old tests unedited. A payment with Paymob's test keys works from start to end.
 
 ### Task 10: Admin, cleanup and release guide
 

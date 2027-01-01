@@ -5,14 +5,18 @@ import { pageRedirect } from "./page-access.lib";
 const ID = "0d9f1c52-7c3e-4b7e-9a35-0a4f6a1b2c3d";
 
 it("leads only to our own pages", () => {
-  for (const page of ["/start", "/reset-password", `/start/${ID}`, `/start/${ID}/look`, `/start/${ID}/install`]) expect(nextPath(page)).toBe(page);
-  for (const bad of ["https://evil.com", "//evil.com", "/start//evil.com", `/start/${ID}/other`, "/start/../admin", "/api/x", "/\\evil.com", null, 5]) expect(nextPath(bad)).toBe("/start");
+  for (const page of ["/start", "/reset-password", `/start/${ID}`, `/start/${ID}/look`, `/start/${ID}/install`, "/plan", `/sites/${ID}`, `/sites/${ID}/chats/${ID}`]) expect(nextPath(page)).toBe(page);
+  for (const bad of ["https://evil.com", "//evil.com", "/start//evil.com", `/start/${ID}/other`, "/start/../admin", "/api/x", "/plan?payment=x", "/plan/../x", `/sites/${ID}/x`, "/\\evil.com", null, 5]) expect(nextPath(bad)).toBe("/start");
 });
 
 it("keeps the store's link through signing up, and nothing else", () => {
   expect(nextPath("/start?site=https%3A%2F%2Fshop.com%2Fa&x=1")).toBe(startWith("shop.com"));
   expect(nextPath("/start?site=javascript:alert(1)")).toBe("/start");
   expect(signInHref("/signup", startWith("shop.com"))).toBe("/signup?next=%2Fstart%3Fsite%3Dshop.com");
+});
+
+it("comes back from the payment page to its result", () => {
+  expect(nextPath(`/plan?payment=${ID}&success=true&hmac=abc`)).toBe(`/plan?payment=${ID}`);
 });
 
 it("sends people to sign in, and back", () => {

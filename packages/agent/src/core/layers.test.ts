@@ -52,12 +52,13 @@ describe("AI layers", () => {
       name === "@workspace/agent/core" ||
       // Counts messages per shopper and network.
       (name === "@workspace/redis" && file === "chat-agent/src/chat/message-limits.server.ts") ||
+      (name === "@workspace/db/log" && file.startsWith("chat-agent/src/billing/")) ||
       // Arabic spelling rules: pure text, no data.
       name === "@workspace/lib/docs/docs-search" ||
       // An outside store is its saved rows and its public pages, never Tallaby's own stores.
       (/^chat-agent\/src\/connectors\/(?:external\/|search-score\.server)/.test(file) && name === "@workspace/db") ||
       (/^chat-agent\/src\/(?:connectors\/external|sites)\//.test(file) && name === "@workspace/store-reader") ||
-      ((file.startsWith("chat-agent/src/connectors/tallaby/") || /^chat-agent\/src\/(?:accounts|sites|settings|quota|knowledge|conversations|chat|documents|stats)\//.test(file)) && (name === "@workspace/db" || (name === "@workspace/db/supabase/service" && file === "chat-agent/src/settings/chat-image.server.ts") || name.startsWith("@workspace/lib")));
+      ((file.startsWith("chat-agent/src/connectors/tallaby/") || /^chat-agent\/src\/(?:accounts|sites|settings|quota|knowledge|conversations|chat|documents|stats|billing)\//.test(file)) && (name === "@workspace/db" || (name === "@workspace/db/supabase/service" && file === "chat-agent/src/settings/chat-image.server.ts") || name.startsWith("@workspace/lib")));
     expect(imports.filter(([file, name]) => !allowed(file, name))).toEqual([]);
     expect(imports.length).toBeGreaterThan(5);
   });

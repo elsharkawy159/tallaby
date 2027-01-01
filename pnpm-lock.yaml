@@ -207,6 +207,9 @@ importers:
       '@workspace/cache':
         specifier: workspace:^
         version: link:../../packages/cache
+      '@workspace/chat-agent':
+        specifier: workspace:^
+        version: link:../../packages/chat-agent
       '@workspace/db':
         specifier: workspace:^
         version: link:../../packages/db

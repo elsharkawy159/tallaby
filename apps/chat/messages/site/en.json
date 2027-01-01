@@ -247,7 +247,11 @@
       "unreadable": "We couldn't open the document. Check that it isn't damaged or locked with a password.",
       "image_too_big": "The image is larger than 200 KB.",
       "not_an_image": "Choose a PNG, JPG or WebP image.",
-      "name_differs": "That doesn't match the website's address."
+      "name_differs": "That doesn't match the website's address.",
+      "smaller_plan": "You can switch to a smaller plan when your current one ends.",
+      "no_plan": "Choose a plan first, then buy extra replies.",
+      "not_configured": "Payment isn't available right now. Try again later.",
+      "provider_error": "We couldn't open the payment page, and nothing was charged. Try again."
     }
   },
   "errorPages": {
@@ -267,7 +271,8 @@
       "products": "Products",
       "look": "Look",
       "settings": "Settings",
-      "add": "Add a website"
+      "add": "Add a website",
+      "plan": "Plan"
     },
     "status": {
       "waiting": "Trial not started",
@@ -278,7 +283,8 @@
       "days": "{count, plural, =0 {Ends today} one {1 day left} other {# days left}}",
       "until": "Until {day}",
       "replies": "{left} of {limit} replies left",
-      "install": "Add the code to your site"
+      "install": "Add the code to your site",
+      "choose": "Choose a plan"
     },
     "home": {
       "period": "Last 30 days",
@@ -424,6 +430,40 @@
       "deleteSite": "Delete this website",
       "deleteAccount": "Delete chat account",
       "accountNote": "Deleting the account removes all your websites, your plan and its remaining replies. Your Tallaby sign-in stays."
+    }
+  },
+  "plan": {
+    "title": "Your plan",
+    "lead": "Pay online on Paymob's secure page. We never see your card details.",
+    "back": "Back to your website",
+    "now": "{plan} plan",
+    "none": "No plan yet",
+    "until": "Paid until {day}.",
+    "late": "Your month ended on {day}. The assistant works {days, plural, one {1 more day} other {# more days}} after it, then stops.",
+    "credit": "You have {amount} in credit. It comes off your next payment.",
+    "packsLeft": "You have {count} extra replies.",
+    "plans": "Plans",
+    "plansBody": "A full month from the day you pay. Nothing renews by itself: we remind you before it ends.",
+    "current": "Your plan now",
+    "start": "Subscribe",
+    "renew": "Add a month",
+    "upgrade": "Switch to it",
+    "useCredit": "Start with your credit",
+    "pay": "You pay {amount} now",
+    "off": "After {amount} off for the days you have left and your credit.",
+    "smaller": "You can switch to it when your current plan ends.",
+    "opening": "Opening the payment page...",
+    "packs": "Extra replies",
+    "packsBody": "Used after the month's replies. They don't expire, and work while your plan is active.",
+    "pack": "{count} replies",
+    "buy": "Buy",
+    "history": "Your payments",
+    "kept": "Added to your credit",
+    "result": {
+      "waiting": "We are confirming your payment with Paymob. Don't pay again: this can take a few minutes.",
+      "paid": "We received your payment. Thank you!",
+      "credit": "We received your payment and added it to your credit.",
+      "failed": "The payment didn't go through. Try again, or use another card."
     }
   }
 }

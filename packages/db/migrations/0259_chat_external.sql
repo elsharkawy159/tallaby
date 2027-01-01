@@ -14,6 +14,8 @@
 --   5. chat_site_reads, chat_products, chat_texts: reading a website, and what
 --      was found there. Each reading writes its own rows; the chat uses those of
 --      `live_run`, so a bad reading changes nothing.
+--   7. chat_payments: what an outside account pays with Paymob, kept when the
+--      account is deleted.
 --
 -- All server-only (RLS on, no policies). Idempotent. Run it after 0256 and
 -- BEFORE deploying its code, as one transaction:
@@ -32,20 +34,24 @@ ALTER TABLE public.chat_accounts
   ADD COLUMN IF NOT EXISTS paid_from date,
   ADD COLUMN IF NOT EXISTS paid_until timestamptz,
   -- Every reply ever bought in packs. What was used is store_chat_periods 'packs'.
-  ADD COLUMN IF NOT EXISTS bought_replies integer NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS bought_replies integer NOT NULL DEFAULT 0,
+  -- Paid, but not turned into a month yet: it comes off the next plan payment.
+  ADD COLUMN IF NOT EXISTS credit numeric(10,2) NOT NULL DEFAULT 0;
 
 ALTER TABLE public.chat_accounts
   DROP CONSTRAINT IF EXISTS chat_accounts_locale_check,
   DROP CONSTRAINT IF EXISTS chat_accounts_trial_check,
   DROP CONSTRAINT IF EXISTS chat_accounts_plan_check,
   DROP CONSTRAINT IF EXISTS chat_accounts_bought_check,
+  DROP CONSTRAINT IF EXISTS chat_accounts_credit_check,
   DROP CONSTRAINT IF EXISTS chat_accounts_seller_plan_check;
 ALTER TABLE public.chat_accounts
   ADD CONSTRAINT chat_accounts_locale_check CHECK (locale IN ('ar', 'en')),
   ADD CONSTRAINT chat_accounts_trial_check CHECK ((trial_started_at IS NULL) = (trial_ends_at IS NULL)),
   ADD CONSTRAINT chat_accounts_plan_check CHECK ((plan IS NULL AND paid_from IS NULL AND paid_until IS NULL) OR (plan IN ('start', 'grow', 'scale') AND paid_from IS NOT NULL AND paid_until IS NOT NULL)),
   ADD CONSTRAINT chat_accounts_bought_check CHECK (bought_replies >= 0),
-  ADD CONSTRAINT chat_accounts_seller_plan_check CHECK (seller_id IS NULL OR (plan IS NULL AND trial_started_at IS NULL AND bought_replies = 0));
+  ADD CONSTRAINT chat_accounts_credit_check CHECK (credit >= 0),
+  ADD CONSTRAINT chat_accounts_seller_plan_check CHECK (seller_id IS NULL OR (plan IS NULL AND trial_started_at IS NULL AND bought_replies = 0 AND credit = 0));
 
 ALTER TABLE public.chat_sites
   ADD COLUMN IF NOT EXISTS website text,
@@ -200,6 +206,40 @@ CREATE TABLE IF NOT EXISTS public.chat_daily (
   CONSTRAINT chat_daily_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE
 );
 
+-- One payment page each (Paymob, reference `chatpay_<id>`). Only Paymob's signed
+-- callback, or its own answer to our question, makes one paid. Amounts are in EGP.
+CREATE TABLE IF NOT EXISTS public.chat_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- Empty once the account is deleted: what was paid stays on record.
+  account_id uuid CONSTRAINT chat_payments_account_id_fkey REFERENCES public.chat_accounts (id) ON DELETE SET NULL,
+  item text NOT NULL,
+  price numeric(10,2) NOT NULL,
+  -- Off the price: the days left of the old plan, as agreed when the page opened.
+  unused numeric(10,2) NOT NULL DEFAULT 0,
+  from_plan text,
+  from_until timestamptz,
+  amount numeric(10,2) NOT NULL,
+  state text NOT NULL DEFAULT 'pending',
+  -- Something a person has to look at, in Admin.
+  problem text,
+  live boolean,
+  -- Paymob's own order number. It is signed, our reference isn't.
+  paymob_order text,
+  paymob_transaction text,
+  paid_at timestamptz,
+  -- The paid months after this payment. Empty for a pack, and for a plan payment kept as credit.
+  paid_until timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT chat_payments_item_check CHECK (item IN ('start', 'grow', 'scale', 'replies_1000', 'replies_5000')),
+  CONSTRAINT chat_payments_state_check CHECK (state IN ('pending', 'processing', 'paid', 'failed', 'expired') AND (state = 'paid') = (paid_at IS NOT NULL)),
+  CONSTRAINT chat_payments_problem_check CHECK (problem IN ('wrong_amount', 'wrong_mode', 'paid_again', 'no_account')),
+  CONSTRAINT chat_payments_amount_check CHECK (amount >= 0 AND price > 0 AND unused >= 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS chat_payments_transaction_key ON public.chat_payments (paymob_transaction);
+CREATE INDEX IF NOT EXISTS chat_payments_account_idx ON public.chat_payments (account_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS chat_payments_open_idx ON public.chat_payments (created_at) WHERE state IN ('pending', 'processing', 'failed');
+
+ALTER TABLE public.chat_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_daily ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_site_reads ENABLE ROW LEVEL SECURITY;

@@ -76,6 +76,9 @@ These send only for a store that installed the app `cart_reminders_email`, while
 | Invite of a merchant (Arabic or English) | `merchant_invite` | A partner or a sales employee invites a merchant by email (ROADMAP.md F-202d, 0252); the worker sends it within a minute, at most 20 a run, tried 10 times over 4 days; one that may have arrived then stays open. From its own Resend key and sender (`INVITE_RESEND_API_KEY`, `INVITE_EMAIL_FROM`): without them it waits. Never to an address that asked for no more. Holds a link that works until the invite ends, and a one-click "Don't email me again" |
 | Reminder of a partner's invite (Arabic or English) | `merchant_invite_reminder` | One only, 5 days after the invite went out, while the merchant has no account and the partner is active. An employee's invite has none |
 | Careers sign-in code (Arabic or English) | `careers_sign_in_code` | An applicant asks to see their applications on careers.tallaby.com (ROADMAP.md F-203, 0244); only to an email that applied, one email per code |
+| Tallaby Chat plan ends soon (Arabic or English) | `chat_plan_ends` | 7, 3 and 1 days before a paid plan on chat.tallaby.com ends (ROADMAP.md F-206f, 0259); one email each, only while `tallaby_chat_external` is on |
+| Tallaby Chat stopped (Arabic or English) | `chat_stopped` | Once, when the trial or a plan and its 3 days of grace are over |
+| Tallaby Chat data is deleted soon (Arabic or English) | `chat_data_deleted` | Once, 8 days before the data is deleted, 30 days after the chat stopped |
 | Sign-up confirmation, password reset | Supabase Auth | Not sent by this code |
 
 ## Paused

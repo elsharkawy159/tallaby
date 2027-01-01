@@ -29,5 +29,13 @@ export const CHAT_TRIAL: ChatLimits & { days: number; unverifiedReplies: number;
   hideCredit: false,
 };
 
+/** Used after the month's replies. They don't expire, but work only while a plan is active. */
+export const CHAT_PACK_IDS = ["replies_1000", "replies_5000"] as const;
+export type ChatPackId = (typeof CHAT_PACK_IDS)[number];
+export const CHAT_PACKS: Record<ChatPackId, { replies: number; pricePiastres: number }> = {
+  replies_1000: { replies: 1_000, pricePiastres: 250_00 },
+  replies_5000: { replies: 5_000, pricePiastres: 1_000_00 },
+};
+
 /** After the paid months: the replies that are left still work. */
 export const GRACE_DAYS = 3;

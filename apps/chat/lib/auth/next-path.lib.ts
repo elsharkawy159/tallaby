@@ -2,7 +2,9 @@ import { parseWebsite } from "@workspace/chat-agent/website";
 
 const SETUP = /^\/start\/[0-9a-f-]{36}(?:\/(?:look|install))?$/;
 const DASHBOARD = /^\/sites\/[0-9a-f-]{36}(?:\/(?:chats(?:\/[0-9a-f-]{36})?|knowledge|products|look|settings))?$/;
-const PAGES = ["/start", "/reset-password"];
+const PAGES = ["/start", "/reset-password", "/plan"];
+/** Where Paymob sends people back to. What it adds to the address is left out. */
+const PAID = /^\/plan\?(?:.*&)?payment=([0-9a-f-]{36})(?:&|$)/;
 
 /** The setup page that asks for the store's link, with the one they typed. */
 export const startWith = (site: string) => `/start?${new URLSearchParams({ site })}`;
@@ -11,6 +13,8 @@ export const startWith = (site: string) => `/start?${new URLSearchParams({ site 
 export function nextPath(value: unknown, fallback = "/start"): string {
   if (typeof value !== "string") return fallback;
   if (PAGES.includes(value) || SETUP.test(value) || DASHBOARD.test(value)) return value;
+  const paid = PAID.exec(value);
+  if (paid) return `/plan?payment=${paid[1]}`;
   if (!value.startsWith("/start?")) return fallback;
   const site = parseWebsite(new URLSearchParams(value.slice("/start?".length)).get("site") ?? "");
   return site.ok ? startWith(site.host) : fallback;
