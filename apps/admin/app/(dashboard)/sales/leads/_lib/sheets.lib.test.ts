@@ -35,6 +35,42 @@ describe("an Excel file", () => {
     }
   });
 
+  it("refuses a phone that ends in zeros where the sheet shows it with an exponent, however many digits it shows", () => {
+    const cells: [number, string][] = [[1012350000, "0.00E+00"], [1012350000, "0.00000E+00"], [1012350000, "0.0000000000E+00"], [1012350000, "##0.0E+0"], [201012000000, "0.00E+00"], [201012000000, "General"], [201012340000, "General"]];
+    const whole: [number, string][] = [[1012345678, "0.00E+00"], [1012345000, "0.00E+00"], [201012345678, "0.00E+00"], [201012345678, "General"], [1012350000, "General"], [1012350000, "0"]];
+    const sheet = XLSX.utils.aoa_to_sheet([["Name", "Phone"], ...[...cells, ...whole].map(([value], at) => [`Shop ${at}`, value])]);
+    [...cells, ...whole].forEach(([, format], at) => (sheet[`B${at + 2}`].z = format));
+    for (const type of ["xlsx", "xls"] as const) {
+      const rows = cellsOf(read(`a.${type}`, book({ Leads: sheet }, type))[0]!).slice(1);
+      const readAll = rows.map((row) => readRow([...row, "hoda@shop.test"], { businessName: 0, phone: 1, email: 2 }));
+      expect(readAll.slice(0, cells.length), type).toEqual(cells.map(() => ({ wrong: [{ field: "phone", reason: "unreadable" }] })));
+      for (const [at, [value]] of whole.entries()) expect(readAll[cells.length + at], `${type} ${whole[at]}`).toMatchObject({ lead: { phone: { key: String(value).replace(/^1/, "201") } } });
+    }
+  });
+
+  it("refuses a phone that Excel took for a sum", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([["Name", "Phone"], ["Hoda", -1012345658], ["Mona", 0]]);
+    sheet.B3 = { t: "n", v: -1012345658, f: "+20-1012345678" };
+    for (const type of ["xlsx", "xls"] as const)
+      for (const row of cellsOf(read(`a.${type}`, book({ Leads: sheet }, type))[0]!).slice(1)) expect(readRow(row, { businessName: 0, phone: 1 })).toEqual({ wrong: [{ field: "phone", reason: "unreadable" }] });
+  });
+
+  it("says when rows are too far down to be read", () => {
+    const far = (row: number): XLSX.WorkSheet => ({ A1: { t: "s", v: "Name" }, [`A${row}`]: { t: "s", v: "late" }, "!ref": `A1:A${row}` });
+    for (const type of ["xlsx", "xls"] as const) {
+      const sheets = read(`a.${type}`, book({ Near: far(20_000), Far: far(20_001) }, type));
+      expect(sheets.map(({ name, isCut, rows }) => [name, isCut, rows.length]), type).toEqual([["Near", false, 2], ["Far", true, 1]]);
+    }
+  });
+
+  it("knows its hidden and filtered rows, and keeps them", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([["Name"], ["Hoda"], ["Mona"], [], ["Ali"]]);
+    sheet["!rows"] = [{}, {}, { hidden: true }, { hidden: true }, { hidden: true }];
+    // The library writes no hidden rows into an .xls, though it reads them.
+    const [made] = read("a.xlsx", book({ Leads: sheet }));
+    expect([made!.rows.map(({ row }) => row), made!.hidden]).toEqual([[1, 2, 3, 5], [3, 5]]);
+  });
+
   it("keeps the numbers of the rows past empty ones, and offers every sheet with something in it", () => {
     const sheets = read("a.xlsx", book({ Empty: [[]], Cairo: [["Shops of Cairo"], [], ["Name", "Phone"], [], ["Hoda", 1012345678]], Giza: [["x"]] }));
     expect(sheets.map(({ name }) => name)).toEqual(["Cairo", "Giza"]);
@@ -42,13 +78,13 @@ describe("an Excel file", () => {
     expect(findHeader(sheets[0]!.rows)).toBe(1);
   });
 
-  it("is text for dates, and nothing for errors", () => {
+  it("is text for dates, and names an error", () => {
     const sheet = XLSX.utils.aoa_to_sheet([["a", "b", "c"]]);
     sheet.A2 = { t: "n", v: 46000, z: "yyyy-mm-dd" };
     sheet.B2 = { t: "e", v: 0x2a };
     sheet.C2 = { t: "s", v: "x" };
     sheet["!ref"] = "A1:C2";
-    expect(cellsOf(read("a.xlsx", book({ Leads: sheet }))[0]!)[1]).toEqual(["2025-12-09", "", "x"]);
+    expect(cellsOf(read("a.xlsx", book({ Leads: sheet }))[0]!)[1]).toEqual(["2025-12-09", "#N/A", "x"]);
   });
 
   it("of 5,000 rows comes in whole; one more says so", () => {

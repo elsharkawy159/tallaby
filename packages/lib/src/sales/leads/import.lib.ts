@@ -8,6 +8,8 @@ import { INVITE_LINKS_MAX } from "../invites/invites.lib";
 import { leadFields, phoneKey, phoneText, searchWords, type LeadFields, type LeadFilter, type LeadRow, type PhoneCountry } from "./leads.lib";
 
 export const IMPORT_MAX_ROWS = 5000;
+/** How far down an Excel sheet is read, with its empty rows. */
+export const READ_ROWS = 20_000;
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 /** Rows in one request. */
 export const IMPORT_BATCH = 200;
@@ -257,6 +259,9 @@ export function pickCells(cells: unknown[], mapping: ColumnMapping): ImportRow["
 
 const isEmptyValue = (value: unknown) => value === null || (Array.isArray(value) && value.length === 0);
 
+/** What Excel writes in a cell whose formula failed: #N/A, #NAME?, #DIV/0! */
+const CELL_ERROR = /^#(?:N\/A|[A-Z_]+[?!]|DIV\/0!)$/;
+
 /** A lead of some cells, or what is wrong with them. Names, phone, email and too long texts refuse the row; any other field that can't be read is left out. */
 export function readCells(cells: ImportRow["cells"], country: PhoneCountry = "20"): ReadRow {
   const wrong: WrongCell[] = [];
@@ -276,7 +281,11 @@ export function readCells(cells: ImportRow["cells"], country: PhoneCountry = "20
     left.push(field);
     return empty;
   };
-  const line = (field: "businessName" | "contactName" | "city" | "source" | "note") => read(field, text(field));
+  const line = (field: "businessName" | "contactName" | "city" | "source" | "note") => {
+    const isError = CELL_ERROR.test(text(field));
+    if (isError) left.push(field);
+    return read(field, isError ? "" : text(field));
+  };
 
   const names = { businessName: line("businessName"), contactName: line("contactName") };
   if (!names.businessName && !names.contactName && !wrong.length) wrong.push({ field: "businessName", reason: "missing" });

@@ -248,6 +248,42 @@ describe.skipIf(!TEST_DATABASE_URL)("importing leads (integration)", { timeout: 
       // The same batch again, with somebody else.
       expect(ok(await send(importId, rows, { assignTo: { memberId: fine.id } })).counts.new).toBe(2);
     });
+
+    it("never the admin themself, nor a team they manage: in an import and afterwards (ruling L-22)", async () => {
+      const login = await makeAdmin("sales.manage");
+      admins.push(login.id);
+      const own = await makeEmployee({ userId: login.id, linkedAt: "2026-01-01", email: login.email, role: "manager" });
+      const colleague = await person();
+      const refused = { ok: false, error: "own_account" };
+      const forms = [{ memberId: own.id }, { memberId: own.id.toUpperCase() }, { evenly: [colleague.id, own.id] }, { teamManagerId: own.id }];
+      const rows = many(2);
+      const importId = await start(2, login.id);
+      for (const assignTo of forms) expect(await send(importId, rows, { assignTo }, login.id), JSON.stringify(assignTo)).toEqual(refused);
+      expect(await leadsOf(importId)).toEqual([]);
+      ok(await send(importId, rows, { assignTo: { memberId: colleague.id } }, login.id));
+      const me = { kind: "admin", userId: login.id } as const;
+      const leadIds = (await leadsOf(importId)).map(({ id }) => id);
+      for (const to of forms) expect(await s.assignLeads(me, { leadIds, to }), JSON.stringify(to)).toEqual(refused);
+      expect((await leadsOf(importId)).map((lead) => lead.ownerMemberId)).toEqual([colleague.id, colleague.id]);
+
+      // Another admin can, and who has leads can give them away.
+      for (const to of [{ memberId: own.id }, { teamManagerId: own.id }]) {
+        expect(ok(await s.assignLeads(viewer, { leadIds, to })).moved).toBe(2);
+        expect(ok(await s.assignLeads(me, { leadIds, to: null })).moved).toBe(2);
+      }
+      ok(await s.assignLeads(viewer, { leadIds, to: { teamManagerId: own.id } }));
+      // In the partners app the same person is a manager, and gives out their team's leads, also to themself.
+      expect(ok(await s.assignLeads({ kind: "member", userId: login.id }, { leadIds, to: { memberId: own.id } })).moved).toBe(2);
+    });
+
+    it("nor a record that waits for the admin's email", async () => {
+      const login = await makeAdmin("sales.manage");
+      admins.push(login.id);
+      const waiting = await makeEmployee({ userId: null, linkedAt: null, email: login.email.toUpperCase() });
+      const { importId } = await importAll(many(1), {}, login.id);
+      const leadIds = (await leadsOf(importId)).map(({ id }) => id);
+      expect(await s.assignLeads({ kind: "admin", userId: login.id }, { leadIds, to: { memberId: waiting.id } })).toEqual({ ok: false, error: "own_account" });
+    });
   });
 
   describe("an import that stops half-way", () => {
@@ -263,6 +299,13 @@ describe.skipIf(!TEST_DATABASE_URL)("importing leads (integration)", { timeout: 
       expect(ok(await s.listImports(admin)).imports.find(({ id }) => id === importId)!.finishedAt).not.toBeNull();
       expect((await audits(admin)).filter((row) => row.targetId === importId).map((row) => row.action).sort()).toEqual(["sales_leads_import_started", "sales_leads_imported"]);
       expect(await send(importId, many(1), { batch: 2 })).toMatchObject({ ok: false, error: "invalid" });
+    });
+    it("isn't listed before something of it was sent", async () => {
+      const importId = await start(1);
+      const listed = async () => ok(await s.listImports(admin)).imports.some(({ id }) => id === importId);
+      expect(await listed()).toBe(false);
+      ok(await send(importId, many(1)));
+      expect(await listed()).toBe(true);
     });
     it("is continued only by who started it", async () => {
       const importId = await start(1);

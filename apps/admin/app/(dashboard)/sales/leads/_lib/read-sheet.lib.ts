@@ -4,10 +4,14 @@
  * rules in `@workspace/lib/sales/leads` refuse it as a phone.
  */
 import * as XLSX from "xlsx";
-import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseCsv, sheetKind, type SheetRow } from "@workspace/lib/sales/leads";
+import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseCsv, READ_ROWS, sheetKind, type SheetRow } from "@workspace/lib/sales/leads";
 
-/** `rows`: without the empty ones, each with its number in the file. `tooMany`: there are more than an import takes. */
-export type Sheet = { name: string; rows: SheetRow[]; tooMany: boolean };
+/**
+ * `rows`: without the empty ones, each with its number in the file; `hidden`: the numbers of those
+ * that Excel hides or filters out. `tooMany`: there are more than an import takes. `isCut`: the
+ * sheet goes on below the last row that is read.
+ */
+export type Sheet = { name: string; rows: SheetRow[]; hidden: number[]; tooMany: boolean; isCut: boolean };
 export type FileProblem = "too_big" | "unsupported" | "not_its_name" | "unreadable" | "empty";
 export type ReadFile = { ok: true; sheets: Sheet[] } | { ok: false; error: FileProblem };
 
@@ -15,25 +19,29 @@ export type ReadFile = { ok: true; sheets: Sheet[] } | { ok: false; error: FileP
 const ABOVE = 10;
 const MAX_COLUMNS = 100;
 
+/** A value that lost digits has zeros there: `1.01235E+09` in a CSV that Excel opened is 1012350000, and then shown as `1.01E+09`. */
+const hasLostDigits = (value: number, format: string, shown: string) => (/[0#?.]E[+-]/i.test(format) || /^\d(?:\.\d+)?E\+\d+$/i.test(shown)) && /[1-9]0{4,}$/.test(String(value));
+
 const textOfCell = (cell: XLSX.CellObject | undefined): string => {
-  if (!cell || cell.t === "e" || cell.v === undefined || cell.v === null) return "";
+  if (!cell || cell.v === undefined || cell.v === null) return "";
+  // `#N/A`: refused as a phone or an email, and left out of anything else.
+  if (cell.t === "e") return cell.w ?? "#N/A";
   if (cell.t !== "n") return String(cell.v);
-  const shown = cell.w ?? "";
+  const shown = (cell.w ?? "").trim();
   if (cell.z && XLSX.SSF.is_date(String(cell.z))) return shown;
-  // `1.01E+09` that stands for exactly that: the other digits are gone.
-  if (/^\d(?:\.\d+)?E\+\d+$/i.test(shown.trim()) && !isGeneral(cell.z) && Number(shown) === cell.v) return shown.trim();
+  if (hasLostDigits(Number(cell.v), String(cell.z ?? ""), shown)) return /E/i.test(shown) ? shown : Number(cell.v).toExponential();
   return String(cell.v);
 };
-const isGeneral = (format: unknown) => !format || /^general$/i.test(String(format));
 
-function sheetOf(name: string, rows: Iterable<SheetRow>): Sheet {
+function sheetOf(name: string, rows: Iterable<SheetRow>, { isHidden = () => false, isCut = false }: { isHidden?: (row: number) => boolean; isCut?: boolean } = {}): Sheet {
   const kept: SheetRow[] = [];
+  const made = (tooMany: boolean): Sheet => ({ name, rows: kept, hidden: kept.map(({ row }) => row).filter(isHidden), tooMany, isCut });
   for (const { row, cells } of rows) {
     if (!cells.some((cell) => cell.trim())) continue;
-    if (kept.length === IMPORT_MAX_ROWS + ABOVE) return { name, rows: kept, tooMany: true };
+    if (kept.length === IMPORT_MAX_ROWS + ABOVE) return made(true);
     kept.push({ row, cells: cells.slice(0, MAX_COLUMNS) });
   }
-  return { name, rows: kept, tooMany: false };
+  return made(false);
 }
 
 function* rowsOfSheet(sheet: XLSX.WorkSheet): Generator<SheetRow> {
@@ -65,8 +73,12 @@ export function readSheets(fileName: string, bytes: Uint8Array): ReadFile {
   try {
     if (kind === "csv") sheets = [sheetOf("", parseCsv(textOf(bytes)).map((cells, index) => ({ row: index + 1, cells })))];
     else {
-      const book = XLSX.read(bytes, { type: "array", dense: true, cellNF: true, cellHTML: false, sheetRows: 20_000 });
-      sheets = book.SheetNames.map((name) => sheetOf(name, rowsOfSheet(book.Sheets[name]!)));
+      // `cellStyles` tells which rows are hidden.
+      const book = XLSX.read(bytes, { type: "array", dense: true, cellNF: true, cellHTML: false, cellStyles: true, sheetRows: READ_ROWS });
+      sheets = book.SheetNames.map((name) => {
+        const sheet = book.Sheets[name]!;
+        return sheetOf(name, rowsOfSheet(sheet), { isHidden: (row) => sheet["!rows"]?.[row - 1]?.hidden === true, isCut: sheet["!fullref"] !== undefined && XLSX.utils.decode_range(sheet["!fullref"]).e.r >= READ_ROWS });
+      });
     }
   } catch {
     return { ok: false, error: "unreadable" };

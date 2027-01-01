@@ -30,6 +30,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Leads (integration)", { timeout: 
   let runner: string;
   let outsider: string;
   let member: string;
+  const admins: string[] = [];
   const printed: unknown[][] = [];
   const as = (id: string, role = "admin") => Object.assign(session, { id, role });
 
@@ -39,14 +40,15 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Leads (integration)", { timeout: 
     pages = await import("./_lib/leads-pages.server");
     runner = (await makeAdmin("sales.manage")).id;
     outsider = (await makeAdmin()).id;
+    admins.push(runner, outsider);
     member = (await makeEmployee({ linkedAt: null })).id;
     for (const method of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, method).mockImplementation((...args) => void printed.push(args));
   }, 120_000);
   beforeEach(() => as(runner));
   afterAll(async () => {
     vi.restoreAllMocks();
-    await d.db.delete(d.salesLeads).where(inArray(d.salesLeads.createdBy, [runner, outsider]));
-    await d.db.delete(d.salesLeadImports).where(inArray(d.salesLeadImports.createdBy, [runner, outsider]));
+    await d.db.delete(d.salesLeads).where(inArray(d.salesLeads.createdBy, admins));
+    await d.db.delete(d.salesLeadImports).where(inArray(d.salesLeadImports.createdBy, admins));
     await cleanUp();
   }, 120_000);
 
@@ -101,6 +103,22 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Leads (integration)", { timeout: 
     expect(await pages.loadLead(runner, randomUUID())).toBe("not_found");
     // Neither the hash of an old address nor the key that makes an email unique.
     expect(JSON.stringify([list, one])).not.toMatch(/emailKey|emailHash|hash/i);
+  });
+
+  it("an admin who is also a manager isn't in the lists of who can get leads, and is refused", async () => {
+    const login = await makeAdmin("sales.manage");
+    admins.push(login.id);
+    const own = await makeEmployee({ userId: login.id, linkedAt: "2026-01-01", email: login.email, role: "manager" });
+    const { lead } = await importOne();
+    for (const page of [await pages.loadLeads(login.id, { page: 1 }), await pages.loadLead(login.id, lead.id), await pages.loadImport(login.id)]) {
+      if (typeof page === "string") throw new Error(page);
+      expect([page.people, page.managers].map((list) => list.some(({ id }) => id === own.id))).toEqual([false, false]);
+      expect(page.people.some(({ id }) => id === member)).toBe(true);
+    }
+    const others = await pages.loadImport(runner);
+    expect(others).toMatchObject({ managers: expect.arrayContaining([{ id: own.id, name: own.name }]) });
+    as(login.id);
+    expect(await actions.assignLeadsAction({ leadIds: [lead.id], to: { teamManagerId: own.id } })).toEqual({ ok: false, error: "own_account" });
   });
 
   it("a search is the same list, and its words stay out of the answer", async () => {

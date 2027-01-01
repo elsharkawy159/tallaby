@@ -74,6 +74,8 @@ describe("the texts", () => {
     for (const code of PHONE_COUNTRIES) expect(COUNTRY_LABELS[code]).toContain(`(+${code})`);
     expect(reasonOf({ result: "wrong", wrong: [{ field: "businessName", reason: "missing" }, { field: "phone", reason: "missing" }] })).toBe("No name. No phone or email");
     expect(reasonOf({ result: "duplicate_in_file", sameAs: 7 })).toBe("Same phone or email as row 7");
+    // The store may have another email by now.
+    expect(reasonOf({ result: "is_merchant" })).toBe("A store on Tallaby was opened with this email, or uses it now");
   });
   it("never use a dash as punctuation or an exclamation mark", () => {
     for (const text of Object.values(LEAD_ERRORS)) expect(text).not.toMatch(/—|!/);

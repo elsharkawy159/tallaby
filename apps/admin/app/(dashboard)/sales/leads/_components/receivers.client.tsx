@@ -87,9 +87,8 @@ export function ReceiverChoice({ value, onChange, receivers, shared, disabled }:
                               disabled={!on && value.evenly.length >= SHARE_MAX}
                               onCheckedChange={(next) => onChange({ ...value, evenly: next === true ? [...value.evenly, person.id] : value.evenly.filter((one) => one !== person.id) })}
                             />
-                            <span className="min-w-0 flex-1 truncate">
-                              <bdi>{person.name}</bdi>
-                            </span>
+                            {/* As wide as the name, so an Arabic one stands here and not at the far end. */}
+                            <bdi className="min-w-0 truncate">{person.name}</bdi>
                           </Label>
                         </li>
                       );

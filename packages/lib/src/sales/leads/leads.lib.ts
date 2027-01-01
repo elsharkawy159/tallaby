@@ -52,6 +52,8 @@ export type LeadErrorCode =
   | "daily_limit"
   /** Who gets the leads must be active (they may start later), and be in the manager's own team. */
   | "assignee_invalid"
+  /** An admin gives no leads to themself, nor to a team they manage (ruling L-22). */
+  | "own_account"
   /** More leads than one export holds (EXPORT_MAX): choose a filter. */
   | "too_many";
 export type LeadRefusal = {
@@ -223,7 +225,8 @@ function digitsOf(raw: unknown): Typed | null {
     .replace(/\s*[,،]$/, "")
     // "02/27654321": an area code and its number. A slash anywhere else is between two numbers.
     .replace(/^(0\d{1,2})\s*\/\s*(?=[1-9])/, "$1 ");
-  if (typed.length > 40) return null;
+  // `+20-1012345678` typed in Excel is a sum: -1012345658 has the digits of somebody else's phone.
+  if (typed.length > 40 || /^[^\d-]*-/.test(typed)) return null;
   const text = typed.replace(/^([()\d\s.-]+)\+$/, "+$1").replace(/^(\(?)(\d{1,3})\+/, (all, open, code) => (code === "20" || code in NATIONAL ? `+${open}${code}` : all));
   // Any other + is between a number and the next one: "01012345678+2".
   if (!/^\(?\+?[()\d\s.-]+$/.test(text)) return null;
@@ -272,10 +275,11 @@ function isDoubtful(text: string, key: string, from: PhoneCountry): boolean {
   if (/^(?:0|[1-9]\d*)\.\d+$/.test(text) || /^[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(text)) return true;
   const groups = [...text.matchAll(/\d+/g)];
   const [before = "", last = ""] = groups.slice(-2).map(([digits]) => digits);
-  // "20345678 02", "1234567 - 040": a number inside a city, and the next one or its area code.
-  if (/^[1-9]/.test(text) && groups.length > 1 && last.startsWith("0")) {
-    const start = text.slice(0, groups.at(-1)!.index).replace(/\D/g, "").length;
-    if (groups.length === 2 ? start >= 6 : start >= 6 && start <= 8 && last.length <= 3) return true;
+  // "20345678 02", "1234567 - 040": a number inside a city, and its area code. In "100 1234 056" it is the end of a mobile.
+  if (/^[1-9]/.test(text) && /^0\d{1,2}$/.test(last)) {
+    const start = text.slice(0, groups.at(-1)!.index);
+    const size = start.replace(/\D/g, "").length;
+    if (size >= 6 && (groups.length === 2 || (size <= 8 && /(?:\s-|-\s|\()\s*$/.test(start)))) return true;
   }
   const country = countryOf(key);
   const hasLength = key.startsWith("20") || (country !== undefined && !ANY_LENGTH.includes(country));

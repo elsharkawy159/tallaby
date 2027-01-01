@@ -124,10 +124,22 @@ describe("the key of a phone", () => {
   });
 
   it("a short number and a second group that starts with 0 is refused", () => {
-    for (const raw of ["1234567 - 040", "20345678 02", "123456 0401", "123 4567 - 040", "1234567 (040)"]) expect(phoneKey(raw), raw).toBeNull();
+    for (const raw of ["1234567 - 040", "1234567 040", "20345678 02", "123 4567 - 040", "1234567 (040)"]) expect(phoneKey(raw), raw).toBeNull();
     // A whole number in groups may have one that starts with 0.
     for (const raw of ["010 1234 0567", "20 10 1234 0567", "10 1234 0567", "+20 10 1234 0567"]) expect(phoneKey(raw), raw).toBe("201012340567");
     expect(phoneKey("010 12 34 50 02")).toBe("201012345002");
+    // Also without its first zero.
+    for (const raw of ["100 1234 056", "10 0123 4056", "100-1234-056"]) expect(phoneKey(raw), raw).toBe("201001234056");
+    expect(phoneKey("10 123 45 067")).toBe("201012345067");
+    expect(phoneKey("501 234 056", "971")).toBe("971501234056");
+    expect(phoneKey("6 12 34 56 07", "33")).toBe("33612345607");
+  });
+
+  it("a minus before the number is a sum or a mistake, never a phone", () => {
+    for (const raw of [-1012345658, "-1012345658", "-01012345658", "-201012345658", " - 1012345658", "(-1012345658)", "( -01012345658", "+-201012345658", "-+201012345658", "\u200e-1012345658", "\u202b\u2013 01012345658", "\u22121012345658", "'-1012345658"])
+      for (const country of ["20", "966"] as const) expect(phoneKey(raw, country), String(raw)).toBeNull();
+    expect(phoneKey("-512345678", "966")).toBeNull();
+    for (const raw of ["010-1234-5678", "+20-1012345678", "(+20)-1012345678"]) expect(phoneKey(raw), raw).toBe("201012345678");
   });
 
   it("a slash after the area code and one comma at the end are read; two numbers never are", () => {

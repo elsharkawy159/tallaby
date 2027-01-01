@@ -210,7 +210,7 @@ export async function finishImport(actorId: string, importId: string, q: Queryab
   });
 }
 
-/** The latest imports, of every admin. */
+/** The latest imports, of every admin. One that nothing was sent of, as when the page was left at that moment, isn't one. */
 export async function listImports(actorId: string, q: Queryable = db): Promise<LeadResult<{ imports: LeadImport[] }>> {
   return leadChange(q, async (tx) => {
     await assertAdmin(tx, actorId);
@@ -218,6 +218,7 @@ export async function listImports(actorId: string, q: Queryable = db): Promise<L
       .select({ id: salesLeadImports.id, fileName: salesLeadImports.fileName, counts: salesLeadImports.counts, by: users.fullName, startedAt: salesLeadImports.startedAt, finishedAt: salesLeadImports.finishedAt })
       .from(salesLeadImports)
       .leftJoin(users, eq(users.id, salesLeadImports.createdBy))
+      .where(sql`${salesLeadImports.counts}->'batches' <> '{}'::jsonb`)
       .orderBy(desc(salesLeadImports.startedAt), asc(salesLeadImports.id))
       .limit(10);
     return { imports: files.map(({ counts, ...file }) => ({ ...file, rows: (counts as Kept).rows, counts: countsOf(counts as Kept) })) };

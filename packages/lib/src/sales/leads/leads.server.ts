@@ -15,6 +15,7 @@ import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "
 import { hasStore } from "../invites/invites.server";
 import type { InviteIndustry } from "../invites/invites.lib";
 import { longText } from "../input.lib";
+import { ownRecordTest } from "../plans.server";
 import { can, type SalesRole } from "../roles.lib";
 import { hashOf } from "../token.server";
 import {
@@ -288,18 +289,20 @@ export async function assignLeads(viewer: LeadViewer, input: AssignLeadsInput, q
 /**
  * Who gets leads, locked so they can't leave meanwhile. They must be active, or nobody would
  * see the leads; the leads can wait for somebody who starts later. Answers who each lead goes
- * to, by who has it now; `before`: how many of the same file were shared already.
+ * to, by who has it now; `before`: how many of the same file were shared already. An admin who
+ * works here too can't get any from themself: a lead can bring a bonus (ruling L-22).
  */
 export async function lockReceiver(tx: Tx, reach: LeadReach, to: z.output<typeof receiverSchema> | null): Promise<(leads: Pick<Holder, "ownerMemberId">[], before?: number) => Holder[]> {
   if (!to) return (leads) => leads.map(() => ({ ownerMemberId: null, teamManagerId: null }));
   const toTeam = "teamManagerId" in to;
   const ids = [...new Set((toTeam ? [to.teamManagerId] : "evenly" in to ? to.evenly : [to.memberId]).map((id) => id.toLowerCase()))];
   const people = await tx
-    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}`, managerId: salesMembers.managerId })
+    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}`, managerId: salesMembers.managerId, userId: salesMembers.userId, email: salesMembers.email })
     .from(salesMembers)
     .where(and(inArray(salesMembers.id, ids), eq(salesMembers.status, "active")))
     .orderBy(salesMembers.id)
     .for("share");
+  if (reach.kind === "admin" && people.some(await ownRecordTest(tx, reach.id))) throw new LeadError("own_account");
   const fits = new Set(
     people
       .filter((person) => can(person.role, toTeam ? "leads.team" : "leads.own"))

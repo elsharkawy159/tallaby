@@ -2,7 +2,7 @@
  * Every English text of Admin › Sales team › Leads (ROADMAP.md F-202d, ruling S10: Admin is
  * English only). Short, plain words. No text here repeats a contact or what a cell says.
  */
-import { EXPORT_MAX, IMPORT_MAX_ROWS, type ContactKind, type LeadErrorCode, type LeadField, type LeadFields, type LeadSort, type PhoneCountry, type RowOutcome, type WrongReason } from "@workspace/lib/sales/leads";
+import { EXPORT_MAX, IMPORT_MAX_ROWS, READ_ROWS, type ContactKind, type LeadErrorCode, type LeadField, type LeadFields, type LeadSort, type PhoneCountry, type RowOutcome, type WrongReason } from "@workspace/lib/sales/leads";
 import type { FileProblem } from "../leads/_lib/read-sheet.lib";
 
 export type LeadAnswerCode = LeadErrorCode | "failed";
@@ -11,18 +11,22 @@ const count = (value: number) => value.toLocaleString("en-US");
 const leads = (value: number) => `${count(value)} lead${value === 1 ? "" : "s"}`;
 const rows = (value: number) => `${count(value)} row${value === 1 ? "" : "s"}`;
 
+/** Also an address that the store has changed since. */
+const MERCHANT_EMAIL = "A store on Tallaby was opened with this email, or uses it now";
+
 /** One message for each code the server can answer. */
 export const LEAD_ERRORS: Record<LeadAnswerCode, string> = {
   not_allowed: "Your account can't do this. Ask someone with pay access.",
   not_found: "This lead no longer exists, or can't be changed.",
   invalid: "Some fields need another look.",
   is_lead: "Another open lead already has this phone or email.",
-  is_merchant: "A store on Tallaby already uses this email.",
+  is_merchant: `${MERCHANT_EMAIL}.`,
   changed: "Someone else changed this lead while you had it open. Nothing was saved. Reload to see it, then make your change again.",
   busy: "Someone else is saving the same leads. Nothing was saved. Try again in a moment.",
   system_status: "Tallaby sets this status by itself, so it can't be changed here.",
   daily_limit: "Too many leads were added today. Try again tomorrow.",
   assignee_invalid: "This person or team can't get leads now. Choose someone who is active.",
+  own_account: "You can't give leads to yourself or to your own team. Another admin can.",
   too_many: `One file holds at most ${count(EXPORT_MAX)} leads. Choose a filter first.`,
   failed: "This didn't work, and nothing was saved. Try again.",
 };
@@ -216,6 +220,8 @@ export const LEADS_COPY = {
       countryHint: "Phones with + or 00 keep their own country.",
       need: "Choose a column for a name, and one for the phone or the email.",
       twice: "Two fields use the same column. Choose another for one of them.",
+      hidden: (value: number) => `${rows(value)} ${value === 1 ? "is" : "are"} hidden or filtered out in Excel, and ${value === 1 ? "comes" : "come"} in too. To leave ${value === 1 ? "it" : "them"} out, delete ${value === 1 ? "it" : "them"} from the file first.`,
+      cut: `This sheet has more rows than an import takes: nothing below row ${count(READ_ROWS)} is read. If there are leads below it, move them to another file.`,
       next: (value: number) => `Check ${rows(value)}`,
     },
     check: {
@@ -225,7 +231,7 @@ export const LEADS_COPY = {
       title: "What we found",
       hint: "Only the new ones come in. Leads that exist are never changed.",
       phoneOfMerchant: (value: number) => `${count(value)} of the new ones ${value === 1 ? "has" : "have"} the phone of a merchant on Tallaby, and still ${value === 1 ? "comes" : "come"} in, with a note on the lead's page.`,
-      left: (value: number) => `${rows(value)} ${value === 1 ? "has" : "have"} an industry, website, social link or score we can't read. ${value === 1 ? "It comes" : "They come"} in without it.`,
+      left: (value: number) => `${rows(value)} ${value === 1 ? "has" : "have"} something we can't read, like a website or a score. ${value === 1 ? "It comes" : "They come"} in without it.`,
       unreadTitle: "Phones and emails we can't read",
       unreadHint: "Correct them in your file and import it again: leads that are already in are skipped. Excel may have cut the digits of a long number, and short business lines, like 16789, can't be saved as a phone.",
       firstRows: (shown: number, total: number) => (shown < total ? `First ${shown} of ${count(total)}` : rows(total)),
@@ -272,7 +278,7 @@ export const LEADS_COPY = {
 export function reasonOf({ result, sameAs, wrong }: { result: RowOutcome; sameAs?: number; wrong?: { field: LeadField; reason: WrongReason }[] }): string {
   if (result === "duplicate_in_file") return sameAs ? `Same phone or email as row ${sameAs}` : "Same phone or email as another row";
   if (result === "is_lead") return "An open lead has this phone or email";
-  if (result === "is_merchant") return "A store on Tallaby uses this email";
+  if (result === "is_merchant") return MERCHANT_EMAIL;
   if (result === "new") return "";
   return (wrong ?? [])
     .map(({ field, reason }) => {

@@ -96,6 +96,16 @@ describe("one row of the file", () => {
   it("comes in without an extra it can't read, and says which", () => {
     expect(row("Hoda", "01012345678", "", "guns", "no site", "4.5", "", "@hoda")).toMatchObject({ lead: { industry: null, website: null, score: null, socialLinks: [] }, left: ["industry", "website", "socialLinks", "score"] });
   });
+  it("Excel's own error refuses a phone or an email, and leaves out anything else", () => {
+    for (const error of ["#N/A", "#NAME?", "#VALUE!", "#DIV/0!"]) {
+      expect(row("Hoda", error, "hoda@shop.test"), error).toEqual({ wrong: [{ field: "phone", reason: "unreadable" }] });
+      expect(row("Hoda", "01012345678", error), error).toEqual({ wrong: [{ field: "email", reason: "unreadable" }] });
+      expect(row("Hoda", "01012345678", "", error, error, error, error, error), error).toMatchObject({ lead: { industry: null, website: null, score: null, note: null, socialLinks: [] }, left: expect.arrayContaining(["industry", "website", "score", "note", "socialLinks"]) });
+      expect(row(error, "01012345678"), error).toEqual({ wrong: [{ field: "businessName", reason: "missing" }] });
+    }
+    expect(readCells({ businessName: "#N/A", contactName: "Hoda", phone: "01012345678", city: "#REF!" })).toMatchObject({ lead: { businessName: null, contactName: "Hoda", city: null }, left: ["businessName", "city"] });
+    expect(row("#Hoda", "01012345678")).toMatchObject({ lead: { businessName: "#Hoda" }, left: [] });
+  });
   it("a column that wasn't chosen isn't read", () => {
     expect(pickCells(["Hoda", "secret"], { businessName: 0 })).toEqual({ businessName: "Hoda" });
     expect(readRow(["Hoda", "01012345678"], { businessName: 0, phone: 9 })).toEqual({ wrong: [{ field: "phone", reason: "missing" }] });

@@ -84,6 +84,8 @@ export function ImportWizard({ receivers }: { receivers: Receivers }) {
 
   const sheet = chosen?.sheets[chosen.sheet];
   const fileRows = chosen && sheet ? leadRows(sheet.rows, chosen.header) : [];
+  const isHidden = new Set(sheet?.hidden);
+  const hiddenRows = fileRows.filter(({ row }) => isHidden.has(row)).length;
 
   const check = async () => {
     if (!chosen) return;
@@ -150,7 +152,7 @@ export function ImportWizard({ receivers }: { receivers: Receivers }) {
     if (end.refusal) {
       const { error } = end.refusal;
       const names = "assigneeIds" in end.refusal ? end.refusal.assigneeIds : undefined;
-      return stopWith({ text: names?.length ? LEADS_COPY.assign.notActive(namesOf(names, receivers)) : messageOf(error, text.run.failed), isReceiver: error === "assignee_invalid" });
+      return stopWith({ text: names?.length ? LEADS_COPY.assign.notActive(namesOf(names, receivers)) : messageOf(error, text.run.failed), isReceiver: error === "assignee_invalid" || error === "own_account" });
     }
     const finished = await finishImportAction(id).catch(() => ({ ok: false as const, error: "failed" as const }));
     if (!finished.ok) return stopWith({ text: messageOf(finished.error, text.run.failed) });
@@ -198,6 +200,7 @@ export function ImportWizard({ receivers }: { receivers: Receivers }) {
           chosen={chosen}
           onChange={(patch) => setChosen({ ...chosen, ...patch })}
           count={fileRows.length}
+          hidden={hiddenRows}
           isTooMany={sheet.tooMany || fileRows.length > IMPORT_MAX_ROWS}
           example={(at) => fileRows.find(({ cells }) => cells[at]?.trim())?.cells[at]}
           onBack={startAgain}
@@ -271,7 +274,11 @@ export function ImportWizard({ receivers }: { receivers: Receivers }) {
                   >
                     {hasStarted ? text.run.resume : text.run.start(checked.counts.new)}
                   </Button>
-                  {!hasStarted && (
+                  {hasStarted ? (
+                    <Button type="button" variant="outline" onClick={startAgain}>
+                      {text.another}
+                    </Button>
+                  ) : (
                     <Button type="button" variant="outline" onClick={() => go(2)}>
                       {text.backStep}
                     </Button>
@@ -377,6 +384,7 @@ function Columns({
   chosen,
   onChange,
   count,
+  hidden,
   isTooMany,
   example,
   onBack,
@@ -385,12 +393,14 @@ function Columns({
   chosen: Chosen;
   onChange: (patch: Partial<Chosen>) => void;
   count: number;
+  /** How many of them Excel doesn't show. */
+  hidden: number;
   isTooMany: boolean;
   example: (at: number) => string | undefined;
   onBack: () => void;
   onNext: () => void;
 }) {
-  const { rows } = chosen.sheets[chosen.sheet]!;
+  const { rows, isCut } = chosen.sheets[chosen.sheet]!;
   const { mapping, header } = chosen;
   const width = Math.max(...rows.map(({ cells }) => cells.length));
   const names = Array.from({ length: width }, (_, at) => (header === null ? "" : rows[header]!.cells[at]?.trim()) || text.columns.column(at + 1));
@@ -437,6 +447,8 @@ function Columns({
             );
           })}
         </div>
+        {hidden > 0 && <p className="text-sm">{text.columns.hidden(hidden)}</p>}
+        {isCut && !isTooMany && <p className="text-sm">{text.columns.cut}</p>}
         {problem && (
           <p role="status" className="text-sm text-destructive-foreground">
             {problem}
