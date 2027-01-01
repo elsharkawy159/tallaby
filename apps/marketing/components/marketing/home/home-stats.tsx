@@ -10,7 +10,7 @@ import { CountUp } from "./count-up.client";
 type Stat = { key: string; value: number | null; text?: string; label: string; money?: boolean };
 
 /**
- * The strip right after the hero (2026-11-25): real platform figures rounded down to a round step
+ * The strip under "What is Tallaby?" (2026-11-25): real platform figures rounded down to a round step
  * (platform-stats.lib; stores are the real count and the GMV replaced products, owner 2026-12-23). A figure too
  * small to show gives way to a non-number fact, so the strip always has four cells.
  */
