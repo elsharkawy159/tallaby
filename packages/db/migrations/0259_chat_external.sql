@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS public.chat_site_reads (
   -- Held by one worker at a time; free again when the time passes.
   lease uuid,
   lease_until timestamptz,
+  -- The website was too busy: not before this.
+  next_at timestamptz,
   started_at timestamptz NOT NULL DEFAULT now(),
   ended_at timestamptz,
   live_at timestamptz,
@@ -123,6 +125,8 @@ CREATE TABLE IF NOT EXISTS public.chat_products (
   title text NOT NULL,
   -- What the website showed at seen_at. Three decimals: Kuwait, Jordan. Null = not sure.
   price numeric(12,3),
+  -- Choices cost different amounts, and price is the lowest.
+  price_from boolean NOT NULL DEFAULT false,
   list_price numeric(12,3),
   currency text,
   available boolean,

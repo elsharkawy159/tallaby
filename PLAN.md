@@ -5120,7 +5120,10 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Differs from the plan:** each reading writes its own rows and the chat uses `live_run`; a reading ends after 24 hours; no answer from robots.txt (5xx) means nothing is read.
 - **The dashboard's `fetch-product`** uses the shared page parts; its results on 7 sample pages were recorded before the move and are the same.
 - **Checks:** store-reader 48 tests, chat-agent 209 (3 live ones skipped), agent core 22, dashboard `app/api` 108; types clean in the changed packages and the dashboard; `0259` ran twice. Real network: web-scraping.dev (a practice site), 13 of 13 names and prices right.
-- **Still open:** the 10 real stores the owner names, before Task 4.
+- **Real stores (the owner's 11, public pages, 2027-01-01): 7 read, 4 not.** Products found, and names and prices that matched their page: tibattx 247 (20 of 20), abceg 214 (20/20), homerah 73 and taza 70 (both unfinished in 2.5 minutes; 17 of 17 checked and 20/20), deutschgo2 38 (20/20), avoraluxury 28 (20/20), soulbeauty 23 (20/20). First 50 products: 15 to 58 seconds, taza 69. Not read: bloomy, smarttoys, organic0, aywatch (Easy Orders; no site map found, and the product list is loaded by JavaScript from api.easy-orders.net, which was not read).
+- **Fixed from that test:** connections are used again (the Easy Orders server drops many new ones), silent pages are asked again, a busy site gets a minute's rest and then one page every 1.5 seconds, a store's second address works, `?order=1` doubles are dropped, and `price_from` marks a price that is the lowest of several.
+- **Checks after the fixes:** store-reader 54 tests, chat-agent 210 (3 live ones skipped), agent 199, `packages/lib` agents and webhooks 127, dashboard `app/api` 108.
+- **Still open:** the owner decides how to read Easy Orders stores, before Task 4.
 
 ### 2027-01-01 — F-206b Tallaby Chat phase 2: answers on Tallaby (migration `0256` on a local database only; not deployed)
 

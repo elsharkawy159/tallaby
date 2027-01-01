@@ -66,7 +66,7 @@ describe("AI layers", () => {
 
   it("the store reader knows no product of ours and no database", () => {
     const imports = outsideImports(path.join(PACKAGES, "store-reader/src/index.ts"));
-    expect(imports.filter(([, name]) => name !== "cheerio" && name !== "@workspace/lib/agents/safe-fetch")).toEqual([]);
+    expect(imports.filter(([, name]) => name !== "cheerio" && !name.startsWith("node:") && name !== "@workspace/lib/agents/safe-fetch")).toEqual([]);
     expect(imports.length).toBeGreaterThan(1);
   });
 

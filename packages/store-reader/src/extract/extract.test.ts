@@ -42,13 +42,15 @@ describe("prices", () => {
 describe("product pages", () => {
   it("reads JSON-LD with a sale price, as newer WooCommerce writes it", () => {
     const offer = { "@type": "Offer", availability: "http://schema.org/OutOfStock", priceSpecification: [{ price: "300.00", priceCurrency: "EGP" }, { price: "400.00", priceCurrency: "EGP", priceType: "https://schema.org/ListPrice" }] };
-    expect(read(ld({ "@graph": [{ "@type": "Product", name: "شمعة &amp; عود", image: ["/a.jpg"], description: "<p>رائحة</p>", offers: [offer] }] }))).toEqual({ url: URL_, title: "شمعة & عود", price: 300, listPrice: 400, currency: "EGP", available: false, options: [], image: "https://shop.com/a.jpg", summary: "رائحة" });
+    expect(read(ld({ "@graph": [{ "@type": "Product", name: "شمعة &amp; عود", image: ["/a.jpg"], description: "<p>رائحة</p>", offers: [offer] }] }))).toEqual({ url: URL_, title: "شمعة & عود", price: 300, priceFrom: false, listPrice: 400, currency: "EGP", available: false, options: [], image: "https://shop.com/a.jpg", summary: "رائحة" });
   });
 
   it("takes the cheapest choice that is in stock, and the choices", () => {
     const variant = (size: string, price: number, stock: string) => ({ "@type": "Product", size, offers: { price, priceCurrency: "EGP", availability: stock } });
-    expect(read(ld({ "@type": "ProductGroup", name: "Shirt", hasVariant: [variant("S", 100, "OutOfStock"), variant("M", 150, "InStock"), variant("L", 200, "InStock")] }))).toMatchObject({ price: 150, available: true, options: [{ name: "Size", values: ["S", "M", "L"] }] });
-    expect(read(ld({ "@type": "Product", name: "Cup", offers: { "@type": "AggregateOffer", lowPrice: "50", highPrice: "90", priceCurrency: "EGP" } }))).toMatchObject({ price: 50, available: null });
+    expect(read(ld({ "@type": "ProductGroup", name: "Shirt", hasVariant: [variant("S", 100, "OutOfStock"), variant("M", 150, "InStock"), variant("L", 200, "InStock")] }))).toMatchObject({ price: 150, priceFrom: true, available: true, options: [{ name: "Size", values: ["S", "M", "L"] }] });
+    expect(read(ld({ "@type": "Product", name: "Cup", offers: { "@type": "AggregateOffer", lowPrice: "50", highPrice: "90", priceCurrency: "EGP" } }))).toMatchObject({ price: 50, priceFrom: true, available: null });
+    // Sold by size, as a real store does: its page shows 380 first.
+    expect(read(ld({ "@type": "Product", name: "أرانب", offers: [380, 304, 456].map((price) => ({ price, priceCurrency: "EGP" })) }))).toMatchObject({ price: 304, priceFrom: true });
   });
 
   it("takes this page's product, not one shown beside it", () => {

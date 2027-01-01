@@ -117,6 +117,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
     expect(await readSiteNow(b, { reader: site.reader })).toBe("ended");
   });
 
+  it("lets a busy website rest before anyone goes on", async () => {
+    const scope = await person(world.a.sellerId, host());
+    await startReading(scope);
+    const site = website(3);
+    expect(await readSiteNow(scope, { reader: { ...site.reader, get: async (url) => ({ status: 429, body: "", finalUrl: url }) } })).toBe("paused");
+    expect(await row(scope)).toMatchObject({ state: "reading", lease: null });
+    expect(await readWaitingSites({ reader: site.reader })).toBe(0);
+    await db.update(chatSiteReads).set({ nextAt: sql`now()` }).where(eq(chatSiteReads.siteId, scope.siteId));
+    expect(await readSiteNow(scope, { reader: site.reader })).toBe("ended");
+    expect(await live(scope)).toHaveLength(3);
+  });
+
   it("drops a slice whose lease was lost", async () => {
     const scope = await person(world.a.sellerId, host());
     await startReading(scope);

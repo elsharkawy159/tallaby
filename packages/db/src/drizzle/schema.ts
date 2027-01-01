@@ -8309,6 +8309,8 @@ export const chatSiteReads = pgTable("chat_site_reads", {
 	reason: text(),
 	lease: uuid(),
 	leaseUntil: timestamp("lease_until", { withTimezone: true, mode: 'string' }),
+	/** The website was too busy: not before this. */
+	nextAt: timestamp("next_at", { withTimezone: true, mode: 'string' }),
 	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
 	liveAt: timestamp("live_at", { withTimezone: true, mode: 'string' }),
@@ -8330,6 +8332,8 @@ export const chatProducts = pgTable("chat_products", {
 	title: text().notNull(),
 	/** What the website showed at `seenAt`; null = not sure. */
 	price: numeric({ precision: 12, scale: 3 }),
+	/** Choices cost different amounts, and `price` is the lowest. */
+	priceFrom: boolean("price_from").default(false).notNull(),
 	listPrice: numeric("list_price", { precision: 12, scale: 3 }),
 	currency: text(),
 	available: boolean(),

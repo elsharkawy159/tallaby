@@ -5,6 +5,8 @@ export type FoundProduct = {
   title: string;
   /** Null when the store shows none we are sure of. Never a guess. */
   price: number | null;
+  /** Choices cost different amounts: `price` is the lowest, so show it as "from". */
+  priceFrom: boolean;
   /** The price before the discount, only when it is higher. */
   listPrice: number | null;
   currency: string | null;
@@ -33,6 +35,8 @@ export type ReadPosition = {
   step: "start" | "api" | "maps" | "texts" | "crawl";
   /** "https://shop.com", once the first page answered. */
   origin: string;
+  /** The store's main domain, when this address is its second one. Its links mean the same pages here. */
+  alias: string | null;
   robots: { rules: { allow: boolean; path: string }[]; delayMs: number };
   /** Product lists still to try, then the one that answered. */
   apis: ApiKind[];
@@ -45,11 +49,17 @@ export type ReadPosition = {
   /** Product pages to open. Also every address seen, so none is opened twice. */
   queue: string[];
   queueAt: number;
+  /** Real addresses of products taken from a second address. */
+  taken: string[];
   found: number;
   /** Pages opened that were empty without JavaScript. */
   emptyPages: number;
   /** Refusals and silences in a row. */
   refusals: number;
+  /** Pages that didn't answer, opened again at the end, and how many times we stepped back. */
+  missed: string[];
+  missedBecause: "unreachable" | "blocked";
+  pauses: number;
 };
 
 export type ApiKind = "woocommerce" | "products_json";
@@ -66,4 +76,4 @@ export type ReadDeps = {
   wait?: (ms: number) => Promise<void>;
 };
 
-export type SliceResult = { position: ReadPosition | null; products: FoundProduct[]; pages: FoundPage[]; stopped?: StopReason };
+export type SliceResult = { position: ReadPosition | null; products: FoundProduct[]; pages: FoundPage[]; stopped?: StopReason; /** The site needs a rest: go on after this long. */ pauseMs?: number };

@@ -16,8 +16,8 @@ import { textPieces } from "./text-pieces.lib";
  */
 
 const SLICE_MS = 20_000;
-/** A slice, its last page and the save. After this, another worker may go on. */
-const LEASE_SECONDS = 120;
+/** A slice, its last pages with their retries, and the save. After this, another worker may go on. */
+const LEASE_SECONDS = 180;
 /** One run of the job; the next one goes on. */
 export const JOB_MS = 4 * 60_000;
 const SAVE_AT_ONCE = 200;
@@ -32,7 +32,7 @@ const ownReader = (): ReadDeps => ({ get: createGet(USER_AGENT), agent: AGENT })
 
 /** Starts reading a website again, or for the first time. False when a reading is already going on. */
 export async function startReading({ accountId, siteId }: ChatScope): Promise<boolean> {
-  const fresh = { state: "waiting", run: sql`gen_random_uuid()`, position: null, products: 0, pages: 0, reason: null, lease: null, leaseUntil: null, startedAt: sql`now()`, endedAt: null };
+  const fresh = { state: "waiting", run: sql`gen_random_uuid()`, position: null, products: 0, pages: 0, reason: null, lease: null, leaseUntil: null, nextAt: null, startedAt: sql`now()`, endedAt: null };
   const rows = await db.transaction(async (tx) => {
     const [site] = await tx.select({ id: chatSites.id }).from(chatSites).where(and(eq(chatSites.id, siteId), eq(chatSites.accountId, accountId), sql`${chatSites.website} IS NOT NULL`));
     if (!site) return [];
@@ -62,7 +62,7 @@ async function claimReading(siteId?: string): Promise<Claimed | null> {
       FROM public.chat_sites s
       WHERE s.id = r.site_id AND r.site_id = (
         SELECT w.site_id FROM public.chat_site_reads w JOIN public.chat_sites ws ON ws.id = w.site_id
-        WHERE w.state IN ('waiting', 'reading') AND (w.lease_until IS NULL OR w.lease_until < now())
+        WHERE w.state IN ('waiting', 'reading') AND (w.lease_until IS NULL OR w.lease_until < now()) AND (w.next_at IS NULL OR w.next_at <= now())
           ${siteId ? sql`AND w.site_id = ${siteId}` : sql``}
           AND NOT EXISTS (
             SELECT 1 FROM public.chat_site_reads o JOIN public.chat_sites os ON os.id = o.site_id
@@ -100,6 +100,7 @@ async function saveProducts(tx: Tx, { accountId, siteId, run }: Run, found: Foun
     image: product.image,
     summary: clean(product.summary),
     price: product.price?.toFixed(3) ?? null,
+    priceFrom: product.priceFrom,
     listPrice: product.listPrice?.toFixed(3) ?? null,
     searchText: normalizeDocsSearch(clean([product.title, ...product.options.flatMap(({ values }) => values), product.summary].join(" "))),
   }));
@@ -172,6 +173,13 @@ async function saveSlice(claimed: Claimed, slice: SliceResult, limit: number): P
   });
 }
 
+/** Lets another worker go on with it, after a pause when the website needs one. */
+const release = ({ site_id, lease }: Claimed, pauseMs = 0) =>
+  db
+    .update(chatSiteReads)
+    .set({ lease: null, leaseUntil: null, nextAt: pauseMs ? sql`now() + make_interval(secs => ${pauseMs / 1000})` : null })
+    .where(and(eq(chatSiteReads.siteId, site_id), eq(chatSiteReads.lease, lease)));
+
 /** Works on one reading until it ends or the time is up. Null when none waits. */
 async function workOnReading(until: number, { reader = ownReader(), sliceMs = SLICE_MS }: JobDeps, siteId?: string): Promise<"ended" | "paused" | "lost" | null> {
   const claimed = await claimReading(siteId);
@@ -183,9 +191,13 @@ async function workOnReading(until: number, { reader = ownReader(), sliceMs = SL
     if (!(await saveSlice(claimed, slice, limit))) return "lost";
     if (!slice.position) return "ended";
     position = slice.position;
+    if (slice.pauseMs) {
+      await release(claimed, slice.pauseMs);
+      return "paused";
+    }
     if (Date.now() >= until) break;
   }
-  await db.update(chatSiteReads).set({ lease: null, leaseUntil: null }).where(and(eq(chatSiteReads.siteId, claimed.site_id), eq(chatSiteReads.lease, claimed.lease)));
+  await release(claimed);
   return "paused";
 }
 

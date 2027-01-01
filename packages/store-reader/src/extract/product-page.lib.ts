@@ -45,7 +45,7 @@ function nodesOf(script: string): Json[] {
   return [];
 }
 
-type Offer = { price: number | null; listPrice: number | null; currency: string | null; available: boolean | null };
+type Offer = { price: number | null; highPrice?: number | null; listPrice: number | null; currency: string | null; available: boolean | null };
 
 function readOffer(offer: Json): Offer {
   const specs = list(offer?.priceSpecification);
@@ -55,20 +55,22 @@ function readOffer(offer: Json): Offer {
   const before = specs.find(isList);
   return {
     price: parsePrice(offer?.price ?? offer?.lowPrice ?? spec?.price, currency),
+    highPrice: parsePrice(offer?.highPrice, currency),
     listPrice: parsePrice(before?.price, currency),
     currency,
     available: parseAvailability(offer?.availability),
   };
 }
 
-/** The cheapest choice a shopper can buy, as shops show "from". */
-function bestOffer(offers: Offer[]): Offer | null {
+/** The cheapest choice a shopper can buy, and whether others cost more. */
+function bestOffer(offers: Offer[]): (Offer & { from: boolean }) | null {
   const priced = offers.filter(({ price }) => price !== null);
   const pool = priced.filter(({ available }) => available !== false);
   const [best] = (pool.length ? pool : priced).sort((a, b) => a.price! - b.price!);
   const known = offers.filter(({ available }) => available !== null);
   const available = known.length ? known.some((offer) => offer.available) : null;
-  return best ? { ...best, available } : offers[0] ? { ...offers[0], available } : null;
+  const from = pool.some(({ price, highPrice }) => (highPrice ?? price ?? 0) > (best?.price ?? 0));
+  return best ? { ...best, available, from } : offers[0] ? { ...offers[0], available, from: false } : null;
 }
 
 const offersOf = (node: Json): Offer[] => list(node?.offers).flatMap((offer) => (list(offer?.offers).length ? list(offer.offers) : [offer])).map(readOffer);
@@ -126,6 +128,7 @@ export function readProductPage($: Page, url: string): FoundProduct | null {
     url,
     title: title.slice(0, 300),
     price,
+    priceFrom: price !== null && price === offer?.price && offer.from,
     listPrice: price !== null && before !== null && before > price ? before : null,
     currency,
     available: offer?.available ?? parseAvailability(getFirstMetaContent($, ['meta[property="product:availability"]', 'meta[property="og:availability"]'])) ?? parseAvailability(prop("availability")),

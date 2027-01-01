@@ -8,8 +8,8 @@ export const hostOf = (url: string) => {
   }
 };
 
-/** One address per page: same website, http(s), no hash and no tracking. Null for anything else. */
-export function cleanLink(href: string, base: string): string | null {
+/** One address per page: same website, http(s), no hash and no tracking. `alias` is the store's other domain: its links become ours. Null for anything else. */
+export function cleanLink(href: string, base: string, alias: string | null = null): string | null {
   let url: URL;
   try {
     url = new URL(href, base);
@@ -17,7 +17,8 @@ export function cleanLink(href: string, base: string): string | null {
     return null;
   }
   if (!["http:", "https:"].includes(url.protocol) || url.port || url.username || url.password) return null;
-  if (hostOf(url.href) !== hostOf(base)) return null;
+  const host = hostOf(url.href);
+  if (host !== hostOf(base) && host !== alias) return null;
   const home = new URL(base);
   url.protocol = home.protocol;
   url.hostname = home.hostname;
