@@ -3,8 +3,8 @@ import { cn } from "@workspace/ui/lib/utils";
 import { SectionHeading } from "@/components/marketing/site/layout-primitives";
 
 /**
- * The home page's shared pieces (owner's redesign, 2026-12-26): a section heading with the deeper
- * amber, the feature card (a mock-up stage, then the title and one line) and the small rows and
+ * The home page's shared pieces (owner's redesign, 2026-12-26): a section heading,
+ * the feature card (a mock-up stage, then the title and one line) and the small rows and
  * chips the mock-ups are drawn with.
  */
 
@@ -19,14 +19,14 @@ export const HOME_SLIDE = cn(
 );
 
 /** Four feature cards across, two on small laptops. */
-export const HOME_BENTO_GRID = cn(HOME_SLIDE, "min-[901px]:grid-cols-2 min-[1081px]:grid-cols-4");
+export const HOME_BENTO_GRID = cn(HOME_SLIDE, "min-[901px]:grid-cols-2 min-[901px]:gap-y-9 min-[1081px]:grid-cols-4");
 
 /** A bento card two columns wide, or two by two. */
 export const HOME_WIDE = "min-[901px]:col-span-2";
 export const HOME_BIG = "min-[901px]:col-span-2 min-[1081px]:row-span-2";
 
 export function HomeHeading({ className, ...props }: React.ComponentProps<typeof SectionHeading>) {
-  return <SectionHeading className={cn("gap-2.5 max-[901px]:mb-6 [&_h2]:leading-[1.4] [&_h2_em]:text-ink-accent", className)} {...props} />;
+  return <SectionHeading className={cn("gap-2.5 max-[901px]:mb-6 [&_h2]:leading-[1.4] [&_p]:text-[18px]", className)} {...props} />;
 }
 
 /** The mock-up area of a card. */
@@ -52,9 +52,9 @@ export function HomeCard({
   stage: React.ReactNode;
   /** A small pill after the title, e.g. "Soon" for a feature that is not live. */
   badge?: React.ReactNode;
-  /** The section's main card: its stage fills the height and its title is larger. */
+  /** The section's main card, the only one with a frame: its stage fills the height and its title is larger. */
   big?: boolean;
-  /** Not live yet: a dashed border and no shadow. */
+  /** Not live yet: a dashed border round the mock-up. */
   soon?: boolean;
   /** The stage holds real controls; otherwise it is a picture, hidden from screen readers. */
   interactive?: boolean;
@@ -64,28 +64,28 @@ export function HomeCard({
   return (
     <article
       id={id}
-      className={cn("flex min-w-0 flex-col rounded-card border border-line bg-surface p-5", soon ? "border-dashed border-line-strong" : "shadow-soft dark:shadow-none", big && HOME_BIG, className)}
+      className={cn("flex min-w-0 flex-col", big && cn("rounded-card border border-line bg-surface p-5 shadow-soft dark:shadow-none", HOME_BIG), className)}
     >
-      <HomeStage aria-hidden={interactive ? undefined : true} className={cn(big && "flex-1 justify-start gap-3.5 min-[901px]:p-6", stageClassName)}>
+      <HomeStage aria-hidden={interactive ? undefined : true} className={cn(big && "flex-1 justify-start gap-3.5 min-[901px]:p-6", soon && "border border-dashed border-line-strong", stageClassName)}>
         {stage}
       </HomeStage>
-      <h3 className={cn("mt-[18px] flex flex-wrap items-center gap-x-2 gap-y-1 leading-normal font-bold text-ink-900", big ? "text-[22px]" : "text-lg")}>
+      <h3 className={cn("mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 leading-normal font-bold text-ink-900", big ? "text-[24px]" : "text-lg")}>
         {title}
         {badge}
       </h3>
-      <p className="mt-1 text-[15px] text-pretty text-ink-500">{body}</p>
+      <p className="mt-1 text-[16px] text-pretty text-ink-500">{body}</p>
     </article>
   );
 }
 
 /** A white row inside a mock-up. */
 export function MockRow({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-semibold", className)} {...props} />;
+  return <div className={cn("flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm", className)} {...props} />;
 }
 
 /** A white pill inside a mock-up. */
 export function MockChip({ className, ...props }: React.ComponentProps<"span">) {
-  return <span className={cn("inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap", className)} {...props} />;
+  return <span className={cn("inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm whitespace-nowrap", className)} {...props} />;
 }
 
 /** Delay and run time for one looping mock element (the `mk-*` classes in marketing.css). */

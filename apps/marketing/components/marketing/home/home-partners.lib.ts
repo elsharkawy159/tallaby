@@ -108,10 +108,6 @@ export type OrbitRing = {
   id: string;
   /** Distance from the centre, in % of the orbit's width. */
   radius: number;
-  /** Seconds for one turn. */
-  run: number;
-  /** Turns counter-clockwise. */
-  back?: boolean;
   /** Where the first logo rests, in degrees clockwise from the top. */
   start: number;
   partners: readonly DrawnPartner[];
@@ -119,9 +115,9 @@ export type OrbitRing = {
 
 /** Outside in: what every order needs, then marketing, then the AI assistants next to the store. */
 export const ORBIT_RINGS: readonly OrbitRing[] = [
-  { id: "orders", radius: 44, run: 90, start: 18, partners: drawn([...PAYMENTS, ...SHIPPING]) },
-  { id: "marketing", radius: 31.2, run: 70, back: true, start: 0, partners: drawn(MARKETING) },
-  { id: "ai", radius: 18.4, run: 50, start: 60, partners: drawn(AI) },
+  { id: "orders", radius: 44, start: 18, partners: drawn([...PAYMENTS, ...SHIPPING]) },
+  { id: "marketing", radius: 31.2, start: 0, partners: drawn(MARKETING) },
+  { id: "ai", radius: 18.4, start: 60, partners: drawn(AI) },
 ];
 
 /** Where logo `index` of `count` sits on its ring's edge, in % of the ring's box. Rounded, so server and client print the same. */

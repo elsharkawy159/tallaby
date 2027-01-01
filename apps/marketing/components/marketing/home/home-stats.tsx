@@ -43,10 +43,10 @@ export async function HomeStats() {
                 index === 2 ? "min-[861px]:border-s" : "",
               ].join(" ")}
             >
-              <span className="text-[clamp(30px,3vw,44px)] leading-[1.3] font-extrabold text-ink-900">
+              <span className="text-[clamp(28px,4vw,44px)] leading-[1.3] font-bold text-ink-900">
                 {cell.value !== null ? <CountUp value={cell.value} locale={locale} money={cell.money} /> : <Ltr className="font-latin">{cell.text}</Ltr>}
               </span>
-              <span className="text-[15px] text-pretty text-ink-500">{cell.label}</span>
+              <span className="text-[16px] text-pretty text-ink-500">{cell.label}</span>
             </li>
           ))}
         </ul>

@@ -18,7 +18,7 @@ const SECONDS_PER_CARD = 7;
  * pointer, on keyboard focus, off screen and with the button; with reduced
  * motion they are still rows to swipe. Only the first copy of a row is read out.
  */
-export function RealStoresCarousel({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: TopStoresLabels & { pause: string; play: string }; locale: string }) {
+export function RealStoresCarousel({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: TopStoresLabels & { kicker: string; pause: string; play: string }; locale: string }) {
   if (stores.length === 0) return null;
   const rtl = locale === "ar";
   const rows = stores.length >= TWO_ROWS_FROM ? [stores.filter((_, i) => i % 2 === 0), stores.filter((_, i) => i % 2 === 1)] : [stores];

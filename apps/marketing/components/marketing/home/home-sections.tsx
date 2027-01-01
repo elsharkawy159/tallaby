@@ -49,6 +49,7 @@ import { HomeHeading } from "./home-card";
 import { homeThemeFilters, latestHomeTemplates } from "./home-templates.lib";
 import { HomeThemes, type HomeThemeCard } from "./home-themes.client";
 import { LiveStoreLine } from "./live-store-line.client";
+import { NewOrderRow } from "./order-row";
 import { StoreLogoStrip } from "./store-logo-strip";
 import { RealStoresCarousel } from "./real-stores-carousel";
 import { TopStoresGrid } from "./top-stores-grid";
@@ -110,10 +111,10 @@ export async function HomeHero() {
         >
           {t.rich("title", { ...richTags, em: (chunks) => <em className="text-ink-accent not-italic">{chunks}</em> })}
         </h1>
-        <p className="mx-auto mt-[18px] mb-[30px] max-w-[640px] text-[clamp(17px,2vw,19px)] text-balance text-ink-500">{t("lead")}</p>
+        <p className="mx-auto mt-[18px] mb-[30px] max-w-[640px] text-[18px] text-balance text-ink-500">{t("lead")}</p>
         {/* A plain signup button; the AI composer that stood here is no longer shown (owner, 2026-11-10). */}
         <SignupTrigger className="h-[58px] max-w-full px-6 text-lg min-[400px]:px-10">{t("cta")}</SignupTrigger>
-        <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-7 gap-y-2 p-0 text-[15px] text-ink-700">
+        <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-7 gap-y-2 p-0 text-[16px] text-ink-700">
           {checks.map((check) => (
             <li key={check.key} className="flex items-center gap-2">
               {check.href ? (
@@ -133,6 +134,10 @@ export async function HomeHero() {
             </li>
           ))}
         </ul>
+      </Container>
+
+      <Container>
+        <HeroDemo />
       </Container>
 
       {/* The first copy is a real list (visible text for readers and search engines); the second only closes the loop.
@@ -155,7 +160,7 @@ export async function HomeHero() {
               {features.map((label, index) => {
                 const Icon = MARQUEE_ICONS[index] ?? Sparkles;
                 return (
-                  <li key={label} dir={locale === "ar" ? "rtl" : "ltr"} className="inline-flex h-[38px] items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold whitespace-nowrap text-ink-900">
+                  <li key={label} dir={locale === "ar" ? "rtl" : "ltr"} className="inline-flex h-[38px] items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm whitespace-nowrap text-ink-900">
                     <Icon aria-hidden className="size-[17px] shrink-0 text-ink-accent" strokeWidth={2} />
                     {label}
                   </li>
@@ -165,10 +170,6 @@ export async function HomeHero() {
           ))}
         </div>
       </div>
-
-      <Container>
-        <HeroDemo />
-      </Container>
     </section>
   );
 }
@@ -189,7 +190,7 @@ export async function TopStoresSection() {
   return (
     <TopStoresGrid
       stores={stores}
-      labels={{ kicker: t("kicker"), title: t("title"), body: t("body"), visit: t("visit") }}
+      labels={{ title: t("title"), body: t("body"), visit: t("visit") }}
       locale={locale}
     />
   );
@@ -233,7 +234,7 @@ export async function TemplatesSection() {
     <Section id="templates" aria-labelledby="templates-title">
       <Container>
         <Reveal id="builder">
-          <HomeHeading id="templates-title" kicker={t("kicker")} title={t("title")} description={t("body", { count: entries.length })} centered className="mb-[26px]" />
+          <HomeHeading id="templates-title" title={t("title")} description={t("body", { count: entries.length })} centered className="mb-[26px]" />
         </Reveal>
         {latest.length ? <HomeThemes cards={cards} filters={filters} label={t("filter")} /> : null}
         <div className="mt-9 flex justify-center">
@@ -253,13 +254,13 @@ export async function PricingTeaser() {
   const t = await getTranslations("home.pricing");
   const linkClass = "text-ink-brand underline underline-offset-[6px] hover:text-ink-900";
   return (
-    <Section id="pricing" aria-labelledby="pricing-title">
+    <Section id="pricing" data-home-scale aria-labelledby="pricing-title">
       <Container>
         <Reveal>
-          <HomeHeading id="pricing-title" kicker={t("kicker")} title={t("title")} description={t("body")} centered className="mb-9" />
+          <HomeHeading id="pricing-title" title={t("title")} description={t("body")} centered className="mb-9" />
         </Reveal>
         <PlanCards switches />
-        <ul className="m-0 mt-8 flex list-none flex-wrap justify-center gap-x-7 gap-y-2.5 p-0 text-[15px]">
+        <ul className="m-0 mt-8 flex list-none flex-wrap justify-center gap-x-7 gap-y-2.5 p-0 text-[16px]">
           {(["noCard", "switch", "noPercent"] as const).map((key) => (
             <li key={key} className="flex items-center gap-2">
               <Check className="size-5 flex-none text-ok" aria-hidden />
@@ -267,7 +268,7 @@ export async function PricingTeaser() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 flex flex-wrap justify-center gap-x-7 gap-y-2 text-[15px] font-semibold">
+        <p className="mt-4 flex flex-wrap justify-center gap-x-7 gap-y-2 text-[16px]">
           <Link href="/pricing" className={linkClass}>
             {t("comparePlans")}
           </Link>
@@ -284,10 +285,10 @@ export async function HomeFaq() {
   const t = await getTranslations("home.faq");
   const items = (t.raw("items") as FaqEntry[]).map((item) => ({ q: item.q, a: withPrices(String(item.a)) }));
   return (
-    <Section id="faq" aria-labelledby="faq-title">
+    <Section id="faq" data-home-scale aria-labelledby="faq-title">
       <Container className="grid gap-9 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] min-[901px]:gap-[72px]">
         <Reveal className="flex flex-col">
-          <HomeHeading id="faq-title" kicker={t("kicker")} title={t("title")} className="mb-0 max-[901px]:mb-0" description={t.rich("desc", { link: (chunks) => <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink-brand underline-offset-2 hover:underline">{chunks}</a> })} />
+          <HomeHeading id="faq-title" title={t("title")} className="mb-0 max-[901px]:mb-0" description={t.rich("desc", { link: (chunks) => <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="text-ink-brand underline-offset-2 hover:underline">{chunks}</a> })} />
           {/* Fills the empty height under the heading on wide screens only. */}
           <Image src="/marketing/home/home-faq.webp" alt="" width={440} height={440} unoptimized className="mt-7 hidden h-auto w-[210px] self-center min-[901px]:block" />
         </Reveal>
@@ -303,16 +304,19 @@ export async function HomeFaq() {
 export async function FinalCta() {
   const t = await getTranslations("home.final");
   return (
-    <section id="final" aria-labelledby="final-title" className="pt-4 pb-20">
+    <section id="final" data-home-scale aria-labelledby="final-title" className="pt-4 pb-20">
       <Container>
-        <Reveal className="flex flex-col items-center gap-7 rounded-band bg-teal-900 p-7 text-ink-on-dark min-[901px]:flex-row min-[901px]:gap-11 min-[901px]:p-[52px]">
-          <Image src="/marketing/home/home-cta.webp" alt="" width={440} height={325} unoptimized className="h-auto w-[210px] flex-none" />
+        <Reveal className="flex flex-col items-center gap-7 rounded-card bg-teal-900 p-7 text-ink-on-dark min-[901px]:flex-row min-[901px]:gap-11 min-[901px]:p-[52px]">
+          <div aria-hidden className="flex w-full max-w-[300px] flex-none flex-col items-center gap-4">
+            <Image src="/marketing/home/home-cta.webp" alt="" width={440} height={325} unoptimized className="h-auto w-[210px]" />
+            <NewOrderRow className="w-full rounded-xl" />
+          </div>
           <div className="w-full min-w-0 flex-1">
-            <h2 id="final-title" className="text-[clamp(27px,2.9vw,40px)] leading-[1.4] font-bold text-balance text-white en:leading-[1.2]">
+            <h2 id="final-title" className="text-[clamp(28px,4vw,44px)] leading-[1.4] font-bold text-balance text-white en:leading-[1.2]">
               {t("title")}
             </h2>
-            <p className="mt-1.5 mb-6 text-[17px]">{t("body")}</p>
-            <SlugClaimForm className="max-w-none" submitLabel={t("cta")} />
+            <p className="mt-1.5 mb-6 text-[18px]">{t("body")}</p>
+            <SlugClaimForm className="max-w-none [&_label]:text-[16px]" submitLabel={t("cta")} />
           </div>
         </Reveal>
       </Container>

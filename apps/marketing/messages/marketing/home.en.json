@@ -133,7 +133,7 @@
       "listLabel": "Logos of stores on Tallaby"
     },
     "partners": {
-      "title": "Connect your store to <em>payments, shipping and ads</em>",
+      "title": "Connect your store to payments, shipping and ads",
       "lead": "Pick the services you need and connect them from your dashboard, with no code.",
       "listLabel": "Services your Tallaby store connects to",
       "yourStore": "Your store",
@@ -168,7 +168,6 @@
       "noCode": "lines of code needed"
     },
     "bento": {
-      "kicker": "Meet Tallaby",
       "title": "What is Tallaby?",
       "lead": "A platform to build an online store under your own brand and run it yourself, with no code.",
       "platform": {
@@ -235,8 +234,7 @@
       }
     },
     "steps": {
-      "kicker": "Get started",
-      "title": "Create your store in <em>3 minutes</em>",
+      "title": "Create your store in 3 minutes",
       "lead": "Three steps, no technical skills needed.",
       "guides": {
         "label": "Learn more:",
@@ -263,9 +261,7 @@
         "wassalha": "Wassalha",
         "riders": "Your riders",
         "tallabyPay": "Tallaby Pay",
-        "cod": "Cash on delivery",
-        "toast": "New order",
-        "currency": "EGP"
+        "cod": "Cash on delivery"
       },
       "cta": "Create your store free",
       "ctaNote": "Your store takes orders from day one."
@@ -293,8 +289,7 @@
       }
     },
     "builder": {
-      "kicker": "Store design",
-      "title": "Design your store <em>with AI</em> or drag and drop",
+      "title": "Design your store with AI or drag and drop",
       "lead": "Start from a short description or a ready template, then edit any section yourself.",
       "rows": {
         "ai": {
@@ -324,7 +319,6 @@
       }
     },
     "customers": {
-      "kicker": "For your customers",
       "title": "Features your customers notice",
       "lead": "Tools that protect your orders and make buying from your store easier.",
       "deposit": {
@@ -371,8 +365,7 @@
       }
     },
     "ai": {
-      "kicker": "Tallaby AI",
-      "title": "AI that <em>works for your store</em>",
+      "title": "AI that works for your store",
       "lead": "Tools that save you time adding products, designing your store and running it.",
       "assistant": {
         "title": "An AI assistant for your store",
@@ -434,7 +427,6 @@
       }
     },
     "templates": {
-      "kicker": "Store themes",
       "title": "Start from a design made for what you sell",
       "body": "{count, plural, one {{count} ready theme} other {{count} ready themes}}. Edit any section with Drag & Drop, and switch themes any time without losing your products.",
       "more": "See more themes",
@@ -443,7 +435,6 @@
       "filter": "Filter themes"
     },
     "pricing": {
-      "kicker": "Pricing",
       "title": "A plan that fits your orders",
       "body": "Start free and pay a small fee per order, or pick Plus or Pro for a flat monthly price.",
       "calm": {
@@ -455,7 +446,6 @@
       "comparePlatforms": "Compare Tallaby with other platforms"
     },
     "faq": {
-      "kicker": "FAQ",
       "title": "Questions before you start",
       "desc": "Can't find your answer? <link>Message us on WhatsApp.</link>",
       "items": [

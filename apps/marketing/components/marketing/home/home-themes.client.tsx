@@ -43,7 +43,7 @@ export function HomeThemes({ cards, filters, label }: { cards: HomeThemeCard[]; 
                 aria-pressed={active}
                 onClick={() => setSelected(filter.id)}
                 className={cn(
-                  "h-11 rounded-full border px-5 text-sm font-semibold transition-colors",
+                  "h-11 rounded-full border px-5 text-sm transition-colors",
                   active ? "border-teal-700 bg-teal-700 text-white" : "border-line bg-surface text-ink-900 hover:border-line-strong hover:bg-tint",
                 )}
               >
@@ -63,17 +63,17 @@ export function HomeThemes({ cards, filters, label }: { cards: HomeThemeCard[]; 
               key={card.id}
               href={card.href}
               aria-label={card.linkLabel}
-              className="tpl-shot-trigger group/card block min-w-0 rounded-[20px] outline-none hover:no-underline focus-visible:ring-[3px] focus-visible:ring-teal-500 focus-visible:ring-offset-4 focus-visible:ring-offset-(--page)"
+              className="tpl-shot-trigger group/card block min-w-0 rounded-2xl outline-none hover:no-underline focus-visible:ring-[3px] focus-visible:ring-teal-500 focus-visible:ring-offset-4 focus-visible:ring-offset-(--page)"
             >
               <TemplateThumb
                 // The desktop screenshot on phones too: the frame is landscape.
                 shot={card.shot ? { ...card.shot, mobile: undefined } : null}
                 liveSrc={card.liveSrc}
                 sizes={SIZES}
-                className="aspect-[1.08] rounded-[20px] border border-line bg-tint shadow-soft transition-shadow duration-300 group-hover/card:shadow-raise"
+                className="aspect-[1.08] rounded-2xl border border-line bg-tint shadow-soft transition-shadow duration-300 group-hover/card:shadow-raise"
               />
               <span className="mt-3.5 flex items-baseline gap-2.5 px-0.5">
-                <strong className="truncate text-[17px] font-bold text-ink-900">{card.name}</strong>
+                <strong className="truncate text-[18px] font-bold text-ink-900">{card.name}</strong>
                 <span className="flex-none text-sm text-ink-500">{card.tag}</span>
                 {card.badge ? <span className="ms-auto flex-none text-sm font-bold text-ok">{card.badge}</span> : null}
               </span>

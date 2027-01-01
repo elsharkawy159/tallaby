@@ -167,15 +167,15 @@ export async function HomeBuilder() {
     <Section id="design" aria-labelledby="design-title">
       <Container className="grid items-center gap-11 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] min-[1081px]:gap-16">
         <Reveal className="flex min-w-0 flex-col items-start">
-          <HomeHeading id="design-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} className="mb-6" />
+          <HomeHeading id="design-title" title={t("title")} description={t("lead")} className="mb-6" />
           <ul className="m-0 flex w-full list-none flex-col gap-2.5 p-0">
             {[
               { key: "ai", icon: WandSparkles, badge: soon },
               { key: "dnd", icon: Move, badge: null },
               { key: "publish", icon: CircleCheck, badge: null },
             ].map((row) => (
-              <li key={row.key} className="flex gap-3.5 rounded-card-sm border border-line bg-surface p-4">
-                <span className="grid size-11 flex-none place-items-center rounded-[13px] bg-tint text-ink-brand">
+              <li key={row.key} className="flex gap-3.5 rounded-2xl border border-line bg-surface p-4">
+                <span className="grid size-11 flex-none place-items-center rounded-xl bg-tint text-ink-brand">
                   <row.icon className="size-5" aria-hidden />
                 </span>
                 <span className="min-w-0">
@@ -183,7 +183,7 @@ export async function HomeBuilder() {
                     {t(`rows.${row.key}.title`)}
                     {row.badge}
                   </span>
-                  <span className="text-[15px] text-pretty text-ink-500">{t(`rows.${row.key}.body`)}</span>
+                  <span className="text-[16px] text-pretty text-ink-500">{t(`rows.${row.key}.body`)}</span>
                 </span>
               </li>
             ))}
@@ -191,15 +191,15 @@ export async function HomeBuilder() {
         </Reveal>
 
         {/* The editor: the section list, a real theme as the page with its hero picked, and the AI prompt. */}
-        <div aria-hidden className="min-w-0 overflow-hidden rounded-[26px] border border-line bg-surface text-ink-900 shadow-stage">
-          <div className="flex items-center gap-3 border-b border-line px-5 py-3.5 text-[15px] font-bold">
+        <div aria-hidden className="min-w-0 overflow-hidden rounded-card border border-line bg-surface text-ink-900 shadow-stage">
+          <div className="flex items-center gap-3 border-b border-line px-5 py-3.5 text-[16px]">
             {t("mock.editor")}
-            <span className="ms-auto text-[13px] font-medium text-ink-500">{t("mock.draft")}</span>
+            <span className="ms-auto text-[14px] text-ink-500">{t("mock.draft")}</span>
             <span className="rounded-full bg-amber-600 px-5 py-1 text-sm text-teal-900">{t("mock.publish")}</span>
           </div>
           <div className="flex">
             <div className="hidden w-[148px] flex-none flex-col gap-2 bg-stage px-3.5 py-[18px] min-[901px]:flex">
-              <span className="text-[13px] text-ink-500">{t("mock.sections")}</span>
+              <span className="text-[14px] text-ink-500">{t("mock.sections")}</span>
               {sections.map((section) => (
                 <MockRow key={section} className={cn("gap-2 border-[1.5px] px-3 py-2", section === "hero" && "border-amber-600")}>
                   <GripVertical className="size-3.5 flex-none" />
@@ -209,13 +209,13 @@ export async function HomeBuilder() {
             </div>
             <div className="min-w-0 flex-1 p-4">
               <div className="relative">
-                <HomeThemeShot theme={HOME_SHOT_THEMES.editor} locale={locale} large className="aspect-[1.32] rounded-[14px]" />
-                <span className="absolute inset-x-0 top-0 h-[62%] rounded-[14px] border-[3px] border-dashed border-amber-600" />
-                <span className="absolute end-3 top-3 rounded-full bg-amber-600 px-3.5 py-[3px] text-[13px] font-bold text-teal-900">{t("mock.hero")}</span>
+                <HomeThemeShot theme={HOME_SHOT_THEMES.editor} locale={locale} large className="aspect-[1.32] rounded-xl" />
+                <span className="absolute inset-x-0 top-0 h-[62%] rounded-xl border-[3px] border-dashed border-amber-600" />
+                <span className="absolute end-3 top-3 rounded-full bg-amber-600 px-3.5 py-[3px] text-[14px] text-teal-900">{t("mock.hero")}</span>
               </div>
               <MockRow className="mt-3.5 rounded-full px-[18px] py-3">
                 <Sparkles className="size-5 flex-none text-ink-accent" />
-                <span className="truncate font-medium">{t("mock.prompt")}</span>
+                <span className="truncate">{t("mock.prompt")}</span>
               </MockRow>
             </div>
           </div>
@@ -247,9 +247,9 @@ export async function HomeCustomers() {
     <Section id="customers" aria-labelledby="customers-title">
       <Container>
         <Reveal>
-          <HomeHeading id="customers-title" kicker={t("kicker")} title={t("title")} description={t("lead")} centered />
+          <HomeHeading id="customers-title" title={t("title")} description={t("lead")} centered />
         </Reveal>
-        <div className={cn(HOME_SLIDE, "min-[901px]:grid-cols-2 min-[901px]:gap-5 min-[1081px]:grid-cols-3")}>
+        <div className={cn(HOME_SLIDE, "min-[901px]:grid-cols-2 min-[901px]:gap-x-5 min-[901px]:gap-y-9 min-[1081px]:grid-cols-3")}>
           <HomeCard
             title={t("deposit.title")}
             body={t("deposit.body")}
@@ -287,10 +287,10 @@ export async function HomeCustomers() {
                 </span>
                 <span className="mt-3.5 mb-2.5 grid grid-cols-10 gap-1">
                   {Array.from({ length: 10 }, (_, index) => (
-                    <i key={index} className={cn("h-2.5 rounded-[4px]", index < 9 ? "bg-ok" : "bg-[#c62828] dark:bg-[#ff8a80]")} />
+                    <i key={index} className={cn("h-2.5 rounded-full", index < 9 ? "bg-ok" : "bg-[#c62828] dark:bg-[#ff8a80]")} />
                   ))}
                 </span>
-                <span className="flex justify-between text-[13px]">
+                <span className="flex justify-between text-[14px]">
                   <span className="text-ok">
                     {t("mock.delivered")} <Num>9</Num>
                   </span>
@@ -310,15 +310,15 @@ export async function HomeCustomers() {
                 <span className="grid grid-cols-3 justify-items-center gap-x-3.5 gap-y-3">
                   {[0, 1, 2, 3, 4, 5].map((tile) =>
                     tile === 4 ? (
-                      <span key={tile} style={loop(0)} className="mk-pulse grid size-[38px] place-items-center rounded-[11px] bg-amber-600 text-teal-900">
+                      <span key={tile} className="grid size-[38px] place-items-center rounded-xl bg-amber-600 text-teal-900">
                         <ShoppingBag className="size-5" />
                       </span>
                     ) : (
-                      <span key={tile} className="size-[38px] rounded-[11px] bg-bar" />
+                      <span key={tile} className="size-[38px] rounded-xl bg-bar" />
                     ),
                   )}
                 </span>
-                <span className="mt-1 block text-center text-xs font-bold">{t("mock.yourStore")}</span>
+                <span className="mt-1 block text-center text-xs">{t("mock.yourStore")}</span>
               </div>
             }
           />
@@ -327,12 +327,12 @@ export async function HomeCustomers() {
             body={t("account.body")}
             stage={
               <>
-                <div className="rounded-card-sm bg-teal-700 px-5 py-3 text-white">
+                <div className="rounded-2xl bg-teal-700 px-5 py-3 text-white">
                   <span className="flex justify-between text-sm">
                     {t("mock.wallet")}
                     <Wallet className="size-5 text-amber-600" />
                   </span>
-                  <strong className="mt-1.5 block text-[26px] leading-[1.4] font-bold">
+                  <strong className="mt-1.5 block text-[24px] leading-[1.4] font-bold">
                     <Num>250</Num> {t("mock.currency")}
                   </strong>
                 </div>
@@ -385,7 +385,7 @@ export async function HomeTallabyAi() {
     <Section id="ai" aria-labelledby="ai-title">
       <Container>
         <Reveal>
-          <HomeHeading id="ai-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} centered />
+          <HomeHeading id="ai-title" title={t("title")} description={t("lead")} centered />
         </Reveal>
         <div className={HOME_BENTO_GRID}>
           <HomeCard big title={t("assistant.title")} badge={newBadge} body={t("assistant.body")} stage={<McpChatDemo />} />
@@ -398,7 +398,7 @@ export async function HomeTallabyAi() {
                   <Image src="/marketing/home/home-hero-bag.webp" alt="" width={58} height={58} unoptimized className="size-[58px] flex-none rounded-xl bg-tint-amber object-contain" />
                   <span className="min-w-0 leading-[1.7]">
                     <span className="block">{t("mock.product")}</span>
-                    <span className="block text-[13px] font-medium text-ink-500">{t("mock.productText")}</span>
+                    <span className="block text-[14px] text-ink-500">{t("mock.productText")}</span>
                   </span>
                 </MockRow>
                 <div dir="ltr" className="flex justify-center gap-2 font-latin">
@@ -417,7 +417,7 @@ export async function HomeTallabyAi() {
               <>
                 <MockRow className="rounded-full">
                   <Sparkles className="size-5 flex-none text-ink-accent" />
-                  <span className="truncate font-medium">{t("mock.prompt")}</span>
+                  <span className="truncate">{t("mock.prompt")}</span>
                 </MockRow>
                 <HomeThemeShot theme={HOME_SHOT_THEMES.ai} locale={locale} className="h-28" />
               </>

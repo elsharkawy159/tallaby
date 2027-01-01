@@ -5,7 +5,7 @@ import { STORE_INDUSTRY_NAMES } from "@/lib/marketing/recent-stores.lib";
 import type { DirectoryStore } from "@/lib/marketing/store-directory.lib";
 import { HOME_SLIDE, HomeHeading } from "./home-card";
 
-export type TopStoresLabels = { kicker: string; title: string; body: string; visit: string };
+export type TopStoresLabels = { title: string; body: string; visit: string };
 
 /**
  * "Top stores" on the home page: a grid of cards, each showing the store's own hero photo, then its
@@ -20,7 +20,7 @@ export function TopStoresGrid({ stores, labels, locale }: { stores: readonly Dir
     <Section aria-labelledby="top-stores-title">
       <Container>
         <Reveal>
-          <HomeHeading id="top-stores-title" kicker={labels.kicker} title={labels.title} description={labels.body} centered />
+          <HomeHeading id="top-stores-title" title={labels.title} description={labels.body} centered />
         </Reveal>
         <ul className={cn(HOME_SLIDE, "m-0 list-none gap-5 min-[901px]:grid-cols-2 min-[901px]:p-0 min-[1081px]:grid-cols-3")}>
           {stores.map((store) => (

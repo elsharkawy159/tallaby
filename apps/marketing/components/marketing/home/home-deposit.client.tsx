@@ -32,7 +32,7 @@ export function HomeDeposit({ labels }: { labels: { now: string; group: string; 
             aria-pressed={value === percent}
             onClick={() => setPercent(value)}
             className={cn(
-              "h-11 rounded-xl border-[1.5px] font-latin text-sm font-bold text-ink-900 transition-colors",
+              "h-11 rounded-xl border-[1.5px] font-latin text-sm text-ink-900 transition-colors",
               value === percent ? "border-amber-600 bg-tint-amber" : "border-line bg-surface hover:border-line-strong",
             )}
           >

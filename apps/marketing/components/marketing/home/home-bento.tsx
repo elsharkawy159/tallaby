@@ -7,7 +7,7 @@ import { Reveal } from "@/components/marketing/site/reveal.client";
 import { Link } from "@/i18n/navigation";
 import { getPageNow } from "@/lib/marketing/clock.server";
 import { alternativesLinkTargets } from "@/lib/marketing/compare.lib";
-import { HOME_BENTO_GRID, HOME_WIDE, HomeCard, HomeHeading, loop, MockChip, MockRow } from "./home-card";
+import { HOME_BENTO_GRID, HOME_WIDE, HomeCard, HomeHeading, MockChip, MockRow } from "./home-card";
 
 /** "All in one": the dashboard's bar with the store's six parts under it. */
 async function PlatformStage() {
@@ -25,17 +25,17 @@ async function PlatformStage() {
       <MockRow className="px-[18px] py-3.5 text-base">
         <LayoutDashboard className="size-5 text-ink-accent" />
         {t("dashboard")}
-        <span className="ms-auto text-[13px] text-ok">{t("live")}</span>
+        <span className="ms-auto text-[14px] text-ok">{t("live")}</span>
       </MockRow>
       <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
         {parts.map((part) => (
           <div key={part.key} className="flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-3.5 min-[901px]:flex-row min-[901px]:items-center min-[901px]:gap-3.5">
-            <span className="grid size-11 flex-none place-items-center rounded-[13px] bg-tint-amber text-ink-accent">
+            <span className="grid size-11 flex-none place-items-center rounded-xl bg-tint-amber text-ink-accent">
               <part.icon className="size-5" />
             </span>
             <span className="min-w-0 leading-relaxed">
-              <strong className="block text-base font-bold">{t(part.key)}</strong>
-              <span className="text-[13px] text-ink-500">{t(`parts.${part.key}`)}</span>
+              <strong className="block text-base font-normal">{t(part.key)}</strong>
+              <span className="text-[14px] text-ink-500">{t(`parts.${part.key}`)}</span>
             </span>
           </div>
         ))}
@@ -49,8 +49,8 @@ async function SupportStage() {
   const t = await getTranslations("home.bento.mock");
   return (
     <>
-      <span className="self-start rounded-[14px] rounded-ss-[4px] bg-teal-700 px-3.5 py-2 text-sm text-white">{t("supportAsk")}</span>
-      <span className="self-end rounded-[14px] rounded-ee-[4px] border border-line bg-surface px-3.5 py-2 text-sm">{t("supportAnswer")}</span>
+      <span className="self-start rounded-xl rounded-ss-[4px] bg-teal-700 px-3.5 py-2 text-sm text-white">{t("supportAsk")}</span>
+      <span className="self-end rounded-xl rounded-ee-[4px] border border-line bg-surface px-3.5 py-2 text-sm">{t("supportAnswer")}</span>
     </>
   );
 }
@@ -94,10 +94,10 @@ async function MarketingStage() {
       </span>
       <span className="mt-3 mb-2 block h-2 rounded-full bg-bar">
         <span className="block h-full w-[72%]">
-          <span style={loop(0, 5)} className="mk-fill block h-full rounded-full bg-amber-600" />
+          <span className="block h-full rounded-full bg-amber-600" />
         </span>
       </span>
-      <span className="text-[13px] font-medium text-ink-500">{t("sending")}</span>
+      <span className="text-[14px] text-ink-500">{t("sending")}</span>
     </MockRow>
   );
 }
@@ -109,13 +109,13 @@ async function ImportStage() {
     <>
       <div className="flex flex-wrap justify-center gap-1.5">
         {["Excel", "Shopify", t("productLink")].map((source) => (
-          <MockChip key={source} className="px-[11px] py-1 text-[13px]">
+          <MockChip key={source} className="px-[11px] py-1 text-[14px]">
             {source}
           </MockChip>
         ))}
       </div>
       <ArrowDown className="size-5 self-center text-ink-accent" />
-      <span className="self-center rounded-full bg-teal-700 px-[22px] py-2 text-sm font-bold text-white">{t("yourStore")}</span>
+      <span className="self-center rounded-full bg-teal-700 px-[22px] py-2 text-sm text-white">{t("yourStore")}</span>
     </>
   );
 }
@@ -145,7 +145,7 @@ async function DomainStage() {
   const t = await getTranslations("home.bento.mock");
   return (
     <>
-      <MockRow dir="ltr" className="min-w-0 rounded-full px-5 py-3.5 font-latin text-[clamp(14px,1.4vw,18px)]">
+      <MockRow dir="ltr" className="min-w-0 rounded-full px-5 py-3.5 font-latin text-[16px]">
         <Lock className="size-5 flex-none text-ok" />
         <span className="truncate">yourbrand.mytallaby.com</span>
       </MockRow>
@@ -181,7 +181,7 @@ export async function HomeBento() {
     <Section id="what-is-tallaby" aria-labelledby="what-is-tallaby-title">
       <Container>
         <Reveal>
-          <HomeHeading id="what-is-tallaby-title" kicker={t("kicker")} title={t("title")} description={t("lead")} centered />
+          <HomeHeading id="what-is-tallaby-title" title={t("title")} description={t("lead")} centered />
         </Reveal>
         <div id="features" className={HOME_BENTO_GRID}>
           <HomeCard big title={t("platform.title")} body={t("platform.body")} stage={<PlatformStage />} />
@@ -197,7 +197,7 @@ export async function HomeBento() {
                 {shopifyAlternatives ? (
                   <>
                     {" "}
-                    <Link href="/alternatives/shopify" className="font-semibold text-ink-brand underline underline-offset-[5px]">
+                    <Link href="/alternatives/shopify" className="text-ink-brand underline underline-offset-[4px]">
                       {t("import.shopifyLink")}
                     </Link>
                   </>
