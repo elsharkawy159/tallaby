@@ -30,27 +30,21 @@ After a stage run, the next plain `pnpm dev` may show stage data from Next's cac
 
 ## Deploying stage on Vercel
 
-Use separate Vercel projects (or the Preview environment only), so no production value is ever shared. Never add `PROD_DATABASE_URL`.
+Ten projects named `tallaby-dev-<app>` on the personal team build the `stage` branch: `git push origin main:stage`.
 
-- **Never build stage from `main` while it is ahead of production:** a push to `main` redeploys production (the image workflows). Use another branch.
-- **`APP_ENV=development`** keeps a deployment out of search engines (`X-Robots-Tag: noindex, nofollow`). Unset or `production` changes nothing. It is read at build time, so redeploy after changing it.
+| Address | Project |
+|---|---|
+| `dev.tallaby.com`, `docs.dev.tallaby.com` | marketing |
+| `account.dev.tallaby.com`, `*.dev.tallaby.com` (stores) | ecommerce |
+| `dashboard.`, `admin.`, `partners.`, `talent.`, `careers.`, `chat.`, `shipping.dev.tallaby.com` | the app of that name |
+| `api.dev.tallaby.com` | backend |
 
-- **The `stage` branch** is what Vercel builds: `git push origin main:stage`. In admin, backend, dashboard, ecommerce and shipping, `vercel.json` skips any project without `APP_ENV=development`, so a production-configured project never builds stage code.
-
-**Every app:**
-
-- `DATABASE_URL`: Stage's **Transaction pooler** string (port **6543**) on Vercel, not the Session one.
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PROJECT_ID`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Stage's).
-- The generated secrets from `.env.stage`, the same value in every project.
-- `NEXT_PUBLIC_ROOT_DOMAIN`: the stage domain.
-- `NEXT_PUBLIC_SITE_URL`: that app's own stage address.
-- `ECOMMERCE_URL`, `DASHBOARD_URL`, `ADMIN_URL`, `MARKETING_URL`, `FRONTEND_URL`, `BACKEND_API_URL`, `NEXT_PUBLIC_DASHBOARD_URL`, `NEXT_PUBLIC_STOREFRONT_URL`: the stage addresses.
-
-Anything else is optional; `apps/<app>/.env.example` lists it. Test keys only.
-
-- **Store pages** need a wildcard domain (`*.your-stage-domain`) on the ecommerce project; a `vercel.app` address can't serve them.
-- **Crons** in `vercel.json` (admin, dashboard, ecommerce) run on a project's production deployment. They need `CRON_SECRET`, and they act on Stage data.
-- **Supabase:** set Stage's Site URL and redirect URLs to the deployed addresses.
+- **DNS:** Cloudflare hands `dev.tallaby.com` to Vercel with two NS records (`ns1`, `ns2.vercel-dns.com`). Nothing else on `tallaby.com` changed.
+- **Variables:** addresses and `APP_ENV=development` are set on each project. The secrets are shared variables: `node scripts/stage/vercel-env.mjs` writes `.env.stage.vercel` (ignored by git); import it under Team Settings > Environment Variables and link it to the `tallaby-dev-*` projects only. Never link production-configured projects, and never add `PROD_DATABASE_URL`.
+- **`APP_ENV=development`** sends `X-Robots-Tag: noindex, nofollow` on every page. It is read at build time.
+- **Production stays out:** never push `main` for stage (a push to `main` redeploys production). In admin, backend, dashboard, ecommerce and shipping, `vercel.json` skips any project without `APP_ENV=development`.
+- **Supabase:** set Stage's Site URL to `https://account.dev.tallaby.com` and add `https://*.dev.tallaby.com/**` to the redirect URLs.
+- **Crons** run on Stage data and need `CRON_SECRET` (in the shared file).
 
 ## New migrations
 

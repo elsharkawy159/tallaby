@@ -13,6 +13,7 @@ node_modules
 .env.production.local
 .env.staging
 .env.stage
+.env.stage.vercel
 
 # Testing
 coverage
