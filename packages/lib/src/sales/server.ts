@@ -40,3 +40,5 @@ export { listAccess, whoGivesAccess } from "./access-list.server";
 export type { AccessHolder, AccessPerson } from "./access-list.server";
 export { applyTemplate, listTemplates, saveTemplate } from "./templates.server";
 export type { SalesTemplate, TemplateEffect, TemplateInput } from "./templates.server";
+export { getOwnMonth, listOwnMonths } from "./performance/own.server";
+export { getTeamMonth, getTeamPerson } from "./performance/team.server";

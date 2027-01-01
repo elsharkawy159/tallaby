@@ -54,7 +54,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   let d: typeof import("@workspace/db");
   let s: typeof import("./server");
   let pay: typeof import("./private");
-  const { makeLogin, makeAdmin, makePayment, track, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeAdmin, makeEmployee, makePayment, track, cleanUp } = salesFixtures(() => d);
   const printed: unknown[][] = [];
   let owner: string;
   let runner: string;
@@ -145,6 +145,15 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     return { asked, found };
   }
 
+  /** Signs the person in and gives them a manager. Answers the manager's login. */
+  async function bossOf(p: Paid): Promise<string> {
+    await s.linkSalesMember(p.userId, p.email);
+    const login = await makeLogin();
+    const boss = await makeEmployee({ role: "manager", userId: login.id, linkedAt: new Date().toISOString() });
+    await d.db.update(d.salesMembers).set({ managerId: boss.id }).where(inArray(d.salesMembers.id, [p.memberId]));
+    return login.id;
+  }
+
   // Each case returns everything the function can answer about a person with a salary.
   const CASES: Record<string, (p: Paid) => Promise<unknown>> = {
     SalesError: async () => new s.SalesError("invalid", ["name"]),
@@ -189,6 +198,30 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       const seen = await s.getTeamMember(p.userId);
       expect(seen).not.toBeNull();
       return seen;
+    },
+    getOwnMonth: async (p) => {
+      await s.linkSalesMember(p.userId, p.email);
+      const seen = await s.getOwnMonth(p.userId, cairoMonth(new Date()));
+      expect(seen, "their own bonus is no secret from them").toMatchObject({ ok: true, month: { money: { maxBonus: {} } } });
+      return [seen, await s.getOwnMonth(p.userId, "98765.43"), await s.getOwnMonth(randomUUID(), next)];
+    },
+    listOwnMonths: async (p) => {
+      await s.linkSalesMember(p.userId, p.email);
+      const seen = await s.listOwnMonths(p.userId, {});
+      expect(seen).toMatchObject({ ok: true, months: [{}] });
+      return [seen, await s.listOwnMonths(p.userId, { year: 98765.43 })];
+    },
+    getTeamMonth: async (p) => {
+      const boss = await bossOf(p);
+      const seen = await s.getTeamMonth(boss, cairoMonth(new Date()));
+      expect(seen).toMatchObject({ ok: true, people: [{ memberId: p.memberId }] });
+      return [seen, await s.getTeamMonth(p.userId, next), await s.getTeamMonth(boss, "98765.43")];
+    },
+    getTeamPerson: async (p) => {
+      const boss = await bossOf(p);
+      const seen = await s.getTeamPerson(boss, p.memberId);
+      expect(seen).toMatchObject({ ok: true, months: [{}] });
+      return [seen, await s.getTeamPerson(boss, "98765.43"), await s.getTeamPerson(p.userId, p.memberId)];
     },
     worksHereToday: async (p) => {
       await s.linkSalesMember(p.userId, p.email);
