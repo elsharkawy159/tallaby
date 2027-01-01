@@ -42,6 +42,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
   const internal = randomUUID();
   /** Asked for approval, and nothing else. */
   const newSeller = randomUUID();
+  const salesMember = randomUUID();
   const categoryId = randomUUID();
   const productId = randomUUID();
   const phone = `1${String(parseInt(run.slice(0, 7), 16)).padStart(9, "0").slice(0, 9)}`;
@@ -92,7 +93,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
 
   const seed = async () => {
     await d.db.insert(d.users).values([
-      { id: admin, isGuest: false, role: "admin", isVerified: true },
       { id: buyer, isGuest: false, role: "customer", fullName: `Buyer ${run}` },
       { id: seller, isGuest: false, role: "seller", email: `seller-${run}@example.test`, phone: `+20${phone}` },
       { id: internal, isGuest: false, role: "seller", email: "seller@tallaby.com" },
@@ -223,6 +223,12 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     );
     await d.db.insert(d.partnerIdentities).values({ partnerId: seller, legalName: "Loader Seller", idType: "passport", idNumber: "A1234567" });
     ids.partner_identity = [seller];
+    // An employee of the sales team asks for a merchant.
+    await d.db
+      .insert(d.salesMembers)
+      .values({ id: salesMember, email: `sales-${run}@example.test`, name: "Loader Employee", role: "specialist", status: "active", employmentType: "full_time", hoursPerDay: "8", joinedOn: "2026-01-01", referralCode: `E0${phone.slice(-5)}` });
+    const [asked] = await d.db.insert(d.salesMerchantRequests).values({ memberId: salesMember, merchant: "Loader shop", reason: "Called them" }).returning({ id: d.salesMerchantRequests.id });
+    ids.sales_case = [`request:${asked!.id}`];
     await one(
       "account_deletion",
       d.db
@@ -317,6 +323,9 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     const signUp = JSON.stringify({ phone: `+20${phone}` });
     await d.db.execute(d.sql`UPDATE auth.users SET raw_user_meta_data = ${signUp}::jsonb WHERE id = ${seller}`);
     session.id = admin;
+    // The sales cases are counted only for admins who run the sales team.
+    await d.db.insert(d.users).values({ id: admin, isGuest: false, role: "admin", isVerified: true });
+    await d.db.insert(d.adminGrants).values({ userId: admin, permission: "sales.manage" });
     before = await readAll();
     await seed();
     after = await readAll();
@@ -332,6 +341,9 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     for (const id of [...(ids.account_deletion ?? []), ...(ids.freelancer_service ?? []), ...(ids.freelancer_report ?? []), buyer]) {
       await d.db.delete(d.adminNotifications).where(d.ilike(d.adminNotifications.dedupeKey, `%${id}%`));
     }
+    await d.db.delete(d.salesMerchantRequests).where(d.eq(d.salesMerchantRequests.memberId, salesMember));
+    await d.db.delete(d.salesMembers).where(d.eq(d.salesMembers.id, salesMember));
+    await d.db.delete(d.users).where(d.eq(d.users.id, admin));
     await d.db.delete(d.tallabyPayWallets).where(d.eq(d.tallabyPayWallets.sellerId, seller));
     await d.db.delete(d.products).where(d.eq(d.products.sellerId, seller));
     await d.db.delete(d.categories).where(d.eq(d.categories.id, categoryId));
