@@ -1,0 +1,141 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fetch-product > reads JSON-LD in a graph as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [
+      "Weight: 500 g",
+      "Color: Red",
+    ],
+    "description": "وصف طويل",
+    "dimensions": {
+      "weight": 500,
+      "weightUnit": "g",
+    },
+    "images": [
+      "https://shop.example.com/a.jpg",
+    ],
+    "priceAmount": 1250.5,
+    "priceCurrency": "EGP",
+    "title": "شمعة لافندر",
+    "url": "https://shop.example.com/p/1",
+    "weight": 500,
+    "weightUnit": "g",
+  },
+  "status": 200,
+}
+`;
+
+exports[`fetch-product > reads a marketplace page as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [
+      "Fast heat",
+      "Easy clean",
+      "Item Weight: 4 pounds",
+    ],
+    "description": "Fast heat
+Easy clean",
+    "dimensions": {
+      "weight": 4,
+      "weightUnit": "lb",
+    },
+    "images": [
+      "https://m.media/l.jpg",
+    ],
+    "price": "EGP 3,499.00",
+    "priceAmount": 3499,
+    "title": "Air Fryer 5L",
+    "url": "https://www.amazon.eg/dp/1",
+    "weight": 4,
+    "weightUnit": "lb",
+  },
+  "status": 200,
+}
+`;
+
+exports[`fetch-product > reads an offer outside a product as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [],
+    "dimensions": {},
+    "images": [],
+    "priceAmount": 40,
+    "priceCurrency": "USD",
+    "title": "T",
+    "url": "https://shop.example.com/p/1",
+  },
+  "status": 200,
+}
+`;
+
+exports[`fetch-product > reads broken JSON-LD, then a good one as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [],
+    "dimensions": {},
+    "images": [
+      "https://shop.example.com/p/k.png",
+    ],
+    "title": "Kettle",
+    "url": "https://shop.example.com/p/1",
+  },
+  "status": 200,
+}
+`;
+
+exports[`fetch-product > reads lists and sizes as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [
+      "الوزن: 1.5 kg",
+      "الأبعاد: 30 x 20 x 5 cm",
+    ],
+    "description": "Nice thing",
+    "dimensions": {
+      "height": 5,
+      "length": 30,
+      "unit": "cm",
+      "weight": 1.5,
+      "weightUnit": "kg",
+      "width": 20,
+    },
+    "images": [],
+    "url": "https://shop.example.com/p/1",
+    "weight": 1.5,
+    "weightUnit": "kg",
+  },
+  "status": 200,
+}
+`;
+
+exports[`fetch-product > reads meta tags only as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [],
+    "description": "Strong",
+    "dimensions": {},
+    "images": [
+      "https://cdn.example.com/m.jpg",
+    ],
+    "price": "EGP 2,199.00",
+    "priceAmount": 2199,
+    "priceCurrency": "EGP",
+    "title": "Blender 2L",
+    "url": "https://shop.example.com/p/1",
+  },
+  "status": 200,
+}
+`;
+
+exports[`fetch-product > reads nothing as it always did 1`] = `
+{
+  "body": {
+    "bulletPoints": [],
+    "dimensions": {},
+    "images": [],
+    "url": "https://shop.example.com/p/1",
+  },
+  "status": 200,
+}
+`;

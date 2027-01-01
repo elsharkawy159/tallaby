@@ -27,6 +27,10 @@
       "types": "./src/knowledge/knowledge.dto.ts",
       "default": "./src/knowledge/knowledge.dto.ts"
     },
+    "./read-site": {
+      "types": "./src/sites/read-site-job.server.ts",
+      "default": "./src/sites/read-site-job.server.ts"
+    },
     "./settings": {
       "types": "./src/settings/settings.dto.ts",
       "default": "./src/settings/settings.dto.ts"
@@ -42,6 +46,7 @@
     "@workspace/agent": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/lib": "workspace:*",
+    "@workspace/store-reader": "workspace:*",
     "zod": "^4.2.1"
   },
   "devDependencies": {

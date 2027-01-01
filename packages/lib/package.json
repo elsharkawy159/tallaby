@@ -333,6 +333,10 @@
       "types": "./src/agents/api-keys.lib.ts",
       "default": "./src/agents/api-keys.lib.ts"
     },
+    "./agents/safe-fetch": {
+      "types": "./src/agents/safe-fetch.server.ts",
+      "default": "./src/agents/safe-fetch.server.ts"
+    },
     "./agents/scopes": {
       "types": "./src/agents/scopes.lib.ts",
       "default": "./src/agents/scopes.lib.ts"

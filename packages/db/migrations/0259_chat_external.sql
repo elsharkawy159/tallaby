@@ -11,6 +11,9 @@
 --   4. ai_usage_logs: seller_id becomes optional beside a neutral owner_ref,
 --      so the AI calls of an outside account are logged too. Exactly one is set.
 --      Existing rows and every seller's numbers stay the same.
+--   5. chat_site_reads, chat_products, chat_texts: reading a website, and what
+--      was found there. Each reading writes its own rows; the chat uses those of
+--      `live_run`, so a bad reading changes nothing.
 --
 -- All server-only (RLS on, no policies). Idempotent. Run it after 0256 and
 -- BEFORE deploying its code, as one transaction:
@@ -84,3 +87,74 @@ END $$;
 CREATE INDEX IF NOT EXISTS ai_usage_logs_owner_created_idx ON public.ai_usage_logs (owner_ref, created_at DESC) WHERE owner_ref IS NOT NULL;
 
 ALTER TABLE public.chat_trials ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.chat_site_reads (
+  site_id uuid PRIMARY KEY,
+  account_id uuid NOT NULL,
+  -- waiting | reading | done | stopped
+  state text NOT NULL DEFAULT 'waiting',
+  -- The reading going on or last ended, and the one the chat answers from.
+  run uuid NOT NULL DEFAULT gen_random_uuid(),
+  live_run uuid,
+  -- Where the next slice goes on. Null before the first and after the last.
+  position jsonb,
+  products integer NOT NULL DEFAULT 0,
+  pages integer NOT NULL DEFAULT 0,
+  reason text,
+  -- Held by one worker at a time; free again when the time passes.
+  lease uuid,
+  lease_until timestamptz,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz,
+  live_at timestamptz,
+  CONSTRAINT chat_site_reads_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE,
+  CONSTRAINT chat_site_reads_state_check CHECK (state IN ('waiting', 'reading', 'done', 'stopped')),
+  CONSTRAINT chat_site_reads_reason_check CHECK (reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'no_products', 'too_few')),
+  CONSTRAINT chat_site_reads_lease_check CHECK ((lease IS NULL) = (lease_until IS NULL))
+);
+CREATE INDEX IF NOT EXISTS chat_site_reads_open_idx ON public.chat_site_reads (started_at) WHERE state IN ('waiting', 'reading');
+
+CREATE TABLE IF NOT EXISTS public.chat_products (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id uuid NOT NULL,
+  site_id uuid NOT NULL,
+  run uuid NOT NULL,
+  url text NOT NULL,
+  title text NOT NULL,
+  -- What the website showed at seen_at. Three decimals: Kuwait, Jordan. Null = not sure.
+  price numeric(12,3),
+  list_price numeric(12,3),
+  currency text,
+  available boolean,
+  options jsonb NOT NULL DEFAULT '[]'::jsonb,
+  image text,
+  summary text NOT NULL DEFAULT '',
+  search_text text NOT NULL,
+  -- The seller doesn't want it in the chat. Kept by the next reading.
+  hidden boolean NOT NULL DEFAULT false,
+  seen_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT chat_products_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE,
+  CONSTRAINT chat_products_url_check CHECK (url ~ '^https?://' AND length(url) <= 2000),
+  CONSTRAINT chat_products_price_check CHECK ((price IS NULL AND list_price IS NULL) OR (price > 0 AND (list_price IS NULL OR list_price > price))),
+  CONSTRAINT chat_products_run_url_key UNIQUE (site_id, run, url)
+);
+
+CREATE TABLE IF NOT EXISTS public.chat_texts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id uuid NOT NULL,
+  site_id uuid NOT NULL,
+  run uuid NOT NULL,
+  url text NOT NULL,
+  title text NOT NULL DEFAULT '',
+  -- Which piece of the page this is, from 0.
+  piece integer NOT NULL,
+  body text NOT NULL,
+  search_text text NOT NULL,
+  CONSTRAINT chat_texts_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE,
+  CONSTRAINT chat_texts_url_check CHECK (length(url) <= 2000),
+  CONSTRAINT chat_texts_run_url_key UNIQUE (site_id, run, url, piece)
+);
+
+ALTER TABLE public.chat_site_reads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chat_products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chat_texts ENABLE ROW LEVEL SECURITY;

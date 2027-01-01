@@ -5113,6 +5113,15 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Failures from other work:** `scaffold` and `theme-files` (F-148), `digital-files` and `social-proof` (F-196).
 - **Not run:** the storefront's build, the Docker images, the card payment page, real emails, Arabic and dark mode in this round.
 
+### 2027-01-01 — F-206f Tallaby Chat phase 4, Tasks 1 to 3: accounts, trial, store reader (migrations `0256` changed and `0259` new, on a local database only; not deployed)
+
+- **Task 1** (`fcfe87746`): `chat_accounts` and `chat_sites` under every chat table in `0256`. **Task 2** (`ac81563a9`): outside accounts, one trial per account and website, paid months, packs, and AI calls logged with `owner_ref`. Admin's list per seller leaves those out.
+- **Task 3**: `@workspace/store-reader` reads a store from its address: its public product list (WooCommerce, `products.json`), else robots.txt, site map, links and product pages. `read-site-job.server.ts` saves each slice under a lease, and a bad second reading changes nothing. Nothing calls the job yet (Task 6 and the worker).
+- **Differs from the plan:** each reading writes its own rows and the chat uses `live_run`; a reading ends after 24 hours; no answer from robots.txt (5xx) means nothing is read.
+- **The dashboard's `fetch-product`** uses the shared page parts; its results on 7 sample pages were recorded before the move and are the same.
+- **Checks:** store-reader 48 tests, chat-agent 209 (3 live ones skipped), agent core 22, dashboard `app/api` 108; types clean in the changed packages and the dashboard; `0259` ran twice. Real network: web-scraping.dev (a practice site), 13 of 13 names and prices right.
+- **Still open:** the 10 real stores the owner names, before Task 4.
+
 ### 2027-01-01 — F-206b Tallaby Chat phase 2: answers on Tallaby (migration `0256` on a local database only; not deployed)
 
 150 questions through the whole path of a shopper's message (saved chat, the seller's answers, a counted reply, the real model): the 130 of phase 1 and 20 about a seller's own answers. Made-up stores, all calls on `gemini-3.1-flash-lite`.

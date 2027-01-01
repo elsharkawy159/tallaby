@@ -404,6 +404,9 @@ importers:
       '@workspace/store-editor':
         specifier: workspace:*
         version: link:../../packages/store-editor
+      '@workspace/store-reader':
+        specifier: workspace:*
+        version: link:../../packages/store-reader
       '@workspace/store-sections':
         specifier: workspace:*
         version: link:../../packages/store-sections
@@ -413,9 +416,6 @@ importers:
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      cheerio:
-        specifier: ^1.1.2
-        version: 1.1.2
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -1191,6 +1191,9 @@ importers:
       '@workspace/lib':
         specifier: workspace:*
         version: link:../lib
+      '@workspace/store-reader':
+        specifier: workspace:*
+        version: link:../store-reader
       zod:
         specifier: ^4.2.1
         version: 4.2.1
@@ -1564,6 +1567,28 @@ importers:
       react-dom:
         specifier: 19.2.8
         version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@25.0.6)(jiti@2.6.1)(jsdom@28.1.0)(lightningcss@1.30.2)(tsx@4.21.0)
+
+  packages/store-reader:
+    dependencies:
+      '@workspace/lib':
+        specifier: workspace:*
+        version: link:../lib
+      cheerio:
+        specifier: ^1.1.2
+        version: 1.1.2
+    devDependencies:
+      '@types/node':
+        specifier: ^25.0.3
+        version: 25.0.6
+      '@workspace/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

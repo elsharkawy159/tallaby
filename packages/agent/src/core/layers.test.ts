@@ -64,6 +64,12 @@ describe("AI layers", () => {
     expect(imports.length).toBeGreaterThan(5);
   });
 
+  it("the store reader knows no product of ours and no database", () => {
+    const imports = outsideImports(path.join(PACKAGES, "store-reader/src/index.ts"));
+    expect(imports.filter(([, name]) => name !== "cheerio" && name !== "@workspace/lib/agents/safe-fetch")).toEqual([]);
+    expect(imports.length).toBeGreaterThan(1);
+  });
+
   it("sees every way to import", () => {
     expect(importsOf('import a from "a";\nimport type {\n  B,\n} from "b";\nexport * from "c";\nimport "d";\nconst e = await import("e");')).toEqual(["a", "b", "c", "d", "e"]);
   });

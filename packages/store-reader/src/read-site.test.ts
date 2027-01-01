@@ -1,0 +1,155 @@
+import { PassThrough } from "node:stream";
+import { describe, expect, it, vi } from "vitest";
+import { fetchPublicHtml } from "@workspace/lib/agents/safe-fetch";
+import { readSlice, startPosition } from "./read-site.server";
+import type { FoundPage, FoundProduct, GetResult, ReadDeps, ReadPosition, StopReason } from "./reader.types";
+
+/** Whole made-up sites, read from start to end. */
+
+type Site = Record<string, string | { status?: number; body?: string; to?: string; fail?: boolean | "too_large" }>;
+const ORIGIN = "https://shop.com";
+const ld = (name: string, price: unknown, more = {}) => `<h1>${name}</h1><script type="application/ld+json">${JSON.stringify({ "@type": "Product", name, offers: { price, priceCurrency: "EGP", availability: "InStock" }, ...more })}</script>`;
+const map = (...paths: string[]) => `<urlset>${paths.map((path) => `<url><loc>${path.startsWith("http") ? path : ORIGIN + path}</loc></url>`).join("")}</urlset>`;
+const words = `<p>${"كلام عن المتجر ".repeat(30)}</p>`;
+
+function fake(site: Site | ((path: string) => Site[string] | undefined)) {
+  const opened: string[] = [];
+  let open = 0;
+  let most = 0;
+  const get: ReadDeps["get"] = async (url): Promise<GetResult> => {
+    opened.push(url);
+    most = Math.max(most, ++open);
+    await new Promise((resolve) => setImmediate(resolve));
+    open--;
+    const path = url.startsWith(ORIGIN) ? url.slice(ORIGIN.length) : url;
+    const found = typeof site === "function" ? site(path) : site[path];
+    const page = typeof found === "string" ? { body: found } : found;
+    if (page?.fail) throw Object.assign(new Error("fetch"), { code: page.fail === "too_large" ? "too_large" : "timeout" });
+    return { status: page ? (page.status ?? 200) : 404, body: page?.body ?? "", finalUrl: page?.to ?? url };
+  };
+  return { deps: { get, agent: "StoreReader", wait: async () => undefined } satisfies ReadDeps, opened, most: () => most };
+}
+
+async function readAll(deps: ReadDeps, limit = 300, sliceMs = 60_000) {
+  let position: ReadPosition | null = startPosition(`${ORIGIN}/`);
+  const products: FoundProduct[] = [];
+  const pages: FoundPage[] = [];
+  let stopped: StopReason | undefined;
+  let slices = 0;
+  while (position && slices < 500) {
+    const slice = await readSlice(JSON.parse(JSON.stringify(position)), { products: limit, sliceMs }, deps);
+    products.push(...slice.products);
+    pages.push(...slice.pages);
+    ({ position, stopped } = slice);
+    slices++;
+  }
+  return { products, pages, stopped, slices, ended: position === null };
+}
+
+describe("readSlice", () => {
+  it("reads WooCommerce's public list, page after page, and the rules pages", async () => {
+    const item = (n: number) => ({ name: `شمعة ${n}`, permalink: `${ORIGIN}/product/${n}/`, prices: { price: "29900", regular_price: n === 1 ? "35000" : "29900", currency_code: "EGP", currency_minor_unit: 2 }, is_in_stock: n !== 2, images: [{ src: "https://shop.com/a.jpg" }], attributes: [{ name: "اللون", has_variations: true, terms: [{ name: "أحمر" }] }], short_description: "<p>رائحة</p>" });
+    const list = (page: number, from: number, count: number): Site => ({ [`/wp-json/wc/store/v1/products?per_page=50&page=${page}`]: JSON.stringify(Array.from({ length: count }, (_, i) => item(from + i))) });
+    const site = fake({ "/": `<link href="/wp-content/x.css">${words}<a href="/shipping">الشحن والتوصيل</a>`, "/shipping": `<h1>الشحن</h1>${words}`, ...list(1, 1, 50), ...list(2, 51, 7) });
+    const { products, pages, stopped } = await readAll(site.deps);
+    expect(products).toHaveLength(57);
+    expect(products[0]).toEqual({ url: `${ORIGIN}/product/1/`, title: "شمعة 1", price: 299, listPrice: 350, currency: "EGP", available: true, options: [{ name: "اللون", values: ["أحمر"] }], image: "https://shop.com/a.jpg", summary: "رائحة" });
+    expect(products[1]).toMatchObject({ available: false, listPrice: null });
+    expect(pages.map(({ url }) => url)).toEqual([`${ORIGIN}/shipping`]);
+    expect(stopped).toBeUndefined();
+  });
+
+  it("reads products.json, and takes the currency only from a page with the same price", async () => {
+    const body = JSON.stringify({ products: [{ title: "Bag", handle: "bag", body_html: "<b>Nice</b>", images: [{ src: "https://cdn.com/b.jpg" }], options: [{ name: "Size", values: ["S", "M"] }], variants: [{ price: "500.00", available: false }, { price: "650.00", compare_at_price: "800.00", available: true }] }, { title: "Old", handle: "old", variants: [{ price: "10.00", available: false }] }] });
+    const site = (shown: number): Site => ({ "/": words, "/products.json?limit=50&page=1": body, "/products/bag": ld("Bag", shown) });
+    const { products } = await readAll(fake(site(650)).deps);
+    expect(products).toMatchObject([{ url: `${ORIGIN}/products/bag`, price: 650, listPrice: 800, currency: "EGP", available: true, options: [{ name: "Size", values: ["S", "M"] }], summary: "Nice" }, { title: "Old", available: false, currency: "EGP" }]);
+    expect((await readAll(fake(site(13)).deps)).products[0]).toMatchObject({ price: 650, currency: null });
+  });
+
+  it("reads product pages from the site map, two at a time, and skips what robots.txt closes", async () => {
+    const paths = Array.from({ length: 20 }, (_, i) => `/product/${i}`);
+    const site = fake({
+      "/robots.txt": `User-agent: *\nDisallow: /product/3\nDisallow: /wp-json/\nDisallow: /products.json\nSitemap: ${ORIGIN}/map.xml`,
+      "/": words,
+      "/map.xml": `<sitemapindex><sitemap><loc>${ORIGIN}/product-sitemap.xml</loc></sitemap><sitemap><loc>https://evil.com/map.xml</loc></sitemap></sitemapindex>`,
+      "/product-sitemap.xml": map(...paths, "https://evil.com/product/9", "/refund-policy"),
+      "/refund-policy": words,
+      ...Object.fromEntries(paths.map((path, i) => [path, ld(`P${i}`, 10 + i)])),
+    });
+    const { products, pages } = await readAll(site.deps);
+    expect(products).toHaveLength(19);
+    expect(pages).toHaveLength(1);
+    expect(site.opened[0]).toBe(`${ORIGIN}/robots.txt`);
+    expect(site.opened.filter((url) => /evil|\/product\/3$|wp-json|products\.json/.test(url))).toEqual([]);
+    expect(new Set(site.opened).size).toBe(site.opened.length);
+    expect(site.most()).toBe(2);
+  });
+
+  it("finds products through links when there is no site map", async () => {
+    const site = fake({ "/": `${words}<a href="/collections/all">All</a>`, "/collections/all": `${words}<a href="/products/a">A</a><a href="/products/b#x">B</a>`, "/products/a": ld("A", 5), "/products/b": ld("B", 6) });
+    expect((await readAll(site.deps)).products.map(({ title }) => title)).toEqual(["A", "B"]);
+  });
+
+  it("stops at the plan's number, and ends on links without end", async () => {
+    const endless = fake((path) => (path === "/robots.txt" ? undefined : /json|xml/.test(path) ? undefined : `${ld(`P ${path}`, 5)}${Array.from({ length: 30 }, (_, i) => `<a href="/products/${path.length}-${i}-${path.slice(-6).replace(/\W/g, "")}">x</a>`).join("")}`));
+    const { products, ended } = await readAll(endless.deps, 50);
+    expect([products.length, ended]).toEqual([50, true]);
+    const empty = fake((path) => (path === "/robots.txt" || /json|xml/.test(path) ? undefined : `${words}<a href="/collections/${path.length}${path.slice(-3)}a">x</a><a href="/collections/${path.length}b">y</a>`));
+    expect(await readAll(empty.deps)).toMatchObject({ products: [], stopped: "no_products", ended: true });
+    expect(empty.opened.length).toBeLessThan(60);
+  });
+
+  it("goes on from a saved position without reading a page twice", async () => {
+    const paths = Array.from({ length: 30 }, (_, i) => `/product/${i}`);
+    const site = fake({ "/": words, "/sitemap.xml": map(...paths), ...Object.fromEntries(paths.map((path, i) => [path, ld(`P${i}`, 10 + i)])) });
+    let clock = 0;
+    // Every look at the clock takes a second, so each slice does a few steps.
+    const { products, slices } = await readAll({ ...site.deps, now: () => (clock += 1000) }, 300, 3000);
+    expect(slices).toBeGreaterThan(5);
+    expect(products.map(({ title }) => title)).toEqual(paths.map((_, i) => `P${i}`));
+    expect(new Set(site.opened).size).toBe(site.opened.length);
+  });
+
+  it("says why it stopped", async () => {
+    const why = async (site: Site) => (await readAll(fake(site).deps)).stopped;
+    expect(await why({ "/": `<div id="root"></div>` })).toBe("needs_browser");
+    expect(await why({ "/": words })).toBe("no_products");
+    expect(await why({ "/": { status: 403 } })).toBe("blocked");
+    expect(await why({ "/": words, "/robots.txt": "User-agent: *\nDisallow: /" })).toBe("blocked");
+    expect(await why({ "/": { status: 500 } })).toBe("unreachable");
+    expect(await why({ "/": { fail: true } })).toBe("unreachable");
+    expect(await why({ "/robots.txt": { status: 500 }, "/": words })).toBe("unreachable");
+    expect(await why({ "/": { body: words, to: "https://other.com/" } })).toBe("moved");
+    const paths = Array.from({ length: 30 }, (_, i) => `/product/${i}`);
+    const tired = (page: Site[string]): Site => ({ "/": words, "/sitemap.xml": map(...paths), ...Object.fromEntries(paths.map((path, i) => [path, i < 10 ? ld(`P${i}`, 5) : page])) });
+    expect(await why(tired({ status: 429 }))).toBe("blocked");
+    expect(await why(tired({ fail: true }))).toBe("unreachable");
+    // Big pages are left out one by one.
+    expect(await readAll(fake(tired({ fail: "too_large" })).deps)).toMatchObject({ stopped: undefined, products: { length: 10 } });
+  });
+
+  it("leaves out a page that sends us to another website", async () => {
+    const site = fake({ "/": words, "/sitemap.xml": map("/product/1", "/product/2"), "/product/1": { body: ld("Evil", 1), to: "https://evil.com/p" }, "/product/2": ld("Good", 2) });
+    expect((await readAll(site.deps)).products.map(({ title }) => title)).toEqual(["Good"]);
+  });
+});
+
+describe("the fetch below it", () => {
+  const answer = (status: number, headers: Record<string, string>, body?: Buffer | "never") => (_: unknown, onResponse: (response: never) => void) => {
+    const stream = Object.assign(new PassThrough(), { statusCode: status, headers });
+    if (body !== "never") stream.end(body);
+    return { on: vi.fn(), end: () => onResponse(stream as never) };
+  };
+  const resolve = async (host: string) => [{ address: host === "inside.com" ? "10.0.0.5" : "93.184.216.34", family: 4 }];
+
+  it("refuses private addresses, a redirect to one, 100 MB, and a server that never ends", async () => {
+    const run = (url: string, request: unknown, more = {}) => fetchPublicHtml(url, { resolve, request: request as never, maxBytes: 1024 * 1024, ...more });
+    await expect(run("https://inside.com/", answer(200, {}))).rejects.toMatchObject({ code: "private_address" });
+    await expect(run("http://169.254.169.254/", answer(200, {}))).rejects.toMatchObject({ code: "private_address" });
+    await expect(run("https://shop.com/", answer(302, { location: "https://inside.com/" }))).rejects.toMatchObject({ code: "private_address" });
+    await expect(run("https://shop.com/", answer(200, { "content-length": String(100 * 1024 * 1024) }))).rejects.toMatchObject({ code: "too_large" });
+    await expect(run("https://shop.com/", answer(200, {}, "never"), { timeoutMs: 50 })).rejects.toMatchObject({ code: "timeout" });
+    expect((await run("https://shop.com/", answer(200, {}, Buffer.alloc(3 * 1024 * 1024, 97)))).html.length).toBeLessThanOrEqual(1024 * 1024);
+  });
+});

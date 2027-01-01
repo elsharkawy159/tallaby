@@ -8292,6 +8292,76 @@ export const chatTrials = pgTable("chat_trials", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, () => [check("chat_trials_hash_check", sql`host_hash ~ '^[0-9a-f]{64}$'`)]);
 
+/** Reading an outside website (0259): one row per site, worked in slices under a lease. */
+export const chatSiteReads = pgTable("chat_site_reads", {
+	siteId: uuid("site_id").primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	/** waiting | reading | done | stopped */
+	state: text().default('waiting').notNull(),
+	/** The reading going on or last ended, and the one the chat answers from. */
+	run: uuid().defaultRandom().notNull(),
+	liveRun: uuid("live_run"),
+	position: jsonb(),
+	products: integer().default(0).notNull(),
+	pages: integer().default(0).notNull(),
+	reason: text(),
+	lease: uuid(),
+	leaseUntil: timestamp("lease_until", { withTimezone: true, mode: 'string' }),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
+	liveAt: timestamp("live_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("chat_site_reads_open_idx").using("btree", table.startedAt).where(sql`state IN ('waiting', 'reading')`),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_site_reads_site_fkey" }).onDelete("cascade"),
+	check("chat_site_reads_state_check", sql`state IN ('waiting', 'reading', 'done', 'stopped')`),
+	check("chat_site_reads_reason_check", sql`reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'no_products', 'too_few')`),
+	check("chat_site_reads_lease_check", sql`(lease IS NULL) = (lease_until IS NULL)`),
+]);
+
+/** The products a reading found on an outside website (0259). The chat uses the rows of `chat_site_reads.live_run`. */
+export const chatProducts = pgTable("chat_products", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	run: uuid().notNull(),
+	url: text().notNull(),
+	title: text().notNull(),
+	/** What the website showed at `seenAt`; null = not sure. */
+	price: numeric({ precision: 12, scale: 3 }),
+	listPrice: numeric("list_price", { precision: 12, scale: 3 }),
+	currency: text(),
+	available: boolean(),
+	options: jsonb().$type<{ name: string; values: string[] }[]>().default([]).notNull(),
+	image: text(),
+	summary: text().default('').notNull(),
+	searchText: text("search_text").notNull(),
+	/** The seller doesn't want it in the chat. Kept by the next reading. */
+	hidden: boolean().default(false).notNull(),
+	seenAt: timestamp("seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("chat_products_run_url_key").on(table.siteId, table.run, table.url),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_products_site_fkey" }).onDelete("cascade"),
+	check("chat_products_url_check", sql`url ~ '^https?://' AND length(url) <= 2000`),
+	check("chat_products_price_check", sql`(price IS NULL AND list_price IS NULL) OR (price > 0 AND (list_price IS NULL OR list_price > price))`),
+]);
+
+/** Pieces of an outside website's rules pages (0259), by reading like `chatProducts`. */
+export const chatTexts = pgTable("chat_texts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	run: uuid().notNull(),
+	url: text().notNull(),
+	title: text().default('').notNull(),
+	piece: integer().notNull(),
+	body: text().notNull(),
+	searchText: text("search_text").notNull(),
+}, (table) => [
+	unique("chat_texts_run_url_key").on(table.siteId, table.run, table.url, table.piece),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_texts_site_fkey" }).onDelete("cascade"),
+	check("chat_texts_url_check", sql`length(url) <= 2000`),
+]);
+
 /**
  * Tallaby Chat, the AI sales agent of a store (0256, ROADMAP.md F-206b): the pilot
  * list, the pause and the seller's settings (`chatSettingsSchema` in

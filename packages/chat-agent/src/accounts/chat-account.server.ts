@@ -47,8 +47,8 @@ export async function ensureOutsideAccount(userId: string, locale: "ar" | "en"):
 }
 
 /** The trial's days start when the first reading of the website ends. Once per account, and never after a payment. */
-export async function startTrial(accountId: string, now = new Date()): Promise<boolean> {
-  const started = await db
+export async function startTrial(accountId: string, now = new Date(), client: Pick<typeof db, "update"> = db): Promise<boolean> {
+  const started = await client
     .update(chatAccounts)
     .set({ trialStartedAt: now.toISOString(), trialEndsAt: new Date(now.getTime() + CHAT_TRIAL.days * 86_400_000).toISOString() })
     .where(and(eq(chatAccounts.id, accountId), sql`${chatAccounts.userId} IS NOT NULL`, isNull(chatAccounts.trialStartedAt), isNull(chatAccounts.plan)))

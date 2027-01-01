@@ -1,10 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { load } from "cheerio";
 import { z } from "zod";
 import { fetchPublicHtml, SafeFetchError } from "@workspace/lib/agents/server";
+import {
+  getFirstMetaContent,
+  getFirstText,
+  isProductType,
+  jsonLdNodes,
+  jsonLdScripts,
+  normalizeText,
+  openPage,
+  toAbsoluteUrl,
+  type Page,
+} from "@workspace/store-reader/page";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { createClient } from "@/supabase/server";
-import { createPageSlots, PageQueueFullError, stripUnusedMarkup } from "./page-load.lib";
+import { createPageSlots, PageQueueFullError } from "./page-load.lib";
 
 const bodySchema = z.object({
   url: z.string().url(),
@@ -12,20 +22,6 @@ const bodySchema = z.object({
 });
 
 const uniq = (items: string[]) => Array.from(new Set(items));
-
-const toAbsoluteUrl = (baseUrl: string, maybeRelativeUrl: string) => {
-  try {
-    return new URL(maybeRelativeUrl, baseUrl).toString();
-  } catch {
-    return undefined;
-  }
-};
-
-const normalizeText = (value: string) =>
-  value
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 
 const toNumberFromUnknown = (value: unknown) => {
   if (typeof value === "number") {
@@ -44,27 +40,6 @@ const toNumberFromUnknown = (value: unknown) => {
   return num;
 };
 
-const getFirstMetaContent = (
-  $: ReturnType<typeof load>,
-  selectors: string[]
-) => {
-  for (const selector of selectors) {
-    const value = $(selector).attr("content");
-    const normalized = typeof value === "string" ? normalizeText(value) : "";
-    if (normalized) return normalized;
-  }
-  return undefined;
-};
-
-const getFirstText = ($: ReturnType<typeof load>, selectors: string[]) => {
-  for (const selector of selectors) {
-    const value = $(selector).first().text();
-    const normalized = normalizeText(value);
-    if (normalized) return normalized;
-  }
-  return undefined;
-};
-
 interface JsonLdProductData {
   name?: string
   description?: string
@@ -81,15 +56,9 @@ const coerceToStringArray = (value: unknown) => {
 };
 
 const extractProductFromJsonLd = (
-  $: ReturnType<typeof load>,
+  $: Page,
   finalUrl: string
 ): JsonLdProductData | undefined => {
-  const scripts = $('script[type="application/ld+json"]')
-    .map((_, el) => $(el).text())
-    .get()
-    .map((t) => (typeof t === "string" ? t.trim() : ""))
-    .filter(Boolean);
-
   const result: JsonLdProductData = {
     images: [],
     additionalProperties: [],
@@ -102,55 +71,42 @@ const extractProductFromJsonLd = (
     }
   };
 
-  const isProductType = (type: unknown) => {
-    if (typeof type === "string") return type.toLowerCase().includes("product");
-    if (Array.isArray(type)) return type.some((t) => typeof t === "string" && t.toLowerCase().includes("product"));
-    return false;
-  };
-
-  for (const text of scripts) {
+  for (const text of jsonLdScripts($)) {
     try {
-      const json = JSON.parse(text);
-      const nodes = Array.isArray(json) ? json : [json];
+      for (const candidate of jsonLdNodes(text)) {
+        if (!candidate) continue;
+        if (!isProductType(candidate?.["@type"])) continue;
 
-      for (const node of nodes) {
-        const candidates = Array.isArray(node?.["@graph"]) ? node["@graph"] : [node];
+        const name = typeof candidate?.name === "string" ? normalizeText(candidate.name) : undefined;
+        const description = typeof candidate?.description === "string" ? normalizeText(candidate.description) : undefined;
+        if (name && !result.name) result.name = name;
+        if (description && !result.description) result.description = description;
 
-        for (const candidate of candidates) {
-          if (!candidate) continue;
-          if (!isProductType(candidate?.["@type"])) continue;
+        pushImages(coerceToStringArray(candidate?.image));
 
-          const name = typeof candidate?.name === "string" ? normalizeText(candidate.name) : undefined;
-          const description = typeof candidate?.description === "string" ? normalizeText(candidate.description) : undefined;
-          if (name && !result.name) result.name = name;
-          if (description && !result.description) result.description = description;
-
-          pushImages(coerceToStringArray(candidate?.image));
-
-          const additional = candidate?.additionalProperty;
-          const additionalList = Array.isArray(additional) ? additional : additional ? [additional] : [];
-          for (const prop of additionalList) {
-            const propName = typeof prop?.name === "string" ? normalizeText(prop.name) : "";
-            const propValueRaw = typeof prop?.value === "string" ? prop.value : prop?.value?.name || prop?.value?.value;
-            const propValue = typeof propValueRaw === "string" ? normalizeText(propValueRaw) : "";
-            if (propName && propValue) {
-              result.additionalProperties.push({ name: propName, value: propValue });
-            }
+        const additional = candidate?.additionalProperty;
+        const additionalList = Array.isArray(additional) ? additional : additional ? [additional] : [];
+        for (const prop of additionalList) {
+          const propName = typeof prop?.name === "string" ? normalizeText(prop.name) : "";
+          const propValueRaw = typeof prop?.value === "string" ? prop.value : prop?.value?.name || prop?.value?.value;
+          const propValue = typeof propValueRaw === "string" ? normalizeText(propValueRaw) : "";
+          if (propName && propValue) {
+            result.additionalProperties.push({ name: propName, value: propValue });
           }
+        }
 
-          const offers = candidate?.offers;
-          const offerList = Array.isArray(offers) ? offers : offers ? [offers] : [];
-          for (const offer of offerList) {
-            const amount =
-              toNumberFromUnknown(offer?.price) ||
-              toNumberFromUnknown(offer?.priceSpecification?.price);
-            if (amount && !result.priceAmount) result.priceAmount = amount;
-            const currency =
-              typeof offer?.priceCurrency === "string"
-                ? normalizeText(offer.priceCurrency)
-                : undefined;
-            if (currency && !result.priceCurrency) result.priceCurrency = currency;
-          }
+        const offers = candidate?.offers;
+        const offerList = Array.isArray(offers) ? offers : offers ? [offers] : [];
+        for (const offer of offerList) {
+          const amount =
+            toNumberFromUnknown(offer?.price) ||
+            toNumberFromUnknown(offer?.priceSpecification?.price);
+          if (amount && !result.priceAmount) result.priceAmount = amount;
+          const currency =
+            typeof offer?.priceCurrency === "string"
+              ? normalizeText(offer.priceCurrency)
+              : undefined;
+          if (currency && !result.priceCurrency) result.priceCurrency = currency;
         }
       }
     } catch {
@@ -176,41 +132,26 @@ const extractProductFromJsonLd = (
   return hasAny ? result : undefined;
 };
 
-const extractPriceFromJsonLd = ($: ReturnType<typeof load>) => {
-  const scripts = $('script[type="application/ld+json"]')
-    .map((_, el) => $(el).text())
-    .get()
-    .map((t) => (typeof t === "string" ? t.trim() : ""))
-    .filter(Boolean);
-
-  for (const text of scripts) {
+const extractPriceFromJsonLd = ($: Page) => {
+  for (const text of jsonLdScripts($)) {
     try {
-      const json = JSON.parse(text);
-      const nodes = Array.isArray(json) ? json : [json];
+      for (const candidate of jsonLdNodes(text)) {
+        const offers = candidate?.offers;
+        if (!offers) continue;
 
-      for (const node of nodes) {
-        const candidates = Array.isArray(node?.["@graph"])
-          ? node["@graph"]
-          : [node];
+        const offerList = Array.isArray(offers) ? offers : [offers];
+        for (const offer of offerList) {
+          const amount =
+            toNumberFromUnknown(offer?.price) ||
+            toNumberFromUnknown(offer?.priceSpecification?.price);
+          if (!amount) continue;
 
-        for (const candidate of candidates) {
-          const offers = candidate?.offers;
-          if (!offers) continue;
+          const currency =
+            typeof offer?.priceCurrency === "string"
+              ? offer.priceCurrency.trim()
+              : undefined;
 
-          const offerList = Array.isArray(offers) ? offers : [offers];
-          for (const offer of offerList) {
-            const amount =
-              toNumberFromUnknown(offer?.price) ||
-              toNumberFromUnknown(offer?.priceSpecification?.price);
-            if (!amount) continue;
-
-            const currency =
-              typeof offer?.priceCurrency === "string"
-                ? offer.priceCurrency.trim()
-                : undefined;
-
-            return { amount, currency };
-          }
+          return { amount, currency };
         }
       }
     } catch {
@@ -230,7 +171,7 @@ const isAmazonUrl = (url: string) => {
   }
 };
 
-const extractAmazonImages = ($: ReturnType<typeof load>, finalUrl: string) => {
+const extractAmazonImages = ($: Page, finalUrl: string) => {
   const img = $("#landingImage").attr("data-a-dynamic-image");
   if (typeof img === "string" && img.trim()) {
     try {
@@ -271,7 +212,7 @@ const extractAmazonImages = ($: ReturnType<typeof load>, finalUrl: string) => {
   return [];
 };
 
-const extractAmazonPriceText = ($: ReturnType<typeof load>) => {
+const extractAmazonPriceText = ($: Page) => {
   const candidates = [
     getFirstText($, ["#corePriceDisplay_desktop_feature_div .a-offscreen"]),
     getFirstText($, ["#corePrice_feature_div .a-offscreen"]),
@@ -286,7 +227,7 @@ const extractAmazonPriceText = ($: ReturnType<typeof load>) => {
   return candidates.find((t) => /\d/.test(t)) || candidates[0];
 };
 
-const extractAmazonDescription = ($: ReturnType<typeof load>) => {
+const extractAmazonDescription = ($: Page) => {
   const bullets = $("#feature-bullets li")
     .map((_, el) => normalizeText($(el).text()))
     .get()
@@ -300,7 +241,7 @@ const extractAmazonDescription = ($: ReturnType<typeof load>) => {
   return desc;
 };
 
-const extractSpecTableBullets = ($: ReturnType<typeof load>, roots: string[]) => {
+const extractSpecTableBullets = ($: Page, roots: string[]) => {
   const lines: string[] = [];
 
   for (const root of roots) {
@@ -316,7 +257,7 @@ const extractSpecTableBullets = ($: ReturnType<typeof load>, roots: string[]) =>
   return lines;
 };
 
-const extractGenericFeatureBullets = ($: ReturnType<typeof load>) => {
+const extractGenericFeatureBullets = ($: Page) => {
   // Prefer lists inside likely description/spec sections
   const likelyContainers = [
     "#description",
@@ -516,7 +457,7 @@ const extractShippingFromLines = (lines: string[]): ScrapedShippingData => {
 };
 
 const extractShippingFromPage = (
-  $: ReturnType<typeof load>,
+  $: Page,
   jsonLdProduct: JsonLdProductData | undefined,
   bulletPoints: string[]
 ): ScrapedShippingData => {
@@ -581,7 +522,7 @@ async function readProductPage (url: string, locale: "en" | "ar"): Promise<NextR
   }
 
   const finalUrl = page.finalUrl;
-  const $ = load(stripUnusedMarkup(page.html));
+  const $ = openPage(page.html);
 
   const jsonLdProduct = extractProductFromJsonLd($, finalUrl);
 
