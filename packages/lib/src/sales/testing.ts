@@ -1,6 +1,6 @@
 /** Test-only people of the sales team, for its integration suites. Never imported by app code. */
 import { randomInt, randomUUID } from "node:crypto";
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import type { SalesPermission } from "./access.server";
 import { generateSalesCode } from "./code.lib";
@@ -73,8 +73,12 @@ export function salesFixtures(getDb: () => AppDb) {
     return login.id;
   }
 
-  /** A top-up credited in the past, as the tables keep it, without anything that follows a payment. */
-  async function makePayment(sellerId: string, { amount = "300.00", at, startedAt = at, plan }: { amount?: string; at: string; startedAt?: string; plan?: "basic" | "pro" }) {
+  /**
+   * A top-up as the tables keep it, without anything that follows a payment. Credited in the past
+   * (`at`), or now by the database's clock: this computer's can be behind it, and the payment
+   * would then come before what the database saved earlier.
+   */
+  async function makePayment(sellerId: string, { amount = "300.00", at, startedAt = at, plan }: { amount?: string; at?: string; startedAt?: string; plan?: "basic" | "pro" } = {}) {
     const d = getDb();
     const id = randomUUID();
     const [entry] = await d.db.insert(d.walletTransactions).values({ sellerId, type: "top_up", amount, referenceType: "top_up", referenceId: id, createdAt: at }).returning({ id: d.walletTransactions.id });
@@ -86,7 +90,7 @@ export function salesFixtures(getDb: () => AppDb) {
   }
 
   /** The smallest first payment from this moment on, and the setting as it is now. */
-  async function setMinimum(startsAt: string, amount: string) {
+  async function setMinimum(startsAt: string | SQL, amount: string) {
     const d = getDb();
     await d.db.insert(d.salesPaymentMinimums).values({ startsAt, amount });
     await d.db.update(d.salesSettings).set({ firstPaymentMin: amount });

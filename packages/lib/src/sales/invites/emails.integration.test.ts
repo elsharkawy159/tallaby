@@ -234,6 +234,72 @@ describe.skipIf(!TEST_DATABASE_URL)("emails of invites (integration)", { timeout
       }
     });
 
+    it("a step that fails is logged, and every other one does its work", async () => {
+      const employee = await makeEmployee();
+      const [ids, events, merchants] = [[] as string[], [] as string[], [] as string[]];
+      const request = async (values: Partial<typeof d.salesMerchantRequests.$inferInsert>) => {
+        const [saved] = await d.db.insert(d.salesMerchantRequests).values({ memberId: employee.id, merchant: "Hoda Shop", reason: "Visited", merchantKey: address(), ...values }).returning();
+        return async () => (await d.db.select().from(d.salesMerchantRequests).where(eq(d.salesMerchantRequests.id, saved!.id)))[0]!;
+      };
+      /** One thing to do for each step, in their order: whether it is done. */
+      async function work(): Promise<Record<string, () => Promise<boolean>>> {
+        const email = address();
+        const merchant = await makeMerchant({ email });
+        merchants.push(merchant);
+        await d.db.execute(sql`INSERT INTO seller_account_deletions (seller_id, email, purge_after) VALUES (${merchant}, ${email}, now() + interval '30 days')`);
+        const by = randomUUID();
+        await d.db.update(d.merchantAcquisitions).set({ conflictMemberId: employee.id, conflictSource: "employee_link", conflictDecidedAt: sql`now()`, conflictDecidedBy: by, conflictDecisionReason: "Hoda said so" }).where(eq(d.merchantAcquisitions.merchantAccountId, merchant));
+        const [decision] = await d.db.insert(d.salesCaseDecisions).values({ kind: "left", merchantAccountId: merchant, subjectId: employee.id, reason: "Hoda said so", decidedBy: by }).returning();
+        const [past, theirs, linked, mailed] = [await old({ expiresAt: daysAgo(91) }), await old({ email, emailHash: hash(email) }), await old({ expiresAt: daysAgo(91), ...EMPTY }), await old({ expiresAt: daysAgo(91), ...EMPTY })];
+        const [named, waiting, answered] = [await request({ merchantKey: email }), await request({ createdAt: daysAgo(181) }), await request({ state: "refused", answer: "Not theirs", decidedBy: by, decidedAt: daysAgo(91) })];
+        await d.db.insert(d.merchantInviteLinks).values({ inviteId: linked.id, tokenHash: hash(randomUUID()) });
+        const [known, lost] = [`qa-${randomUUID()}`, `qa-${randomUUID()}`];
+        events.push(known, lost);
+        const [mail] = await d.db.insert(d.emailDeliveries).values({ emailType: "merchant_invite", referenceId: randomUUID(), recipient: address(), resendEmailId: known, status: "sent", metadata: { inviteId: mailed.id } }).returning();
+        ids.push(mail!.id);
+        await d.db.insert(d.emailEvents).values({ eventId: randomUUID(), resendEmailId: lost, type: "email.sent", payload: { data: { to: [address()], tags: { invite_id: mailed.id } } } });
+        return {
+          "old invites": async () => (await row(past.id)).email === null,
+          "a deleted merchant's invites": async () => (await row(theirs.id)).email === null,
+          "requests for them": async () => (await named()).merchant === null,
+          "decisions about them": async () => (await d.db.select().from(d.salesCaseDecisions).where(eq(d.salesCaseDecisions.id, decision!.id)))[0]!.reason === null,
+          "why a claim to them was refused": async () => (await d.db.select().from(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, merchant)))[0]!.conflictDecisionReason === "",
+          "requests of 180 days": async () => (await waiting()).state === "expired",
+          "answers of 90 days": async () => (await answered()).answer === null,
+          links: async () => (await linksOf(linked.id)).length === 0,
+          "addresses in records": async () => (await d.db.select().from(d.emailDeliveries).where(eq(d.emailDeliveries.id, mail!.id)))[0]!.recipient === "erased",
+          "addresses in events": async () => (await d.db.select().from(d.emailEvents).where(eq(d.emailEvents.resendEmailId, lost)))[0]!.payload === null,
+        };
+      }
+      const printed = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        await e.emptyOldInvites();
+        const steps = Object.keys(await work());
+        await e.emptyOldInvites();
+        expect(printed).not.toHaveBeenCalled();
+        for (const [at, step] of steps.entries()) {
+          const done = await work();
+          let query = 0;
+          const broken = new Proxy(d.db, {
+            get: (real, name) => (name === "execute" ? (text: Parameters<typeof real.execute>[0]) => (query++ === at ? Promise.reject(new Error("hoda@shop.test is broken")) : real.execute(text)) : Reflect.get(real, name)),
+          });
+          expect(await e.emptyOldInvites(broken), step).toBe(at ? 1 : 0);
+          const left = [];
+          for (const [name, isDone] of Object.entries(done)) if (!(await isDone())) left.push(name);
+          expect(left).toEqual([step]);
+          expect(printed, step).toHaveBeenCalledTimes(1);
+          expect(JSON.stringify(printed.mock.calls)).not.toContain("hoda@");
+          printed.mockClear();
+          await e.emptyOldInvites();
+        }
+      } finally {
+        printed.mockRestore();
+        await d.db.delete(d.emailEvents).where(inArray(d.emailEvents.resendEmailId, events));
+        await d.db.delete(d.emailDeliveries).where(inArray(d.emailDeliveries.id, ids));
+        for (const merchant of merchants) await d.db.execute(sql`DELETE FROM seller_account_deletions WHERE seller_id = ${merchant}`);
+      }
+    });
+
     it("finishes a deleted merchant whose details stayed that day; one who came back keeps theirs", async () => {
       const people = [];
       for (const status of ["pending", "cancelled"]) {

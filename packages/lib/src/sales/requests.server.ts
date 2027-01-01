@@ -194,19 +194,24 @@ type Interest = { decide: Refusal | null; give: Refusal | null };
 
 /**
  * Who decides nothing (rulings L-30 and L-32): an admin who asks for the merchant or has them,
- * has a claim to them nobody decided yet, has a lead with their phone, or is the partner who
- * won them or still earns from them; and the manager of who has them now. The manager of who
- * would get them can refuse, and not give.
+ * has a claim to them nobody decided yet, has a lead of them (by its phone, its email or their
+ * sign-up, contacted or not), or is the partner who won them or still earns from them; and the
+ * manager of who has them now. The manager of who would get them can refuse, and not give.
  */
 async function ownCaseTest(q: Queryable, actorId: string, cases: Found[]): Promise<(found: Found) => Interest> {
   const { ids, isOwn, isOwnTeam } = await ownPeople(q, actorId);
   const merchantIds = [...new Set(cases.flatMap(({ merchant_id }) => merchant_id ?? []))];
   const mine = new Set(await earningFrom(q, merchantIds, actorId));
   if (ids.length && merchantIds.length) {
-    const own = sql`ANY(${`{${ids.join(",")}}`}::uuid[])`;
+    const anyOf = (list: readonly string[]) => sql`ANY(${`{${list.join(",")}}`}::uuid[])`;
+    const own = anyOf(ids);
     const claims = await q.execute<{ id: string | null }>(sql`
       SELECT a.merchant_account_id AS id FROM merchant_acquisitions a WHERE a.conflict_member_id = ${own} AND a.conflict_decided_at IS NULL
-      UNION SELECT s.id FROM sales_leads l JOIN sellers s ON ${phoneKeySql(sql`s.support_phone`)} = l.phone_key WHERE l.owner_member_id = ${own} AND l.forgotten_at IS NULL
+      UNION SELECT s.id FROM sellers s
+               LEFT JOIN users u ON u.id = s.id
+               LEFT JOIN auth.users au ON au.id = s.id
+               JOIN sales_leads l ON l.merchant_account_id = s.id OR l.phone_key = ${phoneKeySql(sql`s.support_phone`)} OR l.email_key IN (lower(au.email), lower(u.email), lower(s.support_email))
+              WHERE s.id = ${anyOf(merchantIds)} AND l.owner_member_id = ${own} AND l.forgotten_at IS NULL
       UNION SELECT ${namedMerchant} FROM sales_merchant_requests r WHERE r.member_id = ${own} AND r.state = 'open' AND r.forgotten_at IS NULL`);
     for (const { id } of claims) if (id) mine.add(id);
   }

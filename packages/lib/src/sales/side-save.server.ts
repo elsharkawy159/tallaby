@@ -3,7 +3,8 @@
  * (ROADMAP.md F-202d). Server-only.
  */
 import { sql } from "@workspace/db";
-import type { Queryable, Tx } from "./access.server";
+import { logServerError } from "@workspace/db/log";
+import { withoutValues, type Queryable, type Tx } from "./access.server";
 
 /** How long it may wait for a lock, and how long one query of it may run. */
 const LOCK_TIMEOUT = "250ms";
@@ -40,6 +41,15 @@ function keepDeadline(sp: Tx, deadline: number): () => void {
   return () => {
     session.prepareQuery = prepare;
   };
+}
+
+/** One part of a daily run: what fails is logged, without a value of the query, and the parts after it still run. */
+export async function dailyStep(step: string, run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    logServerError("sales", "a part of the daily emptying failed", { step }, withoutValues(error));
+  }
 }
 
 /** What a daily repair tries in one run, and how much it reads at a time. */

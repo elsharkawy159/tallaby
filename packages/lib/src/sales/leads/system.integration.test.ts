@@ -121,7 +121,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
   }
   const forgetOrigin = (id: string) => d.db.delete(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, id));
   const pay = async (id: string) => {
-    await makePayment(id, { at: new Date().toISOString() });
+    await makePayment(id);
     await d.db.transaction((tx) => s.recordFirstPayment(tx, id));
   };
   const edit = async (viewer: LeadViewer, leadId: string, changes: object) => s.updateLead(viewer, { leadId, seenAt: (await read(leadId)).updatedAt, ...changes });
@@ -418,7 +418,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
         const id = await signUp({ login });
         const row = await contacted(mona, login.email);
         if (repaired) {
-          await makePayment(id, { at: new Date().toISOString() });
+          await makePayment(id);
           await s.repairFirstPayments();
           expect(await moves(row.id)).toEqual([]);
           expect(await s.repairLeads()).toBeGreaterThan(0);
@@ -432,7 +432,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       const login = await makeLogin();
       const row = await contacted(await person(), login.email);
       const id = await signUp({ login });
-      await makePayment(id, { at: new Date().toISOString(), amount: "5.00" });
+      await makePayment(id, { amount: "5.00" });
       await d.db.transaction((tx) => s.recordFirstPayment(tx, id));
       await s.repairLeads();
       expect((await read(row.id)).status).toBe("registered");

@@ -8,7 +8,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@workspace/ui/c
 import { Label } from "@workspace/ui/components/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { Textarea } from "@workspace/ui/components/textarea";
-import type { CaseKind } from "@workspace/lib/sales";
+import { atLeast, type CaseKind } from "@workspace/lib/sales";
 import type { MovePreview } from "@workspace/lib/sales/server";
 import { isolate } from "@/components/admin-ui";
 import { AskDialog } from "../../_components/ask-dialog.client";
@@ -53,7 +53,8 @@ function useReason(label: string, hint: string) {
   /** What was written, or null: the field then says what is missing and has the focus. */
   const read = () => {
     const written = value.trim();
-    if (written.length >= 3) return written;
+    // Counted as the server does: an emoji is one.
+    if (atLeast(3)(written)) return written;
     setWrong(true);
     requestAnimationFrame(() => document.getElementById(id)?.focus());
     return null;

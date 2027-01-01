@@ -388,7 +388,7 @@ describe.skipIf(!TEST_DATABASE_URL)("who an invite counts for (integration)", { 
     it("a payment before the repair: the partner's commission, once, and never a bonus", async () => {
       const merchant = await unlooked();
       const { id, partner } = merchant;
-      const topUpId = await makePayment(id, { at: at(0) });
+      const topUpId = await makePayment(id);
       await d.db.transaction((tx) => s.recordFirstPayment(tx, id));
       expect(logged.filter(([line]) => String(line).startsWith("[sales] first payment"))).toEqual([]);
       await isPartners(merchant);
@@ -405,7 +405,7 @@ describe.skipIf(!TEST_DATABASE_URL)("who an invite counts for (integration)", { 
 
     it("a payment that no employee is credited for waits for the repair, which runs before the commissions", async () => {
       const merchant = await unlooked();
-      await makePayment(merchant.id, { at: at(0), amount: "50.00" });
+      await makePayment(merchant.id, { amount: "50.00" });
       await d.db.transaction((tx) => s.recordFirstPayment(tx, merchant.id));
       expect((await seller(merchant.id)).referredBySellerId).toBeNull();
       await repair(async () => {
@@ -472,7 +472,7 @@ describe.skipIf(!TEST_DATABASE_URL)("who an invite counts for (integration)", { 
             await d.db.delete(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, id));
             await forget(id);
           }
-          await makePayment(id, { at: at(0) });
+          await makePayment(id);
           if (order === "repair first") await beside((tx) => s.recordAcquisition(tx, id), () => pay(id));
           else await beside((tx) => s.recordFirstPayment(tx, id), () => record(id));
           expect(await acquisition(id), order).toMatchObject({ ownerMemberId: member.id });
@@ -489,7 +489,7 @@ describe.skipIf(!TEST_DATABASE_URL)("who an invite counts for (integration)", { 
 
       it("while nobody can look, a payment isn't finished without its credit: the repair completes it", async () => {
         const { id, member } = await unlooked({ byPartner: false });
-        await makePayment(id, { at: at(0) });
+        await makePayment(id);
         const daily = () => repair(async () => {
           await o.repairAcquisitions();
           await s.repairFirstPayments();

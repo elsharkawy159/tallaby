@@ -36,34 +36,52 @@ export type MyRequest = {
   answer: string | null;
 };
 
+/** What is between two words: no email, address or link has one of these. */
+const BETWEEN = "\\s,;<>()\"'،؛";
+
 /**
- * The email, else the store's address, else the phone in what somebody typed:
+ * The email, else the first phone, else the store's address in what somebody typed:
  * `https://Hoda.tallaby.com/x` gives `hoda`, a store's own domain gives the domain, and
- * `010 1234 5678` gives `201012345678`. Only reads the text. Null: there is none in it, as in
- * a name.
+ * `010 1234 5678` gives `201012345678`. An address comes last: "Mr.Ahmed" looks like one too.
+ * Only reads the text. Null: there is none in it, as in a name. Tallaby's own address is none.
  */
 export function merchantKey(typed: string): string | null {
-  const words = plain(typed).toLowerCase().split(/[\s,;<>()"'،؛]+/).filter(Boolean);
+  const text = plain(typed).toLowerCase();
+  const words = text.split(new RegExp(`[${BETWEEN}]+`)).filter(Boolean);
   for (const word of words) {
     const email = emailKey(word);
     if (email) return email;
   }
-  const host = words.map(hostOf).find((name) => name?.includes("."));
-  if (!host) return phoneIn(typed);
-  for (const root of [storeRootDomain(), storefrontRootDomain()].map(hostnameOf)) {
-    if (host === root) return null;
-    if (host.endsWith(`.${root}`)) return host.slice(0, -(root.length + 1));
-  }
-  return host;
+  // Digits in a link are a product's or an order's.
+  const phone = phoneIn(text.replace(new RegExp(`[^${BETWEEN}]+`, "g"), (word) => (addressIn(word) ? "|" : word)));
+  if (phone) return phone;
+  const roots = [storeRootDomain(), storefrontRootDomain()].map(hostnameOf);
+  const host = words.map(addressIn).find((name) => name && !roots.includes(name));
+  if (!host) return null;
+  const root = roots.find((one) => host.endsWith(`.${one}`));
+  return root ? host.slice(0, -(root.length + 1)) : host;
 }
 
-function phoneIn(typed: string): string | null {
-  for (const [number] of plain(typed).matchAll(/[+(]?\p{Nd}[\p{Nd}\s().+-]*\p{Nd}/gu)) {
-    const key = phoneKey(number);
+/** The first phone. Two with only a space between look like one long number. */
+function phoneIn(text: string): string | null {
+  for (const [run] of text.matchAll(/[+(]?\p{Nd}[\p{Nd}\s().+-]*\p{Nd}/gu)) {
+    const key = phoneKey(run) ?? firstOfSeveral(run);
     if (key) return key;
   }
   return null;
 }
+
+/** Only when a phone follows it: "01012345678 9" is a mistake, not a phone and a 9. */
+function firstOfSeveral(run: string): string | null {
+  const phones = (text: string) => [...text.matchAll(/\s+|$/g)].map(({ index }) => ({ key: phoneKey(text.slice(0, index)), rest: text.slice(index).replace(/^[\s).-]+/, "") })).filter(({ key }) => key);
+  return phones(run).find(({ rest }) => phones(rest).length)?.key ?? null;
+}
+
+/** The host of a word with a dot in it, or null. */
+const addressIn = (word: string) => {
+  const host = hostOf(word);
+  return host?.includes(".") ? host : null;
+};
 
 function hostOf(word: string): string | null {
   try {

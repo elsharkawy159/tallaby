@@ -192,10 +192,10 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
 
     it("saves both, with an audit row, and never the start", async () => {
       const [before] = await rows();
-      const from = new Date().toISOString();
+      const [{ from }] = (await d.db.execute<{ from: string }>(sql`SELECT now()::text AS from`)) as unknown as [{ from: string }];
       expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 45_050, validationDays: 7 })).toEqual({ ok: true, firstPaymentMin: 45_050, validationDays: 7 });
       expect(await rows()).toEqual([expect.objectContaining({ firstPaymentMin: "450.50", validationDays: 7, updatedBy: admin, firstPaymentsSince: before!.firstPaymentsSince })]);
-      const audit = (await d.db.select().from(d.adminAuditLog).where(eq(d.adminAuditLog.actorId, admin))).filter((row) => row.action === "sales_settings_saved" && row.createdAt! >= from.replace("T", " ").slice(0, 19));
+      const audit = (await d.db.select().from(d.adminAuditLog).where(eq(d.adminAuditLog.actorId, admin))).filter((row) => row.action === "sales_settings_saved" && row.createdAt! >= from);
       expect(audit).toEqual([expect.objectContaining({ before: { firstPaymentMin: "300.00", validationDays: 14 }, after: { firstPaymentMin: "450.50", validationDays: 7 } })]);
       expect(await settings.saveSalesSettings(admin, { firstPaymentMin: 45_050, validationDays: 7 })).toMatchObject({ error: "no_change" });
     });

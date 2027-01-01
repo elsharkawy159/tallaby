@@ -20,11 +20,37 @@ describe("what an employee typed of a merchant (F-202d)", () => {
     ["+20 (10) 1234-5678", "201012345678"],
     ["٠١٠١٢٣٤٥٦٧٨", "201012345678"],
     ["+966 51 234 5678", "966512345678"],
-    ["hoda.com 01012345678", "hoda.com"],
+    // An email or a phone says more than a word with a dot in it.
+    ["hoda.com 01012345678", "201012345678"],
+    ["hoda.com hoda@shop.test 01012345678", "hoda@shop.test"],
+    ["Hoda Shop, tallaby.com, 01012345678", "201012345678"],
+    ["Mr.Ahmed 01012345678", "201012345678"],
+    ["Mr.Ahmed hoda@shop.test", "hoda@shop.test"],
+    ["tallaby.com/login hoda.com", "hoda.com"],
+    ["Hoda Shop, tallaby.com", null],
+    // The digits of an address are no phone.
+    ["https://hoda.com/products/01012345678", "hoda.com"],
+    ["hoda.tallaby.com/p/01012345678", "hoda"],
+    ["01012345678 01112345678", "201012345678"],
+    ["010 1234 5678 011 1234 5678", "201012345678"],
+    ["01012345678 - 01112345678 01212345678", "201012345678"],
+    ["0227654321 01112345678", "20227654321"],
+    ["+966 51 234 5678 01112345678", "966512345678"],
+    // One digit too many is no phone, and no two.
+    ["01012345678 9", null],
+    ["01012345678 01112345678 9", "201012345678"],
     ["12345", null],
     ["🌸🌸", null],
     ["https://", null],
   ])("reads %s", (typed, key) => expect(merchantKey(typed)).toBe(key));
+
+  it("reads the longest row of digits at once", () => {
+    for (const typed of ["0 1 0 1 2 3 4 5 6 7 8 ", "+1 2 1 2 5 5 5 0 1 2 3 ", "9 "]) {
+      const started = performance.now();
+      merchantKey(typed.repeat(50).slice(0, 499));
+      expect(performance.now() - started, typed).toBeLessThan(1000);
+    }
+  });
 
   it("needs both texts, and keeps them as typed", () => {
     expect(requestSchema.parse({ merchant: " Hoda@Shop.test ", reason: "I called them\nin May" })).toEqual({ merchant: "Hoda@Shop.test", reason: "I called them\nin May" });

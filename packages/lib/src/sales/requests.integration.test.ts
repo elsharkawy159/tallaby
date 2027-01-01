@@ -69,7 +69,7 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
     expect(await s.askForMerchant(who.userId, { merchant, reason: "I visited their shop" })).toEqual({ ok: true });
   }
   async function pay(merchantId: string) {
-    await makePayment(merchantId, { at: new Date().toISOString() });
+    await makePayment(merchantId);
     await d.db.transaction((tx) => s.recordFirstPayment(tx, merchantId));
   }
 
@@ -329,6 +329,16 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       }
     });
 
+    /** A lead nobody contacted yet. */
+    const leadOf = (who: Person, email: string, merchantAccountId?: string) =>
+      d.db.insert(d.salesLeads).values({ businessName: "Hoda Shop", email, emailKey: email.toLowerCase(), ownerMemberId: who.id, status: "new", merchantAccountId });
+    /** A merchant of their lead who changed every contact since. */
+    async function signedUp(who: Person) {
+      const merchantId = await makeMerchant();
+      await leadOf(who, `before-${randomUUID()}@example.test`, merchantId);
+      return merchantId;
+    }
+
     it("nobody decides about a merchant they have a claim to, whoever asks (L-32)", async () => {
       const own = await makeAdmin("sales.manage");
       const self = await person({ userId: own.id });
@@ -337,7 +347,13 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       const asked = await makeMerchant();
       await ask(self, await emailOf(asked));
       const claimed = await make("conflict", { who: self });
-      const scenes = { "won from them by a partner": claimed.merchantId, "the phone of their lead": await makeMerchant({ phone }), "asked for by them": asked };
+      // Nobody contacted these: the lead alone makes them an interest.
+      const [byEmail, byContact] = [await makeMerchant(), await makeMerchant()];
+      const contact = `Contact-${randomUUID()}@example.test`;
+      await d.db.update(d.sellers).set({ supportEmail: contact }).where(eq(d.sellers.id, byContact));
+      await leadOf(self, await emailOf(byEmail));
+      await leadOf(self, contact);
+      const scenes = { "won from them by a partner": claimed.merchantId, "the phone of their lead": await makeMerchant({ phone }), "the login of their lead": byEmail, "the contact email of their lead": byContact, "their lead who signed up": await signedUp(self), "asked for by them": asked };
       for (const [what, merchantId] of Object.entries(scenes)) {
         const rival = await person();
         await ask(rival, await emailOf(merchantId));
@@ -719,6 +735,48 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       const gone = `request:${open!.id}`;
       expect((await cases("request")).map((found) => found.caseId)).not.toContain(gone);
       expect(await s.decideCase(admin, { caseId: gone, revision: "x", give: false, reason: REASON })).toEqual({ ok: false, error: "changed" });
+    });
+
+    it("why a partner's claim stood goes with the merchant too, on the day and every day", async () => {
+      const [now, later, stays] = [await make("conflict"), await make("conflict"), await make("conflict")];
+      for (const made of [now, later, stays]) expect(await s.decideCase(admin, refused(made))).toEqual({ ok: true });
+      await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, now.merchantId));
+      await startDeletion(later.merchantId);
+      await s.emptyOldInvites();
+      for (const made of [now, later]) {
+        expect(await originOf(made.merchantId)).toMatchObject({ conflictDecisionReason: "", conflictDecidedBy: admin, conflictDecidedAt: expect.any(String), ownerKind: "partner" });
+        expect(await isOpen(made)).toBe(false);
+      }
+      expect((await originOf(stays.merchantId)).conflictDecisionReason).toBe(REASON);
+    });
+
+    it("looks up a deleted merchant's names once, however many requests there are", async () => {
+      const merchantId = await makeMerchant();
+      await startDeletion(merchantId);
+      const who = await person();
+      /** How often the tables with names were read, with so many open requests more. */
+      const reads = async (requests: number, work: (tx: Parameters<typeof s.forgetInvitedMerchant>[0]) => Promise<unknown>) => {
+        await d.db.insert(d.salesMerchantRequests).values(Array.from({ length: requests }, () => ({ memberId: who.id, merchant: "Hoda Shop", reason: "Visited", merchantKey: `nobody-${randomUUID()}@example.test` })));
+        return d.db.transaction(async (tx) => {
+          const count = async () => {
+            const rows = await tx.execute<{ name: string; n: string }>(sql`
+              SELECT schemaname || '.' || relname AS name, coalesce(seq_scan, 0) + coalesce(idx_scan, 0) AS n FROM pg_stat_xact_all_tables
+               WHERE relname IN ('users', 'sellers', 'stores', 'seller_custom_domains') AND schemaname IN ('public', 'auth') ORDER BY 1`);
+            return Object.fromEntries(rows.map(({ name, n }) => [name, Number(n)]));
+          };
+          const before = await count();
+          await work(tx);
+          const after = await count();
+          return Object.fromEntries(Object.keys(after).map((name) => [name, after[name]! - (before[name] ?? 0)]));
+        });
+      };
+      const { forgetMerchantRequests, endOldRequests } = await import("./forget-requests.server");
+      for (const work of [(tx: Parameters<typeof s.forgetInvitedMerchant>[0]) => forgetMerchantRequests(tx, merchantId), endOldRequests]) {
+        const few = await reads(1, work);
+        // The count sees them: a query that looks nothing up would pass this test.
+        expect(few["public.sellers"]).toBeGreaterThan(0);
+        expect(await reads(60, work)).toEqual(few);
+      }
     });
 
     it("the employee's list is the same for a merchant who is there, was never there, or deleted their account", async () => {

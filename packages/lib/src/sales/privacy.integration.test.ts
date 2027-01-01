@@ -422,7 +422,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     repairLeads: () => s.repairLeads(),
     recordFirstPayment: async (p) => {
       const merchant = await merchantOf(p);
-      await makePayment(merchant, { at: new Date().toISOString() });
+      await makePayment(merchant);
       // First what it prints when the save fails on the person's own row.
       await d.db.transaction(async (tx) => {
         await tx.execute(sql`ALTER TABLE sales_credits ADD CONSTRAINT never CHECK (kind <> 'paying') NOT VALID`);
@@ -436,11 +436,11 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       return credits;
     },
     repairFirstPayments: async (p) => {
-      await makePayment(await merchantOf(p), { at: new Date().toISOString() });
+      await makePayment(await merchantOf(p));
       return s.repairFirstPayments();
     },
     approveDueCredits: async (p) => {
-      await makePayment(await merchantOf(p), { at: new Date().toISOString() });
+      await makePayment(await merchantOf(p));
       await s.repairFirstPayments();
       return s.approveDueCredits(new Date(Date.now() + 100 * 86_400_000));
     },

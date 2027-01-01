@@ -170,7 +170,7 @@ describe.skipIf(!TEST_DATABASE_URL)("first payments (integration)", { timeout: 6
       const id = await makeMerchant();
       const { topUpId } = await pay(id);
       const before = await firstPayment(id);
-      await setMinimum(new Date().toISOString(), "500.00");
+      await setMinimum(sql`now()`, "500.00");
       await pay(id, "600.00");
       const next = await makeMerchant();
       await pay(next, "499.99");

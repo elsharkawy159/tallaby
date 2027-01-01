@@ -16,6 +16,7 @@ import { isSwitchOn } from "../../stores/platform-switches.server";
 import type { Queryable } from "../access.server";
 import { endOldRequests } from "../forget-requests.server";
 import { leadsFollowInvites } from "../leads/system.server";
+import { dailyStep } from "../side-save.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses, worksHere } from "./invites.server";
 import { INVITE_DETAILS_DAYS, INVITE_EMAIL_TRIES, REMINDER_AFTER_DAYS, type InviteLocale, type InviteSender } from "./invites.lib";
@@ -201,10 +202,11 @@ const BATCHES = 20;
  * its end date: counted from a bounce, the emptied row would tell of it. Then the links of what
  * ended 90 days ago, and the address in the records of those emails. Hashes of addresses, times
  * and states stay, and so do the "Don't email me again" links. Returns how many invites it emptied.
+ * Each part runs by itself: one that fails is logged, and waits for tomorrow alone.
  */
 export async function emptyOldInvites(q: Queryable = db): Promise<number> {
-  return withoutAddresses(async () => {
-    let emptied = 0;
+  let emptied = 0;
+  await dailyStep("old invites", async () => {
     for (let batch = 0; batch < BATCHES; batch++) {
       const done = await q.execute(sql`
         UPDATE merchant_invites SET merchant_name = NULL, business_name = NULL, email = NULL, phone = NULL, notes = NULL, industry = NULL, website = NULL, social_links = NULL, updated_at = now()
@@ -218,12 +220,15 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
       emptied += done.length;
       if (done.length < BATCH) break;
     }
-    await forgetMerchants(q, sql`s.id IN (SELECT gone.seller_id FROM seller_account_deletions gone WHERE gone.status = 'pending')`);
-    await endOldRequests(q);
-    await q.execute(sql`
+  });
+  await dailyStep("invites of deleted merchants", () => forgetMerchants(q, sql`s.id IN (SELECT gone.seller_id FROM seller_account_deletions gone WHERE gone.status = 'pending')`));
+  await endOldRequests(q);
+  await dailyStep("old links", () =>
+    q.execute(sql`
       DELETE FROM merchant_invite_links link USING merchant_invites i
-       WHERE i.id = link.invite_id AND ${ENDED} < now() - make_interval(days => ${INVITE_DETAILS_DAYS})`);
-
+       WHERE i.id = link.invite_id AND ${ENDED} < now() - make_interval(days => ${INVITE_DETAILS_DAYS})`),
+  );
+  await dailyStep("addresses in email records", async () => {
     for (let batch = 0; batch < BATCHES; batch++) {
       const erased = await q.execute(sql`
         WITH old AS (
@@ -239,11 +244,13 @@ export async function emptyOldInvites(q: Queryable = db): Promise<number> {
         SELECT id FROM old`);
       if (erased.length < BATCH) break;
     }
-    // An email whose answer was lost has no record: its tag says whose it was.
-    await q.execute(sql`
+  });
+  // An email whose answer was lost has no record: its tag says whose it was.
+  await dailyStep("addresses in email events", () =>
+    q.execute(sql`
       UPDATE email_events e SET payload = NULL
        WHERE e.payload->'data'->'tags'->>'invite_id' IS NOT NULL
-         AND NOT EXISTS (SELECT 1 FROM merchant_invites i WHERE i.id::text = e.payload->'data'->'tags'->>'invite_id' AND i.email IS NOT NULL)`);
-    return emptied;
-  });
+         AND NOT EXISTS (SELECT 1 FROM merchant_invites i WHERE i.id::text = e.payload->'data'->'tags'->>'invite_id' AND i.email IS NOT NULL)`),
+  );
+  return emptied;
 }

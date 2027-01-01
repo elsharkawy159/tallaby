@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuthUsers, createPartners } from "../../../db/src/testing/auth-users";
+import { FEE_TRIAL_DAYS } from "../orders/platform-fee.lib";
 import { cairoToday } from "../products/preorder.lib";
 
 /**
@@ -204,7 +205,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
 
   it("works out each merchant's stage, plan and money", async () => {
     const a = await makePartner();
-    const trial = await makeMerchant(a, { name: "Trial" });
+    // Their last day of it.
+    const trial = await makeMerchant(a, { name: "Trial", signedUpAt: ago(FEE_TRIAL_DAYS - 1) });
     const ended = await makeMerchant(a, { name: "Ended", signedUpAt: ago(20) });
     const active = await makeMerchant(a, { name: "Active", signedUpAt: ago(100), plan: "pro", planExpiresAt: ago(-10), site: "published" });
     const quiet = await makeMerchant(a, { name: "Quiet", signedUpAt: ago(400), plan: "basic", planExpiresAt: ago(70) });
@@ -224,6 +226,12 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     const overview = await r.getPartnerOverview(a, 30);
     expect(overview).toMatchObject({ signUps: 2, converted: 0, activeMerchants: 1, isNew: false });
     expect(overview.followUp.map(({ name }) => name)).toEqual(["Trial", "Ended"]);
+  });
+
+  it("doesn't follow up a merchant who signed up today", async () => {
+    const a = await makePartner();
+    await makeMerchant(a, { name: "Today" });
+    expect(await r.getPartnerOverview(a, 30)).toMatchObject({ signUps: 1, followUp: [] });
   });
 
   it("follows up the 5 newest by sign-up, whatever their stage, and without their ids", async () => {
