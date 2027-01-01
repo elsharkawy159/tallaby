@@ -586,6 +586,8 @@
     "inStock": "In stock",
     "preorder": "Available to pre-order",
     "soldOut": "Not available now",
+    "viewProduct": "View product",
+    "priceOnSite": "See the price on the website",
     "deliveryTo": "Delivery to {place}",
     "free": "Free",
     "days": "{count, plural, one {Within # day} other {Within # days}}",

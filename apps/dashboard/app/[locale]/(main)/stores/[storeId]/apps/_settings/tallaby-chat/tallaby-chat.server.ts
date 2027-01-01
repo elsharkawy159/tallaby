@@ -8,6 +8,7 @@ import {
   listConversations,
   listUnanswered,
   readConversation,
+  saveChatImage,
   saveChatSettings,
   saveKnowledge,
   setChatPaused,
@@ -19,7 +20,7 @@ import {
   type UnansweredQuestion,
 } from "@workspace/chat-agent";
 import { knowledgeInputSchema } from "@workspace/chat-agent/knowledge";
-import { chatSettingsSchema, STORE_CHAT_APP } from "@workspace/chat-agent/settings";
+import { CHAT_IMAGE_MAX_BYTES, chatSettingsSchema, STORE_CHAT_APP } from "@workspace/chat-agent/settings";
 import { logServerError } from "@workspace/db/log";
 import { installStoreApp } from "@workspace/lib/billing/apps";
 import { isAccessError } from "@/lib/auth/require-seller.server";
@@ -91,6 +92,17 @@ export async function saveTallabyChatSettings(storeId: string, input: unknown): 
     if (!(await saveChatSettings(scope, valid(chatSettingsSchema, input)))) throw new Refused("notFound");
     await changed(scope);
     return null;
+  });
+}
+
+/** The chat button's own image. It shows on the store once the settings are saved with it. */
+export async function uploadChatImage(storeId: string, form: FormData): Promise<ChatResult<string>> {
+  return forChat(storeId, { write: true }, async (scope) => {
+    const file = form instanceof FormData ? form.get("image") : null;
+    if (!(file instanceof File) || file.size > CHAT_IMAGE_MAX_BYTES) throw new Refused("image");
+    const saved = await saveChatImage(scope, new Uint8Array(await file.arrayBuffer()));
+    if (!saved.ok) throw new Refused("image");
+    return saved.path;
   });
 }
 

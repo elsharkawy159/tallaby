@@ -31,6 +31,7 @@
     "@workspace/redis": "workspace:*",
     "@workspace/store-editor": "workspace:*",
     "@workspace/store-reader": "workspace:*",
+    "@workspace/store-chat-ui": "workspace:*",
     "@workspace/store-sections": "workspace:*",
     "@workspace/tiptap": "workspace:*",
     "@workspace/ui": "workspace:*",

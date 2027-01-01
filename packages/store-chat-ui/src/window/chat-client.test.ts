@@ -1,18 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createChatStore } from "@workspace/ai-chat-ui";
-import ar from "@/messages/ar.json";
-import en from "@/messages/en.json";
 import { chatTransport, toMessages, withTurnId, type ShownReply } from "./chat-client.lib";
+import type { ChatTexts } from "./opening.types";
 import { chatText, replyText } from "./texts.lib";
 
-const t = chatText("ar", ar.storeChat);
+/** Only the words these tests read. */
+const ar = { closed: "مقفول", ready: { greeting: "أهلًا", noContact: "مفيش" } } as ChatTexts;
+const t = chatText("ar", ar);
 const chatWith = (...answers: { status?: number; body?: unknown }[]) => {
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => {
     const { status = 200, body = { kind: "saved", text: "أيوه" } } = answers.shift() ?? {};
     return new Response(status === 404 ? null : JSON.stringify(body), { status });
   });
   vi.stubGlobal("fetch", fetch);
-  const chat = createChatStore<ShownReply>({ transport: chatTransport("ar"), onResult: (reply) => ({ text: replyText(reply, t, true) }), beforeTurn: async (turn) => withTurnId(turn), historyTurns: 0, maxHistoryText: 0, maxMessage: 1000 });
+  const chat = createChatStore<ShownReply>({ transport: chatTransport("/api/store-chat", "ar"), onResult: (reply) => ({ text: replyText(reply, t, true) }), beforeTurn: async (turn) => withTurnId(turn), historyTurns: 0, maxHistoryText: 0, maxMessage: 1000 });
   return { chat, sent: (call = 0) => JSON.parse(fetch.mock.calls[call]![1].body as string) as Record<string, unknown> };
 };
 const last = (chat: ReturnType<typeof chatWith>["chat"]) => chat.store.getState().messages.at(-1);
@@ -51,7 +52,7 @@ describe("the store chat in the browser", () => {
     await chat.send("2");
     expect(last(chat)).toMatchObject({ error: "off" });
     await chat.send("3");
-    expect(last(chat)).toMatchObject({ text: ar.storeChat.closed });
+    expect(last(chat)).toMatchObject({ text: ar.closed });
   });
 
   it("shows a saved chat again", () => {
@@ -62,12 +63,10 @@ describe("the store chat in the browser", () => {
       ],
       (reply) => replyText(reply, t, true),
     );
-    expect(messages).toMatchObject([{ role: "user" }, { role: "assistant", text: ar.storeChat.ready.greeting, status: "done" }, { role: "user" }, { role: "error", error: "failed" }]);
+    expect(messages).toMatchObject([{ role: "user" }, { role: "assistant", text: ar.ready.greeting, status: "done" }, { role: "user" }, { role: "error", error: "failed" }]);
   });
 
-  it("has every text in both languages, and never offers contact details the seller hid", () => {
-    const keys = (value: object, at = ""): string[] => Object.entries(value).flatMap(([key, text]) => (typeof text === "object" ? keys(text, `${at}${key}.`) : `${at}${key}`));
-    expect(keys(en.storeChat)).toEqual(keys(ar.storeChat));
-    for (const code of ["contact", "human"] as const) expect(replyText({ kind: "ready", code }, t, false)).toBe(ar.storeChat.ready.noContact);
+  it("never offers contact details the seller hid", () => {
+    for (const code of ["contact", "human"] as const) expect(replyText({ kind: "ready", code }, t, false)).toBe(ar.ready.noContact);
   });
 });

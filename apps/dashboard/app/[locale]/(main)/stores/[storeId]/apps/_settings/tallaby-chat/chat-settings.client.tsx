@@ -9,6 +9,7 @@ import { CheckRow, Field, FieldRow, Note, OptionCard, OptionCards, SaveBar, Sect
 import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { RuleProductPicker } from "../../../shipping/rule-product-picker.client";
+import { ChatButtonFields, ChatLookPreview } from "./chat-look.client";
 import { changedChatSettings, toChatDraft, toChatSettings, type ChatDraft } from "./chat-draft.lib";
 import type { ChatOption, TallabyChatProps } from "./tallaby-chat.dto";
 import { findChatProducts, saveTallabyChatSettings } from "./tallaby-chat.server";
@@ -81,6 +82,8 @@ export function ChatSettingsForm({ storeId, readOnly, settings, brandColor, hasC
   return (
     <div className="flex flex-col gap-5">
       <SectionCard icon={MessageCircle} title={t("look.title")} description={t("look.description")}>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="flex min-w-0 flex-col gap-5">
         <Field label={t("name.label")} htmlFor="chat-name" hint={`${draft.name.length}/${NAME_MAX}`}>
           <TextInput id="chat-name" maxLength={NAME_MAX} placeholder={t("name.placeholder")} value={draft.name} disabled={disabled} onChange={(event) => set("name", event.target.value)} />
         </Field>
@@ -122,9 +125,18 @@ export function ChatSettingsForm({ storeId, readOnly, settings, brandColor, hasC
             </div>
           </Field>
         )}
+        {choices("theme", t("theme.label"), draft.theme ?? "store", (["store", "light", "dark"] as const).map((value) => [value, t(`theme.${value}`)] as const), (value) => set("theme", value === "store" ? null : value))}
+        {choices("icon", t("icon.label"), draft.icon, (["chat", "help", "spark", "bag"] as const).map((value) => [value, t(`icon.${value}`)] as const), (value) => set("icon", value))}
+        <ChatButtonFields storeId={storeId} draft={draft} disabled={disabled} onChange={(change) => setDraft((current) => ({ ...current, ...change }))} />
+        {choices("shape", t("shape.label"), draft.shape, (["round", "square"] as const).map((value) => [value, t(`shape.${value}`)] as const), (value) => set("shape", value))}
         {choices("side", t("side.label"), draft.side, (["right", "left"] as const).map((value) => [value, t(`side.${value}`)] as const), (value) => set("side", value))}
         {choices("pages", t("pages.label"), draft.pages, (["all", "products", "home"] as const).map((value) => [value, t(`pages.${value}`)] as const), (value) => set("pages", value))}
         {plan?.canHideCredit && switchRow("showCredit", draft.showCredit, (on) => set("showCredit", on))}
+          </div>
+          <div className="lg:sticky lg:top-24">
+            <ChatLookPreview draft={draft} brandColor={brandColor} />
+          </div>
+        </div>
       </SectionCard>
 
       <SectionCard icon={ShieldCheck} title={t("can.title")} description={t("can.description")}>

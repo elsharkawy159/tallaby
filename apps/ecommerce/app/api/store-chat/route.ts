@@ -3,9 +3,9 @@ import { answerShopper, createReplyQuota, readChat, shopperMessageSchema, visito
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { isSameOriginRequest } from "@workspace/lib/http/same-origin";
+import type { ChatOpening, ChatTexts } from "@workspace/store-chat-ui";
 import { allowsMessage } from "@/lib/store-chat/chat-limits.server";
 import { loadBaseMessages } from "@/i18n/messages";
-import type { ChatOpening, ChatTexts } from "@/lib/store-chat/chat-opening.types";
 import { toPageReply } from "@/lib/store-chat/chat-images.lib";
 import { cachedChatKnowledge, chatContact, openRequestChat } from "@/lib/store-chat/store-chat.server";
 

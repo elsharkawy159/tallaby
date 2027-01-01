@@ -5,7 +5,7 @@ import { logServerError } from "@workspace/db/log";
 import { readRenderSwitch } from "@/lib/platform-switches.server";
 import { readOpenChat } from "./store-chat.server";
 
-export type LauncherSettings = Pick<ChatSettings, "color" | "side" | "pages">;
+export type LauncherSettings = Pick<ChatSettings, "color" | "side" | "pages" | "icon" | "image" | "buttonText" | "shape" | "theme">;
 
 /**
  * What the chat button needs, or null for no button. Cached per store and purged
@@ -13,12 +13,14 @@ export type LauncherSettings = Pick<ChatSettings, "color" | "side" | "pages">;
  * makes no database read for it.
  */
 const cachedLauncher = createCachedQuery({
-  name: "storefront:chat-launcher:v1",
+  name: "storefront:chat-launcher:v2",
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string) => [storeTags.integrations(sellerId, storeId)],
   query: async (sellerId: string, storeId: string): Promise<LauncherSettings | null> => {
     const chat = await readOpenChat(tallabyScope(sellerId, storeId));
-    return chat && { color: chat.settings.color, side: chat.settings.side, pages: chat.settings.pages };
+    if (!chat) return null;
+    const { color, side, pages, icon, image, buttonText, shape, theme } = chat.settings;
+    return { color, side, pages, icon, image, buttonText, shape, theme };
   },
 });
 

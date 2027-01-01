@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import type { ChatLabels } from "@workspace/ai-chat-ui";
-import type { ChatTexts } from "@/lib/store-chat/chat-opening.types";
 import type { ShownReply } from "./chat-client.lib";
+import type { ChatTexts } from "./opening.types";
 
 export const chatText = (locale: string, texts: ChatTexts) => createTranslator({ locale, messages: { storeChat: texts }, namespace: "storeChat" });
 export type ChatText = ReturnType<typeof chatText>;

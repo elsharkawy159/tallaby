@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "@/i18n/navigation";
 import { chatShowsOn } from "@/lib/store-chat/chat-pages.lib";
@@ -9,13 +9,14 @@ import type { LauncherSettings } from "@/lib/store-chat/launcher.server";
 /** The chat itself: loaded the first time a shopper opens it, never with the page. */
 const ChatPanel = dynamic(() => import("./panel.client"), { ssr: false });
 
-export type LauncherLabels = { open: string; close: string; failed: string };
+type LauncherProps = Pick<LauncherSettings, "pages" | "side" | "theme"> & { colors: { background: string; ink: string }; labels: { open: string; close: string; failed: string }; children: ReactNode };
 
 /**
  * Tallaby Chat's button on a store (ROADMAP.md F-206b). Side, place and colour
- * are plain CSS from the server, so nothing moves after the page loads.
+ * are plain CSS from the server, so nothing moves after the page loads. `children`:
+ * what the button shows, drawn on the server too.
  */
-export function StoreChatLauncher({ pages, side, colors, labels }: Pick<LauncherSettings, "pages" | "side"> & { colors: { background: string; ink: string }; labels: LauncherLabels }) {
+export function StoreChatLauncher({ pages, side, theme, colors, labels, children }: LauncherProps) {
   const pathname = usePathname();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -41,12 +42,9 @@ export function StoreChatLauncher({ pages, side, colors, labels }: Pick<Launcher
           setOpen(true);
         }}
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5z" />
-          <path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" />
-        </svg>
+        {children}
       </button>
-      {loaded && <ChatPanel open={open} onClose={close} side={side} labels={labels} />}
+      {loaded && <ChatPanel open={open} onClose={close} side={side} theme={theme} labels={labels} />}
     </div>
   );
 }

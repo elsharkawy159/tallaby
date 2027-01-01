@@ -34,8 +34,10 @@ async function save(scope: ChatScope, values: Partial<Pick<typeof storeChatSetti
 /** Only Pro may hide "Powered by Tallaby": checked here, and again when it is drawn (`creditShown`). */
 export async function saveChatSettings(scope: ChatScope, input: ChatSettings, now = new Date()): Promise<boolean> {
   const settings = chatSettingsSchema.parse(input);
+  // An image of another site is never taken over.
+  const image = settings.image?.startsWith(`chat/${scope.siteId}/`) ? settings.image : null;
   const showCredit = creditShown(settings, await readSellerPlan(scope.accountId, now));
-  return save(scope, { config: { ...settings, showCredit } });
+  return save(scope, { config: { ...settings, image, showCredit } });
 }
 
 export const creditShown = (settings: Pick<ChatSettings, "showCredit">, plan: PlanId): boolean => settings.showCredit || !hasFeature(plan, "removeTallabyBadge");

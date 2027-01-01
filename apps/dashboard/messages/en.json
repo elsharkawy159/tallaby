@@ -6876,6 +6876,45 @@
       "own": "Another colour",
       "code": "Colour code"
     },
+    "theme": {
+      "label": "Chat background",
+      "store": "Like your store",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "icon": {
+      "label": "Button icon",
+      "chat": "Chat",
+      "help": "Question",
+      "spark": "Star",
+      "bag": "Shopping bag"
+    },
+    "image": {
+      "label": "Your image instead of the icon",
+      "note": "PNG, JPEG or WebP, up to 200 KB.",
+      "add": "Upload an image",
+      "change": "Change the image",
+      "remove": "Remove the image"
+    },
+    "buttonText": {
+      "ar": "Button text in Arabic",
+      "en": "Button text in English",
+      "arPlaceholder": "مثلًا: اسألنا",
+      "enPlaceholder": "Example: Ask us"
+    },
+    "shape": {
+      "label": "Button shape",
+      "round": "Round",
+      "square": "Soft corners"
+    },
+    "preview": {
+      "title": "Preview",
+      "isAi": "Automatic replies by AI",
+      "product": "Product name",
+      "price": "EGP 350",
+      "view": "View product",
+      "input": "Write your question…"
+    },
     "side": {
       "label": "Button side",
       "right": "Right",
@@ -6992,6 +7031,7 @@
       "free": "Free: your ready answers, greetings, handing over to WhatsApp, and a reply that didn't arrive."
     },
     "errors": {
+      "image": "Use a PNG, JPEG or WebP image up to 200 KB.",
       "readOnly": "This store is read only.",
       "notFound": "We couldn't find it. Refresh the page.",
       "rateLimited": "Too many tries. Wait a little, then try again.",

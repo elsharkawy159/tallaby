@@ -1,7 +1,7 @@
 import type { KnowledgeEntry } from "@workspace/chat-agent/knowledge";
 import type { ChatSettings } from "@workspace/chat-agent/settings";
 
-export type ChatErrorKey = "readOnly" | "notFound" | "rateLimited" | "invalid" | "limit" | "tooManyButtons" | "generic";
+export type ChatErrorKey = "readOnly" | "notFound" | "rateLimited" | "invalid" | "limit" | "tooManyButtons" | "image" | "generic";
 export type ChatResult<T = null> = { success: true; data: T } | { success: false; error: ChatErrorKey };
 
 export type ChatOption = { id: string; title: string };

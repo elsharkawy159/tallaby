@@ -12,6 +12,9 @@ export const STORE_CHAT_APP = "tallaby_chat";
 export const VISITOR_DAILY = { min: 10, max: 100, default: 30 } as const;
 export const NAME_MAX = 40;
 export const WELCOME_MAX = 200;
+/** On the chat button, beside its icon. */
+export const BUTTON_TEXT_MAX = 24;
+export const CHAT_IMAGE_MAX_BYTES = 200 * 1024;
 const HIDDEN_MAX = 500;
 
 const text = (max: number) => z.string().trim().max(max);
@@ -26,6 +29,14 @@ export const chatSettingsSchema = z.object({
   tone: z.enum(["friendly", "formal"]),
   /** Null: the store's own colour. */
   color: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
+  icon: z.enum(["chat", "help", "spark", "bag"]),
+  /** The seller's own image in place of the icon: a file `saveChatImage` made. */
+  image: z.string().regex(/^chat\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:png|jpg|webp)$/).nullable(),
+  /** Empty: only the icon. */
+  buttonText: z.object({ ar: text(BUTTON_TEXT_MAX), en: text(BUTTON_TEXT_MAX) }),
+  shape: z.enum(["round", "square"]),
+  /** Null: the store page's own colours. */
+  theme: z.enum(["light", "dark"]).nullable(),
   side: z.enum(["left", "right"]),
   pages: z.enum(["all", "products", "home"]),
   /** AI replies this store may use in one day. Null: a tenth of the month. */
@@ -45,6 +56,11 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   welcome: { ar: "", en: "" },
   tone: "friendly",
   color: null,
+  icon: "chat",
+  image: null,
+  buttonText: { ar: "", en: "" },
+  shape: "round",
+  theme: null,
   side: "left",
   pages: "all",
   dailyCap: null,

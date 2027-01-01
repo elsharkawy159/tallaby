@@ -1,6 +1,7 @@
 import { cacheProfiles, createCachedQuery, storeTags } from "@workspace/cache";
 import { creditShown, readChatSettings, readKnowledge, readSellerPlan, replyAllowance, STORE_CHAT_APP, tallabyScope, type ChatScope, type ChatSettings } from "@workspace/chat-agent";
 import { isStoreAppActive } from "@workspace/lib/billing/apps";
+import type { ChatContact } from "@workspace/store-chat-ui";
 import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import { whatsAppButtonDigits, whatsAppButtonHref } from "@workspace/lib/stores/whatsapp-button";
@@ -39,8 +40,6 @@ export const cachedChatKnowledge = createCachedQuery({
   tags: (sellerId: string, storeId: string) => [storeTags.integrations(sellerId, storeId)],
   query: (sellerId: string, storeId: string) => readKnowledge(tallabyScope(sellerId, storeId)),
 });
-
-export type ChatContact = { whatsapp: string | null; phone: string | null; address: string | null };
 
 /** How to reach the store, from its own settings. Null when the seller keeps it out of the chat, or there is nothing to show. */
 export function chatContact(store: Pick<Storefront, "supportWhatsapp" | "supportPhone" | "address">, settings: ChatSettings, locale: "ar" | "en"): ChatContact | null {

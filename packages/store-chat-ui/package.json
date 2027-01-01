@@ -1,0 +1,48 @@
+{
+  "name": "@workspace/store-chat-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tallaby Chat's screens for shoppers (ROADMAP.md F-206): the window, its cards and its look. Links, photos, prices and texts come from the app",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./window": {
+      "types": "./src/window/chat-window.client.tsx",
+      "default": "./src/window/chat-window.client.tsx"
+    },
+    "./look": {
+      "types": "./src/look/index.ts",
+      "default": "./src/look/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workspace/ai-chat-ui": "workspace:*",
+    "@workspace/chat-agent": "workspace:*",
+    "@workspace/store-sections": "workspace:*",
+    "lucide-react": "^0.562.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
+    "@workspace/typescript-config": "workspace:*",
+    "next-intl": "^4.14.2",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "peerDependencies": {
+    "next-intl": "^4.0.0",
+    "react": "^19.0.0"
+  }
+}
