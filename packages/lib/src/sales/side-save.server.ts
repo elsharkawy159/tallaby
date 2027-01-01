@@ -2,7 +2,7 @@
  * Work of the sales team inside somebody else's transaction, a sign-up above all
  * (ROADMAP.md F-202d). Server-only.
  */
-import { sql } from "@workspace/db";
+import { and, db, eq, platformSwitches, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { withoutValues, type Queryable, type Tx } from "./access.server";
 
@@ -43,12 +43,32 @@ function keepDeadline(sp: Tx, deadline: number): () => void {
   };
 }
 
-/** One part of a daily run: what fails is logged, without a value of the query, and the parts after it still run. */
-export async function dailyStep(step: string, run: () => Promise<unknown>): Promise<void> {
+/** One part of a daily run: what fails is logged, without a value of the query, and the parts after it still run. False: it failed. */
+export async function dailyStep(step: string, run: () => Promise<unknown>): Promise<boolean> {
   try {
     await run();
+    return true;
   } catch (error) {
     logServerError("sales", "a part of the daily emptying failed", { step }, withoutValues(error));
+    return false;
+  }
+}
+
+/** The rows of `platform_switches` that are on while a daily emptying fails, `changed_at` being since when. Admin › To do reads them. */
+export const CLEANUP_FAILED_KEYS = { invites: "sales_cleanup_failed_invites", leads: "sales_cleanup_failed_leads" } as const;
+
+/** Saves whether a daily emptying did all its work: personal data would stay otherwise, and only a log would say so (ruling L-39). Never throws. */
+export async function noteCleanup(which: keyof typeof CLEANUP_FAILED_KEYS, done: boolean): Promise<void> {
+  const key = CLEANUP_FAILED_KEYS[which];
+  try {
+    if (done) await db.update(platformSwitches).set({ enabled: false, changedAt: sql`now()` }).where(and(eq(platformSwitches.key, key), platformSwitches.enabled));
+    else {
+      const failing = { enabled: true, changedAt: sql`now()` };
+      // One that failed yesterday too keeps its first day.
+      await db.insert(platformSwitches).values({ key, ...failing }).onConflictDoUpdate({ target: platformSwitches.key, set: failing, setWhere: sql`NOT ${platformSwitches.enabled}` });
+    }
+  } catch (error) {
+    logServerError("sales", "whether the daily emptying worked isn't saved", { which, done }, withoutValues(error));
   }
 }
 

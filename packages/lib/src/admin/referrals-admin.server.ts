@@ -20,6 +20,7 @@ import { getIdentityState } from "../partners/identity.server";
 import { getPartnerBalance } from "../partners/money.server";
 import {
   DEFAULT_PARTNER_TERMS,
+  rewardBothSchema,
   termsChangeSchema,
   termsPreviewSchema,
   type IdentityState,
@@ -32,11 +33,13 @@ import { getPartnerTerms, merchantTermsSql, newestTerms } from "../partners/term
 import { fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
 import { getReferralCounts, notifyPayoutDecision } from "../referrals/referrals.server";
 import { lockTeam } from "../sales/access.server";
+import { approveDoubleReward } from "../sales/origin.server";
+import { revisionOf } from "../sales/revision.server";
 import { holderMatchesLegalName } from "../tallaby-pay/payouts.lib";
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, type AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
 
-export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login" | "own_account" | "invalid_terms" | "closed" | "no_change" | "already_saved" | "reward_both";
+export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login" | "own_account" | "invalid_terms" | "closed" | "no_change" | "already_saved" | "reward_both" | "own_team";
 
 export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic", string> = {
   not_admin: "You don't have permission to manage partners.",
@@ -50,7 +53,8 @@ export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic
   closed: "This partner's account is closed. Open it again first.",
   no_change: "This partner already has these terms. Nothing was saved.",
   already_saved: "This form was already saved with other numbers. Reload the page to see them.",
-  reward_both: "Nothing was saved: this partner would earn again from merchants an employee was already credited for. Check how many there are now, and approve it.",
+  reward_both: "Nothing was saved: this partner would earn again from merchants that also count for an employee, and not from the ones you saw. Open this again and check how many there are now.",
+  own_team: "Nothing was saved: one of these merchants counts for you or your team. Another admin must decide.",
   generic: "Something went wrong. Try again.",
 };
 
@@ -699,22 +703,78 @@ export async function rejectPartnerIdentity(actorId: string, input: unknown, q: 
 
 // Suspend and reopen
 
-const statusSchema = z.object({ partnerId: z.uuid(), status: z.enum(["active", "suspended"]), reason });
+/** Merchants that would earn for a partner again and also count for an employee, who was credited for them or has them: one merchant would reward two. The admin approves that first (rulings L-37, L-41). */
+export type BothRewarded = {
+  /** How many. */
+  rewardsBoth: number;
+  /** Names exactly these merchants, each with its employee. The approval sends it back. Null: none. */
+  rewardKey: string | null;
+};
+
+type Shared = BothRewarded & { merchantIds: string[] };
+
+/** The merchants of a partner who don't earn now and would by `earnsAgain`, a condition on a merchant `r` and the `terms` they have. */
+async function sharedMerchants(tx: Tx, partnerId: string, earnsAgain: SQL): Promise<Shared> {
+  const rows = await tx.execute<{ id: string; owner: string | null }>(sql`
+    SELECT r.id, a.owner_member_id AS owner
+      FROM sellers r
+      CROSS JOIN LATERAL ${merchantTermsSql("r", NOW)} terms
+      LEFT JOIN merchant_acquisitions a ON a.merchant_account_id = r.id
+     WHERE r.referred_by_seller_id = ${partnerId} AND r.referral_excluded_at IS NULL AND ${earnsAgain}
+       AND (a.owner_member_id IS NOT NULL OR EXISTS (SELECT 1 FROM sales_credits c WHERE c.merchant_account_id = r.id AND c.state <> 'rejected'))
+     ORDER BY r.id`);
+  return {
+    rewardsBoth: rows.length,
+    rewardKey: rows.length ? revisionOf(rows.map(({ id, owner }) => `${id}:${owner ?? ""}`)) : null,
+    merchantIds: rows.map(({ id }) => id),
+  };
+}
+
+/** What a partner earns again from the moment a closed account opens. Their terms stay, so nothing else changes. */
+const sharedOnReopening = (tx: Tx, partnerId: string) => sharedMerchants(tx, partnerId, earnsFor(sql`terms.months`));
+
+/** Refuses unless the admin approved exactly these merchants, and saves that approval with each. Before the partner earns again, so no payment comes between. */
+async function approveShared(tx: Tx, actorId: string, shared: Shared, approved: string | null, why: string): Promise<void> {
+  if (approved !== shared.rewardKey) throw new ReferralAdminFailure("reward_both");
+  if (!(await approveDoubleReward(tx, { actorId, merchantIds: shared.merchantIds, reason: why }))) throw new ReferralAdminFailure("own_team");
+}
+
+/** What opening this partner's closed account now would do. Nothing is saved. */
+export async function previewPartnerReopening(actorId: string, input: unknown, q: Queryable = db) {
+  const parsed = z.object({ partnerId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
+  return run(() =>
+    q.transaction(async (tx): Promise<BothRewarded> => {
+      await assertAdminActor(tx, actorId);
+      const partnerId = await decidablePartner(tx, actorId, parsed.data.partnerId);
+      const [partner] = await tx.select({ status: partners.status }).from(partners).where(eq(partners.id, partnerId));
+      if (!partner) throw new ReferralAdminFailure("not_found");
+      if (partner.status !== "closed") return { rewardsBoth: 0, rewardKey: null };
+      const { rewardsBoth, rewardKey } = await sharedOnReopening(tx, partnerId);
+      return { rewardsBoth, rewardKey };
+    }),
+  );
+}
+
+const statusSchema = z.object({ partnerId: z.uuid(), status: z.enum(["active", "suspended"]), reason, rewardBoth: rewardBothSchema });
 
 /**
  * Suspends an active partner, who reads the reason, still earns and can't
  * withdraw; or opens a suspended or closed account again. A closed one starts
  * over: they accept the terms and give their name again, and the balance they
- * gave up stays given up.
+ * gave up stays given up. When they would earn again from merchants that also
+ * count for an employee, `rewardBoth` has to be the key the admin was shown.
  */
 export async function setPartnerStatus(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = statusSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
-  const { status, reason: why } = parsed.data;
+  const { status, reason: why, rewardBoth } = parsed.data;
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
       const partnerId = await decidablePartner(tx, actorId, parsed.data.partnerId);
+      // No employee is given one of their merchants meanwhile. Always before the partner's lock.
+      if (status === "active") await lockTeam(tx);
       const { status: before } = await lockPartner(tx, partnerId, "update");
       if (!before) throw new ReferralAdminFailure("not_found");
       if (status === "suspended" ? before !== "active" : before === "active") throw new ReferralAdminFailure("already_reviewed");
@@ -723,6 +783,9 @@ export async function setPartnerStatus(actorId: string, input: unknown, q: Query
         if (!login) throw new ReferralAdminFailure("no_login");
       }
       const reopened = before === "closed";
+      // A suspended partner earned all along.
+      const shared = reopened ? await sharedOnReopening(tx, partnerId) : null;
+      if (shared) await approveShared(tx, actorId, shared, rewardBoth, why);
       const [row] = await tx
         .update(partners)
         .set({
@@ -741,7 +804,7 @@ export async function setPartnerStatus(actorId: string, input: unknown, q: Query
         action: status === "suspended" ? "partner_suspended" : "partner_reopened",
         before: { status: before },
         // wasGivenUp reads every reopening from here; the partner's row keeps the last one.
-        after: { status, ...(reopened && { reopenedAt: row!.reopenedAt }) },
+        after: { status, ...(reopened && { reopenedAt: row!.reopenedAt }), ...(shared?.rewardsBoth && { alsoRewardsEmployees: shared.rewardsBoth }) },
         reason: why,
       });
       return { partnerId };
@@ -752,28 +815,24 @@ export async function setPartnerStatus(actorId: string, input: unknown, q: Query
 // Commission terms
 
 /** How many merchants of a partner a change would touch, of those who earn before or after it. */
-export type TermsPreview = {
+export type TermsPreview = BothRewarded & {
   /** Current merchants who get another percentage or time from now on. */
   touched: number;
   /** Earning now, and no more after the change. */
   stops: number;
   /** Their time had ended, and they earn again. */
   starts: number;
-  /** Of `starts`: an employee was credited for them, so one merchant would reward two. The admin approves that first (ruling L-37). */
-  rewardsBoth: number;
 };
 
 /** What these terms would do to the partner's current merchants from this moment on. */
-async function effectOnMerchants(tx: Tx, partnerId: string, { percent, months, appliesTo }: PartnerTerms & { appliesTo: TermsAppliesTo }): Promise<TermsPreview> {
+async function effectOnMerchants(tx: Tx, partnerId: string, { percent, months, appliesTo }: PartnerTerms & { appliesTo: TermsAppliesTo }): Promise<Omit<TermsPreview, keyof BothRewarded> & { shared: Shared }> {
   // A current merchant signed up before this moment, so terms for new ones never reach them.
-  if (appliesTo === "new") return { touched: 0, stops: 0, starts: 0, rewardsBoth: 0 };
-  const [counts] = await tx.execute<TermsPreview>(sql`
+  if (appliesTo === "new") return { touched: 0, stops: 0, starts: 0, shared: { rewardsBoth: 0, rewardKey: null, merchantIds: [] } };
+  const [counts] = await tx.execute<{ touched: number; stops: number; starts: number }>(sql`
     SELECT
       (count(*) FILTER (WHERE m.differs AND (m.earns OR m.would_earn)))::int AS touched,
       (count(*) FILTER (WHERE m.earns AND NOT m.would_earn))::int AS stops,
-      (count(*) FILTER (WHERE m.would_earn AND NOT m.earns))::int AS starts,
-      (count(*) FILTER (WHERE m.would_earn AND NOT m.earns
-        AND EXISTS (SELECT 1 FROM sales_credits c WHERE c.merchant_account_id = m.id AND c.state <> 'rejected')))::int AS "rewardsBoth"
+      (count(*) FILTER (WHERE m.would_earn AND NOT m.earns))::int AS starts
     FROM (
       SELECT r.id, (terms.percent, terms.months) <> (${percent}::int, ${months}::int) AS differs,
         ${earnsFor(sql`terms.months`)} AS earns, ${earnsFor(sql`${months}::int`)} AS would_earn
@@ -781,7 +840,7 @@ async function effectOnMerchants(tx: Tx, partnerId: string, { percent, months, a
       WHERE r.referred_by_seller_id = ${partnerId} AND r.referral_excluded_at IS NULL
     ) m
   `);
-  return { ...counts! };
+  return { ...counts!, shared: await sharedMerchants(tx, partnerId, sql`${earnsFor(sql`${months}::int`)} AND NOT ${earnsFor(sql`terms.months`)}`) };
 }
 
 /** What saving these terms now would do to the current merchants. Nothing is saved. */
@@ -792,7 +851,8 @@ export async function previewPartnerTerms(actorId: string, input: unknown, q: Qu
     q.transaction(async (tx): Promise<TermsPreview> => {
       await assertAdminActor(tx, actorId);
       const partnerId = await decidablePartner(tx, actorId, parsed.data.partnerId);
-      return effectOnMerchants(tx, partnerId, parsed.data);
+      const { shared: { rewardsBoth, rewardKey }, ...counts } = await effectOnMerchants(tx, partnerId, parsed.data);
+      return { ...counts, rewardsBoth, rewardKey };
     }),
   );
 }
@@ -800,8 +860,8 @@ export async function previewPartnerTerms(actorId: string, input: unknown, q: Qu
 /**
  * A partner's own percentage and months from this moment on. What was earned, and what a
  * payment started before it earns, stays. The partner is told the new terms, and never the
- * note or who set them. When they would earn again from merchants an employee was credited
- * for, `rewardBoth` has to be how many: another number means the admin saw something else.
+ * note or who set them. When they would earn again from merchants that also count for an
+ * employee, `rewardBoth` has to be the key the admin was shown: another one means they saw others.
  */
 export async function setPartnerTerms(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = termsChangeSchema.safeParse(input);
@@ -829,8 +889,8 @@ export async function setPartnerTerms(actorId: string, input: unknown, q: Querya
       // The newest terms are everybody's when they were set for all, or never set.
       const forEverybody = !newest || newest.appliesTo === "all";
       if (before.percent === percent && before.months === months && (appliesTo === "new" || forEverybody)) throw new ReferralAdminFailure("no_change");
-      const { rewardsBoth } = await effectOnMerchants(tx, partnerId, parsed.data);
-      if (rewardBoth !== rewardsBoth) throw new ReferralAdminFailure("reward_both");
+      const { shared } = await effectOnMerchants(tx, partnerId, parsed.data);
+      await approveShared(tx, actorId, shared, rewardBoth, note);
 
       // Under the partner's lock, so changes and commissions have one order.
       await tx.insert(partnerTerms).values({ id, partnerId, percent, months, appliesTo, effectiveFrom: sql`clock_timestamp()`, adminId: actorId, note });
@@ -839,7 +899,7 @@ export async function setPartnerTerms(actorId: string, input: unknown, q: Querya
         partnerId,
         action: "partner_terms_changed",
         before,
-        after: { termsId: id, percent, months, appliesTo, ...(rewardsBoth > 0 && { alsoRewardsEmployees: rewardsBoth }) },
+        after: { termsId: id, percent, months, appliesTo, ...(shared.rewardsBoth > 0 && { alsoRewardsEmployees: shared.rewardsBoth }) },
         reason: note,
       });
       await ringPartner(tx, { partnerId, type: "terms_changed", data: { percent, months, appliesTo }, dedupeKey: `terms_changed:${id}` });

@@ -56,6 +56,8 @@ describe("describeTodo", () => {
     expect(describeTodo(item("talent_review", { about: "job" }))).toBe("Look at a refused job");
     expect(describeTodo(item("sales_case", { kind: "request" }))).toBe("An employee asks for a merchant");
     expect(todoHref(item("sales_case", { kind: "left" }))).toBe("/sales/conflicts?kind=left");
+    expect(describeTodo({ type: "sales_cleanup", data: {} })).toBe("Daily cleanup failed: personal data may still be there. Send it to the developer.");
+    expect(todoHref(item("sales_cleanup"))).toBe("/system");
     expect(describeTodo(item("account_deletion", { purgeAfter: "2027-01-05T10:00:00Z" }))).toBe("Delete the account after Jan 5, 2027");
   });
 

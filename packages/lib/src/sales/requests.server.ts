@@ -23,6 +23,7 @@ import { reasonText } from "./input.lib";
 import type { LeadResult } from "./leads/leads.lib";
 import { leadChange, LeadError } from "./leads/leads.server";
 import { leadReach } from "./leads/reach.server";
+import { markLeadFor } from "./leads/system.server";
 import type { SalesMemberStatus } from "./members.server";
 import { earningFrom, moveMerchant, previewMove, type MovePreview } from "./origin.server";
 import { ownPeople } from "./plans.server";
@@ -326,7 +327,7 @@ export type DecideCaseInput = z.input<typeof decideSchema>;
 /** Locks what the case is read from, after its employee. */
 async function lockCase(tx: Tx, { kind, subjectId, merchantId }: CaseKey): Promise<void> {
   if (kind === "request") await tx.select({ id: salesMerchantRequests.id }).from(salesMerchantRequests).where(eq(salesMerchantRequests.id, subjectId)).for("update");
-  else if (kind === "phone_match") await tx.select({ id: salesLeads.id }).from(salesLeads).where(eq(salesLeads.id, subjectId)).for("share");
+  else if (kind === "phone_match") await tx.select({ id: salesLeads.id }).from(salesLeads).where(eq(salesLeads.id, subjectId)).for("update");
   else await tx.select({ id: merchantAcquisitions.merchantAccountId }).from(merchantAcquisitions).where(eq(merchantAcquisitions.merchantAccountId, merchantId ?? subjectId)).for("update");
 }
 
@@ -354,6 +355,8 @@ export async function decideCase(actorId: string, input: DecideCaseInput, q: Que
       must(await moveMerchant(actorId, { merchantAccountId: found.merchant_id, memberId: receiver, credit: credit ?? { registered: false, paying: false }, doubleReward, reason }, tx));
     }
     await closeCase(tx, { key, found, actorId, givenTo: give ? receiver! : null, reason });
+    // From now on the lead is this merchant's, as one their email led to. The daily repair does what fails here.
+    if (give && key.kind === "phone_match") await markLeadFor(tx, found.merchant_id!, "paid", key.subjectId);
     // A move has its own audit row.
     if (!give) {
       await writeAdminAudit(tx, {

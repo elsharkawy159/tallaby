@@ -42,6 +42,9 @@ export function FormAction({
   title,
   description,
   fields = [],
+  children,
+  blocked = false,
+  onOpen,
   confirmLabel,
   run,
   variant = "outline",
@@ -54,6 +57,12 @@ export function FormAction({
   title: ReactNode;
   description?: ReactNode;
   fields?: FormActionField[];
+  /** More to answer, below the fields. */
+  children?: ReactNode;
+  /** That isn't answered yet: the button waits. */
+  blocked?: boolean;
+  /** Each time the dialog opens. */
+  onOpen?: () => void;
   confirmLabel: string;
   /** Gets the trimmed texts by field name. */
   run: (values: Record<string, string>) => Promise<ActionResult>;
@@ -70,11 +79,14 @@ export function FormAction({
   const [values, setValues] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const textOf = (field: FormActionField) => (values[field.name] ?? "").trim();
-  const ready = fields.every((field) => textOf(field).length >= (field.min ?? (field.optional ? 0 : 3)));
+  const ready = !blocked && fields.every((field) => textOf(field).length >= (field.min ?? (field.optional ? 0 : 3)));
 
   const change = (next: boolean) => {
     if (pending) return;
-    if (next) setValues({});
+    if (next) {
+      setValues({});
+      onOpen?.();
+    }
     setOpen(next);
   };
   const submit = () =>
@@ -139,6 +151,7 @@ export function FormAction({
             })}
           </div>
         )}
+        {children}
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
             Cancel

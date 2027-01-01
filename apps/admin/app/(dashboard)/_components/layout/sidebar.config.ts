@@ -247,7 +247,7 @@ export const sidebarSections: SidebarSection[] = [
     title: "System",
     links: [
       { key: "audit", title: "Audit log", icon: History, pages: [{ href: "/audit", title: "Audit log", keywords: "history changes" }] },
-      { key: "health", title: "Health", icon: Activity, pages: [{ href: "/system", title: "Health", keywords: "system jobs queue" }] },
+      { key: "health", title: "Health", icon: Activity, pages: [{ href: "/system", title: "Health", todo: ["sales_cleanup"], keywords: "system jobs queue" }] },
       { key: "settings", title: "Settings", icon: Settings, pages: [{ href: "/settings", title: "Settings", keywords: "team rules" }] },
     ],
   },

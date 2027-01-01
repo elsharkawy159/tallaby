@@ -4,9 +4,9 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
-/** The tables of leads (0258, then 0260 and 0262, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
+/** The tables of leads (0258, then 0260, 0262 and 0265, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const [FIRST, SECOND, THIRD] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql", "0262_sales_lead_entry_key.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string, string];
+const [FIRST, SECOND, THIRD, FOURTH] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql", "0262_sales_lead_entry_key.sql", "0265_sales_final_fixes.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string, string, string];
 const MIGRATION = `${FIRST}\n${SECOND}\n${THIRD}`;
 const TABLES = ["sales_lead_activities", "sales_lead_imports", "sales_leads"];
 
@@ -144,7 +144,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the leads migration (integration)", { timeo
       for (const wrong of [{ kind: "status" }, { kind: "edit", changed_fields: ["city"] }]) await expect(row({ ...wrong, entry_key: randomUUID() })).rejects.toThrow("sales_lead_activities_entry_key_check");
     }));
 
-  it("0258 alone puts its older trigger function back, and 0260 after it brings the newer one", () =>
+  it("0258 or 0260 alone puts its older trigger function back, and 0265 after them brings the newest one, also run twice", () =>
     rolledBack(async (tx) => {
       const before = await shape(tx);
       const guard = async () => (await tx`SELECT prosrc FROM pg_proc WHERE proname = 'sales_lead_activities_guard'`)[0]!.prosrc as string;
@@ -152,8 +152,24 @@ describe.skipIf(!TEST_DATABASE_URL)("the leads migration (integration)", { timeo
       await tx.unsafe(FIRST);
       expect(await guard()).not.toContain("forgotten_at");
       await tx.unsafe(SECOND);
-      expect((await guard()).replace(/\r/g, "")).toBe(newer.replace(/\r/g, ""));
-      expect(await shape(tx)).toEqual(before);
+      expect(await guard()).not.toContain("'none'");
+      for (let n = 0; n < 2; n++) {
+        await tx.unsafe(FOURTH);
+        expect((await guard()).replace(/\r/g, "")).toBe(newer.replace(/\r/g, ""));
+        expect(await shape(tx)).toEqual(before);
+      }
+    }));
+
+  it("0265 makes the index on the address of a sign-up as schema.ts says, and opens its function to nobody", () =>
+    rolledBack(async (tx) => {
+      const index = async () => (await tx`SELECT indexdef FROM pg_indexes WHERE indexname = 'sellers_signup_email_idx'`)[0]?.indexdef as string | undefined;
+      const mirrored = await index();
+      expect(mirrored).toContain("emailHash");
+      await tx`DROP INDEX sellers_signup_email_idx`;
+      await tx.unsafe(FOURTH);
+      expect(await index()).toBe(mirrored);
+      const [open] = await tx`SELECT bool_or(has_function_privilege(r, 'sales_lead_activities_guard()', 'EXECUTE')) AS guard FROM unnest(ARRAY['anon', 'authenticated']) r`;
+      expect(open).toEqual({ guard: false });
     }));
 
   it("a forgotten lead needs no name and no contact, and its history can only lose its texts", () =>

@@ -12,18 +12,19 @@
  * - Another open lead with the same phone or email is looked for first: Postgres writes the
  *   contact of a unique violation into its own log. A contact is never in a log of ours.
  */
-import { and, db, eq, inArray, ne, or, salesLeads, salesMembers, sql } from "@workspace/db";
+import { and, db, eq, inArray, ne, or, salesCaseDecisions, salesLeads, salesMembers, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import { cairoDate } from "../../emails/seller-insights.lib";
 import { withoutValues, type Queryable, type Tx } from "../access.server";
+import { phoneKeySql } from "../cases.server";
 import { employedOn } from "../employment.server";
 import { signupEmailHash } from "../invites/claims.server";
 import type { Claim, Merchant } from "../origin.server";
 import { sourceOf } from "../origin.lib";
 import { isOwnShop } from "../own-shop.server";
 import { can, SALES_ROLES, type SalesRole } from "../roles.lib";
-import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "../side-save.server";
+import { noteCleanup, REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "../side-save.server";
 import { hashOf } from "../token.server";
 import { CLOSED_STATUSES, CONTACT_DAYS, HAND_STATUSES, type LeadStatus } from "./leads.lib";
 import { giveIfOwnerLeft, giveLeads, isClosedStatus, isOpenLead, savedNow } from "./reach.server";
@@ -238,19 +239,33 @@ export async function leadsFollowInvites(q: Queryable, invites: { id: string }[]
 /* -------------------------------------------------------------- forgetting */
 
 /**
- * Empties the leads of the merchants `s`: every lead with an address of theirs, and the one
- * they registered from. What stays is that it happened: statuses, dates, who had it, its invite
- * and the merchant's id. Of its history only the texts and the hashes of emails go. Returns how many it emptied.
+ * Empties the leads of the merchants `s`: every lead with an address of theirs, the one they
+ * registered from, one an admin confirmed by its phone, and one with a phone only their store
+ * has. By its phone alone no lead of another merchant. What stays is that it happened: statuses,
+ * dates, who had it, its invite and the merchant's id. Of its history only the texts and the
+ * hashes of emails go. Returns how many it emptied.
+ *
+ * A lead that had an address of theirs and has another one now stays, with `none` in place of
+ * that hash: empty, the address after it would be read as the one of that time (`emailHashAt`).
  */
 async function forgetLeads(tx: Tx, which: SQL, limit: number): Promise<number> {
+  const gone = sql`
+    gone AS MATERIALIZED (
+      SELECT s.id, ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} AS hash, (SELECT ${hashed(sql`lower(au.email)`)} FROM auth.users au WHERE au.id = s.id) AS hash_now, ${phoneKeySql(sql`s.support_phone`)} AS phone
+        FROM sellers s WHERE ${which}),
+    hashes AS MATERIALIZED (SELECT hash FROM gone WHERE hash IS NOT NULL UNION SELECT hash_now FROM gone WHERE hash_now IS NOT NULL)`;
+  await tx.execute(sql`WITH ${gone} UPDATE sales_lead_activities a SET email_hash_before = 'none' FROM hashes WHERE a.email_hash_before = hashes.hash`);
+  const confirmed = (merchant: SQL) => sql`EXISTS (SELECT 1 FROM sales_case_decisions d WHERE d.kind = 'phone_match' AND d.subject_id = l.id AND d.given_to IS NOT NULL AND d.merchant_account_id ${merchant})`;
   const found = await tx.execute<{ id: string }>(sql`
-    WITH gone AS MATERIALIZED (
-      SELECT s.id, ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} AS hash, (SELECT ${hashed(sql`lower(au.email)`)} FROM auth.users au WHERE au.id = s.id) AS hash_now
-        FROM sellers s WHERE ${which})
+    WITH ${gone}
     SELECT l.id FROM sales_leads l
      WHERE l.forgotten_at IS NULL
        AND (l.merchant_account_id IN (SELECT id FROM gone)
-            OR ${hashed(sql`l.email_key`)} IN (SELECT hash FROM gone WHERE hash IS NOT NULL UNION SELECT hash_now FROM gone WHERE hash_now IS NOT NULL))
+            OR ${hashed(sql`l.email_key`)} IN (SELECT hash FROM hashes)
+            OR l.merchant_account_id IS NULL AND NOT ${confirmed(sql`NOT IN (SELECT id FROM gone)`)}
+               AND (${confirmed(sql`IN (SELECT id FROM gone)`)}
+                    OR l.phone_key IN (SELECT phone FROM gone)
+                       AND NOT EXISTS (SELECT 1 FROM sellers other WHERE ${phoneKeySql(sql`other.support_phone`)} = l.phone_key AND other.id NOT IN (SELECT id FROM gone))))
      ORDER BY l.id LIMIT ${limit} FOR UPDATE OF l SKIP LOCKED`);
   const ids = found.map(({ id }) => id);
   if (!ids.length) return 0;
@@ -294,6 +309,19 @@ const missedMarks = (skip: string[], count: number) => {
       SELECT i.merchant_account_id FROM sales_leads l JOIN merchant_invites i ON i.id = l.invite_id WHERE i.merchant_account_id IS NOT NULL AND ${unmarked(sql`i.merchant_account_id`)}) missed
      WHERE ${not(sql`id`, skip)} ORDER BY id LIMIT ${count}`);
 };
+
+/** Cases in which an admin confirmed a lead by its phone, and the lead isn't tied to that merchant. The earliest wins. */
+const missedConfirmed = (skip: string[], count: number) =>
+  db.execute<{ id: string }>(sql`
+    SELECT d.id FROM sales_case_decisions d JOIN sales_leads l ON l.id = d.subject_id
+     WHERE d.kind = 'phone_match' AND d.given_to IS NOT NULL AND l.merchant_account_id IS NULL AND l.forgotten_at IS NULL AND l.status NOT IN ('registered', 'paid') AND ${not(sql`d.id`, skip)}
+     ORDER BY d.decided_at, d.id LIMIT ${count}`);
+
+const markConfirmed = (decisionId: string) =>
+  sideSave(db, async (tx) => {
+    const [decision] = await tx.select({ merchantId: salesCaseDecisions.merchantAccountId, leadId: salesCaseDecisions.subjectId }).from(salesCaseDecisions).where(eq(salesCaseDecisions.id, decisionId));
+    return decision ? markLead(tx, decision.merchantId, "paid", sql`${decision.leadId}::uuid`) : false;
+  });
 
 /** Leads that aren't where their invite is. Only the daily run sees one expire. */
 const astray = (skip: string[], count: number) =>
@@ -354,23 +382,27 @@ async function deleteUntouched(limit: number): Promise<number> {
 }
 
 /**
- * Every day, each part at most `limit`: registered and paid that were missed, invites that went
- * out or ended, teams whose manager left, what a deleted merchant's leads still say, and leads
- * nobody touched for 12 months. One part that fails stops no other. It can stop at any point:
- * the next run goes on. Run it after `repairAcquisitions` and `repairFirstPayments`. Returns how
- * many leads it changed or deleted.
+ * Every day, each part at most `limit`: registered and paid that were missed, leads confirmed by
+ * phone, invites that went out or ended, teams whose manager left, what a deleted merchant's
+ * leads still say, and leads nobody touched for 12 months. One part that fails stops no other,
+ * and when it is the forgetting, Admin › To do says so. It can stop at any point: the next run
+ * goes on. Run it after `repairAcquisitions` and `repairFirstPayments`. Returns how many leads
+ * it changed or deleted.
  */
 export async function repairLeads(limit: number = REPAIR_LIMIT): Promise<number> {
   const failed = (what: string, ids: Record<string, string>, error: unknown) => logServerError("sales", `lead repair failed: ${what}`, ids, withoutValues(error));
   const page = REPAIR_PAGE;
   const parts: [string, () => Promise<number>][] = [
     ["statuses", () => repairMissing({ limit, page }, missedMarks, (id) => sideSave(db, (tx) => markLead(tx, id, "paid", leadOf(id, true))), (id, error) => failed("status", { merchantId: id }, error))],
+    ["confirmed", () => repairMissing({ limit, page }, missedConfirmed, markConfirmed, (id, error) => failed("confirmed by phone", { decisionId: id }, error))],
     ["invites", () => repairMissing({ limit, page }, astray, async (id) => (await sideSave(db, (tx) => followInvites(tx, sql`${salesLeads.id} = ${id}`))) > 0, (id, error) => failed("invite", { leadId: id }, error))],
     ["teams", () => freeLostTeams(limit)],
     ["forgetting", () => db.transaction((tx) => forgetLeads(tx, sql`s.id IN (SELECT d.seller_id FROM seller_account_deletions d WHERE d.status = 'pending')`, limit))],
     ["untouched", () => deleteUntouched(limit)],
   ];
   let changed = 0;
-  for (const [what, run] of parts) changed += await run().catch((error) => (failed(what, {}, error), 0));
+  const broken = new Set<string>();
+  for (const [what, run] of parts) changed += await run().catch((error) => (failed(what, {}, error), broken.add(what), 0));
+  await noteCleanup("leads", !broken.has("forgetting"));
   return changed;
 }

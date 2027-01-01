@@ -514,6 +514,7 @@ export const sellers = pgTable("sellers", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
 	index("sellers_heard_about_us_idx").using("btree", table.heardAboutUs.asc().nullsLast().op("text_ops")).where(sql`heard_about_us IS NOT NULL`),
+	index("sellers_signup_email_idx").using("btree", sql`(signup_origin->>'emailHash')`).where(sql`signup_origin->>'emailHash' IS NOT NULL`),
 	check("sellers_plan_interval_check", sql`plan_interval IN ('monthly', 'quarterly', 'half_yearly', 'yearly')`),
 	check("sellers_plan_next_check", sql`plan_next IS NULL OR plan_next IN ('free', 'basic', 'pro')`),
 	check("sellers_plan_next_interval_check", sql`plan_next_interval IS NULL OR plan_next_interval IN ('monthly', 'quarterly', 'half_yearly', 'yearly')`),

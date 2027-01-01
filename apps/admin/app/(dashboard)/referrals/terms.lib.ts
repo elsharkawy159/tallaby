@@ -21,8 +21,17 @@ export const othersText = (earning: number) => `${count(earning, "current mercha
 /** The same beside a partner in the list. */
 export const othersShort = (earning: number) => `${count(earning, "merchant", "merchants")} on other terms`;
 
+/** When no answer came back: the connection is cut, or the page is older than the server. */
+export const NO_ANSWER = "Something went wrong. Check your connection and try again.";
+
+/** Merchants a partner would earn from again that also count for an employee: why the admin is asked, and the tick. */
+export const rewardBothTexts = (merchants: number) => ({
+  why: `This partner would earn again from ${count(merchants, "merchant that also counts", "merchants that also count")} for an employee. Reward both, and each gets theirs, also for a first payment still to come.`,
+  label: merchants === 1 ? "Reward both for this merchant" : `Reward both for these ${number(merchants)} merchants`,
+});
+
 /** What a change does to the current merchants, before it is saved. */
-export function previewLines(appliesTo: TermsAppliesTo, { touched, stops, starts }: TermsPreview): string[] {
+export function previewLines(appliesTo: TermsAppliesTo, { touched, stops, starts }: Pick<TermsPreview, "touched" | "stops" | "starts">): string[] {
   if (appliesTo === "new") return ["Only merchants who sign up from now on. No current merchant changes."];
   return [
     touched === 0 ? "No current merchant changes." : `Changes ${count(touched, "current merchant", "current merchants")}, for what they pay from now on.`,

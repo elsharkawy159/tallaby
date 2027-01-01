@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
+import type { BothRewarded } from "@workspace/lib/admin/server";
+import { Button } from "@workspace/ui/components/button";
 import { FormAction, money } from "@/components/admin-ui";
 import {
   markReferralPayoutPaidAction,
+  previewPartnerReopeningAction,
   rejectPartnerIdentityAction,
   rejectReferralPayoutAction,
   reverseReferralCommissionAction,
@@ -10,6 +14,8 @@ import {
   setPartnerStatusAction,
   verifyPartnerIdentityAction,
 } from "./referrals.server";
+import { RewardBothTick } from "./reward-both.client";
+import { NO_ANSWER } from "./terms.lib";
 
 const Person = ({ children }: { children: string }) => <bdi className="font-medium text-foreground">{children}</bdi>;
 
@@ -121,6 +127,22 @@ export function PartnerStatusAction({ partnerId, name, status }: { partnerId: st
       />
     );
   }
+  return <ReopenAction partnerId={partnerId} name={name} closed={status === "closed"} />;
+}
+
+/** A closed partner earns from their merchants again, so the admin first sees which of them also count for an employee. */
+function ReopenAction({ partnerId, name, closed }: { partnerId: string; name: string; closed: boolean }) {
+  const [shared, setShared] = useState<BothRewarded | "failed" | null>(null);
+  const [rewardBoth, setRewardBoth] = useState(false);
+  const noAnswer = () => ({ success: false as const, error: NO_ANSWER });
+  const look = async () => {
+    if (!closed) return;
+    setShared(null);
+    setRewardBoth(false);
+    const result = await previewPartnerReopeningAction({ partnerId }).catch(noAnswer);
+    setShared(result.success ? result.preview : "failed");
+  };
+  const found = shared === "failed" ? null : shared;
   return (
     <FormAction
       label="Reopen"
@@ -129,15 +151,33 @@ export function PartnerStatusAction({ partnerId, name, status }: { partnerId: st
           Reopen the account of <bdi>{name}</bdi>?
         </>
       }
-      description={
-        status === "closed"
-          ? "They join again with their name and phone. The balance they gave up stays given up."
-          : "They can withdraw again."
-      }
+      description={closed ? "They join again with their name and phone. The balance they gave up stays given up." : "They can withdraw again."}
       fields={[{ name: "reason", label: "Reason, for the audit log", multiline: true }]}
+      onOpen={() => void look()}
+      blocked={closed && (!found || (found.rewardsBoth > 0 && !rewardBoth))}
       confirmLabel="Reopen"
-      run={(values) => setPartnerStatusAction({ partnerId, status: "active", reason: values.reason ?? "" })}
-    />
+      run={async (values) => {
+        const result = await setPartnerStatusAction({ partnerId, status: "active", reason: values.reason ?? "", rewardBoth: rewardBoth && found ? found.rewardKey : null }).catch(noAnswer);
+        // What the admin saw may be old: the merchants are counted again.
+        if (!result.success && result.error !== NO_ANSWER) await look();
+        return result;
+      }}
+    >
+      {closed && (
+        <div aria-live="polite">
+          {shared === null && <p className="text-[13px] text-muted-foreground">Checking their merchants...</p>}
+          {shared === "failed" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[13px] text-destructive-foreground">Their merchants couldn&apos;t be checked.</p>
+              <Button size="sm" variant="outline" onClick={() => void look()}>
+                Try again
+              </Button>
+            </div>
+          )}
+          {found && <RewardBothTick shared={found} checked={rewardBoth} disabled={false} onChange={setRewardBoth} />}
+        </div>
+      )}
+    </FormAction>
   );
 }
 

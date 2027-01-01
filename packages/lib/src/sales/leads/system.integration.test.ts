@@ -779,10 +779,43 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       expect(logged.length).toBeGreaterThan(0);
       expect(JSON.stringify(logged)).not.toContain(row.emailKey);
     });
+
+    it("when it can't forget, the To do says since when, until it can again", async () => {
+      const { listTodoForAdmin } = await import("../../admin/todo.server");
+      const since = async () => (await listTodoForAdmin("sales_cleanup", 10)).map((item) => item.since);
+      await s.repairLeads();
+      expect(await since()).toEqual([]);
+      const mona = await person();
+      const login = await makeLogin();
+      const row = await contacted(mona, login.email);
+      const id = await signUp({ login });
+      await d.db.insert(d.sellerAccountDeletions).values({ sellerId: id, email: login.email, purgeAfter: at(30) });
+      await other.unsafe("CREATE OR REPLACE FUNCTION public.test_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$; CREATE TRIGGER test_refuse BEFORE UPDATE OF forgotten_at ON sales_leads FOR EACH ROW EXECUTE FUNCTION public.test_refuse()");
+      try {
+        await s.repairLeads();
+        const [first] = await since();
+        expect(first).toEqual(expect.any(String));
+        // The other daily run works, which says nothing of this one; and a second failure keeps the first day.
+        await s.emptyOldInvites();
+        await s.repairLeads();
+        expect(await since()).toEqual([first]);
+      } finally {
+        await other.unsafe("DROP TRIGGER test_refuse ON sales_leads; DROP FUNCTION public.test_refuse()");
+      }
+      expect((await read(row.id)).email).not.toBeNull();
+      await s.repairLeads();
+      expect([await since(), (await read(row.id)).email]).toEqual([[], null]);
+    });
   });
 
   describe("a merchant who deleted their account", () => {
     const EMPTY = { businessName: null, contactName: null, email: null, emailKey: null, phone: null, phoneKey: null, industry: null, city: null, website: null, socialLinks: null, source: null, score: null, note: null, searchWords: "", nextFollowUp: null };
+    /** The merchant's account is deleted: on the day itself, or that failed and the daily run does it. */
+    async function forget(id: string, how: string) {
+      if (how === "that day") return d.db.transaction((tx) => s.forgetInvitedMerchant(tx, id));
+      await d.db.insert(d.sellerAccountDeletions).values({ sellerId: id, email: "x@example.test", purgeAfter: at(30) });
+      await s.repairLeads();
+    }
     const full = (phone: string) => ({ contactName: "Hoda", phone, phoneKey: `2${phone}`, industry: "fashion", city: "Giza", website: "https://hoda.test", socialLinks: "https://instagram.com/hoda", source: "Fair", score: 5, note: "Calls back", searchWords: "hoda shop", nextFollowUp: today });
 
     it("is forgotten by their lead and its history; that it happened, its dates and its statuses stay", async () => {
@@ -809,6 +842,53 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       await pay(id);
       expect((await read(row.id)).status, "it still counts").toBe("paid");
       expect(logged).toEqual([]);
+    });
+
+    it("its address is no longer in the history of a lead that has another one now; the rest of that history stays", async () => {
+      const mona = await person();
+      for (const how of ["that day", "every day"]) {
+        const [login, before, now] = [await makeLogin(), fresh(), fresh()];
+        const row = await contacted(mona, before);
+        // Two addresses before today's: the merchant's is the second.
+        for (const email of [login.email, now]) expect(await edit(mona.viewer, row.id, { email })).toMatchObject({ ok: true });
+        const id = await signUp({ login });
+        const was = await history(row.id);
+        expect(was.map((one) => one.emailHashBefore)).toEqual([null, hashOf(before), hashOf(login.email.toLowerCase())]);
+        await forget(id, how);
+        // Not empty: then the address after it would be read as the one of that time.
+        expect(await history(row.id), how).toEqual(was.map((one, n) => (n === 2 ? { ...one, emailHashBefore: "none" } : one)));
+        expect(await read(row.id)).toMatchObject({ emailKey: now, forgottenAt: null });
+      }
+      expect(logged).toEqual([]);
+    });
+
+    it("nothing else of a history can change, and no address can come back", async () => {
+      const mona = await person();
+      const row = await contacted(mona, fresh());
+      await edit(mona.viewer, row.id, { email: fresh() });
+      const [call, changed] = await history(row.id);
+      const update = (id: number, set: ReturnType<typeof sql>) => d.db.execute(sql`UPDATE sales_lead_activities SET ${set} WHERE id = ${id}`).then(() => "changed", () => "refused");
+      expect(await update(changed!.id, sql`email_hash_before = NULL`)).toBe("refused");
+      expect(await update(changed!.id, sql`email_hash_before = ${hashOf(fresh())}`)).toBe("refused");
+      expect(await update(changed!.id, sql`email_hash_before = 'none', actor_id = NULL`)).toBe("refused");
+      expect(await update(call!.id, sql`email_hash_before = 'none'`)).toBe("refused");
+      expect(await update(changed!.id, sql`email_hash_before = 'none'`)).toBe("changed");
+      expect(await update(changed!.id, sql`email_hash_before = ${changed!.emailHashBefore}`)).toBe("refused");
+    });
+
+    it("is forgotten by a lead with a phone only their store has; not by one two stores have, or of another merchant", async () => {
+      const mona = await person();
+      for (const how of ["that day", "every day"]) {
+        const byPhone = (phone: string, values: LeadValues = {}) => lead({ ownerMemberId: mona.id, email: null, phone, phoneKey: `2${phone}`, note: "Calls back", ...values });
+        const [alone, others, two] = [number(), number(), number()];
+        const [only, tied, shared] = [await byPhone(alone), await byPhone(others, { status: "registered", merchantAccountId: randomUUID() }), await byPhone(two)];
+        const gone = [await signUp({ phone: alone }), await signUp({ phone: others }), await signUp({ phone: two })];
+        await signUp({ phone: `+2${two}` });
+        for (const id of gone) await forget(id, how);
+        expect(await read(only.id), how).toMatchObject(EMPTY);
+        expect((await read(tied.id)).note, `${how}: of another merchant`).toBe("Calls back");
+        expect((await read(shared.id)).note, `${how}: two stores have it`).toBe("Calls back");
+      }
     });
 
     it("the daily run forgets what was missed, and a busy lead doesn't keep the invites", async () => {

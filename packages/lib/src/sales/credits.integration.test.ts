@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { desc, eq, sql } from "drizzle-orm";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createPartners } from "../../../db/src/testing/auth-users";
 import { salesFixtures } from "./testing";
 
 /** Approving, deciding and the settings of bonus credits (F-202d, 0249). Skipped when TEST_DATABASE_URL is unset. */
@@ -15,7 +16,7 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
   let d: typeof import("@workspace/db");
   let c: typeof import("./credits.server");
   let settings: typeof import("./settings.server");
-  const { makeAdmin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeAdmin, makeEmployee, makeLogin, makeMerchant, cleanUp } = salesFixtures(() => d);
   const paidAt = new Date("2026-12-10T10:00:00.000Z");
   const after = (days: number, ms = 0) => new Date(paidAt.getTime() + days * DAY + ms);
   let admin: string;
@@ -177,6 +178,98 @@ describe.skipIf(!TEST_DATABASE_URL)("bonus credits (integration)", { timeout: 60
       closed.months = new Set(["2026-12"]);
       expect(await decide(id, "reject", "Fake account")).toMatchObject({ error: "month_closed" });
       expect(await credit(id)).toMatchObject({ state: "pending" });
+    });
+
+    describe("taking a rejection back while a partner is rewarded for the merchant", () => {
+      const WHY = "The account is real";
+      const yes = { doubleReward: { reason: "Both worked on it" } };
+      const takeBack = (creditId: string, extra: object = {}, actor = admin) => c.decideCredit(actor, { creditId, decision: "reopen", reason: WHY, ...extra });
+      const origin = async (id: string) => (await d.db.select().from(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, id)))[0]!;
+      const refused = { ok: false, error: "partner_earns" };
+      const taken = { ok: true, state: "pending" };
+
+      /** A merchant of a partner, whom this employee has, with a rejected credit of theirs. */
+      async function rejected(memberId: string, daysAgo = 30, kind: "paying" | "registered" = "paying") {
+        const partner = (await makeLogin()).id;
+        await createPartners(partner);
+        const merchant = await makeMerchant();
+        await d.db.update(d.sellers).set({ referredBySellerId: partner, referredAt: new Date(Date.now() - daysAgo * DAY).toISOString() }).where(eq(d.sellers.id, merchant));
+        await d.db.update(d.merchantAcquisitions).set({ ownerKind: "employee", ownerMemberId: memberId }).where(eq(d.merchantAcquisitions.merchantAccountId, merchant));
+        return { partner, merchant, id: await makeCredit({ memberId, merchantAccountId: merchant, kind, state: "rejected", reason: "Fake account" }) };
+      }
+
+      it.each(["paying", "registered"] as const)("is refused while the partner earns, until the admin approves both (%s)", async (kind) => {
+        const { id, merchant } = await rejected((await makeEmployee()).id, 30, kind);
+        expect(await takeBack(id)).toEqual(refused);
+        expect(await takeBack(id, { doubleReward: { reason: " " } })).toMatchObject({ ok: false, error: "invalid" });
+        expect([(await credit(id)).state, await audits(id), (await origin(merchant)).doubleRewardAt]).toEqual(["rejected", [], null]);
+
+        expect(await takeBack(id, yes)).toEqual(taken);
+        expect(await credit(id)).toMatchObject({ state: "pending", flag: "reopened", reason: WHY });
+        expect(await origin(merchant)).toMatchObject({ doubleRewardBy: admin, doubleRewardReason: "Both worked on it", doubleRewardAt: expect.any(String) });
+        expect(await audits(id)).toEqual([expect.objectContaining({ reason: WHY, after: expect.objectContaining({ state: "pending", alsoRewardsPartner: true, doubleRewardReason: "Both worked on it" }) })]);
+        // Approved for this employee already: not asked again.
+        await decide(id, "reject", "Wait");
+        expect(await takeBack(id)).toEqual(taken);
+      });
+
+      it("is refused too when the partner's time is over and they were paid for the merchant", async () => {
+        const { id, merchant, partner } = await rejected((await makeEmployee()).id, 500);
+        const [paid] = await d.db.insert(d.referralCommissions).values({ referrerSellerId: partner, referredSellerId: merchant, merchantAccountId: merchant, topUpAmount: "300.00", amount: "60.00" }).returning();
+        try {
+          expect(await takeBack(id)).toEqual(refused);
+          // The merchant's account is gone, and the commission stays.
+          await d.db.update(d.referralCommissions).set({ referredSellerId: null }).where(eq(d.referralCommissions.id, paid!.id));
+          expect(await takeBack(id)).toEqual(refused);
+          await d.db.update(d.referralCommissions).set({ status: "reversed", reversedAt: new Date().toISOString() }).where(eq(d.referralCommissions.id, paid!.id));
+          expect(await takeBack(id), "the commission was taken back").toEqual(taken);
+        } finally {
+          await d.db.delete(d.referralCommissions).where(eq(d.referralCommissions.id, paid!.id));
+        }
+      });
+
+      it("asks nothing when no partner was or is rewarded, and for a credit that wasn't rejected", async () => {
+        const over = await rejected((await makeEmployee()).id, 500);
+        expect(await takeBack(over.id)).toEqual(taken);
+        expect((await audits(over.id))[0]!.after).not.toHaveProperty("alsoRewardsPartner");
+        // An approved credit was there all along: looking again adds no reward.
+        const live = await rejected((await makeEmployee()).id);
+        await d.db.update(d.salesCredits).set({ state: "approved", approvedAt: paidAt.toISOString() }).where(eq(d.salesCredits.id, live.id));
+        expect(await takeBack(live.id)).toEqual(taken);
+      });
+
+      it("the yes is for who has the credit, not for who has the merchant now", async () => {
+        const [first, now] = [await makeEmployee(), await makeEmployee()];
+        const { id, merchant } = await rejected(first.id);
+        await d.db.update(d.merchantAcquisitions).set({ ownerMemberId: now.id, doubleRewardAt: paidAt.toISOString(), doubleRewardBy: admin, doubleRewardReason: "For the second" }).where(eq(d.merchantAcquisitions.merchantAccountId, merchant));
+        expect(await takeBack(id), "approved for somebody else").toEqual(refused);
+        await d.db.update(d.merchantAcquisitions).set({ doubleRewardAt: null, doubleRewardBy: null, doubleRewardReason: null }).where(eq(d.merchantAcquisitions.merchantAccountId, merchant));
+        expect(await takeBack(id, yes)).toEqual(taken);
+        expect(await origin(merchant)).toMatchObject({ ownerMemberId: now.id, doubleRewardAt: null });
+        expect((await audits(id))[0]!.after).toMatchObject({ alsoRewardsPartner: true, doubleRewardReason: "Both worked on it" });
+      });
+
+      it("no admin approves it for somebody in their own team", async () => {
+        const boss = await makeAdmin("sales.manage");
+        const manager = await makeEmployee({ userId: boss.id, linkedAt: "2026-01-01", role: "manager" });
+        const { id } = await rejected((await makeEmployee({ managerId: manager.id })).id);
+        expect(await takeBack(id, yes, boss.id)).toEqual({ ok: false, error: "own_team" });
+        expect((await credit(id)).state).toBe("rejected");
+        expect(await takeBack(id, yes)).toEqual(taken);
+      });
+
+      it("waits for a change of the partner's terms being saved, and sees it", async () => {
+        const { lockTeam } = await import("./access.server");
+        const { id, partner } = await rejected((await makeEmployee()).id, 500);
+        let answer!: ReturnType<typeof takeBack>;
+        await d.db.transaction(async (tx) => {
+          await lockTeam(tx);
+          answer = takeBack(id);
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          await tx.insert(d.partnerTerms).values({ partnerId: partner, percent: 20, months: 24, appliesTo: "all", adminId: admin, note: "Agreed", effectiveFrom: sql`clock_timestamp()` });
+        });
+        expect(await answer).toEqual(refused);
+      });
     });
 
     it("beside the daily run, the decision stands", async () => {

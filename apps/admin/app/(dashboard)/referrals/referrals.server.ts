@@ -5,6 +5,7 @@ import { logServerError } from "@workspace/db/log";
 import {
   REFERRAL_ADMIN_ERROR_MESSAGES,
   markReferralPayoutPaid,
+  previewPartnerReopening,
   previewPartnerTerms,
   rejectPartnerIdentity,
   rejectReferralPayout,
@@ -14,6 +15,7 @@ import {
   setPartnerStatus,
   setPartnerTerms,
   verifyPartnerIdentity,
+  type BothRewarded,
   type ReferralAdminError,
   type TermsPreview,
 } from "@workspace/lib/admin/server";
@@ -69,27 +71,39 @@ export async function rejectPartnerIdentityAction(input: { partnerId: string; su
   return act("reject ID", (actorId) => rejectPartnerIdentity(actorId, input), "ID rejected");
 }
 
-export async function setPartnerStatusAction(input: { partnerId: string; status: "active" | "suspended"; reason: string }) {
+export async function setPartnerStatusAction(input: { partnerId: string; status: "active" | "suspended"; reason: string; rewardBoth?: string | null }) {
   return act("status", (actorId) => setPartnerStatus(actorId, input), input.status === "active" ? "Partner reopened" : "Partner suspended");
+}
+
+type Preview<T> = { success: true; preview: T } | { success: false; error: string };
+
+/** What a save would do. Saves nothing. */
+async function look<T>(label: string, call: (actorId: string) => Promise<{ success: true; data: T } | { success: false; error: ReferralAdminError }>): Promise<Preview<T>> {
+  const actorId = await adminActorId("canManageUsers");
+  if (!actorId) return fail("not_admin");
+  try {
+    const result = await call(actorId);
+    return result.success ? { success: true, preview: result.data } : fail(result.error);
+  } catch (error) {
+    logServerError("admin", `referrals ${label} failed`, {}, error);
+    return fail("generic");
+  }
+}
+
+/** Which merchants of a closed partner also count for an employee. */
+export async function previewPartnerReopeningAction(input: { partnerId: string }): Promise<Preview<BothRewarded>> {
+  return look("preview reopening", (actorId) => previewPartnerReopening(actorId, input));
 }
 
 /** Numbers as typed: the lib checks them. */
 type TermsInput = { partnerId: string; percent: number | null; months: number | null; appliesTo: TermsAppliesTo };
 
-/** Which current merchants a change of terms touches. Saves nothing. */
-export async function previewPartnerTermsAction(input: TermsInput): Promise<{ success: true; preview: TermsPreview } | { success: false; error: string }> {
-  const actorId = await adminActorId("canManageUsers");
-  if (!actorId) return fail("not_admin");
-  try {
-    const result = await previewPartnerTerms(actorId, input);
-    return result.success ? { success: true, preview: result.data } : fail(result.error);
-  } catch (error) {
-    logServerError("admin", "referrals preview terms failed", {}, error);
-    return fail("generic");
-  }
+/** Which current merchants a change of terms touches. */
+export async function previewPartnerTermsAction(input: TermsInput): Promise<Preview<TermsPreview>> {
+  return look("preview terms", (actorId) => previewPartnerTerms(actorId, input));
 }
 
-export async function setPartnerTermsAction(input: TermsInput & { id: string; note: string; rewardBoth: number }) {
+export async function setPartnerTermsAction(input: TermsInput & { id: string; note: string; rewardBoth: string | null }) {
   return act("terms", (actorId) => setPartnerTerms(actorId, input), "Commission changed");
 }
 

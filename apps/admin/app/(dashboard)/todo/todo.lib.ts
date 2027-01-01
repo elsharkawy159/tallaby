@@ -25,17 +25,18 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "talent_chat_report",
   "talent_review_report",
   "sales_case",
+  "sales_cleanup",
 ]);
 
 /** Types whose page also needs `sales.manage`, which not every manager has (F-202d). */
-export const SALES_TYPES: ReadonlySet<TodoType> = new Set<TodoType>(["sales_case"]);
+export const SALES_TYPES: ReadonlySet<TodoType> = new Set<TodoType>(["sales_case", "sales_cleanup"]);
 
 /** `?type=`, and the rows of Home's "Needs attention". Every type is in exactly one tab. */
 export const TODO_TABS = [
   { key: "top-ups", label: "Top-ups", types: ["top_up"] },
   { key: "tallaby-pay", label: "Tallaby Pay", types: ["pay_payout", "pay_refund", "pay_kyc"] },
   { key: "referrals", label: "Partners", types: ["referral_payout", "partner_identity"] },
-  { key: "sales-team", label: "Sales team", types: ["sales_case"] },
+  { key: "sales-team", label: "Sales team", types: ["sales_case", "sales_cleanup"] },
   { key: "account-deletions", label: "Account deletions", types: ["account_deletion"] },
   { key: "domains", label: "Domains", types: ["domain"] },
   { key: "integrations", label: "Integrations", types: ["integration"] },
@@ -59,6 +60,7 @@ export const TODO_LABELS: Record<TodoType, string> = {
   referral_payout: "Partner withdrawal",
   partner_identity: "Partner ID check",
   sales_case: "Sales team",
+  sales_cleanup: "Daily cleanup",
   account_deletion: "Account deletion",
   theme_request: "Theme request",
   theme_review: "Theme review",
@@ -77,7 +79,7 @@ export const TODO_LABELS: Record<TodoType, string> = {
 };
 
 /** What its time means when it isn't how long the row has waited. */
-export const SINCE_LABELS: Partial<Record<TodoType, string>> = { domain: "Last checked", integration: "Last changed" };
+export const SINCE_LABELS: Partial<Record<TodoType, string>> = { domain: "Last checked", integration: "Last changed", sales_cleanup: "First failed" };
 
 const text = (value: unknown): string => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
 
@@ -105,6 +107,8 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
       return "Legal name and ID to check";
     case "sales_case":
       return SALES_CASES[text(data.kind)] ?? "Decide who a merchant counts for";
+    case "sales_cleanup":
+      return "Daily cleanup failed: personal data may still be there. Send it to the developer.";
     case "account_deletion":
       return `Delete the account after ${date(text(data.purgeAfter))}`;
     case "theme_request":
@@ -155,6 +159,8 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return "/referrals?view=ids";
     case "sales_case":
       return buildHref("/sales/conflicts", { kind: text(data.kind) });
+    case "sales_cleanup":
+      return "/system";
     case "account_deletion":
       return "/account-deletions";
     case "theme_request":

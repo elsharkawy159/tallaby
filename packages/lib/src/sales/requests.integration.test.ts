@@ -574,6 +574,63 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       }
     });
 
+    describe("a lead an admin confirmed by its phone", () => {
+      const leadOf = async (made: Made) => (await d.db.select().from(d.salesLeads).where(eq(d.salesLeads.id, made.row.caseId.split(":")[1]!)))[0]!;
+      const change = (made: Made, values: Partial<typeof d.salesLeads.$inferInsert>) => d.db.update(d.salesLeads).set(values).where(eq(d.salesLeads.id, made.row.caseId.split(":")[1]!));
+      /** As if marking it had failed that day. */
+      const untie = (made: Made) => change(made, { merchantAccountId: null, status: "contacted" });
+
+      it("is the merchant's from then on: registered, then paid", async () => {
+        const made = await make("phone_match");
+        expect(await s.decideCase(admin, given(made))).toEqual({ ok: true });
+        expect(await leadOf(made)).toMatchObject({ merchantAccountId: made.merchantId, status: "registered", ownerMemberId: made.employee.id });
+        await pay(made.merchantId);
+        expect((await leadOf(made)).status).toBe("paid");
+        // They had paid before the decision.
+        const paid = await make("phone_match");
+        await pay(paid.merchantId);
+        const row = (await cases("phone_match")).find((found) => found.caseId === paid.row.caseId)!;
+        expect(await s.decideCase(admin, given({ ...paid, row }))).toEqual({ ok: true });
+        expect(await leadOf(paid)).toMatchObject({ merchantAccountId: paid.merchantId, status: "paid" });
+      });
+
+      it("stays as it is when the case is refused", async () => {
+        const made = await make("phone_match");
+        expect(await s.decideCase(admin, refused(made))).toEqual({ ok: true });
+        await s.repairLeads();
+        expect(await leadOf(made)).toMatchObject({ merchantAccountId: null, status: "contacted" });
+      });
+
+      it("the daily run does what was missed, also beside another lead of theirs, and takes none of another merchant", async () => {
+        const [missed, beside, others] = [await make("phone_match"), await make("phone_match"), await make("phone_match")];
+        for (const made of [missed, beside, others]) expect(await s.decideCase(admin, given(made))).toEqual({ ok: true });
+        for (const made of [missed, beside]) await untie(made);
+        await d.db.insert(d.salesLeads).values({ businessName: "Their other lead", email: "o@example.test", emailKey: `o-${randomUUID()}@example.test`, ownerMemberId: beside.employee.id, status: "paid", merchantAccountId: beside.merchantId });
+        const someone = randomUUID();
+        await change(others, { merchantAccountId: someone });
+        for (const made of [missed, beside]) await pay(made.merchantId);
+        await s.repairLeads();
+        for (const made of [missed, beside]) expect(await leadOf(made)).toMatchObject({ merchantAccountId: made.merchantId, status: "paid" });
+        expect((await leadOf(others)).merchantAccountId).toBe(someone);
+      });
+
+      it("is forgotten with the merchant, also when it was never tied to them or has another phone by now", async () => {
+        for (const daily of [false, true]) {
+          const [tied, loose] = [await make("phone_match"), await make("phone_match")];
+          for (const made of [tied, loose]) expect(await s.decideCase(admin, given(made))).toEqual({ ok: true });
+          await untie(loose);
+          for (const made of [tied, loose]) {
+            const phone = number();
+            await change(made, { phone, phoneKey: `2${phone}`, note: "Calls back" });
+            await startDeletion(made.merchantId);
+            if (!daily) await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, made.merchantId));
+          }
+          if (daily) await s.repairLeads();
+          for (const made of [tied, loose]) expect(await leadOf(made)).toMatchObject({ businessName: null, phone: null, phoneKey: null, note: null, forgottenAt: expect.any(String) });
+        }
+      });
+    });
+
     it("trusts no id from the browser", async () => {
       const request = await make("request");
       const conflict = await make("conflict");
@@ -744,10 +801,31 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       await startDeletion(later.merchantId);
       await s.emptyOldInvites();
       for (const made of [now, later]) {
-        expect(await originOf(made.merchantId)).toMatchObject({ conflictDecisionReason: "", conflictDecidedBy: admin, conflictDecidedAt: expect.any(String), ownerKind: "partner" });
+        expect(await originOf(made.merchantId)).toMatchObject({ conflictDecisionReason: "[removed]", conflictDecidedBy: admin, conflictDecidedAt: expect.any(String), ownerKind: "partner" });
         expect(await isOpen(made)).toBe(false);
       }
       expect((await originOf(stays.merchantId)).conflictDecisionReason).toBe(REASON);
+    });
+
+    it("why a merchant was moved goes with them, and the approval to reward both still counts", async () => {
+      const [now, later, stays] = [await make("conflict"), await make("conflict"), await make("conflict")];
+      for (const made of [now, later, stays]) {
+        expect(await s.decideCase(admin, given(made, { doubleReward: { reason: "Hoda asked for both" } }))).toEqual({ ok: true });
+        expect(await moves.moveMerchant(admin, { merchantAccountId: made.merchantId, memberId: made.receiver.id, credit: { registered: true, paying: false }, reason: "Hoda called" })).toMatchObject({ ok: true });
+      }
+      await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, now.merchantId));
+      await startDeletion(later.merchantId);
+      await s.emptyOldInvites();
+      for (const made of [now, later]) {
+        expect(await originOf(made.merchantId)).toMatchObject({ doubleRewardReason: "[removed]", doubleRewardBy: admin, doubleRewardAt: expect.any(String), conflictDecisionReason: "[removed]", ownerMemberId: made.receiver.id });
+        const events = (await eventsOf(made.merchantId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        expect(events.map((event) => [event.reason, event.doubleRewardReason, event.actorId, event.toMemberId])).toEqual([["[removed]", "[removed]", admin, made.receiver.id], ["[removed]", null, admin, made.receiver.id]]);
+        // The partner earns from this payment, so only the approval brings the employee theirs.
+        await pay(made.merchantId);
+        expect((await creditsOf(made.merchantId)).filter((credit) => credit.kind === "paying")).toMatchObject([{ memberId: made.receiver.id }]);
+      }
+      expect((await eventsOf(stays.merchantId)).map((event) => event.reason).sort()).toEqual(["Hoda called", REASON]);
+      expect((await originOf(stays.merchantId)).doubleRewardReason).toBe("Hoda asked for both");
     });
 
     it("looks up a deleted merchant's names once, however many requests there are", async () => {

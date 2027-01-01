@@ -18,7 +18,7 @@ vi.mock("../../stores/platform-switches.server", async (original) => ({ ...(awai
 describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { timeout: 60_000 }, () => {
   let d: typeof import("@workspace/db");
   let i: typeof import("./invites.server");
-  const { makeLogin, makeEmployee, makeMerchant, cleanUp } = salesFixtures(() => d);
+  const { makeLogin, makeEmployee, makeMerchant, changeEmail, cleanUp } = salesFixtures(() => d);
   const today = cairoDate(new Date());
   const senders: string[] = [];
   const optedOut: string[] = [];
@@ -202,11 +202,27 @@ describe.skipIf(!TEST_DATABASE_URL)("invites of merchants (integration)", { time
       // The table is small here, so Postgres would read all of it.
       const plan = await d.db.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL enable_seqscan = off`);
-        return JSON.stringify(await tx.execute(sql`EXPLAIN SELECT ${i.hasStore(sql`${"nobody@example.test"}`)}`));
+        return JSON.stringify(await tx.execute(sql`EXPLAIN SELECT ${i.hasOrHadStore("nobody@example.test")}`));
       });
       expect(plan).toContain("users_email_partial_key");
       expect(plan).toContain("sellers_pkey");
-      expect(plan).not.toContain("Seq Scan on users");
+      expect(plan).toContain("sellers_signup_email_idx");
+      expect(plan).not.toContain("Seq Scan on");
+    });
+
+    it("an address a store signed up with and changed since still has a store, also when the email would go out", async () => {
+      const [p, e] = [await partner(), await employee()];
+      const [before, soon, now] = [address(), address(), address()];
+      const waits = await sent(p, soon);
+      for (const email of [before, soon]) await changeEmail(await makeMerchant({ email }), address());
+      // A partner is never told, an employee is, as with today's address.
+      expect(await row(await sent(p, before.toUpperCase()))).toMatchObject({ state: "not_delivered", notDeliveredReason: "account" });
+      await makeMerchant({ email: now });
+      const told = await send(e, now);
+      expect(told).toMatchObject({ ok: false });
+      expect(await send(e, before)).toEqual(told);
+      expect(await i.makeInviteToken(waits)).toBeNull();
+      expect(await row(waits)).toMatchObject({ state: "not_delivered", notDeliveredReason: "account" });
     });
 
     it("the sender's own address is refused", async () => {

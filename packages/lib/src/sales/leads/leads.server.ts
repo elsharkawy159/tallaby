@@ -12,7 +12,7 @@ import { pgCode } from "../../partners/partners.server";
 import { cairoToday } from "../../products/preorder.lib";
 import { escapeLikePattern } from "../../souq/souq-search.lib";
 import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "../access.server";
-import { hasStore, shownTo } from "../invites/invites.server";
+import { hasOrHadStore, shownTo } from "../invites/invites.server";
 import type { InviteIndustry } from "../invites/invites.lib";
 import { longText } from "../input.lib";
 import { ownRecordTest } from "../plans.server";
@@ -115,10 +115,9 @@ function assertLead(lead: Pick<Lead, "businessName" | "contactName" | "phoneKey"
   if (!lead.phoneKey && !lead.emailKey) throw invalid("phone", "email");
 }
 
-/** Also an address a store signed up with and changed since: it is still that merchant's. */
 async function assertNoMerchant(tx: Tx, emailKey: string | null): Promise<void> {
   if (!emailKey) return;
-  const [found] = await tx.execute<{ store: boolean }>(sql`SELECT ${hasStore(sql`${emailKey}`)} OR EXISTS (SELECT 1 FROM sellers s WHERE s.signup_origin->>'emailHash' = ${hashOf(emailKey)}) AS store`);
+  const [found] = await tx.execute<{ store: boolean }>(sql`SELECT ${hasOrHadStore(emailKey)} AS store`);
   if (found!.store) throw new LeadError("is_merchant");
 }
 

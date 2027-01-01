@@ -50,6 +50,9 @@ export const PARTNER_TERMS_NOTE_MAX = 500;
 /** `new`: merchants who sign up from now on. `all`: the current ones too, for their payments from now on. */
 export type TermsAppliesTo = "new" | "all";
 
+/** For which merchants the admin approved rewarding the partner beside an employee: the `rewardKey` they were shown. None: nothing was asked. */
+export const rewardBothSchema = z.string().max(100).nullable().default(null);
+
 /** A change an admin asks about, and one they save: `id` is the form's, so the same form is never saved twice. */
 export const termsPreviewSchema = z.object({
   partnerId: z.uuid(),
@@ -60,8 +63,7 @@ export const termsPreviewSchema = z.object({
 export const termsChangeSchema = termsPreviewSchema.extend({
   id: z.uuid(),
   note: z.string().trim().min(PARTNER_TERMS_NOTE_MIN).max(PARTNER_TERMS_NOTE_MAX),
-  /** For how many merchants the admin approved rewarding the partner beside an employee, as the preview counted them. */
-  rewardBoth: z.int().min(0).default(0),
+  rewardBoth: rewardBothSchema,
 });
 
 /** Days in which the merchant's payments still earn; 0 once their months ended. */

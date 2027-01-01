@@ -60,6 +60,10 @@ const isRecent = sql<boolean>`${merchantInvites.createdAt} > now() - make_interv
 export const hasStore = (email: SQL) =>
   sql<boolean>`EXISTS (SELECT 1 FROM sellers s WHERE s.id = coalesce((SELECT au.id FROM auth.users au WHERE au.email = ${email} AND au.is_sso_user = false), '00000000-0000-0000-0000-000000000000'::uuid))`;
 
+/** Also when a store signed up with the address and changed it since: it is still that merchant's. Looked up by `sellers_signup_email_idx`. */
+export const hasOrHadStore = (email: string) =>
+  sql<boolean>`(${hasStore(sql`${email}`)} OR EXISTS (SELECT 1 FROM sellers s WHERE s.signup_origin->>'emailHash' = ${hashOf(email)}))`;
+
 const optedOut = (emailHash: SQL) => sql<boolean>`EXISTS (SELECT 1 FROM merchant_invite_opt_outs o WHERE o.email_hash = ${emailHash})`;
 
 /** A failed query's message has its values, so also the address: only the code goes on. */
@@ -108,7 +112,7 @@ async function reasonNotToSend(tx: Tx, sender: InviteSender, email: string): Pro
   const invited = (which: SQL | undefined) => sql<boolean>`EXISTS (SELECT 1 FROM ${merchantInvites} WHERE ${and(eq(merchantInvites.emailHash, emailHash), which)})`;
   const others = and(eq(merchantInvites.senderKind, sender.kind), sql`${merchantInvites.senderId} <> ${sender.id}`);
   const [found] = await tx.execute<Record<"account" | "opted_out" | "bounced" | "others", boolean>>(sql`
-    SELECT ${hasStore(sql`${email}`)} AS account,
+    SELECT ${hasOrHadStore(email)} AS account,
            ${optedOut(sql`${emailHash}`)} AS opted_out,
            ${invited(eq(merchantInvites.notDeliveredReason, "bounced"))} AS bounced,
            ${
@@ -335,7 +339,7 @@ async function reasonToEnd(tx: Tx, address: string | null): Promise<"account" | 
   // Only an account that was deleted empties the address of an open invite.
   if (!address) return "account";
   const email = address.toLowerCase();
-  const [found] = await tx.execute<{ account: boolean; opted_out: boolean }>(sql`SELECT ${hasStore(sql`${email}`)} AS account, ${optedOut(sql`${hashOf(email)}`)} AS opted_out`);
+  const [found] = await tx.execute<{ account: boolean; opted_out: boolean }>(sql`SELECT ${hasOrHadStore(email)} AS account, ${optedOut(sql`${hashOf(email)}`)} AS opted_out`);
   return found!.account ? "account" : found!.opted_out ? "opted_out" : null;
 }
 

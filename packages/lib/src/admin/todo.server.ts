@@ -9,6 +9,7 @@ import { db, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { OPEN_FULFILLMENT_STATUSES } from "../fulfillment/queue";
 import { openCases } from "../sales/cases.server";
+import { CLEANUP_FAILED_KEYS } from "../sales/side-save.server";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { TALLABY_PAY_WAITING } from "../tallaby-pay/admin.server";
 import { FREELANCER_SERVICE_SINCE, FREELANCER_SERVICE_WAITING, RATING_REPORT_WAITING } from "./freelancers-admin.server";
@@ -54,6 +55,10 @@ const SOURCES: Record<TodoType, SQL> = {
     SELECT concat_ws(':', c.kind, c.subject_id, c.merchant_id) AS id, c.merchant_id AS seller_id, NULL::uuid AS store_id, c.since,
       jsonb_build_object('kind', c.kind, 'employee', (SELECT m.name FROM sales_members m WHERE m.id = c.member_id)) AS data
     FROM (${openCases()}) c`,
+  // One row for all of them: what to do is the same.
+  sales_cleanup: sql`
+    SELECT 'sales_cleanup' AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, min(changed_at) AS since, '{}'::jsonb AS data
+    FROM platform_switches WHERE enabled AND key IN (${list(Object.values(CLEANUP_FAILED_KEYS))}) HAVING count(*) > 0`,
   account_deletion: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, requested_at AS since,
       jsonb_build_object('purgeAfter', purge_after, 'email', email) AS data

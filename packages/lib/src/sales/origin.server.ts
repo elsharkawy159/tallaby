@@ -11,7 +11,7 @@
  * - Credits are counted from `sales_credits` only, never from who owns a merchant now.
  */
 import {
-  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, ne, notInArray, partners, platformSwitches, salesCredits, salesMembers, sellers, sql,
+  and, asc, db, eq, gte, inArray, isNull, merchantAcquisitionEvents, merchantAcquisitions, merchantFirstPayments, ne, notInArray, partners, platformSwitches, referralCommissions, salesCredits, salesMembers, sellers, sql,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
@@ -470,6 +470,76 @@ export async function previewMove(q: Queryable, { merchantAccountId, memberId }:
     partnerEarns: earns,
     needsApproval: earns && !approved && payment === "no_payment",
   };
+}
+
+/**
+ * An admin approved that these merchants reward their partner too, who earns from them again:
+ * saved as `moveMerchant` saves it, so a first payment still to come credits the employee as
+ * well (`ownerAt`). One without an employee, or approved for this one before, changes nothing.
+ * Hold the team's lock. False, and nothing is saved: one is of the admin or their team.
+ */
+export async function approveDoubleReward(tx: Tx, { actorId, merchantIds, reason }: { actorId: string; merchantIds: string[]; reason: string }): Promise<boolean> {
+  if (!merchantIds.length) return true;
+  const held = await tx
+    .select({ merchantId: merchantAcquisitions.merchantAccountId, memberId: merchantAcquisitions.ownerMemberId, approvedAt: merchantAcquisitions.doubleRewardAt })
+    .from(merchantAcquisitions)
+    .where(and(inArray(merchantAcquisitions.merchantAccountId, merchantIds), eq(merchantAcquisitions.ownerKind, "employee")))
+    .orderBy(asc(merchantAcquisitions.merchantAccountId))
+    .for("update");
+  const waiting = held.filter(({ approvedAt }) => approvedAt === null);
+  if (!waiting.length) return true;
+  const own = await ownPeople(tx, actorId);
+  const owners = await tx.select().from(salesMembers).where(inArray(salesMembers.id, waiting.map(({ memberId }) => memberId!)));
+  if (owners.some((member) => own.isOwn(member) || own.isOwnTeam(member))) return false;
+  await tx
+    .update(merchantAcquisitions)
+    .set({ doubleRewardBy: actorId, doubleRewardReason: reason, doubleRewardAt: sql`now()`, updatedAt: sql`now()` })
+    .where(inArray(merchantAcquisitions.merchantAccountId, waiting.map(({ merchantId }) => merchantId)));
+  await tx.insert(merchantAcquisitionEvents).values(
+    waiting.map(({ merchantId, memberId }) => ({
+      merchantAccountId: merchantId,
+      fromKind: "employee",
+      fromMemberId: memberId,
+      toKind: "employee",
+      toMemberId: memberId,
+      credited: [],
+      madeBy: "admin",
+      actorId,
+      reason,
+      createdAt: sql`clock_timestamp()`,
+      doubleRewardReason: reason,
+    })),
+  );
+  return true;
+}
+
+/** Whether a partner earns from this merchant, earned from the first payment, or has a commission for them that stands. */
+async function partnerRewarded(q: Queryable, merchantId: string): Promise<boolean> {
+  if (await partnerEarns(q, merchantId)) return true;
+  // By `merchant_account_id`: the commission outlives the merchant's account.
+  if ((await q.$count(referralCommissions, and(eq(referralCommissions.merchantAccountId, merchantId), eq(referralCommissions.status, "earned")))) > 0) return true;
+  const [payment] = await q.select().from(merchantFirstPayments).where(eq(merchantFirstPayments.merchantAccountId, merchantId));
+  return payment !== undefined && (await partnerEarnedFrom(q, payment));
+}
+
+/**
+ * A rejected credit of this employee is taken back (ruling L-43): refused while a partner is
+ * rewarded for the merchant too, unless an admin approved both, now or before for this
+ * employee. True: they approved it now. Hold the team's lock.
+ */
+export async function approveCreditTakenBack(
+  tx: Tx,
+  { actorId, merchantId, member, doubleReward }: { actorId: string; merchantId: string; member: typeof salesMembers.$inferSelect; doubleReward?: { reason: string } },
+): Promise<boolean> {
+  const [origin] = await tx.select().from(merchantAcquisitions).where(eq(merchantAcquisitions.merchantAccountId, merchantId)).for("update");
+  const isTheirs = origin !== undefined && origin.ownerMemberId === member.id;
+  if (isTheirs && origin.doubleRewardAt) return false;
+  if (!(await partnerRewarded(tx, merchantId))) return false;
+  if (!doubleReward) throw new SalesError("partner_earns");
+  if ((await ownPeople(tx, actorId)).isOwnTeam(member)) throw new SalesError("own_team");
+  // Somebody else has the merchant now: an approval saved there would be for them.
+  if (isTheirs && !(await approveDoubleReward(tx, { actorId, merchantIds: [merchantId], reason: doubleReward.reason }))) throw new SalesError("own_team");
+  return true;
 }
 
 /**

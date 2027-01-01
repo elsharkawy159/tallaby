@@ -13,6 +13,8 @@ import { writeAdminAudit } from "../admin/guard.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { worked } from "./employment.server";
+import { reasonText } from "./input.lib";
+import { approveCreditTakenBack } from "./origin.server";
 import { assertNotOwn } from "./plans.server";
 import { sideSave } from "./side-save.server";
 
@@ -81,28 +83,36 @@ const decideSchema = z.strictObject({
   decision: z.enum(["approve", "reject", "reopen"]),
   /** Needed to reject and to reopen. */
   reason: z.string().trim().max(500).optional(),
+  /** Why an employee gets a rejected credit back although a partner is rewarded for this merchant. */
+  doubleReward: z.strictObject({ reason: reasonText }).optional(),
 });
 export type DecideCreditInput = z.input<typeof decideSchema>;
 
 const DECIDED = { approve: "approved", reject: "rejected", reopen: "pending" } as const;
 
-/** An admin's decision on one credit. A reopened credit is only ever decided by an admin again. */
+/**
+ * An admin's decision on one credit. A reopened credit is only ever decided by an admin again.
+ * Taking a rejection back while a partner is rewarded too is refused with `partner_earns`,
+ * unless they approve both, as in `moveMerchant`.
+ */
 export async function decideCredit(actorId: string, input: DecideCreditInput, q: Queryable = db): Promise<Result<{ state: (typeof DECIDED)[keyof typeof DECIDED] }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
-    const { creditId, decision, reason } = parseInput(decideSchema, input);
+    const { creditId, decision, reason, doubleReward } = parseInput(decideSchema, input);
     const [credit] = await tx.select().from(salesCredits).where(eq(salesCredits.id, creditId)).for("update");
     if (!credit) throw new SalesError("not_found");
-    const [member] = await tx.select({ userId: salesMembers.userId, email: salesMembers.email }).from(salesMembers).where(eq(salesMembers.id, credit.memberId));
+    const [member] = await tx.select().from(salesMembers).where(eq(salesMembers.id, credit.memberId));
     if (member) await assertNotOwn(tx, actorId, member);
     const state = DECIDED[decision];
     if (credit.state === state) throw new SalesError("no_change");
     if (decision === "approve" && credit.state === "rejected") throw new SalesError("credit_rejected");
     if (decision !== "approve" && !reason) throw new SalesError("reason_missing");
     if ((await closedMonths(tx, credit.memberId)).has(credit.month)) throw new SalesError("month_closed");
+    let approvesNow = false;
     if (decision === "reopen" && credit.state === "rejected") {
       if (!(await worked(tx, credit.memberId, new Date(credit.eventAt)))) throw new SalesError("not_employed");
       const live = and(eq(salesCredits.merchantAccountId, credit.merchantAccountId), eq(salesCredits.kind, credit.kind), ne(salesCredits.state, "rejected"));
       if ((await tx.$count(salesCredits, live)) > 0) throw new SalesError("credit_exists");
+      approvesNow = member !== undefined && (await approveCreditTakenBack(tx, { actorId, merchantId: credit.merchantAccountId, member, doubleReward }));
     }
 
     const flag = decision === "reopen" ? "reopened" : null;
@@ -125,7 +135,7 @@ export async function decideCredit(actorId: string, input: DecideCreditInput, q:
       targetId: creditId,
       action: "sales_credit_decided",
       before: { state: credit.state, flag: credit.flag },
-      after: { state, flag, memberId: credit.memberId, merchantAccountId: credit.merchantAccountId, kind: credit.kind, month: credit.month },
+      after: { state, flag, memberId: credit.memberId, merchantAccountId: credit.merchantAccountId, kind: credit.kind, month: credit.month, ...(approvesNow && { alsoRewardsPartner: true, doubleRewardReason: doubleReward?.reason }) },
       reason: reason || "Approved",
     });
     return { state };
