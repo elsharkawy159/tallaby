@@ -247,7 +247,7 @@ Invites, clicks and `/go/<code>`, source names, the typed code, contact permissi
 | **5. Leads** | Import, assign, table, board, history |
 | **6. Dashboards** | Specialist and manager pages |
 | **7. Months and reports** | Closing, adjustments, Admin reports, partner reports |
-| **8. Launch** | Landing page, partner kit, help pages, whole-system browser test |
+| **8. Launch** | Landing page, partner kit, help pages, the privacy page's line on where business contacts come from (needed before the first import of leads), whole-system browser test |
 
 ## 16. Checks
 

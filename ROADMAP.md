@@ -2527,8 +2527,8 @@ partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): an
 - **F-202b · P1 · deps: F-202a** Invites and reports. Now part of F-202d: invites in its phase 4, reports in its phase 7.
 - **F-202c · P1 · deps: F-202b** Launch: landing page, partner kit, redirect from `/affiliates`, help pages, changelog. Now part of F-202d, phase 8.
 - **F-202d · P1 · deps: F-202a** The sales platform for our own team and partners: [`docs/superpowers/specs/2026-12-30-sales-platform-design.md`](docs/superpowers/specs/2026-12-30-sales-platform-design.md). It takes in the invites, sources and reports of F-202b. It takes in F-202b and F-202c.
-  - **Status:** phases 1 to 4 of 8 [Built, not deployed] 2027-01-01: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits; employees sign in; partners and employees invite merchants; link visits, typed codes and the permission to be contacted. Also each partner's own percentage and months (owner, 2027-01-01). Migrations `0247` to `0254` and `0264` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
-  - **Next:** 5 leads, 6 employee and manager pages, 7 months and reports, 8 launch. Employees have their link, code, invites and settings, and no numbers yet. No page shows credits, conflicts or a merchant's origin to an admin or an employee yet.
+  - **Status:** phases 1 to 5 of 8 [Built, not deployed] 2027-01-01: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits; employees sign in; partners and employees invite merchants; link visits, typed codes and the permission to be contacted; leads, their import, the board, and who a merchant counts for. Also each partner's own percentage and months (owner, 2027-01-01). Migrations `0247` to `0254`, `0258` and `0260` to `0264` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
+  - **Next:** 6 employee and manager pages, 7 months and reports, 8 launch. Employees have their link, code, leads, invites, requests and settings, and no numbers yet. No page lists credits or a merchant's origin yet; Admin shows them only for the merchants somebody has to decide about.
 - **Rules:** money goes only to an account in the partner's own name, after an ID check. An admin can't decide on their own partner account. Closing an account gives up its balance.
 
 ### F-203 Tallaby Careers — P2 · Approved (owner, 2026-12-30)
@@ -3813,7 +3813,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-202d go live with F-202a: `docs/ops/partners-setup.md`, with the owner
 - [x] F-202d phase 4: invites and employee sign-in, migrations 0250 to 0254 (2027-01-01; not deployed)
 - [x] F-202d each partner's own percentage and months, migration 0264 (2027-01-01; not deployed)
-- [ ] F-202d phase 5: leads
+- [x] F-202d phase 5: leads, import, board and conflicts, migrations 0258 and 0260 to 0263 (2027-01-01; not deployed)
 - [ ] F-202d phase 6: employee and manager pages
 - [ ] F-202d phase 7: closing months, adjustments, reports
 - [ ] F-202d phase 8: launch
@@ -3876,6 +3876,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Changed:** an alternatives page no longer waits for its comparison's `publish`. The comparisons with Salla, Zid, WooCommerce and ExpandCart stay hidden, so one page per platform competes in Google.
 - **Found:** the live home page answers a tap in 1,326 ms on phones (Search Console). The cause is about 50 animations that run off screen; the home page of F-52d, not deployed yet, has 4.
 - **Checks:** lint, types and the marketing tests; the pages in a browser in Arabic and English, 360 and 1440 px, light and dark.
+
+### 2027-01-01 — F-202d Sales platform, phase 5: leads (migrations `0258`, `0260` to `0263`; not deployed; no changelog yet)
+
+- **Built:** Admin › Sales team › Leads: import up to 5,000 rows from Excel or CSV in Arabic or English, with a check before anything is saved and the refused rows to download; give leads to a person, a team or several people evenly; search, filters, export. On partners.tallaby.com: an employee's leads as a list and a board, today's follow-ups, contacts, and an invite from the lead. A manager sees their team's leads and gives them out.
+- **By itself:** a lead becomes invited, registered and paid from what really happened, never by hand. A merchant counts for the employee when they sign up with the lead's email within 60 days of a recorded contact.
+- **Conflicts and requests (Admin):** two claims on one merchant, the same phone, an employee's request for a merchant, and the merchants of somebody who left. Nothing changes until an admin decides, and nobody decides about a merchant they have an interest in.
+- **Forgetting:** leads nobody touched for 12 months are deleted. When a merchant deletes their account, their details leave the leads and the requests. A request nobody decides about ends after 180 days.
+- **At deploy:** `0258`, `0260`, `0261`, `0262`, `0263` in this order, then `0264`, all before the push ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), end of step 3). The privacy page must say where business contacts come from before the first import.
+- **Checks:** PLAN.md §23, the same day.
 
 ### 2027-01-01 — F-202d Each partner's own percentage and months (owner request; migration `0264`; not deployed; no changelog yet)
 

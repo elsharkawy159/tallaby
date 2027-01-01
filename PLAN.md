@@ -5194,3 +5194,25 @@ On `390e6ace9`, on local databases and real local builds, with stand-ins for Sup
 - **Fixed:** the list said an invite works one day longer than its email. The setup page checked the database only up to `0251` before the push; now all of it, `0255` to `0257` too.
 - **Failures from other work:** `scaffold` and `theme-files` (F-148), and `catalog.test.ts` and `docs-links.test.ts` (another session's unfinished app catalog).
 - **Not run:** the Docker images, Google sign-in, the real Supabase, Resend and WhatsApp, Redis, a phone, Safari and Firefox.
+
+### 2027-01-01 — Sales platform, phase 5: every check of the leads before going live (ROADMAP.md F-202d; not deployed)
+
+On `288368394`, on local databases and real local builds, with stand-ins for Supabase Auth and Resend. Each partner's own commission (`0264`) was checked with it.
+
+| Check | Result |
+| --- | --- |
+| Library, all tests with databases | 6,642 pass, 3 fail: `theme-files` (2) and `scaffold` (1), F-148 |
+| Partners, backend, database package, with databases | Partners 365 and database 190 pass; backend 525 pass, 1 file fails (`housekeeping.test.ts`, F-203) |
+| Admin, with databases | 745 pass, 1 failed and is fixed (below) |
+| Dashboard, with databases | 3,770 pass, 13 fail: `digital-files` (7) and `social-proof` (6), whose stand-in for the signed-in person lacks the switches of F-196 |
+| Storefront with databases; marketing, store sections, plain-text | All pass |
+| Emails | 173 pass, 1 fails: the footer test doesn't know `ChatAccountEmail` (F-206f) |
+| Types and lint | Types pass for the library, backend and five sites; lint passes for partners and Admin |
+| Setup page | All its database boxes run as printed on a copy at production's state, then again on the copy that has them, with rows in the new tables; also out of order, undone and redone, and `0243` twice |
+
+- **By hand, in a browser:** an admin imports an Arabic Excel file and an English CSV and gives them out; an employee (Arabic 390 px, English 1440 px) records a call, sees the follow-up of today and invites; the merchant opens a store and the lead follows; payments approved in Admin make the lead paid, with both credits for that employee and no commission. A partner with 50 % for 24 months earns EGP 250 of 500, and the partner's pages and Admin say the same. An employee asks for a merchant, another admin gives it, and both credits follow. The daily work adds nothing.
+- **Private data:** 5,434 answers of the partner site (89 MB) as nine people, searched for 308 values: pay, admin notes, other people's leads, requests, and the note and admin of a partner's terms. Nothing that wasn't theirs. Three actions sent with another team's lead: all refused.
+- **Fixed in the setup page:** `0259` (chat for other websites) had no step, though its code goes out with the same push. The check before the push didn't look for `0258` to `0264`. It now also checks that the database clock is UTC.
+- **Fixed:** the database test of Admin's To do stopped at the new sales cases, because nobody had given it one.
+- **A test that fails by chance:** `catalog-share.lib.test.ts` swaps the end of a signature for "AA", and 1 signature in 256 already ends so. The code is right.
+- **Not run:** the Docker images, Google sign-in, the real Supabase, Resend and WhatsApp, Redis, a phone, Safari and Firefox.

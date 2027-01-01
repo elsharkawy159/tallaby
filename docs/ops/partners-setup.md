@@ -14,9 +14,9 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` for other features, `0258` and `0260` to `0263` for the leads of the sales team, and `0264` for a partner's own commission (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
-- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0258`, and `0260` to `0264`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
-- **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` and `0259` for other features, `0258` and `0260` to `0263` for the leads of the sales team, and `0264` for a partner's own commission (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0264`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
+- **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting. The same holds for the sales team: an admin can't give a lead or a merchant to themself or to a team they manage, and decides nothing about a merchant they have an interest in. So at least one admin should be no partner, no employee and no manager there.
 - **Read the terms on `/join`.** They are a summary written for this site.
 
 ## 1. Open a terminal, then run `0232` to `0240`
@@ -409,10 +409,10 @@ You see: `0254 done`, `2 of 2 tables, locked` and `2 of 2 columns`. **If not,** 
 
 ### Then the other waiting migrations
 
-Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat) and `0257` (ShipBlu). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. `0258` has its own boxes below. If the list has a higher number, stop and ask Claude.
+Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat), `0257` (ShipBlu) and `0259` (Tallaby Chat for other websites). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. `0258` and `0260` to `0264` have their own boxes below. If the list has a higher number, stop and ask Claude.
 
 ```bash
-LATER="0255_more_payment_gateways.sql 0256_store_chat.sql 0257_shipblu.sql"
+LATER="0255_more_payment_gateways.sql 0256_store_chat.sql 0257_shipblu.sql 0259_chat_external.sql"
 ```
 
 Rehearse them:
@@ -545,7 +545,7 @@ You see: `set`. The value itself is never shown. **If it says `missing`,** copy 
 
 **Undo of `0258` and `0260` to `0263`:** the "Rollback" lines at the top of `0261`, then those of `0258`, with Claude, only while the old code runs. Every lead and its history are lost, and so is every request for a merchant.
 
-**Undo of `0255` to `0257`:** none needed. The code live today works with them. Each has a "Rollback" at its top, for Claude.
+**Undo of `0255` to `0257` and `0259`:** none needed. The code live today works with them. Each has a "Rollback" at its top, for Claude.
 
 **Undo of `0254`:** the "Rollback" lines at its top, with Claude, only while the old code runs. The visits, the names of links and the permissions are lost.
 
@@ -582,7 +582,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 - [ ] [`0247`, and the owner's access](#then-the-sales-team-migration)
 - [ ] [Nobody reads `sellers` from outside, then `0248`](#then-where-merchants-come-from)
 - [ ] [`0249`](#then-first-payments), [`0250`](#then-invitations), [`0251`](#then-invites-of-merchants), [`0252`](#then-the-emails-of-those-invites), [`0253`](#then-what-an-employee-notes-about-a-merchant), [`0254`](#then-link-visits-and-the-permission-to-be-contacted)
-- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations), [`0258` and `0260` to `0263`](#then-the-leads-of-the-sales-team), [`0264`](#then-a-partners-own-commission)
+- [ ] [`0255` to `0257` and `0259`](#then-the-other-waiting-migrations), [`0258` and `0260` to `0263`](#then-the-leads-of-the-sales-team), [`0264`](#then-a-partners-own-commission)
 - [ ] [The login table answers quickly](#the-login-table)
 - [ ] `0243` is **not** run yet. It comes after the push (step 9)
 
@@ -626,16 +626,18 @@ From the push on, every sign-up has a partner code field, a merchant can let the
 
 ### Check, then push
 
-In the same window, check that everything of step 3 is there: the three reserved names, the last Careers table, what the last sales files added, and the last two features.
+In the same window, check that everything of step 3 is there: the three reserved names, the last Careers table, what the last sales files added, the other features, the leads of the sales team, a partner's own commission, and the clock.
 
 ```bash
 psql "$PROD" -Atc "SELECT is_reserved_subdomain('careers'), is_reserved_subdomain('partners'), to_regclass('public.hr_messages') IS NOT NULL, to_regclass('public.merchant_first_payments') IS NOT NULL, to_regclass('public.sales_invitations') IS NOT NULL, to_regclass('public.merchant_invites') IS NOT NULL"
 psql "$PROD" -Atc "SELECT to_regclass('public.merchant_invite_links') IS NOT NULL, to_regclass('public.partner_link_clicks') IS NOT NULL, to_regclass('public.store_chat_settings') IS NOT NULL, is_reserved_subdomain('chat'), (SELECT pg_get_constraintdef(oid) LIKE '%opay%shipblu%' FROM pg_constraint WHERE conname = 'store_integrations_provider_check' AND conrelid = 'public.store_integrations'::regclass)"
 psql "$PROD" -Atc "SELECT count(*) || ' of 4 columns' FROM information_schema.columns WHERE table_schema = 'public' AND (table_name = 'merchant_invites' AND column_name IN ('cancelled_at', 'note_key') OR table_name = 'sellers' AND column_name IN ('referral_source', 'partner_contact_consent_at'))"
-psql "$PROD" -Atc "SELECT count(*) || ' switches on' FROM platform_switches WHERE key IN ('partners_open', 'sales_team_open') AND enabled"
+psql "$PROD" -Atc "SELECT count(*) || ' of 6 columns' FROM information_schema.columns WHERE table_schema = 'public' AND (table_name, column_name) IN (('ai_usage_logs', 'owner_ref'), ('chat_accounts', 'bought_replies'), ('sales_leads', 'forgotten_at'), ('sales_lead_activities', 'email_hash_before'), ('sales_lead_activities', 'entry_key'), ('partner_terms', 'percent'))"
+psql "$PROD" -Atc "SELECT (SELECT prosrc LIKE '%forgotten_at%' FROM pg_proc WHERE oid = to_regproc('public.sales_lead_activities_guard')), (SELECT pg_get_constraintdef(oid) LIKE '%expired%' FROM pg_constraint WHERE conname = 'sales_merchant_requests_state_check'), (SELECT pg_get_constraintdef(oid) LIKE '%terms_changed%' FROM pg_constraint WHERE conname = 'partner_notifications_type_check')"
+psql "$PROD" -Atc "SELECT count(*) || ' switches on, clock ' || current_setting('timezone') FROM platform_switches WHERE key IN ('partners_open', 'sales_team_open') AND enabled"
 ```
 
-You see: `t|t|t|t|t|t`, `t|t|t|t|t`, `4 of 4 columns` and `0 switches on`. **Anything else: don't push.** A missing column would break every page that reads a seller. Stop and ask Claude.
+You see: `t|t|t|t|t|t`, `t|t|t|t|t`, `4 of 4 columns`, `6 of 6 columns`, `t|t|t` and `0 switches on, clock UTC`. **Anything else: don't push.** A missing column would break every page that reads a seller, and a clock that isn't UTC can make "days left" wrong by a day. Stop and ask Claude.
 
 Then open Cloudflare › `tallaby.com` › Caching › Cache Rules, and Rules › Page Rules. No rule may say "Cache Everything" or cache pages: from this push each page sets a cookie for its visitor, and a cached page would give one visitor's cookie to everybody. The rule for `/_next/image*` is right. **If you find another one, don't push.** Ask Claude.
 
@@ -847,6 +849,8 @@ psql "$PROD" -c "UPDATE platform_switches SET enabled = false, changed_at = now(
 Nobody new can join, the dashboard's old page is back, and withdrawals ask for no ID. Partners who already joined keep their account and their money. Don't go back further than this: the money of partners with no store can't be linked to a seller.
 
 ## 14. Open the sales team
+
+**Before the first import of leads** (Admin › Sales team › Leads works from the push on, also while this switch is off): tallaby.com's privacy page must say where we get the contacts of businesses, what we use them for, and that a business can ask us to delete them. Ask Claude to add it in Arabic and English.
 
 This is a switch of its own: it needs the sites running (step 11), not step 13. Until it is on, an employee sees the same as anybody else, and Admin refuses to send an invitation.
 
