@@ -23,3 +23,6 @@ export function formatEgp(piastres: number, locale: string): string {
   // The mark keeps the minus on the left of the number inside Arabic text.
   return locale.startsWith("ar") ? `${sign && `\u200e${sign}`}${amount} جنيه` : `${sign}EGP ${amount}`;
 }
+
+/** The Cairo date and time of a moment. */
+export const formatMoment = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(at));

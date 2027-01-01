@@ -709,6 +709,7 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
+      "leads": "Leads",
       "invites": "Invites",
       "settings": "Settings"
     },
@@ -728,7 +729,6 @@
       "copyFailed": "The browser didn't allow copying. The code is selected, so press Ctrl+C, or ⌘C on a Mac.",
       "copyFailedTouch": "The browser didn't allow copying. Press and hold the code to copy it."
     },
-    "soon": "Your leads and numbers will appear here soon.",
     "paused": {
       "title": "Your team account is paused",
       "body": "You can't open the team's pages now. Ask your manager about it."
@@ -743,6 +743,253 @@
       "nameNote": "To change it, ask your manager.",
       "look": "Language and look",
       "lookNote": "On this device."
+    },
+    "leads": {
+      "title": "Leads",
+      "body": "The shops you contact so they join Tallaby.",
+      "loading": "Loading leads...",
+      "why": "The merchant counts for you if they sign up with the email on this page, and you recorded a contact with them in the {days} days before.",
+      "whyNoEmail": "Ask for their email and add it here. The merchant counts for you if they sign up with that email, and you recorded a contact with them in the {days} days before.",
+      "tabs": {
+        "label": "Which leads to show",
+        "due": "To follow up today",
+        "all": "All leads"
+      },
+      "filters": {
+        "label": "Filter the list",
+        "status": "Status",
+        "anyStatus": "All statuses",
+        "option": "{name} ({count})",
+        "industry": "Industry",
+        "anyIndustry": "All industries",
+        "sort": "Order",
+        "whose": "Whose",
+        "mine": "My leads",
+        "team": "The whole team",
+        "apply": "Apply",
+        "clear": "Clear the filters"
+      },
+      "sorts": {
+        "newest": "Newest first",
+        "follow_up": "Next follow-up",
+        "score": "Highest score",
+        "last_contacted": "Last contacted"
+      },
+      "search": {
+        "label": "Search all your leads",
+        "labelTeam": "Search the team's leads",
+        "placeholder": "Name, phone or email",
+        "submit": "Search",
+        "clear": "Back to the list",
+        "searching": "Searching...",
+        "found": "{count, plural, =0 {No results} one {# lead} other {# leads}}",
+        "none": {
+          "title": "Nothing found",
+          "body": "Try the start of a name, a phone or an email."
+        }
+      },
+      "empty": {
+        "start": {
+          "title": "Your work starts on {date}",
+          "body": "Your leads show up here from that day."
+        },
+        "unavailable": {
+          "title": "Leads aren't available right now",
+          "body": "Ask your manager about it."
+        },
+        "none": {
+          "title": "No leads yet",
+          "body": "Leads your manager gives you show up here, and those you add yourself."
+        },
+        "due": {
+          "title": "Nothing to follow up today",
+          "body": "A lead shows up here on the day you set for it.",
+          "action": "See all leads"
+        },
+        "filtered": {
+          "title": "No leads match these filters",
+          "body": "Change or clear them."
+        }
+      },
+      "columns": {
+        "lead": "Lead",
+        "status": "Status",
+        "contact": "Contact",
+        "about": "Industry and city",
+        "followUp": "Next follow-up",
+        "owner": "Assigned to"
+      },
+      "due": {
+        "overdue": "Overdue since {date}",
+        "today": "Today"
+      },
+      "noName": "No name",
+      "nobody": "Not assigned yet",
+      "forgotten": "Merchant deleted their account",
+      "another": "Signed up another way",
+      "store": "Store: <name></name>",
+      "storeUnnamed": "Opened a store on Tallaby",
+      "statuses": {
+        "new": "New",
+        "contacted": "Contacted",
+        "no_response": "No response",
+        "interested": "Interested",
+        "follow_up": "Needs a follow-up",
+        "not_interested": "Not interested",
+        "invited": "Invited",
+        "registered": "Opened a store",
+        "paid": "First payment made"
+      },
+      "kinds": {
+        "call": "Call",
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "meeting": "Meeting",
+        "note": "Note"
+      },
+      "fields": {
+        "businessName": "Store or company name",
+        "contactName": "Merchant's name",
+        "phone": "Phone",
+        "email": "Email",
+        "industry": "Industry",
+        "city": "City",
+        "website": "Website",
+        "source": "Source",
+        "score": "Score",
+        "nextFollowUp": "Next follow-up",
+        "socialLinks": "Social accounts",
+        "note": "Notes"
+      },
+      "hints": {
+        "phone": "Type + and the country code if it isn't Egyptian.",
+        "score": "0 to 100.",
+        "socialLinks": "One link a line, up to {max} links.",
+        "source": "Where you found them, such as Instagram."
+      },
+      "wrong": {
+        "businessName": "Enter the store's or the merchant's name, up to 100 characters.",
+        "contactName": "Enter the merchant's or the store's name, up to 100 characters.",
+        "phone": "Enter a valid phone, or an email if there is no phone.",
+        "email": "Enter a valid email, or a phone if there is no email.",
+        "industry": "Pick an industry from the list.",
+        "city": "Enter a name of up to 60 characters.",
+        "website": "Enter a valid link, such as shop.com.",
+        "source": "Enter up to 100 characters.",
+        "score": "Enter a number from 0 to 100.",
+        "nextFollowUp": "Pick today or a later day.",
+        "socialLinks": "Enter valid links, one a line, up to {max}.",
+        "note": "Shorten the notes to 2000 characters."
+      },
+      "add": {
+        "open": "Add a lead",
+        "title": "Add a lead",
+        "body": "Enter a name, and a phone or an email. The rest is optional.",
+        "save": "Add",
+        "saving": "Adding..."
+      },
+      "lead": {
+        "title": "Lead",
+        "back": "Leads",
+        "added": "Added on {date}",
+        "lastContacted": "Last contacted: {date}",
+        "ownedBy": "Assigned to <name></name>",
+        "gone": {
+          "title": "This lead isn't assigned to you any more, or doesn't exist",
+          "body": "If you need it, ask your manager.",
+          "action": "See your leads"
+        },
+        "forgotten": "This merchant deleted their Tallaby account, so we removed their details. Only statuses and dates are left.",
+        "phoneOfMerchant": "This phone belongs to a store on Tallaby. They may already have one, so ask first.",
+        "details": "Details",
+        "edit": "Edit",
+        "save": "Save",
+        "saving": "Saving...",
+        "saved": "Changes saved.",
+        "empty": "None",
+        "theirs": "Saved now:",
+        "emptied": "{field}: emptied"
+      },
+      "status": {
+        "title": "Status",
+        "save": "Save status",
+        "system": "Tallaby updates this status automatically.",
+        "saved": "Status saved."
+      },
+      "contact": {
+        "title": "Contact",
+        "whatsapp": "WhatsApp",
+        "call": "Call",
+        "email": "Email",
+        "whatsappFor": "Open WhatsApp to contact {name}",
+        "callFor": "Call {name}",
+        "emailFor": "Write an email to {name}",
+        "noPhone": "There is no phone or email.",
+        "open": "Record a contact",
+        "formTitle": "Record a contact",
+        "opened": "Once you've contacted the lead, record how it went. Nothing is saved until you press save.",
+        "kind": "How",
+        "outcome": "Outcome",
+        "same": "No change ({status})",
+        "note": "Note",
+        "noteNeeded": "Write the note, up to 2000 characters.",
+        "next": "Next follow-up",
+        "nextNote": "Leave it empty for no follow-up.",
+        "nextWrong": "Pick today or a later day.",
+        "save": "Save the contact",
+        "saving": "Saving...",
+        "saved": "Contact saved."
+      },
+      "invite": {
+        "title": "Invite",
+        "body": "We send the lead an email with a button to create their store.",
+        "open": "Invite to Tallaby",
+        "again": "Invite again",
+        "needsEmail": "Add the lead's email first, then you can invite them.",
+        "addEmail": "Add the email",
+        "state": "Last invite: {state}",
+        "list": "See your invites",
+        "done": "We saved the invite. It goes out within a few minutes, and the lead's status changes once it's sent.",
+        "emailNote": "To change it, edit the lead's details.",
+        "emailChanged": "The lead's email changed. Close this window and open it again."
+      },
+      "history": {
+        "title": "History",
+        "newest": "Only the newest {count} are shown.",
+        "empty": "Nothing yet.",
+        "status": "Status: from \"{from}\" to \"{to}\"",
+        "assignment": "Assigned: from <from></from> to <to></to>",
+        "edit": "Changed: {fields}",
+        "automatic": "Automatic update",
+        "nobody": "nobody",
+        "you": "You",
+        "team": "{name}'s team",
+        "yourTeam": "your team",
+        "admin": "Admin",
+        "person": "An employee",
+        "system": "Tallaby, automatically"
+      },
+      "errors": {
+        "not_found": "This lead isn't assigned to you any more, or doesn't exist. Nothing was saved, and what you typed is still here to copy.",
+        "not_allowed": "You can't add leads right now. Ask your manager.",
+        "invalid": "Check the marked fields, then try again.",
+        "is_lead": "This phone or email is already among the leads.",
+        "is_merchant": "A Tallaby store was already opened with this email.",
+        "changed": "This lead's details changed before you saved. What you typed is still here, so check it and save again.",
+        "busy": "Nothing was saved because others were saving too. Try again now.",
+        "system_status": "The status changed automatically and can't be edited. Refresh the page.",
+        "daily_limit": "You reached today's limit of {leads} leads. Try again tomorrow.",
+        "tries_limit": "You reached today's limit for adding and editing. Try again tomorrow.",
+        "openOther": "Open that lead"
+      },
+      "home": {
+        "title": "Today's follow-ups",
+        "today": "Due today",
+        "overdue": "Overdue",
+        "none": "Nothing to follow up today.",
+        "open": "See your leads",
+        "start": "Your leads show up here from {date}."
+      }
     },
     "invites": {
       "title": "Invite a merchant",

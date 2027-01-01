@@ -100,8 +100,8 @@ export function NameField({ fields: { id, isWrong }, initial, inNote }: { fields
   );
 }
 
-/** `refused` is what the server said about this address: the field takes the focus, as on a phone it is far above the button. `focused`: the form came back in place of the button that was pressed. */
-export function EmailField({ fields: { id, isWrong }, initial, refused, focused }: { fields: Fields; initial?: string; refused?: string | false | null; focused?: boolean }) {
+/** `refused` is what the server said about this address: the field takes the focus, as on a phone it is far above the button. `focused`: the form came back in place of the button that was pressed. `fixed`: why this address can't be changed here. */
+export function EmailField({ fields: { id, isWrong }, initial, refused, focused, fixed }: { fields: Fields; initial?: string; refused?: string | false | null; focused?: boolean; fixed?: string }) {
   const t = useTranslations("invite.email");
   const error = isWrong("email") ? t("addressWrong") : refused;
   const input = useRef<HTMLInputElement>(null);
@@ -111,8 +111,8 @@ export function EmailField({ fields: { id, isWrong }, initial, refused, focused 
     input.current?.scrollIntoView({ block: "center" });
   }, [refused]);
   return (
-    <Field label={t("address")} htmlFor={id("email")} error={error}>
-      <TextInput ref={input} id={id("email")} name="email" type="email" autoFocus={focused} dir="ltr" inputMode="email" autoComplete="off" maxLength={254} defaultValue={initial} className="text-start" {...invalidProps(id("email"), error)} />
+    <Field label={t("address")} note={fixed} htmlFor={id("email")} error={error}>
+      <TextInput ref={input} readOnly={fixed !== undefined} id={id("email")} name="email" type="email" autoFocus={focused} dir="ltr" inputMode="email" autoComplete="off" maxLength={254} defaultValue={initial} className="text-start read-only:bg-(--s-tint)" {...invalidProps(id("email"), error)} />
     </Field>
   );
 }

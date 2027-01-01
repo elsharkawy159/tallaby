@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { teamInviteSchema, TEAM_INVITE_STATES } from "@workspace/lib/sales/invites";
+import { CONTACT_KINDS, LEAD_FORM_FIELDS, LEAD_STATUSES, type LeadErrorCode } from "@workspace/lib/sales/leads";
+import type { LeadError } from "@/actions/leads";
+import ar from "@/messages/ar.json";
+import en from "@/messages/en.json";
+import { contactInput, contactLinks, dueOf, inviteFromLead, leadInvite, STATUS_TONES } from "./leads.lib";
+
+const today = "2027-01-10";
+
+describe("opening an app", () => {
+  it.each([
+    ["201012345678", "https://wa.me/201012345678", "tel:+201012345678"],
+    ["966512345678", "https://wa.me/966512345678", "tel:+966512345678"],
+    ["20227654321", "https://wa.me/20227654321", "tel:+20227654321"],
+  ])("the saved key %s with its country", (phoneKey, whatsapp, call) => {
+    expect(contactLinks({ phoneKey, email: null })).toEqual({ whatsapp, call, email: null });
+  });
+
+  it("only what the lead has, and an address can add nothing to the email", () => {
+    expect(contactLinks({ phoneKey: null, email: "a?bcc=b@example.test" })).toEqual({ whatsapp: null, call: null, email: "mailto:a%3Fbcc%3Db@example.test" });
+  });
+});
+
+it("says when a follow-up is late, and only for an open lead", () => {
+  const due = (nextFollowUp: string | null, status: "new" | "paid" | "not_interested" = "new") => dueOf({ nextFollowUp, status }, today);
+  expect([due("2027-01-09"), due(today), due("2027-01-11"), due(null), due("2027-01-09", "paid"), due("2027-01-09", "not_interested")]).toEqual(["overdue", "today", "later", null, "later", "later"]);
+});
+
+describe("recording a contact", () => {
+  const typed = { kind: "call", status: "", text: "", nextFollowUp: "" } as const;
+  const send = (values: object, nextFollowUp: string | null = null) => contactInput({ ...typed, ...values }, { id: "1", nextFollowUp }, today);
+
+  it("sends only what was chosen", () => {
+    expect(send({})).toEqual({ leadId: "1", kind: "call" });
+    expect(send({ kind: "whatsapp", status: "interested", text: "Call later", nextFollowUp: "2027-01-12" })).toEqual({ leadId: "1", kind: "whatsapp", status: "interested", text: "Call later", nextFollowUp: "2027-01-12" });
+  });
+
+  it("a follow-up that was due is done once they were contacted; a note or a later day leaves it", () => {
+    expect(send({}, "2027-01-09")).toMatchObject({ nextFollowUp: null });
+    expect(send({}, today)).toMatchObject({ nextFollowUp: null });
+    expect(send({ kind: "note", text: "x" }, today)).not.toHaveProperty("nextFollowUp");
+    expect(send({ nextFollowUp: "2027-01-15" }, "2027-01-15")).not.toHaveProperty("nextFollowUp");
+    expect(send({}, "2027-01-15"), "emptied by hand").toMatchObject({ nextFollowUp: null });
+  });
+});
+
+describe("an invite from a lead", () => {
+  const lead = { id: "6f1c1c9e-8a53-4b7e-9d0e-2f3b1a4c5d6e", businessName: "Hoda Shop", contactName: "Hoda", email: "Hoda@example.test", phone: "01012345678", industry: "fashion" as const, website: null, socialLinks: [], note: "Likes calls" };
+  /** As the window sends it, once a name is there. */
+  const passes = ({ channel: _channel, ...values }: ReturnType<typeof inviteFromLead>) => teamInviteSchema.safeParse({ ...values, merchantName: values.merchantName || "Hoda", businessName: values.businessName ?? "", phone: values.phone ?? "", note: values.note ?? "", industry: values.industry ?? "", website: values.website ?? "" }).success;
+
+  it("is filled in with the lead", () => {
+    expect(inviteFromLead(lead, "ar")).toEqual({ channel: "email", leadId: lead.id, merchantName: "Hoda", email: lead.email, locale: "ar", businessName: "Hoda Shop", phone: lead.phone, industry: "fashion", website: null, socialLinks: [], note: "Likes calls" });
+  });
+
+  it("never starts with something an invite refuses: leads may hold more", () => {
+    const values = inviteFromLead({ ...lead, contactName: "x".repeat(90), note: "y".repeat(1500) }, "en");
+    expect(values).toMatchObject({ merchantName: "", note: null, businessName: "Hoda Shop" });
+    expect([passes(values), passes(inviteFromLead(lead, "ar"))]).toEqual([true, true]);
+    expect(inviteFromLead({ ...lead, contactName: "see shop.com" }, "en").merchantName).toBe("");
+  });
+
+  it("is offered as the lead and its last invite allow", () => {
+    const open = { mine: true, forgotten: false, merchant: null, status: "new", email: "a@example.test", inviteState: null } as const;
+    expect(leadInvite(open)).toBe("invite");
+    expect(leadInvite({ ...open, email: null })).toBe("needs_email");
+    expect(leadInvite({ ...open, status: "invited", inviteState: "sent" })).toBe("waiting");
+    for (const inviteState of ["expired", "cancelled", "not_delivered"] as const) expect(leadInvite({ ...open, inviteState })).toBe("again");
+    for (const no of [{ mine: false }, { forgotten: true }, { merchant: "another" as const }, { status: "registered" as const }, { status: "paid" as const }, { inviteState: "registered" as const }]) expect(leadInvite({ ...open, ...no })).toBeNull();
+    for (const inviteState of TEAM_INVITE_STATES) expect(leadInvite({ ...open, inviteState }), inviteState).not.toBe("invite");
+  });
+});
+
+describe("the words", () => {
+  const CODES: Record<Exclude<LeadError, "assignee_invalid" | "own_account" | "too_many">, true> = {
+    not_allowed: true, not_found: true, invalid: true, is_lead: true, is_merchant: true, changed: true, busy: true, system_status: true, daily_limit: true,
+    signed_out: true, unavailable: true, rate_limited: true, team_closed: true, team_paused: true, generic: true,
+  };
+  it("every answer, status, contact and field has its own in both languages", () => {
+    for (const { team, errors } of [ar, en]) {
+      const { leads } = team;
+      for (const code of Object.keys(CODES)) expect({ ...errors, ...team.invites.errors, ...leads.errors }, code).toHaveProperty(code);
+      // These say something else, or nothing, outside the leads.
+      for (const code of ["not_found", "is_lead", "is_merchant", "changed", "busy", "system_status", "daily_limit", "not_allowed", "invalid", "tries_limit"]) expect(leads.errors).toHaveProperty(code);
+      expect(Object.keys(leads.statuses).sort()).toEqual([...LEAD_STATUSES].sort());
+      expect(Object.keys(leads.kinds).sort()).toEqual([...CONTACT_KINDS].sort());
+      expect(Object.keys(leads.fields).sort()).toEqual([...LEAD_FORM_FIELDS].sort());
+      expect(Object.keys(leads.wrong).sort()).toEqual([...LEAD_FORM_FIELDS].sort());
+      for (const words of [leads.statuses, leads.kinds, leads.fields]) expect(new Set(Object.values(words)).size).toBe(Object.keys(words).length);
+    }
+    expect(Object.keys(STATUS_TONES).sort()).toEqual([...LEAD_STATUSES].sort());
+  });
+
+  it("somebody else's lead is never said to be somebody's, and an email with a store only that", () => {
+    expect("is_lead" satisfies LeadErrorCode).toBe("is_lead");
+    expect(en.team.leads.errors.is_lead).not.toMatch(/colleague|someone|assigned|owner/i);
+    expect(ar.team.leads.errors.is_lead).not.toMatch(/زميل|موظف|مسند/);
+  });
+});

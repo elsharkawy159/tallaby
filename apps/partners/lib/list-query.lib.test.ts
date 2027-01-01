@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionsQuery, emptyMerchants, listHref, merchantsQuery, overviewDays, pageOf } from "./list-query.lib";
+import { commissionsQuery, emptyMerchants, leadsQuery, listHref, merchantsQuery, overviewDays, pageOf } from "./list-query.lib";
 
 describe("what the address asks for", () => {
   it("reads the merchants page", () => {
@@ -19,6 +19,13 @@ describe("what the address asks for", () => {
     const id = "5f0e6f0a-4c86-4a1e-9b0e-0d8c5a2f4b11";
     expect(commissionsQuery({ merchantId: id, month: "2026-12", status: "reversed", page: "2" })).toEqual({ merchantId: id, month: "2026-12", status: "reversed", page: 2 });
     expect(commissionsQuery({ merchantId: "' OR 1=1" }).merchantId).toBe("unknown");
+  });
+
+  it("reads the leads page, and never a search: names and phones don't belong in an address", () => {
+    expect(leadsQuery({})).toEqual({ view: "due", status: undefined, industry: undefined, sort: undefined, whose: undefined, page: 1 });
+    expect(leadsQuery({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: "2" })).toEqual({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: 2 });
+    expect(leadsQuery({ view: "x", status: "constructor", industry: "guns", sort: "toString", whose: "ali", page: "x" })).toEqual(leadsQuery({}));
+    expect(JSON.stringify(leadsQuery({ search: "Hoda", q: "Hoda", ownerId: "Hoda", city: "Hoda" }))).not.toContain("Hoda");
   });
 
   it("says why a list of merchants is empty", () => {

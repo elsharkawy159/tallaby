@@ -7,7 +7,7 @@ import { z } from "zod";
 import { normalizeArabicSearch } from "../../souq/souq-search.lib";
 import { toWhatsAppPhone } from "../../whatsapp/phone.lib";
 import { line, longText, plain, web } from "../input.lib";
-import { INVITE_INDUSTRIES, INVITE_LINKS_MAX, type InviteIndustry } from "../invites/invites.lib";
+import { INVITE_INDUSTRIES, INVITE_LINKS_MAX, type InviteIndustry, type InviteState } from "../invites/invites.lib";
 
 /** Who asks. It comes from the session, never from the browser; what they reach is worked out by the server. */
 export type LeadViewer = { kind: "member"; userId: string } | { kind: "admin"; userId: string };
@@ -22,6 +22,8 @@ export const CLOSED_STATUSES: readonly LeadStatus[] = ["not_interested", "paid"]
 /** What a person can record. All but the note mean that they contacted the business. */
 export const CONTACT_KINDS = ["call", "whatsapp", "email", "meeting", "note"] as const;
 export type ContactKind = (typeof CONTACT_KINDS)[number];
+/** A merchant counts for who had their lead when that person contacted them at most this long before the sign-up. */
+export const CONTACT_DAYS = 60;
 
 /** What an employee adds by hand in a Cairo day. */
 export const LEADS_A_DAY = 50;
@@ -121,6 +123,8 @@ export type LeadDetail = LeadRow & {
   note: string | null;
   /** Null also for an invite that isn't the viewer's or their team's. An admin sees every one. */
   inviteId: string | null;
+  /** What became of that invite, as its sender's list says it. Null also when it went to an address the lead doesn't have any more. */
+  inviteState: InviteState | null;
   /** The phone is also a merchant's (ruling L-3): perhaps they are on Tallaby already. */
   phoneOfMerchant: boolean;
   /** The newest first. */
@@ -137,8 +141,8 @@ export type LeadFilter = {
   ownerId?: string | null;
   industry?: string | null;
   city?: string | null;
-  /** Open leads whose follow-up is today, or was before. */
-  due?: "today" | "overdue" | null;
+  /** Open leads whose follow-up is today, was before, or both (`now`). */
+  due?: "today" | "overdue" | "now" | null;
   sort?: LeadSort | null;
   page: number;
 };
@@ -363,7 +367,7 @@ export const leadFilter = z.object({
   ownerId: choice(z.union([z.literal("none"), z.uuid()])),
   industry: choice(z.enum(INVITE_INDUSTRIES)),
   city: z.string().max(500).transform(plain).nullish(),
-  due: choice(z.enum(["today", "overdue"])),
+  due: choice(z.enum(["today", "overdue", "now"])),
   sort: z.enum(LEAD_SORTS).catch("newest"),
   /** Text in an address. */
   page: z.coerce.number().catch(1),

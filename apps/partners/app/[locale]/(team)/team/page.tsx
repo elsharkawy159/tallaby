@@ -7,10 +7,11 @@ import type { TeamMember } from "@workspace/lib/sales/server";
 import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { AuthHeading } from "@/components/auth/auth-parts";
 import { CopyField, ShareLink } from "@/components/share-link.client";
-import { Button, Note, PageContainer, PageHeader, SectionCard } from "@/components/ui";
+import { LeadsToday } from "@/components/leads/leads-today";
+import { Button, PageContainer, PageHeader, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { PartnerSide } from "@/lib/auth/session.lib";
-import { requireTeamHome } from "@/lib/auth/session.server";
+import { freshUserId, requireTeamHome } from "@/lib/auth/session.server";
 import { formatDate } from "@/lib/i18n/format.lib";
 
 export const instant = false;
@@ -21,19 +22,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("team"))("title") };
 }
 
-/** An employee's own link and code. Leads and numbers get their own pages later. */
+/** An employee's first page: who waits for them today, and their own link and code. */
 export default async function TeamPage() {
   const { member, partner } = await requireTeamHome();
   if (member.status !== "active") return <Stopped member={member} partner={partner} />;
-  const [t, locale] = await Promise.all([getTranslations("team"), getLocale()]);
+  const [t, locale, userId] = await Promise.all([getTranslations("team"), getLocale(), freshUserId()]);
   return (
     <PageContainer>
       <PageHeader title={t.rich("welcome", { name: () => <bdi>{member.name}</bdi> })} description={t(`roles.${member.role}`)} />
+      {userId && can(member.role, "leads.own") && <LeadsToday member={member} userId={userId} />}
       <ShareLink url={partnerLinkUrl(member.code, null, partnersOrigin())} title={t("link.title")} description={t("link.body", { date: formatDate(`${member.joinedOn}T12:00:00Z`, locale) })} />
       <SectionCard icon={Hash} title={t("code.title")} description={t("code.body")}>
         <CopyField value={member.code} label={t("code.title")} texts="team.code" />
       </SectionCard>
-      {can(member.role, "leads.own") && <Note>{t("soon")}</Note>}
     </PageContainer>
   );
 }

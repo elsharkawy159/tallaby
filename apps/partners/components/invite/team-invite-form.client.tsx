@@ -15,10 +15,11 @@ import { AnotherButton, EmailField, InviteDone, InviteErrorNote, isAwaited, Loca
 const FAILED: InviteAnswer = { error: "generic" };
 const AREA = `${fieldClass} h-auto min-h-[76px] resize-y py-2.5 leading-[1.7]`;
 
-/** An employee's form: the email the merchant gets, and what the employee knows of them. */
+/** An employee's form: the email the merchant gets, and what the employee knows of them. From a lead it invites that lead's own email, and no other merchant after it. */
 export function TeamInviteForm({ initial, onBusy, onAnswer }: { initial?: InviteValues; onBusy?: (busy: boolean) => void; onAnswer?: (answer: InviteAnswer) => void }) {
   const t = useTranslations("team.invites");
   const tInvite = useTranslations("invite");
+  const tLeads = useTranslations("team.leads");
   const fields = useFields();
   const { id, isWrong } = fields;
   const say = useInviteError(useTranslations("team.invites.errors"));
@@ -28,15 +29,20 @@ export function TeamInviteForm({ initial, onBusy, onAnswer }: { initial?: Invite
   const slow = useSlow(isAwaited(pending, result), onBusy);
   const error = pending ? null : result?.error;
   const known = first ? initial : undefined;
+  const leadId = initial?.leadId;
+  // Only a lead's window is refused for these: somebody else has the lead now, or its email was changed.
+  const lost = leadId !== undefined && error === "invalid" ? ((["leadId", "email"] as const).find((name) => result?.error && result.fields?.includes(name)) ?? null) : null;
   if (result?.error === null) {
     return (
-      <InviteDone message={t("done")}>
-        <AnotherButton
-          onClick={() => {
-            setFirst(false);
-            reset();
-          }}
-        />
+      <InviteDone message={leadId ? tLeads("invite.done") : t("done")}>
+        {!leadId && (
+          <AnotherButton
+            onClick={() => {
+              setFirst(false);
+              reset();
+            }}
+          />
+        )}
       </InviteDone>
     );
   }
@@ -66,13 +72,14 @@ export function TeamInviteForm({ initial, onBusy, onAnswer }: { initial?: Invite
           website: field("website"),
           socialLinks: field("socialLinks").split("\n"),
           note: field("note"),
+          ...(leadId && { leadId }),
         };
         if (!fields.accepts(teamInviteSchema, input, form)) return;
         run(input);
       })}
     >
       <FieldRow>
-        <EmailField fields={fields} initial={known?.email} refused={error && FIELD_ERRORS.includes(error) && say(error)} focused={!first} />
+        <EmailField fields={fields} initial={known?.email} refused={error && FIELD_ERRORS.includes(error) && say(error)} focused={!first} fixed={leadId && tLeads("invite.emailNote")} />
         <LocaleField fields={fields} initial={known?.locale} />
       </FieldRow>
       <FieldRow>
@@ -107,7 +114,7 @@ export function TeamInviteForm({ initial, onBusy, onAnswer }: { initial?: Invite
           <textarea id={id("note")} name="note" rows={3} defaultValue={known?.note ?? ""} className={AREA} {...invalidProps(id("note"), wrong("note"))} />
         </Field>
       </FieldRow>
-      <InviteErrorNote error={error} say={say} />
+      <InviteErrorNote error={error} say={(code) => (lost ? tLeads(lost === "leadId" ? "errors.not_found" : "invite.emailChanged") : say(code))} />
       <SlowNote slow={slow} />
       <SubmitInvite pending={pending} />
     </form>

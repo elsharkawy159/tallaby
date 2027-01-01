@@ -232,7 +232,7 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
  * cancel and the end date count. One that a newer email replaced also stays `invited`: they
  * didn't cancel it, and it would tell that the newer one went out.
  */
-const shownTo = (sender: Pick<InviteSender, "kind">) =>
+export const shownTo = (sender: Pick<InviteSender, "kind">) =>
   sender.kind === "partner"
     ? sql<InviteState>`CASE
     WHEN ${merchantInvites.state} = 'registered' THEN 'registered'

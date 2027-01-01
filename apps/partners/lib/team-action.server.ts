@@ -13,7 +13,7 @@ export type TeamActionError = "signed_out" | "unavailable" | "rate_limited" | "t
 export async function teamAction<T>(
   what: string,
   capability: SalesCapability,
-  work: (memberId: string) => Promise<T>,
+  work: (memberId: string, /** Their login, which the functions of leads ask for. */ userId: string) => Promise<T>,
   tries?: ReturnType<typeof createSharedRateLimiter>,
 ): Promise<T | { error: TeamActionError }> {
   let userId: string | null = null;
@@ -29,7 +29,7 @@ export async function teamAction<T>(
       return { error: "team_paused" };
     }
     if (!can(member.role, capability)) return { error: "not_allowed" };
-    return await work(member.id);
+    return await work(member.id, userId);
   } catch (error) {
     unstable_rethrow(error);
     logServerError("sales", `${what} failed`, { userId }, error);

@@ -48,6 +48,8 @@ export type InviteValues = {
   industry?: InviteIndustry | null;
   website?: string | null;
   socialLinks?: string[];
+  /** From a lead: its email is the one that is invited. */
+  leadId?: string;
 };
 
 export const againValues = ({ channel, merchantName, email, locale, team }: InviteRow): InviteValues => ({ channel, merchantName: merchantName ?? "", email: email ?? "", locale, ...team });

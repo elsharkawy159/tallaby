@@ -20,7 +20,7 @@ import { refresh } from "next/cache";
 import { teamAction } from "./team-action.server";
 
 const active = { id: "member", role: "specialist", status: "active" };
-const run = () => teamAction("test", "invites.send", async (id) => ({ done: id }));
+const run = () => teamAction("test", "invites.send", async (id, login) => ({ done: id, login }));
 
 describe("teamAction", () => {
   beforeEach(() => {
@@ -29,8 +29,8 @@ describe("teamAction", () => {
     Object.assign(now, { user: "login", outage: false, member: active });
   });
 
-  it("hands over the id of the session's record, not of the login", async () => {
-    expect(await run()).toEqual({ done: "member" });
+  it("hands over the id of the session's record, and the login beside it", async () => {
+    expect(await run()).toEqual({ done: "member", login: "login" });
   });
 
   it.each([

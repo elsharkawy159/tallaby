@@ -3,7 +3,7 @@
  * out by itself what they reach (./reach.server); a lead out of reach is not found. Nothing
  * here writes a contact into a log, an error or the audit. Server-only.
  */
-import { and, asc, count, db, desc, eq, inArray, isNull, merchantAcquisitions, merchantInvites, or, salesLeadActivities, salesLeads, salesMembers, sellers, sql, users } from "@workspace/db";
+import { and, asc, count, db, desc, eq, inArray, isNull, lt, lte, merchantAcquisitions, merchantInvites, or, salesLeadActivities, salesLeads, salesMembers, sellers, sql, users } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { pgCode } from "../../partners/partners.server";
 import { cairoToday } from "../../products/preorder.lib";
 import { escapeLikePattern } from "../../souq/souq-search.lib";
 import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "../access.server";
-import { hasStore } from "../invites/invites.server";
+import { hasStore, shownTo } from "../invites/invites.server";
 import type { InviteIndustry } from "../invites/invites.lib";
 import { longText } from "../input.lib";
 import { ownRecordTest } from "../plans.server";
@@ -352,11 +352,13 @@ const merchantFor = (reach: LeadReach) => {
     WHEN ${counts} THEN jsonb_build_object('id', ${salesLeads.merchantAccountId}, 'name', CASE WHEN ${salesLeads.forgottenAt} IS NULL THEN ${merchantAcquisitions.merchantName} END)
     ELSE '"another"'::jsonb END`;
 };
-/** The invite of the lead. The system may have tied it to a colleague's. */
+/** The lead's invite, when who asks may see it: the system may have tied the lead to a colleague's. */
+const itsInvite = (reach: LeadReach) =>
+  and(eq(merchantInvites.id, salesLeads.inviteId), eq(merchantInvites.senderKind, "employee"), reach.kind === "admin" ? undefined : inArray(merchantInvites.senderId, [reach.id, ...(reach.team ?? [])]));
 const inviteFor = (reach: LeadReach) =>
-  reach.kind === "admin"
-    ? sql<string | null>`${salesLeads.inviteId}`
-    : sql<string | null>`(SELECT ${merchantInvites.id} FROM ${merchantInvites} WHERE ${and(eq(merchantInvites.id, salesLeads.inviteId), eq(merchantInvites.senderKind, "employee"), inArray(merchantInvites.senderId, [reach.id, ...(reach.team ?? [])]))})`;
+  reach.kind === "admin" ? sql<string | null>`${salesLeads.inviteId}` : sql<string | null>`(SELECT ${merchantInvites.id} FROM ${merchantInvites} WHERE ${itsInvite(reach)})`;
+const inviteStateFor = (reach: LeadReach) =>
+  sql<LeadDetail["inviteState"]>`(SELECT ${shownTo({ kind: "employee" })} FROM ${merchantInvites} WHERE ${itsInvite(reach)} AND ${merchantInvites.emailHash} = encode(sha256(convert_to(${salesLeads.emailKey}, 'UTF8')), 'hex'))`;
 const itsMerchant = eq(merchantAcquisitions.merchantAccountId, salesLeads.merchantAccountId);
 
 const SORTS: Record<LeadSort, SQL[]> = {
@@ -384,7 +386,7 @@ export const matches = ({ search, ownerId, industry, city, due }: Pick<z.output<
     ownerId === "none" ? isNull(salesLeads.ownerMemberId) : ownerId ? eq(salesLeads.ownerMemberId, ownerId) : undefined,
     industry ? eq(salesLeads.industry, industry) : undefined,
     city ? sql`lower(${salesLeads.city}) = lower(${city})` : undefined,
-    due ? and(isOpenLead, due === "today" ? eq(salesLeads.nextFollowUp, cairoToday()) : sql`${salesLeads.nextFollowUp} < ${cairoToday()}::date`) : undefined,
+    due ? and(isOpenLead, { today: eq, overdue: lt, now: lte }[due](salesLeads.nextFollowUp, cairoToday())) : undefined,
   );
 
 /** One page of the leads the viewer reaches; a page past the end is the last one. `counts` are of every status, with the other filters. */
@@ -431,7 +433,7 @@ export async function getLead(viewer: LeadViewer, leadId: string, q: Queryable =
       const reach = await leadReach(tx, viewer);
       if (!reach) return null;
       const [lead] = await tx
-        .select({ ...ROW, merchant: merchantFor(reach), website: salesLeads.website, socialLinks: salesLeads.socialLinks, source: salesLeads.source, note: salesLeads.note, inviteId: inviteFor(reach) })
+        .select({ ...ROW, merchant: merchantFor(reach), website: salesLeads.website, socialLinks: salesLeads.socialLinks, source: salesLeads.source, note: salesLeads.note, inviteId: inviteFor(reach), inviteState: inviteStateFor(reach) })
         .from(salesLeads)
         .leftJoin(merchantAcquisitions, itsMerchant)
         .leftJoin(owners, eq(owners.id, salesLeads.ownerMemberId))

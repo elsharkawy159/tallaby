@@ -365,6 +365,32 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     }
   });
 
+  it("a lead's page says what became of its invite, only of one it names and only for the address the lead has now", async () => {
+    const { mona, ali } = await teams();
+    const sent: string[] = [];
+    const seen = async (values: Partial<(typeof d)["merchantInvites"]["$inferInsert"]>, { to, viewer = mona.viewer }: { to?: string; viewer?: LeadViewer } = {}) => {
+      const mine = await lead({ ownerMemberId: viewer === mona.viewer ? mona.id : ali.id });
+      const email = to ?? mine.email!;
+      const [invite] = await d.db.insert(d.merchantInvites).values({ senderKind: "employee", senderId: mona.id, channel: "email", email, emailHash: hashOf(email), state: "sent", expiresAt: new Date(Date.now() + 864e5).toISOString(), ...values }).returning({ id: d.merchantInvites.id });
+      sent.push(invite!.id);
+      await d.db.update(d.salesLeads).set({ inviteId: invite!.id }).where(eq(d.salesLeads.id, mine.id));
+      return (await s.getLead(viewer, mine.id))!.inviteState;
+    };
+    try {
+      expect(await seen({})).toBe("sent");
+      expect(await seen({ state: "queued", sentAt: null })).toBe("queued");
+      expect(await seen({ expiresAt: new Date(Date.now() - 864e5).toISOString() })).toBe("expired");
+      expect(await seen({ state: "cancelled", endedAt: new Date().toISOString() })).toBe("cancelled");
+      // An old one keeps only the hash of its address.
+      expect(await seen({ state: "cancelled", email: null, endedAt: new Date().toISOString() })).toBe("cancelled");
+      expect(await seen({}, { to: `before-${randomUUID()}@example.test` })).toBeNull();
+      expect(await seen({}, { viewer: ali.viewer }), "a colleague's").toBeNull();
+      expect((await s.getLead(mona.viewer, (await lead({ ownerMemberId: mona.id })).id))!.inviteState).toBeNull();
+    } finally {
+      await d.db.delete(d.merchantInvites).where(inArray(d.merchantInvites.id, sent));
+    }
+  });
+
   it("a day that has passed isn't a follow-up, but stays when it was there", async () => {
     const { mona } = await teams();
     const yesterday = addCalendarDays(today, -1);
@@ -667,6 +693,8 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
         [{ city: "giza " }, [b.id]],
         [{ due: "today" }, [a.id]],
         [{ due: "overdue" }, [b.id]],
+        // Today and before, the oldest first: b is overdue, and c is closed.
+        [{ due: "now", sort: "follow_up" }, [b.id, a.id]],
         [{ sort: "score" }, [b.id, a.id, c.id]],
         [{ sort: "follow_up", search: "" }, expect.arrayContaining([a.id, b.id, c.id])],
         [{ page: 99 }, [a.id, b.id, c.id]],

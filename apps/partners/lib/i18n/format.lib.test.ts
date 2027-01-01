@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatEgp, formatMonth, formatNumber, formatPercent } from "./format.lib";
+import { formatDay, formatEgp, formatMoment, formatMonth, formatNumber, formatPercent } from "./format.lib";
 
 describe("numbers and days", () => {
   it("uses English digits in both languages", () => {
@@ -10,6 +10,9 @@ describe("numbers and days", () => {
   });
   it("shows the day as it is, whatever the time zone", () => {
     expect(formatDay("2026-03-05", "en")).toBe("5 Mar");
+  });
+  it("shows a moment in Cairo's time, not the browser's", () => {
+    expect(formatMoment("2026-12-31T22:30:00Z", "en")).toMatch(/1 Jan 2027.*00:30/);
   });
   it("names a month, short for a chart and whole for a list", () => {
     expect([formatMonth("2026-03", "en"), formatMonth("2026-03", "en", "long")]).toEqual(["Mar", "March 2026"]);

@@ -3,7 +3,7 @@ import type { TeamMember } from "@workspace/lib/sales/server";
 /** The pages a sign-in link may lead to. */
 const PAGES = ["/overview", "/merchants", "/commissions", "/payouts", "/settings", "/join", "/reset-password"];
 /** Employees' pages (F-202d). The sign-in page never names them by itself: see `askedPage`. */
-const TEAM_PAGES = ["/team", "/team/invites", "/team/settings"];
+const TEAM_PAGES = ["/team", "/team/leads", "/team/invites", "/team/settings"];
 
 /** Where an employee who has an account opens their invitation. */
 export const INVITATION_PAGE = "/invitation";

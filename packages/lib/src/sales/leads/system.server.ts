@@ -25,11 +25,9 @@ import { isOwnShop } from "../own-shop.server";
 import { can, SALES_ROLES, type SalesRole } from "../roles.lib";
 import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "../side-save.server";
 import { hashOf } from "../token.server";
-import { CLOSED_STATUSES, HAND_STATUSES, type LeadStatus } from "./leads.lib";
+import { CLOSED_STATUSES, CONTACT_DAYS, HAND_STATUSES, type LeadStatus } from "./leads.lib";
 import { giveIfOwnerLeft, giveLeads, isClosedStatus, isOpenLead, savedNow } from "./reach.server";
 
-/** How long before the sign-up the owner's last contact may be. */
-const CONTACT_DAYS = 60;
 /** Ruling L-2: what a person did with the business itself, not a note or a status. */
 const CONTACTS = sql`('call', 'whatsapp', 'email', 'meeting')`;
 /** How long a lead nobody ever touched is kept. */

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { MerchantStage } from "@workspace/lib/partners";
+import { INVITE_INDUSTRIES } from "@workspace/lib/sales/invites";
+import { LEAD_SORTS, LEAD_STATUSES } from "@workspace/lib/sales/leads";
 
 /** What a page gets from its address. Everything in it is typed by whoever opened it. */
 export type AddressParams = Record<string, string | string[] | undefined>;
@@ -29,8 +31,21 @@ const commissionsSchema = z.object({
   page,
 });
 
+/** Without the search: what somebody looks for is a person's name, phone or email, and an address is kept in logs and histories. */
+const leadsSchema = z.object({
+  /** It opens on what is due. */
+  view: optional(z.literal("all")).transform((view) => view ?? ("due" as const)),
+  status: optional(z.enum(LEAD_STATUSES)),
+  industry: optional(z.enum(INVITE_INDUSTRIES)),
+  sort: optional(z.enum(LEAD_SORTS)),
+  /** For a manager: the team's too. */
+  whose: optional(z.literal("team")),
+  page,
+});
+
 export const merchantsQuery = (params: AddressParams) => merchantsSchema.parse(params);
 export const commissionsQuery = (params: AddressParams) => commissionsSchema.parse(params);
+export const leadsQuery = (params: AddressParams) => leadsSchema.parse(params);
 
 export const overviewDays = ({ days }: AddressParams): 7 | 30 => (days === "7" ? 7 : 30);
 

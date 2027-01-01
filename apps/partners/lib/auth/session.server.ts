@@ -83,6 +83,13 @@ export async function requireMember(capability?: SalesCapability): Promise<TeamM
   return member;
 }
 
+/** The same with the login behind the record: the functions of leads ask for it. */
+export async function requireTeamLogin(capability: SalesCapability): Promise<{ member: TeamMember; userId: string }> {
+  const member = await requireMember(capability);
+  // Asked once per request, and there: nobody without a session gets past the line above.
+  return { member, userId: (await freshUserId())! };
+}
+
 /** For /team and the frame around it, which also open for somebody paused or who left: the page says so. `partner` leads to their partner account when they have one. */
 export async function requireTeamHome(): Promise<{ member: TeamMember; partner: PartnerSide | null }> {
   const { member, partner } = await visit("team_home", await freshUserId());
