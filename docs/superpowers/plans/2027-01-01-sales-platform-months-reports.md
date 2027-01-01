@@ -72,6 +72,7 @@ markPaid(actorId, { memberId, month, paidOn, reference }): Promise<Result>   // 
 - `decideCredit` on a closed month recalculates that month from its **saved** rules and the live credits, and adds the exact difference to what was saved and already corrected, in the next open month, or as a final settlement for somebody who has left. Zero difference: no row.
 - A manual adjustment: amount, month it is for, reason of 3 to 500 characters, `sales.compensation`, never for oneself.
 - A change of working days that would touch a closed month is refused as today.
+- Left over from the leads plan, and needed before the push: what is forgotten with a merchant also covers `sales_credits.reason`, and never a lead or invite tied to another live merchant; a top-up that started in time and still waits counts as "the partner still earns" when a partner is reopened or a merchant is moved.
 
 - [ ] **Step 1: Failing tests:** reject, take back, reject again (sums equal a full recalculation each time); a rejection that closes the unlock and drops an extra group; two rejections at once; a leaver; random histories against a plain calculation.
 - [ ] **Step 2: Build; suites, types, lint.**
