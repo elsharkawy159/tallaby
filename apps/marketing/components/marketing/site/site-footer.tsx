@@ -1,14 +1,10 @@
 import Image from "next/image";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
-import { Link } from "@/i18n/navigation";
 import { type PaymentMethod, PaymentMethodIcons } from "@/components/layout/payment-method-icons";
 import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
-import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { getPageNow } from "@/lib/marketing/clock.server";
-import { isCompareHubPublic } from "@/lib/marketing/compare.lib";
-import { footerHubLinks, sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
+import { footerColumns, type FooterLink } from "@/lib/marketing/footer-links.lib";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
 import { BrandIcon, type BrandIconName } from "./brand-icon";
 import { Container } from "./layout-primitives";
@@ -17,49 +13,15 @@ import { ThemeSwitch } from "./theme-switch.client";
 
 const PAYMENT_METHODS: PaymentMethod[] = ["visa", "mastercard", "meeza", "apple-pay", "google-pay"];
 
-type FooterLink = { href: string; label: string; external?: boolean };
-
 /**
- * One short link grid, then a darker bar with the legal links, social buttons
- * and payment marks. Only the important links (owner, 2026-12-03): the hubs
- * (features, industries, solutions, compare, integrations) are linked here as
- * plain server-rendered links, and a new page is linked from its hub, not here.
- * About, Stores and Affiliates have no other link on the site: keep them.
+ * Who we are, then every link column (`footer-links.lib.ts`; owner, 2027-01-01,
+ * which replaced the short footer of 2026-12-03), then a darker bar with the
+ * theme, the social buttons and the payment marks.
  */
 export async function SiteFooter() {
-  const [locale, t, now] = await Promise.all([getLocale(), getTranslations("siteFooter"), getPageNow()]);
-
-  const columns: { title: string; links: FooterLink[] }[] = [
-    {
-      title: t("product"),
-      links: [
-        { href: "/features", label: t("allFeatures") },
-        { href: "/themes", label: t("templates") },
-        { href: "/integrations", label: t("integrations") },
-        ...footerHubLinks(isCompareHubPublic(undefined, now)).map(({ href, key }) => ({ href, label: t(key) })),
-        { href: sisterSiteHome("apps", locale), label: t("apps"), external: true },
-        { href: "/pricing", label: t("pricing") },
-      ],
-    },
-    {
-      title: t("company"),
-      links: [
-        { href: "/about", label: t("aboutUs") },
-        { href: "/affiliates", label: t("affiliates") },
-        { href: "/blog", label: t("blog") },
-        { href: "/changelog", label: t("changelog") },
-        { href: `${talentOrigin()}${locale === "ar" ? "" : `/${locale}`}/join`, label: t("freelancers"), external: true },
-      ],
-    },
-    {
-      title: t("support"),
-      links: [
-        { href: docsUrl(locale, "/"), label: t("docs"), external: true },
-        { href: "/faq", label: t("faq") },
-        { href: "/contact", label: t("contactUs") },
-      ],
-    },
-  ];
+  const [locale, t, nav, names, now] = await Promise.all([getLocale(), getTranslations("siteFooter"), getTranslations("footerNav"), getTranslations("competitors"), getPageNow()]);
+  const columns = footerColumns(locale, now);
+  const labelOf = (item: FooterLink) => ("competitorId" in item ? nav("links.alternative", { name: names(`${item.competitorId}.name`) }) : nav(`links.${item.key}`));
 
   const socials: { id: BrandIconName; href: string; label: string }[] = [
     ...(["facebook", "instagram", "tiktok", "youtube", "x", "linkedin"] as const).map((id) => ({ id, href: SOCIAL_LINKS[id].href, label: SOCIAL_LINKS[id].label })),
@@ -73,8 +35,8 @@ export async function SiteFooter() {
   return (
     <footer data-print="hide" className="text-sm text-ink-on-dark">
       <div className="bg-footer-top pt-14 pb-12">
-        <Container className="grid grid-cols-2 gap-x-6 gap-y-8 min-[861px]:grid-cols-[1.8fr_1fr_1fr_1fr] min-[861px]:gap-10">
-          <div className="col-span-2 min-[861px]:col-span-1">
+        <Container className="grid gap-10 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,3.2fr)] min-[1081px]:gap-14">
+          <div>
             <Image src="/logo-white.png" alt="طلبي" width={118} height={30} className="mb-[18px] block h-[30px] w-auto" />
             <p className="max-w-[330px] leading-[1.85] text-[#d5e2e5]">{t("about")}</p>
             <ul className="mt-5 grid gap-3 max-[860px]:gap-0 [&_svg]:size-[17px] [&_svg]:flex-none [&_svg]:text-amber-600">
@@ -96,51 +58,38 @@ export async function SiteFooter() {
               </li>
             </ul>
           </div>
-          {columns.map((col) => (
-            <nav key={col.title} aria-label={col.title}>
-              <h2 className="mb-4 text-base font-bold text-white">{col.title}</h2>
-              <ul className="grid gap-2.5 max-[860px]:gap-0">
-                {col.links.map((item) => (
-                  <li key={item.label}>
-                    {item.external ? (
-                      <a href={item.href} className={`${link} ${tap}`}>
-                        {item.label}
-                      </a>
-                    ) : (
-                      <PageLink href={item.href} className={`${link} ${tap}`}>
-                        {item.label}
-                      </PageLink>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-9 min-[641px]:grid-cols-4 min-[641px]:gap-x-8 min-[641px]:gap-y-11">
+            {columns.map((col) => {
+              const title = nav(`titles.${col.id}`);
+              return (
+                <nav key={col.id} aria-label={title}>
+                  <h2 className="mb-4 text-base font-bold text-white">{title}</h2>
+                  <ul className="grid gap-2.5 max-[860px]:gap-0">
+                    {col.links.map((item) => (
+                      <li key={item.href}>
+                        <PageLink href={item.href} className={`${link} ${tap}`}>
+                          {labelOf(item)}
+                        </PageLink>
+                      </li>
+                    ))}
+                    {col.id === "legal" ? (
+                      <li>
+                        <CookieSettingsButton className={`${link} ${tap}`} />
+                      </li>
+                    ) : null}
+                  </ul>
+                </nav>
+              );
+            })}
+          </div>
         </Container>
       </div>
 
       <div className="bg-footer-bar py-[22px]">
         <Container className="flex flex-col items-start justify-between gap-6 min-[861px]:flex-row min-[861px]:items-center">
-          <div className="flex flex-col gap-1.5 text-[13px] max-[860px]:gap-0">
-            <div className="flex flex-wrap items-center gap-x-[22px] gap-y-1.5 max-[860px]:gap-y-0">
-              <span className="font-latin">{t("rights", { year: new Date(now).getFullYear() })}</span>
-              <Link href="/terms" className={`${link} ${tap}`}>
-                {t("terms")}
-              </Link>
-              <Link href="/privacy" className={`${link} ${tap}`}>
-                {t("privacy")}
-              </Link>
-              <Link href="/refund-policy" className={`${link} ${tap}`}>
-                {t("refund")}
-              </Link>
-              <Link href="/delete-account" className={`${link} ${tap}`}>
-                {t("deleteAccount")}
-              </Link>
-              <CookieSettingsButton className={`${link} ${tap}`} />
-            </div>
-            <div className="mt-2.5">
-              <ThemeSwitch labels={{ group: t("theme"), system: t("themeSystem"), light: t("themeLight"), dark: t("themeDark") }} />
-            </div>
+          <div className="flex flex-col items-start gap-3 text-[13px]">
+            <span className="font-latin">{t("rights", { year: new Date(now).getFullYear() })}</span>
+            <ThemeSwitch labels={{ group: t("theme"), system: t("themeSystem"), light: t("themeLight"), dark: t("themeDark") }} />
           </div>
           <div className="flex flex-col items-start gap-3.5 min-[861px]:items-end">
             <div className="flex flex-wrap gap-2" aria-label={t("social")} role="list">

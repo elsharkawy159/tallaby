@@ -211,6 +211,15 @@ export type CompetitorFact = {
   mark: FactMark;
 };
 
+/** A month on a competitor's plan, from its listed prices. All keys of one receipt share a currency. */
+export type CompetitorReceipt = {
+  /** The monthly subscription; none for a plan paid per order. */
+  base?: CompetitorPriceKey;
+  perOrder?: CompetitorPriceKey;
+  /** A percentage the platform adds to online payments: shown as a line, never added to the total. */
+  saleFee?: CompetitorPriceKey;
+};
+
 export type Competitor = {
   id: string;
   category: "eg" | "global" | "other";
@@ -228,8 +237,16 @@ export type Competitor = {
   facts: Partial<Record<CompareRowId, CompetitorFact>>;
   /** Price tokens the competitor's copy uses (each in `COMPETITOR_PRICES`, with its own source). */
   prices: readonly CompetitorPriceKey[];
-  /** Also build /alternatives/<id> (same gate). */
+  /**
+   * Build /alternatives/<id>, and list it on /compare and in the footer. Public
+   * on its own (owner, 2027-01-01): it needs `COMPARE_PUBLIC`, enough official
+   * facts and fresh ones, but not `publish`, which releases /compare/tallaby-vs-<id>.
+   */
   alternative?: boolean;
+  /** False for a competitor with an alternatives page only, so no near-copy of it exists at /compare/tallaby-vs-<id>. */
+  comparePage?: false;
+  /** The plan on the alternatives page's receipt: the cheapest one that takes online payments in a store. */
+  receipt?: CompetitorReceipt;
   /** Drives the "How to move" step 2: Shopify has a direct import; the others go through Excel or a product link. */
   moveSteps: "shopify-import" | "excel-import";
   /**
@@ -240,7 +257,7 @@ export type Competitor = {
 };
 
 /** True when the page shows the cost example, so `competitors.<id>.cost` is read. */
-export const hasCostExample = (competitor: Pick<Competitor, "costExample">) => competitor.costExample !== false;
+export const hasCostExample = (competitor: Pick<Competitor, "costExample" | "comparePage">) => competitor.costExample !== false && competitor.comparePage !== false;
 
 /** Below this many official facts a comparison isn't worth a page. */
 export const MIN_VERIFIED_FACTS = 4;
@@ -252,6 +269,9 @@ const counts = (fact: CompetitorFact | undefined) => fact?.mark === "official" |
 
 /** The day the six comparisons were researched (raw notes: `docs/seo-research/04-compare-2026-11-10.md`). */
 const READ_ON = "2026-11-10";
+
+/** The day the five alternatives-only platforms were read (`docs/seo-research/07-alternatives-2027-01-01.md`). */
+const NEW_READ_ON = "2027-01-01";
 
 /** A fact read on the competitor's own page (or its own blog, roadmap or docs). */
 const official = (status: CellStatus, source: string, checkedOn: string = READ_ON): CompetitorFact => ({ status, source, checkedOn, mark: "official" });
@@ -355,7 +375,7 @@ const EC = {
 
 const SALLA = {
   plans: "https://salla.com/plans",
-  planPrices: "https://help.salla.sa/article/أسعار-باقات-سلة-على-أجهزة-الهاتف/c4t9zj8cnotfaa1a2opd8n0f",
+  planPrices: "https://salla.com/ar-sa/plans",
   planHelp: "https://help.salla.sa/article/إدارة-باقة-المتجر/rhzl2dh5f5f9uz0qo813nttb",
   paymentsHelp: "https://help.salla.sa/article/تفعيل-طرق-الدفع-في-المتجر/dcrwxldslve7spa8eqdgii8g",
   import: "https://help.salla.sa/article/استيراد-المنتجات-من-منصات-أخرى/mtdg1com53fnlfgt14twklrm",
@@ -414,6 +434,7 @@ export const COMPETITORS: readonly Competitor[] = [
     alternative: true,
     moveSteps: "excel-import",
     prices: ["eoOrderFee", "eoPro", "eoActivation"],
+    receipt: { perOrder: "eoOrderFee" },
     facts: {
       freePlan: official("p", EO.ai),
       monthly: official("y", EO.pricing),
@@ -469,6 +490,7 @@ export const COMPETITORS: readonly Competitor[] = [
     alternative: true,
     moveSteps: "shopify-import",
     prices: ["shopifyBasic", "shopifyGrow", "shopifyAdvanced", "shopifyGatewayFee"],
+    receipt: { base: "shopifyBasic", saleFee: "shopifyGatewayFee" },
     facts: {
       freePlan: official("n", SHOPIFY.pricing),
       monthly: official("y", SHOPIFY.pricing),
@@ -524,8 +546,10 @@ export const COMPETITORS: readonly Competitor[] = [
     latin: "WooCommerce",
     arabicNames: ["ووكومرس", "ووكوميرس", "woo commerce"],
     publish: false,
+    alternative: true,
     moveSteps: "excel-import",
     prices: ["wooHostingMin", "wooHostingMax", "wooExtMin", "wooExtMax"],
+    receipt: { base: "wooHostingMin" },
     facts: {
       freePlan: official("y", WOO.pricing),
       monthly: official("p", WOO.pricing),
@@ -583,8 +607,10 @@ export const COMPETITORS: readonly Competitor[] = [
     latin: "ExpandCart",
     arabicNames: ["اكسباند كارت", "إكسباند كارت", "expand cart"],
     publish: false,
+    alternative: true,
     moveSteps: "excel-import",
     prices: ["ecStandard", "ecUltimate"],
+    receipt: { base: "ecStandard" },
     facts: {
       freePlan: official("p", EC.pricing),
       monthly: official("y", EC.pricing),
@@ -624,11 +650,13 @@ export const COMPETITORS: readonly Competitor[] = [
     latin: "Salla",
     arabicNames: ["سلة", "منصة سلة"],
     publish: false,
+    alternative: true,
     moveSteps: "excel-import",
     prices: ["sallaPlus", "sallaPro"],
+    receipt: { base: "sallaPlus" },
     facts: {
       freePlan: official("y", SALLA.plans),
-      monthly: official("y", SALLA.planPrices),
+      monthly: official("y", SALLA.planPrices, NEW_READ_ON),
       orderFee: official("n", SALLA.planHelp),
       salesShare: official("p", SALLA.paymentsHelp),
       yearly: official("y", SALLA.plans),
@@ -677,8 +705,10 @@ export const COMPETITORS: readonly Competitor[] = [
     latin: "Zid",
     arabicNames: ["زد", "منصة زد"],
     publish: false,
+    alternative: true,
     moveSteps: "excel-import",
     prices: ["zidRise", "zidGrowth"],
+    receipt: { base: "zidRise" },
     facts: {
       freePlan: official("y", ZID.pricing),
       monthly: official("y", ZID.pricing),
@@ -725,6 +755,129 @@ export const COMPETITORS: readonly Competitor[] = [
     },
   },
   {
+    id: "vondera",
+    category: "eg",
+    latin: "Vondera",
+    arabicNames: ["فونديرا"],
+    publish: false,
+    alternative: true,
+    comparePage: false,
+    moveSteps: "excel-import",
+    prices: ["vonderaLaunch", "vonderaGrowth", "vonderaScale"],
+    receipt: { base: "vonderaLaunch" },
+    facts: {
+      freePlan: official("n", "https://www.vondera.app/llms.txt", NEW_READ_ON),
+      monthly: official("y", "https://www.vondera.app/en/pricing", NEW_READ_ON),
+      salesShare: official("y", "https://www.vondera.app/en/pricing", NEW_READ_ON),
+      egpPricing: official("y", "https://www.vondera.app/en/pricing", NEW_READ_ON),
+      cod: official("y", "https://www.vondera.app/en/pricing", NEW_READ_ON),
+      egyptGateways: official("p", "https://www.vondera.app/llms.txt", NEW_READ_ON),
+      egyptCarriers: official("p", "https://www.vondera.app/llms.txt", NEW_READ_ON),
+      domain: official("p", "https://www.vondera.app/llms.txt", NEW_READ_ON),
+      abandoned: official("p", "https://www.vondera.app/llms.txt", NEW_READ_ON),
+      arabicAdmin: official("y", "https://www.vondera.app/en/help/vondera-mobile-app", NEW_READ_ON),
+      pos: official("y", "https://www.vondera.app/en/ecosystem/vpos", NEW_READ_ON),
+      mobileApp: official("y", "https://www.vondera.app/en/help/vondera-mobile-app", NEW_READ_ON),
+    },
+  },
+  {
+    id: "wuilt",
+    category: "eg",
+    latin: "Wuilt",
+    arabicNames: ["ويلت"],
+    publish: false,
+    alternative: true,
+    comparePage: false,
+    moveSteps: "excel-import",
+    prices: [],
+    // No receipt: its store is free in Egypt, and its payment fees aren't published.
+    facts: {
+      freePlan: official("y", "https://wuilt.com/en/faqs", NEW_READ_ON),
+      egpPricing: official("y", "https://wuilt.com/en/pricing", NEW_READ_ON),
+      cod: official("y", "https://wuilt.com/shipments", NEW_READ_ON),
+      egyptCarriers: official("y", "https://wuilt.com/shipments", NEW_READ_ON),
+      arabicAdmin: official("y", "https://wuilt.com/", NEW_READ_ON),
+      bilingual: official("y", "https://wuilt.com/en/faqs", NEW_READ_ON),
+      dragDrop: official("n", "https://wuilt.com/en/home", NEW_READ_ON),
+      apps: official("y", "https://help.wuilt.com/en/updates/your-store-now-has-a-full-app-center", NEW_READ_ON),
+    },
+  },
+  {
+    id: "youcan",
+    category: "other",
+    latin: "YouCan",
+    arabicNames: ["يوكان", "يو كان"],
+    publish: false,
+    alternative: true,
+    comparePage: false,
+    moveSteps: "excel-import",
+    prices: ["ycSolo", "ycCodFee", "ycOnlineFee"],
+    receipt: { base: "ycSolo" },
+    facts: {
+      freePlan: official("p", "https://youcan.shop/en/pricing", NEW_READ_ON),
+      monthly: official("y", "https://youcan.shop/llms.txt", NEW_READ_ON),
+      salesShare: official("p", "https://youcan.shop/en/pricing", NEW_READ_ON),
+      egpPricing: official("n", "https://youcan.shop/llms.txt", NEW_READ_ON),
+      cod: official("y", "https://youcan.shop/en/checkout", NEW_READ_ON),
+      egyptGateways: official("n", "https://youcan.shop/en/checkout", NEW_READ_ON),
+      egyptCarriers: official("n", "https://youcan.shop/en/faq", NEW_READ_ON),
+      fakeOrders: official("y", "https://youcan.shop/en/checkout", NEW_READ_ON),
+      abandoned: official("y", "https://youcan.shop/en/checkout", NEW_READ_ON),
+      landingPages: official("y", "https://youcan.shop/en/features", NEW_READ_ON),
+      aiImages: official("y", "https://youcan.shop/en/mochi", NEW_READ_ON),
+      apps: official("y", "https://youcan.shop/en/help/youcan-apps", NEW_READ_ON),
+    },
+  },
+  {
+    id: "wix",
+    category: "global",
+    latin: "Wix",
+    arabicNames: ["ويكس"],
+    publish: false,
+    alternative: true,
+    comparePage: false,
+    moveSteps: "excel-import",
+    prices: ["wixCore"],
+    receipt: { base: "wixCore" },
+    facts: {
+      freePlan: official("p", "https://www.wix.com/plans", NEW_READ_ON),
+      monthly: official("y", "https://www.wix.com/plans", NEW_READ_ON),
+      egpPricing: official("n", "https://www.wix.com/plans", NEW_READ_ON),
+      cod: official("y", "https://support.wix.com/en/article/setting-up-manual-offline-payments", NEW_READ_ON),
+      egyptGateways: official("p", "https://support.wix.com/en/article/available-payment-providers-in-your-country", NEW_READ_ON),
+      arabicAdmin: official("n", "https://support.wix.com/en/article/languages-available-in-wix", NEW_READ_ON),
+      bilingual: official("p", "https://support.wix.com/en/article/wix-multilingual-request-additional-rtl-capabilities", NEW_READ_ON),
+      aiStoreBuilder: official("y", "https://www.wix.com/ecommerce/website", NEW_READ_ON),
+      templates: official("y", "https://www.wix.com/website/templates", NEW_READ_ON),
+      apps: official("y", "https://www.wix.com/app-market", NEW_READ_ON),
+      mobileApp: official("y", "https://support.wix.com/en/article/wix-stores-setting-up-and-managing-abandoned-carts", NEW_READ_ON),
+    },
+  },
+  {
+    id: "squarespace",
+    category: "global",
+    latin: "Squarespace",
+    arabicNames: ["سكوير سبيس", "سكويرسبيس"],
+    publish: false,
+    alternative: true,
+    comparePage: false,
+    moveSteps: "excel-import",
+    prices: ["sqBasic", "sqCore", "sqBasicFee"],
+    receipt: { base: "sqBasic", saleFee: "sqBasicFee" },
+    facts: {
+      freePlan: official("n", "https://www.squarespace.com/pricing", NEW_READ_ON),
+      monthly: official("y", "https://www.squarespace.com/pricing", NEW_READ_ON),
+      salesShare: official("p", "https://www.squarespace.com/pricing", NEW_READ_ON),
+      egpPricing: official("n", "https://www.squarespace.com/pricing", NEW_READ_ON),
+      egyptGateways: official("n", "https://www.squarespace.com/payments", NEW_READ_ON),
+      arabicAdmin: official("n", "https://support.squarespace.com/hc/en-us/articles/360000177507-Changing-your-account-and-site-language", NEW_READ_ON),
+      bilingual: official("n", "https://support.squarespace.com/hc/en-us/articles/360000308127-Writing-in-your-language", NEW_READ_ON),
+      abandoned: official("y", "https://www.squarespace.com/pricing", NEW_READ_ON),
+      apps: official("y", "https://www.squarespace.com/pricing", NEW_READ_ON),
+      mobileApp: official("y", "https://www.squarespace.com/payments", NEW_READ_ON),
+    },
+  },
+  {
     id: "facebook-only",
     category: "other",
     latin: "Facebook page only",
@@ -753,9 +906,16 @@ export function verifiedFactCount(competitor: Pick<Competitor, "facts">): number
   return Object.values(competitor.facts).filter(counts).length;
 }
 
-/** Competitors with enough official facts to deserve a page (built, but noindex until public). */
+const hasEnoughFacts = (competitor: Competitor) => verifiedFactCount(competitor) >= MIN_VERIFIED_FACTS;
+
+/** Competitors with a /compare/tallaby-vs-<id> page: enough official facts (built, but noindex until public). */
 export function publishableCompetitors(list: readonly Competitor[] = COMPETITORS): Competitor[] {
-  return list.filter((competitor) => verifiedFactCount(competitor) >= MIN_VERIFIED_FACTS);
+  return list.filter((competitor) => competitor.comparePage !== false && hasEnoughFacts(competitor));
+}
+
+/** Competitors with an /alternatives/<id> page: enough official facts (built, but noindex until public). */
+export function alternativeCompetitors(list: readonly Competitor[] = COMPETITORS): Competitor[] {
+  return list.filter((competitor) => competitor.alternative && hasEnoughFacts(competitor));
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -778,7 +938,7 @@ export function factsAreFresh(competitor: Pick<Competitor, "facts" | "prices">, 
  * redeploys (the compare pages and the sitemap revalidate daily).
  */
 export function isComparePublic(competitor: Competitor, comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()): boolean {
-  return comparePublic && competitor.publish && verifiedFactCount(competitor) >= MIN_VERIFIED_FACTS && factsAreFresh(competitor, now);
+  return comparePublic && competitor.publish && competitor.comparePage !== false && hasEnoughFacts(competitor) && factsAreFresh(competitor, now);
 }
 
 /** The competitors whose pages are public (sitemap, footer, links from public pages). */
@@ -786,19 +946,30 @@ export function publicCompetitors(comparePublic: boolean = COMPARE_PUBLIC, list:
   return publishableCompetitors(list).filter((competitor) => isComparePublic(competitor, comparePublic, now));
 }
 
-/** True when the /compare hub is public: the switch is on and at least one comparison is released. */
+/** The competitors whose alternatives pages are public. */
+export function publicAlternatives(comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()): Competitor[] {
+  return comparePublic ? alternativeCompetitors().filter((competitor) => factsAreFresh(competitor, now)) : [];
+}
+
+/** True when /compare, the page for every platform, is public: at least one comparison or alternatives page is. */
 export const isCompareHubPublic = (comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()) =>
-  publicCompetitors(comparePublic, undefined, now).length > 0;
+  publicCompetitors(comparePublic, undefined, now).length > 0 || publicAlternatives(comparePublic, now).length > 0;
 
 /*
  * Pages and route handlers pass `now` from `getPageNow()` (clock.server.ts) to the
  * functions below: a static page can't read the clock while it is prerendered.
  */
 
-/** Robots for a compare or alternatives page (or the hub, with no competitor); undefined leaves the indexable default. */
+/** Robots for a compare page (or the hub, with no competitor); undefined leaves the indexable default. */
 export function compareRobots(competitor?: Competitor, now: number = Date.now()) {
   const open = competitor ? isComparePublic(competitor, COMPARE_PUBLIC, now) : isCompareHubPublic(COMPARE_PUBLIC, now);
   return open ? undefined : { index: false, follow: false };
+}
+
+/** Robots for an alternatives page (or their hub, with no competitor). */
+export function alternativeRobots(competitor?: Competitor, now: number = Date.now()) {
+  const open = publicAlternatives(COMPARE_PUBLIC, now);
+  return (competitor ? open.includes(competitor) : open.length > 0) ? undefined : { index: false, follow: false };
 }
 
 /**
@@ -853,39 +1024,37 @@ export function comparisonTable(competitor: Pick<Competitor, "facts">) {
 
 export const COMPARE_CATEGORIES = ["eg", "global", "other"] as const;
 
-/** Competitors with an /alternatives/<id> page (same facts threshold and gate as their comparison). */
-export function alternativeCompetitors(): Competitor[] {
-  return publishableCompetitors().filter((competitor) => competitor.alternative);
+/** True when the /alternatives hub is public. */
+export const isAlternativesHubPublic = (comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()) => publicAlternatives(comparePublic, now).length > 0;
+
+/** The alternatives pages a page may link: the public ones, or every built one while none is public (preview). */
+export function alternativesLinkTargets(now: number = Date.now()): Competitor[] {
+  const open = publicAlternatives(COMPARE_PUBLIC, now);
+  return open.length ? open : alternativeCompetitors();
 }
 
-/** The /alternatives page for a competitor, when it exists and this page may link it. */
-export function alternativesPath(competitor: Competitor): string | null {
-  return competitor.alternative && publishableCompetitors().includes(competitor) ? `/alternatives/${competitor.id}` : null;
+/** The /alternatives page for a competitor, when a page may link it. */
+export function alternativesPath(competitor: Competitor, now: number = Date.now()): string | null {
+  return alternativesLinkTargets(now).includes(competitor) ? `/alternatives/${competitor.id}` : null;
 }
 
-/** True when the competitor can be recommended to a seller in Egypt (§9.3: no Salla on an Egypt shortlist). */
-export const worksInEgypt = (competitor: Competitor) => competitor.facts.availableInEgypt?.status !== "n";
+/** The rows that settle most choices, in the order the alternatives page shows them. */
+export const KEY_ROWS = [
+  "freePlan", "monthly", "orderFee", "salesShare", "egpPricing", "cod", "egyptGateways", "egyptCarriers", "fakeOrders", "arabicAdmin", "bilingual", "dragDrop", "gatewayFees", "aiStoreBuilder", "apps", "pos", "mobileApp",
+] as const satisfies readonly CompareRowId[];
 
 /**
- * The /alternatives/<id> shortlist after Tallaby: other built comparisons that
- * work for sellers in Egypt, Egyptian platforms first, at most `max`.
+ * The short table: the first `max` key rows with a fact. It always keeps one row
+ * where the competitor does more than Tallaby, when there is one, so the short
+ * table is never only our good side.
  */
-export function alternativesShortlist(competitor: Competitor, max = 4, now: number = Date.now()): Competitor[] {
-  const order = { eg: 0, global: 1, other: 2 } as const;
-  return compareLinkTargets(competitor, now)
-    .filter((other) => other.id !== competitor.id && worksInEgypt(other) && other.category !== "other")
-    .sort((a, b) => order[a.category] - order[b.category])
-    .slice(0, max);
-}
-
-/** True when the /alternatives hub is public: at least one released competitor has an alternatives page. */
-export const isAlternativesHubPublic = (comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()) =>
-  publicCompetitors(comparePublic, undefined, now).some((competitor) => competitor.alternative);
-
-/** The alternatives pages a page may link: public ones from a public page, every built one in preview. */
-export function alternativesLinkTargets(now: number = Date.now()): Competitor[] {
-  const linkable = new Set(compareLinkTargets(undefined, now));
-  return alternativeCompetitors().filter((competitor) => linkable.has(competitor));
+export function keyRows(competitor: Pick<Competitor, "facts">, max = 8) {
+  const all = new Map(comparisonTable(competitor).flatMap((group) => group.rows.map((row) => [row.id, row] as const)));
+  const rows = KEY_ROWS.flatMap((id) => all.get(id) ?? []);
+  const ahead = (row: (typeof rows)[number]) => row.competitor === "y" && row.tallaby !== "y";
+  const top = rows.slice(0, max);
+  const honest = rows.find(ahead) ?? [...all.values()].find(ahead);
+  return !honest || top.some(ahead) ? top : [...top.slice(0, max - 1), honest];
 }
 
 /**
@@ -895,9 +1064,10 @@ export function alternativesLinkTargets(now: number = Date.now()): Competitor[] 
  */
 export function compareLastModified(path: string, comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()): string | undefined {
   const open = publicCompetitors(comparePublic, undefined, now);
+  const alternatives = publicAlternatives(comparePublic, now);
   const newest = (list: Competitor[]) => list.map(factsCheckedOn).sort().at(-1);
-  if (path === "/compare") return newest(open);
-  if (path === "/alternatives") return newest(open.filter((competitor) => competitor.alternative));
-  const competitor = open.find((other) => path === `/compare/${compareSlug(other)}` || (other.alternative && path === `/alternatives/${other.id}`));
+  if (path === "/compare") return newest([...open, ...alternatives]);
+  if (path === "/alternatives") return newest(alternatives);
+  const competitor = open.find((other) => path === `/compare/${compareSlug(other)}`) ?? alternatives.find((other) => path === `/alternatives/${other.id}`);
   return competitor ? factsCheckedOn(competitor) : undefined;
 }

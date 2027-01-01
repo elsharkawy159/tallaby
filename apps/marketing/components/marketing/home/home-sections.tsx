@@ -181,14 +181,14 @@ export async function TrustedStoresSection() {
 }
 
 /** The home page's top stores: hero photo cards with the store logo; hidden until enough stores qualify (selectTopStores). */
-export async function TopStoresSection() {
+export async function TopStoresSection({ title }: { title?: string }) {
   const stores = selectTopStores(await getDirectoryStores());
   if (stores.length === 0) return null;
   const [t, locale] = await Promise.all([getTranslations("home.topStores"), getLocale()]);
   return (
     <TopStoresGrid
       stores={stores}
-      labels={{ kicker: t("kicker"), title: t("title"), body: t("body"), visit: t("visit") }}
+      labels={{ kicker: t("kicker"), title: title ?? t("title"), body: t("body"), visit: t("visit") }}
       locale={locale}
     />
   );

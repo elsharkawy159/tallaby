@@ -86,7 +86,7 @@ describe.each(["ar", "en"])("content page messages (%s)", (locale) => {
     for (const competitor of publishableCompetitors()) {
       expect(m.meta![`compare-${competitor.id}`], competitor.id).toBeTruthy();
       const words = m.competitors![competitor.id] as Record<string, unknown>;
-      for (const key of ["intro", "priceNote", "verdictTallaby", "verdict", "strengths", "shortlist"]) expect(words[key], `${competitor.id}.${key}`).toBeTruthy();
+      for (const key of ["intro", "priceNote", "verdictTallaby", "verdict", "strengths"]) expect(words[key], `${competitor.id}.${key}`).toBeTruthy();
     }
     for (const competitor of alternativeCompetitors()) {
       expect(m.meta![`alternatives-${competitor.id}`], competitor.id).toBeTruthy();

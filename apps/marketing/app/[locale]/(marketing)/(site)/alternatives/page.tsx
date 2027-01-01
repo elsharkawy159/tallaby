@@ -4,7 +4,7 @@ import { HubListing, type HubCardItem } from "@/components/marketing/hub/hub-lis
 import { HubPageFrame } from "@/components/marketing/hub/hub-page";
 import { JsonLd } from "@/components/marketing/site/json-ld";
 import { CompetitorChip } from "@/components/marketing/compare/compare-table";
-import { alternativesLinkTargets, COMPARE_CATEGORIES, isAlternativesHubPublic } from "@/lib/marketing/compare.lib";
+import { alternativeRobots, alternativesLinkTargets, COMPARE_CATEGORIES } from "@/lib/marketing/compare.lib";
 import { getPageNow } from "@/lib/marketing/clock.server";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
 
@@ -12,7 +12,7 @@ import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const [meta, now] = await Promise.all([pageMetadata({ locale, page: "alternatives", path: "/alternatives" }), getPageNow()]);
-  const robots = isAlternativesHubPublic(undefined, now) ? undefined : { index: false, follow: false };
+  const robots = alternativeRobots(undefined, now);
   return robots ? { ...meta, robots } : meta;
 }
 

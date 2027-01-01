@@ -20,7 +20,7 @@ import { SolutionPageView } from "@/components/marketing/solutions/solution-page
 import { RankingArticleView } from "@/components/marketing/blog-ranking/ranking-article";
 import { Breadcrumb } from "@/components/marketing/site/breadcrumb";
 import { loadAllMessages } from "@/i18n/messages";
-import { alternativeCompetitors, alternativesShortlist, competitorSources, publishableCompetitors } from "@/lib/marketing/compare.lib";
+import { alternativeCompetitors, competitorSources, publishableCompetitors } from "@/lib/marketing/compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "@/lib/marketing/detail-pages.lib";
 import { INDUSTRIES } from "@/lib/marketing/industries.lib";
 import { PRODUCT_MENU, PRODUCT_PAGES } from "@/lib/marketing/product-pages.lib";
@@ -64,6 +64,7 @@ vi.mock("@workspace/lib/billing/server", () => ({
     throw new Error("no database in tests");
   },
 }));
+vi.mock("@/lib/marketing/stores.server", async (original) => ({ ...(await original<object>()), getDirectoryStores: async () => [] }));
 vi.mock("@/lib/marketing/templates.server", () => ({
   getTemplateGallery: async () => [
     { id: "fashion-one", category: "fa", name: "Fashion one", description: "A real blurb", thumbnailUrl: null, previewUrl: null, price: null, palette: [], pages: [], sortOrder: 1 },
@@ -163,12 +164,16 @@ describe.each(["ar", "en"])("content pages render (%s)", (locale) => {
     }
   });
 
-  it("the alternatives pages, with Tallaby first and only options that work in Egypt", async () => {
+  it("the alternatives pages, with one H1, the month as receipts, the short table and its sources", async () => {
     for (const competitor of alternativeCompetitors()) {
       const out = await html(<AlternativesPageView competitor={competitor} />);
       check(out);
-      expect(out).not.toContain("tallaby-vs-salla");
-      for (const other of alternativesShortlist(competitor)) expect(out).toContain(`href="/compare/tallaby-vs-${other.id}"`);
+      expect(out.match(/<h1/g), competitor.id).toHaveLength(1);
+      expect(out.includes("<dl"), competitor.id).toBe(Boolean(competitor.receipt));
+      expect(out).toContain("<caption");
+      expect(out).toContain('"@type":"FAQPage"');
+      for (const source of competitorSources(competitor)) expect(out, competitor.id).toContain(`href="${source.url.replace(/&/g, "&amp;")}"`);
+      for (const other of alternativeCompetitors()) if (other !== competitor) expect(out, competitor.id).toContain(`href="/alternatives/${other.id}"`);
     }
   });
 

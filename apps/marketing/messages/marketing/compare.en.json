@@ -1,8 +1,8 @@
 {
   "meta": {
     "compare": {
-      "title": "Tallaby compared with other platforms",
-      "description": "Fair comparisons between Tallaby and other online store platforms on pricing, payments, shipping and support."
+      "title": "Compare online store platforms in Egypt",
+      "description": "Tallaby next to Shopify, EasyOrders, Vondera, Zid and more: price, gateways, shipping and EGP pricing in one table, with sources and dates."
     },
     "compare-easyorders": {
       "title": "Tallaby vs EasyOrders: a comparison for Egypt",
@@ -29,49 +29,118 @@
       "description": "Tallaby and Zid side by side, with sources and dates: price and fees, cash on delivery, shipping, payments in Egypt, language."
     },
     "alternatives-easyorders": {
-      "title": "EasyOrders alternatives for sellers in Egypt",
-      "description": "Looking for an EasyOrders alternative? Compare the options in Egypt on fees, shipping and cash on delivery, with sources, and see how to move."
+      "title": "EasyOrders alternative in Egypt: price and features",
+      "description": "Looking for an alternative to EasyOrders? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
     },
     "alternatives-shopify": {
-      "title": "Shopify alternatives for sellers in Egypt",
-      "description": "Looking for a Shopify alternative? Compare the options in Egypt on fees, shipping and cash on delivery, with sources, and see how to move."
+      "title": "Shopify alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Shopify? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-woocommerce": {
+      "title": "WooCommerce alternative in Egypt: price and features",
+      "description": "Looking for an alternative to WooCommerce? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-expandcart": {
+      "title": "ExpandCart alternative in Egypt: price and features",
+      "description": "Looking for an alternative to ExpandCart? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-salla": {
+      "title": "Salla alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Salla? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-zid": {
+      "title": "Zid alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Zid? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-vondera": {
+      "title": "Vondera alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Vondera? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-wuilt": {
+      "title": "Wuilt alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Wuilt? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-youcan": {
+      "title": "YouCan alternative in Egypt: price and features",
+      "description": "Looking for an alternative to YouCan? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-wix": {
+      "title": "Wix alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Wix? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
+    },
+    "alternatives-squarespace": {
+      "title": "Squarespace alternative in Egypt: price and features",
+      "description": "Looking for an alternative to Squarespace? Compare monthly cost, payments and shipping with Tallaby, see real stores, and move your products in 3 steps."
     },
     "alternatives": {
       "title": "E-commerce platform alternatives in Egypt",
-      "description": "EasyOrders and Shopify alternatives that work in Egypt: fees, cash on delivery, shipping and payments, with a source and date for every fact."
+      "description": "Pick your current platform to see the monthly cost, the main differences with Tallaby and how to move, with a source and date for every fact."
     }
   },
   "compareHub": {
-    "crumb": "Compare",
-    "eyebrow": "Compare",
-    "title": "Tallaby <em>compared</em> with other platforms",
-    "lead": "Fair comparisons on pricing, payments, shipping, templates and support, so you can pick the right platform for your store.",
-    "search": "Search",
-    "searchPlaceholder": "Search platforms, for example Shopify",
-    "categoriesLabel": "Categories",
-    "categories": {
-      "all": "All",
-      "eg": "Egyptian platforms",
-      "global": "Global platforms",
-      "other": "Other options"
+    "crumb": "Compare platforms",
+    "title": "Compare online store platforms",
+    "lead": "Price, payments and shipping in one table, so you can pick the platform that fits selling from Egypt.",
+    "table": {
+      "caption": "Tallaby compared with other online store platforms",
+      "platform": "Platform",
+      "price": "Starts at",
+      "tallabyPrice": "{orderFee} per order, no subscription",
+      "unknown": "Not verified",
+      "note": "A — means we found no confirmed answer. Oldest check: {date}. Sources are on each platform's page.",
+      "columns": {
+        "freePlan": "Start with no subscription",
+        "egpPricing": "Prices in EGP",
+        "cod": "Cash on delivery",
+        "egyptGateways": "Egyptian gateways",
+        "egyptCarriers": "Egyptian couriers",
+        "pos": "Till for a shop",
+        "mobileApp": "Merchant app"
+      }
     },
-    "featured": "Featured",
-    "featuredCta": "Read the comparison",
-    "count": "{count} comparisons",
-    "noneTitle": "No results",
-    "noneBody": "Try another word or pick a different category.",
-    "cardBody": "How Tallaby and {name} differ, on what we could verify.",
-    "explainerTitle": "How to compare online store platforms",
-    "explainer": "Online store platforms price differently: some charge a monthly subscription, others a fee per order or a share of your sales. They also differ on cash on delivery, connections to local shipping companies, the language of their templates and dashboard, and how you reach support in Arabic. In each comparison here we only show the differences we could verify, say what each platform does well and give the date we last checked, so you can decide based on what your store needs.",
+    "detailed": "Detailed comparisons:",
+    "tipsTitle": "How to choose the right platform",
+    "tips": [
+      {
+        "title": "Add up the whole month",
+        "body": "Count the subscription, order fees and any share of sales, then add paid apps."
+      },
+      {
+        "title": "Check payments in your country",
+        "body": "Cash on delivery alone isn't enough. Ask for a gateway that accepts your papers, such as Paymob or Kashier."
+      },
+      {
+        "title": "Ask about the courier you use",
+        "body": "A direct connection saves writing every waybill by hand."
+      },
+      {
+        "title": "Try the Arabic yourself",
+        "body": "Open the store and the dashboard in Arabic before you pay."
+      }
+    ],
+    "storesTitle": "Real stores built on Tallaby",
+    "faq": [
+      {
+        "q": "What is the cheapest online store platform in Egypt?",
+        "a": "It depends on your orders. Wuilt's store is free for Egyptians, Zid's Starter plan is free without card payments, and Tallaby is {orderFee} per order with no subscription. Compare the month's total, not the plan price alone."
+      },
+      {
+        "q": "Can I move my products from another platform?",
+        "a": "Yes. Import them into Tallaby from an Excel file, from Shopify or by product link, and keep your current store running until you publish."
+      },
+      {
+        "q": "How did you check these facts?",
+        "a": "From each platform's own pages. Tallaby is ours, so we also show what it lacks, and put the sources and the date we checked on every page."
+      }
+    ],
     "closingTitle": "Try Tallaby alongside your current store",
-    "closingBody": "Start with no monthly subscription, and move your products when you're ready.",
-    "alternativesLink": "Looking to replace your current platform? Read the alternatives pages"
+    "closingBody": "Start with no monthly subscription, and move your products when you're ready."
   },
   "alternativesHub": {
     "crumb": "Alternatives",
     "eyebrow": "Alternatives",
     "title": "Alternatives to <em>your current platform</em> for sellers in Egypt",
-    "lead": "If you're thinking of moving, these pages list the options that work in Egypt, what each one suits and what to weigh.",
+    "lead": "Pick your current platform to see the monthly cost, the main differences and how to move your products.",
     "search": "Search",
     "searchPlaceholder": "Search for a platform, for example EasyOrders",
     "categoriesLabel": "Categories",
@@ -82,13 +151,13 @@
       "other": "Other options"
     },
     "featured": "Featured",
-    "featuredCta": "Read the alternatives",
+    "featuredCta": "Read the comparison",
     "count": "{count} pages",
     "noneTitle": "No results",
     "noneBody": "Try another word or pick a different category.",
-    "cardBody": "Options that work in Egypt instead of {name}, with fees, payments and shipping.",
+    "cardBody": "The monthly cost and main differences between Tallaby and {name}.",
     "explainerTitle": "How to choose an alternative",
-    "explainer": "Start with what bothers you on your current platform: the fees, the payment methods, the shipping companies or the store's language. Then check that the alternative works for sellers in Egypt, supports cash on delivery and the carrier you use, and lets you move your products without typing them again. Each page shows only what we could verify, and lists Tallaby first because it's our platform.",
+    "explainer": "Start with what bothers you on your current platform: the fees, the payment methods, the shipping companies or the store's language. Then check that the alternative works for sellers in Egypt, supports cash on delivery and the carrier you use, and lets you move your products without typing them again. Each page shows only what we could verify, with its source.",
     "closingTitle": "Try Tallaby alongside your current store",
     "closingBody": "Start with no monthly subscription, and move your products when you're ready."
   },
@@ -232,7 +301,7 @@
       },
       "apps": {
         "label": "Third-party app store",
-        "tallaby": "No. Integrations are ready to connect from the Apps page"
+        "tallaby": "An App Store of ready apps, without apps published by outside developers"
       },
       "aiProductCopy": {
         "label": "AI product writing",
@@ -416,47 +485,53 @@
   },
   "alternativesPage": {
     "crumb": "Compare",
-    "crumbEntry": "{name} alternatives",
-    "title": "{name} alternatives for sellers in Egypt",
-    "checkedOn": "Facts checked on {date}",
-    "byTeam": "By the Tallaby team",
-    "whyTitle": "Why sellers look for a {name} alternative",
-    "listTitle": "{name} alternatives that work in Egypt",
-    "listLead": "Each option below works for a seller in Egypt. We list what each suits, its price as published and its trade-offs. We don't give scores.",
-    "listNote": "Tallaby is our platform, so we list it first. Check each platform's own pages before you decide.",
-    "ours": "Our platform",
-    "tallabyName": "Tallaby",
-    "tallabyPrice": "Starter plan at {orderFee} per order with no monthly fee, or Pro at {pro} a month with no order fee.",
-    "tallabyPick": {
-      "bestFor": "Sellers in Egypt who want cash on delivery, shipping company integrations and their own Paymob or Kashier account in one dashboard, without a monthly fee.",
-      "pros": [
-        "No monthly subscription on Starter, and no share of your sales",
-        "Fake-order protection and abandoned checkouts built in",
-        "AI writes product copy in Arabic and English"
-      ],
-      "cons": [
-        "No sales funnels yet",
-        "Prices are in Egyptian pounds only for now",
-        "A first wallet top-up is needed to keep your store online"
-      ]
+    "crumbEntry": "{name} alternative",
+    "title": "Looking for an alternative to {name}?",
+    "seeDifferences": "See the differences",
+    "topUpNote": "Starter has no monthly fee: {orderFee} per order, and a first wallet top-up from {topUpMin} within {days} days.",
+    "receipt": {
+      "question": "How many orders a month?",
+      "subscription": "Subscription",
+      "orderFees": "Order fees",
+      "saleFee": "Share of online payments",
+      "total": "Month total",
+      "free": "Starter plan",
+      "plus": "Plus, the cheaper plan at this volume",
+      "note": "{name} prices are from its own pages on {date}, with foreign prices converted at today's rate. Gateway, shipping and app costs are not included."
     },
-    "bestFor": "Best for:",
-    "pros": "What it does well",
-    "cons": "What to weigh",
-    "compareLink": "Tallaby vs {name}",
-    "tableTitle": "Tallaby and {name} side by side",
+    "tableTitle": "Tallaby and {name}: the main differences",
     "fullCompare": "Read the full Tallaby vs {name} comparison",
-    "moveTitle": "How to move from {name}",
+    "fitTitle": "Which one fits you?",
+    "storesTitle": "Real stores built on Tallaby",
+    "moveTitle": "Move from {name} in 3 steps",
+    "steps": {
+      "create": {
+        "title": "Create your store",
+        "body": "Pick a theme, and keep your {name} store running while you set up."
+      },
+      "products": {
+        "title": "Move your products",
+        "shopify": "Import your Shopify product file directly.",
+        "excel": "Add them from an Excel file or by product link. Support can help on WhatsApp."
+      },
+      "publish": {
+        "title": "Connect and publish",
+        "body": "Connect payments, shipping and your domain, then publish."
+      }
+    },
     "faq": {
       "free": {
         "q": "Can I start on Tallaby without a monthly fee?",
         "a": "Yes. The Starter plan has no monthly subscription: you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to keep your store online."
       },
       "how": {
-        "q": "How did you put this list together?",
+        "q": "How did you check these facts?",
         "a": "We read each platform's own pricing and help pages on the date shown, and list only what we could verify. If something about {name} is wrong, email {email} and we'll correct it."
       }
     },
+    "othersTitle": "On another platform?",
+    "allPlatforms": "Compare all platforms",
+    "sourcesSummary": "Sources for {name}, checked on {date}",
     "closingTitle": "Try Tallaby alongside your current store",
     "closingBody": "Start with no monthly subscription, and move your products when you're ready."
   },
@@ -467,7 +542,7 @@
       "priceNote": "EasyOrders charges {eoOrderFee} per order on its Regular plan, or {eoPro} a month on Professional with no order fee, after a {eoActivation} wallet top-up to activate. It prices in US dollars, converted here at today's rate. Its pages don't say whether cancelled or fake orders are charged.",
       "cost": "EasyOrders: {eoAtVolume} in order fees on Regular, or {eoPro} on Professional with no order fee.",
       "verdictTallaby": [
-        "You want a lower fee per order: Tallaby's Starter plan is {orderFee} per order.",
+        "You want prices in pounds: Starter is {orderFee} per order, and Plus is {basic} a month with no order fee.",
         "You want your store in Arabic and English, and a list of abandoned checkouts to follow up on WhatsApp.",
         "You want your own Paymob or Kashier account and shipping companies in one dashboard."
       ],
@@ -538,55 +613,16 @@
           "a": "Its pricing page says only that there are no hidden fees, and we found no page that says whether cancelled, fake or returned orders are charged, so ask EasyOrders directly. On Tallaby, Free charges {orderFee} per order and you can block numbers that send fake orders."
         }
       ],
-      "shortlist": {
-        "bestFor": "Cash-on-delivery sellers who run ads to landing pages and funnels and want many carriers.",
-        "pros": [
-          "Landing pages, funnels and a fake-order blocker",
-          "More than 100 themes",
-          "Support at any hour by phone, chat and video"
-        ],
-        "cons": [
-          "Priced in US dollars, with a top-up to activate",
-          "No storefront in two languages yet (on its roadmap)",
-          "Carriers and gateways aren't named on its product pages"
-        ]
-      },
       "alternatives": {
-        "intro": "Looking for an EasyOrders alternative? These options work for sellers in Egypt. We compare fees, cash on delivery, shipping and payments, with a source for every fact.",
-        "why": [
-          {
-            "title": "The fee per order",
-            "body": "EasyOrders charges {eoOrderFee} per order on Regular, priced in US dollars. Its own blog still quotes its older, lower prices."
-          },
-          {
-            "title": "Two languages and abandoned carts",
-            "body": "A storefront in two languages and abandoned-cart reminders are still listed as merchant requests on its public roadmap."
-          },
-          {
-            "title": "Named partners",
-            "body": "Its product pages advertise more than 100 carriers and 15 gateways without naming them, so check that yours is there."
-          }
-        ],
-        "steps": [
-          {
-            "title": "Create your store on Tallaby",
-            "body": "Keep your EasyOrders store running while you set up."
-          },
-          {
-            "title": "Move your products",
-            "body": "Add them from an Excel file or by product link. The support team can help on WhatsApp."
-          },
-          {
-            "title": "Connect payments and shipping, then publish",
-            "body": "Cash on delivery is on. Connect Paymob or Kashier and your shipping companies, then connect your domain."
-          }
-        ],
+        "intro": "Both start with no monthly fee and a fee per order. With Tallaby you get a store in Arabic and English, a list of abandoned checkouts, and prices in pounds.",
+        "plan": "Regular plan, in US dollars",
         "faq": [
           {
-            "q": "Is there a platform like EasyOrders with a lower fee per order?",
-            "a": "Tallaby's Starter plan has no monthly fee and charges {orderFee} per order, against {eoOrderFee} on EasyOrders' Regular plan when we checked. Both need a first top-up."
+            "q": "Is Tallaby cheaper than EasyOrders?",
+            "a": "The order fees are close: {orderFee} on Tallaby and {eoOrderFee} on EasyOrders at today's dollar rate. As orders grow, Plus is {basic} a month with no order fee, against {eoPro}."
           }
-        ]
+        ],
+        "price": "{eoOrderFee} per order"
       }
     },
     "shopify": {
@@ -674,55 +710,16 @@
           "a": "Yes. Tallaby imports your products straight from your Shopify store, and you can connect your own domain when you're ready."
         }
       ],
-      "shortlist": {
-        "bestFor": "Brands that sell in many countries and need a large app store.",
-        "pros": [
-          "More than 21,000 apps and 1,300+ themes",
-          "Abandoned checkouts and email on every plan",
-          "AI store design and the Sidekick assistant"
-        ],
-        "cons": [
-          "An extra fee on every card order in Egypt",
-          "Priced in US dollars, plus paid apps",
-          "Cash-on-delivery checks and Bosta come through apps"
-        ]
-      },
       "alternatives": {
-        "intro": "Looking for a Shopify alternative in Egypt? These options work for sellers here. We compare fees, cash on delivery, shipping and payments, with a source for every fact.",
-        "why": [
-          {
-            "title": "The fee on card orders",
-            "body": "Shopify Payments isn't offered in Egypt, so Basic adds {shopifyGatewayFee} to every order paid through Paymob, Kashier or another provider."
-          },
-          {
-            "title": "Dollar billing and paid apps",
-            "body": "Plans start at {shopifyBasic} a month on monthly billing, in US dollars, and cash-on-delivery checks or funnels often need paid apps."
-          },
-          {
-            "title": "Local partners through apps",
-            "body": "Bosta, Paymob and Kashier connect through apps, each with its own setup and reviews."
-          }
-        ],
-        "steps": [
-          {
-            "title": "Create your store on Tallaby",
-            "body": "Keep your Shopify store open while you set up."
-          },
-          {
-            "title": "Import from Shopify",
-            "body": "Bring your products straight from your Shopify store, or use an Excel file."
-          },
-          {
-            "title": "Connect payments and shipping, then your domain",
-            "body": "Cash on delivery is on. Connect Paymob or Kashier and your shipping companies, then point your domain to Tallaby."
-          }
-        ],
+        "intro": "Start with no monthly fee, pay in Egyptian pounds, and connect your own Paymob or Kashier account with no extra platform fee.",
+        "plan": "Basic plan, in US dollars",
         "faq": [
           {
-            "q": "Is there a free Shopify alternative in Egypt?",
-            "a": "Tallaby's Starter plan has no monthly fee: you pay {orderFee} per order and no share of your sales. Shopify has no free plan, only a short trial."
+            "q": "Can I move my products from Shopify?",
+            "a": "Yes. Export your products from Shopify and import them into Tallaby. Keep your current store running until you publish the new one."
           }
-        ]
+        ],
+        "price": "{shopifyBasic} a month"
       }
     },
     "woocommerce": {
@@ -807,18 +804,16 @@
           "a": "The plugin is free, but you pay for hosting, a domain, any paid extensions and your time or a developer's to keep it updated. WooCommerce's own estimate for hosting is {wooHostingMin} to {wooHostingMax} a month."
         }
       ],
-      "shortlist": {
-        "bestFor": "Sellers with a developer who want full control of their site and hosting.",
-        "pros": [
-          "Free, open source, with no share of sales",
-          "Official Paymob plugin with installments",
-          "Egypt's governorates built into shipping zones"
+      "alternatives": {
+        "intro": "The WooCommerce plugin is free, but you run the hosting, plugins and updates yourself. On Tallaby your store is ready, with nothing to host or maintain.",
+        "plan": "WooCommerce's lowest hosting estimate, in US dollars",
+        "faq": [
+          {
+            "q": "Is WooCommerce really free?",
+            "a": "The plugin is. WooCommerce puts hosting at {wooHostingMin} to {wooHostingMax} a month, and a domain and paid extensions come on top."
+          }
         ],
-        "cons": [
-          "Hosting, security and updates are your job",
-          "Bosta plugin with mixed reviews",
-          "Fake-order checks and abandoned carts need plugins"
-        ]
+        "price": "Hosting from {wooHostingMin} a month"
       }
     },
     "expandcart": {
@@ -886,18 +881,16 @@
           "a": "When we checked, its price cards listed paid plans only, with a free trial of 14 or 15 days (its pages differ). Tallaby's Starter plan has no monthly fee and charges {orderFee} per order."
         }
       ],
-      "shortlist": {
-        "bestFor": "Sellers who want a fixed monthly price in Egyptian pounds and an app marketplace.",
-        "pros": [
-          "Priced in pounds, with no sales commission",
-          "An app marketplace and many extras",
-          "A store in several languages on every plan"
+      "alternatives": {
+        "intro": "Start with no monthly fee and pay {orderFee} per order, instead of a fixed subscription from the first month.",
+        "plan": "Standard plan",
+        "faq": [
+          {
+            "q": "How do the prices differ?",
+            "a": "ExpandCart starts at {ecStandard} a month with no order fee. Tallaby starts with no subscription at {orderFee} per order, or Plus at {basic} a month with no order fee."
+          }
         ],
-        "cons": [
-          "Products and templates are capped on Standard",
-          "Abandoned carts only on Ultimate and Business",
-          "Some Egyptian partner logos come from an older page"
-        ]
+        "price": "{ecStandard} a month"
       }
     },
     "salla": {
@@ -977,18 +970,16 @@
           "a": "When we checked, Salla said it serves Saudi Arabia and the UAE, and opening a store needed a Saudi commercial registration or freelance document, a Saudi mobile number and a Saudi bank account. Tallaby is built for sellers in Egypt."
         }
       ],
-      "shortlist": {
-        "bestFor": "Sellers in Saudi Arabia or the UAE.",
-        "pros": [
-          "A free plan with no commission",
-          "Gulf payments and carriers",
-          "More than 800 apps"
+      "alternatives": {
+        "intro": "A Salla store needs Saudi papers. Tallaby is built for selling from Egypt: prices in pounds, with Egyptian gateways and shipping companies.",
+        "plan": "Plus, the first plan with card payments, in riyals",
+        "faq": [
+          {
+            "q": "Can I open a Salla store from Egypt?",
+            "a": "A Salla store needs a Saudi commercial registration or freelance document, a Saudi mobile number and a Saudi bank account. If you sell from Egypt with Egyptian papers, Tallaby fits."
+          }
         ],
-        "cons": [
-          "Needs Saudi documents to open a store",
-          "No Egyptian gateways or carriers",
-          "Priced in Saudi riyals"
-        ]
+        "price": "Free; cards from {sallaPlus} a month"
       }
     },
     "zid": {
@@ -1068,18 +1059,199 @@
           "a": "Yes. Zid has an Egyptian site with prices in pounds and a free Starter plan. When we checked, its Egyptian payment and shipping partners were shown as logos, and online payment started on the Rise plan at {zidRise} a month."
         }
       ],
-      "shortlist": {
-        "bestFor": "Sellers who want a free plan and sell in Egypt and the Gulf.",
-        "pros": [
-          "A free Starter plan with cash on delivery",
-          "Prices in pounds on its Egyptian site",
-          "AI assistant and more than 400 apps"
+      "alternatives": {
+        "intro": "On Zid, card payments start on a paid plan. On Tallaby you connect your own Paymob or Kashier account on the Starter plan.",
+        "plan": "Rise, the first plan with card payments",
+        "faq": [
+          {
+            "q": "Isn't Zid's free plan cheaper?",
+            "a": "Zid's Starter is free with no order fee, but it takes only bank transfer and cash on delivery. Card payments start on Rise at {zidRise} a month."
+          }
         ],
-        "cons": [
-          "Online card payments start on a paid plan",
-          "Egyptian partners shown as logos; some pages are written for Saudi Arabia",
-          "Paid plans from {zidRise} a month"
-        ]
+        "price": "Free; cards from {zidRise} a month"
+      }
+    },
+    "vondera": {
+      "name": "Vondera",
+      "verdictTallaby": [
+        "You want to start with no monthly fee: {orderFee} per order on Starter.",
+        "You want payment gateways, shipping companies and your own domain on Starter.",
+        "You want to follow up abandoned checkouts without a higher plan."
+      ],
+      "verdict": [
+        "You have a shop and need a till app.",
+        "You want a merchant app from the app stores.",
+        "You prefer a fixed monthly price from the start."
+      ],
+      "cells": {
+        "freePlan": "A 7-day free trial, and no free plan",
+        "monthly": "{vonderaLaunch}, {vonderaGrowth} or {vonderaScale} a month",
+        "salesShare": "No share of sales on any plan",
+        "egpPricing": "Priced in Egyptian pounds",
+        "cod": "On every plan",
+        "egyptGateways": "Paymob, Fawry, Kashier and more from the {vonderaGrowth} plan; only VPay before it",
+        "egyptCarriers": "Bosta, Mylerz, Aramex and more from the {vonderaGrowth} plan",
+        "domain": "Your own domain from the {vonderaGrowth} plan",
+        "abandoned": "Abandoned cart recovery on the {vonderaScale} plan",
+        "arabicAdmin": "A dashboard in Arabic and English",
+        "pos": "A till app for a physical shop",
+        "mobileApp": "A merchant app for iPhone and Android"
+      },
+      "alternatives": {
+        "intro": "Start with no monthly fee. Payment gateways, shipping companies and your own domain come with the Starter plan, not a higher one.",
+        "plan": "Launch plan",
+        "faq": [
+          {
+            "q": "How do the prices differ?",
+            "a": "Vondera starts at {vonderaLaunch} a month after a 7-day trial, and you need the {vonderaGrowth} plan to connect Paymob or couriers. Tallaby is {orderFee} per order with no subscription, or Plus at {basic} a month with no order fee."
+          }
+        ],
+        "price": "{vonderaLaunch} a month"
+      }
+    },
+    "wuilt": {
+      "name": "Wuilt",
+      "verdictTallaby": [
+        "You want to edit every section and element with drag and drop.",
+        "You want your own Paymob or Kashier account.",
+        "You want AI to build the store and write your products."
+      ],
+      "verdict": [
+        "You want a store that is free for life and its payment and shipping services suit you.",
+        "You want several couriers with no contract, and the cash collected in one wallet.",
+        "You also need a company website."
+      ],
+      "cells": {
+        "freePlan": "Online stores are free for life for Egyptian customers",
+        "egpPricing": "The store is free; website plans are priced in Egyptian pounds",
+        "cod": "The cash lands in your wallet when you ship with Wuilt Shipments",
+        "egyptCarriers": "Aramex, Mylerz, Bosta and others through Wuilt Shipments",
+        "arabicAdmin": "An Arabic editing panel",
+        "bilingual": "Arabic and English, plus French and Turkish",
+        "dragDrop": "You pick ready sections instead of drag and drop",
+        "apps": "A free App Center"
+      },
+      "alternatives": {
+        "intro": "Wuilt's store is free in Egypt. Choose Tallaby when you want a design you edit with drag and drop, and your own payment gateway account.",
+        "plan": "Free store",
+        "faq": [
+          {
+            "q": "Wuilt's store is free, so why Tallaby?",
+            "a": "Wuilt has no subscription for Egyptians, and we didn't find its payment service fees published. On Tallaby you know what you pay: {orderFee} per order, and no share of your sales."
+          }
+        ],
+        "price": "Free for Egyptians"
+      }
+    },
+    "youcan": {
+      "name": "YouCan",
+      "verdictTallaby": [
+        "You want to pay your platform in Egyptian pounds, not dollars.",
+        "You want an Egyptian gateway such as Paymob or Kashier.",
+        "You want Bosta waybills and tracking in your dashboard."
+      ],
+      "verdict": [
+        "You sell in Morocco and want its local payment and courier services.",
+        "You want AI product photos.",
+        "You rely on a landing page for each product."
+      ],
+      "cells": {
+        "freePlan": "A pay-as-you-go option with no monthly price, for a share of sales",
+        "monthly": "From {ycSolo} a month",
+        "salesShare": "None on subscriptions within their limits. Pay as you go starts at {ycCodFee} for cash on delivery and {ycOnlineFee} online",
+        "egpPricing": "Priced in US dollars",
+        "cod": "Built into checkout",
+        "egyptGateways": "Its published list is YouCan Pay, Stripe and PayPal, with no Egyptian gateway",
+        "egyptCarriers": "Its courier service is for Morocco; elsewhere you ship with your own courier",
+        "fakeOrders": "Flags suspicious orders",
+        "abandoned": "Up to four reminder emails",
+        "landingPages": "Landing pages for any product",
+        "aiImages": "Mochi turns phone photos into studio shots",
+        "apps": "An app marketplace"
+      },
+      "alternatives": {
+        "intro": "Pay in pounds instead of dollars, and connect an Egyptian gateway such as Paymob or Kashier and shipping companies that work in Egypt.",
+        "plan": "Solopreneur plan, in US dollars. Pay as you go takes a share of sales instead",
+        "faq": [
+          {
+            "q": "Does YouCan have a plan with no subscription?",
+            "a": "Yes, for a share of sales that starts at {ycCodFee} for cash on delivery and {ycOnlineFee} online. Tallaby's fee is flat: {orderFee} per order, whatever its value."
+          }
+        ],
+        "price": "{ycSolo} a month, or a share of sales"
+      }
+    },
+    "wix": {
+      "name": "Wix",
+      "verdictTallaby": [
+        "You want a dashboard in Arabic.",
+        "You want an Arabic store that reads right to left without setting each element.",
+        "You want to start without paying a year up front in dollars."
+      ],
+      "verdict": [
+        "You want a general website, with a small store in it.",
+        "You want the widest choice of templates.",
+        "You work in English and sell outside Egypt."
+      ],
+      "cells": {
+        "freePlan": "A free site, but selling starts on Core",
+        "monthly": "Core at {wixCore} a month when you pay a full year up front",
+        "egpPricing": "Priced in US dollars",
+        "cod": "As a manual payment method",
+        "egyptGateways": "Kashier, PayPal, Paymentwall and Skrill; Paymob isn't on its Egypt list",
+        "arabicAdmin": "Arabic isn't on its published list of dashboard languages",
+        "bilingual": "Many languages, but you set right-to-left element by element",
+        "aiStoreBuilder": "Builds a site from a description of your business",
+        "templates": "More than 2,000 website templates",
+        "apps": "The Wix App Market",
+        "mobileApp": "An app to run the store from a phone"
+      },
+      "alternatives": {
+        "intro": "A store and dashboard in Arabic from the start, prices in Egyptian pounds, and no year to pay up front.",
+        "plan": "Core plan, in US dollars, paid a year up front",
+        "faq": [
+          {
+            "q": "Does Wix support Arabic?",
+            "a": "You can build a site in Arabic, but you set right-to-left element by element, and Arabic isn't on its list of dashboard languages. On Tallaby, themes and the dashboard work in Arabic and English."
+          }
+        ],
+        "price": "{wixCore} a month, a year up front"
+      }
+    },
+    "squarespace": {
+      "name": "Squarespace",
+      "verdictTallaby": [
+        "Your store is in Arabic.",
+        "You want an Egyptian gateway such as Paymob or Kashier.",
+        "You want to pay in Egyptian pounds, with no share of your sales taken."
+      ],
+      "verdict": [
+        "Your site is in English and polished templates matter most.",
+        "Your business is registered in a country Squarespace Payments supports.",
+        "You want automatic abandoned cart emails."
+      ],
+      "cells": {
+        "freePlan": "A 14-day free trial, and no free plan",
+        "monthly": "Basic {sqBasic} and Core {sqCore}, paid month to month",
+        "salesShare": "{sqBasicFee} of store sales on Basic, none on Core",
+        "egpPricing": "Priced in US dollars",
+        "egyptGateways": "Squarespace Payments doesn't list Egypt; the other options are Stripe and PayPal",
+        "arabicAdmin": "Arabic isn't on its published list of dashboard languages",
+        "bilingual": "No built-in right-to-left text",
+        "abandoned": "Automatic emails to shoppers who don't finish",
+        "apps": "Third-party extensions",
+        "mobileApp": "An app for orders and stock"
+      },
+      "alternatives": {
+        "intro": "An Arabic store that reads right to left, Egyptian payment gateways, prices in pounds, and no share of your sales.",
+        "plan": "Basic plan, in US dollars",
+        "faq": [
+          {
+            "q": "Does Squarespace support Arabic?",
+            "a": "Its help page says there is no built-in way to add right-to-left text. Every Tallaby theme works in Arabic and English."
+          }
+        ],
+        "price": "{sqBasic} a month"
       }
     },
     "facebook-only": {

@@ -5,7 +5,7 @@ import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
-import { COMPARE_PUBLIC, compareSlug, publicCompetitors } from "./compare.lib";
+import { COMPARE_PUBLIC, compareSlug, publicAlternatives, publicCompetitors } from "./compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "./detail-pages.lib";
 import { PRODUCT_PAGES } from "./product-pages.lib";
 import { INDUSTRIES } from "./industries.lib";
@@ -35,7 +35,7 @@ export type LlmsSection = { heading: string; links: LlmsLink[] };
 /** The linked pages, by section. Comparisons only while public (never a hidden or stale one). */
 export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()): LlmsSection[] {
   const open = publicCompetitors(comparePublic, undefined, now);
-  const alternatives = open.filter((competitor) => competitor.alternative);
+  const alternatives = publicAlternatives(comparePublic, now);
   const sections: LlmsSection[] = [
     {
       heading: "Product and pricing",
@@ -68,7 +68,7 @@ export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: nu
       ],
     },
   ];
-  if (open.length) {
+  if (open.length || alternatives.length) {
     sections.push({
       heading: "Comparisons",
       links: [

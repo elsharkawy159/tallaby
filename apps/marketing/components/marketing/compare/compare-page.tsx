@@ -26,7 +26,7 @@ export async function ComparePageView({ competitor }: { competitor: Competitor }
   const name = c("name");
   const path = `/compare/${compareSlug(competitor)}`;
   const others = compareLinkTargets(competitor, now).filter((other) => other.id !== competitor.id);
-  const alternatives = alternativesPath(competitor);
+  const alternatives = alternativesPath(competitor, now);
   const dateOf = (iso: string) => formatLongDate(iso, locale);
 
   const verdictTallaby = c.raw("verdictTallaby") as string[];

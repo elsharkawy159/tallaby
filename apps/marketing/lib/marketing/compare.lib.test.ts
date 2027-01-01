@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   alternativeCompetitors,
-  alternativesShortlist,
+  alternativesPath,
+  alternativeRobots,
   COMPARE_GROUPS,
   COMPARE_PUBLIC,
   compareLinkTargets,
@@ -16,12 +17,13 @@ import {
   factsCheckedOn,
   findCompetitorBySlug,
   isComparePublic,
+  keyRows,
   MAX_FACT_AGE_DAYS,
   MIN_VERIFIED_FACTS,
+  publicAlternatives,
   publicCompetitors,
   publishableCompetitors,
   verifiedFactCount,
-  worksInEgypt,
   type Competitor,
 } from "./compare.lib";
 import { COMPETITOR_PRICES, COPY_VARS, competitorPriceUsdCents, formatNativeCompetitorPrice, marketingPriceVars, PRICE_NAMES, PRICE_TOKENS } from "./pricing.lib";
@@ -147,19 +149,36 @@ describe("tables and sources", () => {
 });
 
 describe("alternatives", () => {
-  it("builds EasyOrders and Shopify alternatives pages", () => {
-    expect(alternativeCompetitors().map((competitor) => competitor.id)).toEqual(expect.arrayContaining(["easyorders", "shopify"]));
+  const DAY = 24 * 60 * 60 * 1000;
+  const asked = ["shopify", "easyorders", "vondera", "wuilt", "youcan", "salla", "woocommerce", "wix", "zid", "squarespace", "expandcart"];
+
+  it("builds a page for every platform the owner asked for, each with enough official facts", () => {
+    expect(alternativeCompetitors().map((competitor) => competitor.id).sort()).toEqual([...asked].sort());
+    for (const competitor of alternativeCompetitors()) expect(verifiedFactCount(competitor), competitor.id).toBeGreaterThanOrEqual(MIN_VERIFIED_FACTS);
   });
 
-  it("recommends only options that work for sellers in Egypt (no Salla)", () => {
+  it("doesn't need the detailed comparison to be released, but closes with stale facts or the switch off", () => {
     for (const competitor of alternativeCompetitors()) {
-      const list = alternativesShortlist(competitor);
-      expect(list.length, competitor.id).toBeGreaterThan(0);
-      for (const other of list) {
-        expect(worksInEgypt(other), other.id).toBe(true);
-        expect(other.id).not.toBe(competitor.id);
-      }
-      expect(list.map((other) => other.id)).not.toContain("salla");
+      const lastDay = Date.parse(`${factsCheckedOn(competitor)}T00:00:00Z`) + MAX_FACT_AGE_DAYS * DAY;
+      const ids = (on: boolean, now: number) => publicAlternatives(on, now).map((other) => other.id);
+      expect(ids(true, lastDay), competitor.id).toContain(competitor.id);
+      expect(ids(true, lastDay + DAY), competitor.id).not.toContain(competitor.id);
+      expect(ids(false, lastDay), competitor.id).toEqual([]);
+      expect(alternativesPath(competitor, lastDay), competitor.id).toBe(`/alternatives/${competitor.id}`);
+      expect(alternativeRobots(competitor, lastDay + DAY), competitor.id).toEqual({ index: false, follow: false });
+    }
+  });
+
+  it("gives the five new platforms no comparison page of their own", () => {
+    for (const id of ["vondera", "wuilt", "youcan", "wix", "squarespace"]) expect(findCompetitorBySlug(`tallaby-vs-${id}`), id).toBeUndefined();
+  });
+
+  it("keeps the short table short, and always shows something the other platform does better", () => {
+    for (const competitor of alternativeCompetitors()) {
+      const rows = keyRows(competitor);
+      expect(rows.length, competitor.id).toBeGreaterThanOrEqual(4);
+      expect(rows.length, competitor.id).toBeLessThanOrEqual(8);
+      expect(rows.some((row) => row.competitor === "y" && row.tallaby !== "y"), competitor.id).toBe(true);
     }
   });
 });

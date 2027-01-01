@@ -1,4 +1,4 @@
-import { COMPARE_PUBLIC, compareSlug, publicCompetitors } from "./compare.lib";
+import { COMPARE_PUBLIC, compareSlug, publicAlternatives, publicCompetitors } from "./compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "./detail-pages.lib";
 import { INDUSTRIES } from "./industries.lib";
 import { PRODUCT_PAGES } from "./product-pages.lib";
@@ -23,14 +23,15 @@ export function contentPagePaths(comparePublic: boolean = COMPARE_PUBLIC): strin
   ];
 }
 
-/** /compare, each released comparison and its /alternatives page; nothing while no comparison is public. */
+/** /compare, each released comparison and each public alternatives page; nothing while none is public. */
 function comparePaths(comparePublic: boolean): string[] {
   const open = publicCompetitors(comparePublic);
-  if (!open.length) return [];
+  const alternatives = publicAlternatives(comparePublic);
+  if (!open.length && !alternatives.length) return [];
   return [
     "/compare",
     ...open.map((competitor) => `/compare/${compareSlug(competitor)}`),
-    ...(open.some((competitor) => competitor.alternative) ? ["/alternatives"] : []),
-    ...open.filter((competitor) => competitor.alternative).map((competitor) => `/alternatives/${competitor.id}`),
+    ...(alternatives.length ? ["/alternatives"] : []),
+    ...alternatives.map((competitor) => `/alternatives/${competitor.id}`),
   ];
 }

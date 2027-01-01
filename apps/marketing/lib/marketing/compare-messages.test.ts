@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { alternativesShortlist, COMPARE_GROUPS, COMPETITORS, hasCostExample, publishableCompetitors } from "./compare.lib";
+import { alternativeCompetitors, COMPARE_GROUPS, COMPETITORS, hasCostExample, publishableCompetitors } from "./compare.lib";
 
 /**
  * Every message key the compare and alternatives pages read
@@ -55,11 +55,13 @@ describe.each(["ar", "en"])("compare messages (%s)", (locale) => {
     for (const key of ["verdictTallaby", "verdict", "strengths"]) expect(isList(at(c, key)), `competitors.${id}.${key}`).toBe(true);
     // A cell for every row with a fact (the table shows exactly those rows).
     for (const row of Object.keys(competitor.facts)) expect(isText(at(c, `cells.${row}`)), `competitors.${id}.cells.${row}`).toBe(true);
-    if (competitor.alternative) {
-      expect(isText(at(c, "alternatives.intro")), `competitors.${id}.alternatives.intro`).toBe(true);
-      for (const key of ["why", "steps", "faq"]) expect(isList(at(c, `alternatives.${key}`)), `competitors.${id}.alternatives.${key}`).toBe(true);
-      for (const other of alternativesShortlist(competitor)) expect(at(messages, `competitors.${other.id}.shortlist.bestFor`), `competitors.${other.id}.shortlist`).toBeTruthy();
-    }
+  });
+
+  it.each(alternativeCompetitors().map((competitor) => [competitor.id, competitor] as const))("%s: has every string its alternatives page reads", (id, competitor) => {
+    const c = at(messages, `competitors.${id}`);
+    for (const key of ["name", "alternatives.intro", "alternatives.plan", "alternatives.price"]) expect(isText(at(c, key)), `competitors.${id}.${key}`).toBe(true);
+    for (const key of ["verdictTallaby", "verdict", "alternatives.faq"]) expect(isList(at(c, key)), `competitors.${id}.${key}`).toBe(true);
+    for (const row of Object.keys(competitor.facts)) expect(isText(at(c, `cells.${row}`)), `competitors.${id}.cells.${row}`).toBe(true);
   });
 
   it("has a cost line for every competitor with a cost example, and none is skipped by accident", () => {
@@ -68,7 +70,7 @@ describe.each(["ar", "en"])("compare messages (%s)", (locale) => {
       if (hasCostExample(competitor)) expect(isText(cost), `competitors.${competitor.id}.cost`).toBe(true);
     }
     // Only a competitor with no published price may skip the block.
-    for (const competitor of COMPETITORS.filter((other) => !hasCostExample(other))) expect(competitor.prices, competitor.id).toEqual([]);
+    for (const competitor of COMPETITORS.filter((other) => other.comparePage !== false && !hasCostExample(other))) expect(competitor.prices, competitor.id).toEqual([]);
   });
 
   it("writes cost lines with the cost-example tokens, never a number", () => {

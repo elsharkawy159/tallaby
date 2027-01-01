@@ -81,9 +81,9 @@ export const SAR_PER_USD = 3.75;
  */
 export const COMPETITOR_PRICES = {
   // EasyOrders (USD): https://www.easyorders.eg/pricing.md and create-ecommerce-store-with-ai.md
-  eoOrderFee: { minor: 4, currency: "USD", per: "order", source: "https://www.easyorders.eg/pricing.md", checkedOn: "2026-11-10" },
-  eoPro: { minor: 10_000, currency: "USD", per: "month", source: "https://www.easyorders.eg/pricing.md", checkedOn: "2026-11-10" },
-  eoActivation: { minor: 500, currency: "USD", per: "once", source: "https://www.easyorders.eg/create-ecommerce-store-with-ai.md", checkedOn: "2026-11-10" },
+  eoOrderFee: { minor: 4, currency: "USD", per: "order", source: "https://www.easyorders.eg/pricing.md", checkedOn: "2027-01-01" },
+  eoPro: { minor: 10_000, currency: "USD", per: "month", source: "https://www.easyorders.eg/pricing.md", checkedOn: "2027-01-01" },
+  eoActivation: { minor: 500, currency: "USD", per: "once", source: "https://www.easyorders.eg/en/create-ecommerce-store-with-ai", checkedOn: "2027-01-01" },
   // Shopify (USD, monthly billing, as served in Egypt). Its yearly prices differed by location on 2026-11-10, so none are used.
   shopifyBasic: { minor: 2_700, currency: "USD", per: "month", source: "https://www.shopify.com/eg/pricing", checkedOn: "2026-11-10" },
   shopifyGrow: { minor: 7_200, currency: "USD", per: "month", source: "https://www.shopify.com/eg/pricing", checkedOn: "2026-11-10" },
@@ -91,19 +91,30 @@ export const COMPETITOR_PRICES = {
   /** Basic's fee on orders paid through a third-party provider (Shopify Payments isn't offered in Egypt). */
   shopifyGatewayFee: { minor: 200, currency: "percent", per: "sale", source: "https://www.shopify.com/eg/pricing", checkedOn: "2026-11-10" },
   // WooCommerce (USD): its own cost estimates.
-  wooHostingMin: { minor: 2_500, currency: "USD", per: "month", source: "https://woocommerce.com/pricing/", checkedOn: "2026-11-10" },
-  wooHostingMax: { minor: 35_000, currency: "USD", per: "month", source: "https://woocommerce.com/pricing/", checkedOn: "2026-11-10" },
-  wooExtMin: { minor: 2_900, currency: "USD", per: "year", source: "https://woocommerce.com/pricing/", checkedOn: "2026-11-10" },
-  wooExtMax: { minor: 29_900, currency: "USD", per: "year", source: "https://woocommerce.com/pricing/", checkedOn: "2026-11-10" },
+  wooHostingMin: { minor: 2_500, currency: "USD", per: "month", source: "https://woocommerce.com/pricing/", checkedOn: "2027-01-01" },
+  wooHostingMax: { minor: 35_000, currency: "USD", per: "month", source: "https://woocommerce.com/pricing/", checkedOn: "2027-01-01" },
+  wooExtMin: { minor: 2_900, currency: "USD", per: "year", source: "https://woocommerce.com/pricing/", checkedOn: "2027-01-01" },
+  wooExtMax: { minor: 29_900, currency: "USD", per: "year", source: "https://woocommerce.com/pricing/", checkedOn: "2027-01-01" },
   // ExpandCart (EGP, monthly billing).
-  ecStandard: { minor: 59_900, currency: "EGP", per: "month", source: "https://expandcart.com/ar/الاسعار/", checkedOn: "2026-11-10" },
-  ecUltimate: { minor: 459_900, currency: "EGP", per: "month", source: "https://expandcart.com/ar/الاسعار/", checkedOn: "2026-11-10" },
-  // Salla (SAR, monthly billing): its help center's plan prices.
-  sallaPlus: { minor: 9_900, currency: "SAR", per: "month", source: "https://help.salla.sa/article/أسعار-باقات-سلة-على-أجهزة-الهاتف/c4t9zj8cnotfaa1a2opd8n0f", checkedOn: "2026-11-10" },
-  sallaPro: { minor: 29_900, currency: "SAR", per: "month", source: "https://help.salla.sa/article/أسعار-باقات-سلة-على-أجهزة-الهاتف/c4t9zj8cnotfaa1a2opd8n0f", checkedOn: "2026-11-10" },
+  ecStandard: { minor: 59_900, currency: "EGP", per: "month", source: "https://expandcart.com/ar/الاسعار/", checkedOn: "2027-01-01" },
+  ecUltimate: { minor: 459_900, currency: "EGP", per: "month", source: "https://expandcart.com/ar/الاسعار/", checkedOn: "2027-01-01" },
+  // Salla (SAR, monthly billing).
+  sallaPlus: { minor: 9_900, currency: "SAR", per: "month", source: "https://salla.com/ar-sa/plans", checkedOn: "2027-01-01" },
+  sallaPro: { minor: 29_900, currency: "SAR", per: "month", source: "https://salla.com/ar-sa/plans", checkedOn: "2027-01-01" },
   // Zid Egypt (EGP, monthly billing).
-  zidRise: { minor: 112_860, currency: "EGP", per: "month", source: "https://zid.eg/ar/pricing/", checkedOn: "2026-11-10" },
-  zidGrowth: { minor: 340_860, currency: "EGP", per: "month", source: "https://zid.eg/ar/pricing/", checkedOn: "2026-11-10" },
+  zidRise: { minor: 112_860, currency: "EGP", per: "month", source: "https://zid.eg/ar/pricing/", checkedOn: "2027-01-01" },
+  zidGrowth: { minor: 340_860, currency: "EGP", per: "month", source: "https://zid.eg/ar/pricing/", checkedOn: "2027-01-01" },
+  // Read 2027-01-01 from Egypt (docs/seo-research/07-alternatives-2027-01-01.md). Wix shows the monthly share of a yearly payment.
+  vonderaLaunch: { minor: 79_900, currency: "EGP", per: "month", source: "https://www.vondera.app/en/pricing", checkedOn: "2027-01-01" },
+  vonderaGrowth: { minor: 99_900, currency: "EGP", per: "month", source: "https://www.vondera.app/en/pricing", checkedOn: "2027-01-01" },
+  vonderaScale: { minor: 149_900, currency: "EGP", per: "month", source: "https://www.vondera.app/en/pricing", checkedOn: "2027-01-01" },
+  ycSolo: { minor: 2_900, currency: "USD", per: "month", source: "https://youcan.shop/llms.txt", checkedOn: "2027-01-01" },
+  ycCodFee: { minor: 50, currency: "percent", per: "sale", source: "https://youcan.shop/en/pricing", checkedOn: "2027-01-01" },
+  ycOnlineFee: { minor: 100, currency: "percent", per: "sale", source: "https://youcan.shop/en/pricing", checkedOn: "2027-01-01" },
+  wixCore: { minor: 2_900, currency: "USD", per: "month", source: "https://www.wix.com/plans", checkedOn: "2027-01-01" },
+  sqBasic: { minor: 1_900, currency: "USD", per: "month", source: "https://www.squarespace.com/pricing", checkedOn: "2027-01-01" },
+  sqCore: { minor: 2_700, currency: "USD", per: "month", source: "https://www.squarespace.com/pricing", checkedOn: "2027-01-01" },
+  sqBasicFee: { minor: 200, currency: "percent", per: "sale", source: "https://www.squarespace.com/pricing", checkedOn: "2027-01-01" },
 } as const satisfies Record<string, CompetitorPrice>;
 
 export type CompetitorPriceKey = keyof typeof COMPETITOR_PRICES;

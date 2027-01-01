@@ -2595,12 +2595,22 @@ A free built-in app: up to five rules (order total, items, payment, product name
 - **Needs the owner's approval:** rules that act by themselves, such as confirming an order. Confirming can message the customer and charge the wallet.
 - **Other apps of the request, not built:** Printful and Gelato (the supplier engine, F-99, is for suppliers who collect the cash; Printful charges the seller once an order is confirmed, so this needs a money decision; delivery to Egypt isn't confirmed, and Gelato's docs couldn't be read). Msweq, Safka, Taager, Printlet, Scorix, Vrobo and Yozo have no public API we found. AliExpress must approve our app first.
 
+### F-213 Full footer, alternatives pages and SEO audit (tallaby.com) — P1 · Owner request 2027-01-01
+
+**Status:** [Built 2027-01-01, not deployed; no migration]
+
+- **Footer:** eight link columns (`apps/marketing/lib/marketing/footer-links.lib.ts`). A comparison joins or leaves by itself with its page.
+- **`/alternatives/<id>` for 11 platforms**, short enough to decide on: a month's cost as two receipts, 8 key rows, who each one suits, real stores, how to move, questions, sources. Public on their own, without `publish`. Facts: `docs/seo-research/07-alternatives-2027-01-01.md`.
+- **`/compare`:** every platform in one table.
+- **SEO audit and next pages, in order:** `docs/seo-research/06-seo-audit-2027-01-01.md`.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2027-01-01 | "make our footer links similar to this … create alternative pages for the competitor … simpler, so seller decide easily to go with Tallaby and show Real stores built on Tallaby section … and general comparing page … research for pages to build that improves our SEO … check google search console for tallaby.com" | F-213 | **Built** 2027-01-01, not deployed (§7) |
 | 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208 to F-212 | Labels, five gateways, ShipBlu, SEO audit and Order rules **built** 2026-12-31, not deployed (§7) |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
@@ -3832,8 +3842,19 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-212 Order rules: labels (2026-12-31)
 - [ ] F-212 Deploy: add the changelog entry
 - [ ] F-212 Rules that act by themselves (needs approval)
+- [x] F-213 Footer, 11 alternatives pages, `/compare`, SEO audit (2027-01-01)
+- [ ] F-213 Deploy: add the changelog entry, then the Search Console steps of the audit
+- [ ] F-213 Read the facts of the six older platforms again before 2027-02-08
+- [ ] F-213 Next pages: best platforms in Egypt, Shopify in Egypt, shipping prices, payment gateways
 
 ## 7. Log
+
+### 2027-01-01 — F-213 Footer, alternatives pages and SEO audit (owner request; no migration; not deployed; no changelog yet)
+
+- **Built:** the footer's eight columns, `/alternatives/<id>` for 11 platforms (five are new: Vondera, Wuilt, YouCan, Wix, Squarespace), and `/compare` as one table. Shorter English titles on 3 articles and fuller descriptions on `/blog`, `/faq`, `/terms`, `/privacy` and `/changelog`.
+- **Changed:** an alternatives page no longer waits for its comparison's `publish`. The comparisons with Salla, Zid, WooCommerce and ExpandCart stay hidden, so one page per platform competes in Google.
+- **Found:** the live home page answers a tap in 1,326 ms on phones (Search Console). The cause is about 50 animations that run off screen; the home page of F-52d, not deployed yet, has 4.
+- **Checks:** lint, types and the marketing tests; the pages in a browser in Arabic and English, 360 and 1440 px, light and dark.
 
 ### 2027-01-01 — F-202d Sales platform, phase 4: invites and employee sign-in (migrations `0250` to `0254`; not deployed; no changelog yet)
 

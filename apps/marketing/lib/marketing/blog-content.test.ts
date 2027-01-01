@@ -52,15 +52,10 @@ describe("local marketing articles", () => {
     return copy;
   };
 
-  // English titles that predate the 62-character rule. Shorten them in a copy task; never add to this list.
-  const LONG_EN_TITLES = new Set(["dms-to-store", "shipping-and-returns-costs", "write-product-descriptions"]);
-
   it("keeps every article title and excerpt inside the SERP limits", () => {
     for (const { id } of BLOG_POSTS) {
       for (const copy of [copyOf(ar, id), copyOf(en, id)]) {
-        if (!(copy === copyOf(en, id) && LONG_EN_TITLES.has(id))) {
-          expect(`${copy.title} | Tallaby`.length, id).toBeLessThanOrEqual(62);
-        }
+        expect(`${copy.title} | Tallaby`.length, id).toBeLessThanOrEqual(62);
         expect(copy.excerpt.length, id).toBeGreaterThanOrEqual(50);
         expect(copy.excerpt.length, id).toBeLessThanOrEqual(160);
       }
