@@ -14,6 +14,7 @@ export type StatusKind =
   | "commission"
   | "partner"
   | "salesMember"
+  | "lead"
   | "domain"
   | "integration"
   | "request"
@@ -122,6 +123,18 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     active: meta("Active", "success"),
     paused: meta("Paused", "danger"),
     ended: meta("Left", "neutral"),
+  },
+  // sales_leads_status_check
+  lead: {
+    new: meta("New", "warning"),
+    contacted: meta("Contacted", "primary"),
+    no_response: meta("No answer", "neutral"),
+    interested: meta("Interested", "primary"),
+    follow_up: meta("Follow up", "warning"),
+    not_interested: meta("Not interested", "neutral"),
+    invited: meta("Invited", "primary"),
+    registered: meta("Registered", "success"),
+    paid: meta("Paid", "success"),
   },
   // affiliate_commission_status
   commission: {

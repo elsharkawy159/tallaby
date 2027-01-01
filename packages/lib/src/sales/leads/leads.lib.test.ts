@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { describe, expect, it } from "vitest";
-import { emailKey, HAND_STATUSES, leadFields, LEAD_STATUSES, leadSearch, phoneKey, phoneText, searchWords } from "./leads.lib";
+import { emailKey, HAND_STATUSES, leadFields, LEAD_STATUSES, leadSearch, PHONE_COUNTRIES, phoneKey, phoneText, searchWords } from "./leads.lib";
 
 describe("the key of a phone", () => {
   it("one phone in twelve writings is one key", () => {
@@ -121,6 +121,65 @@ describe("the key of a phone", () => {
   it("is written back as people of that country write it", () => {
     expect(["201012345678", "20227654321", "966512345678"].map(phoneText)).toEqual(["01012345678", "0227654321", "+966512345678"]);
     for (const key of ["201012345678", "20227654321", "2034876543", "966512345678"]) expect(phoneKey(phoneText(key))).toBe(key);
+  });
+
+  it("a short number and a second group that starts with 0 is refused", () => {
+    for (const raw of ["1234567 - 040", "20345678 02", "123456 0401", "123 4567 - 040", "1234567 (040)"]) expect(phoneKey(raw), raw).toBeNull();
+    // A whole number in groups may have one that starts with 0.
+    for (const raw of ["010 1234 0567", "20 10 1234 0567", "10 1234 0567", "+20 10 1234 0567"]) expect(phoneKey(raw), raw).toBe("201012340567");
+    expect(phoneKey("010 12 34 50 02")).toBe("201012345002");
+  });
+
+  it("a slash after the area code and one comma at the end are read; two numbers never are", () => {
+    for (const raw of ["02/27654321", "02 / 27654321", "٠٢/٢٧٦٥٤٣٢١"]) expect(phoneKey(raw), raw).toBe("20227654321");
+    for (const raw of ["01012345678,", "01012345678،", "1012345678 ,", "010/12345678"]) expect(phoneKey(raw), raw).toBe("201012345678");
+    for (const raw of ["01012345678/01112345678", "01012345678,,", "01012345678,2", "02/27654321/22", "02/27654321-2", "101234567,", "27654321/02", "02/0227654321"]) expect(phoneKey(raw), raw).toBeNull();
+  });
+
+  it("Kuwait's business lines have seven digits", () => {
+    for (const raw of ["+965 1 888 888", "+9651888888", "00965 1888888"]) expect(phoneKey(raw), raw).toBe("9651888888");
+    for (const raw of ["+965 1888888 1", "+965 1 888 888 - 1", "+965 2234567"]) expect(phoneKey(raw), raw).toBeNull();
+  });
+});
+
+describe("the key of a phone in a file of another country", () => {
+  it("reads one without a code as that country's, in every writing, also without its zero", () => {
+    for (const raw of ["0512345678", "512345678", 512345678, "05 1234 5678", "٠٥١٢٣٤٥٦٧٨", "966512345678", 966512345678, "051/2345678"]) expect(phoneKey(raw, "966"), String(raw)).toBe("966512345678");
+    expect(phoneKey("011 234 5678", "966")).toBe("966112345678");
+    expect(phoneKey("050 123 4567", "971")).toBe("971501234567");
+    expect(phoneKey("04 234 5678", "971")).toBe("97142345678");
+    expect(phoneKey("50012345", "965")).toBe("96550012345");
+    expect(phoneKey("1888888", "965")).toBe("9651888888");
+    expect(phoneKey("(212) 555-0100", "1")).toBe("12125550100");
+    expect(phoneKey("06 6982 1234", "39")).toBe("390669821234");
+    expect(phoneKey("0532 123 45 67", "90")).toBe("905321234567");
+  });
+
+  it("changes nothing for one with + or 00", () => {
+    for (const country of ["20", "966", "90", "1"] as const) {
+      expect(phoneKey("+201012345678", country)).toBe("201012345678");
+      expect(phoneKey("0020 10 1234 5678", country)).toBe("201012345678");
+      expect(phoneKey("+971 50 123 4567", country)).toBe("971501234567");
+      expect(phoneKey("+97150123456", country)).toBeNull();
+    }
+  });
+
+  it("refuses what isn't sure, and Egypt's numbers among them", () => {
+    for (const raw of ["01012345678", 1012345678, "201012345678", "0227654321", "051234567", "05123456789", "5.12E+08", "512345678.0", "0512345678 2", "0512345678 - 12", "0512345678/0551234567", "00512345678", "5123456 07", "971501234567", "16789"])
+      expect(phoneKey(raw, "966"), String(raw)).toBeNull();
+    expect(phoneKey("01012345678", "90")).toBeNull();
+    expect(phoneKey("01012345678", "44")).toBeNull();
+    // Germany's lengths differ: with its code but no +, or without its zero, it could be another number.
+    expect([phoneKey("491512345678", "49"), phoneKey("30123456", "49"), phoneKey("030 123456", "49")]).toEqual([null, null, "4930123456"]);
+  });
+
+  it("Egypt is the default", () => {
+    for (const raw of ["01012345678", "0227654321", 1012345678, "0512345678", "+966512345678"]) expect(phoneKey(raw, "20"), String(raw)).toBe(phoneKey(raw));
+  });
+
+  it("every country of the list can be chosen", () => {
+    expect(PHONE_COUNTRIES[0]).toBe("20");
+    expect(new Set(PHONE_COUNTRIES).size).toBe(27);
   });
 });
 

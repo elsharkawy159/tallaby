@@ -18,7 +18,7 @@ describe("what reaches the browser", () => {
   it.each(browser)("$file never imports pay code, and takes only types from the server", ({ source }) => {
     for (const { type, from } of imports(source)) {
       expect(from).not.toMatch(/sales\/private/);
-      if (/@workspace\/(db|lib\/sales\/server)|sales-pages\.server$/.test(from)) expect(type, from).toBe(true);
+      if (/@workspace\/(db|lib\/sales\/server)|(?:sales|leads)-pages\.server$/.test(from)) expect(type, from).toBe(true);
     }
   });
 

@@ -217,6 +217,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   // A bonus credit approved, rejected or reopened, and when a first payment counts (0249). The threshold is no pay
   "sales_credit_decided",
   "sales_settings_saved",
+  // Leads imported from a file and exported (0258). The file's name, counts and filters, never a lead or what was searched for
+  "sales_leads_import_started",
+  "sales_leads_imported",
+  "sales_leads_exported",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

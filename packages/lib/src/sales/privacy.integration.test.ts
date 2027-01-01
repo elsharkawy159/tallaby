@@ -71,6 +71,8 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
   }, 120_000);
   afterAll(async () => {
     vi.restoreAllMocks();
+    await d.db.delete(d.salesLeads).where(d.eq(d.salesLeads.createdBy, owner));
+    await d.db.delete(d.salesLeadImports).where(d.eq(d.salesLeadImports.createdBy, owner));
     await cleanUp();
   }, 120_000);
 
@@ -203,6 +205,23 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     assignLeads: async (p) => {
       const { viewer, leadId } = await leadOf(p);
       return [await s.assignLeads(viewer, { leadIds: [leadId], to: null }), await s.assignLeads({ kind: "admin", userId: runner }, { leadIds: [leadId], to: null })];
+    },
+    checkImport: async (p) => {
+      const rows = [{ row: 2, cells: { businessName: "Shop", email: p.email } }];
+      return [await s.checkImport(owner, { rows }), await s.checkImport(runner, { rows }), await s.checkImport(p.userId, { rows })];
+    },
+    startImport: async () => s.startImport(owner, { fileName: "a.csv", rows: 1, mapping: {} }),
+    importBatch: async (p) => {
+      const file = await s.startImport(owner, { fileName: "a.csv", rows: 1, mapping: {} });
+      if (!file.ok) throw new Error(inspect(file));
+      const rows = [{ row: 2, cells: { businessName: "Shop", email: `${randomUUID()}@example.test` } }];
+      return [await s.importBatch(owner, { importId: file.importId, batch: 0, rows, assignTo: { evenly: [p.memberId] } }), await s.finishImport(owner, file.importId)];
+    },
+    finishImport: async () => s.finishImport(owner, randomUUID()),
+    listImports: async () => s.listImports(owner),
+    exportLeads: async (p) => {
+      await leadOf(p);
+      return [await s.exportLeads(owner, { ownerId: p.memberId }), await s.exportLeads(runner, {})];
     },
     listLeads: async (p) => {
       const { viewer } = await leadOf(p);

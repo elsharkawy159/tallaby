@@ -14,6 +14,7 @@ import {
   walletStatus,
   walletTopUpStatus,
 } from "@workspace/db/schema";
+import { LEAD_STATUSES } from "@workspace/lib/sales/leads";
 import { WHATSAPP_MESSAGE_STATUSES } from "@workspace/lib/whatsapp/admin";
 import { STATUS_MAP, statusMeta, type StatusKind } from "./status";
 
@@ -31,6 +32,7 @@ const ENUMS: [StatusKind, readonly string[]][] = [
   ["shipment", shipmentStatus.enumValues],
   // CHECK constraints in the schema, which carry no enum object.
   ["salesMember", ["invited", "active", "paused", "ended"]],
+  ["lead", LEAD_STATUSES],
   ["site", ["draft", "published", "unpublished"]],
   ["store", ["active", "archived", "suspended"]],
   ["domain", ["pending", "active", "failed"]],

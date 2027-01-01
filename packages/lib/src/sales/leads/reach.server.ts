@@ -66,23 +66,29 @@ export const isOpenLead = sql<boolean>`${salesLeads.status} NOT IN (${closed})`;
 /** Later than any time the lead has, also when two saves meet: `updateLead` compares it. */
 export const savedNow = sql`greatest(clock_timestamp(), ${salesLeads.updatedAt} + interval '1 microsecond')`;
 
-type Holder = { ownerMemberId: string | null; teamManagerId: string | null };
+export type Holder = { ownerMemberId: string | null; teamManagerId: string | null };
 /** Who has a lead, as its history keeps it. */
 export const holderValue = (holder: Holder) => (holder.ownerMemberId ? `member:${holder.ownerMemberId}` : holder.teamManagerId ? `team:${holder.teamManagerId}` : null);
 
 /** Who changes a lead; null: the system. */
 type Actor = { kind: "member" | "admin"; id: string } | null;
+const NOBODY: Holder = { ownerMemberId: null, teamManagerId: null };
 
-/** Gives leads the caller has locked to somebody, or to nobody, with a row of history each: at the real time, because a sign-up asks who had the lead at its moment. */
+/** The history of leads that were given: one row each, at the real time, because a sign-up asks who had the lead at its moment. */
+export async function recordGiven(tx: Tx, actor: Actor, given: { id: string; from?: Holder; to: Holder }[]): Promise<void> {
+  // By thousands: a row has five values, and a query takes 65,534.
+  for (let at = 0; at < given.length; at += 5000) {
+    await tx.insert(salesLeadActivities).values(
+      given.slice(at, at + 5000).map(({ id, from = NOBODY, to }) => ({ leadId: id, kind: "assignment", fromValue: holderValue(from), toValue: holderValue(to), actorKind: actor?.kind, actorId: actor?.id, createdAt: sql`clock_timestamp()` })),
+    );
+  }
+}
+
+/** Gives leads the caller has locked to somebody, or to nobody, with their history. */
 export async function giveLeads(tx: Tx, actor: Actor, leads: (Holder & { id: string })[], to: Holder): Promise<void> {
   if (leads.length === 0) return;
   await tx.update(salesLeads).set({ ...to, updatedAt: savedNow }).where(sql`${salesLeads.id} = ANY(${`{${leads.map((lead) => lead.id).join(",")}}`}::uuid[])`);
-  // By thousands: a row has five values, and a query takes 65,534.
-  for (let at = 0; at < leads.length; at += 5000) {
-    await tx.insert(salesLeadActivities).values(
-      leads.slice(at, at + 5000).map((lead) => ({ leadId: lead.id, kind: "assignment", fromValue: holderValue(lead), toValue: holderValue(to), actorKind: actor?.kind, actorId: actor?.id, createdAt: sql`clock_timestamp()` })),
-    );
-  }
+  await recordGiven(tx, actor, leads.map((lead) => ({ id: lead.id, from: lead, to })));
 }
 
 /** A lead that was closed is open again: when its owner left meanwhile, it goes to their team, as their open ones did. */

@@ -1,6 +1,7 @@
 import {
   Activity,
   Coins,
+  Contact,
   CreditCard,
   Globe,
   HandCoins,
@@ -172,6 +173,7 @@ export const sidebarSections: SidebarSection[] = [
     permission: "canManageUsers",
     links: [
       { key: "salesPeople", title: "People", icon: IdCard, pages: [{ href: "/sales/people", title: "Sales people", keywords: "employees managers salary targets" }] },
+      { key: "salesLeads", title: "Leads", icon: Contact, pages: [{ href: "/sales/leads", title: "Leads", keywords: "shops contacts prospects assign import excel csv" }] },
       { key: "salesTemplates", title: "Templates", icon: LayoutTemplate, pages: [{ href: "/sales/templates", title: "Plan templates", keywords: "bonus targets" }] },
       { key: "salesAccess", title: "Access", icon: KeyRound, pages: [{ href: "/sales/access", title: "Sales access", keywords: "permissions pay" }] },
     ],

@@ -1,0 +1,28 @@
+/** The fields of a lead as they are typed (ROADMAP.md F-202d), and what of them changed. */
+import type { LeadDetail, LeadInput } from "@workspace/lib/sales/leads";
+
+export const LEAD_FORM_FIELDS = ["businessName", "contactName", "phone", "email", "industry", "city", "website", "source", "score", "nextFollowUp", "socialLinks", "note"] as const;
+export type LeadFormField = (typeof LEAD_FORM_FIELDS)[number];
+export type LeadForm = Record<LeadFormField, string>;
+
+export const leadForm = (lead: Pick<LeadDetail, LeadFormField>): LeadForm => ({
+  ...(Object.fromEntries(LEAD_FORM_FIELDS.map((field) => [field, String(lead[field] ?? "")])) as LeadForm),
+  socialLinks: lead.socialLinks.join("\n"),
+});
+export const isSameForm = (a: LeadForm, b: LeadForm) => LEAD_FORM_FIELDS.every((field) => a[field] === b[field]);
+
+/** Only what changed goes to the server, so an old value that wouldn't pass today never stops another field. */
+export function changesOf(form: LeadForm, base: LeadForm): { fields: LeadInput } | { wrong: LeadFormField[] } {
+  const fields: LeadInput = {};
+  for (const field of LEAD_FORM_FIELDS) {
+    if (form[field] === base[field]) continue;
+    const typed = form[field].trim();
+    if (field === "score") {
+      if (typed && !/^\d{1,3}$/.test(typed)) return { wrong: [field] };
+      fields.score = typed ? Number(typed) : null;
+    } else if (field === "socialLinks") fields.socialLinks = typed.split("\n").map((link) => link.trim()).filter(Boolean);
+    else if (field === "industry") fields.industry = (typed || null) as LeadInput["industry"];
+    else fields[field] = typed || null;
+  }
+  return { fields };
+}

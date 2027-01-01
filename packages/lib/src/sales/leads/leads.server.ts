@@ -18,17 +18,17 @@ import { longText } from "../input.lib";
 import { can, type SalesRole } from "../roles.lib";
 import { hashOf } from "../token.server";
 import {
-  ASSIGN_MAX, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
+  ASSIGN_MAX, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
   type LeadActivity, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadRefusal, type LeadResult, type LeadRow, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
-import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type LeadReach } from "./reach.server";
+import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type Holder, type LeadReach } from "./reach.server";
 
 type Lead = typeof salesLeads.$inferSelect;
 type Activity = Omit<typeof salesLeadActivities.$inferInsert, "leadId" | "actorKind" | "actorId">;
 
 /** A refusal: thrown, so it undoes what the same call wrote. */
-class LeadError extends Error {
-  constructor(readonly code: LeadErrorCode, readonly more: Pick<LeadRefusal, "fields" | "whose" | "leadId"> = {}) {
+export class LeadError extends Error {
+  constructor(readonly code: LeadErrorCode, readonly more: Pick<LeadRefusal, "fields" | "whose" | "leadId" | "assigneeIds"> = {}) {
     super(code);
   }
 }
@@ -37,7 +37,7 @@ class LeadError extends Error {
 const BUSY = ["40P01", "55P03"];
 
 /** One write in a transaction (a savepoint inside the caller's): saved whole, or refused with nothing saved. A blocked one is tried once more. */
-async function leadChange<T extends object>(q: Queryable, run: (tx: Tx) => Promise<T>, again = true): Promise<LeadResult<T>> {
+export async function leadChange<T extends object>(q: Queryable, run: (tx: Tx) => Promise<T>, again = true): Promise<LeadResult<T>> {
   try {
     return { ok: true, ...(await q.transaction(run)) };
   } catch (error) {
@@ -50,7 +50,7 @@ async function leadChange<T extends object>(q: Queryable, run: (tx: Tx) => Promi
 }
 
 const isClosed = (status: string) => CLOSED_STATUSES.includes(status as LeadStatus);
-const invalid = (...fields: string[]) => new LeadError("invalid", { fields });
+export const invalid = (...fields: string[]) => new LeadError("invalid", { fields });
 
 /** The viewer's reach and the lead, both locked, or `not_found`: also one that was forgotten, so nobody writes about its merchant again. */
 async function lockLead(tx: Tx, viewer: LeadViewer, leadId: string): Promise<{ reach: LeadReach; lead: Lead }> {
@@ -99,7 +99,7 @@ async function save(tx: Tx, reach: LeadReach, lead: Lead, changes: Partial<Recor
 }
 
 /** The columns of some typed fields. */
-function columnsOf(fields: Partial<LeadFields>) {
+export function columnsOf(fields: Partial<LeadFields>) {
   const { phone, email, socialLinks, ...same } = fields;
   return {
     ...same,
@@ -245,14 +245,14 @@ export async function logContact(viewer: LeadViewer, input: LogContactInput, q: 
   });
 }
 
-const assignSchema = z.strictObject({
-  leadIds: z.array(idSchema).min(1).max(ASSIGN_MAX),
-  to: z.union([z.strictObject({ memberId: idSchema }), z.strictObject({ teamManagerId: idSchema }), z.null()]),
-});
+/** A person, a manager's team, or several people who share the leads evenly. */
+export const receiverSchema = z.union([z.strictObject({ memberId: idSchema }), z.strictObject({ teamManagerId: idSchema }), z.strictObject({ evenly: z.array(idSchema).min(1).max(SHARE_MAX) })]);
+export type LeadReceiver = z.input<typeof receiverSchema>;
+const assignSchema = z.strictObject({ leadIds: z.array(idSchema).min(1).max(ASSIGN_MAX), to: receiverSchema.nullable() });
 export type AssignLeadsInput = z.input<typeof assignSchema>;
 
 /**
- * Gives leads to a person, to a manager's team, or to nobody. A manager gives only inside
+ * Gives leads to a person, to a manager's team, evenly to several people, or to nobody. A manager gives only inside
  * their own team. `skipped`: out of reach, or there already. The merchant of a registered
  * lead stays where they are.
  */
@@ -263,7 +263,7 @@ export async function assignLeads(viewer: LeadViewer, input: AssignLeadsInput, q
     const { leadIds, to } = parseInput(assignSchema, input);
     // Out of every team is for an admin.
     if (!to && reach.kind === "member") throw new LeadError("not_allowed");
-    const holder = to ? await lockAssignee(tx, reach, to) : { ownerMemberId: null, teamManagerId: null };
+    const holdersFor = await lockReceiver(tx, reach, to);
     const ids = [...new Set(leadIds.map((id) => id.toLowerCase()))];
     const leads = await tx
       .select({ id: salesLeads.id, ownerMemberId: salesLeads.ownerMemberId, teamManagerId: salesLeads.teamManagerId })
@@ -271,31 +271,51 @@ export async function assignLeads(viewer: LeadViewer, input: AssignLeadsInput, q
       .where(and(inArray(salesLeads.id, ids), inReach(reach)))
       .orderBy(salesLeads.id)
       .for("update");
-    const moving = leads.filter((lead) => lead.ownerMemberId !== holder.ownerMemberId || lead.teamManagerId !== holder.teamManagerId);
-    await giveLeads(tx, reach, moving, holder);
+    const holders = holdersFor(leads);
+    const groups = new Map<string, { to: Holder; leads: typeof leads }>();
+    for (const [at, lead] of leads.entries()) {
+      const holder = holders[at]!;
+      if (lead.ownerMemberId === holder.ownerMemberId && lead.teamManagerId === holder.teamManagerId) continue;
+      const key = holder.ownerMemberId ?? holder.teamManagerId ?? "";
+      groups.set(key, { to: holder, leads: [...(groups.get(key)?.leads ?? []), lead] });
+    }
+    for (const group of groups.values()) await giveLeads(tx, reach, group.leads, group.to);
+    const moving = [...groups.values()].flatMap((group) => group.leads);
     return { moved: moving.length, skipped: ids.length - moving.length };
   });
 }
 
-/** Who gets the leads, locked so they can't leave meanwhile. They must be active, or nobody would see the leads; the leads can wait for somebody who starts later. */
-async function lockAssignee(tx: Tx, reach: LeadReach, to: { memberId: string } | { teamManagerId: string }) {
+/**
+ * Who gets leads, locked so they can't leave meanwhile. They must be active, or nobody would
+ * see the leads; the leads can wait for somebody who starts later. Answers who each lead goes
+ * to, by who has it now; `before`: how many of the same file were shared already.
+ */
+export async function lockReceiver(tx: Tx, reach: LeadReach, to: z.output<typeof receiverSchema> | null): Promise<(leads: Pick<Holder, "ownerMemberId">[], before?: number) => Holder[]> {
+  if (!to) return (leads) => leads.map(() => ({ ownerMemberId: null, teamManagerId: null }));
   const toTeam = "teamManagerId" in to;
-  const id = toTeam ? to.teamManagerId : to.memberId;
-  const [person] = await tx
-    .select({ role: sql<SalesRole>`${salesMembers.role}`, managerId: salesMembers.managerId })
+  const ids = [...new Set((toTeam ? [to.teamManagerId] : "evenly" in to ? to.evenly : [to.memberId]).map((id) => id.toLowerCase()))];
+  const people = await tx
+    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}`, managerId: salesMembers.managerId })
     .from(salesMembers)
-    .where(and(eq(salesMembers.id, id), eq(salesMembers.status, "active")))
+    .where(and(inArray(salesMembers.id, ids), eq(salesMembers.status, "active")))
+    .orderBy(salesMembers.id)
     .for("share");
-  const fits = person && can(person.role, toTeam ? "leads.team" : "leads.own");
-  const inTeam = reach.kind === "admin" || id === reach.id || (!toTeam && person?.managerId === reach.id);
-  if (!fits || !inTeam) throw new LeadError("assignee_invalid");
-  return toTeam ? { ownerMemberId: null, teamManagerId: id } : { ownerMemberId: id, teamManagerId: null };
+  const fits = new Set(
+    people
+      .filter((person) => can(person.role, toTeam ? "leads.team" : "leads.own"))
+      .filter((person) => reach.kind === "admin" || person.id === reach.id || (!toTeam && person.managerId === reach.id))
+      .map((person) => person.id),
+  );
+  const assigneeIds = ids.filter((id) => !fits.has(id));
+  if (assigneeIds.length) throw new LeadError("assignee_invalid", "evenly" in to ? { assigneeIds } : {});
+  if (toTeam) return (leads) => leads.map(() => ({ ownerMemberId: null, teamManagerId: ids[0]! }));
+  return (leads, before = 0) => shareEvenly(leads.map((lead) => lead.ownerMemberId), ids, before).map((id) => ({ ownerMemberId: id, teamManagerId: null }));
 }
 
 /* ---------------------------------------------------------------- reading */
 
-const owners = alias(salesMembers, "lead_owner");
-const managers = alias(salesMembers, "lead_manager");
+export const owners = alias(salesMembers, "lead_owner");
+export const managers = alias(salesMembers, "lead_manager");
 
 const ROW = {
   id: salesLeads.id,
@@ -354,6 +374,16 @@ function searched(typed: string): SQL {
   )!;
 }
 
+/** What a checked filter asks for, but the status and who asks. */
+export const matches = ({ search, ownerId, industry, city, due }: Pick<z.output<typeof leadFilter>, "search" | "ownerId" | "industry" | "city" | "due">): SQL | undefined =>
+  and(
+    search?.trim() ? searched(search) : undefined,
+    ownerId === "none" ? isNull(salesLeads.ownerMemberId) : ownerId ? eq(salesLeads.ownerMemberId, ownerId) : undefined,
+    industry ? eq(salesLeads.industry, industry) : undefined,
+    city ? sql`lower(${salesLeads.city}) = lower(${city})` : undefined,
+    due ? and(isOpenLead, due === "today" ? eq(salesLeads.nextFollowUp, cairoToday()) : sql`${salesLeads.nextFollowUp} < ${cairoToday()}::date`) : undefined,
+  );
+
 /** One page of the leads the viewer reaches; a page past the end is the last one. `counts` are of every status, with the other filters. */
 export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Queryable = db): Promise<{ rows: LeadRow[]; total: number; counts: Record<LeadStatus, number> }> {
   const counts = Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<LeadStatus, number>;
@@ -364,14 +394,7 @@ export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Query
     return await q.transaction(async (tx) => {
       const reach = await leadReach(tx, viewer);
       if (!reach) return { rows: [], total: 0, counts };
-      const where = and(
-        inReach(reach),
-        search?.trim() ? searched(search) : undefined,
-        ownerId === "none" ? isNull(salesLeads.ownerMemberId) : ownerId ? eq(salesLeads.ownerMemberId, ownerId) : undefined,
-        industry ? eq(salesLeads.industry, industry) : undefined,
-        city ? sql`lower(${salesLeads.city}) = lower(${city})` : undefined,
-        due ? and(isOpenLead, due === "today" ? eq(salesLeads.nextFollowUp, cairoToday()) : sql`${salesLeads.nextFollowUp} < ${cairoToday()}::date`) : undefined,
-      );
+      const where = and(inReach(reach), matches({ search, ownerId, industry, city, due }));
       for (const row of await tx.select({ status: sql<LeadStatus>`${salesLeads.status}`, leads: count() }).from(salesLeads).where(where).groupBy(salesLeads.status)) counts[row.status] = row.leads;
       const total = status ? counts[status] : Object.values(counts).reduce((sum, leads) => sum + leads, 0);
       if (total === 0) return { rows: [], total, counts };
