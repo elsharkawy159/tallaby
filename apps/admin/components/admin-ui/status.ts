@@ -124,17 +124,17 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     paused: meta("Paused", "danger"),
     ended: meta("Left", "neutral"),
   },
-  // sales_leads_status_check
+  // sales_leads_status_check. The employees read the same words (apps/partners, team.leads.statuses).
   lead: {
     new: meta("New", "warning"),
     contacted: meta("Contacted", "primary"),
-    no_response: meta("No answer", "neutral"),
+    no_response: meta("No response", "neutral"),
     interested: meta("Interested", "primary"),
-    follow_up: meta("Follow up", "warning"),
+    follow_up: meta("Needs a follow-up", "warning"),
     not_interested: meta("Not interested", "neutral"),
     invited: meta("Invited", "primary"),
-    registered: meta("Registered", "success"),
-    paid: meta("Paid", "success"),
+    registered: meta("Opened a store", "success"),
+    paid: meta("First payment made", "success"),
   },
   // affiliate_commission_status
   commission: {

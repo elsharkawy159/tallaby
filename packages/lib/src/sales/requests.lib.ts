@@ -52,8 +52,8 @@ export function merchantKey(typed: string): string | null {
     const email = emailKey(word);
     if (email) return email;
   }
-  // Digits in a link are a product's or an order's.
-  const phone = phoneIn(text.replace(new RegExp(`[^${BETWEEN}]+`, "g"), (word) => (addressIn(word) ? "|" : word)));
+  // Digits in a link are a product's or an order's, but WhatsApp's are a phone.
+  const phone = phoneIn(text.replace(new RegExp(`[^${BETWEEN}]+`, "g"), (word) => (addressIn(word) ? `|${whatsAppIn(word) ?? ""}|` : word)));
   if (phone) return phone;
   const roots = [storeRootDomain(), storefrontRootDomain()].map(hostnameOf);
   const host = words.map(addressIn).find((name) => name && !roots.includes(name));
@@ -77,10 +77,16 @@ function firstOfSeveral(run: string): string | null {
   return phones(run).find(({ rest }) => phones(rest).length)?.key ?? null;
 }
 
-/** The host of a word with a dot in it, or null. */
+/** The phone of a link to a chat: `wa.me/201012345678`. It always has its country's code there. */
+const whatsAppIn = (word: string) => {
+  const digits = /^(?:https?:\/\/)?(?:www\.)?(?:wa\.me\/|(?:api|web)\.whatsapp\.com\/send\/?\?(?:.*&)?phone=)(?:\+|%2b)?(\d+)/.exec(word)?.[1];
+  return digits && `+${digits}`;
+};
+
+/** The host of a word with a dot in it, or null. Nothing ends in digits there: "Mr.Ahmed-01012345678" is a name and a phone. */
 const addressIn = (word: string) => {
   const host = hostOf(word);
-  return host?.includes(".") ? host : null;
+  return host && /\.(?:[a-z]+|xn--[a-z\d-]+)$/.test(host) ? host : null;
 };
 
 function hostOf(word: string): string | null {

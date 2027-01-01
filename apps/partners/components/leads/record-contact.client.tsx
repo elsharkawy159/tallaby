@@ -25,9 +25,15 @@ export function RecordContact({ lead, today, kind: first, opened, onClose }: { l
   const fields = useFields();
   const { id, isWrong } = fields;
   const [kind, setKind] = useState(first);
-  // Null until somebody changes it: the page may come again with another day.
-  const [day, setDay] = useState<string | null>(null);
-  const shownDay = day ?? nextDay(lead.nextFollowUp, today);
+  // Null until somebody changes it: the page may come again with another day. `was`: the one they changed.
+  const [picked, setPicked] = useState<{ day: string; was: string } | null>(null);
+  const savedDay = nextDay(lead.nextFollowUp, today);
+  const shownDay = picked?.day ?? savedDay;
+  const pickDay = (day: string) => {
+    const was = picked?.was ?? savedDay;
+    // Back to where they started is no change.
+    setPicked(day === was ? null : { day, was });
+  };
   const [tried, setTried] = useState<{ form: string; entryKey: string } | null>(null);
   const box = useRef<HTMLFormElement>(null);
   const { pending, result, run, reset } = useServerAction(recordContact, { error: "generic" } as Answer, ({ error }) => {
@@ -60,7 +66,7 @@ export function RecordContact({ lead, today, kind: first, opened, onClose }: { l
       }}
       onSubmit={onSubmitFields((field, form) => {
         if (pending) return;
-        const typed: ContactForm = { kind, status: field("status") as LeadStatus | "", text: field("text"), nextFollowUp: day };
+        const typed: ContactForm = { kind, status: field("status") as LeadStatus | "", text: field("text"), nextFollowUp: picked?.day ?? null };
         if (!fields.accepts(contactFormSchema(today), { ...typed, nextFollowUp: shownDay }, form)) return;
         // The same form sent again, after an answer that was lost, is the same contact.
         const same = JSON.stringify(typed);
@@ -97,7 +103,7 @@ export function RecordContact({ lead, today, kind: first, opened, onClose }: { l
         <textarea id={id("text")} name="text" rows={2} dir="auto" className={`${AREA} text-start`} {...invalidProps(id("text"), textError)} />
       </Field>
       <Field label={t("next")} hint={tInvite("optional")} note={nextNote} htmlFor={id("nextFollowUp")} error={dayError} className="max-w-[300px] max-[600px]:max-w-none">
-        <TextInput id={id("nextFollowUp")} name="nextFollowUp" type="date" min={today} value={shownDay} onChange={(event) => setDay(event.target.value)} className="text-start" {...invalidProps(id("nextFollowUp"), dayError)} />
+        <TextInput id={id("nextFollowUp")} name="nextFollowUp" type="date" min={today} value={shownDay} onChange={(event) => pickDay(event.target.value)} className="text-start" {...invalidProps(id("nextFollowUp"), dayError)} />
       </Field>
       {refused && <LeadRefusal refused={refused} />}
       <div className="flex flex-wrap gap-2 max-[600px]:[&>*]:flex-1">

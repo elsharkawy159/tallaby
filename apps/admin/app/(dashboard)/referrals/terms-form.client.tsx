@@ -52,14 +52,15 @@ export function PartnerTermsForm({ partnerId, name, terms }: { partnerId: string
   const ready = percent !== null && months !== null && note.trim().length >= PARTNER_TERMS_NOTE_MIN;
 
   const noAnswer = () => ({ success: false as const, error: NO_ANSWER });
-  const look = async () => {
+  /** `isSaid`: why saving failed was said already, and it may be the same again. */
+  const look = async (isSaid = false) => {
     const result = await previewPartnerTermsAction({ partnerId, percent, months, appliesTo }).catch(noAnswer);
     if (result.success) {
       setPreview(result.preview);
       setRewardBoth(false);
-    } else toast.error(result.error);
+    } else if (!isSaid) toast.error(result.error);
   };
-  const review = () => startTransition(look);
+  const review = () => startTransition(() => look());
   const save = () =>
     startTransition(async () => {
       formId.current ??= crypto.randomUUID();
@@ -69,7 +70,7 @@ export function PartnerTermsForm({ partnerId, name, terms }: { partnerId: string
         // It may be saved: the same form sent again answers that, so nothing closes.
         if (result.error === NO_ANSWER) return;
         // What the admin saw may be old: the merchants are counted again.
-        await look();
+        await look(true);
         return;
       }
       toast.success(result.message);

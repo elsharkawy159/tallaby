@@ -1,6 +1,8 @@
 import type { CaseKind } from "@workspace/lib/sales";
 
-/** Every English text of Admin › Sales team › Conflicts (F-202d). Refusals are in `ERRORS`. */
+const NO_CONTACTS = "Don't write names, phones or emails.";
+
+/** Every English text of Admin › Sales team › Conflicts and requests (F-202d). Refusals are in `ERRORS`. */
 export const CONFLICTS_COPY = {
   intro: "Decide which employee a merchant counts for. Nothing changes until you decide.",
   all: "All",
@@ -65,7 +67,7 @@ export const CONFLICTS_COPY = {
     unpaid: "The merchant hasn't paid yet. Their first payment won't be credited to this employee if the partner still earns then, unless you reward both.",
     both: "Reward both: also credit the first payment when it comes",
     double: "Why reward both?",
-    doubleHint: "The partner and the employee are both rewarded for this merchant. This needs its own reason.",
+    doubleHint: `The partner and the employee are both rewarded for this merchant. This needs its own reason. ${NO_CONTACTS}`,
     done: "The merchant is theirs now.",
   },
   refuse: {
@@ -78,7 +80,7 @@ export const CONFLICTS_COPY = {
     doneLeft: "Closed.",
   },
   reason: "Reason",
-  reasonHint: "Every admin can read this in the activity log.",
+  reasonHint: `Every admin can read this in the activity log. ${NO_CONTACTS}`,
   reasonRead: "The employee reads this. Don't write whether the store exists, who has it, or that a partner is involved.",
   reasonShort: "Write at least 3 characters.",
 } as const;

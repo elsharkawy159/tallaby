@@ -10,7 +10,8 @@ import en from "@/messages/en.json";
 const actions = vi.hoisted(() => ({ addLead: vi.fn(), saveLead: vi.fn(), setLeadStatus: vi.fn(), recordContact: vi.fn(), giveLeads: vi.fn(), changeLeads: vi.fn() }));
 vi.mock("@/actions/leads", () => actions);
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 import { AddLead } from "./add-lead.client";
 import { ManyLeads, PickLead } from "./bulk.client";
@@ -95,6 +96,31 @@ describe("recording a contact", () => {
     expect(sent()[2]).toMatchObject({ nextFollowUp: "2027-01-20" });
   });
 
+  it("a day that was picked and cleared again is no change, so a manager's new day stays", async () => {
+    await draw(contact());
+    await type("nextFollowUp", "2027-01-20");
+    await type("nextFollowUp", "");
+    await draw(contact({ nextFollowUp: "2027-01-17", updatedAt: "2" }));
+    expect(field("nextFollowUp").value).toBe("2027-01-17");
+    await press(button("Save the contact"));
+    expect(sent()[0]).not.toHaveProperty("nextFollowUp");
+    // Seen and cleared, it goes.
+    await type("nextFollowUp", "");
+    await press(button("Save the contact"));
+    expect(sent()[1]).toMatchObject({ nextFollowUp: null });
+  });
+
+  it("the same when the manager's day came while another one was picked", async () => {
+    await draw(contact());
+    await type("nextFollowUp", "2027-01-20");
+    await draw(contact({ nextFollowUp: "2027-01-17", updatedAt: "2" }));
+    expect(field("nextFollowUp").value, "what was picked stays").toBe("2027-01-20");
+    await type("nextFollowUp", "");
+    expect(field("nextFollowUp").value).toBe("2027-01-17");
+    await press(button("Save the contact"));
+    expect(sent()[0]).not.toHaveProperty("nextFollowUp");
+  });
+
   it("sent again unchanged it has the same key; changed, it is another contact", async () => {
     await draw(contact());
     await type("text", "Spoke");
@@ -168,6 +194,7 @@ describe("the details of a lead", () => {
 
 describe("adding a lead", () => {
   const words = en.team.leads.add;
+  const isWrong = (name: string) => field(name).getAttribute("aria-invalid") === "true";
   const open = async () => {
     await draw(<AddLead today={today} />);
     await press(button(words.open));
@@ -189,6 +216,30 @@ describe("adding a lead", () => {
     actions.addLead.mockResolvedValue({ error: "busy" });
     await press(button(words.save));
     expect(actions.addLead).toHaveBeenCalledTimes(1);
+  });
+
+  it("one of a pair makes up for the other only where nothing was typed: a wrong email stays marked", async () => {
+    await open();
+    await type("businessName", "Glow");
+    await type("email", "hoda@");
+    await type("phone", "12");
+    await press(button(words.save));
+    expect([isWrong("phone"), isWrong("email")]).toEqual([true, true]);
+    await type("phone", "01012345678");
+    expect([isWrong("phone"), isWrong("email")]).toEqual([false, true]);
+  });
+
+  it("who can't open the lead in the way asks their manager; who can, opens it", async () => {
+    await open();
+    await type("businessName", "Glow");
+    await type("phone", "01012345678");
+    for (const leadId of [undefined, "other"]) {
+      actions.addLead.mockResolvedValue({ error: "is_lead", leadId });
+      await press(button(words.save));
+      const alert = document.querySelector("[role=alert]")!;
+      expect(alert.textContent!.includes("Ask your manager.")).toBe(!leadId);
+      expect(alert.querySelector("a")?.getAttribute("href")).toBe(leadId && "/team/leads/other");
+    }
   });
 
   it("what was typed is still there after every refusal", async () => {
@@ -214,6 +265,22 @@ it("a refused status speaks of no typed text", async () => {
     }
     expect(say()).not.toMatch(/typed|كتبت/);
     await type("status", "interested");
+  }
+});
+
+it("a status is sent with the one the page showed, and one that is the same says so (M-5)", async () => {
+  actions.setLeadStatus.mockResolvedValue({ error: "changed" });
+  for (const [locale, { team }] of [["en", en], ["ar", ar]] as const) {
+    vi.clearAllMocks();
+    await draw(<LeadStatusForm lead={lead} />, locale);
+    await type("status", "interested");
+    await press(button(team.leads.status.save));
+    expect(actions.setLeadStatus).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith(team.leads.status.same);
+    await type("status", "contacted");
+    await press(button(team.leads.status.save));
+    expect(actions.setLeadStatus.mock.calls[0]![0]).toEqual({ leadId: "1", from: "interested", status: "contacted" });
+    expect(document.querySelector("[role=alert]")!.textContent!.trim()).toBe(team.leads.refused.changed);
   }
 });
 

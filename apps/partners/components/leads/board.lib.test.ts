@@ -58,6 +58,37 @@ describe("a move on the board of leads", () => {
   });
 });
 
+describe("a card moved into a column with more than it shows", () => {
+  const move = { type: "move", id: "b", to: "contacted" } as const;
+  /** The page as it comes after the move: b is in "contacted", below the first ones. */
+  const page = data([card("a"), card("c"), card("x", "contacted")], { contacted: 61 });
+
+  it("stays on top when the page comes again, before the answer or after it, and isn't counted twice", () => {
+    const there = { new: ["a c", 2], contacted: ["b x", 61] };
+    const fresh = { type: "fresh", data: page } as const;
+    const saved = { type: "saved", id: "b" } as const;
+    expect(shown(after(three, move, saved, fresh))).toEqual(there);
+    expect(shown(after(three, move, fresh, saved))).toEqual(there);
+    expect(shown(after(three, move, fresh, saved, fresh, fresh))).toEqual(there);
+    const second = { type: "fresh", data: data([card("c"), card("x", "contacted")], { contacted: 62 }) } as const;
+    expect(shown(after(three, move, saved, fresh, { type: "move", id: "a", to: "contacted" }, { type: "saved", id: "a" }, second)), "the next one doesn't take it away").toMatchObject({ contacted: [expect.stringMatching(/^(a b|b a) x$/), 62] });
+  });
+
+  it("so does one that somebody else had moved there first", () => {
+    expect(shown(after(three, { type: "move", id: "b", to: "interested" }, { type: "refused", id: "b", now: card("b", "contacted") }, { type: "fresh", data: page }))).toEqual({ new: ["a c", 2], contacted: ["b x", 61] });
+  });
+
+  it("is where the page has it, and gone when the column is shown whole without it", () => {
+    const saved = { type: "saved", id: "b" } as const;
+    const elsewhere = data([card("a"), card("c"), card("x", "contacted"), card("b", "interested")], { contacted: 61 });
+    expect(after(three, move, saved, { type: "fresh", data: elsewhere })).toEqual(elsewhere);
+    const without = data([card("a"), card("c"), card("x", "contacted")]);
+    expect(after(three, move, saved, { type: "fresh", data: without })).toEqual(without);
+    expect(after(three, move, saved, { type: "fresh", data: without }, { type: "fresh", data: page }), "and it doesn't come back").toEqual(page);
+    expect(after(three, move, { type: "refused", id: "b", now: null }, { type: "fresh", data: page }), "theirs no more").toEqual(page);
+  });
+});
+
 describe("show more", () => {
   const many = data([card("a"), card("b")], { new: 4 });
   const more: BoardAction = { type: "more", status: "new", column: { cards: [card("b"), card("c")], total: 4 } };

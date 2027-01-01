@@ -919,7 +919,8 @@
         "title": "Status",
         "save": "Save status",
         "system": "Tallaby updates this status automatically.",
-        "saved": "Status saved."
+        "saved": "Status saved.",
+        "same": "The lead already has this status."
       },
       "contact": {
         "title": "Contact",
@@ -981,7 +982,8 @@
         "not_allowed": "You can't add leads right now. Ask your manager.",
         "invalid": "Check the marked fields, then try again.",
         "is_lead": "This phone or email is already among the leads.",
-        "is_merchant": "A Tallaby store was already opened with this email.",
+        "askManager": "Ask your manager.",
+        "is_merchant": "A Tallaby store was already opened with this email. If you worked with this merchant, ask for them in Requests.",
         "changed": "This lead's details changed before you saved. What you typed is still here, so check it and save again.",
         "busy": "Nothing was saved because others were saving too. Try again now.",
         "system_status": "The status changed automatically and can't be edited. Refresh the page.",
@@ -1177,7 +1179,7 @@
         "title": "Requests aren't open for you yet",
         "body": "You can send them from your first day of work."
       },
-      "title": "Ask for a merchant",
+      "title": "Requests",
       "body": "Worked with a merchant who doesn't count for you? Send us their details and why. An admin reviews it.",
       "form": "New request",
       "merchant": "The merchant's email, phone number or store link",

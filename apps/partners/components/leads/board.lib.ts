@@ -14,8 +14,9 @@ export const mayMove = ({ status, forgotten }: Pick<LeadCard, "status" | "forgot
 
 /** A card that was moved and isn't saved yet, with where it was. */
 type Moving = { before: LeadCard; at: number; to: LeadStatus };
-export type BoardState = { board: BoardData; moving: Record<string, Moving> };
-export const boardState = (board: BoardData): BoardState => ({ board, moving: {} });
+/** `put`: cards this person moved, as they were saved. A column with more than it shows may not hold them when the page comes again. */
+export type BoardState = { board: BoardData; moving: Record<string, Moving>; put: Record<string, LeadCard> };
+export const boardState = (board: BoardData): BoardState => ({ board, moving: {}, put: {} });
 
 export type BoardAction =
   | { type: "move"; id: string; to: LeadStatus }
@@ -23,7 +24,7 @@ export type BoardAction =
   /** `now`: the card as it is saved; null: this person doesn't reach it any more; left out: nobody knows yet. */
   | { type: "refused"; id: string; now?: LeadCard | null }
   | { type: "more"; status: LeadStatus; column: BoardColumn }
-  /** The board as the server has it now. Nothing of before stays but what is on its way. */
+  /** The board as the server has it now. Nothing of before stays but what this person moved. */
   | { type: "fresh"; data: BoardData };
 
 const find = (board: BoardData, id: string) => LEAD_STATUSES.flatMap((status) => board[status].cards).find((card) => card.id === id);
@@ -41,10 +42,18 @@ function place(board: BoardData, card: LeadCard, at = 0): BoardData {
 }
 
 const putMoving = (board: BoardData, moving: BoardState["moving"]) =>
-  Object.entries(moving).reduce((now, [id, { to }]) => {
+  Object.entries(moving).reduce((now, [id, { before, to }]) => {
     const card = find(now, id);
-    return card && card.status !== to ? place(now, { ...card, status: to }) : now;
+    if (!card) return onTop(now, { ...before, status: to });
+    return card.status !== to ? place(now, { ...card, status: to }) : now;
   }, board);
+
+/** A card the page doesn't hold, above the others of its column: it is among those not shown, and counted there. Where all are shown it isn't there. */
+function onTop(board: BoardData, card: LeadCard): BoardData {
+  const { cards, total } = board[card.status];
+  return !find(board, card.id) && cards.length < total ? { ...board, [card.status]: { cards: [card, ...cards], total } } : board;
+}
+const without = <T,>(all: Record<string, T>, id: string) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
 
 /**
  * How many cards of each status to ask for when the page came again with only the first ones:
@@ -62,24 +71,26 @@ export function sizesOf(shown: BoardData, page: BoardData, loading?: LeadStatus 
 }
 
 export function reduceBoard(state: BoardState, action: BoardAction): BoardState {
-  const { board, moving } = state;
+  const { board, moving, put } = state;
   switch (action.type) {
     case "move": {
       const card = find(board, action.id);
       if (!card || moving[card.id] || !mayMove(card) || !isHandStatus(action.to) || card.status === action.to) return state;
       const at = board[card.status].cards.indexOf(card);
-      return { board: place(board, { ...card, status: action.to }), moving: { ...moving, [card.id]: { before: card, at, to: action.to } } };
+      return { board: place(board, { ...card, status: action.to }), moving: { ...moving, [card.id]: { before: card, at, to: action.to } }, put: without(put, card.id) };
     }
     case "saved": {
-      const { [action.id]: _, ...others } = moving;
-      return { board, moving: others };
+      const was = moving[action.id];
+      return { board, moving: without(moving, action.id), put: was ? { ...put, [action.id]: { ...was.before, status: was.to } } : put };
     }
     case "refused": {
-      const { [action.id]: was, ...others } = moving;
+      const was = moving[action.id];
+      const others = { moving: without(moving, action.id), put: without(put, action.id) };
       const now = action.now === undefined ? was?.before : action.now;
-      if (!now) return { board: remove(board, action.id), moving: others };
-      const at = was?.before.status === now.status ? was.at : board[now.status].cards.findIndex(({ id }) => id === now.id);
-      return { board: place(board, now, Math.max(0, at)), moving: others };
+      if (!now) return { board: remove(board, action.id), ...others };
+      const isBack = was?.before.status === now.status;
+      const at = isBack ? was.at : board[now.status].cards.findIndex(({ id }) => id === now.id);
+      return { board: place(board, now, Math.max(0, at)), ...others, put: isBack ? others.put : { ...others.put, [now.id]: now } };
     }
     case "more": {
       const { status, column } = action;
@@ -87,10 +98,14 @@ export function reduceBoard(state: BoardState, action: BoardAction): BoardState 
       const added = column.cards.filter(({ id }) => !find(board, id));
       const leaving = Object.values(moving).filter(({ before, to }) => before.status === status && to !== status).length;
       const coming = Object.values(moving).filter(({ before, to }) => before.status !== status && to === status).length;
-      return { board: { ...board, [status]: { cards: [...own, ...added], total: column.total - leaving + coming } }, moving };
+      return { board: { ...board, [status]: { cards: [...own, ...added], total: column.total - leaving + coming } }, moving, put };
     }
-    case "fresh":
-      return { board: putMoving(action.data, moving), moving };
+    case "fresh": {
+      const withPut = Object.values(put).reduce(onTop, action.data);
+      // One that the page holds itself, or that is in a column shown whole, needs no more keeping.
+      const kept = Object.values(put).filter(({ id }) => !find(action.data, id) && find(withPut, id));
+      return { board: putMoving(withPut, moving), moving, put: Object.fromEntries(kept.map((card) => [card.id, card])) };
+    }
   }
 }
 

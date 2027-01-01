@@ -20,7 +20,7 @@ import {
   countResults, EXPORT_MAX, IMPORT_BATCH, IMPORT_MAX_ROWS, keysOf, LEAD_FIELDS, readCells, settleDuplicates,
   type ExportFilter, type ImportCounts, type ImportRow, type LeadExportRow, type LeadImport, type ReadRow, type RowKeys, type RowResult,
 } from "./import.lib";
-import { leadFilter, PHONE_COUNTRIES, phoneText, searchWords, type LeadFields, type LeadResult, type LeadStatus, type PhoneCountry } from "./leads.lib";
+import { leadFilter, PHONE_COUNTRIES, searchWords, storePhoneForms, type LeadFields, type LeadResult, type LeadStatus, type PhoneCountry } from "./leads.lib";
 import { columnsOf, invalid, leadChange, LeadError, lockReceiver, managers, matches, owners, receiverSchema } from "./leads.server";
 import { isOpenLead, leadReach, recordGiven, type LeadReach } from "./reach.server";
 
@@ -77,7 +77,7 @@ async function judge(tx: Tx, rows: ImportRow[], from: PhoneCountry, importId?: s
     for (const { email } of logins) merchantEmails.add(email);
   }
   const emailOf = new Map(emails.map((email) => [hashOf(email), email]));
-  const phoneOf = new Map(phones.flatMap((key) => [phoneText(key), `+${key}`, key].map((form) => [form, key] as const)));
+  const phoneOf = new Map(phones.flatMap((key) => storePhoneForms(key).map((form) => [form, key] as const)));
   const signupHash = sql<string | null>`${sellers.signupOrigin}->>'emailHash'`;
   // Both read all stores, so once a batch.
   const stores = await tx

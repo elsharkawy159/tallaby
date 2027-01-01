@@ -29,7 +29,9 @@ export function LeadStatusForm({ lead }: { lead: Pick<LeadView, "id" | "status">
           className="flex gap-2"
           onSubmit={onSubmitFields((field) => {
             const status = field("status") as LeadStatus;
-            if (!pending && status !== lead.status) run({ leadId: lead.id, status });
+            if (pending) return;
+            if (status === lead.status) return void toast.info(t("same"));
+            run({ leadId: lead.id, from: lead.status, status });
           })}
         >
           <div className="min-w-0 flex-1">

@@ -19,7 +19,7 @@ const leadId = "6f1c1c9e-8a53-4b7e-9d0e-2f3b1a4c5d6e";
 const ALL = {
   addLead: () => addLead({ businessName: "Hoda", phone: "01012345678" }),
   saveLead: () => saveLead({ leadId, seenAt: "x", city: "Giza" }),
-  setLeadStatus: () => setLeadStatus({ leadId, status: "interested" }),
+  setLeadStatus: () => setLeadStatus({ leadId, from: "contacted", status: "interested" }),
   recordContact: () => recordContact({ leadId, kind: "call", entryKey: leadId }),
   searchLeads: () => searchLeads({ search: "Hoda", page: 1 }),
   moveLead: () => moveLead({ leadId, from: "new", status: "contacted" }),
@@ -51,6 +51,7 @@ describe("an employee's leads", () => {
     expect(await ALL.recordContact()).toEqual({ error: null });
     expect(await ALL.searchLeads()).toEqual({ error: null, rows: [], total: 0, page: 1, pages: 1 });
     for (const call of [calls.createLead, calls.updateLead, calls.setLeadStatus, calls.logContact, calls.listLeads]) expect(call.mock.calls.map(([who]) => who)).toEqual([viewer]);
+    expect(calls.setLeadStatus, "with the status the page showed").toHaveBeenCalledWith(viewer, { leadId, from: "contacted", status: "interested" });
     expect(refresh, "a search changes no page").toHaveBeenCalledTimes(4);
   });
 

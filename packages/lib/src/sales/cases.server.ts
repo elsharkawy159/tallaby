@@ -12,7 +12,7 @@ const notDeleted = (sellerId: SQL) => sql`NOT EXISTS (SELECT 1 FROM seller_accou
 const undecided = (kind: SQL, merchantId: SQL, subjectId: SQL) =>
   sql`NOT EXISTS (SELECT 1 FROM sales_case_decisions done WHERE done.merchant_account_id = ${merchantId} AND done.kind = ${kind} AND done.subject_id = ${subjectId})`;
 
-/** A store's phone as the key of a lead has it: the forms `isPhoneOfMerchant` (leads) looks for. */
+/** A store's phone as the key of a lead has it, from each of `storePhoneForms` (leads). */
 export const phoneKeySql = (phone: SQL) => sql`CASE left(${phone}, 1) WHEN '+' THEN substr(${phone}, 2) WHEN '0' THEN '20' || substr(${phone}, 2) ELSE ${phone} END`;
 
 /** Each selects, in this order: kind, subject_id, merchant_id, member_id, since. With `merchant_id` NULL, `readCases` looks for the merchant. */

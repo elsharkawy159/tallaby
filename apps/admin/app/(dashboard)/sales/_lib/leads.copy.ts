@@ -17,7 +17,7 @@ const MERCHANT_EMAIL = "A store on Tallaby was opened with this email, or uses i
 /** One message for each code the server can answer. */
 export const LEAD_ERRORS: Record<LeadAnswerCode, string> = {
   not_allowed: "Your account can't do this. Ask someone with pay access.",
-  not_found: "This lead no longer exists, or can't be changed.",
+  not_found: "This lead no longer exists, or can't be changed. Go back to the list.",
   invalid: "Some fields need another look.",
   is_lead: "Another open lead already has this phone or email.",
   is_merchant: `${MERCHANT_EMAIL}.`,

@@ -8,6 +8,7 @@ import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { atLeast } from "@workspace/lib/sales";
 import { isolate } from "@/components/admin-ui";
 import { atDay } from "../_lib/form-errors.lib";
 import type { PersonPage } from "../_lib/sales-pages.server";
@@ -55,7 +56,7 @@ export function PersonSteps({ page, today, waiting }: { page: PersonPage; today:
       input = notStarted ? { step } : { step, endedOn: fields.day };
     } else if (step === "correct") {
       if (!fields.never && !fields.day) return fail("day", PROBLEMS.day);
-      if (fields.reason.trim().length < 3) return fail("reason", text.correct.reasonShort);
+      if (!atLeast(3)(fields.reason.trim())) return fail("reason", text.correct.reasonShort);
       input = { step, reason: fields.reason.trim(), ...(fields.never ? { neverStarted: true } : { endedOn: fields.day }) };
     } else if (step === "back") {
       if (!fields.day) return fail("day", PROBLEMS.day);

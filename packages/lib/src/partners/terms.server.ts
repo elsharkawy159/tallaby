@@ -4,12 +4,14 @@
  * `partner_terms` keeps every change an admin made, and a payment reads the one it was
  * started under, so a later change never touches it. No row: the program's own terms.
  */
-import { db, desc, eq, partnerTerms, sql } from "@workspace/db";
+import { and, db, desc, eq, partnerTerms, sql } from "@workspace/db";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import { REFERRAL_EARN_MONTHS, REFERRAL_RATE_PERCENT } from "../referrals/referrals.lib";
 import { DEFAULT_PARTNER_TERMS, type PartnerTerms, type TermsAppliesTo } from "./partners.lib";
 
 type Queryable = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
+/** What may be read of a change. Never the note or the admin. */
+const TERMS = { percent: partnerTerms.percent, months: partnerTerms.months, appliesTo: partnerTerms.appliesTo, effectiveFrom: partnerTerms.effectiveFrom };
 
 /**
  * `percent` and `months` of a merchant's payment started at `at`, always one row: the
@@ -38,7 +40,7 @@ export const merchantTermsSql = (merchant: "sellers" | "r", at: SQL) => {
  */
 export const newestTerms = (partner: string | SQLWrapper, q: Queryable = db) =>
   q
-    .select({ percent: partnerTerms.percent, months: partnerTerms.months, appliesTo: partnerTerms.appliesTo, effectiveFrom: partnerTerms.effectiveFrom })
+    .select(TERMS)
     .from(partnerTerms)
     .where(eq(partnerTerms.partnerId, partner))
     .orderBy(desc(partnerTerms.effectiveFrom))
@@ -50,11 +52,24 @@ export async function getPartnerTerms(partnerId: string, q: Queryable = db): Pro
   return newest ? { percent: newest.percent, months: newest.months } : DEFAULT_PARTNER_TERMS;
 }
 
-export type TermsChange = PartnerTerms & { appliesTo: TermsAppliesTo; effectiveFrom: string };
+/** `current`: a change for all merchants, after which new ones got other terms. */
+export type TermsChange = PartnerTerms & { who: TermsAppliesTo | "current"; effectiveFrom: string };
 
-/** The newest change, for 30 days: /earn tells the seller, who may never open their partner bell. */
-export async function getRecentTermsChange(partnerId: string, q: Queryable = db): Promise<TermsChange | null> {
-  const newest = newestTerms(partnerId, q).as("newest");
-  const [change] = await q.select().from(newest).where(sql`${newest.effectiveFrom} > now() - interval '30 days'`);
-  return change ? { ...change, appliesTo: change.appliesTo as TermsAppliesTo } : null;
+/**
+ * What changed in the last 30 days and still holds: /earn tells the seller, who may never open
+ * their partner bell. The newest change, and when that one is only for new merchants, also the
+ * newest for the current ones. The older one first.
+ */
+export async function getRecentTermsChanges(partnerId: string, q: Queryable = db): Promise<TermsChange[]> {
+  const changes = await q
+    .select(TERMS)
+    .from(partnerTerms)
+    .where(and(eq(partnerTerms.partnerId, partnerId), sql`${partnerTerms.effectiveFrom} > now() - interval '30 days'`))
+    .orderBy(desc(partnerTerms.effectiveFrom));
+  const told = ({ percent, months, effectiveFrom }: (typeof changes)[number], who: TermsChange["who"]): TermsChange => ({ percent, months, effectiveFrom, who });
+  const newest = changes[0];
+  const forAll = changes.find(({ appliesTo }) => appliesTo === "all");
+  if (!newest) return [];
+  if (newest === forAll) return [told(newest, "all")];
+  return [...(forAll ? [told(forAll, "current")] : []), told(newest, "new")];
 }

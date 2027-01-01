@@ -306,7 +306,7 @@ function isDoubtful(text: string, key: string, from: PhoneCountry): boolean {
   const [before = "", last = ""] = groups.slice(-2).map(([digits]) => digits);
   // "20345678 02", "1234567 - 040": a number inside a city, and its area code. In "100 1234 056" it is the end of a mobile;
   // in "2034 5678 02" the 20 can be the start of the city number, so that one is refused.
-  if (/^[1-9]/.test(text) && /^0\d{1,2}$/.test(last)) {
+  if (/^\(?[1-9]/.test(text) && /^0\d{1,2}$/.test(last)) {
     const start = text.slice(0, groups.at(-1)!.index);
     const size = start.replace(/\D/g, "").length;
     const isMobile = /^201[0125]\d{8}$/.test(key);
@@ -341,6 +341,8 @@ export function phoneKey(raw: unknown, from: PhoneCountry = "20"): string | null
 
 /** A key as people write the number: `01012345678`, `0227654321`, `+966512345678`. */
 export const phoneText = (key: string) => (key.startsWith("20") ? `0${key.slice(2)}` : `+${key}`);
+/** Every form a store may keep this phone in (ruling L-3). `phoneKeySql` (../cases.server) reads the same ones back. */
+export const storePhoneForms = (key: string) => [...new Set([phoneText(key), `+${key}`, key])];
 
 const anEmail = z.email().max(254);
 const visible = (raw: string) => raw.replace(/\p{Cf}/gu, "").trim().replace(/^mailto:/i, "");

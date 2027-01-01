@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { addCalendarDays, cairoDate } from "../../emails/seller-insights.lib";
 import { salesFixtures } from "../testing";
 import { hashOf } from "../token.server";
-import { HAND_STATUSES, LEAD_STATUSES, type LeadStatus, type LeadViewer } from "./leads.lib";
+import { HAND_STATUSES, LEAD_STATUSES, storePhoneForms, type LeadStatus, type LeadViewer } from "./leads.lib";
 
 /** Leads and who may reach them (F-202d, 0258), with real rows. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -164,6 +164,12 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     expect(answer).toMatchObject({ ok: true, phoneOfMerchant: true });
     expect(await s.getLead(mona.viewer, created(answer))).toMatchObject({ phoneOfMerchant: true });
     expect(await s.getLead(mona.viewer, mine.id)).toMatchObject({ phoneOfMerchant: false });
+  });
+
+  it("the cases read every form a store may keep a phone in as the key of a lead", async () => {
+    const { phoneKeySql } = await import("../cases.server");
+    for (const key of ["201012345678", "20227654321", "966512345678"])
+      for (const form of storePhoneForms(key)) expect((await d.db.execute(sql`SELECT ${phoneKeySql(sql`${form}::text`)} AS key`))[0]!.key, form).toBe(key);
   });
 
   describe("who reaches a lead", () => {

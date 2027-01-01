@@ -2,6 +2,8 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 export default defineConfig({
+  // As Next does: a component needs no `import React`.
+  esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
     // The integration suites share one database and some count all of it: one file at a time.

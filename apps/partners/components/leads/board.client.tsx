@@ -47,6 +47,11 @@ export function Board({ data, filters, today, withOwner, first }: Props) {
   /** A card held with the keyboard, and the status it would go to. */
   const [held, setHeld] = useState<{ card: LeadCard; to: LeadStatus } | null>(null);
   const [said, setSaid] = useState("");
+  // The page came again and the held card isn't where it was: its handle is gone, and with it the keys that would let go.
+  if (held && !board[held.card.status].cards.some(({ id }) => id === held.card.id)) {
+    setHeld(null);
+    setSaid("");
+  }
   const [loading, setLoading] = useState<LeadStatus | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);

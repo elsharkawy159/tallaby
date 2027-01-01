@@ -326,6 +326,16 @@ describe.skipIf(!TEST_DATABASE_URL)("importing leads (integration)", { timeout: 
       expect(people.map(({ id }) => leads.filter((lead) => lead.ownerMemberId === id).length).sort()).toEqual([3, 3, 4]);
       for (const id of ids.slice(0, 2)) expect(leads.find((lead) => lead.id === id)!.ownerMemberId).toBe(people[1]!.id);
     });
+    it("a lead whose merchant deleted their account is given to nobody, and doesn't make the shares uneven", async () => {
+      const people = [await person(), await person()];
+      const { importId } = await importAll(many(3));
+      const ids = (await leadsOf(importId)).map(({ id }) => id);
+      await d.db.update(d.salesLeads).set({ businessName: null, contactName: null, phone: null, phoneKey: null, email: null, emailKey: null, searchWords: "", forgottenAt: sql`now()` }).where(eq(d.salesLeads.id, ids[0]!));
+      expect(ok(await s.assignLeads(viewer, { leadIds: ids, to: { evenly: people.map(({ id }) => id) } }))).toMatchObject({ moved: 2, skipped: 1 });
+      const leads = await leadsOf(importId);
+      expect(leads.find((lead) => lead.id === ids[0])!.ownerMemberId).toBeNull();
+      expect(people.map(({ id }) => leads.filter((lead) => lead.ownerMemberId === id).length)).toEqual([1, 1]);
+    });
     it("says who can't get leads, and a manager shares only in their own team", async () => {
       const managerLogin = await makeLogin();
       const manager = await makeEmployee({ userId: managerLogin.id, linkedAt: "2026-01-01", email: managerLogin.email, role: "manager" });

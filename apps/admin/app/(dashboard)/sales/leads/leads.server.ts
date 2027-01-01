@@ -26,7 +26,8 @@ async function act<T extends object>(label: string, call: (actorId: string) => P
     // Without access a lead would only be "not found".
     if (!(await hasGrant(db, actorId, "sales.manage"))) return { ok: false, error: "not_allowed" };
     const result = await call(actorId);
-    if (result.ok && refresh) revalidatePath("/sales/leads", "layout");
+    // Also when somebody else was first: the page shows something old.
+    if (refresh && (result.ok || result.error === "changed")) revalidatePath("/sales/leads", "layout");
     return result;
   } catch (error) {
     logServerError("admin", `leads ${label} failed`, {}, error);
@@ -47,7 +48,8 @@ export async function saveLeadAction(input: UpdateLeadInput): Promise<LeadAnswer
   return act("save", (actorId) => updateLead(admin(actorId), input), { refresh: true });
 }
 
-export async function setLeadStatusAction(input: { leadId: string; status: LeadStatus }): Promise<LeadAnswer<{ updatedAt: string }>> {
+/** `from`: the status the page showed. */
+export async function setLeadStatusAction(input: { leadId: string; from: LeadStatus; status: LeadStatus }): Promise<LeadAnswer<{ updatedAt: string }>> {
   return act("status", (actorId) => setLeadStatus(admin(actorId), input), { refresh: true });
 }
 

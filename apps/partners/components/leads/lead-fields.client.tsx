@@ -27,9 +27,12 @@ const HINTS = ["phone", "score", "socialLinks", "source"] as const satisfies rea
 export function useLeadFields(today: string) {
   const form = useId();
   const [wrong, setWrong] = useState<string[]>([]);
+  /** Those of `wrong` that are only empty: of a pair one is enough. */
+  const [missing, setMissing] = useState<string[]>([]);
   const id = (field: LeadFormField) => `${form}${field}`;
-  const mark = (fields: string[]) => {
+  const mark = (fields: string[], empty: string[] = []) => {
     setWrong(fields);
+    setMissing(empty);
     const first = LEAD_FORM_FIELDS.find((field) => fields.includes(field));
     // After an answer the fields are still being drawn.
     if (first) requestAnimationFrame(() => document.getElementById(id(first))?.focus());
@@ -38,18 +41,19 @@ export function useLeadFields(today: string) {
     id,
     wrong,
     mark,
-    /** With the other one of a pair of which one is enough. */
+    /** With the other one of a pair, when that was only empty too. */
     fixed(field: LeadFormField) {
-      const pair = LEAD_NEEDS.find((fields) => (fields as readonly string[]).includes(field)) ?? [field];
-      setWrong((now) => now.filter((one) => !(pair as readonly string[]).includes(one)));
+      const pair: readonly string[] = LEAD_NEEDS.find((fields) => (fields as readonly string[]).includes(field)) ?? [];
+      setWrong((now) => now.filter((one) => one !== field && !(pair.includes(one) && missing.includes(one))));
     },
     /** What changed, or null after marking what can't be saved. Asked here first: each try on the server counts for the day. */
     changes(typed: LeadForm, base: LeadForm): LeadInput | null {
       const changed = changesOf(typed, base);
       const fields = "fields" in changed ? changed.fields : {};
       const isPast = fields.nextFollowUp && fields.nextFollowUp < today;
-      const refused = [...missingOf(typed), ...("wrong" in changed ? changed.wrong : fieldErrors(leadFields, fields)), ...(isPast ? ["nextFollowUp"] : [])];
-      mark(refused);
+      const empty = missingOf(typed);
+      const refused = [...empty, ...("wrong" in changed ? changed.wrong : fieldErrors(leadFields, fields)), ...(isPast ? ["nextFollowUp"] : [])];
+      mark(refused, empty);
       return refused.length ? null : fields;
     },
   };
@@ -99,6 +103,8 @@ export function LeadRefusal({ refused, typing, untyped, children }: { refused: L
   return (
     <Note role="alert" tone={refused.error === "changed" ? "amber" : "danger"} icon={AlertCircle}>
       {(untyped ? sayUntyped : sayTyped)(refused.error)}{" "}
+      {/* They can't open the one in the way. */}
+      {refused.error === "is_lead" && !untyped && !refused.leadId && t("askManager")}
       {refused.leadId && (
         <Link href={`/team/leads/${refused.leadId}`} className="font-semibold underline">
           {t("openOther")}

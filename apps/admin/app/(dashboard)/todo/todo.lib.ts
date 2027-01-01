@@ -59,7 +59,7 @@ export const TODO_LABELS: Record<TodoType, string> = {
   pay_kyc: "Identity check",
   referral_payout: "Partner withdrawal",
   partner_identity: "Partner ID check",
-  sales_case: "Sales team",
+  sales_case: "Conflicts and requests",
   sales_cleanup: "Daily cleanup",
   account_deletion: "Account deletion",
   theme_request: "Theme request",

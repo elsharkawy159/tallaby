@@ -297,16 +297,25 @@ describe.skipIf(!TEST_DATABASE_URL)("a partner's own terms (integration)", { tim
 
   it("the seller is told of a change for 30 days", async () => {
     const id = await makePartner();
-    expect(await partners.getRecentTermsChange(id)).toBeNull();
+    expect(await partners.getRecentTermsChanges(id)).toEqual([]);
     await setTerms(id, 30, 12, "all", ago(40));
-    expect(await partners.getRecentTermsChange(id)).toBeNull();
+    expect(await partners.getRecentTermsChanges(id)).toEqual([]);
     await setTerms(id, 35, 24, "new", ago(29));
-    const change = await partners.getRecentTermsChange(id);
-    expect(change).toEqual({ percent: 35, months: 24, appliesTo: "new", effectiveFrom: expect.any(String) });
-    expect(JSON.stringify(change)).not.toContain("PRIVATE-NOTE");
+    const changes = await partners.getRecentTermsChanges(id);
+    expect(changes, "the one for all is older than 30 days").toEqual([{ percent: 35, months: 24, who: "new", effectiveFrom: expect.any(String) }]);
+    expect(JSON.stringify(changes)).not.toContain("PRIVATE-NOTE");
     await setTerms(id, 20, 12, "all", ago(2));
-    expect(await partners.getRecentTermsChange(id)).toMatchObject({ percent: 20, months: 12, appliesTo: "all" });
+    expect(await partners.getRecentTermsChanges(id), "it holds for new ones too").toMatchObject([{ percent: 20, months: 12, who: "all" }]);
     expect(await partners.getPartnerTerms(id)).toEqual({ percent: 20, months: 12 });
+  });
+
+  it("of two changes in 30 days the seller is told what holds for current merchants, and what for new ones", async () => {
+    const id = await makePartner();
+    await setTerms(id, 50, 12, "all", ago(20));
+    await setTerms(id, 30, 6, "all", ago(10));
+    await setTerms(id, 40, 24, "new", ago(5));
+    await setTerms(id, 35, 24, "new", ago(1));
+    expect(await partners.getRecentTermsChanges(id)).toMatchObject([{ percent: 30, months: 6, who: "current" }, { percent: 35, months: 24, who: "new" }]);
   });
 
   it("the partner reads each merchant's terms, and never the note or the admin", async () => {

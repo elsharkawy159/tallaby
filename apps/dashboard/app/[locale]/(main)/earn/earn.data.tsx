@@ -1,7 +1,7 @@
 import { BadgeCheck, Banknote, CircleCheck, CircleX, Clock, Route, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getPartnerTerms, getRecentTermsChange } from "@workspace/lib/partners/server";
+import { getPartnerTerms, getRecentTermsChanges } from "@workspace/lib/partners/server";
 import { REFERRAL_MIN_PAYOUT_PIASTRES, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
 import { EmptyState, Note, PageHeader, ResponsiveTable, Row, Rows, SectionCard, SellerButton, SellerCard, StatusBadge, TwoColumns } from "@/components/seller-ui";
@@ -26,10 +26,10 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
 
 /** An admin changed this seller's terms in the last 30 days: their bell for it is on the partner site, which they may never open. */
 async function TermsChangeNote({ sellerId }: { sellerId: string }) {
-  const [t, locale, change] = await Promise.all([getTranslations("earn"), getLocale(), getRecentTermsChange(sellerId)]);
-  if (!change) return null;
-  const { percent, months, appliesTo, effectiveFrom } = change;
-  return <Note>{t("termsChanged", { date: formatDate(effectiveFrom, locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }), rate: `${percent}%`, months, who: appliesTo })}</Note>;
+  const [t, locale, changes] = await Promise.all([getTranslations("earn"), getLocale(), getRecentTermsChanges(sellerId)]);
+  return changes.map(({ percent, months, who, effectiveFrom }) => (
+    <Note key={who}>{t("termsChanged", { date: formatDate(effectiveFrom, locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }), rate: `${percent}%`, months, who })}</Note>
+  ));
 }
 
 async function PartnersSection({ view, sellerId }: { view: PartnersView; sellerId: string }) {

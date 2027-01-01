@@ -112,6 +112,19 @@ describe("an Excel file", () => {
     expect(cellsOf(read("a.xlsx", book({ Leads: sheet }))[0]!)[1]).toEqual(["2025/12/09", "#N/A", "x"]);
   });
 
+  it("has the same days in a workbook that counts them from 1904", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([["a", "b"], [0, 0]]);
+    sheet.A2 = { t: "n", v: 46000 - 1462, z: "yyyy-mm-dd" };
+    sheet.B2 = { t: "n", v: 46000 - 1462, z: "d mmm yyyy" };
+    const made = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(made, sheet, "Leads");
+    made.Workbook = { WBProps: { date1904: true } };
+    for (const type of ["xlsx", "xls"] as const) {
+      const bytes = new Uint8Array(XLSX.write(made, { bookType: type, type: "array" }) as ArrayBuffer);
+      expect(cellsOf(read(`a.${type}`, bytes)[0]!)[1], type).toEqual(["2025/12/09", "9 Dec 2025"]);
+    }
+  });
+
   it("of 5,000 rows comes in whole; one more says so", () => {
     const rows = (count: number) => [["Title"], ["Name", "Phone"], ...Array.from({ length: count }, (_, index) => [`Shop ${index}`, 1_000_000_000 + index])];
     expect(read("a.xlsx", book({ Leads: rows(5000) }))[0]).toMatchObject({ tooMany: false, rows: { length: 5002 } });

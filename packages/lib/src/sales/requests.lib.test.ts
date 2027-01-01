@@ -1,4 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+/** How often a phone is looked for: the work itself, which no slow computer makes more. */
+const tries = vi.hoisted(() => vi.fn());
+vi.mock("./leads/leads.lib", async (original) => {
+  const real = await original<typeof import("./leads/leads.lib")>();
+  return { ...real, phoneKey: (...typed: Parameters<typeof real.phoneKey>) => (tries(), real.phoneKey(...typed)) };
+});
+
 import { merchantKey, requestSchema } from "./requests.lib";
 
 describe("what an employee typed of a merchant (F-202d)", () => {
@@ -25,6 +33,18 @@ describe("what an employee typed of a merchant (F-202d)", () => {
     ["hoda.com hoda@shop.test 01012345678", "hoda@shop.test"],
     ["Hoda Shop, tallaby.com, 01012345678", "201012345678"],
     ["Mr.Ahmed 01012345678", "201012345678"],
+    ["Mr.Ahmed-01012345678", "201012345678"],
+    ["Mr.Ahmed:01012345678", "201012345678"],
+    ["Mr.Ahmed-Ali2", null],
+    // WhatsApp's own links are a phone.
+    ["wa.me/201012345678", "201012345678"],
+    ["https://wa.me/201012345678?text=hi", "201012345678"],
+    ["their WhatsApp: https://wa.me/+201012345678", "201012345678"],
+    ["wa.me/966512345678", "966512345678"],
+    ["https://api.whatsapp.com/send?phone=201012345678&text=hi", "201012345678"],
+    ["wa.me/201012345678 01112345678", "201012345678"],
+    ["hoda@shop.test wa.me/201012345678", "hoda@shop.test"],
+    ["xn--mgbh0fb.xn--wgbh1c", "xn--mgbh0fb.xn--wgbh1c"],
     ["Mr.Ahmed hoda@shop.test", "hoda@shop.test"],
     ["tallaby.com/login hoda.com", "hoda.com"],
     ["Hoda Shop, tallaby.com", null],
@@ -44,11 +64,11 @@ describe("what an employee typed of a merchant (F-202d)", () => {
     ["https://", null],
   ])("reads %s", (typed, key) => expect(merchantKey(typed)).toBe(key));
 
-  it("reads the longest row of digits at once", () => {
+  it("the longest row of digits doesn't make it try without end", () => {
     for (const typed of ["0 1 0 1 2 3 4 5 6 7 8 ", "+1 2 1 2 5 5 5 0 1 2 3 ", "9 "]) {
-      const started = performance.now();
+      tries.mockClear();
       merchantKey(typed.repeat(50).slice(0, 499));
-      expect(performance.now() - started, typed).toBeLessThan(1000);
+      expect(tries.mock.calls.length, typed).toBeLessThan(1_000);
     }
   });
 

@@ -75,7 +75,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Leads (integration)", { timeout: 
     searchLeadsAction: () => actions.searchLeadsAction({ search: "Quiet", page: 1 }),
     assignLeadsAction: ({ lead }) => actions.assignLeadsAction({ leadIds: [lead.id], to: null }),
     saveLeadAction: ({ lead }) => actions.saveLeadAction({ leadId: lead.id, seenAt: lead.updatedAt, city: "Giza" }),
-    setLeadStatusAction: ({ lead }) => actions.setLeadStatusAction({ leadId: lead.id, status: "contacted" }),
+    setLeadStatusAction: ({ lead }) => actions.setLeadStatusAction({ leadId: lead.id, from: "new", status: "contacted" }),
   };
 
   it("has a line for every action", () => {

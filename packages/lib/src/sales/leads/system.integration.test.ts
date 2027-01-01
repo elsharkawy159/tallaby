@@ -840,8 +840,9 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       expect(await s.logContact(mona.viewer, { leadId: row.id, kind: "note", text: "Hoda again" }), "nobody writes into it again").toMatchObject({ ok: false, error: "not_found" });
       expect(await s.createLead(admin, { businessName: "New owner", phone: number(), email: "" })).toMatchObject({ ok: true });
       await pay(id);
-      expect((await read(row.id)).status, "it still counts").toBe("paid");
+      // First why, then that: a status alone says nothing of the error that left it behind.
       expect(logged).toEqual([]);
+      expect((await read(row.id)).status, "it still counts").toBe("paid");
     });
 
     it("its address is no longer in the history of a lead that has another one now; the rest of that history stays", async () => {

@@ -23,15 +23,16 @@ const MAX_COLUMNS = 100;
 const hasLostDigits = (value: number, format: string, shown: string) => (/[0#?.]E[+-]/i.test(format) || /^\d(?:\.\d+)?E\+\d+$/i.test(shown)) && /[1-9]0{4,}$/.test(String(value));
 
 /** A date as it is shown, but never one that could be read as a phone, as 20241205 in Kuwait. A phone in a date's format is no date at all: Excel shows ##### too. */
-const textOfDate = (value: number, shown: string) => (!shown ? "#####" : /^[\d\s().+-]+$/.test(shown) ? XLSX.SSF.format("yyyy/mm/dd", value) : shown);
+const textOfDate = (value: number, shown: string, date1904: boolean) => (!shown ? "#####" : /^[\d\s().+-]+$/.test(shown) ? XLSX.SSF.format("yyyy/mm/dd", value, { date1904 }) : shown);
 
-const textOfCell = (cell: XLSX.CellObject | undefined): string => {
+/** `date1904`: the workbook counts its days from 1904, as old ones of a Mac do. */
+const textOfCell = (cell: XLSX.CellObject | undefined, date1904: boolean): string => {
   if (!cell || cell.v === undefined || cell.v === null) return "";
   // `#N/A`: refused as a phone or an email, and left out of anything else.
   if (cell.t === "e") return cell.w ?? "#N/A";
   if (cell.t !== "n") return String(cell.v);
   const shown = (cell.w ?? "").trim();
-  if (cell.z && XLSX.SSF.is_date(String(cell.z))) return textOfDate(Number(cell.v), shown);
+  if (cell.z && XLSX.SSF.is_date(String(cell.z))) return textOfDate(Number(cell.v), shown, date1904);
   if (hasLostDigits(Number(cell.v), String(cell.z ?? ""), shown)) return /E/i.test(shown) ? shown : Number(cell.v).toExponential();
   return String(cell.v);
 };
@@ -47,12 +48,13 @@ function sheetOf(name: string, rows: Iterable<SheetRow>, { isHidden = () => fals
   return made(false);
 }
 
-function* rowsOfSheet(sheet: XLSX.WorkSheet): Generator<SheetRow> {
+function* rowsOfSheet(book: XLSX.WorkBook, name: string): Generator<SheetRow> {
+  const date1904 = book.Workbook?.WBProps?.date1904 === true;
   // A dense sheet is its rows, with holes.
-  const data = sheet as unknown as (XLSX.CellObject | undefined)[][];
+  const data = book.Sheets[name] as unknown as (XLSX.CellObject | undefined)[][];
   for (let row = 0; row < data.length; row += 1) {
     const cells = data[row];
-    if (cells) yield { row: row + 1, cells: Array.from(cells.slice(0, MAX_COLUMNS), textOfCell) };
+    if (cells) yield { row: row + 1, cells: Array.from(cells.slice(0, MAX_COLUMNS), (cell) => textOfCell(cell, date1904)) };
   }
 }
 
@@ -76,18 +78,19 @@ export function readSheets(fileName: string, bytes: Uint8Array): ReadFile {
   try {
     if (kind === "csv") sheets = [sheetOf("", parseCsv(textOf(bytes)).map((cells, index) => ({ row: index + 1, cells })))];
     else {
-      // A file can leave out how long its sheets are, or say it wrong: then all of it is read once more, only to look below.
+      // A file can leave out how long its sheets are, or say it wrong, and nothing tells. So every file is read once more, in full,
+      // only to look below; not when a sheet says by itself that it goes on.
       let whole: XLSX.WorkBook | undefined;
       const hasMore = (name: string) => {
         whole ??= XLSX.read(bytes, { type: "array", dense: true, cellHTML: false, cellFormula: false });
-        for (const { row, cells } of rowsOfSheet(whole.Sheets[name]!)) if (row > READ_ROWS && cells.some((cell) => cell.trim())) return true;
+        for (const { row, cells } of rowsOfSheet(whole, name)) if (row > READ_ROWS && cells.some((cell) => cell.trim())) return true;
         return false;
       };
       // `cellStyles` tells which rows are hidden.
       const book = XLSX.read(bytes, { type: "array", dense: true, cellNF: true, cellHTML: false, cellStyles: true, sheetRows: READ_ROWS });
       sheets = book.SheetNames.map((name) => {
         const sheet = book.Sheets[name]!;
-        return sheetOf(name, rowsOfSheet(sheet), { isHidden: (row) => sheet["!rows"]?.[row - 1]?.hidden === true, isCut: sheet["!fullref"] !== undefined || hasMore(name) });
+        return sheetOf(name, rowsOfSheet(book, name), { isHidden: (row) => sheet["!rows"]?.[row - 1]?.hidden === true, isCut: sheet["!fullref"] !== undefined || hasMore(name) });
       });
     }
   } catch {

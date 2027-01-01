@@ -38,7 +38,8 @@ export async function saveLead(input: { leadId: string; seenAt: string } & LeadI
   return teamAction("save lead", "leads.own", async (_, userId) => answer(await updateLead(viewer(userId), input), ({ updatedAt }) => ({ updatedAt })), typedTries);
 }
 
-export async function setLeadStatus(input: { leadId: string; status: LeadStatus }): Promise<LeadAnswer> {
+/** `from`: the status the page showed. Somebody may have changed it since. */
+export async function setLeadStatus(input: { leadId: string; from: LeadStatus; status: LeadStatus }): Promise<LeadAnswer> {
   return teamAction("lead status", "leads.own", async (_, userId) => answer(await saveStatus(viewer(userId), input), nothing), workTries);
 }
 

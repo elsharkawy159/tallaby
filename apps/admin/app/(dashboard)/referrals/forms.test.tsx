@@ -125,4 +125,16 @@ describe("a partner's terms", () => {
     expect(second).toEqual(first);
     expect(buttons("Save")).toEqual([]);
   });
+
+  it("an error that stays is said once, though the merchants are counted again", async () => {
+    const gone = { success: false, error: "This partner no longer exists." };
+    actions.previewPartnerTermsAction.mockResolvedValueOnce({ success: true, preview: { touched: 0, stops: 0, starts: 0, rewardsBoth: 0, rewardKey: null } }).mockResolvedValue(gone);
+    actions.setPartnerTermsAction.mockResolvedValue(gone);
+    await draw(<PartnerTermsForm partnerId="p" name="Omar" terms={{ percent: 20, months: 12 }} />);
+    await write("Agreed by phone");
+    await press(buttons("Review and save")[0]);
+    await press(buttons("Save")[0]);
+    expect(actions.previewPartnerTermsAction).toHaveBeenCalledTimes(2);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(gone.error);
+  });
 });

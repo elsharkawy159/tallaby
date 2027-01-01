@@ -19,7 +19,7 @@ import { ownRecordTest } from "../plans.server";
 import { can, type SalesRole } from "../roles.lib";
 import { hashOf } from "../token.server";
 import {
-  ASSIGN_MAX, BOARD_PAGE_SIZE, CHANGE_MAX, leadColumnsFilter, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, isDue, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, leadSearch, phoneText, searchWords,
+  ASSIGN_MAX, BOARD_PAGE_SIZE, CHANGE_MAX, leadColumnsFilter, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, isDue, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, leadSearch, searchWords, storePhoneForms,
   type LeadActivity, type LeadColumn, type LeadColumnsFilter, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadReceiverRow, type LeadRefusal, type LeadResult, type LeadRow, type LeadsChanged, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
 import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type Holder, type LeadReach } from "./reach.server";
@@ -121,10 +121,10 @@ async function assertNoMerchant(tx: Tx, emailKey: string | null): Promise<void> 
   if (found!.store) throw new LeadError("is_merchant");
 }
 
-/** Whether a merchant's store has this phone, in the forms a store keeps one (ruling L-3). */
+/** Whether a merchant's store has this phone. */
 async function isPhoneOfMerchant(q: Queryable, phoneKey: string | null): Promise<boolean> {
   if (!phoneKey) return false;
-  const [row] = await q.select({ id: sellers.id }).from(sellers).where(inArray(sellers.supportPhone, [phoneText(phoneKey), `+${phoneKey}`, phoneKey])).limit(1);
+  const [row] = await q.select({ id: sellers.id }).from(sellers).where(inArray(sellers.supportPhone, storePhoneForms(phoneKey))).limit(1);
   return row !== undefined;
 }
 
@@ -317,8 +317,8 @@ export type AssignLeadsInput = z.input<typeof assignSchema>;
 
 /**
  * Gives leads to a person, to a manager's team, evenly to several people, or to nobody. A manager gives only inside
- * their own team. `skipped`: out of reach, or there already. The merchant of a registered
- * lead stays where they are.
+ * their own team. `skipped`: out of reach, there already, or forgotten: nobody can work on one.
+ * The merchant of a registered lead stays where they are.
  */
 export async function assignLeads(viewer: LeadViewer, input: AssignLeadsInput, q: Queryable = db): Promise<LeadResult<{ moved: number; skipped: number }>> {
   return leadChange(q, async (tx) => {
@@ -332,7 +332,7 @@ export async function assignLeads(viewer: LeadViewer, input: AssignLeadsInput, q
     const leads = await tx
       .select({ id: salesLeads.id, ownerMemberId: salesLeads.ownerMemberId, teamManagerId: salesLeads.teamManagerId })
       .from(salesLeads)
-      .where(and(inArray(salesLeads.id, ids), inReach(reach)))
+      .where(and(inArray(salesLeads.id, ids), isNull(salesLeads.forgottenAt), inReach(reach)))
       .orderBy(salesLeads.id)
       .for("update");
     const holders = holdersFor(leads);

@@ -47,7 +47,7 @@ describe("the menu", () => {
       ["Sellers", ["Sellers", "Stores", "Domains", "Messages"]],
       ["Sales", ["Orders", "Carts", "Customers", "Products", "Categories", "Coupons"]],
       ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing", "Partners"]],
-      ["Sales team", ["People", "Leads", "Conflicts", "Templates", "Access"]],
+      ["Sales team", ["People", "Leads", "Conflicts and requests", "Templates", "Access"]],
       ["Services", ["Shipping", "Apps", "WhatsApp", "Marketing"]],
       ["Tallaby", ["AI", "Blog", "Roadmap"]],
       ["System", ["Audit log", "Health", "Settings"]],

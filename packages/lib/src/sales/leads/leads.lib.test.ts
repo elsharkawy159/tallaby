@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { describe, expect, it } from "vitest";
-import { emailKey, HAND_STATUSES, leadFields, LEAD_STATUSES, leadSearch, PHONE_COUNTRIES, phoneKey, phoneText, searchWords } from "./leads.lib";
+import { emailKey, HAND_STATUSES, leadFields, LEAD_STATUSES, leadSearch, PHONE_COUNTRIES, phoneKey, phoneText, searchWords, storePhoneForms } from "./leads.lib";
 
 describe("the key of a phone", () => {
   it("one phone in twelve writings is one key", () => {
@@ -118,6 +118,11 @@ describe("the key of a phone", () => {
     for (const raw of ["966512345678", 966512345678, "0512345678"]) expect(phoneKey(raw), String(raw)).toBeNull();
   });
 
+  it("has one list of the forms a store may keep it in", () => {
+    expect(storePhoneForms("201012345678")).toEqual(["01012345678", "+201012345678", "201012345678"]);
+    expect(storePhoneForms("966512345678")).toEqual(["+966512345678", "966512345678"]);
+  });
+
   it("is written back as people of that country write it", () => {
     expect(["201012345678", "20227654321", "966512345678"].map(phoneText)).toEqual(["01012345678", "0227654321", "+966512345678"]);
     for (const key of ["201012345678", "20227654321", "2034876543", "966512345678"]) expect(phoneKey(phoneText(key))).toBe(key);
@@ -134,7 +139,8 @@ describe("the key of a phone", () => {
     expect(phoneKey("501 234 056", "971")).toBe("971501234056");
     expect(phoneKey("6 12 34 56 07", "33")).toBe("33612345607");
     // But a number inside a city that starts with 20 isn't Egypt's code.
-    for (const raw of ["2034 5678 02", "2034-5678-02", "20 345 678 02", "203 4567 040", "203-4567-040", "203 45 67 050"]) expect(phoneKey(raw), raw).toBeNull();
+    for (const raw of ["2034 5678 02", "2034-5678-02", "20 345 678 02", "203 4567 040", "203-4567-040", "203 45 67 050", "(2034) 5678 02", "(203) 4567 040"]) expect(phoneKey(raw), raw).toBeNull();
+    for (const [raw, key] of [["(02) 2765 4321", "20227654321"], ["(20) 10 1234 0567", "201012340567"], ["(100) 1234 056", "201001234056"]] as const) expect(phoneKey(raw), raw).toBe(key);
     expect(phoneKey("+20 3 4567 040")).toBe("2034567040");
   });
 
