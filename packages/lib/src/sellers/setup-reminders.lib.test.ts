@@ -67,14 +67,14 @@ describe("dueSetupReminder", () => {
     expect(dueSetupReminder(s, NOW)).toBeNull();
   });
 
-  it("gives a 3-day-trial seller only day1, until the trial emails take over", () => {
+  it("gives a seller from NEW_GRACE_FROM only day1, until the trial emails take over", () => {
     const createdAt = NEW_GRACE_FROM;
     const at = (hours: number) => new Date(Date.parse(createdAt) + hours * HOUR);
     const s = { ...seller({ ageHours: 0 }), createdAt };
     expect(dueSetupReminder(s, at(23))).toBeNull();
     expect(dueSetupReminder(s, at(24))?.kind).toBe("day1");
-    expect(dueSetupReminder(s, at(47))?.kind).toBe("day1");
-    expect(dueSetupReminder(s, at(48))).toBeNull();
+    expect(dueSetupReminder(s, at(6 * 24 - 1))?.kind).toBe("day1");
+    expect(dueSetupReminder(s, at(6 * 24))).toBeNull();
     expect(dueSetupReminder(s, at(8 * 24))).toBeNull();
   });
 

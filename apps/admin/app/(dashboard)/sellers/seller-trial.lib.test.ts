@@ -17,22 +17,22 @@ describe("sellerTrialStatus", () => {
     ).toEqual({ state: "activated", endsAt: null });
   });
 
-  it("gives a seller from before the floor 3 days from the 2026-11-09 Cairo floor", () => {
+  it("gives a seller from before the floor 7 days from the 2026-11-09 Cairo floor", () => {
     const createdAt = "2026-10-01T10:00:00Z";
-    const endsAt = "2026-11-11T22:00:00.000Z"; // 2026-11-12 00:00 Cairo
-    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-11T21:59:59Z") })).toEqual({ state: "in_trial", endsAt });
+    const endsAt = "2026-11-15T22:00:00.000Z"; // 2026-11-16 00:00 Cairo
+    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-15T21:59:59Z") })).toEqual({ state: "in_trial", endsAt });
     expect(sellerTrialStatus({ ...base, createdAt, at: new Date(endsAt) })).toEqual({ state: "offline", endsAt });
   });
 
-  it("counts 3 days from sign-up for a seller after the floor, whatever the cohort", () => {
+  it("counts 7 days from sign-up for a seller after the floor, whatever the cohort", () => {
     expect(sellerTrialStatus({ ...base, createdAt: "2026-11-12T08:00:00Z", at: new Date("2026-11-14T00:00:00Z") })).toEqual({
       state: "in_trial",
-      endsAt: "2026-11-15T08:00:00.000Z",
+      endsAt: "2026-11-19T08:00:00.000Z",
     });
     const createdAt = "2026-11-17T09:00:00Z";
-    const endsAt = "2026-11-20T09:00:00.000Z";
-    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-20T08:59:59Z") })).toEqual({ state: "in_trial", endsAt });
-    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-20T09:00:00Z") })).toEqual({ state: "offline", endsAt });
+    const endsAt = "2026-11-24T09:00:00.000Z";
+    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-24T08:59:59Z") })).toEqual({ state: "in_trial", endsAt });
+    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-24T09:00:00Z") })).toEqual({ state: "offline", endsAt });
   });
 
   it("keeps the stores online while a manual top-up is in review after the trial", () => {

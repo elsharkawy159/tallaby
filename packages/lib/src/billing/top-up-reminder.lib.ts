@@ -13,7 +13,7 @@ import { isActivated } from "./order-lock.lib";
 export const TOP_UP_REMINDER_AFTER_HOURS = 24;
 /**
  * Only first stores at most this many days old, so the first run doesn't
- * remind long-dormant sellers. 14 = the longest grace window (ORDER_GRACE_DAYS).
+ * remind long-dormant sellers. 14 was the longest grace window; every trial is ORDER_GRACE_DAYS now.
  */
 export const TOP_UP_REMINDER_WINDOW_DAYS = 14;
 /** The most rows one run inserts; the rest go next run. */

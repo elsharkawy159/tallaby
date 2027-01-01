@@ -19,7 +19,7 @@ import {
 
 const DAY = 86_400_000;
 const FLOOR = new Date(ORDER_GRACE_START_FLOOR).getTime();
-/** A seller who signed up after the floor: their own sign-up starts a 3-day window (every cohort has 3 days since 2026-12-22). */
+/** A seller who signed up after the floor: their own sign-up starts a 7-day window (every cohort has 7 days since 2027-01-01). */
 const SIGNUP = "2026-11-12T10:00:00.000Z";
 const SIGNUP_MS = Date.parse(SIGNUP);
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -47,7 +47,7 @@ describe("activation", () => {
     expect(lock.activated).toBe(false);
     expect(lock.ordersLocked).toBe(false);
     expect(lock.firstOrderId).toBeNull();
-    expect(lock.grace).toEqual({ endsAt: iso(SIGNUP_MS + 3 * DAY), firstOrderReceived: false, endedBy: null, offlineAt: iso(SIGNUP_MS + 3 * DAY) });
+    expect(lock.grace).toEqual({ endsAt: iso(SIGNUP_MS + 7 * DAY), firstOrderReceived: false, endedBy: null, offlineAt: iso(SIGNUP_MS + 7 * DAY) });
     expect(lock.storeOffline).toBe(false);
   });
 
@@ -103,30 +103,30 @@ describe("activation", () => {
   });
 });
 
-describe("the 3-day window (every cohort since 2026-12-22, owner)", () => {
-  it("is 3 days whatever the sign-up date, and the three names stay exported", () => {
-    expect([ORDER_GRACE_DAYS, ORDER_GRACE_DAYS_SHORT, ORDER_GRACE_DAYS_NEW]).toEqual([3, 3, 3]);
+describe("the 7-day window (every cohort since 2027-01-01, owner)", () => {
+  it("is 7 days whatever the sign-up date, and the three names stay exported", () => {
+    expect([ORDER_GRACE_DAYS, ORDER_GRACE_DAYS_SHORT, ORDER_GRACE_DAYS_NEW]).toEqual([7, 7, 7]);
     for (const createdAt of ["2026-10-01T00:00:00Z", SIGNUP, SHORT_GRACE_FROM, NEW_GRACE_FROM, null, "not a date"]) {
-      expect(orderGraceDays(createdAt)).toBe(3);
+      expect(orderGraceDays(createdAt)).toBe(7);
     }
   });
 
-  it("stays open through day 3", () => {
-    const now = new Date(SIGNUP_MS + 3 * DAY - 1);
+  it("stays open through day 7", () => {
+    const now = new Date(SIGNUP_MS + 7 * DAY - 1);
     const lock = orderLockState({ ...base, at: now });
     expect(lock.ordersLocked).toBe(false);
     expect(lock.grace?.endedBy).toBeNull();
     expect(graceDaysLeft(lock.grace!, now)).toBe(1);
-    expect(graceDaysLeft(lock.grace!, new Date(SIGNUP_MS + DAY))).toBe(2);
+    expect(graceDaysLeft(lock.grace!, new Date(SIGNUP_MS + DAY))).toBe(6);
   });
 
-  it("closes after 3 days with no orders, and says why", () => {
-    const now = new Date(SIGNUP_MS + 3 * DAY);
+  it("closes after 7 days with no orders, and says why", () => {
+    const now = new Date(SIGNUP_MS + 7 * DAY);
     const lock = orderLockState({ ...base, at: now });
     expect(lock).toMatchObject({ activated: false, ordersLocked: false, firstOrderId: null, storeOffline: true });
     expect(lock.grace).toMatchObject({ endedBy: "days", firstOrderReceived: false });
     expect(graceDaysLeft(lock.grace!, now)).toBe(0);
-    expect(storeMayBeBillingOffline(SIGNUP, new Date(SIGNUP_MS + 3 * DAY - 1))).toBe(false);
+    expect(storeMayBeBillingOffline(SIGNUP, new Date(SIGNUP_MS + 7 * DAY - 1))).toBe(false);
     expect(storeMayBeBillingOffline(SIGNUP, now)).toBe(true);
   });
 
@@ -134,7 +134,7 @@ describe("the 3-day window (every cohort since 2026-12-22, owner)", () => {
     const lock = orderLockState({ ...base, firstOrders: [order("first", SIGNUP_MS + DAY / 2)] });
     expect(lock.ordersLocked).toBe(false);
     expect(lock.firstOrderId).toBeNull();
-    expect(lock.grace).toMatchObject({ firstOrderReceived: true, endedBy: null, endsAt: iso(SIGNUP_MS + 3 * DAY) });
+    expect(lock.grace).toMatchObject({ firstOrderReceived: true, endedBy: null, endsAt: iso(SIGNUP_MS + 7 * DAY) });
   });
 
   it("the second order closes the window at once, but the store stays online until the days end", () => {
@@ -143,10 +143,10 @@ describe("the 3-day window (every cohort since 2026-12-22, owner)", () => {
     const now = new Date(SIGNUP_MS + 2 * DAY);
     const lock = orderLockState({ ...base, firstOrders, at: now });
     expect(lock).toMatchObject({ activated: false, ordersLocked: false, firstOrderId: null, storeOffline: false });
-    expect(lock.grace).toEqual({ endsAt: iso(second), firstOrderReceived: true, endedBy: "second_order", offlineAt: iso(SIGNUP_MS + 3 * DAY) });
-    expect(daysUntilOffline(lock.grace!, now)).toBe(1);
+    expect(lock.grace).toEqual({ endsAt: iso(second), firstOrderReceived: true, endedBy: "second_order", offlineAt: iso(SIGNUP_MS + 7 * DAY) });
+    expect(daysUntilOffline(lock.grace!, now)).toBe(5);
     expect(trialDaysOver(lock, now)).toBe(false);
-    expect(orderLockState({ ...base, firstOrders, at: new Date(SIGNUP_MS + 3 * DAY) }).storeOffline).toBe(true);
+    expect(orderLockState({ ...base, firstOrders, at: new Date(SIGNUP_MS + 7 * DAY) }).storeOffline).toBe(true);
   });
 
   it("after the days, orders are still not hidden", () => {
@@ -188,16 +188,16 @@ describe("the window's start", () => {
     expect(orderGraceStart(SIGNUP).getTime()).toBe(SIGNUP_MS);
   });
 
-  it("a seller from before the floor counts 3 days from the floor, and older orders don't count", () => {
+  it("a seller from before the floor counts 7 days from the floor, and older orders don't count", () => {
     const old = { ...free, createdAt: "2026-10-01T00:00:00Z" };
     const lock = orderLockState({
       ...base,
       seller: old,
-      at: new Date(FLOOR + 3 * DAY - 1),
+      at: new Date(FLOOR + 7 * DAY - 1),
       firstOrders: [order("old-1", FLOOR - 5 * DAY), order("old-2", FLOOR - 4 * DAY)],
     });
     expect(lock).toMatchObject({ ordersLocked: false, firstOrderId: null });
-    expect(lock.grace).toMatchObject({ endsAt: iso(FLOOR + 3 * DAY), endedBy: null, firstOrderReceived: false });
-    expect(orderLockState({ ...base, seller: old, at: new Date(FLOOR + 3 * DAY) }).grace?.endedBy).toBe("days");
+    expect(lock.grace).toMatchObject({ endsAt: iso(FLOOR + 7 * DAY), endedBy: null, firstOrderReceived: false });
+    expect(orderLockState({ ...base, seller: old, at: new Date(FLOOR + 7 * DAY) }).grace?.endedBy).toBe("days");
   });
 });

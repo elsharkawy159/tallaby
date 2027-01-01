@@ -59,7 +59,7 @@ describe("country and dialect", () => {
 describe("activation and offline", () => {
   it("is offline for billing only when not activated, no top-up in review and the trial's days are over", () => {
     const after = new Date("2026-12-01T10:00:00Z");
-    // Signed up 2026-11-20 (every seller has a 3-day trial since 2026-12-22; it ended 2026-11-23).
+    // Signed up 2026-11-20 (every seller has a 7-day trial since 2027-01-01; it ended 2026-11-27).
     const shortTrial = "2026-11-20T10:00:00Z";
     expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: after })).toBe(true);
     expect(sellerMessageOffline({ activation: "pending", sellerCreatedAt: shortTrial, at: after })).toBe(false);
@@ -68,7 +68,7 @@ describe("activation and offline", () => {
     expect(
       sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: new Date("2026-11-22T10:00:00Z") }),
     ).toBe(false);
-    // Signed up before the 2026-11-09 floor: 3 days from the floor.
+    // Signed up before the 2026-11-09 floor: 7 days from the floor.
     expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: "2026-10-01T10:00:00Z", at: after })).toBe(true);
   });
 

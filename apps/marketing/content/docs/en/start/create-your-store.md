@@ -2,7 +2,7 @@
 title: Create your store
 description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
-updated: 2026-12-23
+updated: 2027-01-01
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
@@ -38,7 +38,7 @@ Connecting a domain and showing up on Google are optional.
 
 ## What happens next?
 
-Your store already has a ready theme, Tallaby Classic. It goes live as soon as you publish your first product, and you can change the theme at any time. You have 3 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.
+Your store already has a ready theme, Tallaby Classic. It goes live as soon as you publish your first product, and you can change the theme at any time. You have 7 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.
 
 ## If something goes wrong
 

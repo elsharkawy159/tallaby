@@ -2,7 +2,7 @@
 title: Wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
-updated: 2026-12-29
+updated: 2027-01-01
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx
@@ -27,7 +27,7 @@ The balance is in Egyptian pounds, never expires, and is shared by all your stor
 
 ## When do you need a first top-up?
 
-Top up at least EGP 300 within 3 days of creating your store. EGP 300 covers 150 orders on the Free plan. After that, all your stores go offline until you top up once, and then they come back right away. If your transfer is being reviewed, your store stays online.
+Top up at least EGP 300 within 7 days of creating your store. EGP 300 covers 150 orders on the Free plan. After that, all your stores go offline until you top up once, and then they come back right away. If your transfer is being reviewed, your store stays online.
 
 We email you the day before your store goes offline. If it goes offline, we also send you one WhatsApp message with a link to top up.
 

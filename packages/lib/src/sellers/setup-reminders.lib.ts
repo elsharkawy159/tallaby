@@ -1,8 +1,8 @@
 /**
  * Store setup reminder emails (ROADMAP.md F-94, owner 2026-11-13): a seller
  * whose store isn't set up gets `day1` 24 hours after the seller account was
- * made and `day7` after 7 days, each once ever, Arabic only. A seller with the
- * 3-day trial (owner, 2026-12-03, F-126) gets only `day1`, and only until the
+ * made and `day7` after 7 days, each once ever, Arabic only. A seller who signed
+ * up from NEW_GRACE_FROM (F-126) gets only `day1`, and only until the
  * "your store goes offline" email takes over 24 hours before the trial ends
  * (emails/seller-insights.lib.ts). Pure rules and
  * orchestration; the database side is setup-reminders.server.ts, the email is
@@ -87,7 +87,7 @@ export function dueSetupReminder(seller: SetupReminderSeller, now: Date): { kind
   if (!Number.isFinite(created)) return null;
   const age = now.getTime() - created;
   if (age < SETUP_REMINDER_DAY1_HOURS * HOUR || age > SETUP_REMINDER_WINDOW_DAYS * DAY) return null;
-  // A seller from the 3-day cohort (NEW_GRACE_FROM; every cohort has 3 days since 2026-12-22, but the setup reminders keep this cohort's rule) gets no reminder from day 2: the store goes offline on day 3.
+  // A seller from NEW_GRACE_FROM gets no reminder in the trial's last day or after it: the trial emails take over (older sellers keep day7).
   if (created >= Date.parse(NEW_GRACE_FROM) && age >= (ORDER_GRACE_DAYS_NEW - 1) * DAY) return null;
   if (seller.hasRealOrders || sellerSetupDone(seller.stores)) return null;
 
