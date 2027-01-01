@@ -1018,8 +1018,6 @@
         "help": "Press space to pick up the card, the right and left arrows to choose a status, then space to drop it. Press Escape to cancel.",
         "held": "Picked up {name} from \"{status}\".",
         "over": "Over \"{status}\".",
-        "overSystem": "Over \"{status}\", which takes no cards.",
-        "nowhere": "Not over a status.",
         "cancelled": "Cancelled. {name} stays in \"{status}\"."
       },
       "select": {
