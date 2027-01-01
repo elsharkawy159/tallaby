@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PlatformsTable } from "@/components/marketing/compare/platforms-table";
-import { TopStoresSection } from "@/components/marketing/home/home-sections";
+import { RealStoresSection } from "@/components/marketing/home/home-sections";
 import { BidiText, ClosingCta, FaqBlock, PageTrail, type FaqItem } from "@/components/marketing/pages/content-blocks";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { CtaButton } from "@/components/marketing/site/cta-button";
@@ -100,10 +100,13 @@ export default async function ComparePlatformsPage() {
               </div>
             ))}
           </dl>
+          <Link href="/blog/best-ecommerce-platforms-egypt" className="mt-8 inline-flex min-h-11 items-center font-bold text-ink-brand">
+            {t("guide")}
+          </Link>
         </Container>
       </section>
 
-      <TopStoresSection title={t("storesTitle")} />
+      <RealStoresSection title={t("storesTitle")} />
       <FaqBlock items={t.raw("faq") as FaqItem[]} />
       <ClosingCta title={t("closingTitle")} body={t("closingBody")} secondary="pricing" />
     </>

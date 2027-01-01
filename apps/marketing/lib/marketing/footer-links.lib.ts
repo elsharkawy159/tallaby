@@ -72,6 +72,7 @@ export function footerColumns(locale: string, now: number): FooterColumn[] {
         { href: "/solutions/online-store-egypt", key: "storeEgypt" },
         { href: "/solutions/free-online-store", key: "freeStore" },
         { href: "/solutions/cash-on-delivery-store", key: "codStore" },
+        { href: "/blog/best-ecommerce-platforms-egypt", key: "bestPlatforms" },
         { href: "/blog/dms-to-store", key: "dmsToStore" },
         { href: "/blog/reduce-refused-deliveries", key: "refusedDeliveries" },
         { href: "/solutions", key: "allSolutions" },

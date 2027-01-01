@@ -26,9 +26,7 @@ export function ReadingProgress({ articleId }: { articleId: string }) {
   );
 }
 
-export type TocEntry = { id: string; title: string; rank?: number };
-
-const pad = (rank: number) => String(rank).padStart(2, "0");
+export type TocEntry = { id: string; title: string; nested?: boolean };
 
 /** The sticky contents list; the phone version is rendered with `RankingMobileToc`. */
 export function RankingToc({ entries, title }: { entries: TocEntry[]; title: string }) {
@@ -42,11 +40,10 @@ export function RankingToc({ entries, title }: { entries: TocEntry[]; title: str
           href={`#${entry.id}`}
           className={cn(
             "border-s-2 border-neutral-200 dark:border-line px-3 py-1.5 leading-[1.45] text-[#4d5f64] dark:text-ink-500 hover:text-ink-900 hover:no-underline",
-            entry.rank && "ps-6 py-1 text-[13px]",
+            entry.nested && "ps-6 py-1 text-[13px]",
             active === entry.id && "border-amber-600 font-semibold text-ink-900",
           )}
         >
-          {entry.rank ? <span className="me-1.5 font-latin text-[#a3b1b4]">{pad(entry.rank)}</span> : null}
           {entry.title}
         </a>
       ))}

@@ -39,6 +39,198 @@
       "stories": "Seller stories"
     },
     "posts": {
+      "best-ecommerce-platforms-egypt": {
+        "title": "Best ecommerce platforms in Egypt, by price",
+        "excerpt": "Compare ecommerce platforms in Egypt on price, fees, payments and shipping, and see which one fits you, with sources for each platform.",
+        "intro": "No single platform suits everyone. To start with no subscription, look at Tallaby, Wuilt and EasyOrders. For a shop that needs a till, Vondera is closer. For selling in many countries, Shopify goes further. Here is what each one offers and costs.",
+        "method": "The Tallaby team wrote this article, so our platform comes first. The rest of the list isn't ranked from best to worst: it starts with the platforms focused on Egypt, then the regional and global ones. We check prices and features on each platform's own site, and the oldest fact here was checked on {date}. Prices listed in dollars are converted at today's rate.",
+        "criteria": [
+          {
+            "title": "Monthly cost",
+            "body": "Subscription and order fees together"
+          },
+          {
+            "title": "Cash on delivery",
+            "body": "Whether the first plan has it"
+          },
+          {
+            "title": "Card payments",
+            "body": "Gateways that work in Egypt"
+          },
+          {
+            "title": "Shipping",
+            "body": "Companies that reach your customers"
+          },
+          {
+            "title": "Arabic",
+            "body": "In the store and the dashboard"
+          }
+        ],
+        "listTitle": "The platforms and who they suit",
+        "compare": {
+          "text": "Salla, YouCan and Squarespace aren't on this list because they are further from what a seller in Egypt needs.",
+          "label": "See every platform in one table"
+        },
+        "chooseLead": "Tick what you have confirmed before you pay any platform, Tallaby or another.",
+        "checklist": [
+          {
+            "title": "Work out a month at your order count",
+            "body": "The cheapest at 50 orders may not be the cheapest at 500."
+          },
+          {
+            "title": "Find the plan where card payments start",
+            "body": "On some platforms the first plan doesn't have them."
+          },
+          {
+            "title": "Place a test order from your phone",
+            "body": "From the product page to the order confirmation, in Arabic."
+          },
+          {
+            "title": "Ask how you take your data with you",
+            "body": "Check that you can export products and orders if you decide to move."
+          }
+        ],
+        "calculator": {
+          "text": "To work out the cost at your order count:",
+          "label": "Store cost calculator"
+        },
+        "faq": [
+          {
+            "q": "What is the best free ecommerce platform in Egypt?",
+            "a": "A Wuilt store is free for Egyptians. Zid's Starter plan is free, but card payments start on a paid plan. Tallaby has no monthly subscription: {orderFee} per order, with a first wallet top-up from {topUpMin} within {days} days."
+          },
+          {
+            "q": "Does Shopify work in Egypt?",
+            "a": "Yes, but Shopify Payments isn't available in Egypt. You connect a gateway such as Paymob or Kashier through an app, and the Basic plan adds {shopifyGatewayFee} to every order paid by card."
+          },
+          {
+            "q": "Can I open a Salla store from Egypt?",
+            "a": "A Salla store needs a Saudi commercial registration or freelance document, a Saudi phone number and a Saudi bank account. Without them, choose a platform that works with Egyptian papers."
+          },
+          {
+            "q": "Can I change platform later?",
+            "a": "Yes. Set up the new store and move your products to it, and keep the old one running until you have tested ordering and payment. Then move your domain."
+          }
+        ],
+        "platforms": {
+          "tallaby": {
+            "name": "Tallaby",
+            "bestFor": "Starting with no subscription, priced in pounds",
+            "description": "A platform for a store in Arabic and English, where you pay per order or a monthly plan with no order fee.",
+            "pros": [
+              "Cash on delivery is on from the start.",
+              "Connect your own Paymob, Kashier or EasyKash account on the Starter plan.",
+              "We take no share of the order value."
+            ],
+            "cons": [
+              "Your store needs a wallet top-up from {topUpMin} within {days} days to stay online.",
+              "No till for a physical shop, and no seller app in the app stores."
+            ]
+          },
+          "easyorders": {
+            "bestFor": "Selling through ads and landing pages",
+            "description": "Starts with no subscription and a fee per order, with a focus on cash-on-delivery ads.",
+            "pros": [
+              "Ready landing pages and funnels.",
+              "A seller app for your phone.",
+              "Arabic support at any hour."
+            ],
+            "cons": [
+              "Priced in US dollars.",
+              "The account needs a {eoActivation} top-up to activate."
+            ]
+          },
+          "wuilt": {
+            "bestFor": "A free store with built-in services",
+            "description": "A store with no subscription fee for Egyptians, with a shipping service from the platform itself.",
+            "pros": [
+              "The store is free for life for Egyptians.",
+              "Ship with Aramex, Mylerz and Bosta through Wuilt Shipments.",
+              "A store in Arabic and English."
+            ],
+            "cons": [
+              "You pick ready sections instead of drag and drop.",
+              "When you ship with its service, the cash collected lands in your wallet there."
+            ]
+          },
+          "vondera": {
+            "bestFor": "A shop that needs a till",
+            "description": "A fixed monthly price in pounds, with tools for selling in a shop and online.",
+            "pros": [
+              "A till app for a physical shop.",
+              "A merchant app for iPhone and Android.",
+              "No share of your sales."
+            ],
+            "cons": [
+              "No free plan, only a 7-day trial.",
+              "Paymob, Kashier and your own domain start on the {vonderaGrowth} plan."
+            ]
+          },
+          "expandcart": {
+            "bestFor": "A fixed price with an app marketplace",
+            "description": "Monthly plans in pounds with no order fee.",
+            "pros": [
+              "No fee per order and no sales commission.",
+              "An app marketplace for adding features."
+            ],
+            "cons": [
+              "The Standard plan stops at 100 products and one template.",
+              "Abandoned carts only on Ultimate and Business."
+            ]
+          },
+          "zid": {
+            "bestFor": "Selling in Egypt and the Gulf",
+            "description": "A Saudi platform with a site and prices for Egypt.",
+            "pros": [
+              "A free Starter plan with no time limit.",
+              "More than 400 apps.",
+              "Unlimited products and orders."
+            ],
+            "cons": [
+              "Card payments start on the {zidRise} a month plan.",
+              "Its pages don't publish payment fees for Egypt."
+            ]
+          },
+          "shopify": {
+            "bestFor": "Selling in many countries",
+            "description": "A global platform with the largest app store on this list.",
+            "pros": [
+              "More than 21,000 apps.",
+              "Up to 20 store languages.",
+              "Abandoned-checkout emails on every plan."
+            ],
+            "cons": [
+              "Basic adds {shopifyGatewayFee} to every order paid by card in Egypt.",
+              "Priced in US dollars, with no free plan."
+            ]
+          },
+          "woocommerce": {
+            "bestFor": "A WordPress site with a developer",
+            "description": "An open-source WordPress plugin that you run on your own hosting.",
+            "pros": [
+              "The plugin is free and takes no share of sales.",
+              "Full control of your code and data.",
+              "An official Paymob plugin."
+            ],
+            "cons": [
+              "Hosting and updates are on you.",
+              "Paid extensions are priced in US dollars."
+            ]
+          },
+          "wix": {
+            "bestFor": "A general site with a small store",
+            "description": "A website builder where the store is one part.",
+            "pros": [
+              "More than 2,000 templates.",
+              "AI builds the site from a description of your business."
+            ],
+            "cons": [
+              "Arabic isn't on its published list of dashboard languages.",
+              "Paymob isn't on its gateway list for Egypt, though Kashier is."
+            ]
+          }
+        }
+      },
       "pricing-products": {
         "title": "How to price your products for online sales",
         "excerpt": "A simple way to account for cost, shipping and fees, and land on a price that earns without scaring customers off."

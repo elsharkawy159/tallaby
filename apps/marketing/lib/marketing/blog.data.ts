@@ -10,10 +10,13 @@ export type BlogPost = {
   minutes: number;
   /** Optional www page the article links to in-line; its label lives at `posts.<id>.related`. */
   related?: `/${string}`;
+  /** "ranking" draws the "best X" list (`platforms-article.lib.ts`) instead of plain sections. */
+  layout?: "ranking";
 };
 
 /** Published articles, newest first. Bilingual copy lives in messages/marketing/blog.*.json. */
 export const BLOG_POSTS: readonly BlogPost[] = [
+  { id: "best-ecommerce-platforms-egypt", category: "guides", image: "/blog/best-ecommerce-platforms-egypt.webp", date: "2027-01-01", minutes: 5, layout: "ranking" },
   { id: "reduce-refused-deliveries", category: "payments", image: "/blog/reduce-refused-deliveries.webp", date: "2026-12-03", updatedAt: "2026-12-10", minutes: 3, related: "/solutions/cash-on-delivery-store" },
   { id: "free-shipping-threshold", category: "growth", image: "/blog/free-shipping-threshold.webp", date: "2026-12-03", minutes: 2 },
   { id: "write-product-descriptions", category: "product", image: "/blog/write-product-descriptions.webp", date: "2026-12-03", minutes: 2 },

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronDown, CircleCheck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { TopStoresSection } from "@/components/marketing/home/home-sections";
+import { RealStoresSection } from "@/components/marketing/home/home-sections";
 import { BidiText, ClosingCta, FaqBlock, PageTrail, type FaqItem } from "@/components/marketing/pages/content-blocks";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
@@ -117,7 +117,7 @@ export async function AlternativesPageView({ competitor }: { competitor: Competi
         </Container>
       </section>
 
-      <TopStoresSection title={t("storesTitle")} />
+      <RealStoresSection title={t("storesTitle")} />
 
       <section className="py-14 min-[861px]:py-[72px]">
         <Container className="max-w-[1120px]">

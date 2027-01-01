@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 
 /**
- * A "best X" list article (components/marketing/blog-ranking). Not routed yet:
- * it needs real content first. Every field that isn't filled is left out of
- * the page, so a platform with no sourced price or rating shows neither.
+ * A "best X" list article (components/marketing/blog-ranking). Every field that
+ * isn't filled is left out of the page, so a platform with no sourced price or
+ * rating shows neither. Texts may hold price tokens (`withPrices`). The list is
+ * not numbered: the article says what its order means.
  */
 export type RankingItem = {
   id: string;
@@ -22,6 +23,8 @@ export type RankingItem = {
   compareHref?: string;
 };
 
+export type RankingLink = { text: string; label: string; href: string };
+
 export type RankingArticle = {
   slug: string;
   title: string;
@@ -36,11 +39,15 @@ export type RankingArticle = {
   method: string;
   criteria: { icon: LucideIcon; title: string; body: string }[];
   listTitle: string;
-  /** The call to action appears after this many items. */
-  ctaAfter: number;
+  /** A call to action after this many items; none when left out. */
+  ctaAfter?: number;
   items: RankingItem[];
+  /** A line with a link, after the list. */
+  listLink?: RankingLink;
   chooseLead: string;
   checklist: { title: string; body: string }[];
+  /** A line with a link, after the checklist. */
+  chooseLink?: RankingLink;
   faq: { q: string; a: string }[];
   related?: { href: string; title: string; category: string; image: string }[];
 };
@@ -51,7 +58,7 @@ export function rankingToc(article: Pick<RankingArticle, "listTitle" | "items">,
     { id: "summary", title: labels.summary },
     { id: "method", title: labels.method },
     { id: "list", title: article.listTitle },
-    ...article.items.map((item, i) => ({ id: item.id, title: item.name, rank: i + 1 })),
+    ...article.items.map((item) => ({ id: item.id, title: item.name, nested: true })),
     { id: "choose", title: labels.choose },
     { id: "faq", title: labels.faq },
   ];

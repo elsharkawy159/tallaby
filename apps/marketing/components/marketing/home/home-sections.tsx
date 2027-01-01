@@ -37,7 +37,7 @@ import { CtaButton } from "@/components/marketing/site/cta-button";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { selectStoreLine } from "@/lib/marketing/recent-stores.lib";
 import { CONTACT } from "@/lib/marketing/site.lib";
-import { selectLogoStrip, selectTopStores } from "@/lib/marketing/store-directory.lib";
+import { REAL_STORES_MAX, selectLogoStrip, selectTopStores } from "@/lib/marketing/store-directory.lib";
 import { getDirectoryStores, getRecentStores } from "@/lib/marketing/stores.server";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { themeDemoSrc } from "@workspace/lib/store-sites/theme-demo";
@@ -50,6 +50,7 @@ import { homeThemeFilters, latestHomeTemplates } from "./home-templates.lib";
 import { HomeThemes, type HomeThemeCard } from "./home-themes.client";
 import { LiveStoreLine } from "./live-store-line.client";
 import { StoreLogoStrip } from "./store-logo-strip";
+import { RealStoresCarousel } from "./real-stores-carousel";
 import { TopStoresGrid } from "./top-stores-grid";
 
 /** One icon per `home.hero.marquee` item, by position (same order in ar and en; keep in step with the JSON). */
@@ -181,17 +182,25 @@ export async function TrustedStoresSection() {
 }
 
 /** The home page's top stores: hero photo cards with the store logo; hidden until enough stores qualify (selectTopStores). */
-export async function TopStoresSection({ title }: { title?: string }) {
+export async function TopStoresSection() {
   const stores = selectTopStores(await getDirectoryStores());
   if (stores.length === 0) return null;
   const [t, locale] = await Promise.all([getTranslations("home.topStores"), getLocale()]);
   return (
     <TopStoresGrid
       stores={stores}
-      labels={{ kicker: t("kicker"), title: title ?? t("title"), body: t("body"), visit: t("visit") }}
+      labels={{ kicker: t("kicker"), title: t("title"), body: t("body"), visit: t("visit") }}
       locale={locale}
     />
   );
+}
+
+/** The same stores as a full-width moving carousel, and more of them (alternatives pages, /compare, the platforms article). */
+export async function RealStoresSection({ title }: { title: string }) {
+  const stores = selectTopStores(await getDirectoryStores(), REAL_STORES_MAX);
+  if (stores.length === 0) return null;
+  const [t, locale] = await Promise.all([getTranslations("home.topStores"), getLocale()]);
+  return <RealStoresCarousel stores={stores} labels={{ kicker: t("kicker"), title, body: t("body"), visit: t("visit"), pause: t("pause"), play: t("play") }} locale={locale} />;
 }
 
 /**

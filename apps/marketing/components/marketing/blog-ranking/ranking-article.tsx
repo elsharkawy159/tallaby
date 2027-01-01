@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { Award, Check, ChevronDown, List, RefreshCw, Star, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -10,14 +11,17 @@ import { FaqAccordion } from "@/components/marketing/site/faq-accordion";
 import { JsonLd } from "@/components/marketing/site/json-ld";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
+import { withPrices } from "@/components/marketing/pricing/with-prices";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 import { formatLongDate } from "@/lib/marketing/format.lib";
-import { rankingItemList, rankingToc, type RankingArticle, type RankingItem } from "@/lib/marketing/ranking.lib";
+import { rankingItemList, rankingToc, type RankingArticle, type RankingItem, type RankingLink } from "@/lib/marketing/ranking.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
 import { cn } from "@workspace/ui/lib/utils";
 import { CopyLinkButton, RankingToc, ReadingProgress, SummaryRow } from "./ranking-tools.client";
 
 const H2 = "mt-[52px] mb-[18px] scroll-mt-[100px] text-[28px] leading-[1.35] font-bold text-ink-900 first:mt-0";
-const pad = (rank: number) => String(rank).padStart(2, "0");
+/** Article text: price tokens become prices, Latin names keep their direction. */
+const rich = (text: string) => withPrices(text, (part) => <BidiText text={part} />);
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -39,7 +43,18 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
+function LinkLine({ link }: { link: RankingLink }) {
+  return (
+    <p className="mt-6 mb-[22px] text-pretty">
+      {rich(link.text)}{" "}
+      <Link href={link.href} className="font-semibold text-ink-brand underline">
+        {link.label}
+      </Link>
+    </p>
+  );
+}
+
+async function ItemCard({ item }: { item: RankingItem }) {
   const t = await getTranslations("blogRanking");
   return (
     <article
@@ -55,16 +70,7 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
           {t("ourPick")}
         </span>
       ) : null}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 min-[601px]:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <span
-          className={cn(
-            "relative grid size-[54px] place-items-center rounded-[15px] bg-[#f1f4f5] dark:bg-surface-muted font-latin text-[22px] font-extrabold text-ink-900 sm:size-16 sm:rounded-[18px] sm:text-[26px]",
-            item.pick && "bg-amber-600",
-          )}
-        >
-          <small className="absolute start-2 top-1.5 text-[11px] opacity-60">#</small>
-          {pad(rank)}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h3 className="flex flex-wrap items-center gap-2.5 text-[19px] leading-[1.35] font-bold text-ink-900 sm:text-[22px]">
             {item.logo ? <Image src={item.logo} alt={item.name} width={102} height={26} className="h-[26px] w-auto" /> : item.name}
@@ -72,21 +78,21 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
           {item.rating !== undefined ? <Stars rating={item.rating} /> : null}
         </div>
         {item.bestFor ? (
-          <span className={cn("col-span-full justify-self-start rounded-full border border-[#dbe8eb] dark:border-line bg-tint px-3 py-[3px] text-[13px] leading-normal font-semibold text-ink-brand min-[601px]:col-span-1 min-[601px]:max-w-[220px] min-[601px]:text-center", item.pick && "border-amber-100 bg-amber-50 text-[#7a4a00]")}>
-            {t("bestFor")} <BidiText text={item.bestFor} />
+          <span className={cn("rounded-full border border-[#dbe8eb] dark:border-line bg-tint px-3 py-[3px] text-[13px] leading-normal font-semibold text-ink-brand", item.pick && "border-amber-100 bg-amber-50 text-[#7a4a00]")}>
+            {t("bestFor")} {rich(item.bestFor)}
           </span>
         ) : null}
       </div>
       {item.description ? (
         <p className="mt-4 mb-[18px] text-pretty text-[#3d5055] dark:text-ink-700">
-          <BidiText text={item.description} />
+          {rich(item.description)}
         </p>
       ) : null}
       {item.pros?.length || item.cons?.length ? (
         <div className="grid gap-3.5 min-[601px]:grid-cols-2">
           {item.pros?.length ? (
-            <div className="rounded-2xl bg-[#f1faf4] px-4 py-3.5">
-              <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#15803d]">
+            <div className="rounded-2xl bg-[#f1faf4] dark:bg-surface-muted px-4 py-3.5">
+              <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#15803d] dark:text-green-400">
                 <ThumbsUp className="size-4" aria-hidden />
                 {t("pros")}
               </h4>
@@ -95,7 +101,7 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
                   <li key={pro} className="grid grid-cols-[18px_1fr] gap-2">
                     <Check className="mt-1 size-4 stroke-[2.4] text-[#16a34a]" aria-hidden />
                     <span>
-                      <BidiText text={pro} />
+                      {rich(pro)}
                     </span>
                   </li>
                 ))}
@@ -103,8 +109,8 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
             </div>
           ) : null}
           {item.cons?.length ? (
-            <div className="rounded-2xl bg-[#fdf3f2] px-4 py-3.5">
-              <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#b42318]">
+            <div className="rounded-2xl bg-[#fdf3f2] dark:bg-surface-muted px-4 py-3.5">
+              <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#b42318] dark:text-red-400">
                 <ThumbsDown className="size-4" aria-hidden />
                 {t("cons")}
               </h4>
@@ -113,7 +119,7 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
                   <li key={con} className="grid grid-cols-[18px_1fr] gap-2">
                     <X className="mt-1 size-4 stroke-[2.4] text-[#dc2626]" aria-hidden />
                     <span>
-                      <BidiText text={con} />
+                      {rich(con)}
                     </span>
                   </li>
                 ))}
@@ -128,7 +134,7 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
             <div>
               <small className="block text-[12.5px] text-ink-400">{t("startingPrice")}</small>
               <b className="text-base text-ink-900">
-                <BidiText text={item.price} />
+                {rich(item.price)}
               </b>
             </div>
           ) : (
@@ -137,8 +143,8 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
           {item.pick ? (
             <SignupTrigger>{t("createStore")}</SignupTrigger>
           ) : item.compareHref ? (
-            <Link href={item.compareHref} className="inline-flex items-center gap-1.5 text-[15px] font-bold text-ink-brand">
-              {t("readComparison")}
+            <Link href={item.compareHref} className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-ink-brand">
+              {t("readComparison", { name: item.name })}
               <ForwardArrow />
             </Link>
           ) : null}
@@ -149,13 +155,13 @@ async function ItemCard({ item, rank }: { item: RankingItem; rank: number }) {
 }
 
 /**
- * The "best X" list article layout. Unrouted until there's real content: a
- * future /blog/ranking/[slug] page only has to pass a RankingArticle. Columns
- * and blocks with no data are left out, so nothing unverified is ever shown.
+ * The "best X" list article layout, for blog posts with `layout: "ranking"`.
+ * Columns and blocks with no data are left out, so nothing unverified is ever shown.
  */
-export async function RankingArticleView({ article }: { article: RankingArticle }) {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations("blogRanking")]);
-  const url = localizedUrl(locale, `/blog/ranking/${article.slug}`);
+export async function RankingArticleView({ article, children }: { article: RankingArticle; children?: ReactNode }) {
+  const locale = await getLocale();
+  const [t, prices] = await Promise.all([getTranslations("blogRanking"), getMarketingPriceVars(locale, { isolate: false })]);
+  const url = localizedUrl(locale, `/blog/${article.slug}`);
   const toc = rankingToc(article, { summary: t("summaryTitle"), method: t("methodTitle"), choose: t("chooseTitle"), faq: t("faqTitle") });
   const hasBestFor = article.items.some((item) => item.bestFor);
   const hasPrice = article.items.some((item) => item.price);
@@ -169,7 +175,7 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
   return (
     <>
       <JsonLd data={rankingItemList(article, url)} />
-      <JsonLd data={faqSchema(article.faq)} />
+      <JsonLd data={faqSchema(article.faq, prices)} />
       <ReadingProgress articleId="ranking-article" />
 
       <div className="pt-10 text-ink-700">
@@ -218,15 +224,15 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
             </summary>
             <nav className="grid px-[18px] pb-3.5 text-[14.5px] leading-normal">
               {toc.map((entry) => (
-                <a key={entry.id} href={`#${entry.id}`} className={cn("border-t border-[#f0f3f4] dark:border-line py-2 text-ink-700", "rank" in entry && "ps-4 text-[13.5px] text-ink-500")}>
+                <a key={entry.id} href={`#${entry.id}`} className={cn("border-t border-[#f0f3f4] dark:border-line py-2 text-ink-700", "nested" in entry && "ps-4 text-[13.5px] text-ink-500")}>
                   {entry.title}
                 </a>
               ))}
             </nav>
           </details>
 
-          <p className="mb-[22px] text-pretty first-letter:float-start first-letter:me-3 first-letter:mt-1.5 first-letter:font-latin first-letter:text-[64px] first-letter:leading-none first-letter:font-extrabold first-letter:text-amber-600">
-            <BidiText text={article.intro} />
+          <p className="mb-[22px] text-pretty">
+            {rich(article.intro)}
           </p>
 
           <h2 id="summary" className={H2}>
@@ -237,7 +243,6 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
             <table className="w-full border-collapse text-[13.5px] leading-[1.6] sm:text-[14.5px]">
               <thead>
                 <tr className="bg-[#f6fafb] dark:bg-surface-muted text-[13px] font-semibold whitespace-nowrap text-ink-500 [&_th]:p-2.5 [&_th]:text-start sm:[&_th]:px-3.5 sm:[&_th]:py-3">
-                  <th>{t("columns.rank")}</th>
                   <th>{t("columns.platform")}</th>
                   {hasBestFor ? <th className="hidden min-[821px]:table-cell">{t("columns.bestFor")}</th> : null}
                   {hasPrice ? <th>{t("columns.price")}</th> : null}
@@ -245,16 +250,16 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
                 </tr>
               </thead>
               <tbody>
-                {article.items.map((item, i) => (
+                {article.items.map((item) => (
                   <SummaryRow key={item.id} target={item.id} highlighted={item.pick}>
-                    <td className={cn("w-11 border-t border-line-soft p-2.5 font-latin text-[15px] font-extrabold text-ink-brand sm:px-3.5 sm:py-3", item.pick && "text-amber-700")}>{pad(i + 1)}</td>
                     <td className="border-t border-line-soft p-2.5 sm:px-3.5 sm:py-3">
                       <a href={`#${item.id}`} className="font-bold text-ink-900">
                         {item.name}
                       </a>
+                      {item.bestFor ? <span className="block text-[13px] text-ink-500 min-[821px]:hidden">{rich(item.bestFor)}</span> : null}
                     </td>
-                    {hasBestFor ? <td className="hidden border-t border-line-soft p-2.5 text-[#4d5f64] dark:text-ink-500 sm:px-3.5 sm:py-3 min-[821px]:table-cell">{item.bestFor ? <BidiText text={item.bestFor} /> : null}</td> : null}
-                    {hasPrice ? <td className="border-t border-line-soft p-2.5 whitespace-nowrap sm:px-3.5 sm:py-3">{item.price ? <BidiText text={item.price} /> : null}</td> : null}
+                    {hasBestFor ? <td className="hidden border-t border-line-soft p-2.5 text-[#4d5f64] dark:text-ink-500 sm:px-3.5 sm:py-3 min-[821px]:table-cell">{item.bestFor ? rich(item.bestFor) : null}</td> : null}
+                    {hasPrice ? <td className="border-t border-line-soft p-2.5 sm:px-3.5 sm:py-3">{item.price ? rich(item.price) : null}</td> : null}
                     {hasRating ? <td className="border-t border-line-soft p-2.5 sm:px-3.5 sm:py-3">{item.rating !== undefined ? <Stars rating={item.rating} /> : null}</td> : null}
                   </SummaryRow>
                 ))}
@@ -267,7 +272,7 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
           </h2>
           <div className="rounded-card border border-[#dbe8eb] dark:border-line bg-tint p-[26px]">
             <p className="mb-[18px] text-base text-pretty text-[#3d5055] dark:text-ink-700">
-              <BidiText text={article.method} />
+              {rich(article.method)}
             </p>
             <ul className="grid grid-cols-2 gap-2.5 min-[601px]:grid-cols-3 min-[1101px]:grid-cols-5">
               {article.criteria.map(({ icon: Icon, title, body }) => (
@@ -276,7 +281,7 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
                     <Icon className="size-[17px]" aria-hidden />
                   </span>
                   <b className="text-[14.5px] text-ink-900">{title}</b>
-                  <BidiText text={body} />
+                  {rich(body)}
                 </li>
               ))}
             </ul>
@@ -288,7 +293,7 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
           <div className="grid gap-5">
             {article.items.map((item, i) => (
               <div key={item.id} className="contents">
-                <ItemCard item={item} rank={i + 1} />
+                <ItemCard item={item} />
                 {i + 1 === article.ctaAfter ? (
                   <aside className="cta-glow relative flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-[26px] bg-teal-900 p-7">
                     <div className="relative">
@@ -301,6 +306,7 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
               </div>
             ))}
           </div>
+          {article.listLink ? <LinkLine link={article.listLink} /> : null}
 
           <h2 id="choose" className={H2}>
             {t("chooseTitle")}
@@ -314,18 +320,19 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
                   <div>
                     <b className="block text-ink-900">{item.title}</b>
                     <span className="text-[15px] text-ink-500">
-                      <BidiText text={item.body} />
+                      {rich(item.body)}
                     </span>
                   </div>
                 </label>
               </li>
             ))}
           </ul>
+          {article.chooseLink ? <LinkLine link={article.chooseLink} /> : null}
 
           <h2 id="faq" className={H2}>
             {t("faqTitle")}
           </h2>
-          <FaqAccordion items={article.faq.map((item) => ({ q: item.q, a: <BidiText text={item.a} /> }))} className="mb-2" />
+          <FaqAccordion items={article.faq.map((item) => ({ q: item.q, a: rich(item.a) }))} className="mb-2" />
         </article>
 
         <RankingToc entries={toc} title={t("inArticle")} />
@@ -350,6 +357,7 @@ export async function RankingArticleView({ article }: { article: RankingArticle 
         </section>
       ) : null}
 
+      {children}
       <ClosingCta title={t("midTitle")} body={t("midBody")} secondary="pricing" />
     </>
   );

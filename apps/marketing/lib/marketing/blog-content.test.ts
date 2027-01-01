@@ -25,7 +25,7 @@ describe("local marketing articles", () => {
 
   it("has unique slugs and complete bilingual copy with matching section IDs", () => {
     expect(new Set(BLOG_POSTS.map((post) => post.id)).size).toBe(BLOG_POSTS.length);
-    for (const { id } of BLOG_POSTS) {
+    for (const { id, layout } of BLOG_POSTS) {
       const arabic = ar.blog.posts[id as keyof typeof ar.blog.posts];
       const english = en.blog.posts[id as keyof typeof en.blog.posts];
       expect(arabic.title).toMatch(/\p{Script=Arabic}/u);
@@ -34,7 +34,7 @@ describe("local marketing articles", () => {
         expect(copy?.excerpt).toBeTruthy();
         expect(copy.excerpt.length).toBeLessThanOrEqual(160);
       }
-      if (id === "pricing-products") continue;
+      if (id === "pricing-products" || layout === "ranking") continue;
       if (!("sections" in arabic) || !("sections" in english)) throw new Error(id);
       expect(Object.keys(arabic.sections)).toEqual(Object.keys(english.sections));
       expect(Object.keys(arabic.sections).length).toBeGreaterThanOrEqual(4);

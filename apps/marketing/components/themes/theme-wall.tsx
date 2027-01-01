@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { MarqueeFrame } from "@/components/marketing/site/marquee-frame.client";
 import type { ThemeListItem } from "@/lib/themes/themes.types";
 import { themesPath } from "@/lib/themes/themes-urls.lib";
 import { ThemeStill } from "./theme-cards";
-import { ThemeWallFrame } from "./theme-wall-frame.client";
 
 /** Seconds each card takes to pass: slow enough to look at one. */
 const SECONDS_PER_CARD = 7;
@@ -41,7 +41,7 @@ function WallCard({ theme, href, label, phone, copy, eager }: { theme: ThemeList
 export async function ThemeWall({ rows }: { rows: readonly (readonly ThemeListItem[])[] }) {
   const [locale, t, tList] = await Promise.all([getLocale(), getTranslations("themes.home"), getTranslations("themes.list")]);
   return (
-    <ThemeWallFrame pause={t("wallPause")} play={t("wallPlay")}>
+    <MarqueeFrame pause={t("wallPause")} play={t("wallPlay")}>
       {rows.map((themes, row) => (
         <div
           key={row}
@@ -66,6 +66,6 @@ export async function ThemeWall({ rows }: { rows: readonly (readonly ThemeListIt
           ))}
         </div>
       ))}
-    </ThemeWallFrame>
+    </MarqueeFrame>
   );
 }

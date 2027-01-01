@@ -127,6 +127,8 @@ export function selectLogoStrip(stores: readonly DirectoryStore[]): DirectorySto
 export const TOP_STORES_MAX = 6;
 /** Fewer qualifying stores than this and the grid is not shown. */
 export const TOP_STORES_MIN_SHOWN = 3;
+/** Cards in the real stores carousel (alternatives pages, /compare, the platforms article). */
+export const REAL_STORES_MAX = 20;
 
 /** True when the image is one the seller uploaded to Tallaby storage, not a template's stock photo. */
 const isOwnUpload = (url: string) => url.includes("/storage/v1/object/");
@@ -135,9 +137,9 @@ const isOwnUpload = (url: string) => url.includes("/storage/v1/object/");
  * The home page's popular stores (owner, 2026-12-20): only activated sellers (topped up or on a
  * paid plan), with an uploaded logo, a hero image and at least LOGO_STRIP_MIN_PRODUCTS products.
  * Most orders first, then stores with their own hero photo, then most products; at most
- * TOP_STORES_MAX. Empty below TOP_STORES_MIN_SHOWN, so the section hides.
+ * `max`. Empty below TOP_STORES_MIN_SHOWN, so the section hides.
  */
-export function selectTopStores(stores: readonly DirectoryStore[]): DirectoryStore[] {
+export function selectTopStores(stores: readonly DirectoryStore[], max: number = TOP_STORES_MAX): DirectoryStore[] {
   const picked = stores
     .filter((s) => s.activated && isUploadedLogo(s.logoUrl) && !!s.heroImageUrl && s.productCount >= LOGO_STRIP_MIN_PRODUCTS)
     .sort(
@@ -147,6 +149,6 @@ export function selectTopStores(stores: readonly DirectoryStore[]): DirectorySto
         b.productCount - a.productCount ||
         byName(a, b),
     )
-    .slice(0, TOP_STORES_MAX);
+    .slice(0, max);
   return picked.length >= TOP_STORES_MIN_SHOWN ? picked : [];
 }

@@ -148,7 +148,9 @@
       "kicker": "Made with Tallaby",
       "title": "Real stores, selling now",
       "body": "A look at stores our sellers built.",
-      "visit": "Visit store"
+      "visit": "Visit store",
+      "pause": "Pause",
+      "play": "Play"
     },
     "common": {
       "soon": "Soon",

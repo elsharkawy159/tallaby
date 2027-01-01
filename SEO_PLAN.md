@@ -2010,6 +2010,8 @@ The table lists every page this plan builds or keeps, with its primary keyword. 
 
 #### B1 `/blog/best-ecommerce-platforms-egypt` (P1, New (code ranking page, gated))
 
+> **Built 2027-01-01** (F-213, ROADMAP.md §7), not deployed. The titles say "by price" instead of "with sources"; the sources are on each platform's alternatives page.
+
 | Field | Arabic (default, unprefixed URL) | English (`/en/blog/best-ecommerce-platforms-egypt`) |
 |---|---|---|
 | Primary keyword | افضل منصة لانشاء متجر الكتروني | best ecommerce platform in Egypt |

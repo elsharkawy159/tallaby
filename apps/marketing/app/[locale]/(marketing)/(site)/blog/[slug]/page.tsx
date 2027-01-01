@@ -7,16 +7,21 @@ import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { ArticleToc, PriceCalculator, ReadingProgress, ShareBar } from "@/components/marketing/blog/article-tools.client";
 import { ForwardChevron } from "@/components/marketing/site/direction-icons";
+import { RankingArticleView } from "@/components/marketing/blog-ranking/ranking-article";
+import { RealStoresSection } from "@/components/marketing/home/home-sections";
 import { JsonLd } from "@/components/marketing/site/json-ld";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
-import { BLOG_POSTS } from "@/lib/marketing/blog.data";
+import { BLOG_POSTS, type MarketingPost } from "@/lib/marketing/blog.data";
 import { getMarketingPost, getMarketingPosts } from "@/lib/marketing/blog.server";
+import { getPageNow } from "@/lib/marketing/clock.server";
+import { alternativeRobots, alternativesLinkTargets } from "@/lib/marketing/compare.lib";
 import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 import { PLAN_PRICES, PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { formatLongDate } from "@/lib/marketing/format.lib";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
+import { platformsArticle, type PlatformsCopy } from "@/lib/marketing/platforms-article.lib";
 import { breadcrumbSchema, organizationReference } from "@/lib/marketing/structured-data.lib";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -31,8 +36,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!post) return {};
   const base = await pageMetadata({ locale, page: "blog", path: `/blog/${slug}` });
   const { title, excerpt: description, image } = post;
+  // The platforms list follows the compare pages: out of search while none of their facts is fresh.
+  const robots = post.layout === "ranking" ? alternativeRobots(undefined, await getPageNow()) : undefined;
   return {
     ...base,
+    ...(robots ? { robots } : {}),
     title,
     description,
     openGraph: {
@@ -61,7 +69,8 @@ export default async function BlogPostPage({ params }: Props) {
   const author = t("author");
   const related = posts.filter((p) => p.id !== post.id).slice(0, 3);
   const isPricingArticle = post.id === "pricing-products";
-  const sections = isPricingArticle ? null : (t.raw(`posts.${post.id}.sections`) as Record<string, {
+  const isRanking = post.layout === "ranking";
+  const sections = isPricingArticle || isRanking ? null : (t.raw(`posts.${post.id}.sections`) as Record<string, {
     heading: string;
     paragraphs: string[];
   }>);
@@ -88,6 +97,16 @@ export default async function BlogPostPage({ params }: Props) {
     { name: tm("blog.title"), url: localizedUrl(locale, "/blog") },
     { name: title, url: localizedUrl(locale, `/blog/${post.id}`) },
   ]);
+
+  if (isRanking) {
+    return (
+      <>
+        <JsonLd data={breadcrumbs} />
+        <JsonLd data={jsonLd} />
+        <PlatformsArticle locale={locale} post={post} author={author} related={related} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -176,6 +195,33 @@ export default async function BlogPostPage({ params }: Props) {
         </section>
       ) : null}
     </>
+  );
+}
+
+/** "Best ecommerce platforms in Egypt": the list, with the facts and prices of the compare pages. */
+async function PlatformsArticle({ locale, post, author, related }: { locale: string; post: MarketingPost; author: string; related: MarketingPost[] }) {
+  const [t, hub, names, now] = await Promise.all([getTranslations("blog"), getTranslations("compareHub"), getTranslations("competitors"), getPageNow()]);
+  const article = platformsArticle({
+    copy: t.raw(`posts.${post.id}`) as PlatformsCopy,
+    competitors: alternativesLinkTargets(now),
+    tallabyPrice: hub.raw("table.tallabyPrice") as string,
+    nameOf: (id) => names(`${id}.name`),
+    priceOf: (id) => names.raw(`${id}.alternatives.price`) as string,
+    formatDate: (iso) => formatLongDate(iso, locale),
+    post: {
+      slug: post.id,
+      author,
+      publishedAt: post.date,
+      updatedAt: post.updatedAt ?? post.date,
+      readMinutes: post.minutes,
+      cover: post.image,
+      related: related.map((p) => ({ href: `/blog/${p.id}`, title: p.title, category: t(`categories.${p.category}`), image: p.image })),
+    },
+  });
+  return (
+    <RankingArticleView article={article}>
+      <RealStoresSection title={hub("storesTitle")} />
+    </RankingArticleView>
   );
 }
 
