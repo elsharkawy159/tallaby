@@ -16,7 +16,6 @@ import { and, db, eq, partners, referralCommissions, referralPayouts, sellers, s
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import {
-  REFERRAL_EARN_MONTHS,
   REFERRAL_PROGRAM,
   REFERRAL_SIGNUP_BONUS_PIASTRES,
   commissionPiastres,
@@ -37,6 +36,7 @@ import { employeeOfCode } from "./clicks.server";
 import { ringPartner } from "../partners/bell.server";
 import { getPartnerBalance } from "../partners/money.server";
 import { ensureSellerPartner, lockPartner } from "../partners/partners.server";
+import { merchantTermsSql } from "../partners/terms.server";
 import { cairoDate } from "../emails/seller-insights.lib";
 import { cairoToday } from "../products/preorder.lib";
 import { SALES_CODE_RE } from "../sales/code.lib";
@@ -301,18 +301,31 @@ export type SucceededTopUp = {
   credit: { amount: string; currency: "EGP" | "USD" };
 };
 
-/** Whether a payment started at `startedAt` is inside the merchant's earning year. Needs `sellers` in the query. */
+/**
+ * Whether a payment started at `startedAt` is inside the merchant's earning time: a year, or
+ * the months an admin set for the partner by then (`merchantTermsSql`). Needs `sellers` in the query.
+ */
 export const paidInEarningYear = (startedAt: SQL) =>
   sql<boolean>`coalesce(${startedAt}
-    < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => ${REFERRAL_EARN_MONTHS}::int), false)`;
+    < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => (SELECT terms.months FROM ${merchantTermsSql("sellers", startedAt)} terms)), false)`;
+
+/** What this top-up earns by the terms it was started under, as "100.00". Null: it was started after the merchant's earning time. */
+async function percentAmount(tx: Tx, topUp: SucceededTopUp): Promise<string | null> {
+  const startedAt = sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${topUp.id})`;
+  const [terms] = await tx
+    .select({ inTime: paidInEarningYear(startedAt), percent: sql<number>`(SELECT terms.percent FROM ${merchantTermsSql("sellers", startedAt)} terms)` })
+    .from(sellers)
+    .where(eq(sellers.id, topUp.sellerId));
+  return terms?.inTime ? fromPiastres(commissionPiastres(topUp.amount, terms.percent)) : null;
+}
 
 /**
  * The referrer's reward for a top-up that was just marked succeeded in `tx`.
  * No-op for sellers nobody referred or an admin excluded as fake, and for a
  * partner whose account is closed.
  * - `percent` (live since 2026-12-29): REFERRAL_RATE_PERCENT of this top-up, when it was
- *   started within REFERRAL_EARN_MONTHS of the seller's sign-up. A transfer sent in time still
- *   earns when an admin approves it later.
+ *   started within REFERRAL_EARN_MONTHS of the seller's sign-up, or the partner's own terms
+ *   at that moment. A transfer sent in time still earns when an admin approves it later.
  * - `signup_bonus` (switched off): EGP 100 once, when this top-up takes the referred
  *   seller's succeeded top-ups from below EGP 200 to EGP 200 or more.
  * Idempotent: a repeated event finds the row and posts nothing.
@@ -327,7 +340,6 @@ export async function postReferralCommission(
     .select({
       referrerId: sellers.referredBySellerId,
       excludedAt: sellers.referralExcludedAt,
-      inEarningPeriod: paidInEarningYear(sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${topUp.id})`),
     })
     .from(sellers)
     .where(eq(sellers.id, topUp.sellerId))
@@ -335,11 +347,9 @@ export async function postReferralCommission(
   const referrerId = seller?.referrerId;
   // An account an admin excluded as fake earns its referrer nothing more.
   if (!referrerId || seller.excludedAt) return { posted: false };
-  if (program === "percent" && !seller.inEarningPeriod) return { posted: false };
 
-  const amount =
-    program === "percent" ? fromPiastres(commissionPiastres(topUp.amount)) : await signupBonusAmount(tx, topUp);
-  if (!amount) return { posted: false };
+  const bonus = program === "signup_bonus" ? await signupBonusAmount(tx, topUp) : null;
+  if (program === "signup_bonus" && !bonus) return { posted: false };
 
   try {
     return await tx.transaction(async (sp) => {
@@ -347,6 +357,9 @@ export async function postReferralCommission(
       // with no partner row yet still earns: 0243 adds the row, and after it the foreign key refuses the insert.
       const partner = await lockPartner(sp, referrerId, "share");
       if (partner.status === "closed") return { posted: false };
+      // After the lock, so a change of terms at the same moment is either saved by now or starts later than this payment.
+      const amount = bonus ?? (await percentAmount(sp, topUp));
+      if (!amount) return { posted: false };
 
       const inserted = await sp
         .insert(referralCommissions)

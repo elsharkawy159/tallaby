@@ -2516,7 +2516,7 @@ partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): an
 - **F-202b · P1 · deps: F-202a** Invites and reports. Now part of F-202d: invites in its phase 4, reports in its phase 7.
 - **F-202c · P1 · deps: F-202b** Launch: landing page, partner kit, redirect from `/affiliates`, help pages, changelog. Now part of F-202d, phase 8.
 - **F-202d · P1 · deps: F-202a** The sales platform for our own team and partners: [`docs/superpowers/specs/2026-12-30-sales-platform-design.md`](docs/superpowers/specs/2026-12-30-sales-platform-design.md). It takes in the invites, sources and reports of F-202b. It takes in F-202b and F-202c.
-  - **Status:** phases 1 to 4 of 8 [Built, not deployed] 2027-01-01: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits; employees sign in; partners and employees invite merchants; link visits, typed codes and the permission to be contacted. Migrations `0247` to `0254` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
+  - **Status:** phases 1 to 4 of 8 [Built, not deployed] 2027-01-01: pay rules and calculation; the team, pay plans and private salaries; Admin › Sales team (People, Templates, Access); where every merchant came from; first payments and bonus credits; employees sign in; partners and employees invite merchants; link visits, typed codes and the permission to be contacted. Also each partner's own percentage and months (owner, 2027-01-01). Migrations `0247` to `0254` and `0264` go to production before the deploy ([`docs/ops/partners-setup.md`](docs/ops/partners-setup.md), step 3).
   - **Next:** 5 leads, 6 employee and manager pages, 7 months and reports, 8 launch. Employees have their link, code, invites and settings, and no numbers yet. No page shows credits, conflicts or a merchant's origin to an admin or an employee yet.
 - **Rules:** money goes only to an account in the partner's own name, after an ID check. An admin can't decide on their own partner account. Closing an account gives up its balance.
 
@@ -2616,7 +2616,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
 | 2026-12-30 | "refund isn't allowed for sellers so no need for the badge" · "don't translate it as محسوبه, more formal" · "use Whatsapp logo everywhere we use the message icon" | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
-| 2027-01-01 | "allow managing each affiliate person's profile profit percentage per sale (seller subscription and top-up) (default is 20%), so some people will be 25% and some 20 and some 50 … and control the duration too; the default is 12 months" | F-202 | **Approved**, being built in F-202d (§4) |
+| 2027-01-01 | "allow managing each affiliate person's profile profit percentage per sale (seller subscription and top-up) (default is 20%), so some people will be 25% and some 20 and some 50 … and control the duration too; the default is 12 months" | F-202 | **[Built, not deployed]** 2027-01-01, in F-202d (§4), migration `0264` |
 | 2026-12-30 | "work on themes.tallaby.com make the theme page similar to the attached one, no more to open theme in a separated tab … Maximize icon … auto play carousel … Theme price/free/included in plan, theme review, theme screenshots, theme creator" | F-122j, F-122f, F-122k | Page, protection, pictures and moving rows **built** 2026-12-30, not deployed (§7); reviews approved and **built** 2026-12-30, not deployed (§7); creators: design waits for the owner |
 | 2026-12-30 | "Rename the plan name "Basic" to be "Plus"" | F-55 | **Built** 2026-12-30, not deployed; no migration (§7) |
 | 2026-12-29 | «الحد الأدنى لشحن المحفظة يبقى 300 جنيه بدل 200 … Basic 499 … Pro يبقى 1199 جنيه بدل 1,499 … برنامج الإحالة: اللي جاب التاجر ياخد 20% من أي مبلغ التاجر يدفعه … لمدة سنة … بدل المكافأة الثابتة … مرة واحدة على الفلوس اللي التاجر دفعها فعلاً» | F-37i and prices (`docs/plans/egp-pricing.md`) | **Built** 2026-12-29, not deployed; no migration (§7) |
@@ -3798,6 +3798,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-202d phases 1 to 3: pay plans, Admin › Sales team, merchant origin, first payments, migrations 0247 to 0249 (2026-12-31; not deployed)
 - [ ] F-202d go live with F-202a: `docs/ops/partners-setup.md`, with the owner
 - [x] F-202d phase 4: invites and employee sign-in, migrations 0250 to 0254 (2027-01-01; not deployed)
+- [x] F-202d each partner's own percentage and months, migration 0264 (2027-01-01; not deployed)
 - [ ] F-202d phase 5: leads
 - [ ] F-202d phase 6: employee and manager pages
 - [ ] F-202d phase 7: closing months, adjustments, reports
@@ -3855,6 +3856,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Changed:** an alternatives page no longer waits for its comparison's `publish`. The comparisons with Salla, Zid, WooCommerce and ExpandCart stay hidden, so one page per platform competes in Google.
 - **Found:** the live home page answers a tap in 1,326 ms on phones (Search Console). The cause is about 50 animations that run off screen; the home page of F-52d, not deployed yet, has 4.
 - **Checks:** lint, types and the marketing tests; the pages in a browser in Arabic and English, 360 and 1440 px, light and dark.
+
+### 2027-01-01 — F-202d Each partner's own percentage and months (owner request; migration `0264`; not deployed; no changelog yet)
+
+- **Built:** Admin › Partners › a partner › Commission: a whole percentage (1 to 100), months from the merchant's sign-up (1 to 120), for new merchants only or the current ones too, and a note. Before saving it says how many current merchants change, stop or start earning again. The list shows everybody's numbers, with a filter for partners who have their own.
+- **Rules:** the default stays 20 % for 12 months. A change never touches a commission already earned, nor a payment started before it. Nobody changes their own partner account. The partner reads the new terms in their bell, never the note.
+- **Where it shows:** the partner's pages and the seller's affiliate card and page say that partner's numbers. Public pages keep 20 % and 12 months.
+- **At deploy:** `0264` after `0254` and before the push (`docs/ops/partners-setup.md`, end of step 3).
 
 ### 2027-01-01 — F-202d Sales platform, phase 4: invites and employee sign-in (migrations `0250` to `0254`; not deployed; no changelog yet)
 

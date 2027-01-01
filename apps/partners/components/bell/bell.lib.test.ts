@@ -17,6 +17,7 @@ const DATA: Record<PartnerBell, Record<string, unknown>> = {
   identity_rejected: { reason: "The name is cut off" },
   payout_paid: { amount: "500.00", payoutId: "x", reference: "secret-ref" },
   payout_rejected: { amount: "500.00", payoutId: "x", reason: "Wrong account" },
+  terms_changed: { percent: 50, months: 24, appliesTo: "all" },
 };
 
 describe("bellText", () => {
@@ -42,6 +43,14 @@ describe("bellText", () => {
   it("a trial that ends says when", () => {
     expect(say("en", "trial_ending", DATA.trial_ending).title).toBe("Glow's free trial ends on 3 Jan 2027.");
     expect(say("en", "trial_ending", { merchantName: "Glow", endsAt: "soon" }).title).toBe("Glow's free trial ends soon.");
+  });
+
+  it("new terms say the percentage, the months and for whom, and nothing else that was saved", () => {
+    const own = { percent: 35, months: 24, appliesTo: "new", note: "PRIVATE", adminId: "PRIVATE" };
+    expect(say("en", "terms_changed", own)).toEqual({ title: "Your commission is now 35% for 24 months after a merchant signs up. This is for new merchants only. Nothing changes for your current ones.", reason: null });
+    expect(say("en", "terms_changed", { ...own, appliesTo: "all" }).title).toContain("current merchants pay from now on");
+    expect(say("ar", "terms_changed", own).title).toContain("35% لمدة 24 شهرًا");
+    expect(say("ar", "terms_changed", { ...own, months: 1, appliesTo: "all" }).title).toContain("لمدة شهر واحد");
   });
 
   it("still reads well when the data is missing or odd", () => {

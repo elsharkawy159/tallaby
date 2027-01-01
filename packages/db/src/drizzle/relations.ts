@@ -3,7 +3,7 @@ import { storeAffiliates, storeAffiliateClicks, storeAffiliateOrders, storeAffil
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
 import { hrApplications, hrAnswers, hrCandidates, hrDepartments, hrEvaluations, hrEvents, hrFiles, hrFormVersions, hrInterviewers, hrInterviews, hrJobMembers, hrJobStages, hrJobs, hrMembers, hrMessages, hrMessageTemplates, hrMessageTemplateVersions, hrNotes, hrReviewers, hrScorecardVersions } from "./schema";
-import { partners, partnerIdentities, partnerLinkClicks, partnerNotifications, partnerCloseCodes, salesLinkClicks } from "./schema";
+import { partners, partnerIdentities, partnerLinkClicks, partnerNotifications, partnerCloseCodes, partnerTerms, salesLinkClicks } from "./schema";
 import { adminGrants, salesInvitations, salesMemberPeriods, salesMembers, salesPlanVersions, salesTemplates } from "./schema";
 import { salesLeadActivities, salesLeadImports, salesLeads, salesMerchantRequests } from "./schema";
 import { productDownsells } from "./schema";
@@ -1539,6 +1539,14 @@ export const referralPayoutsRelations = relations(referralPayouts, ({one}) => ({
 export const partnersRelations = relations(partners, ({one, many}) => ({
 	identity: one(partnerIdentities),
 	notifications: many(partnerNotifications),
+	terms: many(partnerTerms),
+}));
+
+export const partnerTermsRelations = relations(partnerTerms, ({one}) => ({
+	partner: one(partners, {
+		fields: [partnerTerms.partnerId],
+		references: [partners.id]
+	}),
 }));
 
 export const partnerIdentitiesRelations = relations(partnerIdentities, ({one}) => ({

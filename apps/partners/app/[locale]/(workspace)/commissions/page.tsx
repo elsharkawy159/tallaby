@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CommissionsPage({ searchParams }: { searchParams: Promise<AddressParams> }) {
   const partner = await requirePartner();
   const [t, locale, params] = await Promise.all([getTranslations("commissions"), getLocale(), searchParams]);
-  const { rate, months } = programNumbers(locale);
+  const { rate, months } = programNumbers(locale, partner.terms);
   return (
     <PageContainer>
       <PageHeader title={t("title")} description={t("body", { rate, months })} />

@@ -125,6 +125,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner accounts (integration)", { timeout:
           status: "active",
           statusReason: null,
           code: expect.stringMatching(REFERRAL_CODE_RE),
+          terms: { percent: 20, months: 12 },
           termsAccepted: true,
           needsDetails: false,
           emailMerchants: true,

@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import type { PartnerTerms } from "@workspace/lib/partners";
 import { Field, FieldRow, Figure, SelectInput, TextInput } from "@/components/ui";
 import { CALCULATOR_MAX, parseMerchantCount, projectedEarnings, type CalculatorPlan } from "@/lib/calculator.lib";
 import { formatEgp } from "@/lib/i18n/format.lib";
 
-/** What some merchants on a plan would bring. The prices come from the server, so the page and the plans can't differ. */
-export function Calculator({ plans, months }: { plans: CalculatorPlan[]; months: number }) {
+/** What some merchants on a plan would bring. The prices come from the server, so the page and the plans can't differ. `terms` are the partner's own. */
+export function Calculator({ plans, terms }: { plans: CalculatorPlan[]; terms: PartnerTerms }) {
   const t = useTranslations("overview.calculator");
   const locale = useLocale();
   const [typed, setTyped] = useState("10");
   const [planId, setPlanId] = useState(plans[0]!.id);
-  const { monthly, total } = projectedEarnings(parseMerchantCount(typed), plans.find(({ id }) => id === planId)!.price);
+  const { monthly, total } = projectedEarnings(parseMerchantCount(typed), plans.find(({ id }) => id === planId)!.price, terms);
   return (
     <>
       <FieldRow>
@@ -35,7 +36,7 @@ export function Calculator({ plans, months }: { plans: CalculatorPlan[]; months:
           <Figure>{formatEgp(monthly, locale)}</Figure>
         </div>
         <div className="@container min-w-0">
-          <dt>{t("total", { months })}</dt>
+          <dt>{t("total", { months: terms.months })}</dt>
           <Figure>{formatEgp(total, locale)}</Figure>
         </div>
       </dl>

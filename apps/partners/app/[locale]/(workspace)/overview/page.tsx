@@ -52,9 +52,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </>
         }
       />
-      <ShareLink url={partnerLinkUrl(partner.code, null, partnersOrigin())} title={t("link.title")} description={t("link.body", programNumbers(locale))} />
+      <ShareLink url={partnerLinkUrl(partner.code, null, partnersOrigin())} title={t("link.title")} description={t("link.body", programNumbers(locale, partner.terms))} />
       <Suspense fallback={<LoadingCards label={t("loading")} cards={3} />}>
-        <OverviewData partnerId={partner.id} days={days} />
+        <OverviewData partnerId={partner.id} terms={partner.terms} days={days} />
       </Suspense>
       {!partner.whatsappPromptSeen && <WhatsappPrompt partnerId={partner.id} groupUrl={PARTNERS_WHATSAPP_GROUP} />}
     </PageContainer>

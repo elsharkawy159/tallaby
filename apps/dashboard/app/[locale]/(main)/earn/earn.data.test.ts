@@ -5,7 +5,7 @@ import { renderPage } from "@/lib/testing/render-page";
 import en from "@/messages/en.json";
 import type { PartnersView } from "./earn.query";
 
-const fake = vi.hoisted(() => ({ isSwitchOn: vi.fn(), getReferralOverview: vi.fn(), loadPartnersView: vi.fn() }));
+const fake = vi.hoisted(() => ({ isSwitchOn: vi.fn(), getReferralOverview: vi.fn(), loadPartnersView: vi.fn(), getPartnerTerms: vi.fn() }));
 
 // lib/utils creates a browser Supabase client on import; nothing here calls it.
 vi.mock("@/supabase/client", () => ({ createClient: () => ({}), supabase: {} }));
@@ -16,6 +16,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: fake.isSwitchOn }));
 vi.mock("@workspace/lib/referrals/server", () => ({ getReferralOverview: fake.getReferralOverview }));
+vi.mock("@workspace/lib/partners/server", () => ({ getPartnerTerms: fake.getPartnerTerms }));
 vi.mock("./earn.query", () => ({ loadPartnersView: fake.loadPartnersView }));
 vi.mock("./earn.server", () => ({ requestWithdrawal: vi.fn() }));
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   fake.getReferralOverview.mockResolvedValue(overview);
   fake.loadPartnersView.mockResolvedValue(view);
+  fake.getPartnerTerms.mockResolvedValue({ percent: 20, months: 12 });
 });
 
 describe("EarnSection", () => {
@@ -43,6 +45,16 @@ describe("EarnSection", () => {
     expect(html).toContain("Request withdrawal");
     expect(html).not.toContain("Open partner dashboard");
     expect(fake.loadPartnersView).not.toHaveBeenCalled();
+  });
+
+  it("says the seller's own percentage and time everywhere", async () => {
+    fake.isSwitchOn.mockResolvedValue(false);
+    expect(await render()).toContain("for one year from their signup");
+    fake.getPartnerTerms.mockResolvedValue({ percent: 35, months: 24 });
+    const html = await render();
+    expect(html).not.toMatch(/20%|one year/);
+    expect(html).toContain("You earn 35% of every payment");
+    expect(html.split("24 months from their signup")).toHaveLength(3);
   });
 
   it("is the short card once joining is open", async () => {

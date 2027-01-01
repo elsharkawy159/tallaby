@@ -14,8 +14,8 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 ## Before you start
 
 - **The 20 % program (F-37i) goes live first, or in the same push.** On 2026-12-30 it wasn't live: the site still paid EGP 100 per seller. It is code only, with no migration and no switch, so the push in step 5 brings it by itself. With it come Pro at EGP 1,199 and the smallest top-up at EGP 300. Its changelog entry is due the same day. From that push, sellers earn 20 % on each payment.
-- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` for other features, and `0258` and `0260` to `0262` for the leads of the sales team (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
-- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0258`, and `0260` to `0263`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
+- **The push carries everything on `main`, not only Partners.** So every migration waiting in `CLAUDE.md` rule 6, "Not yet on production", goes to the database first, but **not now and not in one go**. The order is `0232` to `0240` (step 1), `0242` (steps 2 and 3), `0244` and every later Careers migration, then `0247` for the sales team, `0248` for where merchants come from, `0249` for their first payments, `0250` for the invitations of employees, `0251` for the invites of merchants, `0252` for their emails, `0253` for what an employee notes about a merchant, `0254` for link visits and the permission to be contacted, `0255` to `0257` for other features, `0258` and `0260` to `0263` for the leads of the sales team, and `0264` for a partner's own commission (end of step 3), the push (step 5), and `0243` last (steps 9 and 10). Don't run any of them outside its step.
+- **On the day, that list in `CLAUDE.md` wins over this page.** This page knows the migrations up to `0258`, and `0260` to `0264`. If the list holds a number this page doesn't place, stop and ask Claude where it goes.
 - **A second admin.** Nobody can decide on their own partner account. If you are a partner yourself, another person needs the role `admin` or `super_admin` in Admin (the permission is `canManageUsers`; a moderator doesn't have it). Without one, your own ID check and withdrawals stay waiting.
 - **Read the terms on `/join`.** They are a summary written for this site.
 
@@ -463,6 +463,31 @@ fi
 
 You see: `0258 and 0260 to 0263 done` and `5 of 5 tables, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
 
+### Then a partner's own commission
+
+Right after the boxes above, and before the push: `0264`. It adds a table with the percentage and the months an admin gives a partner. Nobody's commission changes: a partner with no row there earns 20 % for 12 months. Without it, partner pages and Admin › Partners fail after the push, and commissions wait for the daily repair. Rehearse it:
+
+```bash
+REHEARSED_0264=no
+if [ "$(psql "$PROD" -Atc "SELECT to_regclass('public.partner_link_clicks') IS NOT NULL")" != t ]; then echo "STOP: run 0254 first"
+else
+  (echo "BEGIN;"; cat 0264_partner_terms.sql; echo "ROLLBACK;") | psql "$PROD" -q -v ON_ERROR_STOP=1 && REHEARSED_0264=yes
+  echo "rehearsal ok: $REHEARSED_0264"
+fi
+```
+
+You see: `rehearsal ok: yes`. Then run it:
+
+```bash
+if [ "$REHEARSED_0264" != yes ]; then echo "STOP: the rehearsal above must say yes first"
+else
+  psql "$PROD" -q -1 -v ON_ERROR_STOP=1 -f 0264_partner_terms.sql && echo "0264 done"
+  psql "$PROD" -Atc "SELECT count(*) || ' of 1 table, locked' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relrowsecurity AND relname = 'partner_terms'"
+fi
+```
+
+You see: `0264 done` and `1 of 1 table, locked`. **If not,** nothing was changed: `lock timeout` means do both boxes again. With anything else, send the message to Claude, and don't push.
+
 ### The login table
 
 An invite asks whether the address has an account. This only reads, and shows that the login table can answer that quickly:
@@ -516,6 +541,8 @@ You see: `set`. The value itself is never shown. **If it says `missing`,** copy 
 
 ### Undo of step 3
 
+**Undo of `0264`:** the "Rollback" lines at its top, with Claude, only while the old code runs. Every partner's own percentage and months are lost.
+
 **Undo of `0258` and `0260` to `0263`:** the "Rollback" lines at the top of `0261`, then those of `0258`, with Claude, only while the old code runs. Every lead and its history are lost, and so is every request for a merchant.
 
 **Undo of `0255` to `0257`:** none needed. The code live today works with them. Each has a "Rollback" at its top, for Claude.
@@ -555,7 +582,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 - [ ] [`0247`, and the owner's access](#then-the-sales-team-migration)
 - [ ] [Nobody reads `sellers` from outside, then `0248`](#then-where-merchants-come-from)
 - [ ] [`0249`](#then-first-payments), [`0250`](#then-invitations), [`0251`](#then-invites-of-merchants), [`0252`](#then-the-emails-of-those-invites), [`0253`](#then-what-an-employee-notes-about-a-merchant), [`0254`](#then-link-visits-and-the-permission-to-be-contacted)
-- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations), [`0258` and `0260` to `0263`](#then-the-leads-of-the-sales-team)
+- [ ] [`0255` to `0257`](#then-the-other-waiting-migrations), [`0258` and `0260` to `0263`](#then-the-leads-of-the-sales-team), [`0264`](#then-a-partners-own-commission)
 - [ ] [The login table answers quickly](#the-login-table)
 - [ ] `0243` is **not** run yet. It comes after the push (step 9)
 

@@ -1809,7 +1809,7 @@
     },
     "affiliate": {
       "title": "Earn with Tallaby",
-      "description": "Earn {rate} of everything each seller you invite pays, for a year.",
+      "description": "Earn {rate} of everything each seller you invite pays, for {months, plural, =12 {a year} one {# month} other {# months}}.",
       "cta": "Get your link"
     }
   },
@@ -10712,7 +10712,7 @@
   "earn": {
     "metaTitle": "Earn with Tallaby",
     "title": "Earn with Tallaby",
-    "intro": "Share your link and earn {rate} of everything each seller who signs up through it pays, top-ups or plans, for one year from their signup. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
+    "intro": "Share your link and earn {rate} of everything each seller who signs up through it pays, top-ups or plans, for {months, plural, =12 {one year} one {# month} other {# months}} from their signup. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
     "stats": {
       "earned": "Total earned",
       "available": "Available to withdraw",
@@ -12038,7 +12038,7 @@
       },
       "earn": {
         "title": "You earn {rate} of every payment",
-        "body": "It's added with each payment for one year from their signup, and paid to you in cash."
+        "body": "It's added with each payment for {months, plural, =12 {one year} one {# month} other {# months}} from their signup, and paid to you in cash."
       }
     },
     "appsTitle": "Apps and connections",

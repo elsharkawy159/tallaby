@@ -1,7 +1,8 @@
 import { BadgeCheck, Banknote, CircleCheck, CircleX, Clock, Route, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getLocale, getTranslations } from "next-intl/server";
-import { REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
+import { getPartnerTerms } from "@workspace/lib/partners/server";
+import { REFERRAL_MIN_PAYOUT_PIASTRES, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
 import { EmptyState, Note, PageHeader, ResponsiveTable, Row, Rows, SectionCard, SellerButton, SellerCard, StatusBadge, TwoColumns } from "@/components/seller-ui";
 import { STOREFRONT_URL, getSupportWhatsAppUrl } from "@/lib/constants";
@@ -35,15 +36,16 @@ async function PartnersSection({ view }: { view: PartnersView }) {
 
 /**
  * Affiliate program (F-37, route /earn): earnings totals, the share link, how many referred
- * sellers have paid (20 % of it is the referrer's for a year), referred sellers and withdrawals. Never cached: money data is
+ * sellers have paid (20 % of it is the referrer's for a year, or their own terms, F-202d), referred sellers and withdrawals. Never cached: money data is
  * read fresh on every request (CLAUDE.md rule 8).
  */
 async function EarnProgram({ sellerId }: { sellerId: string }) {
-  const [t, tSetup, locale, overview] = await Promise.all([
+  const [t, tSetup, locale, overview, { percent, months }] = await Promise.all([
     getTranslations("earn"),
     getTranslations("storeSetup"),
     getLocale(),
     getReferralOverview(sellerId),
+    getPartnerTerms(sellerId),
   ]);
   if (!overview) {
     // A closed partner account has no link and no program, also before Tallaby Partners opens.
@@ -53,7 +55,7 @@ async function EarnProgram({ sellerId }: { sellerId: string }) {
 
   const minimum = formatMoney(fromPiastres(REFERRAL_MIN_PAYOUT_PIASTRES), locale);
   const shareUrl = referralShareUrl(overview.code, STOREFRONT_URL);
-  const rate = `${REFERRAL_RATE_PERCENT}%`;
+  const rate = `${percent}%`;
   const { referred, qualified } = overview.counts;
   const qualifiedPercent = referred > 0 ? Math.min(100, Math.round((qualified / referred) * 100)) : 0;
 
@@ -64,7 +66,7 @@ async function EarnProgram({ sellerId }: { sellerId: string }) {
       <section className="sui-rise relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 overflow-hidden rounded-[28px] bg-(--tallaby-teal-900) p-7 text-white max-[600px]:grid-cols-1 max-[600px]:rounded-[24px] max-[600px]:p-5">
         <span aria-hidden className="pointer-events-none absolute -inset-y-1/2 start-[45%] end-[-10%] bg-[radial-gradient(50%_50%_at_50%_40%,rgb(253_173_40/.24),transparent_70%)]" />
         <div className="relative min-w-0">
-          <p className="max-w-[560px] text-pretty text-(length:--s-fs-section) leading-[1.8]">{t("intro", { rate })}</p>
+          <p className="max-w-[560px] text-pretty text-(length:--s-fs-section) leading-[1.8]">{t("intro", { rate, months })}</p>
         </div>
         <div className="relative grid size-[120px] place-items-center rounded-full border border-white/10 bg-white/5 text-center max-[600px]:size-[96px]">
           <div>
@@ -105,7 +107,7 @@ async function EarnProgram({ sellerId }: { sellerId: string }) {
             <li key={step} className="flex flex-col gap-1.5 rounded-[18px] border border-(--s-line-soft) bg-(--s-tint) p-4">
               <span className="grid size-[30px] place-items-center rounded-full bg-accent font-montserrat text-[13px] font-extrabold text-(--tallaby-teal-900)">{index + 1}</span>
               <b className="text-sm font-bold text-(--s-ink)">{tSetup(`how.${step}.title`, { rate })}</b>
-              <small className="text-[12.5px] leading-[1.7] text-(--s-muted)">{tSetup(`how.${step}.body`, { rate })}</small>
+              <small className="text-[12.5px] leading-[1.7] text-(--s-muted)">{tSetup(`how.${step}.body`, { rate, months })}</small>
             </li>
           ))}
         </ol>

@@ -208,7 +208,7 @@ The session decides the menu. Partners' pages stay as they are.
 ## 12. Admin › Sales
 
 - **People:** list; add or edit in eight sections (person, role, employment, targets, KPIs, extra, preview, start date and notes). Picking a role or template fills the rest; changed fields are marked, with "Back to the template". A calculator shows the result for any two numbers as they type. Save as a new template.
-- **Partners:** today's page, plus the partner's commission plan.
+- **Partners:** today's page, plus the partner's own percentage and months.
 - **Leads:** all leads, import, assign, conflicts and requests.
 - **Months:** per person, open → under review → closed. Closing needs every credit of that person's month approved or rejected, saves the counts, rules and amounts (salary and total in the private table), and can't be undone. A payment nobody is credited for never blocks a month. Later corrections are **adjustments** with a reason in the next open month. "Paid" is a separate mark with date and reference.
 - **Reports** (pay access for any cost):
@@ -219,7 +219,7 @@ The session decides the menu. Partners' pages stay as they are.
   - Money, never added together: top-ups received; balances not spent (gifts shown apart); fees and services charged from wallets; plans charged
   - Contribution margin is left out until costs of service are recorded, and the page says why
 
-**Partner commission plans:** `partner_plans` (percent, months, optional fixed amount for a first payment, start and end dates). The plan in force is saved on the `sellers` row in the sign-up insert (percent, months, first-payment amount), and **empty means today's 20 % for 12 months**, so no partner's earnings change on the day this ships. The commission function, its SQL, the daily repair and the partner pages read the saved values. A fixed first-payment amount replaces the percentage on that payment; it is never a second row, because one top-up has one commission.
+**A partner's own commission (owner, 2027-01-01):** an admin gives each partner a whole percentage (1 to 100) and a number of months from the merchant's sign-up (1 to 120). There are no plans to choose from, no fixed amount for a first payment and no copy on `sellers`. Each change is a row of `partner_terms` (`0264`), never edited: percent, months, for new merchants only or for the current ones too, from when, which admin, a note. A payment reads the newest row that had started when the payment started and that covers its merchant (for everybody, or older than the merchant's sign-up). **No row means 20 % for 12 months**, so no partner's earnings change on the day this ships. The commission, the daily repair, who still earns (section on origin) and the partner's pages all read it through one function. A change never touches a commission already earned or a payment started before it, and nobody changes their own. The partner reads the new terms in their bell, never the note or who set them. Public pages keep the default.
 
 ## 13. What joins from the approved partners design
 

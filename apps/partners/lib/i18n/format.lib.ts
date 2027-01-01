@@ -26,3 +26,6 @@ export function formatEgp(piastres: number, locale: string): string {
 
 /** The Cairo date and time of a moment. */
 export const formatMoment = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(at));
+
+/** A partner's whole percentage, the same in both languages. */
+export const formatRate = (percent: number) => `${percent}%`;

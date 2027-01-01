@@ -17,6 +17,7 @@ import { isSwitchOn } from "../stores/platform-switches.server";
 import { getIdentityState, type PartnerIdentityState } from "./identity.server";
 import { closingAmounts, getPartnerBalance, savedAccountKey, type ClosingAmounts } from "./money.server";
 import { earningDaysLeft, merchantStage, needsFollowUp, partnerWithdrawBlock, type MerchantStage, type PartnerStatus, type PartnerWithdrawBlock } from "./partners.lib";
+import { merchantTermsSql } from "./terms.server";
 
 export const PARTNER_PAGE_SIZE = 25;
 const FOLLOW_UP_SHOWN = 5;
@@ -35,6 +36,8 @@ export type PartnerMerchant = {
   trialEndsAt: string;
   totalPaid: string;
   commission: string;
+  /** What their payments earn now, by their own terms: it can differ from the partner's for new merchants. */
+  percent: number;
   earningDaysLeft: number;
   /** The source name of the link that brought them. */
   source: string | null;
@@ -77,6 +80,8 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
     last_paid_at: string | null;
     total_paid: string;
     commission: string;
+    percent: number;
+    months: number;
     source: string | null;
     phone: string | null;
   }>(sql`
@@ -98,10 +103,12 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
       (SELECT max(t.created_at) FROM seller_wallet_top_ups t WHERE t.seller_id = r.id AND t.status = 'succeeded')::text AS last_paid_at,
       ${toppedUpEgpSql("r")}::text AS total_paid,
       coalesce(mine.commission, 0)::numeric(12,2)::text AS commission,
+      terms.percent, terms.months,
       r.referral_source AS source,
       CASE WHEN r.partner_contact_consent_at IS NOT NULL THEN nullif(btrim(r.support_phone), '') END AS phone
     FROM sellers r
     LEFT JOIN mine ON mine.merchant_id = r.id
+    CROSS JOIN LATERAL ${merchantTermsSql("r", sql`now()`)} terms
     WHERE r.referred_by_seller_id = ${partnerId}
     ORDER BY coalesce(r.referred_at, r.created_at) DESC, r.id
   `);
@@ -115,7 +122,7 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
       plan: row.plan ?? "free",
       planExpiresAt: row.plan_expires_at ? new Date(row.plan_expires_at) : null,
     });
-    const daysLeft = earningDaysLeft(signedUpAt, now);
+    const daysLeft = earningDaysLeft(signedUpAt, now, row.months);
     return {
       id: row.id,
       name: row.name ?? "",
@@ -127,6 +134,7 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
       trialEndsAt: trialEndsAt.toISOString(),
       totalPaid: row.total_paid,
       commission: row.commission,
+      percent: row.percent,
       earningDaysLeft: daysLeft,
       source: row.source,
       phone: row.phone,
@@ -137,7 +145,7 @@ async function loadMerchants(partnerId: string, now: Date): Promise<LoadedMercha
   });
 }
 
-type PartnerFollowUp = Omit<PartnerMerchant, "id" | "source" | "phone">;
+type PartnerFollowUp = Omit<PartnerMerchant, "id" | "percent" | "source" | "phone">;
 
 /** Only the fields a partner may see: what is worked out on the way stays here. */
 const toFollowUp = (m: LoadedMerchant): PartnerFollowUp => ({
@@ -153,7 +161,7 @@ const toFollowUp = (m: LoadedMerchant): PartnerFollowUp => ({
   earningDaysLeft: m.earningDaysLeft,
 });
 /** With what only the list shows; it needs the id to open the merchant's commissions. */
-const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({ id: m.id, ...toFollowUp(m), source: m.source, phone: m.phone });
+const toPartnerMerchant = (m: LoadedMerchant): PartnerMerchant => ({ id: m.id, ...toFollowUp(m), percent: m.percent, source: m.source, phone: m.phone });
 
 /** The `length` Cairo days up to `today` (YYYY-MM-DD), oldest first. */
 function lastDays(today: string, length: number): string[] {

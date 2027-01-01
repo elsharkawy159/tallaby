@@ -34,9 +34,9 @@ export type ReferralProgram = "percent" | "signup_bonus";
  */
 export const REFERRAL_PROGRAM: ReferralProgram = "percent";
 
-/** The referrer's share of each succeeded top-up (owner, 2026-12-29). */
+/** The referrer's share of each succeeded top-up (owner, 2026-12-29), unless an admin gave them their own (../partners/terms.server). */
 export const REFERRAL_RATE_PERCENT = 20;
-/** How long a referred seller's payments earn, counted from their sign-up: one year. */
+/** How long a referred seller's payments earn, counted from their sign-up: one year, with the same exception. */
 export const REFERRAL_EARN_MONTHS = 12;
 /** The switched-off bonus: EGP 100 per referred seller account, once (owner, 2026-11-12). */
 export const REFERRAL_SIGNUP_BONUS_PIASTRES = 10_000;
@@ -61,9 +61,14 @@ export function fromPiastres(piastres: number): string {
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
 
-/** 20 % of a top-up, rounded down to the piastre. */
-export function commissionPiastres(topUpAmount: string): number {
-  return Math.floor((toPiastres(topUpAmount) * REFERRAL_RATE_PERCENT) / 100);
+/** A whole percentage of a top-up, rounded down to the piastre. */
+export function commissionPiastres(topUpAmount: string, percent: number = REFERRAL_RATE_PERCENT): number {
+  return Math.floor((toPiastres(topUpAmount) * percent) / 100);
+}
+
+/** The whole percentage a saved commission was worked out with: top-ups are far above EGP 1, so the rounding can't hide it. */
+export function commissionPercent(topUpAmount: string, commission: string): number {
+  return Math.round((toPiastres(commission) * 100) / toPiastres(topUpAmount));
 }
 
 /**

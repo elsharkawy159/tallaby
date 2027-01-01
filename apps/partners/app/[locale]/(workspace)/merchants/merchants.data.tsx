@@ -18,13 +18,15 @@ import { TabLink } from "@/components/tab-link";
 import { TabRow } from "@/components/tab-row.client";
 import { Button, Card, DataTable, EmptyState, Note, TextInput, type Column } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { formatDate, formatEgp, formatNumber } from "@/lib/i18n/format.lib";
+import { formatDate, formatEgp, formatNumber, formatRate } from "@/lib/i18n/format.lib";
 import { emptyMerchants, listHref, pageOf, STAGES, type merchantsQuery } from "@/lib/list-query.lib";
 
 const PATH = "/merchants";
 
 type Props = {
   partnerId: string;
+  /** The partner's own percentage, for a merchant who signs up now. */
+  percent: number;
   query: ReturnType<typeof merchantsQuery>;
   invitesQuery: { show: InviteGroup; page: number };
   /** For inviting again. Null while this partner can't invite. */
@@ -33,7 +35,7 @@ type Props = {
 };
 
 /** The partner's merchants: tabs by stage, a search, and the list. One more tab holds their invites, who are no merchants yet and count in no other tab. */
-export async function MerchantsData({ partnerId, query, invitesQuery, ways, mayCancel }: Props) {
+export async function MerchantsData({ partnerId, percent, query, invitesQuery, ways, mayCancel }: Props) {
   const { search } = query;
   const onInvites = query.stage === "invited";
   const stage = query.stage === "invited" ? undefined : query.stage;
@@ -116,7 +118,22 @@ export async function MerchantsData({ partnerId, query, invitesQuery, ways, mayC
           egp(row.commission)
         ),
     },
-    { key: "daysLeft", header: t("columns.daysLeft"), phone: "third", className: "whitespace-nowrap", cell: (row) => (row.notCounted ? null : row.earningDaysLeft ? t("daysLeft", { days: row.earningDaysLeft }) : t("yearEnded")) },
+    {
+      key: "daysLeft",
+      header: t("columns.daysLeft"),
+      phone: "third",
+      className: "whitespace-nowrap",
+      cell: (row) =>
+        row.notCounted ? null : row.earningDaysLeft ? (
+          <>
+            {t("daysLeft", { days: row.earningDaysLeft })}
+            {/* Only where it isn't the percentage the other pages say. */}
+            {row.percent !== percent && <span className="block text-xs text-(--s-subtle)">{t("ownRate", { rate: formatRate(row.percent) })}</span>}
+          </>
+        ) : (
+          t("yearEnded")
+        ),
+    },
   ];
 
   return (

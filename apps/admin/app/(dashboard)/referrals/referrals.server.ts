@@ -5,15 +5,19 @@ import { logServerError } from "@workspace/db/log";
 import {
   REFERRAL_ADMIN_ERROR_MESSAGES,
   markReferralPayoutPaid,
+  previewPartnerTerms,
   rejectPartnerIdentity,
   rejectReferralPayout,
   relockReferrer,
   reverseReferralCommission,
   reverseReferralCommissions,
   setPartnerStatus,
+  setPartnerTerms,
   verifyPartnerIdentity,
   type ReferralAdminError,
+  type TermsPreview,
 } from "@workspace/lib/admin/server";
+import type { TermsAppliesTo } from "@workspace/lib/partners";
 import { adminActorId, type AdminActionResult } from "../_lib/saas-admin.server";
 
 /**
@@ -23,10 +27,10 @@ import { adminActorId, type AdminActionResult } from "../_lib/saas-admin.server"
  */
 
 /** Someone else got there first: what the admin sees is old. */
-const STALE: ReferralAdminError[] = ["already_reviewed", "changed", "not_found", "no_login"];
+const STALE: ReferralAdminError[] = ["already_reviewed", "changed", "not_found", "no_login", "closed", "no_change", "already_saved"];
 
-const fail = (code: ReferralAdminError | "generic"): AdminActionResult => ({
-  success: false,
+const fail = (code: ReferralAdminError | "generic") => ({
+  success: false as const,
   error: REFERRAL_ADMIN_ERROR_MESSAGES[code] ?? REFERRAL_ADMIN_ERROR_MESSAGES.generic,
 });
 
@@ -67,6 +71,26 @@ export async function rejectPartnerIdentityAction(input: { partnerId: string; su
 
 export async function setPartnerStatusAction(input: { partnerId: string; status: "active" | "suspended"; reason: string }) {
   return act("status", (actorId) => setPartnerStatus(actorId, input), input.status === "active" ? "Partner reopened" : "Partner suspended");
+}
+
+/** Numbers as typed: the lib checks them. */
+type TermsInput = { partnerId: string; percent: number | null; months: number | null; appliesTo: TermsAppliesTo };
+
+/** Which current merchants a change of terms touches. Saves nothing. */
+export async function previewPartnerTermsAction(input: TermsInput): Promise<{ success: true; preview: TermsPreview } | { success: false; error: string }> {
+  const actorId = await adminActorId("canManageUsers");
+  if (!actorId) return fail("not_admin");
+  try {
+    const result = await previewPartnerTerms(actorId, input);
+    return result.success ? { success: true, preview: result.data } : fail(result.error);
+  } catch (error) {
+    logServerError("admin", "referrals preview terms failed", {}, error);
+    return fail("generic");
+  }
+}
+
+export async function setPartnerTermsAction(input: TermsInput & { id: string; note: string }) {
+  return act("terms", (actorId) => setPartnerTerms(actorId, input), "Commission changed");
 }
 
 export async function reverseReferralCommissionsAction(input: { merchantAccountId: string; reason: string }) {

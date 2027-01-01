@@ -1,5 +1,5 @@
 import type { PartnerBellRow } from "@workspace/lib/partners/server";
-import { formatDate, formatEgp } from "@/lib/i18n/format.lib";
+import { formatDate, formatEgp, formatRate } from "@/lib/i18n/format.lib";
 
 /** Of the `bell` texts. */
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -30,6 +30,11 @@ export function bellText({ type, data }: Pick<PartnerBellRow, "type" | "data">, 
       return { title: amount ? t(type, { amount }) : t("payout_paid_plain"), reason: null };
     case "payout_rejected":
       return { title: amount ? t(type, { amount }) : t("payout_rejected_plain"), reason };
+    case "terms_changed": {
+      const { percent, months, appliesTo } = data;
+      const known = Number.isInteger(percent) && Number.isInteger(months) && (appliesTo === "new" || appliesTo === "all");
+      return { title: known ? t(`terms_changed_${appliesTo}`, { rate: formatRate(Number(percent)), months: Number(months) }) : t("terms_changed_plain"), reason: null };
+    }
   }
 }
 
@@ -43,6 +48,7 @@ const PAGE: Record<PartnerBellRow["type"], string> = {
   identity_rejected: "/payouts",
   payout_paid: "/payouts",
   payout_rejected: "/payouts",
+  terms_changed: "/overview",
 };
 
 /** One notification, ready to show. Written on the server, so nothing else in `data` reaches the browser. */

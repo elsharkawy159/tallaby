@@ -19,8 +19,9 @@ export type PartnerBell =
   | "identity_rejected"
   | "payout_paid"
   | "payout_rejected"
-  | "trial_ending";
-export type PartnerMailType = Exclude<PartnerBell, "commission_earned" | "trial_ending">;
+  | "trial_ending"
+  | "terms_changed";
+export type PartnerMailType = Exclude<PartnerBell, "commission_earned" | "trial_ending" | "terms_changed">;
 
 /** The setting each email follows: `partners.email_merchants` or `partners.email_payouts`. */
 const MERCHANT_EMAILS: PartnerMailType[] = ["merchant_signed_up", "first_payment"];

@@ -48,6 +48,9 @@
     "payout_paid_plain": "We sent you your withdrawal.",
     "payout_rejected": "We didn't send {amount}. Your payouts page shows your balance now.",
     "payout_rejected_plain": "Your withdrawal didn't go through. Your payouts page shows your balance now.",
+    "terms_changed_new": "Your commission is now {rate} for {months, plural, one {# month} other {# months}} after a merchant signs up. This is for new merchants only. Nothing changes for your current ones.",
+    "terms_changed_all": "Your commission is now {rate} for {months, plural, one {# month} other {# months}} after a merchant signs up. This covers new merchants, and what your current merchants pay from now on.",
+    "terms_changed_plain": "Your commission changed. Your overview page shows what it is now.",
     "all": "Latest notifications",
     "pageBody": "The latest from your account, up to {count, plural, one {# notification} other {# notifications}}.",
     "pageFailed": "Notifications couldn't refresh. Reload the page."
@@ -350,6 +353,7 @@
     "notPublished": "Store not published yet",
     "daysLeft": "{days, plural, one {# day} other {# days}}",
     "yearEnded": "Time ended",
+    "ownRate": "at {rate}",
     "showAll": "Show all merchants",
     "seeCommissions": "{amount}, your commissions from {merchant}",
     "notCountedNote": "\"Not counted\" is an account we found isn't a real merchant. It's left out of your numbers and earns you nothing.",
@@ -388,7 +392,7 @@
   },
   "commissions": {
     "title": "Commissions",
-    "body": "You earn {rate} of every amount a merchant pays for {months, plural, one {# month} other {# months}} after they sign up.",
+    "body": "You earn {rate} of every amount a new merchant pays for {months, plural, one {# month} other {# months}} after they sign up.",
     "loading": "Loading your commissions...",
     "filters": "Filter commissions",
     "apply": "Apply",

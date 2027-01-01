@@ -8,6 +8,7 @@ import {
   type AdminCommissionRow,
   type AdminMerchantRow,
   type AdminPartnerDetail,
+  type AdminTermsRow,
 } from "@workspace/lib/admin/server";
 import {
   AdminPage,
@@ -31,6 +32,8 @@ import {
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { IdentityHeader } from "../../_components/entity/identity-header";
 import { OwnAccountNote, PartnerStatusAction, ReverseCommissionAction, ReverseCommissionsAction } from "../referrals.client";
+import { PartnerTermsForm } from "../terms-form.client";
+import { monthsText, termsText } from "../terms.lib";
 
 export const metadata = { title: "Partner" };
 export const instant = true;
@@ -66,6 +69,14 @@ const COMMISSION_COLUMNS: AdminTableColumn[] = [
   { id: "status", header: "Status" },
   { id: "date", header: "Date" },
   { id: "actions", header: "", align: "end" },
+];
+
+const TERMS_COLUMNS: AdminTableColumn[] = [
+  { id: "date", header: "From" },
+  { id: "terms", header: "Commission" },
+  { id: "for", header: "For" },
+  { id: "admin", header: "Changed by" },
+  { id: "note", header: "Note" },
 ];
 
 const IDENTITY_LABELS: Record<AdminPartnerDetail["identity"], string> = {
@@ -140,6 +151,25 @@ async function PartnerContent({ params }: PageProps) {
         <StatCard label="Topped up" value={detail.counts.qualified} />
       </StatGrid>
       <Panel>
+        <PanelHeader title="Commission" description={`A merchant who signs up now: ${termsText(detail.terms)}`} />
+        <PanelBody className="gap-5">
+          {canDecide &&
+            (detail.partnerId === adminId ? (
+              <OwnAccountNote />
+            ) : detail.status === "closed" ? (
+              <p className="text-xs text-muted-foreground">This account is closed. Open it again to change its commission.</p>
+            ) : (
+              // A new change is a new form: it starts from the terms of now.
+              <PartnerTermsForm key={detail.termsHistory[0]?.id ?? "default"} partnerId={detail.partnerId} name={name} terms={detail.terms} />
+            ))}
+          <AdminTable
+            columns={TERMS_COLUMNS}
+            emptyMessage="Always the default so far."
+            rows={detail.termsHistory.map((row) => ({ id: row.id, cells: termsCells(row) }))}
+          />
+        </PanelBody>
+      </Panel>
+      <Panel>
         <PanelHeader title="Merchants" />
         <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
           <AdminTable
@@ -161,6 +191,24 @@ async function PartnerContent({ params }: PageProps) {
       </Panel>
     </AdminPage>
   );
+}
+
+function termsCells(row: AdminTermsRow) {
+  return {
+    date: <span className="whitespace-nowrap">{dateTime(row.effectiveFrom)}</span>,
+    terms: (
+      <span className="whitespace-nowrap">
+        {row.percent}% · {monthsText(row.months)}
+      </span>
+    ),
+    for: row.appliesTo === "all" ? "Current merchants too" : "New merchants only",
+    admin: <bdi>{row.adminName ?? "Deleted admin"}</bdi>,
+    note: (
+      <span dir="auto" className="block text-left whitespace-normal [overflow-wrap:anywhere] sm:max-w-[320px]">
+        {row.note}
+      </span>
+    ),
+  };
 }
 
 function merchantCells(row: AdminMerchantRow, canDecide: boolean) {

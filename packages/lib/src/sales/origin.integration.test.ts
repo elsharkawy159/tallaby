@@ -510,6 +510,18 @@ describe.skipIf(!TEST_DATABASE_URL)("where merchants come from (integration)", {
       expect(await move(id, employee.id, { credit: both })).toMatchObject(answer);
     });
 
+    it("the partner's own months decide whether they still earn", async () => {
+      const [partner, employee] = [await makePartner(), await makeEmployee()];
+      const id = await signUp({ ref: partner.code });
+      await d.db.update(d.sellers).set({ referredAt: monthsAgo(13) }).where(eq(d.sellers.id, id));
+      const months = (value: number) =>
+        d.db.insert(d.partnerTerms).values({ partnerId: partner.id, percent: 20, months: value, appliesTo: "all", adminId: admin, note: "Agreed" });
+      await months(24);
+      expect(await move(id, employee.id, { credit: both })).toMatchObject({ ok: false, error: "partner_earns" });
+      await months(6);
+      expect(await move(id, employee.id, { credit: both })).toMatchObject({ ok: true, credited: ["registered"] });
+    });
+
     it("refuses what can't be credited or given", async () => {
       const employee = await makeEmployee({ phone: "01055509999" });
       const id = await signUp();

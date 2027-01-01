@@ -43,6 +43,7 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   partner_identity_rejected: "Partner ID rejected",
   partner_suspended: "Partner suspended",
   partner_reopened: "Partner reopened",
+  partner_terms_changed: "Partner commission changed",
   open_store_editor: "Website editor opened",
   publish_store_site: "Website published",
   unpublish_store_site: "Website unpublished",

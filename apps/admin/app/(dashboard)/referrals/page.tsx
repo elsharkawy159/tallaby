@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { logServerError } from "@workspace/db/log";
-import { REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT } from "@workspace/lib/referrals";
+import { DEFAULT_PARTNER_TERMS } from "@workspace/lib/partners";
+import { REFERRAL_MIN_PAYOUT_PIASTRES } from "@workspace/lib/referrals";
 import {
   listPartnerIdentitiesForAdmin,
   listPartnersForAdmin,
@@ -13,6 +14,7 @@ import {
   AdminPage,
   AdminTable,
   EmptyState,
+  FilterBar,
   LoadError,
   NameLink,
   NoAccess,
@@ -36,6 +38,7 @@ import {
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { OwnAccountNote, PartnerIdentityActions, ReferralPayoutActions } from "./referrals.client";
+import { monthsText } from "./terms.lib";
 
 export const metadata = pageMetadata("/referrals");
 export const instant = true;
@@ -44,7 +47,7 @@ const VIEWS = ["requests", "ids", "done", "partners"] as const;
 type View = (typeof VIEWS)[number];
 
 interface PageProps {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; terms?: string }>;
 }
 
 /**
@@ -57,8 +60,8 @@ export default function PartnersPage({ searchParams }: PageProps) {
       title={menuPage("/referrals").title}
       description={
         <>
-          Partners earn {REFERRAL_RATE_PERCENT}% of what each merchant they bring pays Tallaby, for {REFERRAL_EARN_MONTHS} months from that merchant&apos;s
-          sign-up. They withdraw their whole balance, from {money(REFERRAL_MIN_PAYOUT_PIASTRES / 100)}. Send the money first, then mark the request paid.
+          Partners earn {DEFAULT_PARTNER_TERMS.percent}% of what each merchant they bring pays Tallaby, for {DEFAULT_PARTNER_TERMS.months} months from that
+          merchant&apos;s sign-up, unless they have their own terms. They withdraw their whole balance, from {money(REFERRAL_MIN_PAYOUT_PIASTRES / 100)}. Send the money first, then mark the request paid.
         </>
       }
     >
@@ -69,9 +72,10 @@ export default function PartnersPage({ searchParams }: PageProps) {
   );
 }
 
-/** URL param: `view` (ids | done | partners; the waiting requests without it). `referrers` is the old name of `partners`. */
+/** URL params: `view` (ids | done | partners; the waiting requests without it; `referrers` is the old name of `partners`) and, for the partners, `terms=own`. */
 async function PartnersContent({ searchParams }: PageProps) {
-  const asked = (await searchParams).view;
+  const { view: asked, terms } = await searchParams;
+  const ownTerms = terms === "own";
   const view = pickTab(asked === "referrers" ? "partners" : asked, VIEWS);
   return (
     <>
@@ -86,22 +90,22 @@ async function PartnersContent({ searchParams }: PageProps) {
           { key: "partners", label: "Partners" },
         ]}
       />
-      <Suspense key={view} fallback={<PageSkeleton />}>
-        <PartnersView view={view} />
+      <Suspense key={`${view}:${ownTerms}`} fallback={<PageSkeleton />}>
+        <PartnersView view={view} ownTerms={ownTerms} />
       </Suspense>
     </>
   );
 }
 
-async function PartnersView({ view }: { view: View }) {
+async function PartnersView({ view, ownTerms }: { view: View; ownTerms: boolean }) {
   const { id: adminId } = await getCurrentAdminUser();
   // Full payout accounts and ID numbers: only for who may decide on them.
   if (view !== "partners" && !(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let content: () => ReactNode;
   try {
     if (view === "partners") {
-      const { rows, total } = await listPartnersForAdmin();
-      content = () => <PartnersTable rows={rows} total={total} />;
+      const { rows, total } = await listPartnersForAdmin(undefined, undefined, ownTerms);
+      content = () => <PartnersTable rows={rows} total={total} ownTerms={ownTerms} />;
     } else if (view === "ids") {
       const rows = await listPartnerIdentitiesForAdmin();
       content = () => <IdentityQueue rows={rows} adminId={adminId} />;
@@ -282,6 +286,7 @@ const PARTNER_COLUMNS: AdminTableColumn[] = [
   { id: "partner", header: "Partner" },
   { id: "code", header: "Code" },
   { id: "joined", header: "Joined", sortable: true, descFirst: true },
+  { id: "terms", header: "Commission", sortable: true, descFirst: true },
   { id: "merchants", header: "Merchants", align: "end", sortable: true, descFirst: true },
   { id: "paying", header: "Paying", align: "end", sortable: true, descFirst: true },
   { id: "earned", header: "Earned", align: "end", sortable: true, descFirst: true },
@@ -290,22 +295,24 @@ const PARTNER_COLUMNS: AdminTableColumn[] = [
   { id: "status", header: "Status" },
 ];
 
-function PartnersTable({ rows, total }: { rows: AdminPartnerRow[]; total: number }) {
+function PartnersTable({ rows, total, ownTerms }: { rows: AdminPartnerRow[]; total: number; ownTerms: boolean }) {
   return (
     <Panel>
       <PanelHeader
         title={`${number(total)} ${total === 1 ? "partner" : "partners"}`}
         description={total > rows.length ? `Showing the ${number(rows.length)} who earned the most.` : undefined}
+        action={<FilterBar filters={[{ id: "terms", type: "select", title: "Commission", options: [{ value: "own", label: "Own terms" }], allLabel: "Any commission" }]} />}
       />
       <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
         <AdminTable
           columns={PARTNER_COLUMNS}
           defaultSort={{ id: "earned", desc: true }}
-          emptyMessage="No partners yet."
+          emptyMessage={ownTerms ? "No partner has their own terms." : "No partners yet."}
           rows={rows.map((row) => ({
             id: row.partnerId,
             sortValues: {
               joined: row.joinedAt,
+              terms: row.terms.percent,
               merchants: row.merchants,
               paying: row.paying,
               earned: Number(row.earned),
@@ -320,6 +327,11 @@ function PartnersTable({ rows, total }: { rows: AdminPartnerRow[]; total: number
               ),
               code: <span className="font-mono text-xs">{row.code}</span>,
               joined: <span className="whitespace-nowrap">{row.joinedAt ? date(row.joinedAt) : "Not yet"}</span>,
+              terms: (
+                <span className="whitespace-nowrap">
+                  {row.terms.percent}% · {monthsText(row.terms.months)}
+                </span>
+              ),
               merchants: number(row.merchants),
               paying: number(row.paying),
               earned: money(row.earned),

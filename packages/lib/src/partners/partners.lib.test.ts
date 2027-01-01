@@ -70,6 +70,13 @@ describe("earningDaysLeft", () => {
     expect(left("2028-02-29T12:00Z", "2029-02-28T11:00Z")).toBe(1);
     expect(left("2028-02-29T12:00Z", "2029-02-28T12:00Z")).toBe(0);
   });
+
+  it("counts the partner's own months", () => {
+    const own = (signedUp: string, now: string, months: number) => earningDaysLeft(new Date(signedUp), new Date(now), months);
+    expect(own("2026-01-31T12:00Z", "2027-01-31T12:00Z", 24)).toBe(365);
+    expect(own("2027-01-31T12:00Z", "2027-02-28T11:00Z", 1)).toBe(1);
+    expect(own("2027-01-31T12:00Z", "2027-02-28T12:00Z", 1)).toBe(0);
+  });
 });
 
 describe("needsFollowUp", () => {

@@ -5017,7 +5017,7 @@ export const partnerNotifications = pgTable("partner_notifications", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	partnerId: uuid("partner_id").notNull(),
 	storeId: uuid("store_id"),
-	/** merchant_signed_up | first_payment | commission_earned | identity_verified | identity_rejected | payout_paid | payout_rejected | trial_ending (0254) */
+	/** merchant_signed_up | first_payment | commission_earned | identity_verified | identity_rejected | payout_paid | payout_rejected | trial_ending (0254) | terms_changed (0264) */
 	type: text().notNull(),
 	data: jsonb().$type<Record<string, unknown>>().default({}).notNull(),
 	dedupeKey: text("dedupe_key").notNull(),
@@ -5034,7 +5034,7 @@ export const partnerNotifications = pgTable("partner_notifications", {
 	index("partner_notifications_mail_idx").using("btree", table.createdAt).where(sql`type <> 'commission_earned' AND email_attempts < 3 AND (emailed_at IS NULL OR email_attempts > 0)`),
 	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_notifications_partner_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "partner_notifications_store_id_fkey" }).onDelete("set null"),
-	check("partner_notifications_type_check", sql`type IN ('merchant_signed_up', 'first_payment', 'commission_earned', 'identity_verified', 'identity_rejected', 'payout_paid', 'payout_rejected', 'trial_ending')`),
+	check("partner_notifications_type_check", sql`type IN ('merchant_signed_up', 'first_payment', 'commission_earned', 'identity_verified', 'identity_rejected', 'payout_paid', 'payout_rejected', 'trial_ending', 'terms_changed')`),
 ]);
 
 /**
@@ -5051,6 +5051,33 @@ export const partnerLinkClicks = pgTable("partner_link_clicks", {
 	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_link_clicks_partner_id_fkey" }).onDelete("cascade"),
 	check("partner_link_clicks_source_check", sql`char_length(source) <= 30`),
 	check("partner_link_clicks_clicks_check", sql`clicks > 0`),
+]);
+
+/**
+ * A partner's own percentage and months, one row per change (0264). A trigger refuses
+ * edits and deletes, except with the partner. Who reads which row: `merchantTermsSql`.
+ * Server-only: RLS on, no policies.
+ */
+export const partnerTerms = pgTable("partner_terms", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	partnerId: uuid("partner_id").notNull(),
+	percent: smallint().notNull(),
+	months: smallint().notNull(),
+	/** new (merchants who sign up from now on) | all (current merchants too) */
+	appliesTo: text("applies_to").notNull(),
+	effectiveFrom: timestamp("effective_from", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
+	/** No foreign key: a deleted admin would edit the row. */
+	adminId: uuid("admin_id").notNull(),
+	/** For admins only: the partner never reads it. */
+	note: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("partner_terms_partner_from_idx").using("btree", table.partnerId, table.effectiveFrom.desc().nullsFirst()),
+	foreignKey({ columns: [table.partnerId], foreignColumns: [partners.id], name: "partner_terms_partner_id_fkey" }).onDelete("cascade"),
+	check("partner_terms_percent_check", sql`percent BETWEEN 1 AND 100`),
+	check("partner_terms_months_check", sql`months BETWEEN 1 AND 120`),
+	check("partner_terms_applies_to_check", sql`applies_to IN ('new', 'all')`),
+	check("partner_terms_note_check", sql`char_length(note) BETWEEN 3 AND 500`),
 ]);
 
 /** The codes that confirm closing a partner account (0242), as `sellerAccountDeletionCodes`. */

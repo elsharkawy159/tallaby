@@ -34,7 +34,7 @@ export default async function MerchantsPage({ searchParams }: { searchParams: Pr
         </Note>
       )}
       <Suspense fallback={<LoadingCards label={t("loading")} cards={1} />}>
-        <MerchantsData partnerId={partner.id} query={merchantsQuery(params)} invitesQuery={showQuery(params)} ways={ways} mayCancel={mayCancel} />
+        <MerchantsData partnerId={partner.id} percent={partner.terms.percent} query={merchantsQuery(params)} invitesQuery={showQuery(params)} ways={ways} mayCancel={mayCancel} />
       </Suspense>
     </PageContainer>
   );

@@ -1,7 +1,8 @@
 import { BadgePercent, Calculator as CalculatorIcon, ChartColumn, Coins, HandCoins, MousePointerClick, Store, UserPlus, Users, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import type { PartnerTerms } from "@workspace/lib/partners";
 import { getPartnerOverview, type PartnerOverview } from "@workspace/lib/partners/server";
-import { REFERRAL_EARN_MONTHS, toPiastres } from "@workspace/lib/referrals";
+import { toPiastres } from "@workspace/lib/referrals";
 import { getLinkClicks } from "@workspace/lib/referrals/server";
 import { BalanceNotes } from "@/components/balance-notes";
 import { Calculator } from "@/components/calculator.client";
@@ -15,7 +16,7 @@ import { formatDate, formatDay, formatEgp, formatMonth, formatNumber, formatPerc
 import { programNumbers } from "@/lib/program.lib";
 
 /** The numbers of /overview, or how to start for a partner who has none yet. */
-export async function OverviewData({ partnerId, days }: { partnerId: string; days: 7 | 30 }) {
+export async function OverviewData({ partnerId, terms, days }: { partnerId: string; terms: PartnerTerms; days: 7 | 30 }) {
   const overview = await getPartnerOverview(partnerId, days);
   const { total: visits } = await getLinkClicks(partnerId, { from: overview.days[0]!.day, to: overview.days.at(-1)!.day });
   return (
@@ -23,7 +24,7 @@ export async function OverviewData({ partnerId, days }: { partnerId: string; day
       {overview.isNew ? (
         <>
           {visits > 0 && <Numbers overview={overview} days={days} visits={visits} />}
-          <FirstSteps />
+          <FirstSteps terms={terms} />
         </>
       ) : (
         <>
@@ -39,16 +40,16 @@ export async function OverviewData({ partnerId, days }: { partnerId: string; day
         {!overview.isNew && <FollowUp merchants={overview.followUp} />}
         <div className="flex min-w-0 flex-col gap-(--s-gap-page)">
           {!overview.isNew && <Money overview={overview} />}
-          <CalculatorCard />
+          <CalculatorCard terms={terms} />
         </div>
       </div>
     </>
   );
 }
 
-async function FirstSteps() {
+async function FirstSteps({ terms }: { terms: PartnerTerms }) {
   const [t, locale] = await Promise.all([getTranslations("overview.steps"), getLocale()]);
-  const { rate, minimum } = programNumbers(locale);
+  const { rate, minimum } = programNumbers(locale, terms);
   return (
     <SectionCard title={t("title")}>
       <ol className="m-0 grid list-none grid-cols-3 gap-5 p-0 max-[720px]:grid-cols-1 max-[720px]:gap-4">
@@ -179,11 +180,11 @@ async function Money({ overview: { earnedThisMonth, available } }: { overview: P
   );
 }
 
-async function CalculatorCard() {
+async function CalculatorCard({ terms }: { terms: PartnerTerms }) {
   const [t, locale] = await Promise.all([getTranslations("overview.calculator"), getLocale()]);
   return (
-    <SectionCard icon={CalculatorIcon} title={t("title")} description={t("body", { rate: programNumbers(locale).rate })}>
-      <Calculator plans={calculatorPlans()} months={REFERRAL_EARN_MONTHS} />
+    <SectionCard icon={CalculatorIcon} title={t("title")} description={t("body", { rate: programNumbers(locale, terms).rate })}>
+      <Calculator plans={calculatorPlans()} terms={terms} />
     </SectionCard>
   );
 }

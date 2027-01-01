@@ -12,7 +12,7 @@ const p: Partner = {
   status: "active",
   statusReason: null,
   code: "K7Q2XNP",
-  termsAccepted: true,
+  terms: { percent: 20, months: 12 }, termsAccepted: true,
   needsDetails: false,
   emailMerchants: true,
   emailPayouts: true,

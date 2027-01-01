@@ -176,7 +176,7 @@ async function BillingContent() {
                 </Line>
                 <Line label="AI credits pack">{price(CREDIT_PACK_PIASTRES)}</Line>
                 <Line label="1,000 campaign emails">{price(EMAIL_PACK_PIASTRES)}</Line>
-                <Line label="Affiliate commission" hint={`On each top-up, for ${REFERRAL_EARN_MONTHS} months from the seller's sign-up.`}>
+                <Line label="Affiliate commission" hint={`On each top-up, for ${REFERRAL_EARN_MONTHS} months from the seller's sign-up. A partner can have their own terms.`}>
                   {REFERRAL_RATE_PERCENT}%
                 </Line>
               </dl>

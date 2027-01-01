@@ -128,7 +128,7 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
     const { merchants, ...rest } = await everything(a);
     expect(JSON.stringify({ merchants, ...rest })).not.toMatch(/@|secret\.test|01055554444/);
     expect(Object.keys(merchants.rows[0]!).sort()).toEqual(
-      ["commission", "earningDaysLeft", "id", "name", "notCounted", "phone", "plan", "published", "signedUpAt", "source", "stage", "totalPaid", "trialEndsAt"].sort(),
+      ["commission", "earningDaysLeft", "id", "name", "notCounted", "percent", "phone", "plan", "published", "signedUpAt", "source", "stage", "totalPaid", "trialEndsAt"].sort(),
     );
     expect(merchants.rows[0]!.phone).toBeNull();
   });

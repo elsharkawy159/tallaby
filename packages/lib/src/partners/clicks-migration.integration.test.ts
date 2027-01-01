@@ -9,6 +9,8 @@ import { afterAll, describe, expect, it } from "vitest";
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const MIGRATION = readFileSync(path.resolve(__dirname, "../../../db/migrations/0254_partner_clicks_and_contact.sql"), "utf8");
+/** It adds a bell type of its own to the list `schema.ts` mirrors. */
+const PARTNER_TERMS = readFileSync(path.resolve(__dirname, "../../../db/migrations/0264_partner_terms.sql"), "utf8");
 const TABLES = ["partner_link_clicks", "sales_link_clicks"];
 const COLUMNS = ["referral_source", "partner_contact_consent_at"];
 
@@ -56,6 +58,7 @@ describe.skipIf(!TEST_DATABASE_URL)("the clicks and contact migration (integrati
       const before = await file();
       await before0254(tx);
       await tx.unsafe(MIGRATION);
+      await tx.unsafe(PARTNER_TERMS);
       expect(await shape(tx)).toEqual(mirrored);
       expect(await file()).toBe(before);
       expect(mirrored.columns.filter(({ table_name }) => table_name === "sellers").every((column) => column.is_nullable === "YES" && column.column_default === null)).toBe(true);

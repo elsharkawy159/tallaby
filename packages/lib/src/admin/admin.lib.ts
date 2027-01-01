@@ -70,6 +70,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "partner_identity_rejected",
   "partner_suspended",
   "partner_reopened",
+  "partner_terms_changed",
   // Admin website builder (store sites)
   "open_store_editor",
   "publish_store_site",

@@ -8,6 +8,7 @@ import {
   availablePiastres,
   cleanLinkSource,
   cleanTypedCode,
+  commissionPercent,
   commissionPiastres,
   fromPiastres,
   generateReferralCode,
@@ -43,6 +44,18 @@ describe("money", () => {
     expect(commissionPiastres("1234.56")).toBe(24691);
     // Pro for a month, paid on the payment page: EGP 239.80.
     expect(commissionPiastres("1199.00")).toBe(23980);
+  });
+
+  it("takes another whole percentage the same way, and reads it back from the two amounts", () => {
+    expect(commissionPiastres("500.00", 25)).toBe(12500);
+    expect(commissionPiastres("333.33", 50)).toBe(16666);
+    expect(commissionPiastres("399.99", 1)).toBe(399);
+    expect(commissionPiastres("300.01", 100)).toBe(30001);
+    for (let percent = 1; percent <= 100; percent++) {
+      for (const paid of ["300.00", "300.01", "399.99", "1199.00", "99999.97"]) {
+        expect(commissionPercent(paid, fromPiastres(commissionPiastres(paid, percent)))).toBe(percent);
+      }
+    }
   });
 
   it("subtracts requested and paid payouts from earned", () => {

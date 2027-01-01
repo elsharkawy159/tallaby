@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-import { payoutRequestSchema, REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES } from "../referrals/referrals.lib";
+import { payoutRequestSchema, REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT } from "../referrals/referrals.lib";
 import { asciiDigits, holderMatchesLegalName, normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 export const PARTNER_TERMS_VERSION = "2026-12-30";
@@ -40,9 +40,28 @@ function addMonths(date: Date, months: number): Date {
   return result;
 }
 
-/** Days in which the merchant's payments still earn; 0 once the year ended. */
-export function earningDaysLeft(signedUpAt: Date, now: Date): number {
-  const left = addMonths(signedUpAt, REFERRAL_EARN_MONTHS).getTime() - now.getTime();
+/** What a partner earns: a whole percentage of each payment, for so many months from the merchant's sign-up. */
+export type PartnerTerms = { percent: number; months: number };
+export const DEFAULT_PARTNER_TERMS: PartnerTerms = { percent: REFERRAL_RATE_PERCENT, months: REFERRAL_EARN_MONTHS };
+export const PARTNER_PERCENT_MAX = 100;
+export const PARTNER_MONTHS_MAX = 120;
+export const PARTNER_TERMS_NOTE_MIN = 3;
+export const PARTNER_TERMS_NOTE_MAX = 500;
+/** `new`: merchants who sign up from now on. `all`: the current ones too, for their payments from now on. */
+export type TermsAppliesTo = "new" | "all";
+
+/** A change an admin asks about, and one they save: `id` is the form's, so the same form is never saved twice. */
+export const termsPreviewSchema = z.object({
+  partnerId: z.uuid(),
+  percent: z.int().min(1).max(PARTNER_PERCENT_MAX),
+  months: z.int().min(1).max(PARTNER_MONTHS_MAX),
+  appliesTo: z.enum(["new", "all"]),
+});
+export const termsChangeSchema = termsPreviewSchema.extend({ id: z.uuid(), note: z.string().trim().min(PARTNER_TERMS_NOTE_MIN).max(PARTNER_TERMS_NOTE_MAX) });
+
+/** Days in which the merchant's payments still earn; 0 once their months ended. */
+export function earningDaysLeft(signedUpAt: Date, now: Date, months: number = REFERRAL_EARN_MONTHS): number {
+  const left = addMonths(signedUpAt, months).getTime() - now.getTime();
   return Math.max(0, Math.ceil(left / DAY_MS));
 }
 
