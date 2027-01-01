@@ -142,7 +142,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
       const late = await person({ joinedOn: "2026-01-20" });
       expect(await own(late.userId, "2026-01")).toMatchObject({ share: { days: 12, of: 31 }, registered: { target: 20 }, paying: { target: 8 } });
       await d.db.insert(d.salesMemberPeriods).values({ memberId: late.id, joinedOn: "2025-11-10", endedOn: "2026-01-05" });
-      expect((await own(late.userId, "2026-01")).share).toEqual({ days: 17, of: 31 });
+      expect((await own(late.userId, "2026-01")).share).toEqual({ days: 17, of: 31, prorated: true });
       expect(await s.getOwnMonth(late.userId, "2025-10")).toEqual(notFound);
     });
 

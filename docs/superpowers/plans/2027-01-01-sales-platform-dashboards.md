@@ -44,23 +44,23 @@
 
 **Interfaces:**
 ```ts
-type KpiCount = { done: number; pending: number; target: number | null };   // pending: paying only; target: after the month's share, rounded up
-type MonthCounts = { month: string; registered: KpiCount; paying: KpiCount; share: { days: number; of: number } };
+type KpiCount = { done: number; pending: number; target: number | null };   // pending: registrations only when an admin reopened one; target: after the month's share, rounded up; null: none, or 0
+type MonthCounts = { month: string; registered: KpiCount; paying: KpiCount; share: { days: number; of: number; prorated: boolean } };   // prorated: a target is lower because of the days
 type OwnMonth = MonthCounts & {
-  money: null | {                                  // null: no plan in this month
+  money: null | {                                  // null: no plan in this month; all but `approved` and `pending` include waiting payments
     bonus: { registered: number; paying: number }; maxBonus: { registered: number; paying: number };
     extra: number; approved: number; pending: number;
-    unlock: { needs: number; left: number } | null;       // paying merchants that open the registration bonus
-    nextExtra: { left: number; amount: number } | null;   // null: no extra rule, or its cap is reached
+    unlock: null | { bonus: KpiKey; key: KpiKey; needs: number; left: number }[];   // one for each bonus that has an unlock; left: 0 once it is open
+    nextExtra: null | { key: KpiKey; left: number; amount: number };   // null: no extra rule, or its cap is reached
   };
   cohort: { registered: number; paidSince: number };      // of this month's registrations, how many have paid by now
 };
 getOwnMonth(userId, month): Promise<LeadResult<{ month: OwnMonth }>>
 listOwnMonths(userId, { year? }): Promise<LeadResult<{ months: OwnMonth[]; years: number[] }>>   // newest first, from the joining month
 getTeamMonth(userId, month): Promise<LeadResult<{ people: TeamPerson[]; total: MonthCounts; funnel: TeamFunnel }>>
-getTeamMember(userId, memberId): Promise<LeadResult<{ person: TeamPerson; months: MonthCounts[] }>>
+getTeamPerson(userId, memberId): Promise<LeadResult<{ person: TeamPerson; months: MonthCounts[] }>>
 type TeamPerson = { memberId: string; name: string; avatarUrl: string | null; status: SalesMemberStatus; month: MonthCounts; leads: { open: number; dueToday: number; late: number; contactedThisMonth: number } };
-type TeamFunnel = { given: number; contacted: number; invited: number; registered: number; paid: number };   // leads given to the team in the month, by how far they got
+type TeamFunnel = { given: number; contacted: number; invited: number; registered: number; paid: number };   // leads given to one of its people in the month, by how far they got
 ```
 - `done` of paying holds approved and pending together, as progress; `pending` says how many of them still wait.
 - The registration unlock counts approved payments for `approved`, and all for `pending`, as `splitPending` does.

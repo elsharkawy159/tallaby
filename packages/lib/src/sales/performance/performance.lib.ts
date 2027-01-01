@@ -22,14 +22,20 @@ export type MonthCounts = {
   month: string;
   registered: KpiCount;
   paying: KpiCount;
-  /** Days worked, of the days in the month. Of a whole team: all of them, as its target adds up targets that are shared already. */
-  share: MonthShare;
+  /**
+   * Days worked, of the days in the month. `prorated`: a target is lower because of them, so not when the
+   * plan keeps its targets whole. Of a whole team: all days, as its target adds up targets that are shared already.
+   */
+  share: MonthShare & { prorated: boolean };
 };
 
 export type OwnMonth = MonthCounts & {
-  /** Piastres, or null: no plan had started in this month. */
+  /**
+   * Piastres, or null: no plan had started in this month. `bonus`, `maxBonus`, `extra`, `unlock` and
+   * `nextExtra` go by the counts of `done`, so the payments that still wait are in them.
+   */
   money: null | {
-    /** What the counts of `done` bring, so with the payments that still wait: both bonuses and `extra` add up to `approved` + `pending`. */
+    /** Both bonuses and `extra` add up to `approved` + `pending`. */
     bonus: Counts;
     maxBonus: Counts;
     extra: number;
@@ -37,10 +43,10 @@ export type OwnMonth = MonthCounts & {
     approved: number;
     /** What the waiting ones would add. */
     pending: number;
-    /** Paying merchants that open the registration bonus, and how many are missing. Null: it isn't closed by them. */
-    unlock: { needs: number; left: number } | null;
-    /** How many more bring the next extra amount. Null: no extra rule, or its cap is reached. */
-    nextExtra: { left: number; amount: number } | null;
+    /** For each `bonus` that opens only once the count of `key` reaches `needs`: how many are missing, 0 once it is open. Null: there is none. */
+    unlock: null | { bonus: KpiKey; key: KpiKey; needs: number; left: number }[];
+    /** How many more of `key` bring the next extra amount. Null: no extra rule, or its cap is reached. */
+    nextExtra: null | { key: KpiKey; left: number; amount: number };
   };
   /** Of this month's registrations, how many have paid by now: with a live payment credit of this same person, in whatever month. */
   cohort: { registered: number; paidSince: number };
@@ -91,14 +97,18 @@ export function monthCounts(record: MonthRecord): MonthCounts {
   const { month, rules, all, approved } = record;
   const share = shareOf(record);
   const plan = rules && calculateMonth(rules, NONE, share);
+  const whole = rules && calculateMonth(rules, NONE);
+  const prorated = KPI_KEYS.some((key) => plan && whole && kpiOf(plan, key)?.target !== kpiOf(whole, key)?.target);
   const count = (key: KpiKey): KpiCount => ({ done: all[key], pending: all[key] - approved[key], target: (plan && kpiOf(plan, key)?.target) || null });
-  return { month, registered: count("registered"), paying: count("paying"), share };
+  return { month, registered: count("registered"), paying: count("paying"), share: { ...share, prorated } };
 }
 
 /** A person's own month, with their bonus. */
 export function ownMonth(record: MonthRecord): OwnMonth {
   return { ...monthCounts(record), money: moneyOf(record), cohort: { registered: record.all.registered, paidSince: record.paidSince } };
 }
+
+type Money = NonNullable<OwnMonth["money"]>;
 
 function moneyOf(record: MonthRecord): OwnMonth["money"] {
   const { rules, all, approved } = record;
@@ -118,22 +128,26 @@ function moneyOf(record: MonthRecord): OwnMonth["money"] {
   };
 }
 
-function unlockOf(rules: PayRules, result: MonthResult, share: MonthShare) {
-  const registered = kpiOf(result, "registered");
-  const isByPayments = rules.kpis.find(({ key }) => key === "registered")?.unlock?.key === "paying";
-  // With a target of 0 there is no bonus to open.
-  if (!registered?.target || !isByPayments) return null;
-  // With nobody yet, all of them are missing.
-  const needs = kpiOf(calculateMonth(rules, NONE, share), "registered")!.unlockLeft;
-  return needs > 0 ? { needs, left: registered.unlockLeft } : null;
+function unlockOf(rules: PayRules, result: MonthResult, share: MonthShare): Money["unlock"] {
+  const nobody = calculateMonth(rules, NONE, share);
+  const unlocks = rules.kpis.flatMap(({ key: bonus, unlock }) => {
+    const kpi = kpiOf(result, bonus)!;
+    // With a target or a maximum of 0 there is no bonus to open.
+    if (!unlock || kpi.target === 0 || kpi.max === 0) return [];
+    // With nobody yet, all of them are missing.
+    const needs = kpiOf(nobody, bonus)!.unlockLeft;
+    return needs > 0 ? [{ bonus, key: unlock.key, needs, left: kpi.unlockLeft }] : [];
+  });
+  return unlocks.length > 0 ? unlocks : null;
 }
 
-function nextExtraOf(rules: PayRules, all: Counts, { extra }: MonthResult, share: MonthShare) {
+function nextExtraOf(rules: PayRules, all: Counts, { extra }: MonthResult, share: MonthShare): Money["nextExtra"] {
   if (!rules.extra || extra.toNext === null) return null;
-  const then = all[rules.extra.key] + extra.toNext;
+  const { key } = rules.extra;
+  const then = all[key] + extra.toNext;
   if (then > MAX_SALES_COUNT) return null; // More than a month can hold.
   // The cap can leave less than a whole amount.
-  return { left: extra.toNext, amount: calculateMonth(rules, { ...all, [rules.extra.key]: then }, share).extra.earned - extra.earned };
+  return { key, left: extra.toNext, amount: calculateMonth(rules, { ...all, [key]: then }, share).extra.earned - extra.earned };
 }
 
 /** A team's month. Somebody without a target adds to what was done, and nothing to the target. */
@@ -143,5 +157,5 @@ export function teamTotal(month: string, people: MonthCounts[]): MonthCounts {
     const sum = (field: keyof KpiCount) => people.reduce((all, person) => all + (person[key][field] ?? 0), 0);
     return { done: sum("done"), pending: sum("pending"), target: sum("target") || null };
   };
-  return { month, registered: total("registered"), paying: total("paying"), share: { days: of, of } };
+  return { month, registered: total("registered"), paying: total("paying"), share: { days: of, of, prorated: false } };
 }
