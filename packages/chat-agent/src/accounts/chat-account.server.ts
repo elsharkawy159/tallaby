@@ -1,8 +1,8 @@
 import { and, chatAccounts, chatSites, db, eq, isNull, sql } from "@workspace/db";
 import type { PlanId } from "@workspace/lib/plans";
-import { readSellerPlan } from "../settings/settings.server";
 import type { ChatScope } from "../sites/chat-scope";
 import { CHAT_TRIAL, type ChatPlanId } from "./chat-plans.lib";
+import { readSellerPlan } from "./seller-plan.server";
 
 /** Who pays for a site's replies. A Tallaby seller uses their Tallaby plan; an outside account its trial or its own plan. */
 export type ChatAccount = { kind: "seller"; plan: PlanId } | OutsideAccount;

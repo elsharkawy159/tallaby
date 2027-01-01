@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { answerShopper, createReplyQuota, readChat, shopperMessageSchema, visitorHash, visitorId, type ChatReply, type ChatScope } from "@workspace/chat-agent";
+import { allowsMessage, answerShopper, createReplyQuota, readChat, shopperMessageSchema, visitorHash, visitorId, type ChatReply, type ChatScope } from "@workspace/chat-agent";
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { isSameOriginRequest } from "@workspace/lib/http/same-origin";
-import type { ChatOpening, ChatTexts } from "@workspace/store-chat-ui";
-import { allowsMessage } from "@/lib/store-chat/chat-limits.server";
+import { CHAT_HEADER, type ChatOpening, type ChatTexts } from "@workspace/store-chat-ui";
 import { loadBaseMessages } from "@/i18n/messages";
 import { toPageReply } from "@/lib/store-chat/chat-images.lib";
 import { cachedChatKnowledge, chatContact, openRequestChat } from "@/lib/store-chat/store-chat.server";
@@ -41,7 +40,7 @@ async function readBody(request: NextRequest): Promise<unknown> {
 
 export async function GET(request: NextRequest) {
   try {
-    if (!isSameOriginRequest(request)) return none(403);
+    if (!request.headers.has(CHAT_HEADER) && !isSameOriginRequest(request)) return none(403);
     const chat = await openRequestChat();
     if (!chat) return none(404);
     const { store, scope, settings, credit } = chat;
@@ -85,7 +84,7 @@ export async function POST(request: NextRequest) {
 
     const visitor = visitorId(request.cookies.get(COOKIE)?.value);
     const hash = visitorHash(visitor);
-    const allowed = await allowsMessage({ storeId: scope.siteId, visitorHash: hash, ip: getClientIp(request.headers) ?? "unknown", perVisitorDaily: settings.perVisitorDaily });
+    const allowed = await allowsMessage({ siteId: scope.siteId, visitorHash: hash, ip: getClientIp(request.headers) ?? "unknown", perVisitorDaily: settings.perVisitorDaily });
     if (!allowed) return answer({ kind: "later" } satisfies ChatReply, 429);
 
     const { accountId, siteId } = scope;

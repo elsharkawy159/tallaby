@@ -1,8 +1,8 @@
 import { and, asc, chatSites, count, db, eq, ne, sql, storeChatKnowledge } from "@workspace/db";
-import { getPlanLimits } from "@workspace/lib/plans";
-import { readSellerPlan } from "../settings/settings.server";
+import { rightsOf } from "../accounts/account-rights.lib";
+import { readChatAccount } from "../accounts/chat-account.server";
 import type { ChatScope } from "../sites/chat-scope";
-import { ensureTallabySite } from "../sites/tallaby-site.server";
+import { ensureSite } from "../sites/tallaby-site.server";
 import { knowledgeInputSchema, MAX_BUTTONS, type KnowledgeEntry, type KnowledgeInput } from "./knowledge.dto";
 
 const own = (scope: ChatScope) => and(eq(storeChatKnowledge.siteId, scope.siteId), eq(storeChatKnowledge.accountId, scope.accountId));
@@ -22,7 +22,7 @@ export type SaveKnowledgeResult = { ok: true; id: string } | { ok: false; error:
 export async function saveKnowledge(scope: ChatScope, input: KnowledgeInput, id: string | null = null, now = new Date()): Promise<SaveKnowledgeResult> {
   const values = knowledgeInputSchema.parse(input);
   return db.transaction(async (tx) => {
-    if (!(await ensureTallabySite(tx, scope))) return { ok: false, error: "not_found" };
+    if (!(await ensureSite(tx, scope))) return { ok: false, error: "not_found" };
     // The site's row is locked, so two saves at once can't both take the last place.
     await tx.select({ id: chatSites.id }).from(chatSites).where(eq(chatSites.id, scope.siteId)).for("update");
     if (values.isButton) {
@@ -34,7 +34,7 @@ export async function saveKnowledge(scope: ChatScope, input: KnowledgeInput, id:
       return row ? { ok: true, id: row.id } : { ok: false, error: "not_found" };
     }
     const [all] = await tx.select({ value: count(), last: sql<number>`coalesce(max(${storeChatKnowledge.position}), 0)::int` }).from(storeChatKnowledge).where(own(scope));
-    if ((all?.value ?? 0) >= getPlanLimits(await readSellerPlan(scope.accountId, now, tx)).chatKnowledgeMax) return { ok: false, error: "limit" };
+    if ((all?.value ?? 0) >= rightsOf(await readChatAccount(scope, now, tx), now).answers) return { ok: false, error: "limit" };
     const [row] = await tx.insert(storeChatKnowledge).values({ ...scope, ...values, position: (all?.last ?? 0) + 1 }).returning({ id: storeChatKnowledge.id });
     return { ok: true, id: row!.id };
   });

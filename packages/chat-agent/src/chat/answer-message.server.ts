@@ -35,7 +35,7 @@ const HISTORY_TURNS = 6;
 
 function connectorFor(context: ChatContext): StoreConnector {
   const { accountId, siteId, locale, settings, knowledge, outside } = context;
-  if (outside) return createExternalConnector({ accountId, siteId }, { name: outside.name, knowledge });
+  if (outside) return createExternalConnector({ accountId, siteId }, { name: outside.name, hasWhatsapp: settings.can.shareContact && settings.whatsapp !== "", knowledge });
   return createTallabyConnector(
     { sellerId: accountId, storeId: siteId, locale },
     { use: settings.use, sharesContact: settings.can.shareContact, hiddenProductIds: settings.hiddenProductIds, hiddenCategoryIds: settings.hiddenCategoryIds, knowledge },

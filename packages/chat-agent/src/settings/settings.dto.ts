@@ -39,6 +39,12 @@ export const chatSettingsSchema = z.object({
   theme: z.enum(["light", "dark"]).nullable(),
   side: z.enum(["left", "right"]),
   pages: z.enum(["all", "products", "home"]),
+  /** Addresses of another website where the button stays hidden, beside the cart and checkout: "/blog" hides everything under it. */
+  hiddenPaths: z.array(z.string().trim().regex(/^\/[^\s?#]*$/).max(200)).max(20),
+  /** Another website's button, pixels above its usual place: it may have a bar or a WhatsApp button there. */
+  lift: z.number().int().min(0).max(200),
+  /** For another website only: a store on Tallaby has its number in its own settings. Empty: none. */
+  whatsapp: z.string().trim().regex(/^(?:\+?\d{8,15})?$/),
   /** AI replies this store may use in one day. Null: a tenth of the month. */
   dailyCap: z.number().int().min(1).max(100_000).nullable(),
   perVisitorDaily: z.number().int().min(VISITOR_DAILY.min).max(VISITOR_DAILY.max),
@@ -63,6 +69,9 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   theme: null,
   side: "left",
   pages: "all",
+  hiddenPaths: [],
+  lift: 0,
+  whatsapp: "",
   dailyCap: null,
   perVisitorDaily: VISITOR_DAILY.default,
   use: { returns: true, delivery: true, payment: true, about: true },

@@ -23,9 +23,9 @@ function visitorDayLimiter(limit: number) {
 }
 
 /** Counts the message. False: over a limit. A message refused for the minute doesn't use the day. */
-export async function allowsMessage(input: { storeId: string; visitorHash: string; ip: string; perVisitorDaily: number }): Promise<boolean> {
-  const visitor = `${input.storeId}:${input.visitorHash}`;
-  const ip = `${input.storeId}:${input.ip}`;
+export async function allowsMessage(input: { siteId: string; visitorHash: string; ip: string; perVisitorDaily: number }): Promise<boolean> {
+  const visitor = `${input.siteId}:${input.visitorHash}`;
+  const ip = `${input.siteId}:${input.ip}`;
   const minute = await Promise.all([visitorMinute.consume(visitor), ipMinute.consume(ip)]);
   if (minute.some(({ ok }) => !ok)) return false;
   const day = await Promise.all([visitorDayLimiter(input.perVisitorDaily).consume(visitor), ipDay.consume(ip)]);

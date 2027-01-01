@@ -21,6 +21,10 @@ export type ChatWindowProps = {
   route: string;
   locale: string;
   parts: ChatParts;
+  /** Inside our frame on another website: the frame has the window's size, so the window fills it. */
+  framed?: boolean;
+  /** Must not change while the chat is open. */
+  request?: typeof fetch;
 };
 
 type Ready = { opening: ChatOpening; chat: AiChatStore<ShownReply>; t: ChatText };
@@ -49,23 +53,23 @@ function useVisibleHeight(active: boolean) {
  * it with Esc or Back. Each message reads in its own direction: a shopper may
  * write Arabic on an English page.
  */
-export function ChatWindow({ open, onClose, side, theme, labels, route, locale, parts }: ChatWindowProps) {
+export function ChatWindow({ open, onClose, side, theme, labels, route, locale, parts, framed = false, request }: ChatWindowProps) {
   const chatLocale = locale === "ar" ? "ar" : "en";
-  const phone = useMediaQuery("(max-width: 767px)");
+  const phone = useMediaQuery("(max-width: 767px)") || framed;
   const dialog = useRef<HTMLDialogElement>(null);
-  const visible = useVisibleHeight(open && phone);
+  const visible = useVisibleHeight(open && phone && !framed);
   const [ready, setReady] = useState<Ready | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const abort = new AbortController();
-    openChat(route, locale, abort.signal)
+    openChat(route, locale, abort.signal, request)
       .then((opening) => {
         const t = chatText(locale, opening.texts);
         const hasContact = opening.contact !== null;
         const chat = createChatStore<ShownReply>({
-          transport: chatTransport(route, chatLocale),
+          transport: chatTransport(route, chatLocale, request),
           onResult: (reply) => ({ text: replyText(reply, t, hasContact) }),
           beforeTurn: async (turn) => withTurnId(turn),
           historyTurns: 0,
@@ -79,7 +83,7 @@ export function ChatWindow({ open, onClose, side, theme, labels, route, locale, 
         if (!abort.signal.aborted) setFailed(true);
       });
     return () => abort.abort();
-  }, [route, locale, chatLocale, attempt]);
+  }, [route, locale, chatLocale, attempt, request]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -97,8 +101,8 @@ export function ChatWindow({ open, onClose, side, theme, labels, route, locale, 
 
   // With a keyboard the shopper can type at once. On phones that would hide the first screen behind the keys.
   useEffect(() => {
-    if (open && !phone && ready) dialog.current?.querySelector("textarea")?.focus();
-  }, [open, phone, ready]);
+    if (open && ready && (framed ? window.matchMedia("(pointer: fine)").matches : !phone)) dialog.current?.querySelector("textarea")?.focus();
+  }, [open, phone, framed, ready]);
 
   const close = () => {
     ready?.chat.stop();
@@ -117,7 +121,7 @@ export function ChatWindow({ open, onClose, side, theme, labels, route, locale, 
         if (event.key === "Escape" && !phone) close();
       }}
       style={{ ...chatTokens(theme), ...(phone ? { height: visible?.height ?? "100dvh", top: visible?.top ?? 0 } : { [side]: 24, bottom: "var(--sf-chat-bottom)", height: "min(620px, calc(100dvh - var(--sf-chat-bottom) - 24px))" }) }}
-      className="fixed inset-auto z-[47] m-0 max-h-none max-w-none flex-col overflow-hidden border-(--s-line) bg-(--s-surface) p-0 text-(--s-ink) [&_.whitespace-pre-wrap]:[unicode-bidi:plaintext] open:flex max-md:inset-x-0 max-md:w-full md:w-[380px] md:rounded-2xl md:border md:shadow-2xl"
+      className={`fixed inset-auto z-[47] m-0 max-h-none max-w-none flex-col overflow-hidden border-(--s-line) bg-(--s-surface) p-0 text-(--s-ink) [&_.whitespace-pre-wrap]:[unicode-bidi:plaintext] open:flex ${framed ? "inset-x-0 w-full" : "max-md:inset-x-0 max-md:w-full md:w-[380px] md:rounded-2xl md:border md:shadow-2xl"}`}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-(--s-line) py-2 ps-4 pe-2">
         <div className="min-w-0 flex-1">

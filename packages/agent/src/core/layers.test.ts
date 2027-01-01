@@ -50,6 +50,8 @@ describe("AI layers", () => {
       name === "zod" ||
       name.startsWith("node:") ||
       name === "@workspace/agent/core" ||
+      // Counts messages per shopper and network.
+      (name === "@workspace/redis" && file === "chat-agent/src/chat/message-limits.server.ts") ||
       // Arabic spelling rules: pure text, no data.
       name === "@workspace/lib/docs/docs-search" ||
       // An outside store is its saved rows and its public pages, never Tallaby's own stores.

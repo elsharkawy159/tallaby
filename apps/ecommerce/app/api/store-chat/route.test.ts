@@ -21,8 +21,10 @@ vi.mock("@workspace/chat-agent", async () => {
   const { shopperMessageSchema } = await import("../../../../../packages/chat-agent/src/dto/message.dto");
   const { visitorHash, visitorId } = await import("../../../../../packages/chat-agent/src/conversations/visitor.server");
   const { replyAllowance } = await import("../../../../../packages/chat-agent/src/quota/period.lib");
+  const { allowsMessage } = await import("../../../../../packages/chat-agent/src/chat/message-limits.server");
   return {
     STORE_CHAT_APP: "tallaby_chat",
+    allowsMessage,
     shopperMessageSchema,
     visitorHash,
     visitorId,

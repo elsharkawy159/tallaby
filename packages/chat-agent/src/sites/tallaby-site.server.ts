@@ -1,4 +1,4 @@
-import { and, chatAccounts, chatSites, db, eq, stores } from "@workspace/db";
+import { and, chatAccounts, chatSites, db, eq, isNull, stores } from "@workspace/db";
 import type { ChatScope } from "./chat-scope";
 
 type Client = Pick<typeof db, "select" | "insert">;
@@ -15,4 +15,10 @@ export async function ensureTallabySite(client: Client, { accountId, siteId }: C
   await client.insert(chatSites).values({ id: siteId, accountId, storeId: siteId }).onConflictDoNothing();
   const [site] = await client.select({ id: chatSites.id }).from(chatSites).where(and(eq(chatSites.id, siteId), eq(chatSites.accountId, accountId))).limit(1);
   return Boolean(site);
+}
+
+/** Whether something may be saved for this site: another website of this account, or this seller's own store. */
+export async function ensureSite(client: Client, scope: ChatScope): Promise<boolean> {
+  const [outside] = await client.select({ id: chatSites.id }).from(chatSites).where(and(eq(chatSites.id, scope.siteId), eq(chatSites.accountId, scope.accountId), isNull(chatSites.storeId))).limit(1);
+  return outside ? true : ensureTallabySite(client, scope);
 }

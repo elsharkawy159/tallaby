@@ -4,14 +4,18 @@ import type { ChatOpening } from "./opening.types";
 
 /** How the chat talks to its one route. The history is never sent: the server keeps its own. */
 
+/** A page on another website can't add a header without our leave, so this proves the chat asked. iPhones before iOS 16.4 don't say it themselves. */
+export const CHAT_HEADER = "x-store-chat";
+
 /** Beside a message: its id, the same when it is sent again, and the button that was tapped. */
 export type TurnExtra = { turnId: string; buttonId?: string };
 
 /** Replies the chat shows as a message. The other two are its errors "later" and "failed". */
 export type ShownReply = Exclude<ChatReply, { kind: "later" } | { kind: "failed" }>;
 
-export async function openChat(route: string, locale: string, signal: AbortSignal): Promise<ChatOpening> {
-  const response = await fetch(`${route}?locale=${encodeURIComponent(locale)}`, { signal });
+/** `request`: the app's own fetch, when it has to add something to each request. */
+export async function openChat(route: string, locale: string, signal: AbortSignal, request: typeof fetch = fetch): Promise<ChatOpening> {
+  const response = await request(`${route}?locale=${encodeURIComponent(locale)}`, { signal, headers: { [CHAT_HEADER]: "1" } });
   if (!response.ok) throw new Error(`chat ${response.status}`);
   return (await response.json()) as ChatOpening;
 }
@@ -22,10 +26,10 @@ export const withTurnId = ({ extra }: { extra?: unknown }): { extra: TurnExtra }
 };
 
 export const chatTransport =
-  (route: string, locale: "ar" | "en"): AiChatTransport<ShownReply> =>
+  (route: string, locale: "ar" | "en", request: typeof fetch = fetch): AiChatTransport<ShownReply> =>
   async ({ message, extra }, handlers, signal) => {
     const { turnId, buttonId } = extra as TurnExtra;
-    const response = await fetch(route, {
+    const response = await request(route, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buttonId ? { turnId, locale, buttonId } : { turnId, locale, text: message }),
