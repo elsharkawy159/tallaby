@@ -2,7 +2,7 @@
 title: Affiliate program
 description: Invite sellers to Tallaby with your link, earn 20% of everything they pay for a year, and see how to withdraw it.
 order: 80
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx
   - packages/lib/src/referrals/index.ts
@@ -16,6 +16,8 @@ Tallaby's affiliate program gives you 20% of everything a seller who creates a s
 2. Send it to people who sell online or want to start.
 
 Anyone who creates a store within 60 days of opening it counts for you.
+
+You can also press **Copy code** and send only your code. They type it [while signing up](/settings/partner-code), and a code they type counts over a link they opened.
 
 ## When do you earn?
 

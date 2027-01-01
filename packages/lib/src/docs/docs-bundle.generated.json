@@ -1,5 +1,5 @@
 {
- "version": "c69dae9a026d34296dfb98e05932d053d3207e22c838b0f907de5438d198084c",
+ "version": "de5d0ea9630d23fb36e0e3fc3e1ba2638a7cda37364104ecd2e1ea9342c12b8f",
  "pages": {
   "ar": [
    {
@@ -29,7 +29,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "لإنشاء متجرك على طلبي، سجّل حسابًا، ثم اكتب اسم متجرك ورقم هاتفك، واختر مجاله. لا تحتاج إلى بطاقة بنكية.\n\n## أنشئ حسابك\n\n1. افتح [صفحة التسجيل](https://dashboard.tallaby.com/signup).\n2. اضغط **المتابعة باستخدام Google**، أو اكتب بريدك الإلكتروني وكلمة مرور من 8 أحرف على الأقل واضغط **أنشئ حسابي**.\n3. إذا سجّلت بالبريد، فافتح الرسالة التي تصلك واضغط رابط التأكيد.\n\n## جهّز متجرك\n\n1. اكتب **اسم المتجر** كما يراه عملاؤك. يُصنع **رابط المتجر** من الاسم، مثل `mystore.mytallaby.com`، ويظهر تحته. لتغييره اضغط **عدّل**، ويمكنك تغييره لاحقًا أيضًا.\n2. اكتب **رقم الهاتف**.\n3. افتح قائمة **مجال المتجر** واختر مجالك. إن لم تجده فاكتبه بكلماتك.\n4. لغة متجرك هي لغة الصفحة. لاستخدام اللغة الأخرى اضغط **غيّرها إلى English**.\n5. اضغط **أنشئ متجري**.\n\nهكذا أُنشئ متجرك، وتفتح لك الصفحة الرئيسية للوحة التحكم وفيها خطوات تجهيزه بهذا الترتيب:\n\n1. أضف أول منتج.\n2. حدّد [أسعار الشحن](/orders/shipping).\n3. اختر ثيم. يبدأ متجرك بثيم «طلبي الكلاسيكي»، وتبقى هذه الخطوة مفتوحة حتى تختار ثيمك.\n4. اضبط الهوية والألوان: الشعار والألوان والخطوط.\n5. اشحن [محفظتك](/payments/wallet) لتجهّز متجرك لأول 100 طلب.\n\nربط النطاق والظهور في Google خطوتان اختياريتان.\n\n## ماذا بعد ذلك؟\n\nلمتجرك ثيم جاهز من البداية، وهو «طلبي الكلاسيكي». يظهر المتجر للزوار فور نشر أول منتج، ويمكنك تغيير الثيم في أي وقت. ولديك 7 أيام لأول [شحن لمحفظتك](/payments/wallet)، وبعدها يتوقف المتجر حتى تشحنها.\n\n## إذا واجهت مشكلة\n\n- **لم تصل رسالة التأكيد:** راجع الرسائل غير المرغوب فيها، ثم اضغط **إعادة إرسال الرسالة**.\n- **الرابط مستخدم:** يفتح حقل الرابط وحده. اختر أحد الاقتراحات. يجب أن يكون من 3 إلى 32 حرفًا: حروف إنجليزية صغيرة وأرقام وشرطات.\n- **الرقم غير مقبول:** راجع رمز الدولة بجانبه. يعمل أي رقم هاتف من الدول الموجودة في القائمة.\n\n## الخطوة التالية\n\n- [أضف منتجاتك](/products/add-products)\n- [اختر ثيم متجرك](/design/choose-a-theme)"
+    "body": "لإنشاء متجرك على طلبي، سجّل حسابًا، ثم اكتب اسم متجرك ورقم هاتفك، واختر مجاله. لا تحتاج إلى بطاقة بنكية.\n\n## أنشئ حسابك\n\n1. افتح [صفحة التسجيل](https://dashboard.tallaby.com/signup).\n2. اضغط **المتابعة باستخدام Google**، أو اكتب بريدك الإلكتروني وكلمة مرور من 8 أحرف على الأقل واضغط **أنشئ حسابي**.\n3. إذا سجّلت بالبريد، فافتح الرسالة التي تصلك واضغط رابط التأكيد.\n\n## جهّز متجرك\n\n1. اكتب **اسم المتجر** كما يراه عملاؤك. يُصنع **رابط المتجر** من الاسم، مثل `mystore.mytallaby.com`، ويظهر تحته. لتغييره اضغط **عدّل**، ويمكنك تغييره لاحقًا أيضًا.\n2. اكتب **رقم الهاتف**.\n3. افتح قائمة **مجال المتجر** واختر مجالك. إن لم تجده فاكتبه بكلماتك.\n4. لغة متجرك هي لغة الصفحة. لاستخدام اللغة الأخرى اضغط **غيّرها إلى English**.\n5. إذا دعاك شريك، فاضغط **هل لديك كود شريك؟** واكتب [كوده](/settings/partner-code). هذه الخطوة اختيارية.\n6. اضغط **أنشئ متجري**.\n\nهكذا أُنشئ متجرك، وتفتح لك الصفحة الرئيسية للوحة التحكم وفيها خطوات تجهيزه بهذا الترتيب:\n\n1. أضف أول منتج.\n2. حدّد [أسعار الشحن](/orders/shipping).\n3. اختر ثيم. يبدأ متجرك بثيم «طلبي الكلاسيكي»، وتبقى هذه الخطوة مفتوحة حتى تختار ثيمك.\n4. اضبط الهوية والألوان: الشعار والألوان والخطوط.\n5. اشحن [محفظتك](/payments/wallet) لتجهّز متجرك لأول 100 طلب.\n\nربط النطاق والظهور في Google خطوتان اختياريتان.\n\n## ماذا بعد ذلك؟\n\nلمتجرك ثيم جاهز من البداية، وهو «طلبي الكلاسيكي». يظهر المتجر للزوار فور نشر أول منتج، ويمكنك تغيير الثيم في أي وقت. ولديك 7 أيام لأول [شحن لمحفظتك](/payments/wallet)، وبعدها يتوقف المتجر حتى تشحنها.\n\n## إذا واجهت مشكلة\n\n- **لم تصل رسالة التأكيد:** راجع الرسائل غير المرغوب فيها، ثم اضغط **إعادة إرسال الرسالة**.\n- **الرابط مستخدم:** يفتح حقل الرابط وحده. اختر أحد الاقتراحات. يجب أن يكون من 3 إلى 32 حرفًا: حروف إنجليزية صغيرة وأرقام وشرطات.\n- **الرقم غير مقبول:** راجع رمز الدولة بجانبه. يعمل أي رقم هاتف من الدول الموجودة في القائمة.\n\n## الخطوة التالية\n\n- [أضف منتجاتك](/products/add-products)\n- [اختر ثيم متجرك](/design/choose-a-theme)"
    },
    {
     "path": "/start/dashboard-tour",
@@ -2989,7 +2989,36 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "برنامج التسويق بالعمولة في طلبي يعطيك 20% من كل مبلغ يدفعه لطلبي أي تاجر ينشئ متجره من رابطك، لمدة سنة من يوم تسجيله. تجده في **اربح مع طلبي** في القائمة الجانبية.\n\n## شارك رابطك\n\n1. افتح الصفحة واضغط **انسخ الرابط**.\n2. أرسله إلى من يبيع عبر الإنترنت أو يريد أن يبدأ.\n\nمن ينشئ متجره خلال 60 يومًا من فتح الرابط يُحتسب لك.\n\n## متى تربح؟\n\nمع كل دفعة من التاجر: شحن محفظته في الباقة المجانية، أو دفع اشتراك Plus أو Pro. إذا دفع 1,000 جنيه، تربح 200 جنيه.\n\nتُحسب الـ 20% مرة واحدة على المال المدفوع فعلًا. الاشتراك يُخصم من المحفظة، فإذا ربحت من الشحن لا يُحسب الاشتراك مرة ثانية.\n\nإذا دفع التاجر بتحويل يدوي، تُسجَّل عمولتك بعد أن يراجعه فريق طلبي. وما ربحته بالنظام السابق يبقى في رصيدك.\n\n## اسحب مكافآتك\n\n1. عندما يصل المتاح إلى الحد الأدنى المكتوب في الصفحة، اضغط **اطلب سحب**.\n2. اختر تحويلًا بنكيًا أو فودافون كاش، واكتب البيانات.\n3. اضغط **أرسل الطلب**. يصرف لك فريق طلبي كل المتاح نقدًا.\n\nلا تدخل أرباحك محفظة متجرك.\n\n## إذا لم يظهر تاجر دعوته\n\nتأكد أنه أنشأ حسابًا جديدًا بعد فتح رابطك. وإن لم يظهر، فتواصل مع الدعم من الصفحة.\n\n## الخطوة التالية\n\n- [المحفظة](/payments/wallet)\n- [المساعدة واقتراح الميزات](/settings/help-and-ideas)"
+    "body": "برنامج التسويق بالعمولة في طلبي يعطيك 20% من كل مبلغ يدفعه لطلبي أي تاجر ينشئ متجره من رابطك، لمدة سنة من يوم تسجيله. تجده في **اربح مع طلبي** في القائمة الجانبية.\n\n## شارك رابطك\n\n1. افتح الصفحة واضغط **انسخ الرابط**.\n2. أرسله إلى من يبيع عبر الإنترنت أو يريد أن يبدأ.\n\nمن ينشئ متجره خلال 60 يومًا من فتح الرابط يُحتسب لك.\n\nيمكنك أيضًا الضغط على **انسخ الكود** وإرسال الكود وحده. يكتبه التاجر [أثناء التسجيل](/settings/partner-code)، والكود المكتوب يُقدَّم على الرابط الذي فتحه.\n\n## متى تربح؟\n\nمع كل دفعة من التاجر: شحن محفظته في الباقة المجانية، أو دفع اشتراك Plus أو Pro. إذا دفع 1,000 جنيه، تربح 200 جنيه.\n\nتُحسب الـ 20% مرة واحدة على المال المدفوع فعلًا. الاشتراك يُخصم من المحفظة، فإذا ربحت من الشحن لا يُحسب الاشتراك مرة ثانية.\n\nإذا دفع التاجر بتحويل يدوي، تُسجَّل عمولتك بعد أن يراجعه فريق طلبي. وما ربحته بالنظام السابق يبقى في رصيدك.\n\n## اسحب مكافآتك\n\n1. عندما يصل المتاح إلى الحد الأدنى المكتوب في الصفحة، اضغط **اطلب سحب**.\n2. اختر تحويلًا بنكيًا أو فودافون كاش، واكتب البيانات.\n3. اضغط **أرسل الطلب**. يصرف لك فريق طلبي كل المتاح نقدًا.\n\nلا تدخل أرباحك محفظة متجرك.\n\n## إذا لم يظهر تاجر دعوته\n\nتأكد أنه أنشأ حسابًا جديدًا بعد فتح رابطك. وإن لم يظهر، فتواصل مع الدعم من الصفحة.\n\n## الخطوة التالية\n\n- [المحفظة](/payments/wallet)\n- [المساعدة واقتراح الميزات](/settings/help-and-ideas)"
+   },
+   {
+    "path": "/settings/partner-code",
+    "section": "settings",
+    "title": "كود الشريك",
+    "description": "أضف كود الشريك الذي دعاك إلى طلبي، واعرف ما يراه عن متجرك، واختر هل يمكنه التواصل معك.",
+    "headings": [
+     {
+      "id": "add-a-partner-code",
+      "text": "أضف كود الشريك"
+     },
+     {
+      "id": "what-does-the-partner-see",
+      "text": "ماذا يرى الشريك؟"
+     },
+     {
+      "id": "let-the-partner-contact-you",
+      "text": "اسمح للشريك بالتواصل معك"
+     },
+     {
+      "id": "if-something-isnt-right",
+      "text": "إذا واجهت مشكلة"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "الشريك شخص يرشّح طلبي للتجار ويحصل على عمولة من طلبي. إذا أعطاك شريك كودًا، فاكتبه أثناء إنشاء متجرك. الكود اختياري، ولا يغيّر السعر الذي تدفعه.\n\n## أضف كود الشريك\n\n1. أثناء إنشاء حسابك أو متجرك، اضغط **هل لديك كود شريك؟**\n2. اكتب الكود. يظهر لك هل هو مسجل لدى طلبي.\n3. أكمل التسجيل.\n\nإذا فتحت رابط شريك قبل التسجيل، فستجد كوده مكتوبًا. لاستخدام كود آخر اضغط **تغيير**. الكود الذي تكتبه هو المعتمد، لا الرابط.\n\nلا يمكن إضافة كود بعد إنشاء المتجر.\n\n## ماذا يرى الشريك؟\n\n- اسم متجرك وباقتك، وهل المتجر منشور.\n- تاريخ تسجيلك، وما دفعته لطلبي.\n- رقم هاتفك، إذا سمحت بذلك فقط.\n\nلا يرى الشريك بريدك الإلكتروني ولا طلباتك ولا مبيعاتك ولا عملاءك، ولا يمكنه فتح لوحة التحكم.\n\n## اسمح للشريك بالتواصل معك\n\nهذا الخيار متوقف حتى تفعّله. تحت الكود، اختر **السماح للشريك الذي دعاني بالتواصل معي**، فيظهر رقم هاتفك للشريك.\n\nلتغيير اختيارك لاحقًا:\n\n1. اضغط شعار متجرك أعلى الصفحة وافتح **الملف الشخصي والحساب**.\n2. فعّل **السماح للشريك الذي دعاني بالتواصل معي** أو أوقفه.\n\nبعد إيقافه لا يظهر رقمك في صفحة الشريك. وقد يبقى الرقم لديه إذا حفظه من قبل.\n\n## إذا واجهت مشكلة\n\n- **الكود غير معروف:** راجعه مع الشريك، أو أكمل دونه.\n- **الخيار لا يظهر في حسابك:** يظهر فقط لمن سجّل عن طريق شريك.\n\n## الخطوة التالية\n\n- [إنشاء متجرك](/start/create-your-store)\n- [برنامج التسويق بالعمولة](/settings/affiliate-program)"
    },
    {
     "path": "/settings/help-and-ideas",
@@ -4534,7 +4563,7 @@
       "text": "What next"
      }
     ],
-    "body": "To create your Tallaby store, sign up, then enter your store's name and phone number and choose its industry. You don't need a bank card.\n\n## Create your account\n\n1. Open the [sign-up page](https://dashboard.tallaby.com/en/signup).\n2. Press **Continue with Google**, or enter your email and a password of at least 8 characters and press **Create my account**.\n3. If you signed up with email, open the message we send and press the confirmation link.\n\n## Set up your store\n\n1. Enter your **Store name** as customers will see it. Your **Store URL**, such as `mystore.mytallaby.com`, is made from the name and shows under it. To change it, press **Edit**. You can also change it later.\n2. Enter your **Phone number**.\n3. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.\n4. Your store's language is the language of the page. To use the other one, press **Switch to English** (or **غيّرها إلى العربية**).\n5. Press **Create my store**.\n\nYour store is created, and the dashboard home opens with the steps to get it ready, in this order:\n\n1. Add your first product.\n2. Set your [delivery prices](/orders/shipping).\n3. Choose a theme. Your store starts with Tallaby Classic, and this step stays open until you pick your own.\n4. Set your brand and style: logo, colours and fonts.\n5. Top up your [wallet](/payments/wallet) to get your store ready for its first 100 orders.\n\nConnecting a domain and showing up on Google are optional.\n\n## What happens next?\n\nYour store already has a ready theme, Tallaby Classic. It goes live as soon as you publish your first product, and you can change the theme at any time. You have 7 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.\n\n## If something goes wrong\n\n- **No confirmation email:** check your spam folder, then press **Resend email**.\n- **The URL is taken:** the URL field opens by itself. Choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.\n- **The number isn't accepted:** check the country code beside it. A mobile number from any country on the list works.\n\n## What next\n\n- [Add your products](/products/add-products)\n- [Choose your store's theme](/design/choose-a-theme)"
+    "body": "To create your Tallaby store, sign up, then enter your store's name and phone number and choose its industry. You don't need a bank card.\n\n## Create your account\n\n1. Open the [sign-up page](https://dashboard.tallaby.com/en/signup).\n2. Press **Continue with Google**, or enter your email and a password of at least 8 characters and press **Create my account**.\n3. If you signed up with email, open the message we send and press the confirmation link.\n\n## Set up your store\n\n1. Enter your **Store name** as customers will see it. Your **Store URL**, such as `mystore.mytallaby.com`, is made from the name and shows under it. To change it, press **Edit**. You can also change it later.\n2. Enter your **Phone number**.\n3. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.\n4. Your store's language is the language of the page. To use the other one, press **Switch to English** (or **غيّرها إلى العربية**).\n5. If a partner invited you, press **Have a partner code?** and type [their code](/settings/partner-code). It's optional.\n6. Press **Create my store**.\n\nYour store is created, and the dashboard home opens with the steps to get it ready, in this order:\n\n1. Add your first product.\n2. Set your [delivery prices](/orders/shipping).\n3. Choose a theme. Your store starts with Tallaby Classic, and this step stays open until you pick your own.\n4. Set your brand and style: logo, colours and fonts.\n5. Top up your [wallet](/payments/wallet) to get your store ready for its first 100 orders.\n\nConnecting a domain and showing up on Google are optional.\n\n## What happens next?\n\nYour store already has a ready theme, Tallaby Classic. It goes live as soon as you publish your first product, and you can change the theme at any time. You have 7 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.\n\n## If something goes wrong\n\n- **No confirmation email:** check your spam folder, then press **Resend email**.\n- **The URL is taken:** the URL field opens by itself. Choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.\n- **The number isn't accepted:** check the country code beside it. A mobile number from any country on the list works.\n\n## What next\n\n- [Add your products](/products/add-products)\n- [Choose your store's theme](/design/choose-a-theme)"
    },
    {
     "path": "/start/dashboard-tour",
@@ -7494,7 +7523,36 @@
       "text": "What next"
      }
     ],
-    "body": "Tallaby's affiliate program gives you 20% of everything a seller who creates a store from your link pays Tallaby, for one year from the day they sign up. Find it under **Earn with Tallaby** in the side menu.\n\n## Share your link\n\n1. Open the page and press **Copy link**.\n2. Send it to people who sell online or want to start.\n\nAnyone who creates a store within 60 days of opening it counts for you.\n\n## When do you earn?\n\nEach time the seller pays: when they top up their wallet on the free plan, or pay for Plus or Pro. If they pay EGP 1,000, you earn EGP 200.\n\nThe 20% is counted once, on the money actually paid. Plans are taken from the wallet, so if you earned on the top-up, the plan isn't counted again.\n\nIf the seller pays by manual transfer, your commission is added once the Tallaby team has reviewed it. What you earned under the earlier program stays in your balance.\n\n## Withdraw your rewards\n\n1. When the available amount reaches the minimum shown on the page, press **Request withdrawal**.\n2. Choose bank transfer or Vodafone Cash and enter the details.\n3. Press **Send request**. The Tallaby team pays the whole available amount in cash.\n\nYour earnings don't go into your store wallet.\n\n## If a seller you invited doesn't show\n\nMake sure they created a new account after opening your link. If they still don't show, contact support from the page.\n\n## What next\n\n- [Wallet](/payments/wallet)\n- [Help and feature ideas](/settings/help-and-ideas)"
+    "body": "Tallaby's affiliate program gives you 20% of everything a seller who creates a store from your link pays Tallaby, for one year from the day they sign up. Find it under **Earn with Tallaby** in the side menu.\n\n## Share your link\n\n1. Open the page and press **Copy link**.\n2. Send it to people who sell online or want to start.\n\nAnyone who creates a store within 60 days of opening it counts for you.\n\nYou can also press **Copy code** and send only your code. They type it [while signing up](/settings/partner-code), and a code they type counts over a link they opened.\n\n## When do you earn?\n\nEach time the seller pays: when they top up their wallet on the free plan, or pay for Plus or Pro. If they pay EGP 1,000, you earn EGP 200.\n\nThe 20% is counted once, on the money actually paid. Plans are taken from the wallet, so if you earned on the top-up, the plan isn't counted again.\n\nIf the seller pays by manual transfer, your commission is added once the Tallaby team has reviewed it. What you earned under the earlier program stays in your balance.\n\n## Withdraw your rewards\n\n1. When the available amount reaches the minimum shown on the page, press **Request withdrawal**.\n2. Choose bank transfer or Vodafone Cash and enter the details.\n3. Press **Send request**. The Tallaby team pays the whole available amount in cash.\n\nYour earnings don't go into your store wallet.\n\n## If a seller you invited doesn't show\n\nMake sure they created a new account after opening your link. If they still don't show, contact support from the page.\n\n## What next\n\n- [Wallet](/payments/wallet)\n- [Help and feature ideas](/settings/help-and-ideas)"
+   },
+   {
+    "path": "/settings/partner-code",
+    "section": "settings",
+    "title": "Partner code",
+    "description": "Add the code of the partner who invited you to Tallaby, see what they know about your store, and choose if they can contact you.",
+    "headings": [
+     {
+      "id": "add-a-partner-code",
+      "text": "Add a partner code"
+     },
+     {
+      "id": "what-does-the-partner-see",
+      "text": "What does the partner see?"
+     },
+     {
+      "id": "let-the-partner-contact-you",
+      "text": "Let the partner contact you"
+     },
+     {
+      "id": "if-something-isnt-right",
+      "text": "If something isn't right"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "A partner is someone who recommends Tallaby to merchants and earns a commission from Tallaby. If a partner gave you a code, type it while you create your store. It's optional, and your price stays the same.\n\n## Add a partner code\n\n1. While you create your account or your store, press **Have a partner code?**\n2. Type the code. You see whether Tallaby knows it.\n3. Finish signing up.\n\nIf you opened a partner's link first, their code is already there. To use another one, press **Change**. The code you type counts, not the link.\n\nYou can't add a code after your store is created.\n\n## What does the partner see?\n\n- Your store's name, your plan, and whether your store is online.\n- When you signed up, and what you paid Tallaby.\n- Your phone number, only if you allow it.\n\nThey don't see your email, orders, sales or customers, and they can't open your dashboard.\n\n## Let the partner contact you\n\nThis is off until you turn it on. Under the code, tick **Let the partner who invited me contact me**. The partner then sees your phone number.\n\nTo change your mind later:\n\n1. Press your store's logo at the top of the page and open **Profile & account**.\n2. Turn **Let the partner who invited me contact me** on or off.\n\nOnce it's off, the partner's page stops showing your number. They may still have it if they saved it before.\n\n## If something isn't right\n\n- **Tallaby doesn't know the code:** check it with the partner, or continue without it.\n- **The switch isn't in your account:** it only shows if you came through a partner.\n\n## What next\n\n- [Create your store](/start/create-your-store)\n- [Affiliate program](/settings/affiliate-program)"
    },
    {
     "path": "/settings/help-and-ideas",

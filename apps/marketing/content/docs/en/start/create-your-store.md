@@ -2,7 +2,7 @@
 title: Create your store
 description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
-updated: 2027-01-01
+updated: 2027-01-02
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
@@ -24,7 +24,8 @@ To create your Tallaby store, sign up, then enter your store's name and phone nu
 2. Enter your **Phone number**.
 3. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
 4. Your store's language is the language of the page. To use the other one, press **Switch to English** (or **غيّرها إلى العربية**).
-5. Press **Create my store**.
+5. If a partner invited you, press **Have a partner code?** and type [their code](/settings/partner-code). It's optional.
+6. Press **Create my store**.
 
 Your store is created, and the dashboard home opens with the steps to get it ready, in this order:
 

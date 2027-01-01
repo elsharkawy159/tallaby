@@ -612,7 +612,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 **The rest**
 
 - [ ] The privacy page is ready and goes out with this push: [below](#the-privacy-page-of-this-push)
-- [ ] A help page in Arabic and English about the partner code and the switch "Let the partner who invited me contact me" is ready, with its changelog entry, and both go out with this push. Sellers see the two from the push on, also while both switches are off. Ask Claude to write them
+- [ ] The help page `settings/partner-code` and the changelog entry `partner-code` are written (2027-01-02) and go out with this push. Sellers see what they describe from the push on, also while both switches are off. **If the push is on another day,** ask Claude to put that day as the entry's `date` and run `changelog:card partner-code` again: the date is on the image
 - [ ] The changelog entry of the 20 % program is ready, and a second admin exists: [Before you start](#before-you-start)
 - [ ] No rule in Cloudflare caches pages: further down in this step
 - [ ] Both switches are off. The box below says so
