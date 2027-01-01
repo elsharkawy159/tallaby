@@ -279,11 +279,13 @@ function isDoubtful(text: string, key: string, from: PhoneCountry): boolean {
   if (/^(?:0|[1-9]\d*)\.\d+$/.test(text) || /^[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(text)) return true;
   const groups = [...text.matchAll(/\d+/g)];
   const [before = "", last = ""] = groups.slice(-2).map(([digits]) => digits);
-  // "20345678 02", "1234567 - 040": a number inside a city, and its area code. In "100 1234 056" it is the end of a mobile.
+  // "20345678 02", "1234567 - 040": a number inside a city, and its area code. In "100 1234 056" it is the end of a mobile;
+  // in "2034 5678 02" the 20 can be the start of the city number, so that one is refused.
   if (/^[1-9]/.test(text) && /^0\d{1,2}$/.test(last)) {
     const start = text.slice(0, groups.at(-1)!.index);
     const size = start.replace(/\D/g, "").length;
-    if (size >= 6 && (groups.length === 2 || (size <= 8 && /(?:\s-|-\s|\()\s*$/.test(start)))) return true;
+    const isMobile = /^201[0125]\d{8}$/.test(key);
+    if (size >= 6 && (groups.length === 2 || (key.startsWith("20") && !isMobile) || (size <= 8 && /(?:\s-|-\s|\()\s*$/.test(start)))) return true;
   }
   const country = countryOf(key);
   const hasLength = key.startsWith("20") || (country !== undefined && !ANY_LENGTH.includes(country));

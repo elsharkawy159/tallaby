@@ -63,6 +63,31 @@ describe("an Excel file", () => {
     }
   });
 
+  it("says it also when the file gives a wrong size, or none", () => {
+    const sheet = (last: number): XLSX.WorkSheet => ({ A1: { t: "s", v: "Name" }, A2: { t: "s", v: "near" }, [`A${last}`]: { t: "s", v: "late" }, "!ref": `A1:A${last}` });
+    const sized = (last: number, dimension: string) => {
+      const zip = XLSX.CFB.read(book({ Leads: sheet(last) }), { type: "buffer" });
+      const path = "/xl/worksheets/sheet1.xml";
+      const xml = new TextDecoder().decode(Uint8Array.from(XLSX.CFB.find(zip, path)!.content as number[]));
+      expect(xml).toContain("<dimension");
+      XLSX.CFB.utils.cfb_add(zip, path, utf8(xml.replace(/<dimension[^>]*>/, dimension)));
+      return new Uint8Array(XLSX.CFB.write(zip, { fileType: "zip", type: "buffer" }) as unknown as ArrayBuffer);
+    };
+    for (const dimension of ["", '<dimension ref="A1"/>', '<dimension ref="A1:A2"/>']) {
+      expect(read("a.xlsx", sized(25_000, dimension))[0], dimension).toMatchObject({ isCut: true, rows: [{ row: 1 }, { row: 2 }] });
+      expect(read("a.xlsx", sized(20_000, dimension))[0], dimension).toMatchObject({ isCut: false, rows: [{ row: 1 }, { row: 2 }, { row: 20_000 }] });
+    }
+  });
+
+  it("refuses a phone in a cell with a date's format", () => {
+    const cells: [number, string][] = [[1012345678, "yyyy-mm-dd"], [201012345678, "m/d/yy"], [-1012345658, "yyyy-mm-dd"], [45631, "yyyy-mm-dd"], [45631, "yyyymmdd"], [45631, "dd.mm.yyyy"], [45631, "yyyy mm dd"]];
+    const sheet = XLSX.utils.aoa_to_sheet([["Name", "Phone"], ...cells.map(([value], at) => [`Shop ${at}`, value])]);
+    cells.forEach(([, format], at) => (sheet[`B${at + 2}`].z = format));
+    for (const type of ["xlsx", "xls"] as const)
+      for (const [at, row] of cellsOf(read(`a.${type}`, book({ Leads: sheet }, type))[0]!).slice(1).entries())
+        for (const country of ["20", "965", "216"] as const) expect(readRow([...row, "hoda@shop.test"], { businessName: 0, phone: 1, email: 2 }, country), `${type} ${cells[at]} ${row[1]}`).toEqual({ wrong: [{ field: "phone", reason: "unreadable" }] });
+  });
+
   it("knows its hidden and filtered rows, and keeps them", () => {
     const sheet = XLSX.utils.aoa_to_sheet([["Name"], ["Hoda"], ["Mona"], [], ["Ali"]]);
     sheet["!rows"] = [{}, {}, { hidden: true }, { hidden: true }, { hidden: true }];
@@ -84,7 +109,7 @@ describe("an Excel file", () => {
     sheet.B2 = { t: "e", v: 0x2a };
     sheet.C2 = { t: "s", v: "x" };
     sheet["!ref"] = "A1:C2";
-    expect(cellsOf(read("a.xlsx", book({ Leads: sheet }))[0]!)[1]).toEqual(["2025-12-09", "#N/A", "x"]);
+    expect(cellsOf(read("a.xlsx", book({ Leads: sheet }))[0]!)[1]).toEqual(["2025/12/09", "#N/A", "x"]);
   });
 
   it("of 5,000 rows comes in whole; one more says so", () => {

@@ -133,6 +133,9 @@ describe("the key of a phone", () => {
     expect(phoneKey("10 123 45 067")).toBe("201012345067");
     expect(phoneKey("501 234 056", "971")).toBe("971501234056");
     expect(phoneKey("6 12 34 56 07", "33")).toBe("33612345607");
+    // But a number inside a city that starts with 20 isn't Egypt's code.
+    for (const raw of ["2034 5678 02", "2034-5678-02", "20 345 678 02", "203 4567 040", "203-4567-040", "203 45 67 050"]) expect(phoneKey(raw), raw).toBeNull();
+    expect(phoneKey("+20 3 4567 040")).toBe("2034567040");
   });
 
   it("a minus before the number is a sum or a mistake, never a phone", () => {

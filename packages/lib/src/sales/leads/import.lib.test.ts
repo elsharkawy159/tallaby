@@ -104,6 +104,9 @@ describe("one row of the file", () => {
       expect(row(error, "01012345678"), error).toEqual({ wrong: [{ field: "businessName", reason: "missing" }] });
     }
     expect(readCells({ businessName: "#N/A", contactName: "Hoda", phone: "01012345678", city: "#REF!" })).toMatchObject({ lead: { businessName: null, contactName: "Hoda", city: null }, left: ["businessName", "city"] });
+    // What Excel shows for a number that can't be a date.
+    expect(row("Hoda", "########", "hoda@shop.test")).toEqual({ wrong: [{ field: "phone", reason: "unreadable" }] });
+    expect(row("########", "01012345678")).toEqual({ wrong: [{ field: "businessName", reason: "missing" }] });
     expect(row("#Hoda", "01012345678")).toMatchObject({ lead: { businessName: "#Hoda" }, left: [] });
   });
   it("a column that wasn't chosen isn't read", () => {

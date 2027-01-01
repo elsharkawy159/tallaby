@@ -259,8 +259,8 @@ export function pickCells(cells: unknown[], mapping: ColumnMapping): ImportRow["
 
 const isEmptyValue = (value: unknown) => value === null || (Array.isArray(value) && value.length === 0);
 
-/** What Excel writes in a cell whose formula failed: #N/A, #NAME?, #DIV/0! */
-const CELL_ERROR = /^#(?:N\/A|[A-Z_]+[?!]|DIV\/0!)$/;
+/** What Excel writes in a cell whose formula failed: #N/A, #NAME?, #DIV/0!; and ##### for a date that can't be. */
+const CELL_ERROR = /^#(?:N\/A|[A-Z_]+[?!]|DIV\/0!|#+)$/;
 
 /** A lead of some cells, or what is wrong with them. Names, phone, email and too long texts refuse the row; any other field that can't be read is left out. */
 export function readCells(cells: ImportRow["cells"], country: PhoneCountry = "20"): ReadRow {

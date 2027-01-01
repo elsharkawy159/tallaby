@@ -22,13 +22,16 @@ const MAX_COLUMNS = 100;
 /** A value that lost digits has zeros there: `1.01235E+09` in a CSV that Excel opened is 1012350000, and then shown as `1.01E+09`. */
 const hasLostDigits = (value: number, format: string, shown: string) => (/[0#?.]E[+-]/i.test(format) || /^\d(?:\.\d+)?E\+\d+$/i.test(shown)) && /[1-9]0{4,}$/.test(String(value));
 
+/** A date as it is shown, but never one that could be read as a phone, as 20241205 in Kuwait. A phone in a date's format is no date at all: Excel shows ##### too. */
+const textOfDate = (value: number, shown: string) => (!shown ? "#####" : /^[\d\s().+-]+$/.test(shown) ? XLSX.SSF.format("yyyy/mm/dd", value) : shown);
+
 const textOfCell = (cell: XLSX.CellObject | undefined): string => {
   if (!cell || cell.v === undefined || cell.v === null) return "";
   // `#N/A`: refused as a phone or an email, and left out of anything else.
   if (cell.t === "e") return cell.w ?? "#N/A";
   if (cell.t !== "n") return String(cell.v);
   const shown = (cell.w ?? "").trim();
-  if (cell.z && XLSX.SSF.is_date(String(cell.z))) return shown;
+  if (cell.z && XLSX.SSF.is_date(String(cell.z))) return textOfDate(Number(cell.v), shown);
   if (hasLostDigits(Number(cell.v), String(cell.z ?? ""), shown)) return /E/i.test(shown) ? shown : Number(cell.v).toExponential();
   return String(cell.v);
 };
@@ -73,11 +76,18 @@ export function readSheets(fileName: string, bytes: Uint8Array): ReadFile {
   try {
     if (kind === "csv") sheets = [sheetOf("", parseCsv(textOf(bytes)).map((cells, index) => ({ row: index + 1, cells })))];
     else {
+      // A file can leave out how long its sheets are, or say it wrong: then all of it is read once more, only to look below.
+      let whole: XLSX.WorkBook | undefined;
+      const hasMore = (name: string) => {
+        whole ??= XLSX.read(bytes, { type: "array", dense: true, cellHTML: false, cellFormula: false });
+        for (const { row, cells } of rowsOfSheet(whole.Sheets[name]!)) if (row > READ_ROWS && cells.some((cell) => cell.trim())) return true;
+        return false;
+      };
       // `cellStyles` tells which rows are hidden.
       const book = XLSX.read(bytes, { type: "array", dense: true, cellNF: true, cellHTML: false, cellStyles: true, sheetRows: READ_ROWS });
       sheets = book.SheetNames.map((name) => {
         const sheet = book.Sheets[name]!;
-        return sheetOf(name, rowsOfSheet(sheet), { isHidden: (row) => sheet["!rows"]?.[row - 1]?.hidden === true, isCut: sheet["!fullref"] !== undefined && XLSX.utils.decode_range(sheet["!fullref"]).e.r >= READ_ROWS });
+        return sheetOf(name, rowsOfSheet(sheet), { isHidden: (row) => sheet["!rows"]?.[row - 1]?.hidden === true, isCut: sheet["!fullref"] !== undefined || hasMore(name) });
       });
     }
   } catch {
