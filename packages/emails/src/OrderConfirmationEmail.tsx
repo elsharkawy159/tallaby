@@ -54,7 +54,8 @@ export interface OrderConfirmationItem {
 
 export interface OrderConfirmationPricing {
   subtotal: string;
-  shipping: string;
+  /** Null = nothing is shipped (only digital products): no row. */
+  shipping: string | null;
   /** Pre-formatted discount; omit or leave null when no discount applied. */
   discount?: string | null;
   couponCode?: string | null;
@@ -142,8 +143,8 @@ export const OrderConfirmationEmail = ({
 
   const rows: TotalsRow[] = [
     { label: legacy.subtotal, value: pricing.subtotal },
-    { label: legacy.shipping, value: pricing.shipping },
   ];
+  if (pricing.shipping != null) rows.push({ label: legacy.shipping, value: pricing.shipping });
   if (pricing.discount) {
     rows.push({
       label: pricing.couponCode ? interpolate(legacy.discountWithCoupon, { couponCode: pricing.couponCode }) : legacy.discount,

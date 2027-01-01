@@ -111,7 +111,7 @@ describe.skipIf(!TEST_DATABASE_URL)("shipOrderWithBosta (integration)", { timeou
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1);
     const [product] = await db
       .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: "active", quantity: "100", sku: `bs-${buyer.slice(0, 8)}` })
+      .values({ sellerId: w.a.sellerId, storeId: w.a.a1, categoryId: category!.id, status: "active", quantity: "100", sku: `bs-${buyer.slice(0, 8)}` })
       .returning({ id: s.products.id });
     productId = product!.id;
 
@@ -276,6 +276,12 @@ describe.skipIf(!TEST_DATABASE_URL)("shipOrderWithBosta (integration)", { timeou
       error: "not_found",
     });
     expect(await ship.previewBostaShipment(w.b.sellerId, w.a.a1, orderId)).toEqual({ ok: false, error: "not_connected" });
+  });
+
+  it("refuses an order with only digital products (F-108f)", async () => {
+    const digital = await order({ isDigitalOnly: true, paymentStatus: "paid" });
+    expect(await ship.shipOrderWithBosta(w.a.a1, digital, { trigger: "manual", fetchImpl: bosta.fetchImpl })).toEqual({ ok: false, error: "not_found" });
+    expect(await shipment(digital)).toBeUndefined();
   });
 
   it("auto-ship: ships on confirm only when the store chose it", async () => {

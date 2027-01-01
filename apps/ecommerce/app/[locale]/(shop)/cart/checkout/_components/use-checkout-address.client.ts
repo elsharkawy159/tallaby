@@ -75,7 +75,7 @@ export function useCheckoutAddress(input: {
   countries?: CheckoutCountries;
   /** Store websites (F-194): what this store's checkout needs in an address; null on the marketplace. */
   rules?: CheckoutAddressRules | null;
-  /** The customer collects the order from the shop: nothing is saved while they type. */
+  /** The customer collects the order from the shop, or buys only digital products (F-108f): nothing is saved while they type. */
   paused?: boolean;
   onSaved: (address: SavedCheckoutAddress) => void;
   /** A new address was started, so no saved row applies until it's saved. */

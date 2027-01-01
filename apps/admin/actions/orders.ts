@@ -16,6 +16,7 @@ import {
 import { eq, and, desc, sql, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { enqueueOutbox } from "@workspace/db/outbox";
+import { SHIPPING_ORDER_STATUSES } from "@/lib/orders/order-status.lib";
 import { toStatNumber } from "@/app/(dashboard)/orders/order-stats.lib";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { fulfillDigitalOrderItems } from "@workspace/lib/digital";
@@ -140,12 +141,19 @@ export async function updateOrderStatus(
         ? (`order_${status}` as const)
         : null;
     let messagesSaved = false;
+    let quiet = false;
     const updatedOrder = await db.transaction(async (tx) => {
       const [previous] = await tx
-        .select({ status: orders.status })
+        .select({ status: orders.status, isDigitalOnly: orders.isDigitalOnly })
         .from(orders)
         .where(eq(orders.id, orderId))
         .for("update");
+
+      // Only digital products (F-108f): nothing is shipped, and its "delivered" is the file's own email.
+      if (previous?.isDigitalOnly) {
+        if (SHIPPING_ORDER_STATUSES.includes(status)) throw new Error("This order has only digital products, so it is never shipped.");
+        if (status === "delivered") quiet = true;
+      }
 
       const [row] = await tx
         .update(orders)
@@ -203,7 +211,7 @@ export async function updateOrderStatus(
         });
       }
 
-      messagesSaved = await enqueueOutbox(
+      messagesSaved = quiet || await enqueueOutbox(
         tx,
         orderStatusJobs({ orderId, storeId: row.storeId ?? null }, { email: emailEvent, cancelledBy: "system", whatsApp: whatsAppEvent }),
       );

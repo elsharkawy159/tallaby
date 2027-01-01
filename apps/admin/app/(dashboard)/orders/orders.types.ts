@@ -12,6 +12,8 @@ export interface Order {
   address?: { fullName: string; phone: string };
   /** Placed by a seller who isn't activated yet, on their own store. */
   isTest?: boolean;
+  /** Nothing in it is shipped (F-108f). */
+  isDigitalOnly?: boolean | null;
   /** The store it was placed in (orders.store_id). */
   store?: { id: string; name: string };
   totalAmount: number;

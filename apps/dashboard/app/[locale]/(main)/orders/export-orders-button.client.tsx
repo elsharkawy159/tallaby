@@ -10,7 +10,7 @@ import { translateStatus } from "@/lib/i18n/status";
 import { downloadXlsx, todayStamp } from "@/lib/product-excel";
 import { chunk } from "./orders-bulk.lib";
 import { listFilteredOrderIdsAction, loadOrdersForExportAction } from "./orders-list.server";
-import { ORDER_EXPORT_COLUMNS, orderExportRow } from "./orders-export.lib";
+import { ORDER_EXPORT_COLUMNS, orderExportRow, type OrderExportLabels } from "./orders-export.lib";
 import type { DeliveryMethod } from "@workspace/lib/stores/fulfillment-options";
 import { orderWord } from "./pickup-words.lib";
 import type { SellerOrderRow } from "./orders.types";
@@ -69,7 +69,7 @@ export function ExportOrdersButton({
         const labels = {
           marketplace: t("channel.marketplace"),
           cameFrom: (from: ManualCameFrom) => t(`cameFrom.${from}`),
-          stage: (stage: SellerOrderRow["flow"]["stage"], pickup?: boolean) => orderWord(tStage, pickup, stage),
+          stage: (stage: Parameters<OrderExportLabels["stage"]>[0], pickup?: boolean) => orderWord(tStage, pickup, stage),
           deliveryMethod: (method: DeliveryMethod) => t(`export.deliveryMethods.${method}`),
           locale,
           paymentMethod: (method: string) =>

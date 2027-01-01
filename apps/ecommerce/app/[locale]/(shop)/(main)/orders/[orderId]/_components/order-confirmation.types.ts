@@ -48,6 +48,8 @@ export interface OrderConfirmationData {
     paymentMethod: string;
     /** The customer attached a transfer screenshot (ROADMAP.md F-21p). */
     hasPaymentProof: boolean;
+    /** Nothing in it is shipped (F-108f): no address, and no shipping steps. */
+    digitalOnly: boolean;
     /** COD deposit (ROADMAP.md F-21), in currency units; null = none. */
     deposit: { amount: number; remainder: number; percent: number | null; status: "awaiting" | "reported" | "paid" } | null;
     isGift: boolean;

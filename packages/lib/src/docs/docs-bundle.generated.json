@@ -1,5 +1,5 @@
 {
- "version": "279250d9ba8913e81a5ed11b303380a9606e689646c39a685490731566ef8fe6",
+ "version": "c69dae9a026d34296dfb98e05932d053d3207e22c838b0f907de5438d198084c",
  "pages": {
   "ar": [
    {
@@ -450,8 +450,16 @@
       "text": "أضف المنتج"
      },
      {
+      "id": "what-does-checkout-ask-for",
+      "text": "ماذا تطلب صفحة الدفع؟"
+     },
+     {
       "id": "how-does-the-customer-pay",
       "text": "كيف يدفع العميل؟"
+     },
+     {
+      "id": "when-is-the-order-delivered",
+      "text": "متى يكتمل الطلب؟"
      },
      {
       "id": "the-download-link",
@@ -462,7 +470,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "المنتج الرقمي على طلبي ملف يحمّله العميل بعد الدفع، مثل كتاب أو تصميم أو فيديو. لا يحتاج إلى شحن أو مخزون.\n\n## أضف المنتج\n\n1. افتح **المنتجات** واضغط **إضافة منتج جديد**.\n2. في **المعلومات الأساسية** اختر **منتج رقمي**.\n3. اضغط **أضف ملفات**، وانتظر اكتمال الرفع.\n4. اختر فئة للمنتجات الرقمية، وأكمل الاسم والصورة والسعر، ثم انشر.\n\nحتى 10 ملفات، و100 ميجابايت لكل ملف. لا توجد ألوان أو مقاسات للمنتج الرقمي.\n\n## كيف يدفع العميل؟\n\nالدفع عند الاستلام لا يعمل إذا كان في السلة منتج رقمي، ففعّل [طريقة دفع أخرى](/payments/payment-methods).\n\n- **دفع أونلاين:** يُنشأ رابط التحميل بعد تأكيد الدفع.\n- **تحويل:** تأكد من وصول المبلغ، ثم اضغط **تم استلام الدفع** في الطلب.\n\n## رابط التحميل\n\nيصل الرابط إلى العميل بالبريد إذا كتبه، ويمكنك إرساله على واتساب من الطلب. يعمل مرة واحدة خلال 7 أيام. إذا احتاج العميل إليه مرة أخرى، فاضغط **رابط جديد**. وإذا ألغيت الطلب أو أرجعته أو رددت المبلغ، يتوقف الرابط.\n\n## الخطوة التالية\n\n- [طرق الدفع](/payments/payment-methods)\n- [إدارة الطلبات](/orders/manage-orders)"
+    "body": "المنتج الرقمي على طلبي ملف يحمّله العميل بعد الدفع، مثل كتاب أو تصميم أو فيديو. لا يحتاج إلى شحن أو مخزون.\n\n## أضف المنتج\n\n1. افتح **المنتجات** واضغط **إضافة منتج جديد**.\n2. في **المعلومات الأساسية** اختر **منتج رقمي**.\n3. اضغط **أضف ملفات**، وانتظر اكتمال الرفع.\n4. اختر فئة للمنتجات الرقمية، وأكمل الاسم والصورة والسعر، ثم انشر.\n\nحتى 10 ملفات، و100 ميجابايت لكل ملف. لا توجد ألوان أو مقاسات للمنتج الرقمي.\n\n## ماذا تطلب صفحة الدفع؟\n\nالاسم ورقم الهاتف والبريد الإلكتروني فقط. لا عنوان ولا تكلفة شحن، ويصل الملف إلى هذا البريد. إذا كان في السلة منتج يحتاج إلى شحن، يكتب العميل العنوان ويدفع الشحن كالمعتاد.\n\n## كيف يدفع العميل؟\n\nالدفع عند الاستلام لا يعمل إذا كان في السلة منتج رقمي، ففعّل [طريقة دفع أخرى](/payments/payment-methods).\n\n- **دفع أونلاين:** بعد تأكيد الدفع يصل رابط التحميل إلى العميل بالبريد الإلكتروني.\n- **تحويل:** تأكد من وصول المبلغ، ثم اضغط **تم استلام الدفع** في الطلب. يُرسل الرابط بالبريد الإلكتروني فورًا.\n\n## متى يكتمل الطلب؟\n\nالطلب الذي فيه منتجات رقمية فقط يمر بثلاث خطوات: **بانتظار الدفع**، ثم **تم التأكيد**، ثم **تم التسليم** بعد إرسال الرابط. لا يوجد ما تشحنه أو تحدّثه بنفسك. إذا كنت تستخدم Tallaby Pay، يُتاح مبلغ الطلب عند التسليم، وبعدها يكون أي استرداد بينك وبين العميل.\n\nإذا تعذّر إنشاء الرابط، مثلًا عند نفاد مفاتيح الترخيص، يبقى الطلب **تم التأكيد**.\n\n## رابط التحميل\n\nيصل الرابط إلى العميل بالبريد الإلكتروني، ويمكنك أيضًا إرساله على واتساب من الطلب. يعمل مرة واحدة خلال 7 أيام. إذا احتاج العميل إليه مرة أخرى، فاضغط **رابط جديد**. وإذا ألغيت الطلب أو أرجعته أو رددت المبلغ، يتوقف الرابط.\n\n## الخطوة التالية\n\n- [طرق الدفع](/payments/payment-methods)\n- [إدارة الطلبات](/orders/manage-orders)"
    },
    {
     "path": "/products/pre-order",
@@ -4947,8 +4955,16 @@
       "text": "Add the product"
      },
      {
+      "id": "what-does-checkout-ask-for",
+      "text": "What does checkout ask for?"
+     },
+     {
       "id": "how-does-the-customer-pay",
       "text": "How does the customer pay?"
+     },
+     {
+      "id": "when-is-the-order-delivered",
+      "text": "When is the order delivered?"
      },
      {
       "id": "the-download-link",
@@ -4959,7 +4975,7 @@
       "text": "What next"
      }
     ],
-    "body": "A digital product on Tallaby is a file the customer downloads after paying, such as a book, design or video. It needs no shipping or stock.\n\n## Add the product\n\n1. Open **Products** and press **Add new product**.\n2. In **Basic information**, choose **Digital**.\n3. Press **Add files** and wait for them to finish uploading.\n4. Choose a category for digital products, complete the name, photo and price, then publish.\n\nUp to 10 files, 100 MB each. A digital product has no colors or sizes.\n\n## How does the customer pay?\n\nCash on delivery doesn't work when the cart has a digital product, so turn on [another payment method](/payments/payment-methods).\n\n- **Paid online:** the download link is created once the payment is confirmed.\n- **Transfer:** check that the money arrived, then press **Payment received** in the order.\n\n## The download link\n\nCustomers get the link by email if they gave one, and you can send it on WhatsApp from the order. It works once, within 7 days. If a customer needs it again, press **New link**. If you cancel, return or refund the order, the link stops.\n\n## What next\n\n- [Payment methods](/payments/payment-methods)\n- [Manage orders](/orders/manage-orders)"
+    "body": "A digital product on Tallaby is a file the customer downloads after paying, such as a book, design or video. It needs no shipping or stock.\n\n## Add the product\n\n1. Open **Products** and press **Add new product**.\n2. In **Basic information**, choose **Digital**.\n3. Press **Add files** and wait for them to finish uploading.\n4. Choose a category for digital products, complete the name, photo and price, then publish.\n\nUp to 10 files, 100 MB each. A digital product has no colors or sizes.\n\n## What does checkout ask for?\n\nName, phone and email only. There is no address and no shipping cost, and the file goes to that email. If the cart also has a product to ship, the customer adds the address and pays shipping as usual.\n\n## How does the customer pay?\n\nCash on delivery doesn't work when the cart has a digital product, so turn on [another payment method](/payments/payment-methods).\n\n- **Paid online:** once the payment is confirmed, the customer gets the download link by email.\n- **Transfer:** check that the money arrived, then press **Payment received** in the order. The link goes out by email right away.\n\n## When is the order delivered?\n\nAn order with only digital products moves through three steps: **Awaiting payment**, **Confirmed**, then **Delivered** once the link is sent. You have nothing to ship or mark. If you use Tallaby Pay, the order's money is released when it is delivered. After that, any refund is between you and the customer.\n\nIf a link can't be made, for example when the license keys run out, the order stays **Confirmed**.\n\n## The download link\n\nCustomers get the link by email, and you can also send it on WhatsApp from the order. It works once, within 7 days. If a customer needs it again, press **New link**. If you cancel, return or refund the order, the link stops.\n\n## What next\n\n- [Payment methods](/payments/payment-methods)\n- [Manage orders](/orders/manage-orders)"
    },
    {
     "path": "/products/pre-order",

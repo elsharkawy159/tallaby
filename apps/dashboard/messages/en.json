@@ -3317,6 +3317,7 @@
     "stage": {
       "awaiting_payment": "Awaiting payment",
       "awaiting_deposit": "Awaiting deposit",
+      "confirmed": "Confirmed",
       "new": "New",
       "to_ship": "Ready to ship",
       "out_for_delivery": "Out for delivery",

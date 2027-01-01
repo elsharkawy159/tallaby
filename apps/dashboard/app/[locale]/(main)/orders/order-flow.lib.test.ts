@@ -6,6 +6,7 @@ import {
   progressIndex,
   resolveSellerOrderFlow,
   resolveSellerOrderStage,
+  shownOrderStage,
   type SellerOrderFlowInput,
 } from "./order-flow.lib";
 
@@ -36,6 +37,33 @@ describe("test orders (F-76)", () => {
   it("leave real orders unchanged", () => {
     expect(flow({ isTest: false }).readOnly).toBeNull();
     expect(flow({ isTest: null }).actions).toContain("confirm");
+  });
+});
+
+describe("digital-only orders (F-108f)", () => {
+  const shown = (orderStatus: string, paymentStatus: string, isDigitalOnly = true) =>
+    shownOrderStage({ flow: flow({ orderStatus, paymentStatus, isDigitalOnly }), isDigitalOnly, paymentStatus });
+
+  it("are never to ship or out for delivery, whatever the order says", () => {
+    for (const orderStatus of ["pending", "payment_processing", "confirmed", "shipping_soon", "shipped", "out_for_delivery"]) {
+      for (const paymentStatus of ["pending", "paid"]) {
+        expect(["new", "awaiting_payment"]).toContain(flow({ orderStatus, paymentStatus, isDigitalOnly: true }).stage);
+      }
+    }
+  });
+
+  it("show waiting for payment, confirmed, then delivered", () => {
+    expect(shown("pending", "pending")).toBe("awaiting_payment");
+    expect(shown("payment_processing", "pending")).toBe("awaiting_payment");
+    expect(shown("confirmed", "paid")).toBe("confirmed");
+    expect(shown("delivered", "paid")).toBe("delivered");
+    expect(shown("cancelled", "paid")).toBe("cancelled");
+  });
+
+  it("leave an order with something to ship as it was", () => {
+    expect(shown("confirmed", "paid", false)).toBe("to_ship");
+    expect(shown("out_for_delivery", "pending", false)).toBe("out_for_delivery");
+    expect(shown("pending", "pending", false)).toBe("new");
   });
 });
 

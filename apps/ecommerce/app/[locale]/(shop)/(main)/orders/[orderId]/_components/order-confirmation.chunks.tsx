@@ -3,6 +3,7 @@ import {
   Package,
   Store,
   Truck,
+  User,
   Calendar,
   ArrowRight,
 } from "lucide-react";
@@ -132,6 +133,11 @@ export async function OrderConfirmationContent({
         { title: t("pickupPreparing"), text: t("pickupPreparingDescription") },
         { title: t("readyForPickup"), text: t("pickupReadyDescription") },
         { title: t("pickupCollect"), text: t("pickupCollectDescription") },
+      ]
+    : order.digitalOnly
+    ? [
+        { title: t("digitalNextPayment"), text: t("digitalNextPaymentDescription") },
+        { title: t("digitalNextFile"), text: t("digitalNextFileDescription") },
       ]
     : [
         { title: t("orderProcessing"), text: t("orderProcessingDescription") },
@@ -326,6 +332,7 @@ export async function OrderConfirmationContent({
         status={order.status}
         paymentMethod={order.paymentMethod}
         pickup={pickup !== null}
+        digitalOnly={order.digitalOnly}
       />
 
       <DeliveryTimeline placedAt={order.createdAt} shipments={shipments} pickup={pickup !== null} />
@@ -498,27 +505,32 @@ export async function OrderConfirmationContent({
       <Card className="rounded-xl md:rounded-2xl border overflow-hidden pt-0 bg-background">
         <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-5 border-b border-border">
           <CardTitle className="flex items-center gap-2 text-sm md:text-xl font-bold text-foreground">
-            {pickup ? <Store className="h-4 w-4 md:h-5 md:w-5" /> : <Truck className="h-4 w-4 md:h-5 md:w-5" />} {t(pickup ? "pickupPlace" : "shippingAddress")}
+            {order.digitalOnly ? <User className="h-4 w-4 md:h-5 md:w-5" /> : pickup ? <Store className="h-4 w-4 md:h-5 md:w-5" /> : <Truck className="h-4 w-4 md:h-5 md:w-5" />}{" "}
+            {t(order.digitalOnly ? "yourDetails" : pickup ? "pickupPlace" : "shippingAddress")}
           </CardTitle>
         </div>
         <CardContent>
           <p className="text-xs md:text-sm font-medium text-foreground">
             {shippingAddress.fullName}
           </p>
-          <p className="text-xs md:text-sm text-muted-foreground">
-            {shippingAddress.addressLine1}
-          </p>
-          {shippingAddress.addressLine2 && (
-            <p className="text-xs md:text-sm text-muted-foreground">
-              {shippingAddress.addressLine2}
-            </p>
+          {!order.digitalOnly && (
+            <>
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {shippingAddress.addressLine1}
+              </p>
+              {shippingAddress.addressLine2 && (
+                <p className="text-xs md:text-sm text-muted-foreground">
+                  {shippingAddress.addressLine2}
+                </p>
+              )}
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {pickup ? shippingAddress.city : `${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.postalCode}`}
+              </p>
+              <p className="text-xs md:text-sm text-muted-foreground">
+                {shippingAddress.country}
+              </p>
+            </>
           )}
-          <p className="text-xs md:text-sm text-muted-foreground">
-            {pickup ? shippingAddress.city : `${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.postalCode}`}
-          </p>
-          <p className="text-xs md:text-sm text-muted-foreground">
-            {shippingAddress.country}
-          </p>
           {shippingAddress.phone && (
             <p className="text-xs md:text-sm text-muted-foreground">
               {t("phone")}: {shippingAddress.phone}

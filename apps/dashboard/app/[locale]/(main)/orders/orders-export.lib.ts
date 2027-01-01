@@ -2,7 +2,7 @@ import { answerText } from "@workspace/lib/orders/checkout-answers";
 import type { DeliveryMethod } from "@workspace/lib/stores/fulfillment-options";
 import type { ManualCameFrom } from "@workspace/lib/orders/manual";
 import { amountToCollect } from "@/app/[locale]/print/orders/print-orders.lib";
-import type { SellerOrderStage } from "./order-flow.lib";
+import { shownOrderStage, type SellerOrderStage } from "./order-flow.lib";
 import type { SellerOrderRow } from "./orders.types";
 
 /** Columns of the orders .xlsx export (ROADMAP.md F-04b), in sheet order. */
@@ -38,7 +38,7 @@ export type OrderExportColumn = (typeof ORDER_EXPORT_COLUMNS)[number];
 export interface OrderExportLabels {
   marketplace: string;
   cameFrom: (from: ManualCameFrom) => string;
-  stage: (stage: SellerOrderStage, pickup?: boolean) => string;
+  stage: (stage: SellerOrderStage | "confirmed", pickup?: boolean) => string;
   deliveryMethod: (method: DeliveryMethod) => string;
   /** The dashboard's language, for "Yes" and "No" answers. */
   locale: string;
@@ -90,7 +90,7 @@ export function orderExportRow(
     date: cairoStamp(order.createdAt),
     channel: order.storeName ?? labels.marketplace,
     cameFrom: order.cameFrom ? labels.cameFrom(order.cameFrom) : "",
-    stage: labels.stage(order.flow.stage, order.pickup),
+    stage: labels.stage(shownOrderStage(order), order.pickup),
     customer: order.address?.fullName || order.customerName,
     // Text, so Excel keeps the leading 0.
     phone: order.address?.phone || order.customerPhone || "",

@@ -151,22 +151,43 @@ export function resolveSellerOrderStage(input: SellerOrderFlowInput): SellerOrde
   // An unpaid COD deposit (F-21) holds the order before anything else.
   if (isDepositPending(input.depositStatus) && (status === "pending" || status === "confirmed")) return "awaiting_deposit";
 
+  // Nothing is shipped (F-108f): a digital-only order is new until its file is sent, then delivered.
+  const open = input.isDigitalOnly ? "new" : "to_ship";
+
   switch (status) {
     case "delivered":
       return "delivered";
     case "returned":
       return "returned";
     case "out_for_delivery":
-      return "out_for_delivery";
+      return input.isDigitalOnly ? "new" : "out_for_delivery";
     case "payment_processing":
       return "awaiting_payment";
     case "pending":
       // A prepaid order needs no confirmation call (same rule as apps/shipping).
-      return isPaymentSettled(input.paymentStatus) ? "to_ship" : "new";
+      return isPaymentSettled(input.paymentStatus) ? open : "new";
     default:
       // confirmed, shipping_soon, shipped
-      return "to_ship";
+      return open;
   }
+}
+
+/** The steps a digital-only order is shown on (F-108f): nothing in it is shipped. */
+export const DIGITAL_PROGRESS_STEPS = ["awaiting_payment", "confirmed", "delivered"] as const;
+
+/**
+ * What an order's badge says. A digital-only order is "new" until it is
+ * delivered; to the seller that is either a payment to check or a paid order
+ * whose file is on its way.
+ */
+export function shownOrderStage(order: {
+  flow: { stage: SellerOrderStage };
+  isDigitalOnly?: boolean | null;
+  paymentStatus: string | null;
+}): SellerOrderStage | "confirmed" {
+  const { stage } = order.flow;
+  if (!order.isDigitalOnly || stage !== "new") return stage;
+  return isPaymentSettled(order.paymentStatus) ? "confirmed" : "awaiting_payment";
 }
 
 /** Order statuses the seller still has to prepare (home "waiting to be prepared" count). */

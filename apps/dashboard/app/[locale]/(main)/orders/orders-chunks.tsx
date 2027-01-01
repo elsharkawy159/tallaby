@@ -206,7 +206,7 @@ function OrdersTable({
         accessorFn: (row) => row.flow.stage,
         cell: ({ row }) => (
           <div className="flex flex-col items-start gap-1">
-            <OrderStageBadge stage={row.original.flow.stage} pickup={row.original.pickup} />
+            <OrderStageBadge order={row.original} />
             <BostaChip order={row.original} />
             <ShipbluChip order={row.original} />
           </div>

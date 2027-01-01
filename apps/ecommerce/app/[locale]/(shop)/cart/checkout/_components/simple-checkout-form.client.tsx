@@ -3,7 +3,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, LoaderCircle, LocateFixed, MapPin, Pencil, Plus } from "lucide-react";
+import { Check, LoaderCircle, LocateFixed, MapPin, Pencil, Plus, User } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { Card, CardContent, CardTitle } from "@workspace/ui/components/card";
 import {
@@ -32,7 +32,7 @@ import type { SavedCheckoutAddress, useCheckoutAddress } from "./use-checkout-ad
 /** Only for stores that take numbers from any country: the list of codes isn't loaded elsewhere. */
 const PhoneCodeInput = dynamic(() => import("./phone-code-input.client"), { ssr: false, loading: () => <span className="h-9" /> });
 
-/** Not asked for a pickup order. */
+/** Not asked when nothing is delivered. */
 const PLACE_FIELDS: readonly string[] = ["country", "governorate", "area", "address"];
 
 /** The fields in their order; a governorate and its area side by side when they follow each other. */
@@ -60,7 +60,8 @@ export function SimpleCheckoutForm({
   whatsappNote,
   items,
   extraField,
-  pickup = false,
+  contactOnly = false,
+  askCountry = false,
   phoneHome = null,
 }: {
   address: ReturnType<typeof useCheckoutAddress>;
@@ -71,8 +72,10 @@ export function SimpleCheckoutForm({
   whatsappNote?: boolean;
   items: CheckoutFormItem[];
   extraField: (item: CheckoutFormItem) => ReactNode;
-  /** The customer collects the order: only who they are is asked. */
-  pickup?: boolean;
+  /** The customer collects the order, or buys only digital products (F-108f): only who they are is asked. */
+  contactOnly?: boolean;
+  /** With `contactOnly`: the country too, for the phone. */
+  askCountry?: boolean;
   /** The store takes numbers from any country; this one is chosen first. */
   phoneHome?: string | null;
 }) {
@@ -90,7 +93,7 @@ export function SimpleCheckoutForm({
   const cities = values.regionKey ? childrenOf(values.regionKey) : [];
   const areas = !abroad && values.governorate ? childrenOf(`${EGYPT}/${values.governorate}`) : [];
 
-  const rows = toRows(pickup ? items.filter((item) => !PLACE_FIELDS.includes(item.key)) : items);
+  const rows = toRows(contactOnly ? items.filter((item) => !PLACE_FIELDS.includes(item.key) || (askCountry && item.key === "country")) : items);
 
   const fieldError = (field: "fullName" | "phone" | "address" | "governorate" | "area" | "region") =>
     address.errorFor(field) ? (
@@ -321,10 +324,10 @@ export function SimpleCheckoutForm({
     <Card className="gap-0 overflow-hidden rounded-xl border border-gray-200 p-0 md:rounded-2xl">
       <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-linear-to-r from-gray-50 to-gray-100 px-4 py-3 md:px-6 md:py-5">
         <CardTitle className="flex items-center gap-2 text-sm font-bold text-gray-900 md:text-xl">
-          <MapPin className="size-4 md:size-5" aria-hidden />
-          {t(pickup ? "detailsTitle" : "title")}
+          {contactOnly ? <User className="size-4 md:size-5" aria-hidden /> : <MapPin className="size-4 md:size-5" aria-hidden />}
+          {t(contactOnly ? "detailsTitle" : "title")}
         </CardTitle>
-        {saved.length > 0 && !pickup && (
+        {saved.length > 0 && !contactOnly && (
           <Button type="button" variant="outline" size="sm" onClick={() => setChoosing(true)}>
             <Pencil className="size-3.5" aria-hidden />
             {t("editAddress")}

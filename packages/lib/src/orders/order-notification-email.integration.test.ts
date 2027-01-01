@@ -66,7 +66,7 @@ describe.skipIf(!TEST_DATABASE_URL)('order notification email (integration)', { 
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1)
     const [product] = await db
       .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: 'active', quantity: '100', price: 200, images: [], sku: `QA-${guest.slice(0, 8)}` })
+      .values({ sellerId: w.a.sellerId, storeId: w.a.a1, categoryId: category!.id, status: 'active', quantity: '100', price: 200, images: [], sku: `QA-${guest.slice(0, 8)}` })
       .returning({ id: s.products.id })
     productId = product!.id
     await createAuthUsers(account)
@@ -118,6 +118,15 @@ describe.skipIf(!TEST_DATABASE_URL)('order notification email (integration)', { 
     await subscribe()
     expect(await lib.resolveOrderNotificationEmail(guest, w.a.a1, 'nope')).toEqual({ ok: false })
     expect(await lib.resolveOrderNotificationEmail(guest, w.a.a1, '')).toEqual({ ok: true, email: null })
+  })
+
+  it('needs an email when a file goes to it, in a store and on the marketplace, but not from a customer with a real one (F-108f)', async () => {
+    for (const store of [w.a.a1, null]) {
+      expect(await lib.resolveOrderNotificationEmail(guest, store, '', { required: true })).toEqual({ ok: false })
+      expect(await lib.resolveOrderNotificationEmail(guest, store, undefined, { required: true })).toEqual({ ok: false })
+      expect(await lib.resolveOrderNotificationEmail(guest, store, 'sara@example.com', { required: true })).toEqual({ ok: true, email: 'sara@example.com' })
+      expect(await lib.resolveOrderNotificationEmail(account, store, '', { required: true })).toEqual({ ok: true, email: null })
+    }
   })
 
   it('sends to the typed address, changes no user row, and fills it in next time', async () => {

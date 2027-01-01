@@ -41,6 +41,7 @@ export async function getAdminOrders(query: AdminOrdersQuery = {}) {
         paymentMethod: orders.paymentMethod,
         orderSource: orders.orderSource,
         isTest: orders.isTest,
+        isDigitalOnly: orders.isDigitalOnly,
         createdAt: orders.createdAt,
         updatedAt: orders.updatedAt,
         itemsCount: sql<number>`(
