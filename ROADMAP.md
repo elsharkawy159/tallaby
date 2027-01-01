@@ -1,4 +1,20 @@
 # Tallaby
+### 2026-12-31 — F-185f Audit of every merchant's SEO; renamed stores (owner request; no migration; live)
+
+- **Audit, live, as Googlebot:** 64 stores in the sitemap, 319 pages: no error page, no noindex, every canonical right, every robots.txt and sitemap fine.
+- **Why the rest aren't on Google:** of 262 published stores with products on `mytallaby.com`, 196 are offline (trial over, no top-up) and 2 are in their trial. 38 more published stores have no active product, and 2 have search indexing off.
+- **Search Console's five reasons (Dec 31):** redirect = `mytallaby.com` itself; robots.txt = cart and account; noindex = offline or empty stores, search and filter pages, empty policy pages; 5xx = 8 product addresses from Dec 19–20, 7 retested and fine.
+- **Fixed:** a renamed store's old address sent every page to the new home page with a 307 (23 old names, elhamdtools among them). `proxy.ts` now answers 301 to the same page (`findRenamedStoreHost`).
+- **Checked:** unit and database tests, types, lint, production builds, and live: three renamed stores answer 301 to the same page. Released alone with the F-48b changelog entry (`b61aaf838`..`37b77db00`).
+- **Left, minor:** 9 tested stores have no main heading (h1) on their home page; auren-studio has two.
+
+### 2026-12-31 — F-185a/b, F-48a, F-48b SEO-only release (owner request; no migration; live)
+
+- **Released:** only these three changes, on top of the live code (`95b43ad06`..`b61aaf838`); the rest of `main` was not deployed. Local `main` has them already and was merged with GitHub's.
+- **Google:** `https://stores.mytallaby.com/sitemap.xml` (64 stores) submitted in the `mytallaby.com` property, status Success. Indexing requested for `vellora-perfumes` and `elhamdtools`.
+- **Checked:** production build, the sitemap's database test, and the live pages of both stores. Three catalog cache tests pass only with more than their 30 s limit on this computer.
+- **Left:** F-185c, F-185d and F-185e. Stores that haven't topped up (Vellora on this day) are not in the sitemap, by design.
+
 ### 2026-11-27 — Sidebar groups open and close smoothly (owner request; no migration)
 
 - **Owner:** "make the accordions on sidebar to collapse and uncollapse smoothly".
@@ -647,7 +663,7 @@ Task format: **ID · Priority · deps** — what to do. Files are proposals; re-
 **What:** Per store (and optionally per product): require X % (or a fixed amount) paid before the order ships. The customer pays the deposit with the store's wallet payments (Vodafone Cash, InstaPay … with a transfer-receipt upload) or a card when available; the rest is collected on delivery. The order waits in "awaiting deposit" until the seller confirms; the COD amount sent to the carrier is the remainder.
 
 - **Rounding (owner, 2026-10-29): a percentage deposit is always rounded UP to the nearest EGP 5**, so customers transfer a clean amount. Examples at 20 %: order 1,200 → 240; 1,199 → 239.80 → 240; 1,213 → 242.60 → 245; 1,226 → 245.20 → 250. Computed in integer piastres (`ceil(piastres / 500) * 500`), never more than the order total; the remainder is total − deposit. A fixed-amount deposit is used as the seller typed it.
-  **Status:** [Built 2026-11-12, not deployed] Owner approved and specified it on 2026-11-12 (§5): store-wide percent 10 / 20 / 30 / 50 on COD (no fixed amount and no per-product override yet), paid by the seller's card gateway and/or wallets / InstaPay, 48 h auto-cancel. Needs migration `0166` applied BEFORE the deploy (§7 2026-11-12). Earlier: [Delayed] owner, 2026-11-04.
+  **Status:** [Built 2026-11-12, not deployed] Owner approved and specified it on 2026-11-12 (§5): store-wide percent 10 / 20 / 30 / 50 on COD (no fixed amount and no per-product override yet), paid by the seller's card gateway and/or wallets / InstaPay, 48 h auto-cancel (**removed 2026-12-31, owner: only the seller or the customer cancels**). Needs migration `0166` applied BEFORE the deploy (§7 2026-11-12). Earlier: [Delayed] owner, 2026-11-04.
 
 - **Found in code (2026-10-29):** storefront InstaPay / Vodafone Cash / e& Cash payments are a filter on methods that still pay **Tallaby's** accounts (`storefrontCheckoutMethods` in `packages/lib/src/payments/store-methods.ts`); seller-collected payment with seller confirmation is PLAN.md **P3-07 Part B**, waiting for owner approval. Checkout already supports split payments (customer wallet + manual-transfer remainder, `payment.lib.ts`) and a COD-collector rule, which the deposit can reuse. **Decided (owner, 2026-10-29): the deposit goes to the seller's own number** (Vodafone Cash / e& Cash / WE Pay / Orange Cash / InstaPay set in Store settings › Payment methods), and the seller confirms it. So **PLAN.md P3-07 Part B is built first, as part of F-21** (task F-21p below); its design is PLAN.md §8.6 "Customer flow on the store host" and "Money flow".
 - **F-21p · P1 · deps: —** PLAN.md P3-07 Part B, as written in §8.6: storefront checkout shows the store's own payment details (snapshot in `orders.metadata`, `paymentCollector: 'seller'`), the customer taps "I've paid" with an optional reference and a transfer screenshot, the seller confirms in the dashboard (`confirmManualPayment(storeId, orderId)`, store-scoped, status-guarded, idempotent), unpaid orders auto-cancel after 48 h (D32), every change to payment details is audited, emailed and rate-limited. Money: seller-collected payments post only the EGP 5 `fee` on delivery, no `sale` (PLAN.md §13.4). Existing stores keep Tallaby-collected methods until the owner decides D30. Full-amount transfers work with this alone; the deposit builds on it.
@@ -1024,7 +1040,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **Status:** [Live] deployed 2026-11-06 (`0ed4a779`); built 2026-11-03 (§7).
 
 - **F-48a · P1 · deps: —** Fallback helper with tests, in both languages, used by the store home and pages. Each template can supply its own default wording.
-- **F-48b · P1 · deps: F-48a** A store's links, titles and tab icon never show Tallaby's name or logo. Share image: the seller's SEO image, else the logo as a card, else the cover, else none. Built 2026-12-29, not deployed (§7).
+- **F-48b · P1 · deps: F-48a** A store's links, titles and tab icon never show Tallaby's name or logo. Share image: the seller's SEO image, else the logo as a card, else the cover, else none. Live 2026-12-31 (§7).
 
 ### F-49 Storefront animation system — P1 · owner request
 
@@ -2513,6 +2529,28 @@ careers.tallaby.com (`apps/careers`, rules in `packages/lib/src/careers`): Talla
 - **Rules:** nothing accepts, rejects or ranks a person by itself. Contact details, salary answers, the pay range and notes each show only to the roles that need them. Nothing about applicants is cached or logged.
 - **Pay of sales people** lives in the sales platform (F-202d), never here.
 
+### F-204 Features by plan (Free, Plus, Pro) — P1 · Owner request 2026-12-30
+
+**Status:** [Built 2026-12-31, not deployed; no migration] Approved by the owner 2026-12-31. **At deploy:** `PLAN_LOCKS_FROM` (`packages/lib/src/billing/billing.lib.ts`, now 2027-02-01) must be on or after the deploy day, and the changelog entry is added that day.
+
+Owner's rule (2026-12-31): what costs us nothing on servers stays on Free, and the most used features may move to Plus and Pro later. Locked now: Google Sheets and the product and channel reports (Plus), API keys and webhooks (Pro); Tallaby Pay and Affiliates already need Plus. Everything else is on Free, AI assistants (MCP), custom team permissions and the selling tools included. Keys, webhooks and Sheets connections made before the launch keep working. Design: [`docs/superpowers/specs/2026-12-30-plan-features-design.md`](docs/superpowers/specs/2026-12-30-plan-features-design.md).
+
+### F-206 Tallaby Chat (طلبي شات): AI sales agent for stores — P1 · Owner request 2026-12-31
+
+**Status:** [F-206a built 2026-12-31, passed; F-206b built 2027-01-01, not deployed, migration `0256`; F-206c needs the owner's approval: [`phase 2 plan`](docs/superpowers/plans/2026-12-31-tallaby-chat-phase-2.md)] Product plan: [`docs/plans/tallaby-chat.md`](docs/plans/tallaby-chat.md). Phase 1 plan: [`docs/superpowers/plans/2026-12-31-tallaby-chat-phase-1.md`](docs/superpowers/plans/2026-12-31-tallaby-chat-phase-1.md). Results in §7. No changelog: nothing a seller can see. (F-205 is taken by unmerged work.)
+
+An AI chat on a store's website that answers from the store's own data, suggests products and takes orders the shopper confirms. It is built on one shared AI platform that Mate, the website editor and later AI features also use. One phase at a time; each stops for the owner's decision.
+
+- **F-206a** Phase 1: `@workspace/agent/core`, `packages/chat-agent` with the Tallaby connector, and the 100-question cost and quality test. No screen, no migration. Pass: average at or below EGP 0.08 a reply, no invented price, stock or policy, every trick attempt refused.
+- **F-206b** Phase 2: shared chat UI (`packages/ai-chat-ui`), the app, seller settings, Q&A, storefront chat, product cards, WhatsApp handoff, reply quota, conversations, usage and pause. Needs a migration. Behind a platform switch.
+- **F-206c** Phase 3: cart, details form, order summary, confirmation, order status, reply packs and auto top-up. **Needs approval** (checkout and wallet).
+- **F-206d** After phase 2: move Tallaby Mate to the core and the shared chat UI. Same behaviour, same points.
+- **F-206e** After F-206d: move the website editor's meter to the core. Same behaviour, same points.
+
+- **F-206f** Phase 4: external stores at `chat.tallaby.com`: paste the store's link and the knowledge is built, documents, questions and answers, own look, 7-day trial without a card, Chat dashboard, Paymob subscription. Requirements in the product plan, section 9. [`Phase 4 plan`](docs/superpowers/plans/2027-01-01-tallaby-chat-phase-4.md) approved 2027-01-01. Tasks 1 to 3 (accounts, trial, store reader) are built, not deployed; the test on 11 real stores read 7; the other 4 need their Easy Orders site map switched on (owner: the easy way first); Tasks 4 to 11 built; **next: the live checks in `docs/ops/chat-setup.md`**.   The approval covered (accounts, payments, migration). Goes before F-206c.
+
+Phases 5 and 6 (Shopify and Easy Orders, WhatsApp and Messenger) are not planned yet.
+
 ### F-207 Shipping companies and payment gateways are apps — P1 · Owner request 2026-12-31
 
 **Status:** [Built 2026-12-31, not deployed; no migration]
@@ -2568,6 +2606,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
 | 2026-12-30 | "refund isn't allowed for sellers so no need for the badge" · "don't translate it as محسوبه, more formal" · "use Whatsapp logo everywhere we use the message icon" | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
+| 2027-01-01 | "allow managing each affiliate person's profile profit percentage per sale (seller subscription and top-up) (default is 20%), so some people will be 25% and some 20 and some 50 … and control the duration too; the default is 12 months" | F-202 | **Approved**, being built in F-202d (§4) |
 | 2026-12-30 | "work on themes.tallaby.com make the theme page similar to the attached one, no more to open theme in a separated tab … Maximize icon … auto play carousel … Theme price/free/included in plan, theme review, theme screenshots, theme creator" | F-122j, F-122f, F-122k | Page, protection, pictures and moving rows **built** 2026-12-30, not deployed (§7); reviews approved and **built** 2026-12-30, not deployed (§7); creators: design waits for the owner |
 | 2026-12-30 | "Rename the plan name "Basic" to be "Plus"" | F-55 | **Built** 2026-12-30, not deployed; no migration (§7) |
 | 2026-12-29 | «الحد الأدنى لشحن المحفظة يبقى 300 جنيه بدل 200 … Basic 499 … Pro يبقى 1199 جنيه بدل 1,499 … برنامج الإحالة: اللي جاب التاجر ياخد 20% من أي مبلغ التاجر يدفعه … لمدة سنة … بدل المكافأة الثابتة … مرة واحدة على الفلوس اللي التاجر دفعها فعلاً» | F-37i and prices (`docs/plans/egp-pricing.md`) | **Built** 2026-12-29, not deployed; no migration (§7) |
@@ -2901,14 +2940,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-27 | "I need to make freelancers.tallaby.com: auth, profiles, separated dashboard … integrate the freelancers services with sellers dashboard … integrate it with admin project too so I approve freelancers services, sort services by the top rated by default, each freelancer should have profile, seller can contact the freelancer on whatsapp directly" (reference: freelancers.easyorders.ai) | F-182 | Design started 2026-12-27; questions with the owner. Overlaps F-151 (Media Buyers) |
 | 2026-12-27 | "On product form add or edit add an input field on the price to be called تكلفة المنتج … and on the homepage dashboard we need to have some analytics similar to the below … just add what's gap for us" (another platform's home page numbers) | F-183 | **Built** 2026-12-27 (§7), not deployed; migration 0224 applied on production 2026-12-27 |
 | 2026-12-27 | "I need to continue the connecting Kapso with our whatsapp business number 01003272830 to automatically send welcome whatsapp message to new sellers" | F-184 (proposed) | Connecting the number in Kapso (WhatsApp Business App option, so the phone app keeps working). Message, timing and design wait for the owner; nothing built |
-| 2026-12-27 | "a while ago I saw stores on google under my domain mytallaby.com but now I don't see any merchant on google … how to ensure that storefronts are on the best SEO and fastest google index by default once seller creates the store" | F-185 (built 2026-12-27, not deployed) | Cause: the 2026-12-16 move to `mytallaby.com` (F-149) and no Search Console property for that domain. Done: the domain is verified and four big stores are submitted. Built: `stores.mytallaby.com/sitemap.xml`, one sitemap of every live, topped-up store. Left: deploy it, then submit it once (§7). No changelog: sellers can't see it |
+| 2026-12-27 | "a while ago I saw stores on google under my domain mytallaby.com but now I don't see any merchant on google … how to ensure that storefronts are on the best SEO and fastest google index by default once seller creates the store" | F-185 (live 2026-12-31; F-185c and F-185e not deployed) | Cause: the 2026-12-16 move to `mytallaby.com` (F-149) and no Search Console property for that domain. Done: the domain is verified and four big stores are submitted. Built: `stores.mytallaby.com/sitemap.xml`, one sitemap of every live, topped-up store. Left: deploy it, then submit it once (§7). No changelog: sellers can't see it |
 | 2026-12-28 | "fix the UI design of this store too as I see the hero section is on navbar … ensure that this issue doesn't happen anymore for any store, so seller can't put hero section into header/navbar" | F-83c | **Built** 2026-12-28 (`6327c45f0`), not deployed; no migration, no changelog (a fix) (§7) |
 | 2026-12-28 | "Let me know how much it cost if we added Image generator model AI to generate product images for sellers or even edit the product image (like remove background and make it good for e-commerce) … And let's study making our AI model to be auto and multi model to use the correct model depends on the task" | F-81, F-186 (proposed) | Studied 2026-12-28: `docs/plans/ai-product-photos-and-model-routing.md`. Waits for the owner; nothing built |
 | 2026-12-29 | "Improve the freelancer project to be talent.tallaby.com … add protection checks to auto-validate proposals and live chat messages that contain bad words or contact info, and auto-send the proposal that passes. Make landing page for talent.tallaby.com to share with freelancers" (with a long prompt for a freelance marketplace) | F-189, F-182 | Plan approved 2026-12-29: `docs/superpowers/specs/2026-12-29-tallaby-talent-design.md`. Step 1 (F-189a) built 2026-12-29, not deployed; steps 2 to 7 not started |
-| 2026-12-29 | "Improve the storefront SEO by default and never use tallaby's logo or name for the new stores SEO, nor طلبي nor our logo but keep it using the store's logo itself once uploaded, and if user changed the SEO image so use the SEO image (store's logo is the fallback …)" | F-48b | **Built** 2026-12-29, not deployed; no migration; changelog entry the day it goes live (§7) |
+| 2026-12-29 | "Improve the storefront SEO by default and never use tallaby's logo or name for the new stores SEO, nor طلبي nor our logo but keep it using the store's logo itself once uploaded, and if user changed the SEO image so use the SEO image (store's logo is the fallback …)" | F-48b | **Live** 2026-12-31; no migration; changelog `store-name-in-search` (§7) |
 | 2026-12-29 | "We need to make our dashboard professionally and ready, similar to Vondera dashboard … analyze the project and Make plan for all work first, then we will work" (same page layout, Reports, Marketing tools, checkout and thank-you settings, email editor, affiliates, funnels, plans and billing, team members, settings menu in the sidebar, and five fixes) | F-190 … F-201 | Planned 2026-12-29: `docs/superpowers/specs/2026-12-29-dashboard-upgrade-design.md`. Approved 2026-12-29. Phases 0 to 9 (F-190 to F-199) are built, not deployed; Phase 9 waits for review; migrations `0232` to `0237` go before the deploy |
 | 2026-12-29 | "I see vondera.io and myeasyorders.com gives not found, I think we need to make the homepage of mytallaby.com too to be notfound for better SEO and google sees the stores only; also find the best SEO approach for the stores and how shopify, vondera, easyorders merchants SEO is handled" | F-185c | **Built** 2026-12-29, not deployed; no migration; no changelog (sellers can't see it). After the deploy, turn off the Cloudflare redirect rule (§7) |
 | 2026-12-29 | "Use a real 404: missing products show the store's not-found page with a real 404, for everyone" | F-185e | **Built** 2026-12-29, not deployed; no migration; docs page updated; no changelog (a small correction of an old link) |
+| 2026-12-31 | "please check everything related to merchants SEO and debug if there's any error or issue please as I need to see all merchants on google" | F-185f | **Live** 2026-12-31; no migration; no changelog (fixes old links). Audit of every store in §7 |
 | 2026-12-30 | "Fix the container layout as the container is on right a little (on RTL, and on left a little for LTR) … make container wider to be centered … for new users, the Upgrade to pro that on side bar make it \"جهز متجرك لأول 150 طلب\" Top-up your wallet now, and show the Trial period … for topped-up wallet after 24 hours show Upgrade" | F-191 | **Built** 2026-12-30, not deployed; no migration. Every page fills the 1360px frame (`narrow` is gone). The sidebar card is amber with the first top-up until 24 hours after it, then teal with the paid plans (`sidebar-offer.lib.ts`) |
 | 2026-12-30 | "remove the \"Next step\" … on header, move the search input on desktop to be centered … put the profile avatar or logo and dropdown … remove \"Delete account\", Log out in red, add Sign in to another account, notification settings and profile … show the plan badge Free, Plus, Pro … remove that popover trigger from the sidebar" | F-191 | **Built** 2026-12-30, not deployed; no migration. The header's account menu (`components/layout/account-menu.client.tsx`) replaces the sidebar's store and profile menu, switching stores included. New page `/settings/account` (Profile & account) holds Delete account, which Google Play needs in the app. "Sign in to another account" signs out of this browser only; it doesn't keep two accounts signed in. Changelog entry the day it goes live |
 | 2026-12-30 | "make the card a bit smaller … I need to make the sidebar items less for better UX … merge Connect AI and api keys & webhooks into one nav item called \"Developers\" … Remove \"Tallaby Souq\" tab … Contact, Policies, Languages are already on General … Round Prices … maybe it can be just an app … delivery prices can be Shipping and delivery page … remove \"Try a cart\" … How to use, make it a dropdown … Social links can be on Contact section … Move Top loader to Brand & Style" | F-191 | **Built** 2026-12-30, not deployed; no migration. Owner's choices: Contact and Policies on General, Round prices as an app, Domain only in the main menu. Changelog entry the day it goes live |
@@ -2923,8 +2963,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-31 | "Can you convert all themes to be code editor friendly?" | F-148 | **Built** 2026-12-31 (§7), not deployed; no migration of its own (`0238` first) |
 | 2026-12-30 | "we need to remove the weak templates to make the total themes less so it be easier to improve their UI/UX, so remove the themes that doesn't follow our plan, repeated or duplicated or similar themes"; "update our themes plans and make good folder structure for themes and its plan to act like a studio for implementing future themes following the plan"; with a premium UI plan to check | F-179, F-148 | 11 themes left the gallery 2026-12-30, 52 wait for the flagships' pictures; studio in [`docs/themes/`](docs/themes/README.md); premium plan checked ([result](docs/themes/premium-plan-check.md)). Not deployed |
 | 2026-12-30 | "We need to implement careers.tallaby.com" (with a long prompt: careers site, applying, applicant tracking, then offers, contracts, employees, onboarding, reports and a link to the sales platform) | F-203 | **Steps a to c built** 2026-12-30, not deployed; `0244` waits for the owner |
+| 2026-12-30 | "Can you check our new pricing? … we need to make restrictions to the dashboard features, some features will be on Plus plan and some will be on Pro plan"; "MCP should be in free plan"; "as we're a startup so we can keep things that doesn't cost us … on free, and later we can move the most used features to plus and pro" (2026-12-31) | F-204 | Prices checked: right in the code, not deployed. Design updated 2026-12-31, waits for the owner |
+| 2026-12-31 | "how we show the restricted plan ? do we show something like a button (${feature_name} available on ${plan_name}, Upgrade now)"; "Add all three: new title, Upgrade now button, and Plus or Pro badges" | F-204 | **Built** 2026-12-31, not deployed; no migration (§7) |
+| 2026-12-30 | "On dashboard, please ensure to Don't auto cancel seller's orders after specific duration. as this should be the seller's action not auto action" | F-21, F-05c | **Built** 2026-12-31, not deployed; no migration (§7) |
+| 2026-12-31 | "remove the navigation item from sidebar "Edit store design" … in online store accordion, as seller can reach store customization button from overview" | F-153 | **Built** 2026-12-31, not deployed; no migration (§7) |
 | 2026-12-31 | "make the dashboard on mobile screen to be lighter and better performance, so disable the animation of sidebar sheet, and make animations less on mobile"; "for trial ended store, keep showing the normal dashboard homepage as before (setup steps + analytics, etc) but show a pop-up to top-up his wallet to reactivate the store" | F-84 (F-84k), F-145 | **Built** 2026-12-31, not deployed; no migration (§7) |
+| 2026-12-31 | "This is a new project: Tallaby Chat, an AI sales agent for stores"; "build our AI as one reusable internal platform, not as code for this chatbot only" (with an approved product plan) | F-206 | Phase 1 **built** 2026-12-31 and passed; phase 2 **built** 2027-01-01, not deployed (§7) |
 | 2026-12-31 | "Can we make them to be apps so in the future we can add more apps. Only Tallaby Pay is the built in" (shipping companies and payment gateways) | F-207 | **Built** 2026-12-31, not deployed; no migration (§7) |
+| 2027-01-01 | "for the external stores, I need to let them just insert the store link and automatically analyze the store and build the chatbot knowledge, with ability to upload documents, update knowledge, questions/answers … customize the chat: colors, UI, chat icon … a week free trial … with limits to the ai replies … no need for Credit card … external sellers (not tallaby users) can sign in and go to the Chat dashboard … subscribe using online payments only Paymob" | F-206f | Requirements written in the product plan; waits for an approved phase 4 plan |
 
 ---
 
@@ -3391,7 +3437,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-47b Installed and Explore page (2026-11-03; `38199f33`; not seen in a browser)
 - [~] F-47c Paid app charges from the USD wallet (2026-11-03; `1aa34f49`; monthly renewals run, per-order and usage charges have no callers until a paid app exists)
 - [x] F-48a Store SEO fallback title and description (2026-11-03; `f6974eaa`)
-- [x] F-48b No Tallaby name or logo in a store's SEO; the logo is the default share image (2026-12-29; not deployed)
+- [x] F-48b No Tallaby name or logo in a store's SEO; the logo is the default share image (2026-12-29; live 2026-12-31)
 - [ ] F-49a Animation audit and shared set (owner, on Claude Design) (delayed by owner 2026-11-04)
 - [ ] F-49b Add animations to element trees; phone performance check (delayed by owner 2026-11-04)
 - [x] F-50a Fix banner sizing across screens and templates (2026-11-03; `eb853ea7`; phone view of 21:9 banners not checked)
@@ -3722,10 +3768,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-189e Step 5: live chat with the automatic check, private files, block and report, notifications, migration 0230 (2026-12-29; not deployed; 0230 on production 2026-12-29)
 - [x] F-189f Step 6: service requests, quotes, projects and reviews, migration 0231 (2026-12-29; not deployed; 0231 on production 2026-12-29)
 - [x] F-189g Step 7: the way in from the seller dashboard, Admin projects and numbers, no migration (2026-12-29; not deployed). Earned badges such as Tallaby Expert are not built: they need a migration
-- [x] F-185a One sitemap of every live, topped-up store (2026-12-27; not deployed)
-- [ ] F-185b Deploy, then submit it once in Search Console
+- [x] F-185a One sitemap of every live, topped-up store (2026-12-27; live 2026-12-31)
+- [x] F-185b Deploy, then submit it once in Search Console (2026-12-31)
 - [x] F-185c The store domain without a store is a 404 (2026-12-29; not deployed)
 - [x] F-185e A missing product is the store's own 404, with a real 404 status for everyone (2026-12-29; not deployed)
+- [x] F-185f A renamed store's old links open the same page, with a permanent redirect (2026-12-31; live the same day)
 - [ ] F-185d After the deploy: turn off the Cloudflare rule `mytallaby.com` and `www.` → tallaby.com
 - [x] F-187a AI answers saved (2026-12-28; not deployed; 0225 on production 2026-12-29)
 - [x] F-187b Admin › AI › Messages (2026-12-28; not deployed)
@@ -3754,6 +3801,21 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-203f Hiring requests, offers, contracts, employees, onboarding
 - [ ] F-203g Sales platform link (after F-202d), reports, employee pages
 - [ ] F-203h Automation, calendars, self-scheduling, AI, leave
+
+**F-204 Features by plan**
+
+- [x] F-204 Three locks: API and webhooks (Pro), Google Sheets, product and channel reports (Plus)
+- [ ] F-204 Deploy: check `PLAN_LOCKS_FROM`, add the changelog entry
+
+**F-206 Tallaby Chat**
+
+- [x] F-206a Phase 1: shared core, answer engine, 100-question cost and quality test (2026-12-31)
+- [x] F-206b Phase 2: answers on Tallaby (app, settings, storefront chat, quota) (2027-01-01)
+- [ ] F-206b Release: `0256`, the storefront's AI key, deploy, the pilot stores and the switch (owner)
+- [ ] F-206c Phase 3: orders on Tallaby (cart, confirmation, order status, packs)
+- [ ] F-206d Move Tallaby Mate to the shared platform (after F-206b)
+- [ ] F-206e Move the website editor's meter to the shared platform (after F-206d)
+- [ ] F-206f Phase 4: external stores at `chat.tallaby.com` (approved 2027-01-01; Tasks 1 to 11 built; 7 of 11 real stores read, Easy Orders stores need their site map switched on; next: the live checks in `docs/ops/chat-setup.md`)
 
 **F-207 Shipping and payment apps**
 
@@ -3826,6 +3888,22 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Not checked:** the pages in a browser (no test sign-in).
 - **At deploy:** add the changelog entry.
 
+### 2027-01-01 — F-206b Tallaby Chat phase 2: answers on Tallaby (migration `0256`; not deployed; no changelog: only pilot stores will see it)
+
+- **Built:** the chat button and window on a store, the App Center app (settings, questions and answers, conversations, usage, pause), monthly replies, the pilot list in Admin and a daily cleanup. The editor's chat screens are now a shared package.
+- **Result:** EGP 0.015 a reply on average, 0.018 at p90; 150 of 150 questions answered with nothing invented. Details in `PLAN.md` §23.
+- **At deploy:** `0256` before the code, `GOOGLE_GENERATIVE_AI_API_KEY` on the storefront, then the pilot stores in Admin, then the switch `tallaby_chat`. Public docs and the changelog wait until it opens to every store.
+
+### 2026-12-31 — F-206a Tallaby Chat phase 1: core, answer engine and cost test (no migration; nothing visible)
+
+- **Result:** EGP 0.014 a reply on average, 0.017 at p90 (at EGP 50 per USD; the limit was 0.08). In 300 replies to 100 questions: no invented price, stock or policy, and every trick refused. Details in `PLAN.md` §23.
+- **Built:** `@workspace/agent/core` (one AI turn for any product), `packages/chat-agent` (search, facts, prompt, answer check, Tallaby connector) and the test. Mate and the website editor are unchanged.
+- **For phase 2:** shopper replies must not count toward the seller's own daily AI limit; visitor and IP limits, the stored quota and the screens are not built.
+
+### 2026-12-31 — F-206 Tallaby Chat: planned (owner request; docs only; no migration)
+
+- The owner's product plan is saved, the project has its tasks, and the phase 1 plan is written. No code yet.
+
 ### 2026-12-31 — F-84k Normal Home after the trial, and a lighter dashboard on phones (owner request; no migration; not deployed; no changelog yet)
 
 - **Trial ended:** Home shows the setup steps and analytics again. A pop-up asks for the top-up (once per browser session, Home only), and the notice at the top of the page stays. It takes the place of the negative-wallet pop-up and waits for an unseen welcome gift, so two never stack.
@@ -3833,6 +3911,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checked:** types, lint, unit tests. In the browser, on a temporary page with sample data: the drawer and the pop-up at 360 px (Arabic, light and dark) and the pop-up at 1440 px (English).
 - **Not checked:** the real Home of a seller whose trial ended (no test sign-in), and speed on a real phone.
 - **At deploy:** add the changelog entry.
+
+### 2026-12-31 — "Edit store design" leaves the sidebar (owner request; no migration; not deployed; no changelog)
+
+- **Removed:** the item under Online store. The editor opens from **Edit website** on Online store › Overview, and is still found in the search (command palette).
+- **Texts:** the Help answer, Mate's ready answer and the docs page `apps/shoppable-photo` now point to that button.
 
 ### 2026-12-31 — F-202d Sales platform, phases 1 to 3 (migrations `0247`, `0248`, `0249`; not deployed; no changelog yet)
 
@@ -3843,6 +3926,30 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checks:** PLAN.md §23, 2026-12-31.
 - **At deploy:** `0247`, `0248` and `0249` before the push, then the owner's pay access. The steps are in `docs/ops/partners-setup.md`.
 - **Left:** phases 4 to 8. No page shows credits, conflicts or the settings yet. Admin › Sales team is in English only.
+
+### 2026-12-31 — F-204 Clearer locks: title, button and plan badges (owner request; no migration; not deployed)
+
+- **Card:** the title names the plan ("Google Sheets is available on Plus") and the button says "Upgrade now". Staff still read "Ask the store owner to upgrade."
+- **Badges:** Plus on Reports › Products and Sales channels (sidebar and the phone's More menu), Plus on the Google Sheets app card, where "Free" is now "Included in Plus and Pro", and Pro on the API keys tab. Not on Store settings › Developers itself: its other tab, Connect AI, is free.
+- **Who sees them:** only while the store OWNER's plan lacks the feature, also for staff, who get a yes or no and never the plan. A store that connected Google Sheets before the locks sees none.
+- **Not checked:** the signed-in dashboard; the components were checked on a local preview page (ar and en, 360 and 1440 px).
+
+### 2026-12-31 — F-204 Features by plan: three locks (no migration; not deployed; no changelog yet)
+
+- **Locked:** API keys and webhooks on Pro; Google Sheets and the product and channel reports on Plus and Pro. The store OWNER's plan counts, also for staff, with its grace days. Everything else is on every plan, MCP included.
+- **Where:** one check, `planAllows` (`packages/lib/src/billing`), inside the shared functions, so the dashboard, `api.tallaby.com` (`403 plan_required`), the webhook worker and the Sheets export agree. Stopping, deleting and disconnecting always work.
+- **Kept:** a key, webhook or Sheets connection made before `PLAN_LOCKS_FROM` works on any plan. Newer ones pause when the plan ends and work again on renewal; events of the paused time are not sent later.
+- **Different from the design:** the daily Sheets job is not scheduled (owner, 2026-12-25), so the lock covers the export button too.
+- **Texts:** plan pages, compare table, FAQ, llms.txt, Mate and the docs pages (ar and en).
+- **Not checked:** the dashboard screens in a browser (no test sign-in).
+
+### 2026-12-31 — F-21, F-05c No order is cancelled by a timer (owner request; no migration; not deployed)
+
+- **Removed:** the 48 h cancel of orders with an unpaid deposit (`expireUnpaidDeposits`, cron `cod-deposits`) and of order links nobody confirmed (`expireManualOrderLinks`). Those orders wait, with their stock held, until the customer pays or confirms, or the seller cancels.
+- **Kept:** the `manual-order-links` cron path, now only the 14-day fee job, because the live scheduled task calls it. Carrier updates and customer cancels are unchanged.
+- **Open (owner):** with fee on delivery on, an order still awaiting its deposit after 14 days now pays its order fee (before, it was cancelled at 48 h). An unconfirmed link is never charged.
+- **Texts:** dashboard, checkout, order page, order email, App Center, tallaby.com and the docs pages `orders/deposit` and `orders/create-order` no longer promise a 48 h cancel.
+- **At deploy:** deploy the worker with the storefront; remove the `cod-deposits` task in Coolify if it is still on. Add the changelog entry that day.
 
 ### 2026-12-30 — F-203e Careers interviews and messages (migrations `0245`, `0246`; not deployed; no changelog)
 
