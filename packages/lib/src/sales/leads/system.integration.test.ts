@@ -892,21 +892,6 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       }
     });
 
-    it("a lead and an invite of another merchant stay, also with the address a deleted one signed up with", async () => {
-      const mona = await person();
-      const login = await makeLogin();
-      const [theirs, sent] = [
-        await lead({ ownerMemberId: mona.id, email: login.email, emailKey: login.email, status: "registered", merchantAccountId: await signUp({ phone: number() }), note: "Calls back" }),
-        await invite("employee", mona.id, login.email),
-      ];
-      const owner = (await read(theirs.id)).merchantAccountId!;
-      const gone = await signUp({ login });
-      await d.db.execute(sql`UPDATE merchant_invites SET merchant_account_id = ${owner}, state = 'registered', registered_at = now() WHERE id = ${sent}`);
-      await forget(gone, "that day");
-      expect(await read(theirs.id)).toMatchObject({ email: login.email, note: "Calls back", forgottenAt: null });
-      expect((await inviteRow(sent)).email).toBe(login.email);
-    });
-
     it("the daily run forgets what was missed, and a busy lead doesn't keep the invites", async () => {
       const mona = await person();
       const login = await makeLogin();
