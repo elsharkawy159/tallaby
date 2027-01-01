@@ -39,7 +39,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
   const leadsOf = (status?: string) => listHref("/team/leads", { view: "all", whose: person.memberId, status });
   const held = LEAD_STATUSES.filter((status) => statuses[status] > 0);
   return (
-    <PageContainer>
+    <PageContainer data-print="">
       <Link href="/team/people" className="inline-flex min-h-8 w-fit items-center gap-1 text-[13px] font-semibold text-(--s-link)">
         <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("person.back")}

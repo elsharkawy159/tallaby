@@ -3,6 +3,9 @@ const intlLocale = (locale: string) => (locale.startsWith("ar") ? "ar-EG-u-nu-la
 
 export const formatNumber = (value: number, locale: string, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(locale), options).format(value);
 
+/** "A, B and C". */
+export const formatList = (items: string[], locale: string) => new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(items);
+
 /** A share from 0 to 1, or a dash when there is none. */
 export const formatPercent = (share: number | null, locale: string) => (share === null ? "—" : formatNumber(share, locale, { style: "percent", maximumFractionDigits: 1 }));
 

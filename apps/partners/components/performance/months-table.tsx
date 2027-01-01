@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { KpiCount, KpiKey, MonthCounts, OwnMonth } from "@workspace/lib/sales";
 import { DataTable, StatusBadge, type Column } from "@/components/ui";
 import { formatEgp, formatMonth, formatNumber } from "@/lib/i18n/format.lib";
-import { bonusLines, hasTarget, type Say } from "./performance.lib";
+import { bonusLines, bonusOf, hasTarget, type Say } from "./performance.lib";
 
 /** "12 of 30", or the count alone without a target. */
 export function CountOfTarget({ done, target }: Pick<KpiCount, "done" | "target">) {
@@ -35,7 +35,10 @@ export function MonthsTable({ label, months, running }: { label: string; months:
   const locale = useLocale();
   const egp = (piastres: number) => <span className="whitespace-nowrap tabular-nums">{formatEgp(piastres, locale)}</span>;
   // Without a target there is no bonus to speak of, so a dash and not a zero.
-  const bonus = (key: KpiKey) => ({ money }: OwnMonth) => (money && money.maxBonus[key] > 0 ? egp(money.bonus[key]) : null);
+  const bonus = (key: KpiKey) => (month: OwnMonth) => {
+    const earned = bonusOf(month, key);
+    return earned === null ? null : egp(earned);
+  };
   const amount = (of: "extra" | "approved" | "pending") => (month: OwnMonth) => (month.money && hasTarget(month) ? egp(month.money[of]) : null);
   const columns: Column<OwnMonth>[] = [
     ...countColumns(t, locale, running),

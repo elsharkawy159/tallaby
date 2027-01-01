@@ -25,7 +25,7 @@ export function DataTable<Row>({ columns, rows, label, rowKey, below }: { column
         <thead role="rowgroup" className="max-[720px]:sr-only">
           <tr role="row">
             {columns.map(({ key, header, head, sorted }) => (
-              <th key={key} role="columnheader" scope="col" aria-sort={sorted} className="border-y border-(--s-line-soft) bg-(--s-surface-2) px-3 py-2 text-start text-xs font-semibold whitespace-nowrap text-(--s-subtle) print:whitespace-normal first:ps-(--s-pad-card) last:pe-(--s-pad-card)">
+              <th key={key} role="columnheader" scope="col" aria-sort={sorted} className="border-y border-(--s-line-soft) bg-(--s-surface-2) px-3 py-2 text-start text-xs font-semibold whitespace-nowrap text-(--s-subtle) first:ps-(--s-pad-card) last:pe-(--s-pad-card)">
                 {head ?? header}
               </th>
             ))}

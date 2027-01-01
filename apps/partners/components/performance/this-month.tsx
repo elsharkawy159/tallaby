@@ -4,7 +4,7 @@ import { cairoMonth, type OwnMonth } from "@workspace/lib/sales";
 import { creditWaitingDays, getOwnMonth } from "@workspace/lib/sales/server";
 import { Note, SectionCard } from "@/components/ui";
 import { formatEgp, formatNumber, formatPercent } from "@/lib/i18n/format.lib";
-import { bonusLines, hasTarget, nextStep } from "./performance.lib";
+import { bonusLines, hasTarget, nextStep, shareLine } from "./performance.lib";
 import { Progress } from "./progress";
 
 /** An employee's month so far: both counts against their targets, what to work for next, the bonus, and who went on to pay. Nothing before they start. */
@@ -12,7 +12,8 @@ export async function ThisMonth({ userId }: { userId: string }) {
   const [t, locale, answer, days] = await Promise.all([getTranslations("team.performance"), getLocale(), getOwnMonth(userId, cairoMonth(new Date())), creditWaitingDays()]);
   if (!answer.ok) return null;
   const { month } = answer;
-  const { money, share } = month;
+  const { money } = month;
+  const lowered = shareLine(month, t, locale);
   const step = nextStep(month, t, locale);
   return (
     <>
@@ -23,7 +24,7 @@ export async function ThisMonth({ userId }: { userId: string }) {
           <Progress of="paying" month={month} />
         </div>
         {step ? <Note tone="info" icon={Flag}>{step}</Note> : <Note tone="amber">{t("notSet")}</Note>}
-        {share.prorated && <Note>{t("share", { days: formatNumber(share.days, locale), of: formatNumber(share.of, locale) })}</Note>}
+        {lowered && <Note>{lowered}</Note>}
       </section>
       {money && hasTarget(month) && (
         <SectionCard icon={Wallet} title={t("money.title")}>

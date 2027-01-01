@@ -18,7 +18,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const { member, userId } = await requireTeamLogin("targets.own");
   const [t, params] = await Promise.all([getTranslations("team.performance"), searchParams]);
   return (
-    <PageContainer data-print-wide>
+    <PageContainer data-print="wide">
       <PageHeader title={t("title")} description={t("body")} />
       {/* On paper nothing else says whose months these are. */}
       <p className="hidden font-semibold text-(--s-ink) print:block">

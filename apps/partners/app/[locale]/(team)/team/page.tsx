@@ -65,7 +65,7 @@ async function Stopped({ member, partner }: { member: TeamMember; partner: Partn
         )}
       </div>
       {months.length > 0 && (
-        <Card>
+        <Card data-print="wide">
           <div className="flex items-center gap-3 p-(--s-pad-card) max-[600px]:p-4">
             <IconTile icon={CalendarDays} />
             <div className="min-w-0">

@@ -1344,7 +1344,12 @@
       "waitingCount": "Waiting to be approved: {waiting}",
       "notSet": "Your target for this month isn't set yet. Ask your manager.",
       "wasNotSet": "No target was set for this month.",
-      "share": "The month's targets are lower because they cover only your days on the team: {days} of {of}.",
+      "share": "The month covers only your days on the team: {days} of {of}. Lower than in a full month: {what}.",
+      "lowered": {
+        "registered": "the registrations target",
+        "paying": "the paying merchants target",
+        "bonus": "the bonus for the targets"
+      },
       "step": {
         "unlock": "{more} to open {bonus}.",
         "extra": "{more} for an extra {amount}.",
@@ -1515,7 +1520,7 @@
         "chart": "{months, plural, one {One month so far} other {The last # months}}",
         "notSet": "No target is set for this month yet.",
         "wasNotSet": "No target was set for this month.",
-        "share": "The month's targets are lower because they cover only the days on the team: {days} of {of}.",
+        "share": "The month's targets cover only the days on the team: {days} of {of}.",
         "noMonths": {
           "title": "No months yet",
           "body": "Numbers show up here from the first day of work."

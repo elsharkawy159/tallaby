@@ -6,7 +6,7 @@ import { cairoMonth } from "@workspace/lib/sales";
 import { getTeamMember } from "@workspace/lib/sales/server";
 import { toCsv } from "@workspace/lib/store-forms";
 import { resolveLocale } from "@/i18n/routing";
-import { hasTarget } from "@/components/performance/performance.lib";
+import { bonusOf, hasTarget } from "@/components/performance/performance.lib";
 import { freshUserId } from "@/lib/auth/session.server";
 import { performanceView } from "@/lib/performance-view.server";
 
@@ -15,7 +15,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 /**
  * A year of an employee's own months, for a spreadsheet. No layout stands before a route, so it asks
  * who is signed in by itself. The year is all it reads from the address; for everybody else, and
- * for a year without months, there is nothing here.
+ * for a year without months, there is nothing here. A failure says so, and nothing else.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ locale: string }> }) {
   const gone = () => new NextResponse("Not found", { status: 404, headers: NO_STORE });
@@ -41,13 +41,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           one.registered.target,
           one.paying.done,
           one.paying.target,
-          ...[money?.bonus.registered, money?.bonus.paying, money?.extra, money?.approved, money?.pending].map((piastres) => (piastres === undefined ? "" : fromPiastres(piastres))),
+          ...[bonusOf(one, "registered"), bonusOf(one, "paying"), money?.extra, money?.approved, money?.pending].map((piastres) => (piastres == null ? "" : fromPiastres(piastres))),
         ];
       }),
     );
     return new NextResponse(csv, { headers: { ...NO_STORE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="performance-${view.year}.csv"` } });
   } catch (error) {
     logServerError("sales", "performance export failed", {}, error);
-    return gone();
+    return new NextResponse("Unavailable", { status: 503, headers: NO_STORE });
   }
 }

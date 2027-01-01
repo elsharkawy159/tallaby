@@ -38,6 +38,8 @@ export type OwnMonth = MonthCounts & {
     /** Both bonuses and `extra` add up to `approved` + `pending`. */
     bonus: Counts;
     maxBonus: Counts;
+    /** What is lower than in a full month, because the plan goes by the days worked: a target, or the most that the targets can bring. */
+    lowered: (KpiKey | "bonus")[];
     extra: number;
     /** By the approved payments alone. */
     approved: number;
@@ -96,13 +98,19 @@ export const isOfPerson = (record: MonthRecord): boolean => shareOf(record).days
 
 const kpiOf = (result: MonthResult, key: KpiKey) => result.kpis.find((kpi) => kpi.key === key);
 
+/** The targets that the days worked make lower. Rounded up, a small one can stay whole. */
+function loweredTargets(rules: PayRules | null, share: MonthShare): KpiKey[] {
+  if (!rules) return [];
+  const [plan, whole] = [calculateMonth(rules, NONE, share), calculateMonth(rules, NONE)];
+  return KPI_KEYS.filter((key) => kpiOf(plan, key)?.target !== kpiOf(whole, key)?.target);
+}
+
 /** The counts of a month and their targets: all that a manager gets. */
 export function monthCounts(record: MonthRecord): MonthCounts {
   const { month, rules, all, approved } = record;
   const share = shareOf(record);
   const plan = rules && calculateMonth(rules, NONE, share);
-  const whole = rules && calculateMonth(rules, NONE);
-  const prorated = KPI_KEYS.some((key) => plan && whole && kpiOf(plan, key)?.target !== kpiOf(whole, key)?.target);
+  const prorated = loweredTargets(rules, share).length > 0;
   const count = (key: KpiKey): KpiCount => ({ done: all[key], pending: all[key] - approved[key], target: (plan && kpiOf(plan, key)?.target) || null });
   return { month, registered: count("registered"), paying: count("paying"), share: { ...share, prorated } };
 }
@@ -120,10 +128,14 @@ function moneyOf(record: MonthRecord): OwnMonth["money"] {
   const share = shareOf(record);
   const result = calculateMonth(rules, all, share);
   const split = splitPending(rules, approved, all, share);
+  const whole = calculateMonth(rules, NONE);
+  // What is tied to a target of 0 can't be earned, so nobody misses it.
+  const lessBonus = result.kpis.some(({ key, target, max }) => target > 0 && max < kpiOf(whole, key)!.max);
   const perKpi = (field: "earned" | "max"): Counts => ({ registered: kpiOf(result, "registered")?.[field] ?? 0, paying: kpiOf(result, "paying")?.[field] ?? 0 });
   return {
     bonus: perKpi("earned"),
     maxBonus: perKpi("max"),
+    lowered: [...loweredTargets(rules, share), ...(lessBonus ? (["bonus"] as const) : [])],
     extra: result.extra.earned,
     approved: split.approved.incentive,
     pending: split.pending,

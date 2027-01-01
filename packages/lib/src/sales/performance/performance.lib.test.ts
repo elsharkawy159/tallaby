@@ -20,6 +20,7 @@ describe("a person's own month", () => {
       money: {
         bonus: c(45_000, 105_000),
         maxBonus: c(45_000, 105_000),
+        lowered: [],
         extra: 60_000,
         approved: 210_000,
         pending: 0,
@@ -119,6 +120,39 @@ describe("a person's own month", () => {
 
   it("left on the 5th and came back on the 20th: the days of both times", () => {
     expect(monthCounts(record({ periods: [{ joinedOn: "2026-01-20", endedOn: null }, { joinedOn: "2025-01-01", endedOn: "2026-01-05" }] })).share).toEqual({ days: 17, of: 31, prorated: true });
+  });
+});
+
+describe("what the days worked lower", () => {
+  const lowered = (joinedOn: string, rules: PayRules | null = PART_TIME_RULES) => ownMonth(record({ rules, periods: [{ joinedOn, endedOn: null }] })).money?.lowered;
+  const [registered, paying] = PART_TIME_RULES.kpis as [PayRules["kpis"][number], PayRules["kpis"][number]];
+  const targets = (first: number, second: number): PayRules => ({ ...PART_TIME_RULES, kpis: [{ ...registered, target: first }, { ...paying, target: second }] });
+
+  it("joined on the 20th: both targets and the bonus", () => {
+    expect(lowered("2026-01-20")).toEqual(["registered", "paying", "bonus"]);
+  });
+
+  it("the bonus alone, when both targets round back up to whole", () => {
+    expect(lowered("2026-01-02", targets(10, 5))).toEqual(["bonus"]);
+  });
+
+  it("only the target that is lower", () => {
+    expect(lowered("2026-01-02", targets(50, 5))).toEqual(["registered", "bonus"]);
+  });
+
+  it("nothing in a whole month, in a plan that keeps months whole, or without a plan", () => {
+    expect(lowered("2026-01-01")).toEqual([]);
+    expect(lowered("2026-01-20", { ...PART_TIME_RULES, prorate: false })).toEqual([]);
+    expect(lowered("2026-01-20", null)).toBeUndefined();
+  });
+
+  it("no bonus is lower when none is tied to a target", () => {
+    expect(lowered("2026-01-20", { ...PART_TIME_RULES, maxBonus: 0 })).toEqual(["registered", "paying"]);
+    expect(lowered("2026-01-20", { ...PART_TIME_RULES, kpis: [{ ...registered, target: 0, weight: 100, unlock: undefined }, { ...paying, weight: 0 }] })).toEqual(["paying"]);
+  });
+
+  it("a manager's counts don't say a word about the bonus", () => {
+    expect(JSON.stringify(monthCounts(record({ periods: [{ joinedOn: "2026-01-20", endedOn: null }] })))).not.toMatch(/bonus|lowered|money/i);
   });
 });
 

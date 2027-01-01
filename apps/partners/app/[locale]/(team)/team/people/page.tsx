@@ -19,7 +19,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const { member, userId } = await requireTeamReader("team.performance");
   const [t, params] = await Promise.all([getTranslations("team.people"), searchParams]);
   return (
-    <PageContainer>
+    <PageContainer data-print="">
       <PageHeader title={t("title")} description={`${t("body")} ${t("noMoney")}`} />
       <Suspense fallback={<LoadingCards label={t("loading")} cards={2} />}>
         <PeopleData member={member} userId={userId} query={peopleQuery(params)} />

@@ -88,6 +88,14 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's performance (integration)", {
     expect(lines[1]).toBe(`"'=HYPERLINK(""http://evil.test"",""منى"")",${lastYear}-12,لم يُغلق بعد,3,50,1,20,0.00,52.50,0.00,0.00,52.50`);
   });
 
+  it("leaves the bonus of a count without a target empty, and not 0", async () => {
+    const someone = await person();
+    const [registered, paying] = PART_TIME_RULES.kpis;
+    await d.db.insert(d.salesPlanVersions).values({ memberId: someone.id, effectiveMonth: `${lastYear}-11`, rules: { ...PART_TIME_RULES, kpis: [{ ...registered!, target: 0, unlock: undefined }, paying!] } });
+    session.user = someone.userId;
+    expect((await (await ask(`?year=${lastYear}`)).text()).trimEnd().split("\r\n")[1]).toMatch(/,0,,0,20,,0\.00,0\.00,0\.00,0\.00$/);
+  });
+
   it("says of the running month that it is so far", async () => {
     const lines = (await (await ask(`?year=${thisYear}`)).text()).trimEnd().split("\r\n");
     expect(lines[1]).toContain(`${month},So far,`);
@@ -120,7 +128,8 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's performance (integration)", {
   it("an outage of the sign-in service gives nobody's numbers", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     session.down = true;
-    expect((await ask()).status).toBe(404);
+    const answer = await ask(`?year=${lastYear}`);
+    expect([answer.status, answer.headers.get("cache-control"), await answer.text()]).toEqual([503, "private, no-store", "Unavailable"]);
   });
 
   it("the page has the year asked for, or the newest, and the last twelve months", async () => {

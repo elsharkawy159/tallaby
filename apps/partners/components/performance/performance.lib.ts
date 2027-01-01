@@ -1,6 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { KPI_KEYS, type KpiCount, type KpiKey, type MonthCounts, type OwnMonth } from "@workspace/lib/sales";
-import { formatEgp, formatNumber } from "@/lib/i18n/format.lib";
+import { formatEgp, formatList, formatNumber } from "@/lib/i18n/format.lib";
 
 /* An employee's month in sentences (F-202d). Every amount is the server's, as `calculateMonth` made it: nothing is worked out here but how many are left to a target. */
 
@@ -11,6 +11,16 @@ export const leftTo = ({ target, done }: KpiCount) => Math.max(0, (target ?? 0) 
 
 /** Whether anything is asked for in this month. Without it there is no bonus either, whatever the plan says. */
 export const hasTarget = (month: MonthCounts) => KPI_KEYS.some((key) => month[key].target !== null);
+
+/** The bonus of one count in piastres. Null without a target, or when the plan ties no amount to it: then there is none to speak of, and not zero. */
+export const bonusOf = (month: OwnMonth, key: KpiKey): number | null => (month.money && month[key].target !== null && month.money.maxBonus[key] > 0 ? month.money.bonus[key] : null);
+
+/** What is lower than in a full month and why, or null when nothing is. */
+export function shareLine({ money, share }: OwnMonth, t: Say, locale: string): string | null {
+  if (!money?.lowered.length) return null;
+  const what = formatList(money.lowered.map((one) => t(`lowered.${one}`)), locale);
+  return t("share", { days: formatNumber(share.days, locale), of: formatNumber(share.of, locale), what });
+}
 
 /** The nearest thing to work for: a bonus that opens, then the next extra, then the targets. Null when nothing is set. */
 export function nextStep(month: OwnMonth, t: Say, locale: string): string | null {
@@ -27,7 +37,7 @@ export function nextStep(month: OwnMonth, t: Say, locale: string): string | null
 
 /** How the bonus of a month came about, a sentence each. Empty without a plan. */
 export function bonusLines(month: OwnMonth, t: Say, locale: string): string[] {
-  const { money, share } = month;
+  const { money } = month;
   if (!money) return [];
   const [number, egp] = [(value: number) => formatNumber(value, locale), (piastres: number) => formatEgp(piastres, locale)];
   const ofKpi = (key: KpiKey) => {
@@ -43,9 +53,9 @@ export function bonusLines(month: OwnMonth, t: Say, locale: string): string[] {
     return t("details.part", { ...part, earned: egp(money.bonus[key]), max: egp(max) });
   };
   return [
-    share.prorated && t("share", { days: number(share.days), of: number(share.of) }),
+    shareLine(month, t, locale),
     ...KPI_KEYS.map(ofKpi),
     money.extra > 0 && t("details.extra", { amount: egp(money.extra) }),
     money.pending > 0 && t("details.waiting", { waiting: egp(money.pending), approved: egp(money.approved) }),
-  ].filter((line) => line !== false);
+  ].filter((line) => typeof line === "string");
 }

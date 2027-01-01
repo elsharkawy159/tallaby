@@ -327,22 +327,27 @@ html[lang="ar"] body {
   margin: 10mm;
 }
 
+/* Only the pages marked `data-print` (F-202d) are made for paper. */
 @media print {
-  body {
+  body:has([data-print]) {
     background: none;
     print-color-adjust: exact;
+
+    & tr {
+      break-inside: avoid;
+    }
+
+    & th {
+      white-space: normal;
+    }
+
+    /* Nobody can open them on paper. */
+    & details:not([open]) {
+      display: none;
+    }
   }
 
-  body:has([data-print-wide]) {
+  body:has([data-print="wide"]) {
     page: wide;
-  }
-
-  tr {
-    break-inside: avoid;
-  }
-
-  /* Nobody can open them on paper. */
-  details:not([open]) {
-    display: none;
   }
 }

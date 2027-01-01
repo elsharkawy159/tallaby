@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ownMonth, PART_TIME_RULES, type MonthRecord, type PayRules } from "@workspace/lib/sales";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
-import { bonusLines, hasTarget, nextStep, type Say } from "./performance.lib";
+import { bonusLines, bonusOf, hasTarget, nextStep, type Say } from "./performance.lib";
 
 /** Months as the server makes them, so each sentence is held against a plan Admin can save. */
 const say = (locale: "ar" | "en") => createTranslator({ locale, messages: (locale === "ar" ? ar : en) as never, namespace: "team.performance" as never }) as unknown as Say;
@@ -92,9 +92,31 @@ describe("how a month's bonus came about", () => {
 
   it("a month that started late says why its targets are lower, and only when they are", () => {
     const late = { periods: [{ joinedOn: "2026-12-20", endedOn: null }] };
-    const why = "The month's targets are lower because they cover only your days on the team: 12 of 31.";
-    expect(lines(c(1, 1), PART_TIME_RULES, late)[0]).toBe(why);
-    expect(lines(c(1, 1), { ...PART_TIME_RULES, prorate: false }, late)).not.toContain(why);
+    const why = /^The month covers only your days on the team: 12 of 31\./;
+    expect(lines(c(1, 1), PART_TIME_RULES, late)[0]).toMatch(why);
+    expect(lines(c(1, 1), { ...PART_TIME_RULES, prorate: false }, late).join("\n")).not.toMatch(/days on the team/);
+  });
+
+  const joined = (day: string) => ({ periods: [{ joinedOn: `2026-12-${day}`, endedOn: null }] });
+  const targets = (first: number, second: number): PayRules => ({ ...PART_TIME_RULES, extra: null, kpis: [{ ...registered, target: first, unlock: undefined }, { ...paying, target: second }] });
+
+  it("joined on the 20th, both targets reached: the bonus is lower too, and that comes first", () => {
+    expect(lines(c(20, 8), PART_TIME_RULES, joined("20"))).toEqual([
+      "The month covers only your days on the team: 12 of 31. Lower than in a full month: the registrations target, the paying merchants target and the bonus for the targets.",
+      "Registrations: 20 of 20. The target is reached, so the bonus is the full EGP 174.19.",
+      "Paying merchants: 8 of 8. The target is reached, so the bonus is the full EGP 406.45.",
+    ]);
+  });
+
+  it("joined on the 2nd with targets that stay whole: only the bonus is lower", () => {
+    const [why, first] = lines(c(10, 5), targets(10, 5), joined("02"));
+    expect(why).toBe("The month covers only your days on the team: 30 of 31. Lower than in a full month: the bonus for the targets.");
+    expect(first).toBe("Registrations: 10 of 10. The target is reached, so the bonus is the full EGP 435.48.");
+    expect(bonusLines(month(c(10, 5), targets(10, 5), joined("02")), say("ar"), "ar")[0]).toBe("يغطي الشهر أيام عملك مع الفريق فقط: 30 من 31 يومًا. ما يقل عن الشهر الكامل: مكافأة الأهداف.");
+  });
+
+  it("names only the target that is lower", () => {
+    expect(lines(c(1, 1), targets(50, 5), joined("02"))[0]).toBe("The month covers only your days on the team: 30 of 31. Lower than in a full month: the registrations target and the bonus for the targets.");
   });
 
   it("has none without a plan", () => {
@@ -107,6 +129,16 @@ describe("how a month's bonus came about", () => {
       "التجار الذين دفعوا: 9 من 20. يقابل ذلك 472.50 جنيه من أصل 1,050 جنيه لكامل الهدف.",
     ]);
   });
+});
+
+it("a count has a bonus to show only with a target and an amount tied to it", () => {
+  expect(bonusOf(month(c(50, 20)), "registered")).toBe(45_000);
+  expect(bonusOf(month(c(1, 0)), "paying")).toBe(0);
+  const untargeted: PayRules = { ...plain, kpis: [{ ...registered, target: 0, unlock: undefined }, paying] };
+  expect(month(c(9, 9), untargeted).money!.maxBonus.registered).toBeGreaterThan(0);
+  expect(bonusOf(month(c(9, 9), untargeted), "registered")).toBeNull();
+  expect(bonusOf(month(c(9, 9), { ...plain, kpis: [{ ...registered, weight: 0, unlock: undefined }, { ...paying, weight: 100 }] }), "registered")).toBeNull();
+  expect(bonusOf(month(c(9, 9), null), "paying")).toBeNull();
 });
 
 it("never names pay other than the bonus, in either language", () => {

@@ -7,8 +7,8 @@ import { LanguageSwitch, ThemeSwitch } from "@/components/shell/switches.client"
 export async function SingleFrame({ signedOut = false, wide = false, children }: { signedOut?: boolean; wide?: boolean; children: React.ReactNode }) {
   const t = await getTranslations("common");
   return (
-    <main className="flex min-h-dvh flex-col [background:var(--s-wash),var(--background)] px-4 py-5">
-      <div className={`mx-auto flex w-full ${wide ? "max-w-[1240px]" : "max-w-[1100px]"} items-center justify-between gap-2 print:hidden`}>
+    <main className="group/frame flex min-h-dvh flex-col [background:var(--s-wash),var(--background)] px-4 py-5">
+      <div className={`mx-auto flex w-full ${wide ? "max-w-[1240px]" : "max-w-[1100px]"} items-center justify-between gap-2 group-has-data-print/frame:print:hidden`}>
         <Logo alt={t("brand")} />
         <div className="flex items-center">
           <LanguageSwitch />

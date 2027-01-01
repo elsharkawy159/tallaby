@@ -16,6 +16,7 @@ export async function MonthsChart({ months, running, description }: { months: Mo
   return (
     <SectionCard icon={ChartColumn} title={t("chart.title")} description={description}>
       <BarChart
+        lastUnderBars
         label={t("chart.title")}
         periodLabel={t("columns.month")}
         targetLabel={months.some(hasTarget) ? t("chart.target") : undefined}

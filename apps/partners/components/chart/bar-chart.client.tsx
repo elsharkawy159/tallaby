@@ -23,7 +23,7 @@ export type ChartColumn = {
  * One or two series of bars over time, the oldest at the line's start, so Arabic reads right to left.
  * The same numbers are in the table under it. The arrow keys walk through the columns.
  */
-export function BarChart({ label, periodLabel, series, columns, steps, empty, targetLabel }: { label: string; periodLabel: string; series: ChartSeries[]; columns: ChartColumn[]; steps: { value: number; text: string }[]; empty: string; /** What the lines across the bars are. */ targetLabel?: string }) {
+export function BarChart({ label, periodLabel, series, columns, steps, empty, targetLabel, lastUnderBars = false }: { label: string; periodLabel: string; series: ChartSeries[]; columns: ChartColumn[]; steps: { value: number; text: string }[]; empty: string; /** What the lines across the bars are. */ targetLabel?: string; /** For few columns: the newest name stands under its bars too, as long as the column has room for it. */ lastUnderBars?: boolean }) {
   const t = useTranslations("chart");
   const [active, setActive] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty, ta
   const [named, namedOnPhone] = [6, 3].map((most) => new Set(labelledIndexes(columns.length, most))) as [Set<number>, Set<number>];
   const shown = active === null ? undefined : columns[active];
 
-  if (columns.every(({ values }) => values.every(({ value }) => value === 0))) {
+  if (columns.every(({ values }) => values.every(({ value, target }) => value === 0 && !target))) {
     return <p className="grid h-[220px] place-items-center rounded-(--s-r-field) bg-(--s-tint) px-4 text-center text-[13px] text-pretty text-(--s-subtle)">{empty}</p>;
   }
 
@@ -136,7 +136,7 @@ export function BarChart({ label, periodLabel, series, columns, steps, empty, ta
                     className={cn(
                       "absolute whitespace-nowrap",
                       // The newest name ends with its column, so it never leaves the card.
-                      index === columns.length - 1 ? "end-0" : "start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
+                      index === columns.length - 1 ? cn("end-0", lastUnderBars && "min-w-full text-center") : "start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
                       !namedOnPhone.has(index) && "max-[600px]:hidden",
                       !named.has(index) && "min-[601px]:hidden",
                     )}
