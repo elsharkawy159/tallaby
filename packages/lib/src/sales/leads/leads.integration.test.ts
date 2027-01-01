@@ -4,6 +4,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addCalendarDays, cairoDate } from "../../emails/seller-insights.lib";
 import { salesFixtures } from "../testing";
+import { hashOf } from "../token.server";
 import { HAND_STATUSES, type LeadStatus, type LeadViewer } from "./leads.lib";
 
 /** Leads and who may reach them (F-202d, 0258), with real rows. Skipped when TEST_DATABASE_URL is unset. */
@@ -314,6 +315,54 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     expect(await s.updateLead(mona.viewer, { leadId: mine.id, seenAt: seen, email: "" })).toEqual({ ok: false, error: "invalid", fields: ["phone", "email"] });
     expect(await s.updateLead(mona.viewer, { leadId: mine.id, seenAt: seen, businessName: null, contactName: "" })).toEqual({ ok: false, error: "invalid", fields: ["businessName", "contactName"] });
     expect(await s.updateLead(mona.viewer, { leadId: mine.id, seenAt: seen, status: "paid", ownerMemberId: manager.id } as never)).toMatchObject({ error: "invalid" });
+  });
+
+  it("every edit is in the history: who, and the names of the fields, never a value; the page never gets a hash", async () => {
+    const { mona } = await teams();
+    const mine = await lead({ ownerMemberId: mona.id, city: "Cairo" });
+    const change = async (viewer: LeadViewer, changes: object) => expect(await s.updateLead(viewer, { leadId: mine.id, seenAt: (await read(mine.id)).updatedAt, ...changes })).toMatchObject({ ok: true });
+    const [second, mobile] = [`second-${randomUUID()}@example.test`, phone()];
+    await change(mona.viewer, { city: "Giza", businessName: "Hoda Shop", socialLinks: ["https://a.test/"] });
+    await change(mona.viewer, { email: "", phone: mobile });
+    await change(admin, { email: second });
+    await change(mona.viewer, { email: second.toUpperCase() });
+    await change(mona.viewer, { city: "Giza" });
+    const rows = await history(mine.id);
+    expect(rows.map((row) => [row.kind, [...row.changedFields!].sort(), row.emailHashBefore, row.actorKind, row.actorId])).toEqual([
+      ["edit", ["city", "socialLinks"], null, "member", mona.id],
+      ["edit", ["email", "phone"], hashOf(mine.emailKey!), "member", mona.id],
+      ["edit", ["email"], "none", "admin", admin.userId],
+      // The same address, typed in another way.
+      ["edit", ["email"], null, "member", mona.id],
+    ]);
+    for (const value of ["Giza", "Cairo", mobile.slice(1), second, mine.email!]) expect(JSON.stringify(rows).toLowerCase()).not.toContain(value.toLowerCase());
+    for (const viewer of [mona.viewer, admin]) {
+      const seen = (await s.getLead(viewer, mine.id))!;
+      expect(seen.history[2]).toMatchObject({ kind: "edit", fields: expect.arrayContaining(["email", "phone"]), text: null, from: null, to: null, by: { kind: "member", id: mona.id } });
+      const text = JSON.stringify(seen);
+      for (const secret of [hashOf(mine.emailKey!), "\"none\"", "emailHash"]) expect(text).not.toContain(secret);
+    }
+  });
+
+  it("a lead's page names its invite only to who sent it, their manager and an admin", async () => {
+    const { mona, manager, ali } = await teams();
+    const outsider = randomUUID();
+    const sent = async (senderId: string, senderKind = "employee") => {
+      const email = `inv-${randomUUID()}@example.test`;
+      const [row] = await d.db.insert(d.merchantInvites).values({ senderKind, senderId, channel: "email", email, emailHash: hashOf(email), state: "sent", sentAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 864e5).toISOString() }).returning({ id: d.merchantInvites.id });
+      return row!.id;
+    };
+    const ids = { mona: await sent(mona.id), outsider: await sent(outsider), partner: await sent(mona.id, "partner") };
+    try {
+      const seen = async (viewer: LeadViewer, inviteId: string) => (await s.getLead(viewer, (await lead({ ownerMemberId: mona.id, inviteId })).id))!.inviteId;
+      for (const viewer of [mona.viewer, manager.viewer, admin]) expect(await seen(viewer, ids.mona)).toBe(ids.mona);
+      for (const viewer of [mona.viewer, manager.viewer]) for (const id of [ids.outsider, ids.partner]) expect(await seen(viewer, id)).toBeNull();
+      expect(await seen(admin, ids.outsider)).toBe(ids.outsider);
+      const alis = await lead({ ownerMemberId: ali.id, inviteId: ids.mona });
+      expect((await s.getLead(ali.viewer, alis.id))!.inviteId, "a colleague's").toBeNull();
+    } finally {
+      await d.db.delete(d.merchantInvites).where(inArray(d.merchantInvites.id, Object.values(ids)));
+    }
   });
 
   it("a day that has passed isn't a follow-up, but stays when it was there", async () => {

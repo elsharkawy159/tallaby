@@ -3,7 +3,7 @@
  * out by itself what they reach (./reach.server); a lead out of reach is not found. Nothing
  * here writes a contact into a log, an error or the audit. Server-only.
  */
-import { and, asc, count, db, desc, eq, inArray, isNull, merchantAcquisitions, or, salesLeadActivities, salesLeads, salesMembers, sellers, sql, users } from "@workspace/db";
+import { and, asc, count, db, desc, eq, inArray, isNull, merchantAcquisitions, merchantInvites, or, salesLeadActivities, salesLeads, salesMembers, sellers, sql, users } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import { hasStore } from "../invites/invites.server";
 import type { InviteIndustry } from "../invites/invites.lib";
 import { longText } from "../input.lib";
 import { can, type SalesRole } from "../roles.lib";
+import { hashOf } from "../token.server";
 import {
   ASSIGN_MAX, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
   type LeadActivity, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadRefusal, type LeadResult, type LeadRow, type LeadSort, type LeadStatus, type LeadViewer,
@@ -77,9 +78,10 @@ async function takenBy(tx: Tx, reach: LeadReach, keys: Keys, exceptId?: string):
 }
 
 /**
- * Saves a locked lead with its history, and answers the time for the next `updateLead`. Looks
- * for another lead with its phone or email first: Postgres writes the contact of a unique
- * violation into its own log, so that is only for two saves at the same moment.
+ * Saves a locked lead with its history, at the real time, because a sign-up is judged by what
+ * the lead was at its moment. Answers the time for the next `updateLead`. Looks for another
+ * lead with its phone or email first: Postgres writes the contact of a unique violation into
+ * its own log, so that is only for two saves at the same moment.
  */
 async function save(tx: Tx, reach: LeadReach, lead: Lead, changes: Partial<Record<keyof Lead, unknown>>, activities: Activity[] = []): Promise<string> {
   const next = { ...lead, ...changes } as Lead;
@@ -92,7 +94,7 @@ async function save(tx: Tx, reach: LeadReach, lead: Lead, changes: Partial<Recor
         throw pgCode(error) === "23505" ? ((await takenBy(tx, reach, next, lead.id)) ?? isTaken()) : error;
       })
     : write(tx));
-  if (activities.length) await tx.insert(salesLeadActivities).values(activities.map((activity) => ({ ...activity, leadId: lead.id, actorKind: reach.kind, actorId: reach.id })));
+  if (activities.length) await tx.insert(salesLeadActivities).values(activities.map((activity) => ({ ...activity, leadId: lead.id, actorKind: reach.kind, actorId: reach.id, createdAt: sql`clock_timestamp()` })));
   return saved!.updatedAt;
 }
 
@@ -112,9 +114,10 @@ function assertLead(lead: Pick<Lead, "businessName" | "contactName" | "phoneKey"
   if (!lead.phoneKey && !lead.emailKey) throw invalid("phone", "email");
 }
 
+/** Also an address a store signed up with and changed since: it is still that merchant's. */
 async function assertNoMerchant(tx: Tx, emailKey: string | null): Promise<void> {
   if (!emailKey) return;
-  const [found] = await tx.execute<{ store: boolean }>(sql`SELECT ${hasStore(sql`${emailKey}`)} AS store`);
+  const [found] = await tx.execute<{ store: boolean }>(sql`SELECT ${hasStore(sql`${emailKey}`)} OR EXISTS (SELECT 1 FROM sellers s WHERE s.signup_origin->>'emailHash' = ${hashOf(emailKey)}) AS store`);
   if (found!.store) throw new LeadError("is_merchant");
 }
 
@@ -156,6 +159,19 @@ const idSchema = z.uuid();
 const updateSchema = z.strictObject({ leadId: idSchema, seenAt: z.string().max(40), ...leadFields.shape });
 export type UpdateLeadInput = z.input<typeof updateSchema>;
 
+/**
+ * The row of history of an edit by a person: the names of the fields that changed, never a
+ * value. When the email did, also the hash of the one before: ./system.server reads the address
+ * the lead had at a sign-up from it. Null: nothing changed.
+ */
+function editOf(lead: Lead, given: Partial<LeadFields>): Activity | null {
+  const isOther = (field: string) => Object.entries(columnsOf({ [field]: given[field as keyof LeadFields] })).some(([column, value]) => lead[column as keyof Lead] !== value);
+  const changedFields = Object.keys(given).filter(isOther);
+  if (!changedFields.length) return null;
+  const isMoved = given.email !== undefined && (given.email?.key ?? null) !== lead.emailKey;
+  return { kind: "edit", changedFields, ...(isMoved && { emailHashBefore: lead.emailKey ? hashOf(lead.emailKey) : "none" }) };
+}
+
 /** Changes the fields given and leaves the rest. `seenAt` is the `updatedAt` the page was opened with, exactly as it was answered. */
 export async function updateLead(viewer: LeadViewer, input: UpdateLeadInput, q: Queryable = db): Promise<LeadResult<{ updatedAt: string }>> {
   return leadChange(q, async (tx) => {
@@ -169,7 +185,8 @@ export async function updateLead(viewer: LeadViewer, input: UpdateLeadInput, q: 
     if (next.nextFollowUp && next.nextFollowUp !== lead.nextFollowUp && next.nextFollowUp < cairoToday()) throw invalid("nextFollowUp");
     // One that registered has its merchant's own address.
     if (next.emailKey !== lead.emailKey && !lead.merchantAccountId) await assertNoMerchant(tx, next.emailKey);
-    return { updatedAt: await save(tx, reach, lead, { ...changes, searchWords: searchWords(next.businessName, next.contactName) }) };
+    const edit = editOf(lead, given);
+    return { updatedAt: await save(tx, reach, lead, { ...changes, searchWords: searchWords(next.businessName, next.contactName) }, edit ? [edit] : []) };
   });
 }
 
@@ -312,6 +329,11 @@ const merchantFor = (reach: LeadReach) => {
     WHEN ${counts} THEN jsonb_build_object('id', ${salesLeads.merchantAccountId}, 'name', CASE WHEN ${salesLeads.forgottenAt} IS NULL THEN ${merchantAcquisitions.merchantName} END)
     ELSE '"another"'::jsonb END`;
 };
+/** The invite of the lead. The system may have tied it to a colleague's. */
+const inviteFor = (reach: LeadReach) =>
+  reach.kind === "admin"
+    ? sql<string | null>`${salesLeads.inviteId}`
+    : sql<string | null>`(SELECT ${merchantInvites.id} FROM ${merchantInvites} WHERE ${and(eq(merchantInvites.id, salesLeads.inviteId), eq(merchantInvites.senderKind, "employee"), inArray(merchantInvites.senderId, [reach.id, ...(reach.team ?? [])]))})`;
 const itsMerchant = eq(merchantAcquisitions.merchantAccountId, salesLeads.merchantAccountId);
 
 const SORTS: Record<LeadSort, SQL[]> = {
@@ -383,7 +405,7 @@ export async function getLead(viewer: LeadViewer, leadId: string, q: Queryable =
       const reach = await leadReach(tx, viewer);
       if (!reach) return null;
       const [lead] = await tx
-        .select({ ...ROW, merchant: merchantFor(reach), website: salesLeads.website, socialLinks: salesLeads.socialLinks, source: salesLeads.source, note: salesLeads.note, inviteId: salesLeads.inviteId })
+        .select({ ...ROW, merchant: merchantFor(reach), website: salesLeads.website, socialLinks: salesLeads.socialLinks, source: salesLeads.source, note: salesLeads.note, inviteId: inviteFor(reach) })
         .from(salesLeads)
         .leftJoin(merchantAcquisitions, itsMerchant)
         .leftJoin(owners, eq(owners.id, salesLeads.ownerMemberId))
@@ -418,6 +440,7 @@ async function historyOf(tx: Tx, reach: LeadReach, leadId: string): Promise<Lead
     by: row.actorKind === "member" ? { kind: "member", id: row.actorId, name: names.get(row.actorId!) ?? null } : row.actorKind === "admin" ? { kind: "admin", id: reach.kind === "admin" ? row.actorId : null, name: names.get(row.actorId!) ?? null } : null,
     from: value(row, row.fromValue),
     to: value(row, row.toValue),
+    fields: row.changedFields as LeadActivity["fields"],
     createdAt: row.createdAt,
   }));
 }

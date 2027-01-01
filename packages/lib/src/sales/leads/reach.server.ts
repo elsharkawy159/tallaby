@@ -59,7 +59,9 @@ export function inReach(reach: LeadReach): SQL {
   return or(inArray(salesLeads.ownerMemberId, [reach.id, ...reach.team]), and(isNull(salesLeads.ownerMemberId), eq(salesLeads.teamManagerId, reach.id)))!;
 }
 
-export const isOpenLead = sql<boolean>`${salesLeads.status} NOT IN (${sql.join(CLOSED_STATUSES.map((status) => sql.raw(`'${status}'`)), sql`, `)})`;
+const closed = sql.join(CLOSED_STATUSES.map((status) => sql.raw(`'${status}'`)), sql`, `);
+export const isClosedStatus = (status: SQL) => sql<boolean>`${status} IN (${closed})`;
+export const isOpenLead = sql<boolean>`${salesLeads.status} NOT IN (${closed})`;
 
 /** Later than any time the lead has, also when two saves meet: `updateLead` compares it. */
 export const savedNow = sql`greatest(clock_timestamp(), ${salesLeads.updatedAt} + interval '1 microsecond')`;

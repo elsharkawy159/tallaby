@@ -26,7 +26,7 @@ import { can, SALES_ROLES, type SalesRole } from "../roles.lib";
 import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "../side-save.server";
 import { hashOf } from "../token.server";
 import { CLOSED_STATUSES, HAND_STATUSES, type LeadStatus } from "./leads.lib";
-import { giveIfOwnerLeft, giveLeads, isOpenLead, savedNow } from "./reach.server";
+import { giveIfOwnerLeft, giveLeads, isClosedStatus, isOpenLead, savedNow } from "./reach.server";
 
 /** How long before the sign-up the owner's last contact may be. */
 const CONTACT_DAYS = 60;
@@ -38,6 +38,9 @@ const BATCH = 500;
 
 /** An address in lower case as `signup_origin` and the invites keep it. */
 const hashed = (email: SQL) => sql`encode(sha256(convert_to(${email}, 'UTF8')), 'hex')`;
+/** The status and the email's hash a lead `l` had at a moment: what the first change after it replaced, or today's. */
+const statusAt = (at: SQL) => sql`coalesce((SELECT a.from_value FROM sales_lead_activities a WHERE a.lead_id = l.id AND a.kind IN ('status', 'system') AND a.created_at > ${at} ORDER BY a.id LIMIT 1), l.status)`;
+const emailHashAt = (at: SQL) => sql`coalesce((SELECT a.email_hash_before FROM sales_lead_activities a WHERE a.lead_id = l.id AND a.email_hash_before IS NOT NULL AND a.created_at > ${at} ORDER BY a.id LIMIT 1), ${hashed(sql`l.email_key`)})`;
 const uuids = (ids: string[]) => sql`${`{${ids.join(",")}}`}::uuid[]`;
 
 /* ------------------------------------------------------ whose a merchant is */
@@ -45,8 +48,9 @@ const uuids = (ids: string[]) => sql`${`{${ids.join(",")}}`}::uuid[]`;
 /**
  * The employee whose lead the merchant was: the same confirmed email, and a lead that was
  * there before the sign-up, had an owner who worked here that day, and was called, written to
- * or met by them in the 60 days before. All as it was at the sign-up, so the daily repair
- * answers the same. Of several such leads the one that was open then comes first, then the newest.
+ * or met by them in the 60 days before. All as it was at the sign-up, also the lead's email,
+ * so the daily repair answers the same. When a lead with this email was open then, only that
+ * one can claim; else the newest closed one that meets the rest (ruling L-17).
  */
 export async function leadClaim(q: Queryable, merchant: Merchant): Promise<Claim | null> {
   const { emailHash } = merchant;
@@ -56,21 +60,23 @@ export async function leadClaim(q: Queryable, merchant: Merchant): Promise<Claim
   const rows = await q.execute<{ lead_id: string; member_id: string; user_id: string | null; email: string; phone: string | null }>(sql`
     WITH lead AS MATERIALIZED (
       SELECT l.id, l.created_at, signup.at AS signup_at,
-             coalesce((SELECT a.from_value FROM sales_lead_activities a WHERE a.lead_id = l.id AND a.kind IN ('status', 'system') AND a.created_at > signup.at ORDER BY a.id LIMIT 1), l.status) AS status,
+             ${isClosedStatus(statusAt(sql`signup.at`))} AS closed,
              CASE WHEN EXISTS (SELECT 1 FROM sales_lead_activities a WHERE a.lead_id = l.id AND a.kind = 'assignment' AND a.created_at > signup.at)
                   THEN (SELECT a.from_value FROM sales_lead_activities a WHERE a.lead_id = l.id AND a.kind = 'assignment' AND a.created_at > signup.at ORDER BY a.id LIMIT 1)
                   ELSE 'member:' || l.owner_member_id END AS holder
         FROM (SELECT coalesce(created_at, now()) AS at FROM sellers WHERE id = ${merchant.id}) signup, sales_leads l
-       WHERE ${email ? sql`l.email_key = ${email}` : sql`${hashed(sql`l.email_key`)} = ${emailHash}`}
+       WHERE l.id IN (SELECT id FROM sales_leads WHERE ${email ? sql`email_key = ${email}` : sql`${hashed(sql`email_key`)} = ${emailHash}`} UNION ALL SELECT lead_id FROM sales_lead_activities WHERE email_hash_before = ${emailHash})
+         AND ${emailHashAt(sql`signup.at`)} = ${emailHash}
          AND l.created_at < signup.at AND (l.merchant_account_id IS NULL OR l.merchant_account_id = ${merchant.id}))
     SELECT lead.id AS lead_id, sales_members.id AS member_id, sales_members.user_id, sales_members.email, sales_members.phone
       FROM lead JOIN sales_members ON 'member:' || sales_members.id = lead.holder
-     WHERE ${employedOn(cairoDate(merchant.registeredAt))}
+     WHERE (NOT lead.closed OR NOT EXISTS (SELECT 1 FROM lead other WHERE NOT other.closed))
+       AND ${employedOn(cairoDate(merchant.registeredAt))}
        AND EXISTS (
          SELECT 1 FROM sales_lead_activities a
           WHERE a.lead_id = lead.id AND a.kind IN ${CONTACTS} AND a.actor_kind = 'member' AND a.actor_id = sales_members.id
             AND a.created_at BETWEEN lead.signup_at - make_interval(days => ${CONTACT_DAYS}) AND lead.signup_at)
-     ORDER BY lead.status IN ('not_interested', 'paid'), lead.created_at DESC, lead.id`);
+     ORDER BY lead.created_at DESC, lead.id`);
   for (const row of rows) {
     if (await isOwnShop(q, { userId: row.user_id, email: row.email, phone: row.phone }, merchant)) continue;
     return { kind: "employee", memberId: row.member_id, source: sourceOf(merchant.origin.src ?? null), method: "lead", leadId: row.lead_id };
@@ -78,10 +84,17 @@ export async function leadClaim(q: Queryable, merchant: Merchant): Promise<Claim
   return null;
 }
 
-/** Whether this employee ever contacted a lead with the address of this hash: who `claimLostSignUps` asks `leadClaim` about. */
-export const leadContactedBy = (memberId: string, emailHash: SQL): SQL<boolean> => sql<boolean>`${emailHash} IN (
-  SELECT ${hashed(sql`l.email_key`)} FROM sales_leads l
-   WHERE l.email_key IS NOT NULL AND l.id IN (SELECT a.lead_id FROM sales_lead_activities a WHERE a.actor_kind = 'member' AND a.actor_id = ${memberId} AND a.kind IN ${CONTACTS}))`;
+/**
+ * Whether this employee ever contacted a lead that has, or had before an edit, the address of
+ * this hash: who `claimLostSignUps` asks `leadClaim` about, which reads the sign-up's moment.
+ */
+export const leadContactedBy = (memberId: string, emailHash: SQL): SQL<boolean> => {
+  const contacted = sql`SELECT a.lead_id FROM sales_lead_activities a WHERE a.actor_kind = 'member' AND a.actor_id = ${memberId} AND a.kind IN ${CONTACTS}`;
+  return sql<boolean>`${emailHash} IN (
+    SELECT ${hashed(sql`l.email_key`)} FROM sales_leads l WHERE l.email_key IS NOT NULL AND l.id IN (${contacted})
+    UNION ALL
+    SELECT was.email_hash_before FROM sales_lead_activities was WHERE was.email_hash_before IS NOT NULL AND was.lead_id IN (${contacted}))`;
+};
 
 /* ------------------------------------------------------------ the statuses */
 
@@ -121,8 +134,9 @@ async function moveLead(tx: Tx, lead: Lead, steps: LeadStatus[], merchantId: str
 }
 
 /**
- * The lead of a merchant: the one marked before; else one with the email they signed up with;
- * else one whose invite they used. An open one first, then the newest. A lead has one merchant.
+ * The lead of a merchant: the one marked before; else the one that won them; else one that had
+ * the email they signed up with, at that moment; else one whose invite they used. One that was
+ * open then comes first, then the newest. A lead has one merchant.
  *
  * When they changed their address since, only its hash is left, and finding it reads every lead.
  * Only the daily repair does that (`readAll`). It can't just be a branch that a sign-up never
@@ -130,24 +144,27 @@ async function moveLead(tx: Tx, lead: Lead, steps: LeadStatus[], merchantId: str
  */
 export const leadOf = (merchantId: string, readAll = false) => sql`(
   WITH merchant AS MATERIALIZED (
-         SELECT s.id, ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} AS hash, (SELECT lower(au.email) FROM auth.users au WHERE au.id = s.id) AS email
+         SELECT s.id, coalesce(s.created_at, now()) AS at, ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} AS hash, (SELECT lower(au.email) FROM auth.users au WHERE au.id = s.id) AS email
            FROM sellers s WHERE s.id = ${merchantId}),
        found AS (
          SELECT l.id, 1 AS how FROM sales_leads l WHERE l.merchant_account_id = ${merchantId}
          UNION ALL
-         SELECT l.id, 2 FROM merchant m JOIN sales_leads l ON l.email_key = m.email WHERE ${hashed(sql`m.email`)} = m.hash
-         ${readAll ? sql`UNION ALL SELECT l.id, 2 FROM sales_leads l WHERE ${hashed(sql`l.email_key`)} = (SELECT m.hash FROM merchant m)` : sql``}
+         SELECT a.lead_id, 2 FROM merchant_acquisitions a WHERE a.merchant_account_id = ${merchantId} AND a.lead_id IS NOT NULL
          UNION ALL
-         SELECT l.id, 3 FROM merchant m JOIN merchant_invites i ON i.email_hash = m.hash AND i.merchant_account_id = m.id JOIN sales_leads l ON l.invite_id = i.id)
-  SELECT l.id FROM found JOIN sales_leads l ON l.id = found.id
+         SELECT l.id, 3 FROM merchant m JOIN sales_leads l ON l.email_key = m.email WHERE ${hashed(sql`m.email`)} = m.hash AND ${emailHashAt(sql`m.at`)} = m.hash
+         UNION ALL
+         SELECT l.id, 3 FROM merchant m JOIN sales_lead_activities was ON was.email_hash_before = m.hash JOIN sales_leads l ON l.id = was.lead_id WHERE ${emailHashAt(sql`m.at`)} = m.hash
+         ${readAll ? sql`UNION ALL SELECT l.id, 3 FROM merchant m JOIN sales_leads l ON ${hashed(sql`l.email_key`)} = m.hash WHERE ${emailHashAt(sql`m.at`)} = m.hash` : sql``}
+         UNION ALL
+         SELECT l.id, 4 FROM merchant m JOIN merchant_invites i ON i.email_hash = m.hash AND i.merchant_account_id = m.id JOIN sales_leads l ON l.invite_id = i.id)
+  SELECT l.id FROM merchant m, found JOIN sales_leads l ON l.id = found.id
    WHERE l.merchant_account_id IS NULL OR l.merchant_account_id = ${merchantId}
-   ORDER BY found.how, l.status IN ('not_interested', 'paid'), l.created_at DESC, l.id
+   ORDER BY found.how, ${isClosedStatus(statusAt(sql`m.at`))}, l.created_at DESC, l.id
    LIMIT 1)`;
 
-/** The same for an address that is theirs for certain, and only by it: one index lookup, for the query a sign-up makes anyway. */
-export const leadWithEmail = (email: SQL, merchantId: string) => sql`(
-  SELECT l.id FROM sales_leads l WHERE l.email_key = ${email} AND (l.merchant_account_id IS NULL OR l.merchant_account_id = ${merchantId})
-   ORDER BY l.merchant_account_id NULLS LAST, l.status IN ('not_interested', 'paid'), l.created_at DESC, l.id LIMIT 1)`;
+/** Whether a lead has this address, or had the one of this hash before an edit: two index lookups, in the query a sign-up makes anyway. Only without one is there nothing to ask. */
+export const hasLead = (email: SQL, emailHash: SQL) =>
+  sql<boolean>`(EXISTS (SELECT 1 FROM sales_leads l WHERE l.email_key = ${email}) OR EXISTS (SELECT 1 FROM sales_lead_activities a WHERE a.email_hash_before = ${emailHash}))`;
 
 /**
  * Marks the merchant's lead (`which` is its id) as registered, and as paid when `upTo` says
@@ -169,7 +186,7 @@ async function markLead(tx: Tx, merchantId: string, upTo: "registered" | "paid",
 /**
  * The merchant signed up, or paid for the first time: their lead says so, whoever they count
  * for. Call it in the same transaction, after that is saved. It never throws and waits for
- * nobody: what fails is logged, and the daily repair does it. Give the lead's id when it is known.
+ * nobody: what fails is logged, and the daily repair does it. Give the id of the lead that won them.
  */
 export async function markLeadFor(tx: Tx, merchantId: string, status: "registered" | "paid", leadId?: string | null): Promise<void> {
   try {
@@ -225,7 +242,7 @@ export async function leadsFollowInvites(q: Queryable, invites: { id: string }[]
 /**
  * Empties the leads of the merchants `s`: every lead with an address of theirs, and the one
  * they registered from. What stays is that it happened: statuses, dates, who had it, its invite
- * and the merchant's id. Of its history only the texts go. Returns how many it emptied.
+ * and the merchant's id. Of its history only the texts and the hashes of emails go. Returns how many it emptied.
  */
 async function forgetLeads(tx: Tx, which: SQL, limit: number): Promise<number> {
   const found = await tx.execute<{ id: string }>(sql`
@@ -246,7 +263,7 @@ async function forgetLeads(tx: Tx, which: SQL, limit: number): Promise<number> {
       source: null, score: null, note: null, searchWords: "", nextFollowUp: null, forgottenAt: sql`now()`, updatedAt: savedNow,
     })
     .where(inArray(salesLeads.id, ids));
-  await tx.execute(sql`UPDATE sales_lead_activities SET text = NULL WHERE lead_id = ANY(${uuids(ids)}) AND text IS NOT NULL`);
+  await tx.execute(sql`UPDATE sales_lead_activities SET text = NULL, email_hash_before = NULL WHERE lead_id = ANY(${uuids(ids)}) AND (text IS NOT NULL OR email_hash_before IS NOT NULL)`);
   return ids.length;
 }
 
@@ -265,12 +282,16 @@ const not = (id: SQL, skip: string[]) => sql`${id} <> ALL(${uuids(skip)})`;
 
 /** Merchants whose lead doesn't say yet that they registered or paid. */
 const missedMarks = (skip: string[], count: number) => {
+  const at = sql`coalesce(s.created_at, now())`;
+  const hash = signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` });
   const unmarked = (merchantId: SQL) => sql`l.merchant_account_id IS NULL AND NOT EXISTS (SELECT 1 FROM sales_leads other WHERE other.merchant_account_id = ${merchantId})`;
   return db.execute<{ id: string }>(sql`
     SELECT id FROM (
       SELECT l.merchant_account_id AS id FROM sales_leads l JOIN merchant_first_payments f ON f.merchant_account_id = l.merchant_account_id WHERE l.status <> 'paid'
       UNION
-      SELECT s.id FROM sellers s JOIN sales_leads l ON ${hashed(sql`l.email_key`)} = ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} WHERE ${unmarked(sql`s.id`)}
+      SELECT s.id FROM sellers s JOIN sales_leads l ON ${hashed(sql`l.email_key`)} = ${hash} WHERE ${unmarked(sql`s.id`)} AND ${emailHashAt(at)} = ${hash}
+      UNION
+      SELECT s.id FROM sellers s JOIN sales_lead_activities was ON was.email_hash_before = ${hash} JOIN sales_leads l ON l.id = was.lead_id WHERE ${unmarked(sql`s.id`)} AND ${emailHashAt(at)} = ${hash}
       UNION
       SELECT i.merchant_account_id FROM sales_leads l JOIN merchant_invites i ON i.id = l.invite_id WHERE i.merchant_account_id IS NOT NULL AND ${unmarked(sql`i.merchant_account_id`)}) missed
      WHERE ${not(sql`id`, skip)} ORDER BY id LIMIT ${count}`);
@@ -284,9 +305,9 @@ const astray = (skip: string[], count: number) =>
      ORDER BY l.id LIMIT ${count}`);
 
 const TEAM_ROLES = (Object.keys(SALES_ROLES) as SalesRole[]).filter((role) => can(role, "leads.team"));
-const isManager = and(eq(salesMembers.status, "active"), inArray(salesMembers.role, TEAM_ROLES));
+const isManager = and(ne(salesMembers.status, "ended"), inArray(salesMembers.role, TEAM_ROLES));
 
-/** Ruling L-10: a team whose manager isn't an active manager holds nothing. Its leads wait for an admin. */
+/** Rulings L-10 and L-13: a team whose manager ended, or isn't a manager any more, holds nothing. Its leads wait for an admin. A paused manager keeps the team and its leads. */
 async function freeLostTeams(limit: number): Promise<number> {
   const teams = await db.execute<{ id: string }>(sql`
     SELECT DISTINCT ${salesLeads.teamManagerId} AS id FROM ${salesLeads}
@@ -310,10 +331,11 @@ async function freeLostTeams(limit: number): Promise<number> {
 }
 
 /**
- * Nobody ever touched it: no contact, no note and no status by a person, no invite, no
- * merchant. Who has it doesn't matter. A note that came with an import isn't one a person wrote here.
+ * Nobody ever touched it: no contact, note, status or edit by a person, no follow-up, no
+ * invite, no merchant. Who has it doesn't matter. The note of an import is no person's work
+ * here, unless somebody edited it, which its history says.
  */
-const isUntouched = sql`l.status = 'new' AND l.created_at < now() - make_interval(months => ${UNTOUCHED_MONTHS}) AND l.last_contacted_at IS NULL
+const isUntouched = sql`l.status = 'new' AND l.created_at < now() - make_interval(months => ${UNTOUCHED_MONTHS}) AND l.last_contacted_at IS NULL AND l.next_follow_up IS NULL
   AND l.invite_id IS NULL AND l.merchant_account_id IS NULL AND (l.note IS NULL OR l.import_id IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM sales_lead_activities a WHERE a.lead_id = l.id AND a.kind NOT IN ('assignment', 'system'))`;
 
@@ -335,7 +357,7 @@ async function deleteUntouched(limit: number): Promise<number> {
 
 /**
  * Every day, each part at most `limit`: registered and paid that were missed, invites that went
- * out or ended, teams without a manager, what a deleted merchant's leads still say, and leads
+ * out or ended, teams whose manager left, what a deleted merchant's leads still say, and leads
  * nobody touched for 12 months. One part that fails stops no other. It can stop at any point:
  * the next run goes on. Run it after `repairAcquisitions` and `repairFirstPayments`. Returns how
  * many leads it changed or deleted.

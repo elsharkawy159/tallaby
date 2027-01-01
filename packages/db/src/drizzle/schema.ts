@@ -8213,7 +8213,7 @@ export const salesLeadActivities = pgTable("sales_lead_activities", {
 	/** In the order they were saved. */
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
 	leadId: uuid("lead_id").notNull(),
-	/** call | whatsapp | email | meeting | note | status | assignment | system */
+	/** call | whatsapp | email | meeting | note | status | assignment | system | edit (0260) */
 	kind: text().notNull(),
 	text: text(),
 	/** A status, or for an assignment `member:<id>` or `team:<id of its manager>`; null: nobody. */
@@ -8223,10 +8223,16 @@ export const salesLeadActivities = pgTable("sales_lead_activities", {
 	actorKind: text("actor_kind"),
 	actorId: uuid("actor_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** Of an `edit`: the names of the fields a person changed, never a value. */
+	changedFields: text("changed_fields").array(),
+	/** Of an `edit` that changed the email: the hash of the one before (as `merchant_invites.email_hash`), or `none`. Never shown; emptied when the lead is forgotten. */
+	emailHashBefore: text("email_hash_before"),
 }, (table) => [
 	index("sales_lead_activities_lead_idx").using("btree", table.leadId, table.id),
+	index("sales_lead_activities_email_before_idx").using("btree", table.emailHashBefore).where(sql`email_hash_before IS NOT NULL`),
 	foreignKey({ columns: [table.leadId], foreignColumns: [salesLeads.id], name: "sales_lead_activities_lead_id_fkey" }).onDelete("cascade"),
-	check("sales_lead_activities_kind_check", sql`kind IN ('call', 'whatsapp', 'email', 'meeting', 'note', 'status', 'assignment', 'system')`),
+	check("sales_lead_activities_kind_check", sql`kind IN ('call', 'whatsapp', 'email', 'meeting', 'note', 'status', 'assignment', 'system', 'edit')`),
+	check("sales_lead_activities_edit_check", sql`(kind = 'edit') = (changed_fields IS NOT NULL) AND (email_hash_before IS NULL OR (kind = 'edit' AND email_hash_before ~ '^([0-9a-f]{64}|none)$'))`),
 	check("sales_lead_activities_text_check", sql`char_length(text) <= 2000 AND char_length(from_value) <= 60 AND char_length(to_value) <= 60`),
 	check("sales_lead_activities_actor_check", sql`(actor_kind IS NULL) = (actor_id IS NULL) AND (actor_kind IS NULL OR actor_kind IN ('member', 'admin'))`),
 ]);

@@ -124,6 +124,20 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
     await makePayment(id, { at: new Date().toISOString() });
     await d.db.transaction((tx) => s.recordFirstPayment(tx, id));
   };
+  const edit = async (viewer: LeadViewer, leadId: string, changes: object) => s.updateLead(viewer, { leadId, seenAt: (await read(leadId)).updatedAt, ...changes });
+  /** The same, for an address that isn't refused because the store that signed up with it isn't known at this moment. */
+  async function editUnseen(merchantId: string, viewer: LeadViewer, leadId: string, email: string) {
+    const [kept] = await d.db.execute<{ hash: string }>(sql`SELECT signup_origin->>'emailHash' AS hash FROM sellers WHERE id = ${merchantId}`);
+    await d.db.execute(sql`UPDATE sellers SET signup_origin = signup_origin - 'emailHash' WHERE id = ${merchantId}`);
+    const answer = await edit(viewer, leadId, { email });
+    await d.db.execute(sql`UPDATE sellers SET signup_origin = signup_origin || jsonb_build_object('emailHash', ${kept!.hash}::text) WHERE id = ${merchantId}`);
+    return answer;
+  }
+  async function loseOrigin(id: string) {
+    await d.db.delete(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, id));
+    await forgetOrigin(id);
+  }
+  const fresh = () => `new-${randomUUID()}@example.test`;
   const NOBODY = { ownerKind: "none", ownerMemberId: null, leadId: null, method: null, conflictMemberId: null };
   /** Whose the merchant of a fresh login is, when this lead was there before them. */
   async function outcome(prepare: (login: Login) => Promise<unknown>, how: SignUp = {}) {
@@ -243,7 +257,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       expect(await owner({ phone: "01055501299" }, "+201055501299"), "their own shop").toBe(false);
     });
 
-    it("of several leads the open one counts first, and a closed one still does", async () => {
+    it("with an open lead only that one can claim; a closed one claims when none was open, and the winner is marked", async () => {
       const [mona, ali] = [await person(), await person()];
       const both = await outcome(async (login) => {
         await contacted(mona, login.email, { status: "not_interested", createdAt: at(-5) });
@@ -252,11 +266,106 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       expect(both.ownerMemberId).toBe(ali.id);
       const closed = await outcome((login) => contacted(mona, login.email, { status: "not_interested" }));
       expect(closed).toMatchObject({ ownerMemberId: mona.id, method: "lead" });
+      let open = "";
       const untouched = await outcome(async (login) => {
         await contacted(mona, login.email, { status: "not_interested" });
-        await lead({ ownerMemberId: ali.id, email: login.email });
+        open = (await lead({ ownerMemberId: ali.id, email: login.email })).id;
       });
-      expect(untouched.ownerMemberId, "the open one was never contacted").toBe(mona.id);
+      expect(untouched, "the open one was never contacted").toMatchObject(NOBODY);
+      expect((await read(open)).status).toBe("registered");
+
+      // Two closed ones: the newest was never contacted, so the older one wins, and is the one marked.
+      for (const busy of [false, true]) {
+        const login = await makeLogin();
+        const won = await contacted(mona, login.email, { status: "not_interested", createdAt: at(-9) });
+        const newest = await lead({ ownerMemberId: ali.id, email: login.email, status: "not_interested", createdAt: at(-3) });
+        let id = "";
+        if (busy) {
+          await other.begin(async (tx) => {
+            await tx`SELECT 1 FROM sales_leads WHERE id = ${won.id} FOR UPDATE`;
+            id = await signUp({ login });
+          });
+          await s.repairLeads();
+        } else id = await signUp({ login });
+        expect(await acquisition(id)).toMatchObject({ ownerMemberId: mona.id, leadId: won.id });
+        expect(await read(won.id), `busy: ${busy}`).toMatchObject({ status: "registered", merchantAccountId: id });
+        expect(await read(newest.id)).toMatchObject({ status: "not_interested", merchantAccountId: null });
+      }
+    });
+
+    it("a payment that saves the missing origin marks the lead that won", async () => {
+      const [mona, ali] = [await person(), await person()];
+      const login = await makeLogin();
+      const id = await signUp({ login });
+      await loseOrigin(id);
+      const won = await contacted(mona, login.email, { status: "not_interested", createdAt: at(-9) });
+      const newest = await lead({ ownerMemberId: ali.id, email: login.email, status: "not_interested", createdAt: at(-3) });
+      await repair(() => pay(id));
+      expect(await acquisition(id)).toMatchObject({ ownerMemberId: mona.id, leadId: won.id });
+      expect([(await read(won.id)).status, (await read(newest.id)).status]).toEqual(["paid", "not_interested"]);
+    });
+
+    it("an address a store signed up with is a merchant's, also after they changed it", async () => {
+      const mona = await person();
+      const login = await makeLogin();
+      const id = await signUp({ login });
+      await changeEmail(id, fresh());
+      const row = await contacted(mona, fresh());
+      expect(await edit(mona.viewer, row.id, { email: login.email.toUpperCase() })).toEqual({ ok: false, error: "is_merchant" });
+      expect(await s.createLead(mona.viewer, { businessName: "Another", email: login.email })).toEqual({ ok: false, error: "is_merchant" });
+    });
+
+    it.each(["repairAcquisitions", "correctLastDay"] as const)("an old address given to another business's lead after the sign-up claims nothing: %s", async (how) => {
+      const wrongDay = how === "correctLastDay";
+      const mona = await person(wrongDay ? { status: "ended", endedOn: addCalendarDays(today, -1) } : {});
+      const row = await contacted(mona, fresh());
+      const login = await makeLogin();
+      const id = await signUp({ login });
+      await changeEmail(id, fresh());
+      expect(await editUnseen(id, admin, row.id, login.email)).toMatchObject({ ok: true });
+      if (wrongDay) expect(await s.correctLastDay(admin.userId, { memberId: mona.id, endedOn: today, reason: "Typed wrong" })).toMatchObject({ ok: true });
+      else {
+        await loseOrigin(id);
+        await repair(() => s.repairAcquisitions());
+      }
+      expect(await acquisition(id)).toMatchObject(NOBODY);
+      expect(await credits(id)).toEqual([]);
+      await s.repairLeads();
+      expect(await read(row.id), "nor is it marked").toMatchObject({ status: "contacted", merchantAccountId: null });
+    });
+
+    it.each([["repairAcquisitions", false], ["repairAcquisitions", true], ["correctLastDay", false], ["correctLastDay", true]] as const)("an edit after the sign-up takes no merchant away: %s, the merchant changed their email too: %s", async (how, moved) => {
+      const wrongDay = how === "correctLastDay";
+      const mona = await person(wrongDay ? { status: "ended", endedOn: addCalendarDays(today, -1) } : {});
+      const login = await makeLogin();
+      const row = await contacted(mona, login.email);
+      const id = await signUp({ login });
+      for (const email of [fresh(), "", fresh()]) expect(await edit(admin, row.id, { email, phone: number() })).toMatchObject({ ok: true });
+      if (moved) await changeEmail(id, fresh());
+      if (wrongDay) expect(await s.correctLastDay(admin.userId, { memberId: mona.id, endedOn: today, reason: "Typed wrong" })).toMatchObject({ ok: true, credits: { added: 1 } });
+      else {
+        await loseOrigin(id);
+        await repair(() => s.repairAcquisitions());
+      }
+      expect(await acquisition(id)).toMatchObject({ ownerMemberId: mona.id, leadId: row.id, method: "lead" });
+      expect((await credits(id)).map((credit) => credit.memberId)).toEqual([mona.id]);
+    });
+
+    it("an edit before the sign-up counts as it was at the sign-up, and the repair marks that lead", async () => {
+      const mona = await person();
+      const login = await makeLogin();
+      const row = await contacted(mona, fresh());
+      expect(await edit(mona.viewer, row.id, { email: login.email })).toMatchObject({ ok: true });
+      let id = "";
+      await other.begin(async (tx) => {
+        await tx`SELECT 1 FROM sales_leads WHERE id = ${row.id} FOR UPDATE`;
+        id = await signUp({ login });
+      });
+      expect(await acquisition(id)).toMatchObject({ ownerMemberId: mona.id, leadId: row.id });
+      expect(await edit(mona.viewer, row.id, { email: fresh() })).toMatchObject({ ok: true });
+      await forgetOrigin(id); // So only the address can tell.
+      await s.repairLeads();
+      expect(await read(row.id)).toMatchObject({ status: "registered", merchantAccountId: id });
     });
 
     it("a repair days later gives the answer of the sign-up: the owner, the status and the email of then", async () => {
@@ -384,6 +493,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
     it.each([
       ["a missing table", "42P01", sql`ALTER TABLE sales_leads RENAME TO gone`],
       ["a missing column", "42703", sql`ALTER TABLE sales_leads RENAME COLUMN email_key TO gone`],
+      ["a missing column of the history", "42703", sql`ALTER TABLE sales_lead_activities RENAME COLUMN email_hash_before TO gone`],
       ["a refused status", "23514", sql`ALTER TABLE sales_leads ADD CONSTRAINT no_more CHECK (status NOT IN ('registered', 'paid')) NOT VALID`],
     ])("never stops a sign-up or a top-up: %s", async (_, code, breakIt) => {
       const login = await makeLogin();
@@ -400,6 +510,25 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       const text = JSON.stringify(logged);
       expect(text).toContain(code);
       expect(text, "no contact in a log").not.toContain(login.email.toLowerCase());
+    });
+
+    it("what a failed read of leads lost, the next repair gives to the right owner", async () => {
+      const [mona, ali] = [await person(), await person()];
+      const [login, second] = [await makeLogin(), await makeLogin()];
+      const [row, alis] = [await contacted(mona, login.email), await contacted(mona, second.email)];
+      await d.db.transaction(async (tx) => {
+        await tx.execute(sql`ALTER TABLE sales_leads RENAME COLUMN email_key TO gone`);
+        await signUp({ login }, tx);
+        await signUp({ login: second, typed: ali.code }, tx);
+        await tx.execute(sql`ALTER TABLE sales_leads RENAME COLUMN gone TO email_key`);
+      });
+      expect([await acquisition(login.id), await acquisition(second.id)], "the whole origin waits").toEqual([undefined, undefined]);
+      await repair(() => s.repairAcquisitions());
+      expect(await acquisition(login.id)).toMatchObject({ ownerMemberId: mona.id, method: "lead", leadId: row.id });
+      expect(await acquisition(second.id)).toMatchObject({ ownerMemberId: ali.id, method: "code", leadId: null });
+      expect([(await credits(login.id)).map((one) => one.memberId), (await credits(second.id)).map((one) => one.memberId)]).toEqual([[mona.id], [ali.id]]);
+      await s.repairLeads();
+      expect([(await read(row.id)).status, (await read(alis.id)).status]).toEqual(["registered", "registered"]);
     });
 
     it("a lead somebody is saving holds nothing up, and the repair marks it", async () => {
@@ -595,11 +724,38 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       await d.db.delete(d.salesLeadImports).where(eq(d.salesLeadImports.id, file!.id));
     });
 
-    it("a team whose manager isn't an active manager holds nothing", async () => {
-      const [active, gone, demoted] = [await person({ role: "manager" }), await person({ role: "manager", status: "ended", endedOn: today }), await person()];
+    it("a lead a person edited, or with a follow-up, is never deleted", async () => {
+      const mona = await person();
+      const [file] = await d.db.insert(d.salesLeadImports).values({ fileName: "leads.xlsx", createdBy: admin.userId }).returning();
+      const kept: [string, string][] = [];
+      for (const importId of [file!.id, null]) {
+        for (const changes of [{ note: "Hoda asks for a demo in May" }, { nextFollowUp: addCalendarDays(today, 9) }, { city: "Giza" }, { score: 7 }]) {
+          for (const viewer of [mona.viewer, admin]) {
+            const row = await lead({ ownerMemberId: mona.id, status: "new", createdAt: at(-400), importId });
+            expect(await edit(viewer, row.id, changes)).toMatchObject({ ok: true });
+            kept.push([`${Object.keys(changes)} by ${viewer.kind}, imported: ${importId !== null}`, row.id]);
+          }
+        }
+      }
+      // Its note was typed and emptied again: a person worked on it all the same.
+      const emptied = await lead({ ownerMemberId: mona.id, status: "new", createdAt: at(-400) });
+      for (const note of ["Typed", ""]) await edit(mona.viewer, emptied.id, { note });
+      kept.push(["emptied again", emptied.id], ["a follow-up from the file", (await lead({ status: "new", createdAt: at(-400), importId: file!.id, nextFollowUp: today })).id]);
+      const untouched = await lead({ ownerMemberId: mona.id, status: "new", createdAt: at(-400) });
+      await s.repairLeads();
+      for (const [name, id] of kept) expect(await read(id), name).toBeDefined();
+      expect(await read(untouched.id)).toBeUndefined();
+      await d.db.delete(d.salesLeadImports).where(eq(d.salesLeadImports.id, file!.id));
+    });
+
+    it("a team whose manager ended or isn't a manager any more holds nothing; a paused one keeps it", async () => {
+      const [active, paused, gone, demoted] = [await person({ role: "manager" }), await person({ role: "manager", status: "paused" }), await person({ role: "manager", status: "ended", endedOn: today }), await person()];
+      const pausedTeam = await lead({ teamManagerId: paused.id });
       const rows = [await lead({ teamManagerId: active.id }), await lead({ teamManagerId: gone.id }), await lead({ teamManagerId: demoted.id }), await lead({ teamManagerId: randomUUID() })];
       await s.repairLeads();
       expect((await Promise.all(rows.map((row) => read(row.id)))).map((row) => row.teamManagerId)).toEqual([active.id, null, null, null]);
+      expect((await read(pausedTeam.id)).teamManagerId, "a pause is temporary").toBe(paused.id);
+      expect(await history(pausedTeam.id)).toEqual([]);
       expect((await history(rows[1]!.id))[0]).toMatchObject({ kind: "assignment", fromValue: `team:${gone.id}`, toValue: null, actorKind: null });
     });
 
@@ -635,6 +791,9 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       const row = await contacted(mona, login.email, full(number()));
       await activity(row.id, { kind: "note", text: "Hoda, 01012345678", actorKind: "member", actorId: mona.id });
       const closed = await lead({ ownerMemberId: mona.id, email: login.email, status: "not_interested" });
+      const edited = await contacted(mona, fresh(), { status: "not_interested" });
+      for (const email of ["", login.email]) await edit(mona.viewer, edited.id, { email, phone: number() });
+      expect((await history(edited.id)).filter((one) => one.emailHashBefore)).toHaveLength(2);
       const bystander = await contacted(mona, `by-${randomUUID()}@example.test`);
       const id = await signUp({ login });
       const before = await history(row.id);
@@ -642,6 +801,7 @@ describe.skipIf(!TEST_DATABASE_URL)("leads and merchants (integration)", { timeo
       expect(await read(row.id)).toMatchObject({ ...EMPTY, status: "registered", merchantAccountId: id, ownerMemberId: mona.id, createdAt: row.createdAt, forgottenAt: expect.any(String) });
       expect(await read(closed.id), "every lead with their address").toMatchObject(EMPTY);
       expect(await history(row.id)).toEqual(before.map((one) => ({ ...one, text: null })));
+      expect((await history(edited.id)).map((one) => [one.kind, one.changedFields, one.emailHashBefore]), "that it was edited stays, the hashes go").toEqual([["call", null, null], ["edit", ["phone", "email"], null], ["edit", ["phone", "email"], null]]);
       expect(await read(bystander.id)).toMatchObject({ businessName: "Hoda Shop", forgottenAt: null });
       expect(await s.getLead(mona.viewer, row.id)).toMatchObject({ forgotten: true, businessName: null, merchant: { id, name: null } });
       expect(await s.logContact(mona.viewer, { leadId: row.id, kind: "note", text: "Hoda again" }), "nobody writes into it again").toMatchObject({ ok: false, error: "not_found" });

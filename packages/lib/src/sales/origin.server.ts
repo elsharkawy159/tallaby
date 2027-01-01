@@ -24,7 +24,7 @@ import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { employedOn, worked } from "./employment.server";
 import { merchantInvitesSql, signupEmailHash, useInvite, type ValidInvite } from "./invites/claims.server";
-import { leadClaim, leadContactedBy, leadWithEmail, markLeadFor } from "./leads/system.server";
+import { hasLead, leadClaim, leadContactedBy, markLeadFor } from "./leads/system.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
 import { asEmails, asPhones, isOwnShop } from "./own-shop.server";
@@ -55,8 +55,8 @@ export type Merchant = {
   phones: string[];
   /** The hash of the confirmed email they signed up with (`signupEmailHash`), or null. */
   emailHash: string | null;
-  /** The lead with their confirmed email: asked here, so a merchant without one costs no query more. Undefined: they changed their email since, so it isn't known. */
-  leadId: string | null | undefined;
+  /** False: no lead has or had their confirmed email. Asked here, so such a merchant costs no query more. */
+  mayHaveLead: boolean;
 };
 
 /** Somebody with a right to a new merchant. */
@@ -66,6 +66,7 @@ export type Claim = { source: AcquisitionSource; method: "code" | "link" | "invi
 );
 
 export async function readMerchant(q: Queryable, merchantId: string): Promise<Merchant | null> {
+  const emailHash = signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` });
   const [row] = await q.execute<{
     name: string;
     at: Date | string;
@@ -82,13 +83,13 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     support_phone: string | null;
     phone: string | null;
     email_hash: string | null;
-    lead_id: string | null;
+    has_lead: boolean;
   }>(sql`
     SELECT ${merchantNameSql("s")} AS name, coalesce(s.created_at, now()) AS at, s.signup_origin AS origin, s.referred_by_seller_id AS partner_id,
            s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, coalesce(s.signup_origin ? 'typedCode', false) AS typed_code,
            s.signup_origin->>'typedEmployee' AS typed_employee, ${merchantInvitesSql} AS invites,
            s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone,
-           ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} AS email_hash, ${leadWithEmail(sql`(SELECT lower(au.email) FROM auth.users au WHERE au.id = s.id)`, merchantId)} AS lead_id
+           ${emailHash} AS email_hash, ${hasLead(sql`(SELECT lower(au.email) FROM auth.users au WHERE au.id = s.id)`, emailHash)} AS has_lead
       FROM sellers s LEFT JOIN users u ON u.id = s.id
      WHERE s.id = ${merchantId}`);
   if (!row) return null;
@@ -106,7 +107,8 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     emails: asEmails(row.support_email, row.email, row.login_email),
     phones: asPhones(row.support_phone, row.phone),
     emailHash: row.email_hash,
-    leadId: row.email_hash === null ? null : hashOf(row.login_email?.toLowerCase() ?? "") === row.email_hash ? row.lead_id : undefined,
+    // When they changed their email since, only its hash is known: `leadClaim` looks.
+    mayHaveLead: row.email_hash !== null && (row.has_lead || hashOf(row.login_email?.toLowerCase() ?? "") !== row.email_hash),
   };
 }
 
@@ -145,7 +147,7 @@ export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim
     claims.push({ kind: "employee", memberId: member.id, source: "employee_link", method });
     break;
   }
-  const lead = merchant.leadId === null ? null : await leadClaim(q, merchant);
+  const lead = merchant.mayHaveLead ? await leadClaim(q, merchant) : null;
   if (lead) claims.push(lead);
   return claims;
 }
@@ -203,8 +205,8 @@ export async function addCredit(
 const creditRegistration = (tx: Tx, credit: { memberId: string; merchantId: string; at: Date; by?: { actorId: string; reason: string } }) =>
   addCredit(tx, { ...credit, at: credit.at.toISOString(), kind: "registered", state: "approved" });
 
-/** Saves the merchant's origin, owner and credit once, and returns them. Null: it was there already, or there is no such merchant. */
-async function saveAcquisition(tx: Tx, merchantId: string): Promise<Merchant | null> {
+/** Saves the merchant's origin, owner and credit once, and returns them with the lead that won them, or lost to a partner. Null: it was there already, or there is no such merchant. */
+async function saveAcquisition(tx: Tx, merchantId: string): Promise<{ merchant: Merchant; leadId: string | null } | null> {
   let merchant = await readMerchant(tx, merchantId);
   if (merchant?.partnerLookFailed) {
     await finishPartnerLook(tx, merchantId);
@@ -214,6 +216,8 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<Merchant | n
   const claims = await claimsFor(tx, merchant);
   const [winner] = claims;
   const lost = winner?.kind === "partner" ? claims.find((claim) => claim.kind === "employee") : undefined;
+  // Also the lead of the employee a partner won from.
+  const leadId = (lost ?? winner)?.leadId ?? null;
   const touch = merchant.origin.src ?? null;
   const added = await tx
     .insert(merchantAcquisitions)
@@ -236,8 +240,7 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<Merchant | n
       ownerPartnerId: winner?.kind === "partner" ? winner.partnerId : null,
       ownerMemberId: winner?.kind === "employee" ? winner.memberId : null,
       inviteId: winner?.inviteId ?? null,
-      // Also the lead of the employee a partner won from.
-      leadId: (lost ?? winner)?.leadId ?? null,
+      leadId,
       // The source of a lead's claim is the first touch, which would say nothing of why this employee.
       ...(lost?.kind === "employee" && { conflictMemberId: lost.memberId, conflictSource: lost.method === "lead" ? "lead" : lost.source }),
     })
@@ -249,7 +252,7 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<Merchant | n
     if (claims.some((claim) => claim.inviteId === invite.id || (claim.kind === "partner" && claim.partnerId === invite.senderId))) await useInvite(tx, { inviteId: invite.id, merchantAccountId: merchant.id });
   }
   if (winner?.kind === "employee") await creditRegistration(tx, { memberId: winner.memberId, merchantId: merchant.id, at: merchant.registeredAt });
-  return merchant;
+  return { merchant, leadId };
 }
 
 /**
@@ -293,13 +296,14 @@ export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL
 /**
  * Saves where a merchant came from. Call it last in the transaction that creates the
  * seller. It waits for nobody and never throws: what fails is logged, and the daily
- * repair saves it. Their lead is marked in a savepoint of its own, so it can't undo the owner.
+ * repair saves it, with the same answer. A failed read of their lead is such a failure: their
+ * whole origin waits. Marking the lead has a savepoint of its own, so that can't undo the owner.
  */
 export async function recordAcquisition(tx: Tx, merchantId: string): Promise<void> {
   try {
-    const merchant = await sideSave(tx, (sp) => saveAcquisition(sp, merchantId));
+    const saved = await sideSave(tx, (sp) => saveAcquisition(sp, merchantId));
     // An invite is tied to the merchant only now, and may be the one way to find their lead.
-    if (merchant && (merchant.leadId !== null || merchant.invites.length)) await markLeadFor(tx, merchantId, "registered", merchant.leadId);
+    if (saved && (saved.merchant.mayHaveLead || saved.merchant.invites.length)) await markLeadFor(tx, merchantId, "registered", saved.leadId);
   } catch (error) {
     logServerError("sales", "merchant origin not saved, the daily repair will", { merchantId }, withoutValues(error));
   }

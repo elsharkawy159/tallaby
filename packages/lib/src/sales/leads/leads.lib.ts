@@ -94,13 +94,16 @@ export type LeadRow = {
 };
 export type LeadActivity = {
   id: number;
-  kind: ContactKind | "status" | "assignment" | "system";
+  /** `edit`: a person changed `fields`. */
+  kind: ContactKind | "status" | "assignment" | "system" | "edit";
   text: string | null;
   /** Null: the system. An employee isn't told which admin. */
   by: { kind: "member" | "admin"; id: string | null; name: string | null } | null;
   /** Of a status or an assignment; null: nobody had it, or has it. */
   from: LeadStatus | LeadHolder | null;
   to: LeadStatus | LeadHolder | null;
+  /** What an `edit` changed, without the values; else null. */
+  fields: (keyof LeadFields)[] | null;
   createdAt: string;
 };
 export type LeadDetail = LeadRow & {
@@ -108,6 +111,7 @@ export type LeadDetail = LeadRow & {
   socialLinks: string[];
   source: string | null;
   note: string | null;
+  /** Null also for an invite that isn't the viewer's or their team's. An admin sees every one. */
   inviteId: string | null;
   /** The phone is also a merchant's (ruling L-3): perhaps they are on Tallaby already. */
   phoneOfMerchant: boolean;

@@ -440,7 +440,7 @@ You see: one `done` line for each file. **If not:** `lock timeout` means paste t
 
 ### Then the leads of the sales team
 
-Right after the boxes above, and before the push: `0258` and `0260`, always together. `0258` adds three tables: the businesses the sales team may invite, what happened to each, and the files they were imported from. `0260` lets those tables forget a merchant who deleted their account. Without them, ending somebody's work in Admin fails after the push. Rehearse them:
+Right after the boxes above, and before the push: `0258` and `0260`, always together. `0258` adds three tables: the businesses the sales team may invite, what happened to each, and the files they were imported from. `0260` lets those tables forget a merchant who deleted their account, and remember who edited a business. Without them, ending somebody's work in Admin fails after the push. Rehearse them:
 
 ```bash
 REHEARSED_0258=no

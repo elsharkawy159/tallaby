@@ -113,15 +113,15 @@ export async function creditOwner(tx: Tx, payment: Payment, only?: { memberId: s
 }
 
 /** Saves the merchant's first payment and its credit once, both or neither. Null: there is nothing to save. */
-async function saveFirstPayment(tx: Tx, merchantId: string): Promise<{ leadId: string | null } | null> {
-  const [row] = await tx.execute<{ top_up_id: string; credited_at: string; rewardable: boolean; lead_id: string | null }>(sql`
+async function saveFirstPayment(tx: Tx, merchantId: string): Promise<{ hasLead: boolean } | null> {
+  const [row] = await tx.execute<{ top_up_id: string; credited_at: string; rewardable: boolean; has_lead: boolean }>(sql`
     INSERT INTO merchant_first_payments (merchant_account_id, merchant_name, amount, kind, credited_at, top_up_id, rewardable)
     ${firstPayments(sql`t.seller_id = ${merchantId}`)}
     ON CONFLICT DO NOTHING
-    RETURNING top_up_id, credited_at::text AS credited_at, rewardable, ${leadOf(merchantId)} AS lead_id`);
+    RETURNING top_up_id, credited_at::text AS credited_at, rewardable, ${leadOf(merchantId)} IS NOT NULL AS has_lead`);
   if (!row) return null;
   if (row.rewardable) await creditOwner(tx, { merchantAccountId: merchantId, topUpId: row.top_up_id, creditedAt: row.credited_at });
-  return { leadId: row.lead_id };
+  return { hasLead: row.has_lead };
 }
 
 /**
@@ -131,7 +131,8 @@ async function saveFirstPayment(tx: Tx, merchantId: string): Promise<{ leadId: s
 export async function recordFirstPayment(tx: Tx, merchantId: string): Promise<void> {
   try {
     const saved = await sideSave(tx, (sp) => saveFirstPayment(sp, merchantId));
-    if (saved?.leadId) await markLeadFor(tx, merchantId, "paid", saved.leadId);
+    // Looked for again: the payment may have saved the origin only now, and with it the lead that won.
+    if (saved?.hasLead) await markLeadFor(tx, merchantId, "paid");
   } catch (error) {
     logServerError("sales", "first payment not saved, the daily repair will", { merchantId }, withoutValues(error));
   }

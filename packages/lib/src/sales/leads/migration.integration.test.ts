@@ -6,7 +6,8 @@ import { afterAll, describe, expect, it } from "vitest";
 
 /** The tables of leads (0258, then 0260, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const MIGRATION = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")).join("\n");
+const [FIRST, SECOND] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string];
+const MIGRATION = `${FIRST}\n${SECOND}`;
 const TABLES = ["sales_lead_activities", "sales_lead_imports", "sales_leads"];
 
 type Tx = postgres.TransactionSql;
@@ -121,16 +122,42 @@ describe.skipIf(!TEST_DATABASE_URL)("the leads migration (integration)", { timeo
       expect(await tx`SELECT 1 FROM sales_lead_activities WHERE lead_id = ${id}`).toHaveLength(0);
     }));
 
+  it("an edit has the names of its fields, and only it has the hash of an email", () =>
+    rolledBack(async (tx) => {
+      const id = await add(tx, {});
+      const row = (values: Record<string, unknown>) => tx.savepoint((inner) => inner`INSERT INTO sales_lead_activities ${inner({ lead_id: id, ...values } as Record<string, string>)}`);
+      for (const before of [null, "none", "0f".repeat(32)]) await row({ kind: "edit", changed_fields: ["email", "city"], email_hash_before: before });
+      for (const wrong of [{ kind: "edit" }, { kind: "note", changed_fields: ["city"] }, { kind: "note", email_hash_before: "none" }, { kind: "edit", changed_fields: ["email"], email_hash_before: "hoda@example.test" }]) {
+        await expect(row(wrong), JSON.stringify(wrong)).rejects.toThrow("sales_lead_activities_edit_check");
+      }
+    }));
+
+  it("0258 alone puts its older trigger function back, and 0260 after it brings the newer one", () =>
+    rolledBack(async (tx) => {
+      const before = await shape(tx);
+      const guard = async () => (await tx`SELECT prosrc FROM pg_proc WHERE proname = 'sales_lead_activities_guard'`)[0]!.prosrc as string;
+      const newer = await guard();
+      await tx.unsafe(FIRST);
+      expect(await guard()).not.toContain("forgotten_at");
+      await tx.unsafe(SECOND);
+      expect((await guard()).replace(/\r/g, "")).toBe(newer.replace(/\r/g, ""));
+      expect(await shape(tx)).toEqual(before);
+    }));
+
   it("a forgotten lead needs no name and no contact, and its history can only lose its texts", () =>
     rolledBack(async (tx) => {
       const id = await add(tx, {});
       await tx`INSERT INTO sales_lead_activities (lead_id, kind, text) VALUES (${id}, 'note', 'Hoda calls back')`;
+      await tx`INSERT INTO sales_lead_activities (lead_id, kind, changed_fields, email_hash_before) VALUES (${id}, 'edit', '{email}', ${"a".repeat(64)})`;
       const empty = (set: string) => tx.savepoint((inner) => inner.unsafe(`UPDATE sales_lead_activities SET ${set} WHERE lead_id = '${id}'`));
-      await expect(empty("text = NULL"), "not before it is forgotten").rejects.toThrow("only added");
+      for (const set of ["text = NULL", "text = NULL, email_hash_before = NULL"]) await expect(empty(set), "not before it is forgotten").rejects.toThrow("only added");
       await tx`UPDATE sales_leads SET business_name = NULL, email = NULL, email_key = NULL, forgotten_at = now() WHERE id = ${id}`;
-      for (const set of ["text = 'x'", "text = NULL, kind = 'call'", "text = NULL, created_at = created_at - interval '1 day'"]) await expect(empty(set), set).rejects.toThrow("only added");
-      await empty("text = NULL");
-      expect([...(await tx`SELECT kind, text FROM sales_lead_activities WHERE lead_id = ${id}`)]).toEqual([{ kind: "note", text: null }]);
+      for (const set of ["text = 'x'", "text = NULL, kind = 'call'", "text = NULL, created_at = created_at - interval '1 day'", "text = NULL, email_hash_before = NULL, changed_fields = '{city}'"]) await expect(empty(set), set).rejects.toThrow("only added");
+      await empty("text = NULL, email_hash_before = NULL");
+      expect([...(await tx`SELECT kind, text, changed_fields, email_hash_before FROM sales_lead_activities WHERE lead_id = ${id} ORDER BY id`)]).toEqual([
+        { kind: "note", text: null, changed_fields: null, email_hash_before: null },
+        { kind: "edit", text: null, changed_fields: ["email"], email_hash_before: null },
+      ]);
       await expect(tx.savepoint((inner) => inner`DELETE FROM sales_lead_activities WHERE lead_id = ${id}`)).rejects.toThrow("only added");
     }));
 });
