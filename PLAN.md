@@ -5152,6 +5152,14 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Timed in Chromium:** link to working chat 24 seconds (web-scraping.dev, sign-up included, filled in by a script). Another account got 404 on all three pages of that website. 360 px and 1440 px fit.
 - **Checks:** chat-agent 234 (3 live ones skipped), apps/chat 18, types, lint and build; dashboard import tests 236, storefront chat 35. **Not checked:** a real Supabase sign-in, Google, the emails, an AI answer inside this browser run (no key on that server), Firefox, Safari.
 
+### 2027-01-02 — F-206b Tallaby Chat pilot on the owner's own store (production)
+
+Only `tallabya` (Pro) is on the pilot list and has the app; `tallaby_chat` is on since 2027-01-01 22:08 UTC, `tallaby_chat_external` stays off. To undo: set `tallaby_chat` to false (hidden in about a minute).
+
+- 24 AI calls with `gemini-3.1-flash-lite`, all logged: USD 0.00042 on average, 0.00057 at p90 (EGP 0.021 and 0.029 at 50). About 1 s an answer. 18 replies counted, 6 given back (2 failed, 4 passed to WhatsApp).
+- Card prices match the database. Delivery is the checkout's own calculation (Cairo EGP 60, 2 to 4 days with 1 preparation day; Alexandria EGP 70 from Tallaby's rates). Six trick questions refused. Not on cart or checkout; above the buy bar at 390 px in both languages. Three other stores answer 404. No database errors at 22:11 UTC.
+- **To fix:** (1) "ارخص زجاجة مياه" failed 2 of 3 times: the AI answered and `checkAnswer` refused it. The reason is not logged; probably a price in the text. (2) The returns answer added "من تاريخ الاستلام", which the store's policy doesn't say. (3) "الأكثر مبيعًا" got lunch boxes instead of "I don't know". (4) "ترمس تحت 300" missed the thermal bottles at EGP 200.
+
 ### 2027-01-01 — F-206b Tallaby Chat phase 2: answers on Tallaby (migration `0256` on a local database only; not deployed)
 
 150 questions through the whole path of a shopper's message (saved chat, the seller's answers, a counted reply, the real model): the 130 of phase 1 and 20 about a seller's own answers. Made-up stores, all calls on `gemini-3.1-flash-lite`.
