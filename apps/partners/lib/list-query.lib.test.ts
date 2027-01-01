@@ -22,9 +22,9 @@ describe("what the address asks for", () => {
   });
 
   it("reads the leads page, and never a search: names and phones don't belong in an address", () => {
-    expect(leadsQuery({})).toEqual({ view: "due", status: undefined, industry: undefined, sort: undefined, whose: undefined, page: 1 });
-    expect(leadsQuery({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: "2" })).toEqual({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: 2 });
-    expect(leadsQuery({ view: "x", status: "constructor", industry: "guns", sort: "toString", whose: "ali", page: "x" })).toEqual(leadsQuery({}));
+    expect(leadsQuery({})).toEqual({ view: "due", layout: undefined, status: undefined, industry: undefined, sort: undefined, whose: undefined, page: 1 });
+    expect(leadsQuery({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: "2", layout: "board" })).toEqual({ view: "all", layout: "board", status: "interested", industry: "fashion", sort: "score", whose: "team", page: 2 });
+    expect(leadsQuery({ view: "x", layout: "list", status: "constructor", industry: "guns", sort: "toString", whose: "ali", page: "x" })).toEqual(leadsQuery({}));
     expect(JSON.stringify(leadsQuery({ search: "Hoda", q: "Hoda", ownerId: "Hoda", city: "Hoda" }))).not.toContain("Hoda");
   });
 

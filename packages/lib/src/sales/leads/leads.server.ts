@@ -19,8 +19,8 @@ import { ownRecordTest } from "../plans.server";
 import { can, type SalesRole } from "../roles.lib";
 import { hashOf } from "../token.server";
 import {
-  ASSIGN_MAX, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
-  type LeadActivity, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadRefusal, type LeadResult, type LeadRow, type LeadSort, type LeadStatus, type LeadViewer,
+  ASSIGN_MAX, BOARD_PAGE_SIZE, CHANGE_MAX, leadColumnsFilter, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, leadSearch, phoneText, searchWords,
+  type LeadActivity, type LeadColumn, type LeadColumnsFilter, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadReceiverRow, type LeadRefusal, type LeadResult, type LeadRow, type LeadsChanged, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
 import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type Holder, type LeadReach } from "./reach.server";
 
@@ -173,6 +173,11 @@ function editOf(lead: Lead, given: Partial<LeadFields>): Activity | null {
   return { kind: "edit", changedFields, ...(isMoved && { emailHashBefore: lead.emailKey ? hashOf(lead.emailKey) : "none" }) };
 }
 
+/** A day that has passed is no follow-up, but one the lead has already may stay. */
+function assertDay(lead: Lead, day: string | null): void {
+  if (day && day !== lead.nextFollowUp && day < cairoToday()) throw invalid("nextFollowUp");
+}
+
 /** Changes the fields given and leaves the rest. `seenAt` is the `updatedAt` the page was opened with, exactly as it was answered. */
 export async function updateLead(viewer: LeadViewer, input: UpdateLeadInput, q: Queryable = db): Promise<LeadResult<{ updatedAt: string }>> {
   return leadChange(q, async (tx) => {
@@ -183,7 +188,7 @@ export async function updateLead(viewer: LeadViewer, input: UpdateLeadInput, q: 
     const changes = columnsOf(given);
     const next = { ...lead, ...changes };
     assertLead(next);
-    if (next.nextFollowUp && next.nextFollowUp !== lead.nextFollowUp && next.nextFollowUp < cairoToday()) throw invalid("nextFollowUp");
+    assertDay(lead, next.nextFollowUp);
     // One that registered has its merchant's own address.
     if (next.emailKey !== lead.emailKey && !lead.merchantAccountId) await assertNoMerchant(tx, next.emailKey);
     const edit = editOf(lead, given);
@@ -198,12 +203,18 @@ function statusChange(lead: Lead, status: LeadStatus): { changes: Partial<Record
   return { changes: { status, statusAt: sql`now()` }, activities: [{ kind: "status", fromValue: lead.status, toValue: status }] };
 }
 
-const statusSchema = z.strictObject({ leadId: idSchema, status: z.enum(LEAD_STATUSES) });
+const statusSchema = z.strictObject({
+  leadId: idSchema,
+  status: z.enum(LEAD_STATUSES),
+  /** The status the person saw, as on a board: `changed` when the lead has another by now, unless it is the one they chose. */
+  from: z.enum(LEAD_STATUSES).optional(),
+});
 
 export async function setLeadStatus(viewer: LeadViewer, input: z.input<typeof statusSchema>, q: Queryable = db): Promise<LeadResult<{ updatedAt: string }>> {
   return leadChange(q, async (tx) => {
-    const { leadId, status } = parseInput(statusSchema, input);
+    const { leadId, status, from } = parseInput(statusSchema, input);
     const { reach, lead } = await lockLead(tx, viewer, leadId);
+    if (from && lead.status !== from && lead.status !== status) throw new LeadError("changed");
     return saveStep(tx, reach, lead, status, {}, []);
   });
 }
@@ -218,6 +229,46 @@ async function saveStep(tx: Tx, reach: LeadReach, lead: Lead, status: LeadStatus
   if (!reopened || !(await giveIfOwnerLeft(tx, reach, lead))) return { status: now, updatedAt };
   const [given] = await tx.select({ updatedAt: salesLeads.updatedAt }).from(salesLeads).where(eq(salesLeads.id, lead.id));
   return { status: now, updatedAt: given!.updatedAt };
+}
+
+const changesSchema = z
+  .strictObject({
+    leadIds: z.array(idSchema).min(1).max(ASSIGN_MAX),
+    status: z.enum(LEAD_STATUSES).optional(),
+    /** Left out: the days stay as they are; null: none. */
+    nextFollowUp: z.iso.date().nullable().optional(),
+  })
+  .refine(({ status, nextFollowUp }) => status !== undefined || nextFollowUp !== undefined);
+export type ChangeLeadsInput = z.input<typeof changesSchema>;
+
+/**
+ * The status and the follow-up day of many leads (ruling L-5): each as `setLeadStatus` and
+ * `updateLead` would, all of it or nothing, and one that is refused doesn't stop the others.
+ */
+export async function changeLeads(viewer: LeadViewer, input: ChangeLeadsInput, q: Queryable = db): Promise<LeadResult<LeadsChanged>> {
+  return leadChange(q, async (tx) => {
+    const { leadIds, status, nextFollowUp } = parseInput(changesSchema, input);
+    const ids = [...new Set(leadIds.map((id) => id.toLowerCase()))].sort();
+    if (ids.length > CHANGE_MAX) throw new LeadError("too_many");
+    const reach = await leadReach(tx, viewer, "share");
+    // In the order every other writer locks them.
+    const leads = reach ? await tx.select().from(salesLeads).where(and(inArray(salesLeads.id, ids), isNull(salesLeads.forgottenAt), inReach(reach))).orderBy(salesLeads.id).for("update") : [];
+    const found = new Map(leads.map((lead) => [lead.id, lead]));
+    const answer: LeadsChanged = { changed: 0, refused: [] };
+    for (const leadId of ids) {
+      const lead = found.get(leadId);
+      const saved = lead
+        ? await leadChange(tx, async (inner) => {
+            if (nextFollowUp !== undefined) assertDay(lead, nextFollowUp);
+            const edit = nextFollowUp !== undefined && editOf(lead, { nextFollowUp });
+            return saveStep(inner, reach!, lead, status, edit ? { nextFollowUp } : {}, edit ? [edit] : []);
+          })
+        : ({ ok: false, error: "not_found" } as const);
+      if (!saved.ok) answer.refused.push({ leadId, code: saved.error });
+      else if (saved.updatedAt !== lead!.updatedAt) answer.changed++;
+    }
+    return answer;
+  });
 }
 
 const contactSchema = z
@@ -389,40 +440,94 @@ export const matches = ({ search, ownerId, industry, city, due }: Pick<z.output<
     due ? and(isOpenLead, { today: eq, overdue: lt, now: lte }[due](salesLeads.nextFollowUp, cairoToday())) : undefined,
   );
 
+/** The leads of a query of ids, in this order, with what a list shows of them. */
+const rowsOf = (tx: Tx, reach: LeadReach, ids: SQL, order: SQL[]): Promise<LeadRow[]> =>
+  tx
+    .select({ ...ROW, merchant: merchantFor(reach) })
+    .from(salesLeads)
+    .leftJoin(merchantAcquisitions, itsMerchant)
+    .leftJoin(owners, eq(owners.id, salesLeads.ownerMemberId))
+    .leftJoin(managers, eq(managers.id, salesLeads.teamManagerId))
+    .where(sql`${salesLeads.id} IN (${ids})`)
+    .orderBy(...order);
+
+const countByStatus = (tx: Tx, where: SQL | undefined) =>
+  tx.select({ status: sql<LeadStatus>`${salesLeads.status}`, leads: count() }).from(salesLeads).where(where).groupBy(salesLeads.status);
+
 /** One page of the leads the viewer reaches; a page past the end is the last one. `counts` are of every status, with the other filters. */
 export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Queryable = db): Promise<{ rows: LeadRow[]; total: number; counts: Record<LeadStatus, number> }> {
   const counts = Object.fromEntries(LEAD_STATUSES.map((status) => [status, 0])) as Record<LeadStatus, number>;
   const read = leadFilter.safeParse(filter);
   if (!read.success) return { rows: [], total: 0, counts };
-  const { search, ownerId, industry, city, due, status, sort } = read.data;
+  const { search, ownerId, industry, city, due, status, sort, size } = read.data;
   try {
     return await q.transaction(async (tx) => {
       const reach = await leadReach(tx, viewer);
       if (!reach) return { rows: [], total: 0, counts };
       const where = and(inReach(reach), matches({ search, ownerId, industry, city, due }));
-      for (const row of await tx.select({ status: sql<LeadStatus>`${salesLeads.status}`, leads: count() }).from(salesLeads).where(where).groupBy(salesLeads.status)) counts[row.status] = row.leads;
+      for (const row of await countByStatus(tx, where)) counts[row.status] = row.leads;
       const total = status ? counts[status] : Object.values(counts).reduce((sum, leads) => sum + leads, 0);
       if (total === 0) return { rows: [], total, counts };
-      const page = Math.min(Math.max(1, Math.trunc(read.data.page)), Math.max(1, Math.ceil(total / LEADS_PAGE_SIZE)));
+      const page = Math.min(Math.max(1, Math.trunc(read.data.page)), Math.max(1, Math.ceil(total / size)));
       const order = SORTS[sort];
       // The page's ids first, or every match is joined and carried whole through the sort. The few
       // matches of a search are read before they are sorted (OFFSET 0): for one phone Postgres
       // would rather walk all leads in their order until it meets it.
       const ids = sql`SELECT ${salesLeads.id} FROM (SELECT * FROM ${salesLeads} WHERE ${and(where, status ? eq(salesLeads.status, status) : undefined)} ${search?.trim() && total < 2000 ? sql`OFFSET 0` : sql``}) AS sales_leads
-        ORDER BY ${sql.join(order, sql`, `)} LIMIT ${LEADS_PAGE_SIZE} OFFSET ${(page - 1) * LEADS_PAGE_SIZE}`;
-      const rows = await tx
-        .select({ ...ROW, merchant: merchantFor(reach) })
-        .from(salesLeads)
-        .leftJoin(merchantAcquisitions, itsMerchant)
-        .leftJoin(owners, eq(owners.id, salesLeads.ownerMemberId))
-        .leftJoin(managers, eq(managers.id, salesLeads.teamManagerId))
-        .where(sql`${salesLeads.id} IN (${ids})`)
-        .orderBy(...order);
-      return { rows, total, counts };
+        ORDER BY ${sql.join(order, sql`, `)} LIMIT ${size} OFFSET ${(page - 1) * size}`;
+      return { rows: await rowsOf(tx, reach, ids, order), total, counts };
     });
   } catch (error) {
     throw withoutValues(error);
   }
+}
+
+/**
+ * The columns of a board: the first BOARD_PAGE_SIZE leads of each status within reach, and how
+ * many there are. With `status` only that one, without the ones `seen` already: a page by
+ * number would skip or repeat cards once some were moved.
+ */
+export async function leadColumns(viewer: LeadViewer, filter: LeadColumnsFilter, q: Queryable = db): Promise<Partial<Record<LeadStatus, LeadColumn>>> {
+  const read = leadColumnsFilter.safeParse(filter);
+  const { status, seen = [], sort, ...asked } = read.success ? read.data : { sort: "newest" as const };
+  const columns = Object.fromEntries((status ? [status] : LEAD_STATUSES).map((one) => [one, { rows: [], total: 0 }])) as Partial<Record<LeadStatus, LeadColumn>>;
+  if (!read.success) return columns;
+  try {
+    return await q.transaction(async (tx) => {
+      const reach = await leadReach(tx, viewer);
+      if (!reach) return columns;
+      const where = and(inReach(reach), matches(asked), status ? eq(salesLeads.status, status) : undefined);
+      const order = SORTS[sort];
+      for (const { status: one, leads } of await countByStatus(tx, where)) {
+        const fresh = seen.length ? sql`${salesLeads.id} <> ALL(${`{${seen.join(",")}}`}::uuid[])` : undefined;
+        const ids = sql`SELECT ${salesLeads.id} FROM ${salesLeads} WHERE ${and(where, eq(salesLeads.status, one), fresh)} ORDER BY ${sql.join(order, sql`, `)} LIMIT ${BOARD_PAGE_SIZE}`;
+        columns[one] = { rows: await rowsOf(tx, reach, ids, order), total: leads };
+      }
+      return columns;
+    });
+  } catch (error) {
+    throw withoutValues(error);
+  }
+}
+
+/** Who a manager can give leads to, themself included, as `lockReceiver` allows it, and what each has to do. Null for anybody who gives none. */
+export async function leadReceivers(viewer: LeadViewer, q: Queryable = db): Promise<LeadReceiverRow[] | null> {
+  const reach = await leadReach(q, viewer);
+  if (reach?.kind !== "member" || !reach.assigns) return null;
+  const people = await q
+    .select({
+      id: salesMembers.id,
+      name: salesMembers.name,
+      role: sql<SalesRole>`${salesMembers.role}`,
+      open: count(salesLeads.id),
+      overdue: sql<number>`count(*) FILTER (WHERE ${salesLeads.nextFollowUp} < ${cairoToday()})::int`,
+    })
+    .from(salesMembers)
+    .leftJoin(salesLeads, and(eq(salesLeads.ownerMemberId, salesMembers.id), isOpenLead))
+    .where(and(eq(salesMembers.status, "active"), or(eq(salesMembers.id, reach.id), eq(salesMembers.managerId, reach.id))))
+    .groupBy(salesMembers.id)
+    .orderBy(salesMembers.name, salesMembers.id);
+  return people.filter(({ role }) => can(role, "leads.own")).map(({ id, name, open, overdue }) => ({ id, name, open, overdue }));
 }
 
 /** One lead with its newest history, or null when the viewer doesn't reach it. */

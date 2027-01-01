@@ -35,6 +35,8 @@ const commissionsSchema = z.object({
 const leadsSchema = z.object({
   /** It opens on what is due. */
   view: optional(z.literal("all")).transform((view) => view ?? ("due" as const)),
+  /** The list unless it says so. */
+  layout: optional(z.literal("board")),
   status: optional(z.enum(LEAD_STATUSES)),
   industry: optional(z.enum(INVITE_INDUSTRIES)),
   sort: optional(z.enum(LEAD_SORTS)),

@@ -4,7 +4,7 @@ import { CONTACT_KINDS, LEAD_FORM_FIELDS, LEAD_STATUSES, type LeadErrorCode } fr
 import type { LeadError } from "@/actions/leads";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
-import { contactInput, contactLinks, dueOf, inviteFromLead, leadInvite, STATUS_TONES } from "./leads.lib";
+import { changeSummary, contactInput, contactLinks, dueOf, inviteFromLead, leadInvite, STATUS_TONES } from "./leads.lib";
 
 const today = "2027-01-10";
 
@@ -20,6 +20,16 @@ describe("opening an app", () => {
   it("only what the lead has, and an address can add nothing to the email", () => {
     expect(contactLinks({ phoneKey: null, email: "a?bcc=b@example.test" })).toEqual({ whatsapp: null, call: null, email: "mailto:a%3Fbcc%3Db@example.test" });
   });
+});
+
+it("says what became of many leads: how many were so already, and the rest by reason, five names at most", () => {
+  const names = new Map("abcdefghi".split("").map((id) => [id, id.toUpperCase()]));
+  const refused = [{ leadId: "a", code: "system_status" as const }, ..."bcdefg".split("").map((leadId) => ({ leadId, code: "not_found" as const }))];
+  expect(changeSummary([..."abcdefghi"], { changed: 1, refused }, names)).toEqual({
+    same: 1,
+    groups: [{ code: "system_status", count: 1, names: ["A"], others: false }, { code: "not_found", count: 6, names: ["B", "C", "D", "E", "F"], others: true }],
+  });
+  expect(changeSummary(["a"], { changed: 1, refused: [] }, names)).toEqual({ same: 0, groups: [] });
 });
 
 it("says when a follow-up is late, and only for an open lead", () => {
@@ -73,7 +83,8 @@ describe("an invite from a lead", () => {
 });
 
 describe("the words", () => {
-  const CODES: Record<Exclude<LeadError, "assignee_invalid" | "own_account" | "too_many">, true> = {
+  const CODES: Record<LeadError, true> = {
+    assignee_invalid: true, own_account: true, too_many: true,
     not_allowed: true, not_found: true, invalid: true, is_lead: true, is_merchant: true, changed: true, busy: true, system_status: true, daily_limit: true,
     signed_out: true, unavailable: true, rate_limited: true, team_closed: true, team_paused: true, generic: true,
   };

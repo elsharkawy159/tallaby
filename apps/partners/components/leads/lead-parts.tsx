@@ -9,7 +9,7 @@ import { dueOf, STATUS_TONES, type LeadItem } from "./leads.lib";
 /** What a lead is called. Null when it never had a name, or was forgotten. */
 export const nameOf = ({ businessName, contactName }: Pick<LeadItem, "businessName" | "contactName">) => businessName ?? contactName;
 
-export function LeadName({ lead }: { lead: LeadItem }) {
+export function LeadName({ lead }: { lead: Pick<LeadItem, "businessName" | "contactName" | "forgotten"> }) {
   const t = useTranslations("team.leads");
   const name = nameOf(lead);
   return name ? <bdi className="[overflow-wrap:anywhere]">{name}</bdi> : t(lead.forgotten ? "forgotten" : "noName");

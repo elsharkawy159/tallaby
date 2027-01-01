@@ -1,7 +1,7 @@
 /** What the pages of an employee's leads share (ROADMAP.md F-202d). Safe on the client. */
 import { z } from "zod";
 import { teamInviteSchema, WAITING_STATES, type InviteIndustry, type InviteLocale, type InviteState } from "@workspace/lib/sales/invites";
-import { CLOSED_STATUSES, CONTACT_KINDS, type ContactKind, type LeadFormField, type LeadStatus } from "@workspace/lib/sales/leads";
+import { CLOSED_STATUSES, CONTACT_KINDS, type ContactKind, type LeadErrorCode, type LeadFormField, type LeadsChanged, type LeadStatus } from "@workspace/lib/sales/leads";
 import type { BadgeTone } from "@/components/ui";
 import type { InviteValues } from "@/components/invite/invite.lib";
 import { fieldErrors } from "@/lib/field-errors.lib";
@@ -51,6 +51,20 @@ export type LeadView = LeadItem & {
   updatedAt: string;
   history: HistoryItem[];
 };
+
+/** Somebody who can get leads from this manager, and what they have to do now. */
+export type LeadReceiver = { id: string; name: string; open: number; overdue: number; you: boolean };
+
+const NAMES_SHOWN = 5;
+/** What became of many leads at once: how many were as asked already, and the refused by reason. `others`: more than are named. */
+export function changeSummary(asked: string[], { changed, refused }: LeadsChanged, names: Map<string, string>) {
+  const codes = [...new Set(refused.map(({ code }) => code))];
+  const groups = codes.map((code: LeadErrorCode) => {
+    const some = refused.filter((one) => one.code === code);
+    return { code, count: some.length, names: some.slice(0, NAMES_SHOWN).map(({ leadId }) => names.get(leadId) ?? ""), others: some.length > NAMES_SHOWN };
+  });
+  return { same: asked.length - changed - refused.length, groups };
+}
 
 /** The text says it, the colour only helps. */
 export const STATUS_TONES: Record<LeadStatus, BadgeTone> = {

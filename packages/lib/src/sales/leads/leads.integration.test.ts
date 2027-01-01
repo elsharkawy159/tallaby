@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { addCalendarDays, cairoDate } from "../../emails/seller-insights.lib";
 import { salesFixtures } from "../testing";
 import { hashOf } from "../token.server";
-import { HAND_STATUSES, type LeadStatus, type LeadViewer } from "./leads.lib";
+import { HAND_STATUSES, LEAD_STATUSES, type LeadStatus, type LeadViewer } from "./leads.lib";
 
 /** Leads and who may reach them (F-202d, 0258), with real rows. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -728,6 +728,8 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
     const second = await s.listLeads(mona.viewer, { page: 2 });
     expect(second.rows).toHaveLength(1);
     expect((await s.listLeads(mona.viewer, { page: "2" } as never)).rows).toEqual(second.rows);
+    expect((await s.listLeads(mona.viewer, { page: 1, size: 100 })).rows, "the page that gives leads out").toHaveLength(26);
+    for (const size of [101, 0, -1, "x", null]) expect((await s.listLeads(mona.viewer, { page: 1, size } as never)).rows, `size ${size}`).toHaveLength(25);
     for (const page of ["", "x", "0", "-1", [], {}, true]) expect((await s.listLeads(mona.viewer, { page } as never)).rows, String(page)).toHaveLength(25);
   });
 
@@ -747,6 +749,190 @@ describe.skipIf(!TEST_DATABASE_URL)("leads (integration)", { timeout: 60_000 }, 
       { kind: "call", text: "Spoke", by: { kind: "member", id: mona.id, name: "Mona Ali" }, from: null, to: null },
     ]);
     expect((await s.getLead(admin, mine.id))!.history[1]!.by).toMatchObject({ kind: "admin", id: admin.userId });
+  });
+
+  describe("many at once", () => {
+    const tomorrow = addCalendarDays(today, 1);
+    const sorted = (refused: { leadId: string; code: string }[]) => [...refused].sort((a, b) => a.leadId.localeCompare(b.leadId));
+
+    it("changes what it may, as one at a time does, and says why the rest weren't", async () => {
+      const { mona, ali, stranger } = await teams();
+      const [a, b, system, hers, foreign, forgotten] = [
+        await lead({ ownerMemberId: mona.id }), await lead({ ownerMemberId: mona.id, status: "contacted" }), await lead({ ownerMemberId: mona.id, status: "invited" }),
+        await lead({ ownerMemberId: ali.id }), await lead({ ownerMemberId: stranger.id }), await lead({ ownerMemberId: mona.id, forgottenAt: "2026-12-01" }),
+      ];
+      const nowhere = randomUUID();
+      const answer = await s.changeLeads(mona.viewer, { leadIds: [a.id, foreign.id, b.id, system.id, a.id.toUpperCase(), hers.id, nowhere, forgotten.id], status: "interested", nextFollowUp: tomorrow });
+      if (!answer.ok) throw new Error(inspect(answer));
+      expect(answer.changed, "each once").toBe(2);
+      // A colleague's, a stranger's and one that doesn't exist are the same answer, and nothing more.
+      expect(sorted(answer.refused)).toEqual(sorted([...[foreign.id, hers.id, nowhere, forgotten.id].map((leadId) => ({ leadId, code: "not_found" })), { leadId: system.id, code: "system_status" }]));
+      for (const row of [system, hers, foreign, forgotten]) expect(await read(row.id), "untouched").toEqual(row);
+
+      // The same rows of history as one lead at a time.
+      const one = await lead({ ownerMemberId: mona.id });
+      const { updatedAt } = (await s.setLeadStatus(mona.viewer, { leadId: one.id, status: "interested" })) as { updatedAt: string };
+      await s.updateLead(mona.viewer, { leadId: one.id, seenAt: updatedAt, nextFollowUp: tomorrow });
+      const facts = async (id: string) => (await history(id)).map(({ kind, fromValue, toValue, changedFields, text, actorKind, actorId }) => ({ kind, fromValue, toValue, changedFields, text, actorKind, actorId })).sort((x, y) => x.kind.localeCompare(y.kind));
+      expect(await facts(a.id)).toEqual(await facts(one.id));
+      expect(await read(a.id)).toMatchObject({ status: "interested", nextFollowUp: tomorrow, lastContactedAt: null });
+    });
+
+    it("one already as asked is neither changed nor refused, and gets no history", async () => {
+      const { mona } = await teams();
+      const [same, other] = [await lead({ ownerMemberId: mona.id, status: "interested", nextFollowUp: tomorrow }), await lead({ ownerMemberId: mona.id, nextFollowUp: tomorrow })];
+      expect(await s.changeLeads(mona.viewer, { leadIds: [same.id, other.id], status: "interested", nextFollowUp: tomorrow })).toEqual({ ok: true, changed: 1, refused: [] });
+      expect(await read(same.id)).toEqual(same);
+      expect(await history(same.id)).toEqual([]);
+      expect(await s.changeLeads(mona.viewer, { leadIds: [same.id, other.id], nextFollowUp: null })).toEqual({ ok: true, changed: 2, refused: [] });
+      expect((await read(same.id)).nextFollowUp).toBeNull();
+    });
+
+    it("two that were closed can't both come back with one phone; the first does (ruling L-1)", async () => {
+      const { mona, ali } = await teams();
+      const number = phone();
+      const closed = { phone: number, phoneKey: `2${number}`, status: "not_interested" };
+      const pair = [await lead({ ownerMemberId: mona.id, ...closed }), await lead({ ownerMemberId: mona.id, ...closed })].sort((a, b) => a.id.localeCompare(b.id));
+      const free = await lead({ ownerMemberId: mona.id, status: "not_interested" });
+      errors.length = 0;
+      expect(await s.changeLeads(mona.viewer, { leadIds: [free.id, pair[1]!.id, pair[0]!.id], status: "interested" })).toEqual({ ok: true, changed: 2, refused: [{ leadId: pair[1]!.id, code: "is_lead" }] });
+      expect(errors).toEqual([]);
+      expect((await read(pair[1]!.id)).status).toBe("not_interested");
+      // In the way is a colleague's: not a word of whose.
+      const taken = phone();
+      await lead({ ownerMemberId: ali.id, phone: taken, phoneKey: `2${taken}` });
+      const mine = await lead({ ownerMemberId: mona.id, status: "not_interested", phone: taken, phoneKey: `2${taken}` });
+      expect(await s.changeLeads(mona.viewer, { leadIds: [mine.id], status: "new" })).toEqual({ ok: true, changed: 0, refused: [{ leadId: mine.id, code: "is_lead" }] });
+    });
+
+    it("a day that has passed is refused for each, but for one that has it already", async () => {
+      const { mona } = await teams();
+      const late = addCalendarDays(today, -1);
+      const [a, b] = [await lead({ ownerMemberId: mona.id }), await lead({ ownerMemberId: mona.id, nextFollowUp: late })];
+      expect(await s.changeLeads(mona.viewer, { leadIds: [a.id, b.id], status: "contacted", nextFollowUp: late })).toEqual({ ok: true, changed: 1, refused: [{ leadId: a.id, code: "invalid" }] });
+      expect(await read(a.id), "nor its status").toEqual(a);
+    });
+
+    it("a hundred at most, and something to change", async () => {
+      const { mona } = await teams();
+      const ids = (length: number) => Array.from({ length }, () => randomUUID());
+      expect(await s.changeLeads(mona.viewer, { leadIds: ids(101), status: "new" })).toEqual({ ok: false, error: "too_many" });
+      const all = await s.changeLeads(mona.viewer, { leadIds: ids(100), status: "new" });
+      expect(all).toMatchObject({ ok: true, changed: 0 });
+      const once = randomUUID();
+      expect(await s.changeLeads(mona.viewer, { leadIds: Array.from({ length: 101 }, () => once), status: "new" }), "one, asked for often").toEqual({ ok: true, changed: 0, refused: [{ leadId: once, code: "not_found" }] });
+      for (const input of [{ leadIds: [], status: "new" }, { leadIds: ids(1) }, { leadIds: ["x"], status: "new" }, { leadIds: ids(1), status: "won" }, { leadIds: ids(1), nextFollowUp: "x" }, { leadIds: ids(1), status: "new", ownerMemberId: mona.id }, null])
+        expect(await s.changeLeads(mona.viewer, input as never), JSON.stringify(input)).toMatchObject({ ok: false, error: "invalid" });
+    });
+
+    it("somebody who reaches nothing now gets not found for each; a manager changes their team's and no other's", async () => {
+      const { manager, other, mona } = await teams();
+      const mine = await lead({ ownerMemberId: mona.id });
+      const not = { ok: true, changed: 0, refused: [{ leadId: mine.id, code: "not_found" }] };
+      const paused = await person({ status: "paused" });
+      for (const viewer of [other.viewer, paused.viewer, { kind: "member", userId: randomUUID() } as const]) expect(await s.changeLeads(viewer, { leadIds: [mine.id], status: "interested" })).toEqual(not);
+      open.team = false;
+      expect(await s.changeLeads(mona.viewer, { leadIds: [mine.id], status: "interested" })).toEqual(not);
+      open.team = true;
+      expect(await read(mine.id)).toEqual(mine);
+      expect(await s.changeLeads(manager.viewer, { leadIds: [mine.id], status: "interested" })).toMatchObject({ changed: 1, refused: [] });
+      expect((await history(mine.id)).map((row) => row.actorId)).toEqual([manager.id]);
+    });
+
+    it("two people at once, in opposite orders: both end, and every lead is saved", async () => {
+      const { mona, manager } = await teams();
+      const ids = [];
+      for (let at = 0; at < 20; at++) ids.push((await lead({ ownerMemberId: mona.id })).id);
+      const answers = await Promise.all([s.changeLeads(mona.viewer, { leadIds: ids, status: "contacted" }), s.changeLeads(manager.viewer, { leadIds: [...ids].reverse(), status: "interested" })]);
+      expect(answers).toEqual([{ ok: true, changed: 20, refused: [] }, { ok: true, changed: 20, refused: [] }]);
+      expect(new Set(await Promise.all(ids.map(async (id) => (await read(id)).status))).size, "one after the other").toBe(1);
+    });
+  });
+
+  it("a status chosen from an old page is refused when the lead has another by now", async () => {
+    const { mona, manager } = await teams();
+    const mine = await lead({ ownerMemberId: mona.id });
+    expect(await s.setLeadStatus(manager.viewer, { leadId: mine.id, from: "new", status: "contacted" })).toMatchObject({ ok: true });
+    expect(await s.setLeadStatus(mona.viewer, { leadId: mine.id, from: "new", status: "interested" })).toEqual({ ok: false, error: "changed" });
+    expect((await read(mine.id)).status).toBe("contacted");
+    expect(await s.setLeadStatus(mona.viewer, { leadId: mine.id, from: "new", status: "contacted" }), "both wanted the same").toMatchObject({ ok: true });
+    expect(await history(mine.id)).toHaveLength(1);
+    // Two at the same moment: one is saved.
+    const both = await Promise.all([s.setLeadStatus(mona.viewer, { leadId: mine.id, from: "contacted", status: "interested" }), s.setLeadStatus(manager.viewer, { leadId: mine.id, from: "contacted", status: "no_response" })]);
+    expect(both.map((answer) => (answer.ok ? "saved" : answer.error)).sort()).toEqual(["changed", "saved"]);
+    await d.db.update(d.salesLeads).set({ status: "invited" }).where(eq(d.salesLeads.id, mine.id));
+    expect(await s.setLeadStatus(mona.viewer, { leadId: mine.id, from: "contacted", status: "new" }), "the system took it meanwhile").toEqual({ ok: false, error: "changed" });
+  });
+
+  describe("the board", () => {
+    it("fifty of each status and how many there are; then the next ones, none twice and none missing", async () => {
+      const { mona, manager, ali, stranger } = await teams();
+      const all: string[] = [];
+      for (let at = 0; at < 103; at++) all.push((await lead({ ownerMemberId: mona.id, createdAt: new Date(Date.UTC(2026, 10, 1, 0, at)).toISOString() })).id);
+      all.reverse();
+      const paid = await lead({ ownerMemberId: mona.id, status: "paid" });
+      const theirs = await lead({ ownerMemberId: ali.id, status: "interested" });
+      const board = await s.leadColumns(mona.viewer, {});
+      expect(Object.keys(board)).toEqual([...LEAD_STATUSES]);
+      expect(board.new!.rows.map((row) => row.id)).toEqual(all.slice(0, 50));
+      expect([board.new!.total, board.paid!.total, board.interested!.total]).toEqual([103, 1, 0]);
+      expect(board.paid!.rows[0]).toMatchObject({ id: paid.id, owner: { id: mona.id } });
+
+      // One of the fifty leaves the column meanwhile: the next ones still start where the page ends.
+      await s.setLeadStatus(mona.viewer, { leadId: all[3]!, status: "contacted" });
+      const seen = all.slice(0, 50).filter((id) => id !== all[3]);
+      const more = await s.leadColumns(mona.viewer, { status: "new", seen });
+      expect(Object.keys(more)).toEqual(["new"]);
+      expect(more.new!.rows.map((row) => row.id)).toEqual(all.slice(50, 100));
+      expect(more.new!.total).toBe(102);
+      expect((await s.leadColumns(mona.viewer, { status: "new", seen: [...seen, ...all.slice(50, 100)] })).new!.rows.map((row) => row.id)).toEqual(all.slice(100));
+
+      expect((await s.leadColumns(manager.viewer, {})).interested!.rows.map((row) => row.id)).toEqual([theirs.id]);
+      expect((await s.leadColumns(manager.viewer, { ownerId: mona.id })).interested!.total).toBe(0);
+      for (const viewer of [stranger.viewer, (await person({ status: "paused" })).viewer]) expect((await s.leadColumns(viewer, { status: "new", seen: [] })).new).toEqual({ rows: [], total: 0 });
+    });
+
+    it("takes the list's filters, and never trips over a wrong one", async () => {
+      const { mona } = await teams();
+      const [late, books] = [await lead({ ownerMemberId: mona.id, nextFollowUp: addCalendarDays(today, -1), status: "contacted" }), await lead({ ownerMemberId: mona.id, industry: "books", status: "contacted" })];
+      const found = async (filter: object) => (await s.leadColumns(mona.viewer, filter as never)).contacted?.rows.map((row) => row.id);
+      expect(await found({ due: "now" })).toEqual([late.id]);
+      expect(await found({ industry: "books" })).toEqual([books.id]);
+      for (const filter of [{ industry: "guns" }, { ownerId: "x" }, { status: "won" }, { seen: ["x"] }, { seen: "x" }, { seen: Array.from({ length: 2001 }, () => randomUUID()) }, null]) expect(Object.values(await s.leadColumns(mona.viewer, filter as never)).every(({ total, rows }) => total === 0 && rows.length === 0), JSON.stringify(filter)?.slice(0, 60)).toBe(true);
+    });
+  });
+
+  it("who a manager can give leads to, and what each has to do: open and late ones, counted together", async () => {
+    const { manager, other, mona, ali } = await teams();
+    await person({ managerId: manager.id, status: "paused" });
+    await person({ managerId: manager.id, status: "ended", endedOn: "2026-06-01" });
+    const late = addCalendarDays(today, -1);
+    await lead({ ownerMemberId: mona.id, nextFollowUp: late });
+    await lead({ ownerMemberId: mona.id, nextFollowUp: today });
+    await lead({ ownerMemberId: mona.id });
+    for (const status of ["not_interested", "paid"]) await lead({ ownerMemberId: mona.id, nextFollowUp: late, status });
+    await lead({ ownerMemberId: manager.id, nextFollowUp: late });
+    const people = await s.leadReceivers(manager.viewer);
+    expect(people!.map(({ id, open, overdue }) => ({ id, open, overdue })).sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+      [{ id: manager.id, open: 1, overdue: 1 }, { id: mona.id, open: 3, overdue: 1 }, { id: ali.id, open: 0, overdue: 0 }].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+    expect(Object.keys(people![0]!).sort(), "no login, no email").toEqual(["id", "name", "open", "overdue"]);
+    // Each of them can really be given leads.
+    for (const { id } of people!) expect(await s.assignLeads(manager.viewer, { leadIds: [(await lead({ teamManagerId: manager.id })).id], to: { memberId: id } })).toMatchObject({ ok: true, moved: 1 });
+    expect((await s.leadReceivers(other.viewer))!.map(({ id }) => id)).not.toContain(mona.id);
+    expect(await s.leadReceivers(mona.viewer), "a specialist gives nothing").toBeNull();
+    open.team = false;
+    expect(await s.leadReceivers(manager.viewer)).toBeNull();
+  });
+
+  it("a manager can't share evenly with somebody of another team, and then nobody gets any", async () => {
+    const { manager, mona, ali, stranger } = await teams();
+    const pool = [await lead({ teamManagerId: manager.id }), await lead({ teamManagerId: manager.id })];
+    const leadIds = pool.map(({ id }) => id);
+    expect(await s.assignLeads(manager.viewer, { leadIds, to: { evenly: [mona.id, stranger.id] } })).toEqual({ ok: false, error: "assignee_invalid", assigneeIds: [stranger.id] });
+    for (const row of pool) expect(await read(row.id)).toEqual(row);
+    expect(await s.assignLeads(manager.viewer, { leadIds, to: { evenly: [mona.id, ali.id] } })).toMatchObject({ moved: 2, skipped: 0 });
+    expect((await Promise.all(leadIds.map(async (id) => (await read(id)).ownerMemberId))).sort()).toEqual([mona.id, ali.id].sort());
   });
 
   it("no log or error holds a phone or an email", async () => {

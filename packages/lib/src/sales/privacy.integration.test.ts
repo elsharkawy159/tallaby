@@ -206,6 +206,24 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       const { viewer, leadId } = await leadOf(p);
       return [await s.assignLeads(viewer, { leadIds: [leadId], to: null }), await s.assignLeads({ kind: "admin", userId: runner }, { leadIds: [leadId], to: null })];
     },
+    changeLeads: async (p) => {
+      const { viewer, leadId } = await leadOf(p);
+      return [await s.changeLeads(viewer, { leadIds: [leadId, randomUUID()], status: "interested", nextFollowUp: null }), await s.changeLeads(viewer, { leadIds: [leadId], status: "paid" })];
+    },
+    leadColumns: async (p) => {
+      const { viewer } = await leadOf(p);
+      const seen = [await s.leadColumns(viewer, {}), await s.leadColumns({ kind: "admin", userId: runner }, { ownerId: p.memberId, status: "new" })];
+      expect(seen.map((board) => board.new!.total)).toEqual([1, 1]);
+      return seen;
+    },
+    leadReceivers: async (p) => {
+      await leadOf(p);
+      const specialist = await s.leadReceivers({ kind: "member", userId: p.userId });
+      await d.db.update(d.salesMembers).set({ role: "manager" }).where(inArray(d.salesMembers.id, [p.memberId]));
+      const people = await s.leadReceivers({ kind: "member", userId: p.userId });
+      expect([specialist, people?.length]).toEqual([null, 1]);
+      return people;
+    },
     checkImport: async (p) => {
       const rows = [{ row: 2, cells: { businessName: "Shop", email: p.email } }];
       return [await s.checkImport(owner, { rows }), await s.checkImport(runner, { rows }), await s.checkImport(p.userId, { rows })];

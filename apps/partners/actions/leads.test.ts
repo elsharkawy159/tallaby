@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LeadErrorCode } from "@workspace/lib/sales/leads";
 
 const now = vi.hoisted(() => ({ user: "login" as string | null, member: null as object | null }));
-const calls = vi.hoisted(() => ({ createLead: vi.fn(), updateLead: vi.fn(), setLeadStatus: vi.fn(), logContact: vi.fn(), listLeads: vi.fn(), getLead: vi.fn() }));
+const calls = vi.hoisted(() => ({ createLead: vi.fn(), updateLead: vi.fn(), setLeadStatus: vi.fn(), logContact: vi.fn(), changeLeads: vi.fn(), assignLeads: vi.fn(), leadColumns: vi.fn(), listLeads: vi.fn(), getLead: vi.fn() }));
 const log = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/session.server", () => ({ freshUserId: async () => now.user }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
@@ -10,7 +10,7 @@ vi.mock("@workspace/db/log", () => ({ logServerError: log }));
 vi.mock("@workspace/lib/sales/server", () => ({ getTeamMember: async () => now.member, ...calls }));
 
 import { refresh } from "next/cache";
-import { addLead, recordContact, saveLead, searchLeads, setLeadStatus } from "./leads";
+import { addLead, changeLeads, findCard, giveLeads, moreCards, moveLead, recordContact, saveLead, searchLeads, setLeadStatus } from "./leads";
 
 const member = { id: "member-1", role: "specialist", status: "active" };
 const viewer = { kind: "member", userId: "login" };
@@ -22,6 +22,11 @@ const ALL = {
   setLeadStatus: () => setLeadStatus({ leadId, status: "interested" }),
   recordContact: () => recordContact({ leadId, kind: "call" }),
   searchLeads: () => searchLeads({ search: "Hoda", page: 1 }),
+  moveLead: () => moveLead({ leadId, from: "new", status: "contacted" }),
+  findCard: () => findCard({ leadId }),
+  moreCards: () => moreCards({ status: "new", seen: [leadId], filters: { view: "all" } }),
+  changeLeads: () => changeLeads({ leadIds: [leadId], status: "interested" }),
+  giveLeads: () => giveLeads({ leadIds: [leadId], to: { memberId: "ali" } }),
 };
 
 describe("an employee's leads", () => {
@@ -30,6 +35,10 @@ describe("an employee's leads", () => {
     vi.clearAllMocks();
     calls.createLead.mockResolvedValue({ ok: true, leadId, updatedAt: "y", phoneOfMerchant: false });
     for (const call of [calls.updateLead, calls.setLeadStatus, calls.logContact]) call.mockResolvedValue({ ok: true, updatedAt: "y", status: "contacted" });
+    calls.changeLeads.mockResolvedValue({ ok: true, changed: 1, refused: [] });
+    calls.assignLeads.mockResolvedValue({ ok: true, moved: 1, skipped: 0 });
+    calls.leadColumns.mockResolvedValue({ new: { rows: [], total: 0 } });
+    calls.getLead.mockResolvedValue(null);
     calls.listLeads.mockResolvedValue({ rows: [], total: 0, counts: {} });
     Object.assign(now, { user: "login", member });
   });
@@ -44,6 +53,41 @@ describe("an employee's leads", () => {
     expect(refresh, "a search changes no page").toHaveBeenCalledTimes(4);
   });
 
+  it("a move, many at once and giving leads run as the same login, never as one the browser names", async () => {
+    expect(await ALL.moveLead()).toEqual({ error: null });
+    expect(await ALL.changeLeads()).toEqual({ error: null, changed: 1, refused: [] });
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(await ALL.findCard()).toEqual({ error: null, card: null });
+    expect(await ALL.moreCards()).toEqual({ error: null, cards: [], total: 0 });
+    expect(refresh, "reading changes no page").toHaveBeenCalledTimes(2);
+    for (const call of [calls.setLeadStatus, calls.changeLeads, calls.getLead, calls.leadColumns]) expect(call.mock.calls.map(([who]) => who)).toEqual([viewer]);
+    expect(calls.setLeadStatus.mock.calls[0]![1]).toEqual({ leadId, from: "new", status: "contacted" });
+    expect(calls.leadColumns.mock.calls[0]![1], "their own, unless they ask for the team").toMatchObject({ ownerId: "member-1", status: "new", seen: [leadId] });
+  });
+
+  it("only a manager gives leads, and their team's are the ones of their own record", async () => {
+    expect(await ALL.giveLeads()).toEqual({ error: "not_allowed" });
+    expect(calls.assignLeads).not.toHaveBeenCalled();
+    now.member = { ...member, role: "manager" };
+    expect(await ALL.giveLeads()).toEqual({ error: null, moved: 1, skipped: 0 });
+    await giveLeads({ leadIds: [leadId], to: "team" });
+    await giveLeads({ leadIds: [leadId], to: { evenly: ["ali", "mona"] } });
+    expect(calls.assignLeads.mock.calls).toEqual([{ memberId: "ali" }, { teamManagerId: "member-1" }, { evenly: ["ali", "mona"] }].map((to) => [viewer, { leadIds: [leadId], to }]));
+  });
+
+  it("a refused move answers the card as it is saved now, and brings the page again", async () => {
+    calls.getLead.mockResolvedValue({ id: leadId, businessName: "Hoda", contactName: null, status: "interested", nextFollowUp: null, merchant: null, forgotten: false, owner: { id: "member-1", name: "Me" }, email: "hoda@example.test", phone: "01012345678", phoneKey: "201012345678", history: [] });
+    calls.setLeadStatus.mockResolvedValue({ ok: false, error: "changed" });
+    const card = { id: leadId, businessName: "Hoda", contactName: null, status: "interested", nextFollowUp: null, merchant: null, forgotten: false, mine: true, owner: null };
+    expect(await ALL.moveLead(), "without a contact").toEqual({ error: "changed", card });
+    calls.setLeadStatus.mockResolvedValue({ ok: false, error: "is_lead", whose: "another" });
+    expect(await ALL.moveLead()).toEqual({ error: "is_lead", card });
+    calls.getLead.mockResolvedValue(null);
+    calls.setLeadStatus.mockResolvedValue({ ok: false, error: "not_found" });
+    expect(await ALL.moveLead()).toEqual({ error: "not_found", card: null });
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
   it.each([
     ["signed_out", { user: null }],
     ["team_closed", { member: null }],
@@ -51,6 +95,7 @@ describe("an employee's leads", () => {
     ["team_paused", { member: { ...member, status: "paused" } }],
   ])("%s: nothing runs", async (error, state) => {
     Object.assign(now, state);
+    if (now.member) Object.assign(now.member, { role: "manager" });
     for (const run of Object.values(ALL)) expect(await run()).toEqual({ error });
     expect(Object.values(calls).flatMap((call) => call.mock.calls)).toEqual([]);
   });
@@ -81,8 +126,9 @@ describe("an employee's leads", () => {
 
   it("what fails is logged without what was typed or searched", async () => {
     for (const call of Object.values(calls)) call.mockRejectedValue(new Error("database"));
+    now.member = { ...member, role: "manager" };
     for (const run of Object.values(ALL)) expect(await run()).toEqual({ error: "generic" });
-    expect(log).toHaveBeenCalledTimes(5);
+    expect(log).toHaveBeenCalledTimes(Object.keys(ALL).length);
     for (const secret of ["Hoda", "01012345678", "Giza"]) expect(JSON.stringify(log.mock.calls)).not.toContain(secret);
   });
 });

@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { DataTable, type Column } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { PickLead } from "./bulk.client";
 import { FollowUp, LeadName, LeadStatusBadge, LeadStore, nameOf } from "./lead-parts";
 import type { LeadItem } from "./leads.lib";
 
@@ -14,7 +15,7 @@ export function LeadsTable({ rows, today, withOwner }: { rows: LeadItem[]; today
       header: t("columns.lead"),
       phone: "title",
       cell: (lead) => (
-        <>
+        <PickLead lead={lead}>
           <Link href={`/team/leads/${lead.id}`} className="inline-flex min-h-8 items-center font-semibold text-(--s-link)">
             <LeadName lead={lead} />
           </Link>
@@ -24,7 +25,7 @@ export function LeadsTable({ rows, today, withOwner }: { rows: LeadItem[]; today
               <LeadStore merchant={lead.merchant} />
             </span>
           )}
-        </>
+        </PickLead>
       ),
     },
     { key: "status", header: t("columns.status"), phone: "end", cell: (lead) => <LeadStatusBadge status={lead.status} /> },

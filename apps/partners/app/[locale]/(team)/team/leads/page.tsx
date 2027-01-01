@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { can } from "@workspace/lib/sales";
 import { AddLead } from "@/components/leads/add-lead.client";
-import { LoadingCards, PageContainer, PageHeader } from "@/components/ui";
+import { Button, LoadingCards, PageContainer, PageHeader } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { requireMember, requireTeamLogin } from "@/lib/auth/session.server";
 import { leadsQuery, type AddressParams } from "@/lib/list-query.lib";
 import { LeadsData } from "./leads.data";
@@ -21,7 +23,18 @@ export default async function TeamLeadsPage({ searchParams }: { searchParams: Pr
   const [t, params] = await Promise.all([getTranslations("team.leads"), searchParams]);
   return (
     <PageContainer>
-      <PageHeader title={t("title")} description={t("body")} actions={member.employed && <AddLead />} />
+      <PageHeader title={t("title")} description={t("body")} actions={
+          member.employed && (
+            <>
+              {can(member.role, "leads.assign") && (
+                <Button asChild variant="outline">
+                  <Link href="/team/leads/assign">{t("assign.open")}</Link>
+                </Button>
+              )}
+              <AddLead />
+            </>
+          )
+        } />
       <Suspense fallback={<LoadingCards label={t("loading")} cards={1} />}>
         <LeadsData member={member} userId={userId} query={leadsQuery(params)} />
       </Suspense>

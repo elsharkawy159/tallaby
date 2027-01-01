@@ -1,11 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
-import type { LeadErrorCode, LeadInput, LeadResult, LeadStatus } from "@workspace/lib/sales/leads";
-import { createLead, logContact, setLeadStatus as saveStatus, updateLead } from "@workspace/lib/sales/server";
+import type { LeadErrorCode, LeadInput, LeadResult, LeadsChanged, LeadStatus } from "@workspace/lib/sales/leads";
+import { assignLeads, changeLeads as saveChanges, createLead, logContact, setLeadStatus as saveStatus, updateLead } from "@workspace/lib/sales/server";
 import { createSharedRateLimiter } from "@workspace/redis";
+import type { BoardColumn, LeadCard } from "@/components/leads/board.lib";
 import type { LeadItem } from "@/components/leads/leads.lib";
-import { findLeads } from "@/lib/leads-view.server";
+import { cardView, findLeads, nextCards } from "@/lib/leads-view.server";
+import { leadsQuery, type AddressParams } from "@/lib/list-query.lib";
 import { fewTries } from "@/lib/own-action.server";
 import { teamAction, type TeamActionError } from "@/lib/team-action.server";
 
@@ -47,4 +49,48 @@ export async function recordContact(input: Parameters<typeof logContact>[1]): Pr
 /** Here and not in the page's address: a name, a phone or an email is somebody's. */
 export async function searchLeads(input: { search: string; team?: boolean; page: number }): Promise<LeadAnswer<{ rows: LeadItem[]; total: number; page: number; pages: number }>> {
   return teamAction("search leads", "leads.own", async (id, userId) => ({ error: null, ...(await findLeads({ id, userId }, input)) }), workTries);
+}
+
+/** A card put in another column. `from` is the column it was taken from: somebody may have moved it since. Refused: `card` is as it is saved now, null when it isn't theirs any more. */
+export async function moveLead({ leadId, from, status }: { leadId: string; from: LeadStatus; status: LeadStatus }): Promise<LeadAnswer | (LeadRefused & { card: LeadCard | null })> {
+  return teamAction(
+    "move lead",
+    "leads.own",
+    async (id, userId) => {
+      const result = await saveStatus(viewer(userId), { leadId, from, status });
+      // Also after a refusal: nothing is typed on a board, and it showed something old.
+      refresh();
+      return result.ok ? { error: null } : { error: result.error, ...(result.leadId && { leadId: result.leadId }), card: await cardView({ id, userId }, leadId) };
+    },
+    workTries,
+  );
+}
+
+/** Where a card is now, after a move whose answer never came. */
+export async function findCard({ leadId }: { leadId: string }): Promise<LeadAnswer<{ card: LeadCard | null }>> {
+  return teamAction("find card", "leads.own", async (id, userId) => ({ error: null, card: await cardView({ id, userId }, leadId) }), workTries);
+}
+
+/** The next cards of a column. `filters` are those of the page's address, and read as such. */
+export async function moreCards({ status, seen, filters }: { status: LeadStatus; seen: string[]; filters: AddressParams }): Promise<LeadAnswer<BoardColumn>> {
+  return teamAction("more cards", "leads.own", async (id, userId) => ({ error: null, ...(await nextCards({ id, userId }, leadsQuery(filters), status, seen)) }), workTries);
+}
+
+export async function changeLeads(input: Parameters<typeof saveChanges>[1]): Promise<LeadAnswer<LeadsChanged>> {
+  return teamAction("change leads", "leads.own", async (_, userId) => answer(await saveChanges(viewer(userId), input), ({ changed, refused }) => ({ changed, refused })), workTries);
+}
+
+/** Gives leads to somebody of the manager's own team, evenly to several of them, or back to the team. */
+export async function giveLeads({ leadIds, to }: { leadIds: string[]; to: { memberId: string } | { evenly: string[] } | "team" }): Promise<LeadAnswer<{ moved: number; skipped: number }>> {
+  return teamAction(
+    "give leads",
+    "leads.assign",
+    async (id, userId) => {
+      const result = await assignLeads(viewer(userId), { leadIds, to: to === "team" ? { teamManagerId: id } : to });
+      // The people to choose from are old.
+      if (!result.ok && result.error === "assignee_invalid") refresh();
+      return answer(result, ({ moved, skipped }) => ({ moved, skipped }));
+    },
+    workTries,
+  );
 }

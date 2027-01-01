@@ -23,8 +23,8 @@ export { emptyOldInvites, endInviteByProvider, failInviteMail, finishInviteMail,
 export type { InviteMail } from "./invites/emails.server";
 export { isInviteLink, readInvitedLogin, storeFromInvite, withInvitedLogin } from "./invites/login.server";
 export type { InvitedLogin } from "./invites/login.server";
-export { assignLeads, createLead, getLead, listLeads, logContact, setLeadStatus, updateLead } from "./leads/leads.server";
-export type { AssignLeadsInput, LeadReceiver, LogContactInput, UpdateLeadInput } from "./leads/leads.server";
+export { assignLeads, changeLeads, createLead, getLead, leadColumns, leadReceivers, listLeads, logContact, setLeadStatus, updateLead } from "./leads/leads.server";
+export type { AssignLeadsInput, ChangeLeadsInput, LeadReceiver, LogContactInput, UpdateLeadInput } from "./leads/leads.server";
 export { checkImport, exportLeads, finishImport, importBatch, listImports, startImport } from "./leads/import.server";
 export type { ImportBatchInput, StartImportInput } from "./leads/import.server";
 export { repairLeads } from "./leads/system.server";

@@ -3,9 +3,10 @@
  * @workspace/lib/sales/server decide what they reach; here only what a page needs goes on to
  * the browser: no id of a colleague, a merchant or an invite. Server-only.
  */
-import { LEADS_PAGE_SIZE, type LeadActivity, type LeadHolder, type LeadRow, type LeadStatus, type LeadViewer } from "@workspace/lib/sales/leads";
-import { getLead, listLeads } from "@workspace/lib/sales/server";
-import type { HistoryHolder, HistoryItem, LeadItem, LeadView } from "@/components/leads/leads.lib";
+import { LEADS_PAGE_MAX, LEADS_PAGE_SIZE, type LeadActivity, type LeadHolder, type LeadRow, type LeadStatus, type LeadViewer } from "@workspace/lib/sales/leads";
+import { getLead, leadColumns, leadReceivers, listLeads } from "@workspace/lib/sales/server";
+import type { BoardColumn, BoardData, LeadCard } from "@/components/leads/board.lib";
+import type { HistoryHolder, HistoryItem, LeadItem, LeadReceiver, LeadView } from "@/components/leads/leads.lib";
 import { pageOf, type leadsQuery } from "./list-query.lib";
 
 /** Who asks, from the session: the record in the team, and the login behind it. */
@@ -31,17 +32,63 @@ const itemOf = (me: Me, row: LeadRow): LeadItem => ({
   owner: row.owner && row.owner.id !== me.id ? row.owner.name : null,
 });
 
+/** A card has no phone or email: they are on the lead's page. */
+function cardOf(me: Me, row: LeadRow): LeadCard {
+  const { id, businessName, contactName, status, nextFollowUp, merchant, forgotten, mine, owner } = itemOf(me, row);
+  return { id, businessName, contactName, status, nextFollowUp, merchant, forgotten, mine, owner };
+}
+
 export type LeadsQuery = Omit<ReturnType<typeof leadsQuery>, "view"> & { view: "due" | "all" };
+type Filters = Pick<LeadsQuery, "view"> & Partial<LeadsQuery>;
+
+/** What the list and the board both ask for. */
+const filtersOf = (me: Me, { view, whose, industry, sort }: Filters) => ({ ...scope(me, whose === "team"), industry, ...(view === "due" ? ({ due: "now", sort: "follow_up" } as const) : { sort }) });
+
+/** How many each tab has without the filters. */
+async function tabsOf(me: Me, whose: LeadsQuery["whose"]) {
+  const mine = scope(me, whose === "team");
+  const [due, all] = await Promise.all([listLeads(viewer(me), { ...mine, due: "now", page: 1, size: 1 }), listLeads(viewer(me), { ...mine, page: 1, size: 1 })]);
+  return { due: due.total, all: all.total };
+}
 
 /** One page of the list, and how many each tab has without the filters. */
-export async function leadsView(me: Me, { view, whose, status, industry, sort, page }: Pick<LeadsQuery, "view" | "page"> & Partial<LeadsQuery>) {
-  const mine = scope(me, whose === "team");
-  const [list, due, all] = await Promise.all([
-    listLeads(viewer(me), { ...mine, status, industry, page, ...(view === "due" ? { due: "now", sort: "follow_up" } : { sort }) }),
-    listLeads(viewer(me), { ...mine, due: "now", page: 1 }),
-    listLeads(viewer(me), { ...mine, page: 1 }),
-  ]);
-  return { rows: list.rows.map((row) => itemOf(me, row)), total: list.total, counts: list.counts, tabs: { due: due.total, all: all.total }, ...pageOf(page, list.total, LEADS_PAGE_SIZE) };
+export async function leadsView(me: Me, query: Filters & Pick<LeadsQuery, "page">) {
+  const { status, page } = query;
+  const [list, tabs] = await Promise.all([listLeads(viewer(me), { ...filtersOf(me, query), status, page }), tabsOf(me, query.whose)]);
+  return { rows: list.rows.map((row) => itemOf(me, row)), total: list.total, counts: list.counts, tabs, ...pageOf(page, list.total, LEADS_PAGE_SIZE) };
+}
+
+/** The same leads on a board: the first cards of every status. A chosen status isn't asked for, since each has its column. */
+export async function boardView(me: Me, query: Filters) {
+  const [columns, tabs] = await Promise.all([leadColumns(viewer(me), filtersOf(me, query)), tabsOf(me, query.whose)]);
+  const board = Object.fromEntries(Object.entries(columns).map(([status, column]) => [status, { cards: column.rows.map((row) => cardOf(me, row)), total: column.total }])) as BoardData;
+  return { board, tabs };
+}
+
+/** The next cards of one column. */
+export async function nextCards(me: Me, query: Filters, status: LeadStatus, seen: string[]): Promise<BoardColumn> {
+  const { rows, total } = (await leadColumns(viewer(me), { ...filtersOf(me, query), status, seen }))[status] ?? { rows: [], total: 0 };
+  return { cards: rows.map((row) => cardOf(me, row)), total };
+}
+
+/** One card as it is saved now, or null when it isn't theirs to see. */
+export async function cardView(me: Me, leadId: string): Promise<LeadCard | null> {
+  const lead = await getLead(viewer(me), leadId);
+  return lead && cardOf(me, lead);
+}
+
+/** Who a manager can give leads to, or null for anybody else. The ids are of the team's records: no login, no email. */
+export async function receiversOf(me: Me): Promise<LeadReceiver[] | null> {
+  const people = await leadReceivers(viewer(me));
+  return people && people.map(({ id, name, open, overdue }) => ({ id, name, open, overdue, you: id === me.id }));
+}
+
+/** The leads of a manager's team that nobody has yet, and who can get them. Null for anybody else. */
+export async function assignView(me: Me, { status, industry, sort, page }: Partial<LeadsQuery> & Pick<LeadsQuery, "page">) {
+  const people = await receiversOf(me);
+  if (!people) return null;
+  const { rows, total, counts } = await listLeads(viewer(me), { ownerId: "none", status, industry, sort, page, size: LEADS_PAGE_MAX });
+  return { people, rows: rows.map((row) => itemOf(me, row)), total, counts, ...pageOf(page, total, LEADS_PAGE_MAX) };
 }
 
 /** What is searched for stays out of addresses and logs: only an action asks this. */
@@ -52,7 +99,7 @@ export async function findLeads(me: Me, { search, team, page }: { search: string
 
 /** Their own follow-ups: today's, and those that are late. */
 export async function followUps(me: Me): Promise<{ today: number; overdue: number }> {
-  const [today, overdue] = await Promise.all((["today", "overdue"] as const).map((due) => listLeads(viewer(me), { ...scope(me, false), due, page: 1 })));
+  const [today, overdue] = await Promise.all((["today", "overdue"] as const).map((due) => listLeads(viewer(me), { ...scope(me, false), due, page: 1, size: 1 })));
   return { today: today!.total, overdue: overdue!.total };
 }
 

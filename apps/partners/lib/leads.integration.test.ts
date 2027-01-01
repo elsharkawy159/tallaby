@@ -187,4 +187,96 @@ describe.skipIf(!TEST_DATABASE_URL)("an employee's leads (integration)", { timeo
       "businessName", "city", "contactName", "createdAt", "email", "forgotten", "history", "id", "industry", "inviteState", "lastContactedAt", "merchant", "mine", "nextFollowUp", "note", "owner", "phone", "phoneKey", "phoneOfMerchant", "score", "socialLinks", "source", "status", "updatedAt", "website",
     ]);
   });
+
+  /* The board, many at once, and giving leads out. */
+
+  const board = async (me: Me, query: object = {}) => (await views.boardView(me, { view: "all", ...query })).board;
+  const idsOf = (data: Awaited<ReturnType<typeof board>>) => Object.values(data).flatMap(({ cards }) => cards.map(({ id }) => id));
+
+  it("the board, its next cards and one card hold nobody else's, and no contact", async () => {
+    const me = await person({ managerId: manager.id });
+    const [mine, theirs] = [await lead({ ownerMemberId: me.id, status: "interested" }), await lead({ ownerMemberId: ali.id, status: "interested" })];
+    for (const whose of [undefined, "team" as const]) expect(idsOf(await board(me, { whose })), "a specialist who asks for the team too").toEqual([mine.id]);
+    expect(idsOf(await board(manager, { whose: "team" }))).toEqual(expect.arrayContaining([mine.id, theirs.id]));
+    expect(idsOf(await board(manager))).not.toContain(mine.id);
+    expect(idsOf(await board(stranger, { whose: "team" }))).not.toContain(mine.id);
+    session.user = me.userId;
+    const more = (filters: Record<string, string>) => actions.moreCards({ status: "interested", seen: [], filters });
+    expect(await more({ view: "all", whose: "team" })).toMatchObject({ error: null, total: 1, cards: [{ id: mine.id }] });
+    expect(await more({ view: "all", ownerId: ali.id }), "nothing but the page's filters is read").toMatchObject({ cards: [{ id: mine.id }] });
+    expect([await actions.findCard({ leadId: mine.id }), await actions.findCard({ leadId: theirs.id })]).toEqual([{ error: null, card: expect.objectContaining({ id: mine.id }) }, { error: null, card: null }]);
+    const text = JSON.stringify([await board(me), await more({ view: "all" }), await actions.findCard({ leadId: mine.id })]);
+    for (const secret of [mine.email!, mine.phone!, me.id, me.userId, manager.id]) expect(text).not.toContain(secret);
+  });
+
+  it("a card moves only for who reaches it; two people at once, and the later one gets it as it is saved", async () => {
+    const row = await lead();
+    const move = (from: "new" | "contacted", status: "contacted" | "interested" | "paid") => actions.moveLead({ leadId: row.id, from, status });
+    for (const user of [ali.userId, stranger.userId]) {
+      session.user = user;
+      expect(await move("new", "contacted")).toEqual({ error: "not_found", card: null });
+    }
+    for (const [user, error] of [[partner, "team_closed"], [paused.userId, "team_paused"], [null, "signed_out"]] as const) {
+      session.user = user;
+      expect(await move("new", "contacted")).toEqual({ error });
+    }
+    expect(await read(row.id)).toEqual(row);
+    session.user = manager.userId;
+    expect(await move("new", "contacted")).toEqual({ error: null });
+    session.user = mona.userId;
+    expect(await move("new", "interested")).toMatchObject({ error: "changed", card: { id: row.id, status: "contacted" } });
+    expect(await move("contacted", "paid")).toMatchObject({ error: "system_status", card: { status: "contacted" } });
+    expect(await read(row.id), "a move records no contact").toMatchObject({ status: "contacted", lastContactedAt: null });
+  });
+
+  it("opening one again that a colleague's stands in the way of: back, and not a word of whose", async () => {
+    const other = await lead({ ownerMemberId: ali.id, businessName: "Ali's" });
+    const mine = await lead({ status: "not_interested", phone: other.phone, phoneKey: other.phoneKey });
+    const answer = await actions.moveLead({ leadId: mine.id, from: "not_interested", status: "interested" });
+    expect(answer).toEqual({ error: "is_lead", card: expect.objectContaining({ id: mine.id, status: "not_interested" }) });
+    for (const secret of ["Ali", other.id]) expect(JSON.stringify(answer)).not.toContain(secret);
+  });
+
+  it("many at once: how many changed, and why the rest weren't; out of reach is only not found", async () => {
+    const [mine, system, theirs, foreign] = [await lead(), await lead({ status: "paid" }), await lead({ ownerMemberId: ali.id }), await lead({ ownerMemberId: stranger.id })];
+    const leadIds = [mine.id, system.id, theirs.id, foreign.id];
+    const answer = await actions.changeLeads({ leadIds, status: "interested" });
+    if (answer.error !== null) throw new Error(inspect(answer));
+    expect(answer.changed).toBe(1);
+    expect(new Map(answer.refused.map(({ leadId, code }) => [leadId, code]))).toEqual(new Map([[system.id, "system_status"], [theirs.id, "not_found"], [foreign.id, "not_found"]]));
+    for (const row of [system, theirs, foreign]) expect(await read(row.id)).toEqual(row);
+    for (const [user, error] of [[partner, "team_closed"], [paused.userId, "team_paused"], [null, "signed_out"]] as const) {
+      session.user = user;
+      expect(await actions.changeLeads({ leadIds, status: "contacted" })).toEqual({ error });
+    }
+    expect((await read(mine.id)).status).toBe("interested");
+  });
+
+  it("a manager can't assign to another team, nor take another team's leads; a specialist can't assign at all", async () => {
+    const [pool, foreign] = [await lead({ ownerMemberId: null, teamManagerId: manager.id }), await lead({ ownerMemberId: stranger.id })];
+    for (const { userId } of [mona, stranger]) {
+      session.user = userId;
+      for (const to of [{ memberId: mona.id }, { evenly: [mona.id] }, "team" as const]) expect(await actions.giveLeads({ leadIds: [pool.id], to })).toEqual({ error: "not_allowed" });
+    }
+    session.user = manager.userId;
+    for (const to of [{ memberId: stranger.id }, { evenly: [mona.id, stranger.id] }]) expect(await actions.giveLeads({ leadIds: [pool.id], to })).toEqual({ error: "assignee_invalid" });
+    expect(await read(pool.id)).toEqual(pool);
+    expect(await actions.giveLeads({ leadIds: [pool.id, foreign.id], to: { memberId: ali.id } })).toEqual({ error: null, moved: 1, skipped: 1 });
+    expect([(await read(pool.id)).ownerMemberId, (await read(foreign.id)).ownerMemberId]).toEqual([ali.id, stranger.id]);
+    expect(await actions.giveLeads({ leadIds: [pool.id], to: "team" }), "back to the team").toMatchObject({ moved: 1 });
+    expect(await read(pool.id)).toMatchObject({ ownerMemberId: null, teamManagerId: manager.id });
+  });
+
+  it("the page that gives leads out: the team's unassigned ones and who can get them, with no login, email or pay", async () => {
+    const [pool, owned, foreign] = [await lead({ ownerMemberId: null, teamManagerId: manager.id }), await lead(), await lead({ ownerMemberId: null })];
+    const page = (await views.assignView(manager, { page: 1 }))!;
+    const ids = page.rows.map(({ id }) => id);
+    expect(ids).toContain(pool.id);
+    for (const row of [owned, foreign]) expect(ids).not.toContain(row.id);
+    expect(page.people.map(({ id, you }) => [id, you])).toEqual(expect.arrayContaining([[manager.id, true], [mona.id, false], [ali.id, false]]));
+    expect(page.people.map(({ id }) => id)).not.toContain(stranger.id);
+    expect(Object.keys(page.people[0]!).sort()).toEqual(["id", "name", "open", "overdue", "you"]);
+    for (const secret of [mona.userId, manager.userId, "salary", "bonus", "target"]) expect(JSON.stringify(page)).not.toContain(secret);
+    for (const me of [mona, stranger, paused]) expect(await views.assignView(me, { page: 1 })).toBeNull();
+  });
 });
