@@ -150,7 +150,10 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
       const p = await person();
       expect(await s.getOwnMonth(p.userId, "2025-12")).toEqual(notFound);
       expect(await s.getOwnMonth(p.userId, nextMonth(now))).toEqual(notFound);
-      for (const month of ["2026-13", "2026-1", "", "x' OR 1=1"]) expect(await s.getOwnMonth(p.userId, month)).toEqual({ ok: false, error: "invalid", fields: ["month"] });
+      const boss = await manager();
+      for (const month of ["2026-13", "2026-1", "", "x' OR 1=1", "0000-01", "0001-01", "2019-12"])
+        for (const answer of [await s.getOwnMonth(p.userId, month), await s.getTeamMonth(boss.userId, month)]) expect(answer).toEqual({ ok: false, error: "invalid", fields: ["month"] });
+      for (const month of ["2020-01", "9999-12"]) expect(await s.getOwnMonth(p.userId, month)).toEqual(notFound);
     });
 
     it("nobody else, and nobody while the team is closed", async () => {
@@ -234,13 +237,20 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
     return queries;
   }
 
-  /** A lead somebody was given, with what happened to it. */
-  async function lead(ownerMemberId: string | null, { givenTo = ownerMemberId ? [`member:${ownerMemberId}`] : [], givenAt, contactedBy, invited, ...values }: Partial<typeof d.salesLeads.$inferInsert> & { givenTo?: string[]; givenAt?: string; contactedBy?: string; invited?: boolean } = {}) {
-    const at = givenAt ?? new Date().toISOString();
-    const [row] = await d.db.insert(d.salesLeads).values({ businessName: "Hoda Shop", email: "x@example.test", emailKey: `${randomUUID()}@example.test`, ownerMemberId, createdBy: admin, ...(contactedBy && { lastContactedAt: at }), ...values }).returning();
-    const rows: (typeof d.salesLeadActivities.$inferInsert)[] = givenTo.map((toValue) => ({ leadId: row!.id, kind: "assignment", toValue, createdAt: at }));
-    if (contactedBy) rows.push(...["call", "whatsapp"].map((kind) => ({ leadId: row!.id, kind, actorKind: "member", actorId: contactedBy, createdAt: at })));
-    if (invited) rows.push({ leadId: row!.id, kind: "system", fromValue: "contacted", toValue: "invited", createdAt: at });
+  type Lead = Partial<typeof d.salesLeads.$inferInsert> & { givenTo?: string[]; givenAt?: string; stepsAt?: string; paidAt?: string; contactedBy?: string; invited?: boolean };
+  /**
+   * A lead somebody was given, with what happened to it at `stepsAt`: right after it was given, when
+   * left out. A merchant who registered or paid has the records of that, as the real ones do.
+   */
+  async function lead(ownerMemberId: string | null, { givenTo = ownerMemberId ? [`member:${ownerMemberId}`] : [], givenAt = new Date().toISOString(), stepsAt = new Date(Date.parse(givenAt) + 1).toISOString(), paidAt = stepsAt, contactedBy, invited, ...values }: Lead = {}) {
+    const registered = values.status === "registered" || values.status === "paid";
+    const merchantAccountId = registered ? track.merchant(randomUUID()) : null;
+    if (merchantAccountId) await d.db.insert(d.merchantAcquisitions).values({ merchantAccountId, merchantName: "Hoda Shop", registeredAt: stepsAt, source: "direct" });
+    if (merchantAccountId && values.status === "paid") await d.db.insert(d.merchantFirstPayments).values({ merchantAccountId, merchantName: "Hoda Shop", amount: "300.00", kind: "top_up", creditedAt: paidAt, topUpId: randomUUID(), rewardable: true });
+    const [row] = await d.db.insert(d.salesLeads).values({ businessName: "Hoda Shop", email: "x@example.test", emailKey: `${randomUUID()}@example.test`, ownerMemberId, createdBy: admin, merchantAccountId, ...(contactedBy && { lastContactedAt: stepsAt }), ...values }).returning();
+    const rows: (typeof d.salesLeadActivities.$inferInsert)[] = givenTo.map((toValue) => ({ leadId: row!.id, kind: "assignment", toValue, createdAt: givenAt }));
+    if (contactedBy) rows.push(...["call", "whatsapp"].map((kind) => ({ leadId: row!.id, kind, actorKind: "member", actorId: contactedBy, createdAt: stepsAt })));
+    if (invited) rows.push({ leadId: row!.id, kind: "system", fromValue: "contacted", toValue: "invited", createdAt: stepsAt });
     if (rows.length) await d.db.insert(d.salesLeadActivities).values(rows);
     return row!.id;
   }
@@ -291,6 +301,82 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
       await lead(null, { teamManagerId: boss.id, givenTo: [`team:${boss.id}`] });
       await lead(stranger.id);
       expect((await team(boss.userId)).funnel).toEqual({ given: 6, contacted: 4, invited: 3, registered: 2, paid: 1 });
+    });
+
+    it("the funnel counts a step only from when the lead was given (ruling D-6)", async () => {
+      const boss = await manager();
+      const a = await person({ managerId: boss.id });
+      const former = await person({ status: "ended", endedOn: today });
+      const spring = "2026-04-10T10:00:00Z";
+      const old = { contactedBy: former.id, stepsAt: spring };
+      await lead(a.id, old);
+      await lead(a.id, { ...old, status: "invited", invited: true });
+      await lead(a.id, { ...old, status: "registered" });
+      await lead(a.id, { ...old, status: "paid" });
+      expect((await team(boss.userId)).funnel).toEqual({ given: 4, contacted: 0, invited: 0, registered: 0, paid: 0 });
+      // Registered in spring and paid now: it got to the end after it was given.
+      await lead(a.id, { ...old, status: "paid", paidAt: new Date(Date.now() + 1000).toISOString() });
+      expect((await team(boss.userId)).funnel).toEqual({ given: 5, contacted: 1, invited: 1, registered: 1, paid: 1 });
+    });
+
+    it("the funnel: a lead that was invited already, and is invited again by who has it now", async () => {
+      const boss = await manager();
+      const a = await person({ managerId: boss.id });
+      // The status was `invited` all along, so its history has no second row: the invite says when it went out.
+      const invite = async (sentAt: string) => (await d.db.insert(d.merchantInvites).values({ senderKind: "employee", senderId: a.id, channel: "email", emailHash: "0".repeat(64), email: "x@example.test", state: "sent", sentAt, expiresAt: new Date(Date.parse(sentAt) + 30 * 86_400_000).toISOString() }).returning())[0]!.id;
+      const old = { status: "invited", invited: true, stepsAt: "2026-04-10T10:00:00Z" };
+      await lead(a.id, { ...old, inviteId: await invite(old.stepsAt) });
+      await lead(a.id, { ...old, inviteId: await invite(new Date(Date.now() + 1000).toISOString()) });
+      expect((await team(boss.userId)).funnel).toEqual({ given: 2, contacted: 1, invited: 1, registered: 0, paid: 0 });
+    });
+
+    it("the funnel: given, called and given again inside the team counts from the first time; from outside it, from the second", async () => {
+      const [boss, other] = [await manager(), await manager()];
+      const [a, b, outside] = [await person({ managerId: boss.id }), await person({ managerId: boss.id }), await person({ managerId: other.id })];
+      const viewer = { kind: "admin", userId: admin } as const;
+      const give = async (leadId: string, memberId: string) => expect(await s.assignLeads(viewer, { leadIds: [leadId], to: { memberId } })).toMatchObject({ ok: true, moved: 1 });
+      const call = async (leadId: string, userId: string) => expect(await s.logContact({ kind: "member", userId }, { leadId, kind: "call" })).toMatchObject({ ok: true });
+      const [inside, moved] = [await lead(null), await lead(null)];
+      await give(inside, a.id);
+      await call(inside, a.userId);
+      await give(inside, b.id);
+      await give(moved, outside.id);
+      await call(moved, outside.userId);
+      await give(moved, b.id);
+      expect((await team(boss.userId)).funnel).toMatchObject({ given: 2, contacted: 1 });
+      expect((await team(other.userId)).funnel).toMatchObject({ given: 1, contacted: 1 });
+      await call(moved, b.userId);
+      expect((await team(boss.userId)).funnel).toMatchObject({ given: 2, contacted: 2 });
+    });
+
+    it("the funnel: given on 28 January to somebody who starts on 1 February is January's, then and later", async () => {
+      const boss = await manager();
+      const a = await person({ managerId: boss.id, joinedOn: "2026-02-01" });
+      await lead(a.id, { givenAt: "2026-01-28T10:00:00Z", stepsAt: "2026-02-03T10:00:00Z", contactedBy: a.id });
+      const january = { people: [], funnel: { given: 1, contacted: 1 } };
+      expect(await team(boss.userId, "2026-01")).toMatchObject(january);
+      expect(await team(boss.userId, "2026-02")).toMatchObject({ people: [{ memberId: a.id }], funnel: { given: 0 } });
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-01-30T10:00:00Z") });
+      try {
+        expect(await team(boss.userId, "2026-01")).toMatchObject(january);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("a manager whose last day is today and who comes back tomorrow reads their team, and its leads", async () => {
+      const boss = await manager({ joinedOn: addCalendarDays(today, 1) });
+      const a = await person({ managerId: boss.id });
+      const theirs = await lead(a.id);
+      const viewer = { kind: "member", userId: boss.userId } as const;
+      const periods = { memberId: boss.id, joinedOn: "2026-01-10" };
+      await d.db.insert(d.salesMemberPeriods).values({ ...periods, endedOn: addCalendarDays(today, -1) });
+      expect([await s.getTeamMonth(boss.userId, now), await s.getLead(viewer, theirs)]).toEqual([notFound, null]);
+      await d.db.update(d.salesMemberPeriods).set({ endedOn: today }).where(d.eq(d.salesMemberPeriods.memberId, boss.id));
+      expect(await s.getLead(viewer, theirs)).not.toBeNull();
+      expect((await team(boss.userId)).people).toMatchObject([{ memberId: a.id }]);
+      expect(await s.getTeamPerson(boss.userId, a.id)).toMatchObject({ ok: true });
+      expect(await s.listSalesMerchants(boss.userId, { scope: "team", page: 1 })).toMatchObject({ ok: true });
     });
 
     it("somebody who changes team in the middle of a month: the whole month is the new manager's", async () => {
@@ -354,6 +440,16 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
       const p = await person({ managerId: boss.id, joinedOn: addCalendarDays(today, 40) });
       await lead(p.id);
       expect(await s.getTeamPerson(boss.userId, p.id)).toMatchObject({ ok: true, person: { month: { month: now, share: { days: 0 } }, leads: { open: 1 } }, months: [] });
+    });
+
+    it("doesn't read the funnel, which it has no place for", async () => {
+      const boss = await manager();
+      const p = await person({ managerId: boss.id });
+      const asked: string[] = [];
+      const q = drizzle((d.db as unknown as { $client: never }).$client, { logger: { logQuery: (query) => void asked.push(query) } });
+      expect(await s.getTeamPerson(boss.userId, p.id, q as never)).toMatchObject({ ok: true });
+      expect(asked).toHaveLength(3);
+      expect(asked.filter((query) => query.includes("'assignment'"))).toEqual([]);
     });
 
     it("nobody else's, not themself, and no id at all", async () => {

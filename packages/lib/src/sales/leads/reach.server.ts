@@ -25,6 +25,24 @@ export type LeadReach =
   | { kind: "member"; id: string; assigns: boolean; team: string[] | null };
 
 /**
+ * The employee behind a login who works with the team today: active, and employed by the dates
+ * of now or of an earlier time here. Null for anybody else, and for everybody while the team
+ * is closed. `lock` holds their row until the end of the transaction.
+ */
+export async function workingMember(q: Queryable, userId: string, lock?: "share" | "no key update"): Promise<{ id: string; role: SalesRole } | null> {
+  if (!isUuid(userId) || !(await isSwitchOn("sales_team_open", q))) return null;
+  const query = q
+    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}` })
+    .from(salesMembers)
+    .where(and(eq(salesMembers.userId, userId), eq(salesMembers.status, "active"), employedOn(cairoToday())));
+  const [member] = lock ? await query.for(lock) : await query;
+  return member ?? null;
+}
+
+/** A manager's people, of their leads and of their months alike: everybody whose manager they are today. */
+export const peopleOf = (managerId: string): SQL => eq(salesMembers.managerId, managerId);
+
+/**
  * What this viewer reaches now, or null: nothing. For a write, `lock` holds a member's row
  * until the end: `share` so they can't leave meanwhile, `no key update` so only one write of
  * theirs runs at a time.
@@ -39,15 +57,10 @@ export async function leadReach(q: Queryable, viewer: LeadViewer, lock?: "share"
     }
     return { kind: "admin", id: viewer.userId };
   }
-  if (!isUuid(viewer.userId) || !(await isSwitchOn("sales_team_open", q))) return null;
-  const query = q
-    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}` })
-    .from(salesMembers)
-    .where(and(eq(salesMembers.userId, viewer.userId), eq(salesMembers.status, "active"), employedOn(cairoToday())));
-  const [member] = lock ? await query.for(lock) : await query;
+  const member = await workingMember(q, viewer.userId, lock);
   if (!member || !can(member.role, "leads.own")) return null;
   const team = can(member.role, "leads.team")
-    ? (await q.select({ id: salesMembers.id }).from(salesMembers).where(eq(salesMembers.managerId, member.id))).map((row) => row.id)
+    ? (await q.select({ id: salesMembers.id }).from(salesMembers).where(peopleOf(member.id))).map((row) => row.id)
     : null;
   return { kind: "member", id: member.id, assigns: can(member.role, "leads.assign"), team };
 }

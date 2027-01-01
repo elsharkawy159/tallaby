@@ -3,7 +3,8 @@
  * colleague's money: whatever `readMonth` answers leaves this file only through `monthCounts`,
  * whose type has no amount. Server-only.
  */
-import { and, db, eq, salesLeadActivities, salesLeads, salesMembers, sql } from "@workspace/db";
+import { and, db, eq, merchantAcquisitions, merchantFirstPayments, merchantInvites, salesLeadActivities, salesLeads, salesMembers, sql } from "@workspace/db";
+import type { SQL } from "drizzle-orm";
 import { isUuid } from "../../admin/saas.lib";
 import { cairoToday } from "../../products/preorder.lib";
 import { withoutValues, type Queryable } from "../access.server";
@@ -22,35 +23,47 @@ const personOf = ({ person, record }: PersonMonth, leads: Leads = NO_LEADS): Tea
 });
 
 /**
- * The leads of these people: what each has to do now and whom they contacted in the month, and the
- * funnel of what they were given in it. One query. A lead an employee added themself was given by
- * nobody. Contacted: a call, message or meeting, or any step after it, as somebody may register
- * from a link alone.
+ * The leads of `people`: what each has to do now and whom they contacted in the month. With
+ * `receivers`, also the funnel of what those were given in it. One query.
+ *
+ * The funnel: a lead an employee added themself was given by nobody. One given several times
+ * counts from the first. A step counts when it came after that: a call, message or meeting, and
+ * an invite, by the lead's history; an invite sent while another still worked leaves no row
+ * there, so the lead's own invite is asked too. Registered and paid by when the merchant did,
+ * as the lead may be marked days later.
  */
-async function readLeads(q: Queryable, memberIds: string[], month: string): Promise<{ of: Map<string, Leads>; funnel: TeamFunnel }> {
-  if (memberIds.length === 0) return { of: new Map(), funnel: NO_FUNNEL };
+async function readLeads(q: Queryable, month: string, people: string[], receivers: string[] = []): Promise<{ of: Map<string, Leads>; funnel: TeamFunnel }> {
+  if (people.length + receivers.length === 0) return { of: new Map(), funnel: NO_FUNNEL };
   const { start, end } = monthBounds(month);
   const inMonth = sql`a.created_at >= ${start.toISOString()} AND a.created_at < ${end.toISOString()}`;
-  const ids = sql`${`{${memberIds.join(",")}}`}::uuid[]`;
-  const holders = sql`${`{${memberIds.map((id) => `member:${id}`).join(",")}}`}::text[]`;
+  const ids = sql`${`{${people.join(",")}}`}::uuid[]`;
+  const holders = sql`${`{${receivers.map((id) => `member:${id}`).join(",")}}`}::text[]`;
   const contacts = sql.join(CONTACT_KINDS.filter((kind) => kind !== "note").map((kind) => sql`${kind}`), sql`, `);
   const today = cairoToday();
-  const [row] = await q.execute<{ people: Record<string, Leads>; funnel: TeamFunnel }>(sql`
+  const later = (what: SQL) => sql`EXISTS (SELECT 1 FROM ${salesLeadActivities} a WHERE a.lead_id = given.lead_id AND a.created_at > given.at AND ${what})`;
+  const funnel = sql`(
+    WITH given AS (
+      SELECT a.lead_id, min(a.created_at) AS at FROM ${salesLeadActivities} a WHERE a.kind = 'assignment' AND a.to_value = ANY(${holders}) AND ${inMonth} GROUP BY 1),
+    steps AS (
+      SELECT payment.credited_at > given.at AS paid, merchant.registered_at > given.at AS registered,
+             invite.sent_at > given.at OR ${later(sql`a.kind = 'system' AND a.to_value = 'invited'`)} AS invited, ${later(sql`a.kind IN (${contacts})`)} AS contacted
+        FROM given JOIN ${salesLeads} l ON l.id = given.lead_id
+        LEFT JOIN ${merchantInvites} invite ON invite.id = l.invite_id
+        LEFT JOIN ${merchantAcquisitions} merchant ON merchant.merchant_account_id = l.merchant_account_id
+        LEFT JOIN ${merchantFirstPayments} payment ON payment.merchant_account_id = l.merchant_account_id)
+    SELECT jsonb_build_object('given', count(*), 'contacted', count(*) FILTER (WHERE contacted OR invited OR registered OR paid), 'invited', count(*) FILTER (WHERE invited OR registered OR paid),
+                              'registered', count(*) FILTER (WHERE registered OR paid), 'paid', count(*) FILTER (WHERE paid)) FROM steps)`;
+  const [row] = await q.execute<{ people: Record<string, Leads>; funnel: TeamFunnel | null }>(sql`
     WITH mine AS (
       SELECT ${salesLeads.ownerMemberId} AS id, count(*) AS open, count(*) FILTER (WHERE ${salesLeads.nextFollowUp} = ${today}) AS today, count(*) FILTER (WHERE ${salesLeads.nextFollowUp} < ${today}) AS late
         FROM ${salesLeads} WHERE ${salesLeads.ownerMemberId} = ANY(${ids}) AND ${isOpenLead} GROUP BY 1),
     called AS (
       SELECT a.actor_id AS id, count(DISTINCT a.lead_id) AS leads
-        FROM ${salesLeadActivities} a WHERE a.actor_kind = 'member' AND a.actor_id = ANY(${ids}) AND a.kind IN (${contacts}) AND ${inMonth} GROUP BY 1),
-    steps AS (
-      SELECT l.status = 'paid' AS paid, l.status IN ('registered', 'paid') AS registered, l.last_contacted_at IS NOT NULL AS contacted,
-             l.status = 'invited' OR EXISTS (SELECT 1 FROM ${salesLeadActivities} i WHERE i.lead_id = l.id AND i.kind = 'system' AND i.to_value = 'invited') AS invited
-        FROM ${salesLeads} l WHERE l.id IN (SELECT a.lead_id FROM ${salesLeadActivities} a WHERE a.kind = 'assignment' AND a.to_value = ANY(${holders}) AND ${inMonth}))
+        FROM ${salesLeadActivities} a WHERE a.actor_kind = 'member' AND a.actor_id = ANY(${ids}) AND a.kind IN (${contacts}) AND ${inMonth} GROUP BY 1)
     SELECT (SELECT coalesce(jsonb_object_agg(p.id, jsonb_build_object('open', coalesce(mine.open, 0), 'dueToday', coalesce(mine.today, 0), 'late', coalesce(mine.late, 0), 'contactedThisMonth', coalesce(called.leads, 0))), '{}')
               FROM unnest(${ids}) AS p (id) LEFT JOIN mine ON mine.id = p.id LEFT JOIN called ON called.id = p.id) AS people,
-           (SELECT jsonb_build_object('given', count(*), 'contacted', count(*) FILTER (WHERE contacted OR invited OR registered), 'invited', count(*) FILTER (WHERE invited OR registered),
-                                      'registered', count(*) FILTER (WHERE registered), 'paid', count(*) FILTER (WHERE paid)) FROM steps) AS funnel`);
-  return { of: new Map(Object.entries(row!.people)), funnel: row!.funnel };
+           ${receivers.length ? funnel : sql`NULL::jsonb`} AS funnel`);
+  return { of: new Map(Object.entries(row!.people)), funnel: row!.funnel ?? NO_FUNNEL };
 }
 
 /**
@@ -62,8 +75,11 @@ export async function getTeamMonth(userId: string, month: string, q: Queryable =
   try {
     const team = await teamReach(userId, "team.performance", q);
     if (!team || month > cairoMonth(new Date())) return NOT_FOUND;
-    const rows = (await readMonth(q, team, month)).filter(({ record }) => isOfPerson(record));
-    const leads = await readLeads(q, rows.map(({ person }) => person.id), month);
+    const all = await readMonth(q, team, month);
+    const rows = all.filter(({ record }) => isOfPerson(record));
+    const idsOf = (months: PersonMonth[]) => months.map(({ person }) => person.id);
+    // Leads may be given to somebody before their first month.
+    const leads = await readLeads(q, month, idsOf(rows), idsOf(all));
     const people = rows.map((row) => personOf(row, leads.of.get(row.person.id)));
     return { ok: true, people, total: teamTotal(month, people.map((person) => person.month)), funnel: leads.funnel };
   } catch (error) {
@@ -80,7 +96,7 @@ export async function getTeamPerson(userId: string, memberId: string, q: Queryab
     const rows = await readMonth(q, and(eq(salesMembers.id, memberId), team)!, running, { sinceJoining: true });
     const [current] = rows;
     if (!current) return NOT_FOUND;
-    const leads = await readLeads(q, [current.person.id], running);
+    const leads = await readLeads(q, running, [current.person.id]);
     return { ok: true, person: personOf(current, leads.of.get(current.person.id)), months: rows.filter(({ record }) => isOfPerson(record)).map(({ record }) => monthCounts(record)) };
   } catch (error) {
     throw withoutValues(error);

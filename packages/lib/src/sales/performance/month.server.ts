@@ -7,6 +7,7 @@ import type { SQL } from "drizzle-orm";
 import { isUuid } from "../../admin/saas.lib";
 import type { Queryable } from "../access.server";
 import type { LeadRefusal } from "../leads/leads.lib";
+import { peopleOf, workingMember } from "../leads/reach.server";
 import type { SalesMemberStatus } from "../members.server";
 import { monthSchema } from "../plans.server";
 import { can, type SalesCapability } from "../roles.lib";
@@ -16,7 +17,9 @@ import type { MonthRecord } from "./performance.lib";
 
 export const NOT_FOUND: LeadRefusal = { ok: false, error: "not_found" };
 export const invalid = (field: string): LeadRefusal => ({ ok: false, error: "invalid", fields: [field] });
-export const isMonth = (month: unknown): month is string => monthSchema.safeParse(month).success;
+/** No month of the team is before this one, and Postgres can't read every one that looks like a month. */
+const FIRST_MONTH = "2020-01";
+export const isMonth = (month: unknown): month is string => monthSchema.safeParse(month).success && (month as string) >= FIRST_MONTH;
 
 /** The employee behind a login, when their role can do all of this; for anybody else null. */
 export async function viewerWho(userId: string, capabilities: SalesCapability[], q: Queryable): Promise<TeamMember | null> {
@@ -30,8 +33,8 @@ export async function viewerWho(userId: string, capabilities: SalesCapability[],
  * anybody who has no team to read, also a manager who is paused or doesn't work here today.
  */
 export async function teamReach(userId: string, capability: SalesCapability, q: Queryable): Promise<SQL | null> {
-  const viewer = await viewerWho(userId, [capability], q);
-  return viewer && viewer.status === "active" && viewer.employed ? sql`${salesMembers.managerId} = ${viewer.id}` : null;
+  const viewer = await workingMember(q, userId);
+  return viewer && can(viewer.role, capability) ? peopleOf(viewer.id) : null;
 }
 
 export type PersonMonth = { person: { id: string; name: string; avatarUrl: string | null; status: SalesMemberStatus }; record: MonthRecord };

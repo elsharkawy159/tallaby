@@ -8259,6 +8259,7 @@ export const salesLeadActivities = pgTable("sales_lead_activities", {
 	entryKey: uuid("entry_key"),
 }, (table) => [
 	index("sales_lead_activities_lead_idx").using("btree", table.leadId, table.id),
+	index("sales_lead_activities_kind_idx").using("btree", table.kind, table.createdAt),
 	index("sales_lead_activities_email_before_idx").using("btree", table.emailHashBefore).where(sql`email_hash_before IS NOT NULL`),
 	uniqueIndex("sales_lead_activities_entry_key_idx").using("btree", table.leadId, table.entryKey).where(sql`entry_key IS NOT NULL`),
 	foreignKey({ columns: [table.leadId], foreignColumns: [salesLeads.id], name: "sales_lead_activities_lead_id_fkey" }).onDelete("cascade"),

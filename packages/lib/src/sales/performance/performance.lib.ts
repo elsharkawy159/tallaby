@@ -63,7 +63,11 @@ export type TeamPerson = {
   leads: { open: number; dueToday: number; late: number; contactedThisMonth: number };
 };
 
-/** The leads given to a manager's people in the month, each once, by how far they got by now: every step is part of the one before. */
+/**
+ * The leads given to a manager's people in the month, each once, by how far they got by now
+ * from the moment they were given: what happened before it counts nowhere (ruling D-6). Who got
+ * to a step counts for the ones before it too, as somebody may register without an invite.
+ */
 export type TeamFunnel = { given: number; contacted: number; invited: number; registered: number; paid: number };
 
 /** What the database has of one person's month (`readMonth`). */

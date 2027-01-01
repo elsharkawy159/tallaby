@@ -4,10 +4,10 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
-/** The tables of leads (0258, then 0260, 0262 and 0265, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
+/** The tables of leads (0258, then 0260, 0262, 0265 and 0266, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const [FIRST, SECOND, THIRD, FOURTH] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql", "0262_sales_lead_entry_key.sql", "0265_sales_final_fixes.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string, string, string];
-const MIGRATION = `${FIRST}\n${SECOND}\n${THIRD}`;
+const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql", "0262_sales_lead_entry_key.sql", "0265_sales_final_fixes.sql", "0266_lead_activities_by_kind.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")) as [string, string, string, string, string];
+const MIGRATION = `${FIRST}\n${SECOND}\n${THIRD}\n${FIFTH}`;
 const TABLES = ["sales_lead_activities", "sales_lead_imports", "sales_leads"];
 
 type Tx = postgres.TransactionSql;

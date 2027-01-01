@@ -60,7 +60,7 @@ listOwnMonths(userId, { year? }): Promise<LeadResult<{ months: OwnMonth[]; years
 getTeamMonth(userId, month): Promise<LeadResult<{ people: TeamPerson[]; total: MonthCounts; funnel: TeamFunnel }>>
 getTeamPerson(userId, memberId): Promise<LeadResult<{ person: TeamPerson; months: MonthCounts[] }>>
 type TeamPerson = { memberId: string; name: string; avatarUrl: string | null; status: SalesMemberStatus; month: MonthCounts; leads: { open: number; dueToday: number; late: number; contactedThisMonth: number } };
-type TeamFunnel = { given: number; contacted: number; invited: number; registered: number; paid: number };   // leads given to one of its people in the month, by how far they got
+type TeamFunnel = { given: number; contacted: number; invited: number; registered: number; paid: number };   // leads given to one of its people in the month, by how far they got after that (D-6)
 ```
 - `done` of paying holds approved and pending together, as progress; `pending` says how many of them still wait.
 - The registration unlock counts approved payments for `approved`, and all for `pending`, as `splitPending` does.
