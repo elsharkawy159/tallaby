@@ -18,6 +18,7 @@ export function AskDialog({
   confirmLabel,
   destructive = false,
   returnTo,
+  about = "",
   run,
   children,
 }: {
@@ -29,11 +30,13 @@ export function AskDialog({
   destructive?: boolean;
   /** The field that gets the focus back, when no button opened this. */
   returnTo?: string;
+  /** What was chosen in it. What went wrong goes away when this changes. */
+  about?: string;
   run: () => string | null | Promise<string | null>;
   children?: ReactNode;
 }) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; about: string } | null>(null);
   const busy = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
 
@@ -57,7 +60,7 @@ export function AskDialog({
         busy.current = false;
       }
       if (problem === null) close();
-      else setError(problem || null);
+      else setError(problem ? { text: problem, about } : null);
     });
   };
 
@@ -87,9 +90,9 @@ export function AskDialog({
             <DialogDescription>{text}</DialogDescription>
           </DialogHeader>
           {children}
-          {error && (
+          {error?.about === about && (
             <p role="alert" className="text-sm text-destructive-foreground">
-              {error}
+              {error.text}
             </p>
           )}
           <DialogFooter>

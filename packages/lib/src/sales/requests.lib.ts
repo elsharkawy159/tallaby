@@ -4,38 +4,43 @@
  */
 import { z } from "zod";
 import { hostnameOf, storeRootDomain, storefrontRootDomain } from "../storefront";
-import { longText, plain } from "./input.lib";
-import { emailKey } from "./leads/leads.lib";
+import { atLeast, longText, plain } from "./input.lib";
+import { emailKey, phoneKey } from "./leads/leads.lib";
 
 export const REQUESTS_A_DAY = 10;
 export const REQUESTS_PAGE_SIZE = 20;
-/** The texts of a request are emptied this long after its decision, as those of an invite are after its end. */
+/** A request leaves the employee's list, and its texts are emptied, this long after its decision. */
 export const REQUEST_DETAILS_DAYS = 90;
+/** One nobody decided ends this long after it was asked (ruling L-34). */
+export const REQUEST_OPEN_DAYS = 180;
 export const REQUEST_MERCHANT_MAX = 300;
 export const REQUEST_REASON_MAX = 1000;
 
+/** Checked by its shape alone, so the answer can't tell whether there is such a merchant. */
 export const requestSchema = z.strictObject({
-  merchant: z.string().max(500).transform(plain).pipe(z.string().min(3).max(REQUEST_MERCHANT_MAX)),
-  reason: longText(REQUEST_REASON_MAX).pipe(z.string().min(3)),
+  merchant: z.string().max(500).transform(plain).pipe(z.string().max(REQUEST_MERCHANT_MAX).refine((text) => merchantKey(text) !== null)),
+  reason: longText(REQUEST_REASON_MAX).pipe(z.string().refine(atLeast(3))),
 });
 export type RequestInput = z.input<typeof requestSchema>;
 
-/** A request as the employee who made it sees it: what they typed, and the answer. Never anything that was found. */
+/**
+ * A request as the employee who made it sees it. Nothing of what they typed: it is emptied when
+ * the merchant deletes their account, which would say that they had one (ruling L-33).
+ */
 export type MyRequest = {
   id: string;
-  merchant: string;
-  reason: string;
   askedAt: string;
-  state: "asked" | "given" | "refused";
-  decidedAt: string | null;
+  /** `closed`: nobody decided in time. */
+  state: "asked" | "given" | "refused" | "closed";
   /** What the admin wrote for them; only of a refused one. */
   answer: string | null;
 };
 
 /**
- * The email, or else the store's address, in what somebody typed: `https://Hoda.tallaby.com/x`
- * and `hoda` give `hoda`, a store's own domain gives the domain. Only reads the text. Null:
- * there is none in it.
+ * The email, else the store's address, else the phone in what somebody typed:
+ * `https://Hoda.tallaby.com/x` gives `hoda`, a store's own domain gives the domain, and
+ * `010 1234 5678` gives `201012345678`. Only reads the text. Null: there is none in it, as in
+ * a name.
  */
 export function merchantKey(typed: string): string | null {
   const words = plain(typed).toLowerCase().split(/[\s,;<>()"'،؛]+/).filter(Boolean);
@@ -43,14 +48,21 @@ export function merchantKey(typed: string): string | null {
     const email = emailKey(word);
     if (email) return email;
   }
-  const hosts = words.map(hostOf).filter((host) => host !== null);
-  const host = hosts.find((name) => name.includes(".")) ?? (words.length === 1 ? hosts[0] : undefined);
-  if (!host) return null;
+  const host = words.map(hostOf).find((name) => name?.includes("."));
+  if (!host) return phoneIn(typed);
   for (const root of [storeRootDomain(), storefrontRootDomain()].map(hostnameOf)) {
     if (host === root) return null;
     if (host.endsWith(`.${root}`)) return host.slice(0, -(root.length + 1));
   }
   return host;
+}
+
+function phoneIn(typed: string): string | null {
+  for (const [number] of plain(typed).matchAll(/[+(]?\p{Nd}[\p{Nd}\s().+-]*\p{Nd}/gu)) {
+    const key = phoneKey(number);
+    if (key) return key;
+  }
+  return null;
 }
 
 function hostOf(word: string): string | null {

@@ -196,7 +196,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(answers, "a yes or a no, and nothing of the record").toEqual([true, false]);
       return answers;
     },
-    askForMerchant: async (p) => [(await askOf(p)).asked, await s.askForMerchant(p.userId, { merchant: "", reason: "" }), await s.askForMerchant(randomUUID(), { merchant: "a shop", reason: "I visited" })],
+    askForMerchant: async (p) => [(await askOf(p)).asked, await s.askForMerchant(p.userId, { merchant: "", reason: "" }), await s.askForMerchant(randomUUID(), { merchant: "shop.example.test", reason: "I visited" })],
     listMyRequests: async (p) => {
       await askOf(p);
       const mine = await s.listMyRequests(p.userId, {});
@@ -322,6 +322,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
     ],
     listManagers: async () => [await s.listManagers(owner), await s.listManagers(runner)],
     listPickable: async () => [await s.listPickable(owner), await s.listPickable(runner)],
+    listReceivers: async () => [await s.listReceivers(owner), await s.listReceivers(runner)],
     getPerson: async (p) => [await s.getPerson(owner, p.memberId), await s.getPerson(runner, p.memberId), await s.getPerson(runner, "98765.43")],
     savePerson: async (p) => {
       const seen = await s.getPerson(runner, p.memberId);

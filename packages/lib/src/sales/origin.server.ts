@@ -24,11 +24,12 @@ import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { employedOn, worked } from "./employment.server";
 import { merchantInvitesSql, signupEmailHash, useInvite, type ValidInvite } from "./invites/claims.server";
+import { reasonText } from "./input.lib";
 import { hasLead, leadClaim, leadContactedBy, markLeadFor } from "./leads/system.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
 import { asEmails, asPhones, isOwnShop } from "./own-shop.server";
-import { lockMember, ownRecordTest } from "./plans.server";
+import { lockMember, ownPeople } from "./plans.server";
 import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "./side-save.server";
 import { hashOf } from "./token.server";
 
@@ -153,9 +154,9 @@ export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim
 }
 
 /** The month a credit counts in: the event's own, or the next open one when that is already closed. */
-async function creditMonth(tx: Tx, memberId: string, at: Date): Promise<{ month: string; note: string | null }> {
+async function creditMonth(q: Queryable, memberId: string, at: Date): Promise<{ month: string; note: string | null }> {
   const own = cairoMonth(at);
-  const closed = await closedMonths(tx, memberId);
+  const closed = await closedMonths(q, memberId);
   let month = own;
   while (closed.has(month)) month = nextMonth(month);
   return { month, note: month === own ? null : `Belongs to ${own}, which was already closed` };
@@ -343,27 +344,28 @@ export async function repairAcquisitions(limit: number = REPAIR_LIMIT, page: num
 
 /* --------------------------------------------------------- moving a merchant */
 
-const reasonSchema = z.string().trim().min(3).max(500);
 const moveSchema = z.strictObject({
   merchantAccountId: z.uuid(),
   memberId: z.uuid(),
   credit: z.strictObject({ registered: z.boolean(), paying: z.boolean() }),
-  reason: reasonSchema,
+  reason: reasonText,
   /** Why an employee is credited although a partner still earns from this merchant. */
-  doubleReward: z.strictObject({ reason: reasonSchema }).optional(),
+  doubleReward: z.strictObject({ reason: reasonText }).optional(),
 });
 export type MoveMerchantInput = z.input<typeof moveSchema>;
 type CreditKind = "registered" | "paying";
 
-/** Whether a partner still earns from what this merchant pays. */
-async function partnerEarns(q: Queryable, merchantId: string): Promise<boolean> {
-  const [row] = await q
-    .select({ earns: sql<boolean>`${sellers.referralExcludedAt} IS NULL AND ${partners.status} <> 'closed' AND ${paidInEarningYear(sql`now()`)}` })
+/** Those of these merchants a partner still earns from, when they pay; `partnerId`: this partner. */
+export async function earningFrom(q: Queryable, merchantIds: string[], partnerId?: string): Promise<string[]> {
+  if (!merchantIds.length) return [];
+  const rows = await q
+    .select({ id: sellers.id })
     .from(sellers)
     .innerJoin(partners, eq(partners.id, sellers.referredBySellerId))
-    .where(eq(sellers.id, merchantId));
-  return row?.earns === true;
+    .where(and(inArray(sellers.id, merchantIds), partnerId ? eq(partners.id, partnerId) : undefined, isNull(sellers.referralExcludedAt), ne(partners.status, "closed"), paidInEarningYear(sql`now()`)));
+  return rows.map((row) => row.id);
 }
+const partnerEarns = async (q: Queryable, merchantId: string): Promise<boolean> => (await earningFrom(q, [merchantId])).length > 0;
 
 /**
  * Whether a partner earned from this payment on the day itself, by the rules of the
@@ -412,11 +414,15 @@ export type MovePreview = {
   refused: SalesErrorCode | null;
   /** They have the merchant already, so only a credit would change something. */
   isTheirs: boolean;
-  registered: { refused: SalesErrorCode | null; rewardsTwice: boolean };
-  paying: { refused: SalesErrorCode | null; rewardsTwice: boolean };
+  registered: CreditPreview;
+  paying: CreditPreview;
   /** A partner still earns from what this merchant pays, also after the move. */
   partnerEarns: boolean;
+  /** They haven't paid yet, and when they do the partner earns: the employee is credited only if rewarding both is approved (`doubleReward`, which needs no credit beside it). */
+  needsApproval: boolean;
 };
+/** `month`: the Cairo month the credit counts in, or null when it is refused. */
+type CreditPreview = { refused: SalesErrorCode | null; rewardsTwice: boolean; month: string | null };
 
 /**
  * What giving this merchant to this employee would credit, and what it can't: the rules of
@@ -441,33 +447,43 @@ export async function previewMove(q: Queryable, { merchantAccountId, memberId }:
   const isTheirs = origin?.ownerMemberId === memberId;
   const approved = isTheirs && origin.doubleRewardAt !== null;
   const earns = await partnerEarns(q, merchantAccountId);
+  const registeredAt = origin ? new Date(origin.registeredAt) : merchant!.registeredAt;
+  const registeredRefusal = (await registrationRefusal(q, memberId, registeredAt)) ?? taken("registered");
+  const payingRefusal = isPayment ? taken("paying") : payment;
+  const monthOf = async (at: Date) => (await creditMonth(q, memberId, at)).month;
   return {
     refused: member.status === "ended" ? "ended" : merchant && (await isOwnShop(q, member, merchant)) ? "own_shop" : null,
     isTheirs,
     registered: {
-      refused: (await registrationRefusal(q, memberId, origin ? new Date(origin.registeredAt) : merchant!.registeredAt)) ?? taken("registered"),
+      refused: registeredRefusal,
       rewardsTwice: earns && !approved,
+      month: registeredRefusal ? null : await monthOf(registeredAt),
     },
     paying: {
-      refused: isPayment ? taken("paying") : payment,
+      refused: payingRefusal,
       rewardsTwice: !approved && (earns || (isPayment && (await partnerEarnedFrom(q, payment)))),
+      month: isPayment && !payingRefusal ? await monthOf(new Date(payment.creditedAt)) : null,
     },
     partnerEarns: earns,
+    needsApproval: earns && !approved && payment === "no_payment",
   };
 }
 
 /**
  * Gives a merchant to an employee from now on: a claim granted, or a leaver's merchant
  * reassigned. Credits already given stay where they are, and only what the admin ticked is
- * credited now. A partner's commission doesn't change.
+ * credited now. A partner's commission doesn't change. An admin gives nothing to themself or to
+ * somebody in a team they manage, and takes nothing from them (ruling L-30).
  */
 export async function moveMerchant(actorId: string, input: MoveMerchantInput, q: Queryable = db): Promise<Result<{ credited: CreditKind[] }>> {
   return salesChange(q, actorId, "sales.manage", async (tx) => {
     const { merchantAccountId, memberId, credit, reason, doubleReward } = parseInput(moveSchema, input);
 
-    const isOwn = await ownRecordTest(tx, actorId);
     const member = await lockMember(tx, memberId);
-    if (isOwn(member)) throw new SalesError("own_account");
+    // After the team's lock: nobody gets a manager meanwhile.
+    const own = await ownPeople(tx, actorId);
+    if (own.isOwn(member)) throw new SalesError("own_account");
+    if (own.isOwnTeam(member)) throw new SalesError("own_team");
     if (member.status === "ended") throw new SalesError("ended");
 
     // A merchant from before 0248, or one whose save failed: their row is made now.
@@ -476,7 +492,8 @@ export async function moveMerchant(actorId: string, input: MoveMerchantInput, q:
     if (!before) throw new SalesError("not_found");
     if (before.ownerMemberId && before.ownerMemberId !== memberId) {
       const [owner] = await tx.select().from(salesMembers).where(eq(salesMembers.id, before.ownerMemberId));
-      if (owner && isOwn(owner)) throw new SalesError("own_account");
+      if (owner && own.isOwn(owner)) throw new SalesError("own_account");
+      if (owner && own.isOwnTeam(owner)) throw new SalesError("own_team");
     }
     const merchant = await readMerchant(tx, merchantAccountId);
     if (merchant && (await isOwnShop(tx, member, merchant))) throw new SalesError("own_shop");

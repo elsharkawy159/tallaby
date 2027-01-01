@@ -59,6 +59,8 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
     return { id, code: row!.referralCode };
   }
   const leave = (who: Person) => d.db.update(d.salesMembers).set({ status: "ended", endedOn: today }).where(eq(d.salesMembers.id, who.id));
+  const startDeletion = (merchantId: string, q: Pick<typeof d.db, "insert"> = d.db) =>
+    q.insert(d.sellerAccountDeletions).values({ sellerId: merchantId, email: "x@example.test", purgeAfter: new Date(Date.now() + 86_400_000).toISOString() });
   const emailOf = async (merchantId: string) => (await d.db.select({ email: d.users.email }).from(d.users).where(eq(d.users.id, merchantId)))[0]!.email!;
   const originOf = async (merchantId: string) => (await d.db.select().from(d.merchantAcquisitions).where(eq(d.merchantAcquisitions.merchantAccountId, merchantId)))[0]!;
   const creditsOf = (merchantId: string) => d.db.select().from(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, merchantId));
@@ -120,7 +122,7 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
         await emailOf(partners),
         await emailOf(await makeMerchant({ emp: who.code })),
         await emailOf(await makeMerchant({ emp: colleague.code })),
-        "Somebody in Tanta",
+        number(),
       ];
       await ask(colleague, typed[1]!);
 
@@ -139,10 +141,10 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       expect(shapes[0]!.join("\n")).not.toMatch(/sellers|"?stores"?\b|users|domains|acquisition|sales_leads|invites|partners/i);
 
       const mine = await s.listMyRequests(who.userId, {});
-      expect(mine!.rows.map((row) => row.merchant)).toEqual([...typed].reverse());
-      for (const row of mine!.rows) expect(row).toEqual({ id: expect.any(String), merchant: expect.any(String), reason: "I visited their shop", askedAt: expect.any(String), state: "asked", decidedAt: null, answer: null });
+      expect(mine!.rows).toHaveLength(typed.length);
+      for (const row of mine!.rows) expect(row).toEqual({ id: expect.any(String), askedAt: expect.any(String), state: "asked", answer: null });
       const text = JSON.stringify(mine);
-      for (const secret of [free, partners, partner.id, colleague.id, "Karim Nabil"]) expect(text).not.toContain(secret);
+      for (const secret of [...typed, free, partners, partner.id, colleague.id, "Karim Nabil", "I visited"]) expect(text).not.toContain(secret);
     });
 
     it("shows the answer, and the admin's words only when it was no", async () => {
@@ -152,7 +154,7 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       expect(await s.decideCase(admin, { ...refused(no), reason: "Send the date of your visit" })).toEqual({ ok: true });
       const mine = await s.listMyRequests(yes.employee.userId, {});
       expect(mine!.rows.map(({ state, answer }) => [state, answer])).toEqual([["refused", "Send the date of your visit"], ["given", null]]);
-      expect(Object.keys(mine!.rows[1]!).sort()).toEqual(["answer", "askedAt", "decidedAt", "id", "merchant", "reason", "state"]);
+      expect(Object.keys(mine!.rows[1]!).sort()).toEqual(["answer", "askedAt", "id", "state"]);
       for (const secret of [yes.merchantId, no.merchantId, REASON, admin, "partner", "Karim"]) expect(JSON.stringify(mine)).not.toContain(secret);
     });
 
@@ -177,6 +179,8 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       }
       const who = await person();
       expect(await s.askForMerchant(who.userId, { merchant: " ", reason: "" })).toEqual({ ok: false, error: "invalid", fields: ["merchant", "reason"] });
+      // Two characters for the database, four for JavaScript.
+      expect(await s.askForMerchant(who.userId, { merchant: "🌸🌸", reason: "🌸🌸" })).toEqual({ ok: false, error: "invalid", fields: ["merchant", "reason"] });
       open.team = false;
       expect(await s.askForMerchant(who.userId, input)).toEqual({ ok: false, error: "not_allowed" });
     });
@@ -223,21 +227,35 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       expect(new Set((await listTodoForAdmin("sales_case", 1000)).map((item) => item.data.kind))).toEqual(new Set(KINDS));
     });
 
-    it("finds the merchant of a request by email, store address or domain, and says when there is none", async () => {
+    it("finds the merchant of a request by email, phone, store address or domain, and says when there is none", async () => {
       const who = await person();
       const merchantId = await makeMerchant();
       const [store] = await d.db.select().from(d.stores).where(eq(d.stores.sellerId, merchantId));
       const domain = `d-${merchantId.slice(0, 8)}.example.com`;
       await d.db.insert(d.sellerCustomDomains).values({ sellerId: merchantId, storeId: store!.id, domain });
-      const typed = [(await emailOf(merchantId)).toUpperCase(), store!.subdomain, `https://${store!.subdomain}.tallaby.com/en/x`, `www.${domain}`];
+      const [seller] = await d.db.select({ phone: d.sellers.supportPhone }).from(d.sellers).where(eq(d.sellers.id, merchantId));
+      const typed = [(await emailOf(merchantId)).toUpperCase(), `+2 ${seller!.phone}`, `https://${store!.subdomain}.tallaby.com/en/x`, `www.${domain}`];
       for (const text of typed) await ask(who, text);
-      await ask(who, "A shop in Tanta");
+      const nobody = `nobody-${randomUUID()}@example.test`;
+      await ask(who, nobody);
       const rows = (await cases("request")).filter((row) => row.employee!.id === who.id);
       expect(rows.map((row) => row.merchant?.id ?? null)).toEqual([merchantId, merchantId, merchantId, merchantId, null]);
-      expect(rows.map((row) => row.request!.merchant)).toEqual([...typed, "A shop in Tanta"]);
+      expect(rows.map((row) => row.request!.merchant)).toEqual([...typed, nobody]);
       const none = rows[4]!;
       expect(await s.decideCase(admin, { caseId: none.caseId, revision: none.revision, give: true, reason: REASON })).toEqual({ ok: false, error: "no_merchant" });
       expect(await s.decideCase(admin, { caseId: none.caseId, revision: none.revision, give: false, reason: REASON })).toEqual({ ok: true });
+    });
+
+    it("leaves out merchants who deleted their account, also when the deletion moves on", async () => {
+      for (const kind of ["conflict", "phone_match", "left"] as const) {
+        const made = await make(kind);
+        await startDeletion(made.merchantId);
+        const moveOn = (values: object) => d.db.update(d.sellerAccountDeletions).set(values).where(eq(d.sellerAccountDeletions.sellerId, made.merchantId));
+        expect(await isOpen(made), `${kind} pending`).toBe(false);
+        await moveOn({ status: "purged", purgedAt: new Date().toISOString() });
+        expect(await isOpen(made), `${kind} purged`).toBe(false);
+        expect(await s.decideCase(admin, given(made))).toEqual({ ok: false, error: "changed" });
+      }
     });
 
     it("leaves out what is no dispute", async () => {
@@ -311,6 +329,118 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       }
     });
 
+    it("nobody decides about a merchant they have a claim to, whoever asks (L-32)", async () => {
+      const own = await makeAdmin("sales.manage");
+      const self = await person({ userId: own.id });
+      const phone = number();
+      await d.db.insert(d.salesLeads).values({ businessName: "Their lead", phone, phoneKey: `2${phone}`, ownerMemberId: self.id, status: "contacted" });
+      const asked = await makeMerchant();
+      await ask(self, await emailOf(asked));
+      const claimed = await make("conflict", { who: self });
+      const scenes = { "won from them by a partner": claimed.merchantId, "the phone of their lead": await makeMerchant({ phone }), "asked for by them": asked };
+      for (const [what, merchantId] of Object.entries(scenes)) {
+        const rival = await person();
+        await ask(rival, await emailOf(merchantId));
+        const seen = async (actor: string) => (await cases("request", actor)).find((row) => row.merchant?.id === merchantId && row.employee!.id === rival.id)!;
+        const row = await seen(own.id);
+        expect(row.isOwn, what).toBe(true);
+        for (const give of [true, false]) expect(await s.decideCase(own.id, { caseId: row.caseId, revision: row.revision, give, reason: REASON }), what).toEqual({ ok: false, error: "own_account" });
+        expect((await seen(second)).isOwn, what).toBe(false);
+      }
+      // Once their claim was decided, it is no interest any more.
+      expect(await s.decideCase(second, refused(claimed))).toEqual({ ok: true });
+      const row = (await cases("request", own.id)).find((found) => found.merchant?.id === claimed.merchantId)!;
+      expect(row.isOwn).toBe(false);
+      expect(await s.decideCase(own.id, { caseId: row.caseId, revision: row.revision, give: false, reason: REASON })).toEqual({ ok: true });
+    });
+
+    it("a partner who still earns from the merchant decides nothing about them, also when an employee has them (L-32)", async () => {
+      const own = await makeAdmin("sales.manage");
+      const made = await make("conflict", { ref: (await makePartner(own)).code });
+      expect(await s.decideCase(admin, given(made))).toEqual({ ok: true });
+      await ask(await person(), await emailOf(made.merchantId));
+      const row = async () => (await cases("request", own.id)).find((found) => found.merchant?.id === made.merchantId)!;
+      const seen = await row();
+      expect(seen).toMatchObject({ isOwn: true, merchant: { owner: { kind: "employee" } } });
+      for (const give of [true, false]) expect(await s.decideCase(own.id, { caseId: seen.caseId, revision: seen.revision, give, reason: REASON })).toEqual({ ok: false, error: "own_account" });
+      // Their year is over: nothing of theirs depends on it.
+      await d.db.update(d.sellers).set({ referredAt: "2025-01-01", createdAt: "2025-01-01" }).where(eq(d.sellers.id, made.merchantId));
+      expect((await row()).isOwn).toBe(false);
+    });
+
+    /** An admin who manages a team, and somebody in it. */
+    async function teamOf() {
+      const own = await makeAdmin("sales.manage");
+      const manager = await person({ userId: own.id, role: "manager" });
+      return { own, manager, mate: await person({ managerId: manager.id }) };
+    }
+
+    it.each(["conflict", "phone_match", "request"] as const)("an admin gives no %s to somebody in their own team, and may refuse it (L-30)", async (kind) => {
+      const { own, mate } = await teamOf();
+      const made = await make(kind, { who: mate });
+      expect((await cases(kind, own.id)).find((row) => row.caseId === made.row.caseId)).toMatchObject({ isOwn: false, isOwnTeam: true });
+      expect(made.row).toMatchObject({ isOwn: false, isOwnTeam: false });
+      expect(await s.previewCase(own.id, { caseId: made.row.caseId })).toMatchObject({ ok: true, move: { refused: "own_team" } });
+      expect(await s.decideCase(own.id, given(made))).toEqual({ ok: false, error: "own_team" });
+      expect(await eventsOf(made.merchantId)).toEqual([]);
+      expect(await s.decideCase(own.id, refused(made))).toEqual({ ok: true });
+    });
+
+    it("an admin decides nothing about a merchant somebody in their team has, and gives a leaver's to nobody in it (L-30)", async () => {
+      const { own, manager, mate } = await teamOf();
+      const merchantId = await makeMerchant({ emp: mate.code });
+      await ask(await person(), await emailOf(merchantId));
+      const rival = (await cases("request", own.id)).find((row) => row.merchant?.id === merchantId)!;
+      const left = await make("left", { who: await person({ managerId: manager.id }) });
+      for (const [row, memberId] of [[rival, undefined], [left.row, left.receiver.id]] as const) {
+        expect((await cases(row.kind, own.id)).find((found) => found.caseId === row.caseId)).toMatchObject({ isOwn: true });
+        for (const give of [true, false]) expect(await s.decideCase(own.id, { caseId: row.caseId, revision: row.revision, give, ...(give && memberId && { memberId }), reason: REASON })).toEqual({ ok: false, error: "own_team" });
+      }
+      const other = await make("left");
+      expect(await s.previewCase(own.id, { caseId: other.row.caseId, memberId: mate.id })).toMatchObject({ ok: true, move: { refused: "own_team" } });
+      expect(await s.decideCase(own.id, given(other, { memberId: mate.id }))).toEqual({ ok: false, error: "own_team" });
+      const picked = await s.listReceivers(own.id);
+      const ids = picked.ok ? picked.people.map((one) => one.id) : [];
+      expect(ids).toContain(other.receiver.id);
+      for (const id of [mate.id, manager.id]) expect(ids).not.toContain(id);
+      // The rule itself, whoever calls it.
+      const move = (id: string, memberId: string) => moves.moveMerchant(own.id, { merchantAccountId: id, memberId, credit: { registered: false, paying: false }, reason: REASON });
+      expect(await move(other.merchantId, mate.id)).toEqual({ ok: false, error: "own_team" });
+      expect(await move(merchantId, other.receiver.id)).toEqual({ ok: false, error: "own_team" });
+      expect(await s.decideCase(own.id, given(other))).toEqual({ ok: true });
+    });
+
+    it("an admin who becomes the manager while they decide gives nothing to the new team", async () => {
+      for (let i = 0; i < 8; i++) {
+        const own = await makeAdmin("sales.manage");
+        const manager = await person({ userId: own.id, role: "manager" });
+        const made = await make("request");
+        const join = () => s.updateMember(second, { memberId: made.employee.id, managerId: manager.id });
+        const decide = () => s.decideCase(own.id, given(made, { credit: { registered: true, paying: false } }));
+        const [decided, joined] = i % 2 ? await Promise.all([decide(), join()]) : await Promise.all([join(), decide()]).then(([a, b]) => [b, a] as const);
+        expect(joined).toMatchObject({ ok: true });
+        if (!decided.ok) expect(decided.error).toBe("own_team");
+        expect(await creditsOf(made.merchantId)).toHaveLength(decided.ok ? 1 : 0);
+        // Held until the change is saved: then it always is a refusal.
+        const next = await make("request");
+        let save = () => {};
+        const saved = new Promise<void>((done) => (save = done));
+        let changed = () => {};
+        const isChanged = new Promise<void>((done) => (changed = done));
+        const change = d.db.transaction(async (tx) => {
+          expect(await s.updateMember(second, { memberId: next.employee.id, managerId: manager.id }, tx)).toMatchObject({ ok: true });
+          changed();
+          await saved;
+        });
+        await isChanged;
+        const waiting = s.decideCase(own.id, given(next));
+        await new Promise((done) => setTimeout(done, 100));
+        save();
+        await change;
+        expect(await waiting).toEqual({ ok: false, error: "own_team" });
+      }
+    });
+
     it("an admin gives the merchant of somebody who left to another, never to themself", async () => {
       const own = await makeAdmin("sales.manage");
       const self = await person({ userId: own.id });
@@ -363,6 +493,69 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       await pay(left.merchantId);
       expect(await s.decideCase(admin, given(left))).toEqual({ ok: false, error: "changed" });
       expect((await originOf(left.merchantId)).ownerMemberId).toBe(left.employee.id);
+    });
+
+    it("notices a payment made since the admin looked", async () => {
+      for (const kind of ["conflict", "phone_match", "request"] as const) {
+        const made = await make(kind);
+        await pay(made.merchantId);
+        for (const decision of [given(made), refused(made)]) expect(await s.decideCase(admin, decision), kind).toEqual({ ok: false, error: "changed" });
+        expect(await isOpen(made)).toBe(true);
+        expect(await creditsOf(made.merchantId)).toEqual([]);
+      }
+    });
+
+    it("a decision beside a first payment credits nobody twice, in either order", async () => {
+      for (const kind of ["request", "left"] as const) {
+        // One after the other: the payment is noticed, or credits who got the merchant.
+        const before = await make(kind);
+        await pay(before.merchantId);
+        expect(await s.decideCase(admin, given(before))).toEqual({ ok: false, error: "changed" });
+        const after = await make(kind);
+        expect(await s.decideCase(admin, given(after))).toEqual({ ok: true });
+        await pay(after.merchantId);
+        expect((await creditsOf(after.merchantId)).filter((credit) => credit.kind === "paying")).toMatchObject([{ memberId: after.receiver.id }]);
+        // And at the same moment.
+        for (let i = 0; i < 6; i++) {
+          const made = await make(kind);
+          const decide = () => s.decideCase(admin, given(made));
+          const both = i % 2 ? [decide(), pay(made.merchantId)] : [pay(made.merchantId), decide()];
+          const decided = (await Promise.all(both))[i % 2 ? 0 : 1] as Awaited<ReturnType<typeof decide>>;
+          if (!decided.ok) expect(decided.error).toBe("changed");
+          expect((await originOf(made.merchantId)).ownerMemberId).toBe(decided.ok ? made.receiver.id : kind === "left" ? made.employee.id : null);
+          expect(await d.db.$count(d.merchantFirstPayments, eq(d.merchantFirstPayments.merchantAccountId, made.merchantId))).toBe(1);
+          expect((await creditsOf(made.merchantId)).filter((credit) => credit.kind === "paying").length).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+
+    it("a decision beside a deletion leaves no text of the merchant, in either order", async () => {
+      const remove = (merchantId: string) =>
+        d.db.transaction(async (tx) => {
+          await startDeletion(merchantId, tx);
+          await s.forgetInvitedMerchant(tx, merchantId);
+        });
+      const textOf = async (made: Made) => (await d.db.select().from(d.salesMerchantRequests).where(eq(d.salesMerchantRequests.memberId, made.employee.id)))[0]!;
+      for (const give of [true, false]) {
+        const before = await make("request");
+        await remove(before.merchantId);
+        expect(await s.decideCase(admin, give ? given(before) : refused(before))).toEqual({ ok: false, error: "changed" });
+        expect(await textOf(before)).toMatchObject({ state: "open", merchant: null, reason: null });
+        const after = await make("request");
+        expect(await s.decideCase(admin, give ? given(after) : refused(after))).toEqual({ ok: true });
+        await remove(after.merchantId);
+        expect(await textOf(after)).toMatchObject({ state: give ? "given" : "refused", merchant: null, reason: null, answer: REASON });
+        for (let i = 0; i < 6; i++) {
+          const made = await make("request");
+          const decide = () => s.decideCase(admin, give ? given(made) : refused(made));
+          const both = i % 2 ? [decide(), remove(made.merchantId)] : [remove(made.merchantId), decide()];
+          const decided = (await Promise.all(both))[i % 2 ? 0 : 1] as Awaited<ReturnType<typeof decide>>;
+          if (!decided.ok) expect(decided.error).toBe("changed");
+          // What the deletion couldn't wait for, the daily run does.
+          await s.emptyOldInvites();
+          expect(await textOf(made)).toMatchObject({ state: !decided.ok ? "open" : give ? "given" : "refused", merchant: null, merchantKey: null, reason: null });
+        }
+      }
     });
 
     it("trusts no id from the browser", async () => {
@@ -434,18 +627,66 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
           for (const paying of [true, false]) {
             for (const doubled of [true, false]) {
               const input = given({ ...made, row: row! }, { credit: { registered, paying }, ...(doubled && { doubleReward: { reason: "Both worked on it" } }) });
-              const answer = await s.undone(d.db, (tx) => s.decideCase(admin, input, tx));
+              const answer = await s.undone(d.db, async (tx) => {
+                const decided = await s.decideCase(admin, input, tx);
+                if (decided.ok) {
+                  const before = (await creditsOf(made.merchantId)).map((credit) => credit.id);
+                  const added = (await tx.select().from(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, made.merchantId))).filter((credit) => !before.includes(credit.id));
+                  expect(Object.fromEntries(added.map((credit) => [credit.kind, credit.month])), name).toEqual({ ...(registered && { registered: move.registered.month }), ...(paying && { paying: move.paying.month }) });
+                }
+                return decided;
+              });
               const blocked = move.refused ?? (paying ? move.paying.refused : null) ?? (registered ? move.registered.refused : null);
               const twice = (registered && move.registered.rewardsTwice) || (paying && move.paying.rewardsTwice);
               const what = `${name}: ${registered} ${paying} ${doubled}`;
               if (blocked) expect(answer.ok, what).toBe(false);
               else if (twice && !doubled) expect(answer, what).toEqual({ ok: false, error: "partner_earns" });
-              else if (move.isTheirs && !registered && !paying) expect(answer, what).toEqual({ ok: false, error: "no_change" });
+              else if (move.isTheirs && !registered && !paying && !(doubled && move.needsApproval)) expect(answer, what).toEqual({ ok: false, error: "no_change" });
               else expect(answer, what).toEqual({ ok: true });
             }
           }
         }
       }
+    });
+
+    it("names the Cairo month each credit counts in", async () => {
+      const made = await make("request");
+      const at = "2026-10-31T22:30:00Z";
+      const started = sql`UPDATE platform_switches SET changed_at = '2026-10-01' WHERE key = 'sales_origin_repair'`;
+      await d.db.update(d.merchantAcquisitions).set({ registeredAt: at }).where(eq(d.merchantAcquisitions.merchantAccountId, made.merchantId));
+      await s.undone(d.db, async (tx) => {
+        await tx.execute(started);
+        const seen = await s.previewCase(admin, { caseId: made.row.caseId }, tx);
+        expect(seen).toMatchObject({ ok: true, move: { registered: { refused: null, month: "2026-11" }, paying: { refused: "no_payment", month: null } } });
+        expect(await s.decideCase(admin, given(made, { credit: { registered: true, paying: false } }), tx)).toEqual({ ok: true });
+        expect(await tx.select({ month: d.salesCredits.month }).from(d.salesCredits).where(eq(d.salesCredits.merchantAccountId, made.merchantId))).toEqual([{ month: "2026-11" }]);
+        return { ok: true };
+      });
+    });
+
+    it("says when the first payment to come credits nobody, and an approval by itself changes that", async () => {
+      const both = { doubleReward: { reason: "Both worked on it" } };
+      for (const approved of [false, true]) {
+        const made = await make("conflict");
+        const seen = await s.previewCase(admin, { caseId: made.row.caseId });
+        expect(seen).toMatchObject({ ok: true, move: { needsApproval: true, paying: { refused: "no_payment" } } });
+        expect(await s.decideCase(admin, given(made, approved ? both : {}))).toEqual({ ok: true });
+        await pay(made.merchantId);
+        expect(await creditsOf(made.merchantId)).toMatchObject(approved ? [{ kind: "paying", memberId: made.employee.id }] : []);
+        expect(await creditsOf(made.merchantId)).toHaveLength(approved ? 1 : 0);
+      }
+      // Also for somebody who has the merchant, when nothing can be credited now.
+      const made = await make("conflict");
+      expect(await s.decideCase(admin, given(made))).toEqual({ ok: true });
+      await d.db.insert(d.salesCredits).values({ memberId: made.employee.id, kind: "registered", merchantAccountId: made.merchantId, eventAt: new Date().toISOString(), month: today.slice(0, 7), state: "approved", approvedAt: new Date().toISOString() });
+      await ask(made.employee, await emailOf(made.merchantId));
+      const row = (await cases("request")).find((found) => found.merchant?.id === made.merchantId)!;
+      expect(await s.previewCase(admin, { caseId: row.caseId })).toMatchObject({ move: { isTheirs: true, needsApproval: true, registered: { refused: "credit_exists" }, paying: { refused: "no_payment" } } });
+      expect(await s.decideCase(admin, { caseId: row.caseId, revision: row.revision, give: true, reason: REASON, ...both })).toEqual({ ok: true });
+      await pay(made.merchantId);
+      expect(await creditsOf(made.merchantId)).toHaveLength(2);
+      // Nobody needs it where no partner earns.
+      expect(await s.previewCase(admin, { caseId: (await make("request")).row.caseId })).toMatchObject({ move: { needsApproval: false } });
     });
 
     it("tells of the partner, and needs a person for somebody who left", async () => {
@@ -460,20 +701,103 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
   describe("forgetting", () => {
     const row = async (who: Person) => d.db.select().from(d.salesMerchantRequests).where(eq(d.salesMerchantRequests.memberId, who.id)).orderBy(d.salesMerchantRequests.createdAt);
 
-    it("a merchant who deletes their account is named in no request, open or decided", async () => {
+    it("a merchant who deletes their account is named in no request and no decision, and the answer stays", async () => {
       const made = await make("request");
       const [store] = await d.db.select().from(d.stores).where(eq(d.stores.sellerId, made.merchantId));
+      const [seller] = await d.db.select().from(d.sellers).where(eq(d.sellers.id, made.merchantId));
       expect(await s.decideCase(admin, refused(made))).toEqual({ ok: true });
       await ask(made.employee, `${store!.subdomain}.tallaby.com`);
+      await ask(made.employee, seller!.supportPhone!);
       await ask(made.employee, "somebody-else@example.test");
+      await d.db.insert(d.salesCaseDecisions).values({ kind: "left", merchantAccountId: made.merchantId, subjectId: made.employee.id, reason: "Hoda asked for it", decidedBy: admin });
       await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, made.merchantId));
-      const [decided, open, other] = await row(made.employee);
-      for (const gone of [decided, open]) expect(gone).toMatchObject({ merchant: null, merchantKey: null, reason: null, answer: null, forgottenAt: expect.any(String) });
+      const [decided, open, byPhone, other] = await row(made.employee);
+      expect(decided).toMatchObject({ state: "refused", merchant: null, merchantKey: null, reason: null, answer: REASON, forgottenAt: expect.any(String) });
+      for (const gone of [open, byPhone]) expect(gone).toMatchObject({ state: "open", merchant: null, merchantKey: null, reason: null, answer: null, forgottenAt: expect.any(String) });
       expect(other).toMatchObject({ merchant: "somebody-else@example.test", forgottenAt: null });
-      expect((await s.listMyRequests(made.employee.userId, {}))!.rows.map((mine) => mine.merchant)).toEqual(["somebody-else@example.test"]);
+      expect(await d.db.select().from(d.salesCaseDecisions).where(eq(d.salesCaseDecisions.merchantAccountId, made.merchantId))).toMatchObject([{ reason: null, subjectId: made.employee.id }]);
       const gone = `request:${open!.id}`;
       expect((await cases("request")).map((found) => found.caseId)).not.toContain(gone);
       expect(await s.decideCase(admin, { caseId: gone, revision: "x", give: false, reason: REASON })).toEqual({ ok: false, error: "changed" });
+    });
+
+    it("the employee's list is the same for a merchant who is there, was never there, or deleted their account", async () => {
+      const list = async (who: Person) => {
+        const { rows, ...rest } = (await s.listMyRequests(who.userId, {}))!;
+        return { ...rest, rows: rows.map(({ id: _id, askedAt, ...more }) => ({ ...more, askedOn: cairoDate(new Date(askedAt)) })) };
+      };
+      const known = await makeMerchant();
+      const [deletedAfter, deletedBefore] = [await makeMerchant(), await makeMerchant()];
+      await startDeletion(deletedBefore);
+      const people: Person[] = [];
+      for (const merchant of [await emailOf(known), `nobody-${randomUUID()}@example.test`, await emailOf(deletedAfter), await emailOf(deletedBefore)]) {
+        const who = await person();
+        // One is refused before the deletion, one waits.
+        await ask(who, merchant);
+        const mine = (await cases("request")).find((found) => found.employee!.id === who.id)!;
+        expect(await s.decideCase(admin, { caseId: mine.caseId, revision: mine.revision, give: false, reason: REASON })).toEqual({ ok: true });
+        await ask(who, merchant);
+        people.push(who);
+      }
+      const same = async (what: string, states: string[]) => {
+        const lists = await Promise.all(people.map(list));
+        expect(lists[0]!.rows.map(({ state }) => state), what).toEqual(states);
+        for (const one of lists) expect(one, what).toEqual(lists[0]);
+      };
+      await same("asked", ["asked", "refused"]);
+      await d.db.transaction(async (tx) => {
+        await startDeletion(deletedAfter, tx);
+        await s.forgetInvitedMerchant(tx, deletedAfter);
+      });
+      await s.emptyOldInvites();
+      for (const who of people.slice(2)) for (const one of await row(who)) expect(one.merchant).toBeNull();
+      await same("deleted", ["asked", "refused"]);
+      const age = (days: number, of: "createdAt" | "decidedAt") =>
+        Promise.all(people.map((who) => d.db.update(d.salesMerchantRequests).set({ [of]: new Date(Date.now() - days * 86_400_000).toISOString() }).where(sql`member_id = ${who.id} AND state = ${of === "createdAt" ? "open" : "refused"}`)));
+      await age(91, "decidedAt");
+      await same("answered 90 days ago", ["asked"]);
+      await age(181, "createdAt");
+      await s.emptyOldInvites();
+      await same("nobody answered in 180 days", ["closed"]);
+      for (const who of people) for (const one of await row(who)) expect(one).toMatchObject({ merchant: null, merchantKey: null, reason: null, answer: null });
+    });
+
+    it("an open request ends 180 days after it was asked, and is no case any more", async () => {
+      const [old, young] = [await make("request"), await make("request")];
+      const asked = (made: Made, days: number) => d.db.update(d.salesMerchantRequests).set({ createdAt: new Date(Date.now() - days * 86_400_000).toISOString() }).where(eq(d.salesMerchantRequests.memberId, made.employee.id));
+      await asked(old, 181);
+      await asked(young, 179);
+      const { countTodoForAdmin } = await import("../admin/todo.server");
+      const before = (await countTodoForAdmin(["sales_case"])).sales_case!;
+      await s.emptyOldInvites();
+      expect(await countTodoForAdmin(["sales_case"])).toEqual({ sales_case: before - 1 });
+      expect([await isOpen(old), await isOpen(young)]).toEqual([false, true]);
+      expect((await row(old.employee))[0]).toMatchObject({ state: "expired", merchant: null, reason: null, answer: null, decidedBy: null, decidedAt: expect.any(String) });
+      expect((await s.listMyRequests(old.employee.userId, {}))!.rows).toMatchObject([{ state: "closed", answer: null }]);
+      expect(await s.decideCase(admin, refused(old))).toEqual({ ok: false, error: "changed" });
+    });
+
+    it("a deletion leaves requests that name somebody else by something both have", async () => {
+      const [gone, stays] = [await makeMerchant(), await makeMerchant()];
+      const shared = `both-${randomUUID()}@example.test`;
+      const phone = number();
+      await d.db.update(d.sellers).set({ supportEmail: await emailOf(stays), supportPhone: phone }).where(eq(d.sellers.id, gone));
+      await d.db.update(d.sellers).set({ supportPhone: phone }).where(eq(d.sellers.id, stays));
+      const third = await makeMerchant();
+      const who = await person();
+      await ask(who, await emailOf(stays));
+      await ask(who, phone);
+      await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, gone));
+      expect((await row(who)).map((one) => one.forgottenAt)).toEqual([null, null]);
+      for (const id of [gone, third]) await d.db.update(d.sellers).set({ supportEmail: shared }).where(eq(d.sellers.id, id));
+      await ask(who, shared);
+      await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, gone));
+      expect((await row(who))[2]!.forgottenAt).toBeNull();
+      // What only they have does count.
+      await d.db.update(d.sellers).set({ supportEmail: `own-${shared}` }).where(eq(d.sellers.id, gone));
+      await ask(who, `own-${shared}`);
+      await d.db.transaction((tx) => s.forgetInvitedMerchant(tx, gone));
+      expect((await row(who)).map((one) => one.forgottenAt !== null)).toEqual([false, false, false, true]);
     });
 
     it("the daily run repeats it, and empties what was decided 90 days ago", async () => {
@@ -483,10 +807,12 @@ describe.skipIf(!TEST_DATABASE_URL)("requests and cases (integration)", { timeou
       await d.db.update(d.salesMerchantRequests).set({ decidedAt: new Date(Date.now() - 91 * 86_400_000).toISOString() }).where(eq(d.salesMerchantRequests.memberId, old.employee.id));
       const fresh = await make("request");
       await s.decideCase(admin, refused(fresh));
-      await d.db.insert(d.sellerAccountDeletions).values({ sellerId: made.merchantId, email: "x@example.test", purgeAfter: new Date(Date.now() + 86_400_000).toISOString() });
+      await d.db.insert(d.salesCaseDecisions).values({ kind: "left", merchantAccountId: made.merchantId, subjectId: made.employee.id, reason: "Hoda asked for it", decidedBy: admin });
+      await startDeletion(made.merchantId);
       await s.emptyOldInvites();
-      for (const who of [made.employee, old.employee]) expect((await row(who))[0]).toMatchObject({ merchant: null, forgottenAt: expect.any(String) });
+      for (const who of [made.employee, old.employee]) expect((await row(who))[0]).toMatchObject({ merchant: null, answer: null, forgottenAt: expect.any(String) });
       expect((await row(fresh.employee))[0]!.merchant).not.toBeNull();
+      expect(await d.db.select().from(d.salesCaseDecisions).where(eq(d.salesCaseDecisions.merchantAccountId, made.merchantId))).toMatchObject([{ reason: null }]);
       await d.db.delete(d.sellerAccountDeletions).where(eq(d.sellerAccountDeletions.sellerId, made.merchantId));
     });
   });

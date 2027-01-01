@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarClock, HandHelping } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { REQUEST_DETAILS_DAYS } from "@workspace/lib/sales";
+import { REQUEST_DETAILS_DAYS, REQUEST_OPEN_DAYS } from "@workspace/lib/sales";
 import { listMyRequests } from "@workspace/lib/sales/server";
 import { RequestForm } from "@/components/requests/request-form.client";
 import { RequestList } from "@/components/requests/request-list";
@@ -35,7 +35,7 @@ export default async function TeamRequestsPage({ searchParams }: { searchParams:
           </SectionCard>
           <Card>
             <h2 className="px-(--s-pad-card) pt-(--s-pad-card) text-(length:--s-fs-head) font-bold text-(--s-ink) max-[600px]:px-3 max-[600px]:pt-3">{t("list")}</h2>
-            <p className="px-(--s-pad-card) pt-1 pb-3 text-xs text-(--s-subtle) max-[600px]:px-3">{t("kept", { days: REQUEST_DETAILS_DAYS })}</p>
+            <p className="px-(--s-pad-card) pt-1 pb-3 text-xs text-(--s-subtle) max-[600px]:px-3">{t("kept", { days: REQUEST_DETAILS_DAYS, open: REQUEST_OPEN_DAYS })}</p>
             <RequestList {...mine} />
           </Card>
         </>

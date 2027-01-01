@@ -18,6 +18,8 @@ export type SalesErrorCode =
   | "not_allowed"
   /** An admin's own employee record, or their own access. */
   | "own_account"
+  /** Somebody whose manager the admin is would get the merchant, or has them now (ruling L-30). */
+  | "own_team"
   | "invalid"
   | "not_found"
   | "email_taken"

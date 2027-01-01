@@ -9,7 +9,7 @@ import { z } from "zod";
 import { ADMIN_LIST_PAGE_SIZE, isUuid, likePattern, pageCount } from "../admin/saas.lib";
 import { must, parseInput, salesChange, SalesError, salesRead, type Queryable, type Result, type Tx } from "./access.server";
 import { toMember, updateMember, updateSchema, type EmploymentType, type SalesMember, type SalesMemberStatus } from "./members.server";
-import { ownRecordTest, planSchema, savePlan, type SavedPlan } from "./plans.server";
+import { ownPeople, ownRecordTest, planSchema, savePlan, type OwnPeople, type SavedPlan } from "./plans.server";
 import { peopleRevisions } from "./revision.server";
 import type { SalesRole } from "./roles.lib";
 import { payRulesSchema, type PayRules } from "./rules.lib";
@@ -102,15 +102,20 @@ export async function listManagers(actorId: string, q: Queryable = db): Promise<
 export type PickablePerson = { id: string; name: string; role: SalesRole; status: SalesMemberStatus };
 
 /** Everybody a template can be applied to: who still works here, without the admin's own record. */
-export async function listPickable(actorId: string, q: Queryable = db): Promise<Result<{ people: PickablePerson[] }>> {
+export const listPickable = (actorId: string, q: Queryable = db) => pickable(actorId, q, () => true);
+
+/** Everybody this admin may give a merchant to: the same, without the people whose manager they are (ruling L-30). */
+export const listReceivers = (actorId: string, q: Queryable = db) => pickable(actorId, q, (row, { isOwnTeam }) => !isOwnTeam(row));
+
+async function pickable(actorId: string, q: Queryable, fits: (row: { managerId: string | null }, own: OwnPeople) => boolean): Promise<Result<{ people: PickablePerson[] }>> {
   return salesRead(q, actorId, "sales.manage", async () => {
     const rows = await q
-      .select({ id: salesMembers.id, name: salesMembers.name, role: salesMembers.role, status: salesMembers.status, userId: salesMembers.userId, email: salesMembers.email })
+      .select({ id: salesMembers.id, name: salesMembers.name, role: salesMembers.role, status: salesMembers.status, userId: salesMembers.userId, email: salesMembers.email, managerId: salesMembers.managerId })
       .from(salesMembers)
       .where(ne(salesMembers.status, "ended"))
       .orderBy(asc(sql`lower(${salesMembers.name})`), asc(salesMembers.id));
-    const isOwn = await ownRecordTest(q, actorId);
-    return { people: rows.filter((row) => !isOwn(row)).map(({ id, name, role, status }) => ({ id, name, role: role as SalesRole, status: status as SalesMemberStatus })) };
+    const own = await ownPeople(q, actorId);
+    return { people: rows.filter((row) => !own.isOwn(row) && fits(row, own)).map(({ id, name, role, status }) => ({ id, name, role: role as SalesRole, status: status as SalesMemberStatus })) };
   });
 }
 

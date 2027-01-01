@@ -69,6 +69,16 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin › Conflicts (integration)", { timeo
     expect(origin!.ownerMemberId).toBe(receiver.id);
   });
 
+  it("offers and gives nobody of a team the admin manages", async () => {
+    const manager = await makeEmployee({ linkedAt: "2026-01-01", role: "manager", userId: runner });
+    const mate = await makeEmployee({ linkedAt: null, managerId: manager.id });
+    const { row, people } = await leftCase();
+    for (const { id } of [manager, mate]) expect(people.map((person) => person.id)).not.toContain(id);
+    expect(await actions.previewCaseAction({ caseId: row.caseId, memberId: mate.id })).toMatchObject({ ok: true, move: { refused: "own_team" } });
+    expect(await actions.decideCaseAction({ caseId: row.caseId, revision: row.revision, give: true, memberId: mate.id, reason: "They look after the area" })).toEqual({ ok: false, error: "own_team" });
+    await d.db.update(d.salesMembers).set({ userId: null, linkedAt: null }).where(eq(d.salesMembers.id, manager.id));
+  });
+
   it("answers nobody else, and shows them no count in To do", async () => {
     const { row } = await leftCase();
     expect((await todo.getTodoCounts()).sales_case).toBeGreaterThan(0);

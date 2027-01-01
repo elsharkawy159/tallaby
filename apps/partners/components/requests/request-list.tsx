@@ -3,31 +3,17 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { MyRequest } from "@workspace/lib/sales";
 import { Pager } from "@/components/pager";
 import { DataTable, EmptyState, StatusBadge, type BadgeTone, type Column } from "@/components/ui";
-import { formatDate } from "@/lib/i18n/format.lib";
+import { formatMoment } from "@/lib/i18n/format.lib";
 
-const TONES: Record<MyRequest["state"], BadgeTone> = { asked: "info", given: "success", refused: "muted" };
+const TONES: Record<MyRequest["state"], BadgeTone> = { asked: "info", given: "success", refused: "muted", closed: "muted" };
 
-/** What an employee asked for, as they typed it, and the answer. */
+/** When an employee asked and the answer, never what they typed: see `MyRequest`. */
 export async function RequestList({ rows, page, pages }: { rows: MyRequest[]; page: number; pages: number }) {
   const [t, locale] = await Promise.all([getTranslations("team.requests"), getLocale()]);
   if (!rows.length) return <EmptyState icon={Inbox} title={t("empty.title")} description={t("empty.body")} />;
   const columns: (Column<MyRequest> | false)[] = [
-    {
-      key: "merchant",
-      header: t("columns.merchant"),
-      phone: "title",
-      cell: ({ merchant, reason }) => (
-        <div className="min-w-0 min-[721px]:max-w-[340px]">
-          <bdi className="font-semibold text-(--s-ink) [overflow-wrap:anywhere]">{merchant}</bdi>
-          <p className="line-clamp-3 text-xs whitespace-pre-line text-(--s-subtle) [overflow-wrap:anywhere]" title={reason}>
-            <bdi>{reason}</bdi>
-          </p>
-        </div>
-      ),
-    },
+    { key: "asked", header: t("columns.asked"), phone: "title", className: "whitespace-nowrap", cell: ({ askedAt }) => <span className="font-semibold text-(--s-ink)">{formatMoment(askedAt, locale)}</span> },
     { key: "state", header: t("columns.state"), phone: "end", cell: ({ state }) => <StatusBadge tone={TONES[state]}>{t(`states.${state}`)}</StatusBadge> },
-    { key: "asked", header: t("columns.asked"), phone: "half", className: "whitespace-nowrap", cell: ({ askedAt }) => formatDate(askedAt, locale) },
-    { key: "decided", header: t("columns.decided"), phone: "half", className: "whitespace-nowrap", cell: ({ decidedAt }) => decidedAt && formatDate(decidedAt, locale) },
     rows.some(({ answer }) => answer) && {
       key: "answer",
       header: t("columns.answer"),

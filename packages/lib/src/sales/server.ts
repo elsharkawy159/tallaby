@@ -14,7 +14,7 @@ export { worksHereToday } from "./employment.server";
 export type { CreditChange } from "./working-days.server";
 export { rulesFor, savePlan } from "./plans.server";
 export type { PlanInput, SavedPlan } from "./plans.server";
-export { getPerson, ifUnchanged, listManagers, listPeople, listPickable, savePerson } from "./people.server";
+export { getPerson, ifUnchanged, listManagers, listPeople, listPickable, listReceivers, savePerson } from "./people.server";
 export type { PeopleFilter, PersonDetail, PersonPlan, PersonRow, PickablePerson, SavePersonInput, SalesManager } from "./people.server";
 export { moveMerchant, recordAcquisition, repairAcquisitions } from "./origin.server";
 export type { MoveMerchantInput } from "./origin.server";

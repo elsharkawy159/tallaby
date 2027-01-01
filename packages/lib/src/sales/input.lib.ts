@@ -4,6 +4,11 @@ import { z } from "zod";
 /** One line, without the characters nobody sees. */
 export const plain = (text: string) => text.normalize("NFKC").replace(/\s+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
 
+/** At least so many characters, counted as the database does: an emoji is one. */
+export const atLeast = (min: number) => (text: string) => [...text].length >= min;
+/** Why an admin did something, in their words. */
+export const reasonText = z.string().trim().max(500).refine(atLeast(3));
+
 export const orNull = (value: string | undefined) => value || null;
 export const line = (max: number) => z.string().max(500).transform(plain).pipe(z.string().max(max)).optional().transform(orNull);
 /** Text of several lines. */

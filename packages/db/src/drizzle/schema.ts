@@ -8250,12 +8250,12 @@ export const salesMerchantRequests = pgTable("sales_merchant_requests", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	/** sales_members.id of who asks. */
 	memberId: uuid("member_id").notNull(),
-	/** The merchant's email or store address as it was typed, and why. Empty once `forgottenAt`. */
+	/** The merchant's email, phone or store address as it was typed, and why. Empty once `forgottenAt`. */
 	merchant: text(),
 	reason: text(),
-	/** The email or store address in the typed text (`merchantKey`). */
+	/** The email, store address or phone in the typed text (`merchantKey`). */
 	merchantKey: text("merchant_key"),
-	/** open | given | refused */
+	/** open | given | refused | expired (0263): nobody decided in 180 days. */
 	state: text().default('open').notNull(),
 	/** sellers.id of the merchant the admin decided about. */
 	merchantAccountId: uuid("merchant_account_id"),
@@ -8263,17 +8263,17 @@ export const salesMerchantRequests = pgTable("sales_merchant_requests", {
 	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
 	/** Why, in the admin's words. The employee reads it when the request was refused. */
 	answer: text(),
-	/** When the texts were emptied. */
+	/** When what was typed was emptied. The answer can stay longer (0263). */
 	forgottenAt: timestamp("forgotten_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
 }, (table) => [
 	index("sales_merchant_requests_open_idx").using("btree", table.createdAt).where(sql`state = 'open' AND forgotten_at IS NULL`),
 	index("sales_merchant_requests_member_idx").using("btree", table.memberId, table.createdAt),
 	index("sales_merchant_requests_key_idx").using("btree", table.merchantKey).where(sql`merchant_key IS NOT NULL`),
-	index("sales_merchant_requests_decided_idx").using("btree", table.decidedAt).where(sql`decided_at IS NOT NULL AND forgotten_at IS NULL`),
-	check("sales_merchant_requests_state_check", sql`state IN ('open', 'given', 'refused')`),
-	check("sales_merchant_requests_decided_check", sql`(state = 'open') = (decided_at IS NULL) AND (decided_at IS NULL) = (decided_by IS NULL) AND (state <> 'given' OR merchant_account_id IS NOT NULL)`),
-	check("sales_merchant_requests_texts_check", sql`CASE WHEN forgotten_at IS NULL THEN merchant IS NOT NULL AND reason IS NOT NULL AND (answer IS NOT NULL) = (state <> 'open') ELSE num_nonnulls(merchant, reason, merchant_key, answer) = 0 END`),
+	index("sales_merchant_requests_texts_idx").using("btree", table.decidedAt).where(sql`decided_at IS NOT NULL AND (forgotten_at IS NULL OR answer IS NOT NULL)`),
+	check("sales_merchant_requests_state_check", sql`state IN ('open', 'given', 'refused', 'expired')`),
+	check("sales_merchant_requests_decided_check", sql`(state = 'open') = (decided_at IS NULL) AND (state IN ('given', 'refused')) = (decided_by IS NOT NULL) AND (state <> 'given' OR merchant_account_id IS NOT NULL)`),
+	check("sales_merchant_requests_texts_check", sql`CASE WHEN forgotten_at IS NULL THEN merchant IS NOT NULL AND reason IS NOT NULL AND state <> 'expired' AND (answer IS NOT NULL) = (state <> 'open') ELSE num_nonnulls(merchant, reason, merchant_key) = 0 AND (answer IS NULL OR state IN ('given', 'refused')) END`),
 	check("sales_merchant_requests_length_check", sql`char_length(merchant) BETWEEN 3 AND 300 AND char_length(reason) BETWEEN 3 AND 1000 AND char_length(merchant_key) BETWEEN 1 AND 300 AND char_length(answer) BETWEEN 3 AND 500`),
 ]);
 
@@ -8287,7 +8287,8 @@ export const salesCaseDecisions = pgTable("sales_case_decisions", {
 	subjectId: uuid("subject_id").notNull(),
 	/** sales_members.id of who got the merchant; null: nobody did. */
 	givenTo: uuid("given_to"),
-	reason: text().notNull(),
+	/** Empty once the merchant deleted their account (0263). */
+	reason: text(),
 	decidedBy: uuid("decided_by").notNull(),
 	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

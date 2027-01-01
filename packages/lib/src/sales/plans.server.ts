@@ -3,7 +3,7 @@
  * month, in force until the next one. The pay that hangs on a version is only in
  * `./private`; a database trigger carries it over to a new version. Server-only.
  */
-import { and, asc, db, desc, eq, gt, inArray, lte, salesMembers, salesPlanVersions, salesTemplates, sql, users } from "@workspace/db";
+import { and, asc, db, desc, eq, gt, inArray, isNull, lte, or, salesMembers, salesPlanVersions, salesTemplates, sql, users } from "@workspace/db";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { parseInput, salesChange, SalesError, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
@@ -60,6 +60,18 @@ export async function ownRecordTest(q: Queryable, actorId: string): Promise<(mem
     .where(eq(users.id, actorId));
   const emails = [actor?.email, actor?.login].map((email) => email?.toLowerCase());
   return (member) => member.userId === actorId || (member.userId === null && emails.includes(member.email.toLowerCase()));
+}
+
+/** Whom an admin can't be fair about: themself, and the people whose manager they are. `ids`: of their own records. */
+export type OwnPeople = { ids: string[]; isOwn: (member: Pick<MemberRow, "userId" | "email">) => boolean; isOwnTeam: (member: Pick<MemberRow, "managerId">) => boolean };
+export async function ownPeople(q: Queryable, actorId: string): Promise<OwnPeople> {
+  const isOwn = await ownRecordTest(q, actorId);
+  const maybe = await q
+    .select({ id: salesMembers.id, userId: salesMembers.userId, email: salesMembers.email })
+    .from(salesMembers)
+    .where(or(eq(salesMembers.userId, actorId), isNull(salesMembers.userId)));
+  const ids = maybe.filter(isOwn).map((member) => member.id);
+  return { ids, isOwn, isOwnTeam: ({ managerId }) => managerId !== null && ids.includes(managerId) };
 }
 
 export async function assertNotOwn(q: Queryable, actorId: string, member: Pick<MemberRow, "userId" | "email">): Promise<void> {

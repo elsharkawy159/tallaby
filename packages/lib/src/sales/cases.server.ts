@@ -7,19 +7,20 @@ import { sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { CASE_KINDS, type CaseKind } from "./requests.lib";
 
-const notDeleted = (sellerId: SQL) => sql`NOT EXISTS (SELECT 1 FROM seller_account_deletions gone WHERE gone.seller_id = ${sellerId} AND gone.status = 'pending')`;
+/** Not one who deleted their account, whatever became of the deletion since. */
+const notDeleted = (sellerId: SQL) => sql`NOT EXISTS (SELECT 1 FROM seller_account_deletions gone WHERE gone.seller_id = ${sellerId} AND gone.status <> 'cancelled')`;
 const undecided = (kind: SQL, merchantId: SQL, subjectId: SQL) =>
   sql`NOT EXISTS (SELECT 1 FROM sales_case_decisions done WHERE done.merchant_account_id = ${merchantId} AND done.kind = ${kind} AND done.subject_id = ${subjectId})`;
 
 /** A store's phone as the key of a lead has it: the forms `isPhoneOfMerchant` (leads) looks for. */
-const phoneKeySql = (phone: SQL) => sql`CASE left(${phone}, 1) WHEN '+' THEN substr(${phone}, 2) WHEN '0' THEN '20' || substr(${phone}, 2) ELSE ${phone} END`;
+export const phoneKeySql = (phone: SQL) => sql`CASE left(${phone}, 1) WHEN '+' THEN substr(${phone}, 2) WHEN '0' THEN '20' || substr(${phone}, 2) ELSE ${phone} END`;
 
 /** Each selects, in this order: kind, subject_id, merchant_id, member_id, since. With `merchant_id` NULL, `readCases` looks for the merchant. */
 const SOURCES: Record<CaseKind, SQL> = {
   conflict: sql`
     SELECT 'conflict' AS kind, a.merchant_account_id AS subject_id, a.merchant_account_id AS merchant_id, a.conflict_member_id AS member_id, a.registered_at AS since
       FROM merchant_acquisitions a
-     WHERE a.conflict_member_id IS NOT NULL AND a.conflict_decided_at IS NULL`,
+     WHERE a.conflict_member_id IS NOT NULL AND a.conflict_decided_at IS NULL AND ${notDeleted(sql`a.merchant_account_id`)}`,
   // No case when the lead says who registered already: its email did, and `claimsFor` judged it.
   phone_match: sql`
     SELECT 'phone_match', l.id, s.id, l.owner_member_id, greatest(l.created_at, s.created_at)

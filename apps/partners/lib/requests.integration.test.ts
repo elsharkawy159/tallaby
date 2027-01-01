@@ -49,13 +49,14 @@ describe.skipIf(!TEST_DATABASE_URL)("asking for a merchant (integration)", { tim
     session.user = ali.userId;
     expect(await actions.requestMerchant({ merchant: email, reason: "I visited them" })).toEqual({ error: null });
     session.user = mona.userId;
-    for (const merchant of [email, `nobody-${randomUUID()}@example.test`, "A shop in Tanta"]) {
+    for (const merchant of [email, `nobody-${randomUUID()}@example.test`, "01012345678"]) {
       expect(await actions.requestMerchant({ merchant, reason: "I visited them" })).toEqual({ error: null });
     }
     expect(refresh).toHaveBeenCalledTimes(4);
     const rows = await d.db.select({ merchant: d.salesMerchantRequests.merchant }).from(d.salesMerchantRequests).where(d.eq(d.salesMerchantRequests.memberId, mona.id));
     expect(rows).toHaveLength(3);
     expect(await actions.requestMerchant({ merchant: "", reason: "" })).toEqual({ error: "invalid", fields: ["merchant", "reason"] });
+    for (const merchant of ["A shop in Tanta", "🌸🌸"]) expect(await actions.requestMerchant({ merchant, reason: "I visited them" })).toEqual({ error: "invalid", fields: ["merchant"] });
     expect(JSON.stringify(printed)).not.toContain(email);
   });
 

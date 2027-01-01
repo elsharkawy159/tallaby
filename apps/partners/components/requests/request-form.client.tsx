@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { REQUEST_MERCHANT_MAX, REQUEST_REASON_MAX, REQUESTS_A_DAY, requestSchema } from "@workspace/lib/sales";
+import { REQUEST_REASON_MAX, REQUESTS_A_DAY, requestSchema } from "@workspace/lib/sales";
 import { requestMerchant, type RequestAnswer, type RequestError } from "@/actions/requests";
 import { InviteDone } from "@/components/invite/invite-parts.client";
 import { AREA } from "@/components/leads/lead-fields.client";
@@ -34,7 +34,7 @@ export function RequestForm() {
     );
   }
   const say = (code: RequestError) => (t.has(`errors.${code}` as never) ? t(`errors.${code}` as never, { count: REQUESTS_A_DAY } as never) : tErrors.has(code as never) ? tErrors(code as never) : tErrors("generic"));
-  const wrong = { merchant: isWrong("merchant") && t("wrong.merchant", { max: REQUEST_MERCHANT_MAX }), reason: isWrong("reason") && t("wrong.reason", { max: REQUEST_REASON_MAX }) };
+  const wrong = { merchant: isWrong("merchant") && t("wrong.merchant"), reason: isWrong("reason") && t("wrong.reason", { max: REQUEST_REASON_MAX }) };
 
   return (
     <form

@@ -1176,8 +1176,8 @@
       "title": "Ask for a merchant",
       "body": "Worked with a merchant who doesn't count for you? Send us their details and why. An admin reviews it.",
       "form": "New request",
-      "merchant": "The merchant's email or store link",
-      "merchantNote": "If you have neither, enter the store's name.",
+      "merchant": "The merchant's email, phone number or store link",
+      "merchantNote": "One of them is enough. The store's name alone isn't.",
       "reason": "Why should they count for you?",
       "reasonNote": "Say when you were in touch with the merchant, and how.",
       "send": "Send request",
@@ -1185,7 +1185,7 @@
       "done": "We received your request. The answer shows in your requests.",
       "another": "Send another request",
       "wrong": {
-        "merchant": "Enter 3 to {max} characters.",
+        "merchant": "Enter an email, a phone number, or a store link like hoda.tallaby.com.",
         "reason": "Enter 3 to {max} characters."
       },
       "errors": {
@@ -1197,18 +1197,17 @@
         "team_closed": "The team's pages aren't available to you right now. Ask your manager."
       },
       "list": "Your requests",
-      "kept": "A request's details are deleted {days} days after its answer.",
+      "kept": "For privacy, we don't show what you wrote here. A request leaves this list {days} days after its answer, and closes if nobody answers in {open} days.",
       "columns": {
-        "merchant": "Merchant",
         "state": "Status",
         "asked": "Asked on",
-        "decided": "Answered on",
         "answer": "Why not"
       },
       "states": {
         "asked": "Asked",
         "given": "Given to you",
-        "refused": "Not given"
+        "refused": "Not given",
+        "closed": "Closed, no decision"
       },
       "empty": {
         "title": "No requests yet",

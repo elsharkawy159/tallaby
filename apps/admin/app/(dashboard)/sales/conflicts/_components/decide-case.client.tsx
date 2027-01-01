@@ -14,11 +14,14 @@ import { isolate } from "@/components/admin-ui";
 import { AskDialog } from "../../_components/ask-dialog.client";
 import { CONFLICTS_COPY as text } from "../../_lib/conflicts.copy";
 import { ERRORS } from "../../_lib/sales.copy";
+import { monthName } from "../../_lib/sales-form.lib";
 import { decideCaseAction, previewCaseAction } from "../conflicts.server";
 
 type Row = { caseId: string; revision: string; kind: CaseKind; merchant: string | null; employee: string | null };
 type Props = { row: Row; people: { id: string; name: string }[]; onClose: () => void };
 const CREDITS = ["registered", "paying"] as const;
+/** Here it isn't always about a record of their own. */
+const WORDS = { ...ERRORS, own_account: text.warnings.own };
 const failed = () => ({ ok: false as const, error: "failed" as const });
 
 /** Give and Refuse of one case. Each asks first, and says what it does. */
@@ -87,7 +90,7 @@ function RefuseDialog({ row, onClose }: Omit<Props, "people">) {
     const written = reason.read();
     if (!written) return "";
     const answer = await decideCaseAction({ caseId: row.caseId, revision: row.revision, give: false, reason: written }).catch(failed);
-    if (!answer.ok) return ERRORS[answer.error];
+    if (!answer.ok) return WORDS[answer.error];
     toast.success(isLeft ? text.refuse.doneLeft : text.refuse.done);
     return null;
   };
@@ -112,6 +115,7 @@ function GiveDialog({ row, people, onClose }: Props) {
   const [memberId, setMemberId] = useState("");
   const [unchosen, setUnchosen] = useState(false);
   const [chosen, setChosen] = useState({ registered: false, paying: false });
+  const [wantsBoth, setWantsBoth] = useState(false);
   const [seen, setSeen] = useState<{ of: string; move: MovePreview | null; error: string | null } | null>(null);
   const reason = useReason(text.reason, text.reasonHint);
   const double = useReason(text.give.double, text.give.doubleHint);
@@ -123,7 +127,7 @@ function GiveDialog({ row, people, onClose }: Props) {
     void previewCaseAction({ caseId: row.caseId, ...(memberId && { memberId }) })
       .catch(failed)
       .then((answer) => {
-        if (current) setSeen({ of: memberId, move: answer.ok ? answer.move : null, error: answer.ok ? null : ERRORS[answer.error] });
+        if (current) setSeen({ of: memberId, move: answer.ok ? answer.move : null, error: answer.ok ? null : WORDS[answer.error] });
       });
     return () => {
       current = false;
@@ -133,10 +137,11 @@ function GiveDialog({ row, people, onClose }: Props) {
   // Of the person chosen now, not of the one before.
   const now = seen?.of === memberId ? seen : null;
   const move = now?.move ?? null;
-  const refusal = now?.error ?? (move?.refused ? ERRORS[move.refused] : null);
+  const refusal = now?.error ?? (move?.refused ? WORDS[move.refused] : null);
   const credit = { registered: chosen.registered && !move?.registered.refused, paying: chosen.paying && !move?.paying.refused };
   const rewardsTwice = move !== null && CREDITS.some((kind) => credit[kind] && move[kind].rewardsTwice);
-  const nothingLeft = move !== null && move.isTheirs && CREDITS.every((kind) => move[kind].refused);
+  const approves = rewardsTwice || (wantsBoth && move?.needsApproval === true);
+  const nothingLeft = move !== null && move.isTheirs && !move.needsApproval && CREDITS.every((kind) => move[kind].refused);
 
   const run = async () => {
     if (!asks) {
@@ -147,11 +152,11 @@ function GiveDialog({ row, people, onClose }: Props) {
     if (!now) return text.give.checking;
     if (!move || refusal) return refusal ?? ERRORS.failed;
     if (nothingLeft) return text.give.nothingLeft;
-    if (move.isTheirs && !credit.registered && !credit.paying) return text.give.pickCredit;
+    if (move.isTheirs && !credit.registered && !credit.paying && !approves) return text.give.pickCredit;
     // The double reward last: its field is above, and the last one that is wrong has the focus.
     const written = reason.read();
-    const both = rewardsTwice ? double.read() : null;
-    if (!written || (rewardsTwice && !both)) return "";
+    const both = approves ? double.read() : null;
+    if (!written || (approves && !both)) return "";
     const answer = await decideCaseAction({
       caseId: row.caseId,
       revision: row.revision,
@@ -161,13 +166,13 @@ function GiveDialog({ row, people, onClose }: Props) {
       ...(both && { doubleReward: { reason: both } }),
       reason: written,
     }).catch(failed);
-    if (!answer.ok) return ERRORS[answer.error];
+    if (!answer.ok) return WORDS[answer.error];
     toast.success(text.give.done);
     return null;
   };
 
   return (
-    <AskDialog open onClose={onClose} title={text.give.title(isolate(row.merchant ?? ""), isLeft || !row.employee ? null : isolate(row.employee))} text={text.give.text} confirmLabel={text.give.button} run={run}>
+    <AskDialog open onClose={onClose} title={text.give.title(isolate(row.merchant ?? ""), isLeft || !row.employee ? null : isolate(row.employee))} text={text.give.text} confirmLabel={text.give.button} about={[memberId, credit.registered, credit.paying, approves].join()} run={run}>
       {isLeft && (
         <Field className="gap-1.5" data-invalid={unchosen || undefined}>
           <FieldLabel htmlFor={`${id}-to`}>{text.give.to}</FieldLabel>
@@ -208,7 +213,8 @@ function GiveDialog({ row, people, onClose }: Props) {
             <legend className="mb-1 text-sm font-medium">{text.give.credits}</legend>
             <p className="text-[13px] text-muted-foreground">{text.give.creditsHint}</p>
             {CREDITS.map((kind) => {
-              const why = move[kind].refused;
+              const { refused: why, month } = move[kind];
+              const note = why ? ERRORS[why] : month && text.give.month(monthName(month));
               return (
                 <div key={kind} className="flex items-start gap-2.5">
                   <Checkbox
@@ -216,14 +222,14 @@ function GiveDialog({ row, people, onClose }: Props) {
                     className="mt-0.5"
                     disabled={why !== null}
                     checked={credit[kind]}
-                    aria-describedby={why ? `${id}-${kind}-why` : undefined}
+                    aria-describedby={note ? `${id}-${kind}-note` : undefined}
                     onCheckedChange={(checked) => setChosen((before) => ({ ...before, [kind]: checked === true }))}
                   />
                   <div className="min-w-0 space-y-1">
                     <Label htmlFor={`${id}-${kind}`}>{text.give[kind]}</Label>
-                    {why && (
-                      <p id={`${id}-${kind}-why`} className="text-[13px] text-muted-foreground">
-                        {ERRORS[why]}
+                    {note && (
+                      <p id={`${id}-${kind}-note`} className="text-[13px] text-muted-foreground">
+                        {note}
                       </p>
                     )}
                   </div>
@@ -231,7 +237,18 @@ function GiveDialog({ row, people, onClose }: Props) {
               );
             })}
           </fieldset>
-          {rewardsTwice && double.field}
+          {move.needsApproval && (
+            <div className="space-y-2.5">
+              <p id={`${id}-unpaid`} className="text-sm font-medium text-accent-ink">
+                {text.give.unpaid}
+              </p>
+              <div className="flex items-start gap-2.5">
+                <Checkbox id={`${id}-both`} className="mt-0.5" checked={approves} disabled={rewardsTwice} aria-describedby={`${id}-unpaid`} onCheckedChange={(checked) => setWantsBoth(checked === true)} />
+                <Label htmlFor={`${id}-both`} className="leading-5">{text.give.both}</Label>
+              </div>
+            </div>
+          )}
+          {approves && double.field}
           {reason.field}
         </>
       )}

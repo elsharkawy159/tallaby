@@ -56,10 +56,11 @@ async function ConflictsContent({ searchParams }: { searchParams: Promise<Search
   );
 }
 
-function warningOf({ isOwn, kind, merchant, employee, lead }: CaseRow): string | null {
+function warningOf({ isOwn, isOwnTeam, kind, merchant, employee, lead }: CaseRow): string | null {
   if (isOwn) return text.warnings.own;
   if (!merchant) return text.warnings.noMerchant;
   if (kind !== "left" && employee?.status === "ended") return text.warnings.left;
+  if (isOwnTeam) return text.warnings.ownTeam;
   return kind === "phone_match" && lead && lead.createdAt > merchant.registeredAt ? text.warnings.leadLater : null;
 }
 
@@ -99,7 +100,7 @@ function CaseCard({ row, people }: { row: CaseRow; people: { id: string; name: s
     ...(employee ? [{ label: labels.joined, value: date(employee.joinedOn) }] : []),
     ...(employee?.endedOn ? [{ label: labels.left, value: date(employee.endedOn) }] : []),
   ];
-  const canGive = merchant !== null && employee !== null && (kind === "left" || employee.status !== "ended");
+  const canGive = !row.isOwnTeam && merchant !== null && employee !== null && (kind === "left" || employee.status !== "ended");
 
   return (
     <ReviewCard

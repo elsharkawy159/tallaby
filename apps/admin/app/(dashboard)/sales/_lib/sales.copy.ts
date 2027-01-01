@@ -11,6 +11,7 @@ export type SalesAnswerCode = SalesErrorCode | "failed";
 export const ERRORS: Record<SalesAnswerCode, string> = {
   not_allowed: "Your account can't do this. Ask someone with pay access.",
   own_account: "This is your own record. Another admin must decide.",
+  own_team: "You manage somebody this is about. Another admin must decide.",
   invalid: "Some fields need another look.",
   not_found: "This no longer exists. Go back to the list.",
   email_taken: "Somebody in the team already has this email. Look for them in the list.",

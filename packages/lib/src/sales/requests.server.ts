@@ -4,27 +4,29 @@
  *
  * - Asking looks at nothing but the employee and their own requests, so its answer and its
  *   time can't tell whether a merchant exists, who has them or whether a partner is involved.
- *   Nor can the list of their requests: it has what they typed, and the answer.
+ *   Nor can the list of their requests: it has no more than a date, a state and the answer, and a
+ *   request leaves it by its age alone, whatever became of the merchant.
  * - Only `moveMerchant` writes an owner or a credit. A case is given, or refused, and closed in
  *   one transaction.
  * - Locks, always in this order: the team, the employee of the case, the case (its request, its
  *   lead, or its merchant's row), then those of `moveMerchant`. Every decision starts with the
  *   team, so two never meet at a case. The employee comes before the lead as in `assignLeads`.
  */
-import { and, count, db, desc, eq, isNull, merchantAcquisitions, salesCaseDecisions, salesLeads, salesMembers, salesMerchantRequests, sql } from "@workspace/db";
+import { and, count, db, desc, eq, merchantAcquisitions, salesCaseDecisions, salesLeads, salesMembers, salesMerchantRequests, sql } from "@workspace/db";
 import { z } from "zod";
 import { isUuid } from "../admin/saas.lib";
 import { writeAdminAudit } from "../admin/guard.server";
 import { merchantNameSql } from "../referrals/referrals.server";
 import { must, parseInput, salesChange, SalesError, salesRead, type Queryable, type Result, type Tx } from "./access.server";
-import { openCases } from "./cases.server";
+import { openCases, phoneKeySql } from "./cases.server";
+import { reasonText } from "./input.lib";
 import type { LeadResult } from "./leads/leads.lib";
 import { leadChange, LeadError } from "./leads/leads.server";
 import { leadReach } from "./leads/reach.server";
 import type { SalesMemberStatus } from "./members.server";
-import { moveMerchant, previewMove, type MovePreview } from "./origin.server";
-import { ownRecordTest } from "./plans.server";
-import { CASE_KINDS, CASES_PAGE_SIZE, merchantKey, REQUESTS_A_DAY, REQUESTS_PAGE_SIZE, requestSchema, type CaseKind, type MyRequest, type RequestInput } from "./requests.lib";
+import { earningFrom, moveMerchant, previewMove, type MovePreview } from "./origin.server";
+import { ownPeople } from "./plans.server";
+import { CASE_KINDS, CASES_PAGE_SIZE, merchantKey, REQUEST_DETAILS_DAYS, REQUESTS_A_DAY, REQUESTS_PAGE_SIZE, requestSchema, type CaseKind, type MyRequest, type RequestInput } from "./requests.lib";
 import { revisionOf } from "./revision.server";
 
 /* ------------------------------------------------------- the employee's side */
@@ -45,22 +47,21 @@ export async function askForMerchant(userId: string, input: RequestInput, q: Que
   });
 }
 
-/** This employee's requests, the newest first, without the ones whose texts were emptied. Null: they can't ask now. */
+const STATES: Record<string, MyRequest["state"]> = { open: "asked", given: "given", refused: "refused", expired: "closed" };
+
+/** This employee's requests, the newest first, until 90 days after the answer. Null: they can't ask now. */
 export async function listMyRequests(userId: string, { page = 1 }: { page?: number }, q: Queryable = db): Promise<{ rows: MyRequest[]; total: number; page: number; pages: number } | null> {
   const reach = await leadReach(q, { kind: "member", userId });
   if (reach?.kind !== "member") return null;
-  const mine = and(eq(salesMerchantRequests.memberId, reach.id), isNull(salesMerchantRequests.forgottenAt));
+  const mine = and(eq(salesMerchantRequests.memberId, reach.id), sql`(${salesMerchantRequests.decidedAt} IS NULL OR ${salesMerchantRequests.decidedAt} >= now() - make_interval(days => ${REQUEST_DETAILS_DAYS}))`);
   const total = await q.$count(salesMerchantRequests, mine);
   const pages = Math.max(1, Math.ceil(total / REQUESTS_PAGE_SIZE));
   const current = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
   const rows = await q
     .select({
       id: salesMerchantRequests.id,
-      merchant: salesMerchantRequests.merchant,
-      reason: salesMerchantRequests.reason,
       askedAt: salesMerchantRequests.createdAt,
       state: salesMerchantRequests.state,
-      decidedAt: salesMerchantRequests.decidedAt,
       // Of one that was given the admin may have named others in it.
       answer: sql<string | null>`CASE WHEN ${salesMerchantRequests.state} = 'refused' THEN ${salesMerchantRequests.answer} END`,
     })
@@ -70,7 +71,7 @@ export async function listMyRequests(userId: string, { page = 1 }: { page?: numb
     .limit(REQUESTS_PAGE_SIZE)
     .offset((current - 1) * REQUESTS_PAGE_SIZE);
   return {
-    rows: rows.map((row) => ({ ...row, merchant: row.merchant!, reason: row.reason!, state: row.state === "open" ? "asked" : (row.state as "given" | "refused") })),
+    rows: rows.map((row) => ({ ...row, state: STATES[row.state]! })),
     total,
     page: current,
     pages,
@@ -98,8 +99,10 @@ export type CaseRow = {
   revision: string;
   kind: CaseKind;
   since: string;
-  /** About the admin themself, who can't decide it. */
+  /** This admin can't decide it: they, or somebody in a team they manage, have an interest in the merchant (rulings L-30 and L-32). */
   isOwn: boolean;
+  /** Who would get the merchant is in a team this admin manages: they can only refuse. */
+  isOwnTeam: boolean;
   /** Who would get the merchant; of `left`, who has them and left. Null: their record is gone. */
   employee: CasePerson | null;
   /** Null: what was typed leads to nobody. */
@@ -123,15 +126,17 @@ function readKey(caseId: string): CaseKey {
 }
 
 /**
- * The merchant an email or a store's address (`r.merchant_key`) names: the login's email, then
- * a store, its own domain, and last a contact email only one merchant has.
+ * The merchant an email, a store's address or a phone (`r.merchant_key`) names: the login's
+ * email, then a store, its own domain, and last a contact email or phone only one merchant has.
  */
 const namedMerchant = sql`coalesce(
   (SELECT s.id FROM auth.users au JOIN sellers s ON s.id = au.id WHERE au.email = r.merchant_key AND au.is_sso_user = false),
   (SELECT st.seller_id FROM stores st WHERE st.subdomain = r.merchant_key AND st.deleted_at IS NULL LIMIT 1),
   (SELECT own.seller_id FROM seller_custom_domains own WHERE own.domain = r.merchant_key),
-  (SELECT min(s.id::text)::uuid FROM sellers s WHERE r.merchant_key LIKE '%@%' AND lower(s.support_email) = r.merchant_key HAVING count(*) = 1))`;
+  (SELECT min(s.id::text)::uuid FROM sellers s WHERE r.merchant_key LIKE '%@%' AND lower(s.support_email) = r.merchant_key HAVING count(*) = 1),
+  (SELECT min(s.id::text)::uuid FROM sellers s WHERE r.merchant_key ~ '^[0-9]+$' AND ${phoneKeySql(sql`s.support_phone`)} = r.merchant_key HAVING count(*) = 1))`;
 
+type Identity = { userId: string | null; email: string; managerId: string | null };
 type Found = {
   kind: CaseKind;
   subject_id: string;
@@ -146,8 +151,8 @@ type Found = {
   owner_partner_id: string | null;
   partner_name: string | null;
   claim: string | null;
-  member: (CasePerson & { userId: string | null; email: string }) | null;
-  owner: { id: string; name: string; userId: string | null; email: string } | null;
+  member: (CasePerson & Identity) | null;
+  owner: ({ id: string; name: string } & Identity) | null;
   lead: NonNullable<CaseRow["lead"]> | null;
   request: CaseRow["request"];
 };
@@ -164,8 +169,8 @@ async function readCases(q: Queryable, { kinds, only, limit = 1, offset = 0 }: {
            -- Without a row of their own (from before 0248) a partner can still have them.
            coalesce(a.owner_kind, CASE WHEN s.referred_by_seller_id IS NOT NULL THEN 'partner' ELSE 'none' END) AS owner_kind, partner.id AS owner_partner_id, partner.name AS partner_name,
            CASE WHEN c.kind = 'conflict' THEN a.conflict_source END AS claim,
-           CASE WHEN m.id IS NOT NULL THEN json_build_object('id', m.id, 'name', m.name, 'status', m.status, 'joinedOn', m.joined_on, 'endedOn', m.ended_on, 'userId', m.user_id, 'email', m.email) END AS member,
-           CASE WHEN o.id IS NOT NULL THEN json_build_object('id', o.id, 'name', o.name, 'userId', o.user_id, 'email', o.email) END AS owner,
+           CASE WHEN m.id IS NOT NULL THEN json_build_object('id', m.id, 'name', m.name, 'status', m.status, 'joinedOn', m.joined_on, 'endedOn', m.ended_on, 'userId', m.user_id, 'email', m.email, 'managerId', m.manager_id) END AS member,
+           CASE WHEN o.id IS NOT NULL THEN json_build_object('id', o.id, 'name', o.name, 'userId', o.user_id, 'email', o.email, 'managerId', o.manager_id) END AS owner,
            CASE WHEN l.id IS NOT NULL THEN json_build_object('businessName', l.business_name, 'contactName', l.contact_name, 'phone', l.phone, 'email', l.email, 'createdAt', l.created_at, 'lastContactedAt', l.last_contacted_at) END AS lead,
            CASE WHEN r.id IS NOT NULL THEN json_build_object('merchant', r.merchant, 'reason', r.reason) END AS request
       FROM page c
@@ -183,22 +188,54 @@ async function readCases(q: Queryable, { kinds, only, limit = 1, offset = 0 }: {
   return [...rows];
 }
 
-/** The employee of the case, or who has the merchant now, is this admin themself. */
-async function ownCaseTest(q: Queryable, actorId: string): Promise<(found: Found) => boolean> {
-  const isOwn = await ownRecordTest(q, actorId);
-  return ({ member, owner, owner_partner_id }) => (member !== null && isOwn(member)) || (owner !== null && isOwn(owner)) || owner_partner_id === actorId;
+type Refusal = "own_account" | "own_team";
+/** Why an admin can't decide a case at all, or can't give its merchant. */
+type Interest = { decide: Refusal | null; give: Refusal | null };
+
+/**
+ * Who decides nothing (rulings L-30 and L-32): an admin who asks for the merchant or has them,
+ * has a claim to them nobody decided yet, has a lead with their phone, or is the partner who
+ * won them or still earns from them; and the manager of who has them now. The manager of who
+ * would get them can refuse, and not give.
+ */
+async function ownCaseTest(q: Queryable, actorId: string, cases: Found[]): Promise<(found: Found) => Interest> {
+  const { ids, isOwn, isOwnTeam } = await ownPeople(q, actorId);
+  const merchantIds = [...new Set(cases.flatMap(({ merchant_id }) => merchant_id ?? []))];
+  const mine = new Set(await earningFrom(q, merchantIds, actorId));
+  if (ids.length && merchantIds.length) {
+    const own = sql`ANY(${`{${ids.join(",")}}`}::uuid[])`;
+    const claims = await q.execute<{ id: string | null }>(sql`
+      SELECT a.merchant_account_id AS id FROM merchant_acquisitions a WHERE a.conflict_member_id = ${own} AND a.conflict_decided_at IS NULL
+      UNION SELECT s.id FROM sales_leads l JOIN sellers s ON ${phoneKeySql(sql`s.support_phone`)} = l.phone_key WHERE l.owner_member_id = ${own} AND l.forgotten_at IS NULL
+      UNION SELECT ${namedMerchant} FROM sales_merchant_requests r WHERE r.member_id = ${own} AND r.state = 'open' AND r.forgotten_at IS NULL`);
+    for (const { id } of claims) if (id) mine.add(id);
+  }
+  return ({ merchant_id, member, owner, owner_partner_id }) => {
+    const isMine = [member, owner].some((one) => one && isOwn(one)) || owner_partner_id === actorId || (merchant_id !== null && mine.has(merchant_id));
+    return { decide: isMine ? "own_account" : owner && isOwnTeam(owner) ? "own_team" : null, give: member && isOwnTeam(member) ? "own_team" : null };
+  };
 }
 
-const revision = (found: Found) => revisionOf([found.merchant_id, found.member?.id, found.owner_kind, found.owner?.id, found.owner_partner_id].map((id) => id ?? ""));
+/** Why this admin can't give the merchant of this case to this person, or null. */
+async function refusalFor(q: Queryable, actorId: string, found: Found, memberId: string): Promise<Refusal | null> {
+  const interest = (await ownCaseTest(q, actorId, [found]))(found);
+  if (interest.decide) return interest.decide;
+  const [member] = await q.select({ userId: salesMembers.userId, email: salesMembers.email, managerId: salesMembers.managerId }).from(salesMembers).where(eq(salesMembers.id, memberId));
+  const { isOwn, isOwnTeam } = await ownPeople(q, actorId);
+  return member && isOwn(member) ? "own_account" : member && isOwnTeam(member) ? "own_team" : null;
+}
 
-function toRow(found: Found, isOwn: boolean): CaseRow {
+const revision = (found: Found) => revisionOf([found.merchant_id, found.member?.id, found.owner_kind, found.owner?.id, found.owner_partner_id, found.paid_at].map((id) => id ?? ""));
+
+function toRow(found: Found, interest: Interest): CaseRow {
   const { kind, subject_id, merchant_id, member, lead } = found;
   return {
     caseId: [kind, subject_id, ...(HAS_MERCHANT[kind] ? [merchant_id] : [])].join(":"),
     revision: revision(found),
     kind,
     since: found.since,
-    isOwn,
+    isOwn: interest.decide !== null,
+    isOwnTeam: interest.give !== null,
     employee: member && { id: member.id, name: member.name, status: member.status, joinedOn: member.joinedOn, endedOn: member.endedOn },
     merchant: merchant_id === null ? null : {
       id: merchant_id,
@@ -228,8 +265,8 @@ export async function listCases(
     const pages = Math.max(1, Math.ceil(total / CASES_PAGE_SIZE));
     const current = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
     const found = total ? await readCases(q, { kinds: kind && [kind], limit: CASES_PAGE_SIZE, offset: (current - 1) * CASES_PAGE_SIZE }) : [];
-    const isOwn = await ownCaseTest(q, actorId);
-    return { rows: found.map((row) => toRow(row, isOwn(row))), total, counts, page: current, pages };
+    const interestIn = await ownCaseTest(q, actorId, found);
+    return { rows: found.map((row) => toRow(row, interestIn(row))), total, counts, page: current, pages };
   });
 }
 
@@ -242,7 +279,8 @@ export async function previewCase(actorId: string, { caseId, memberId }: { caseI
     const receiver = key.kind === "left" ? memberId : found.member?.id;
     if (!found.merchant_id || !receiver) return { move: null };
     if (!isUuid(receiver)) throw new SalesError("not_found");
-    return { move: await previewMove(q, { merchantAccountId: found.merchant_id, memberId: receiver }) };
+    const move = await previewMove(q, { merchantAccountId: found.merchant_id, memberId: receiver });
+    return { move: { ...move, refused: (await refusalFor(q, actorId, found, receiver)) ?? move.refused } };
   });
 }
 
@@ -250,7 +288,7 @@ export async function previewCase(actorId: string, { caseId, memberId }: { caseI
 async function whyClosed(q: Queryable, { kind, subjectId, merchantId }: CaseKey): Promise<"case_decided" | "changed" | "not_found"> {
   const [row] = await q.execute<{ decided: boolean; exists: boolean }>(
     kind === "request"
-      ? sql`SELECT state <> 'open' AS decided, true AS exists FROM sales_merchant_requests WHERE id = ${subjectId}`
+      ? sql`SELECT state IN ('given', 'refused') AS decided, true AS exists FROM sales_merchant_requests WHERE id = ${subjectId}`
       : kind === "conflict"
         ? sql`SELECT conflict_decided_at IS NOT NULL AS decided, conflict_member_id IS NOT NULL AS exists FROM merchant_acquisitions WHERE merchant_account_id = ${subjectId}`
         : sql`SELECT EXISTS (SELECT 1 FROM sales_case_decisions WHERE merchant_account_id = ${merchantId} AND kind = ${kind} AND subject_id = ${subjectId}) AS decided,
@@ -260,7 +298,6 @@ async function whyClosed(q: Queryable, { kind, subjectId, merchantId }: CaseKey)
   return row.decided ? "case_decided" : "changed";
 }
 
-const reasonSchema = z.string().trim().min(3).max(500);
 const decideSchema = z
   .strictObject({
     caseId: z.string().max(200),
@@ -269,9 +306,9 @@ const decideSchema = z
     /** Who gets the merchant of somebody who left. Every other case says itself who. */
     memberId: z.uuid().optional(),
     credit: z.strictObject({ registered: z.boolean(), paying: z.boolean() }).optional(),
-    doubleReward: z.strictObject({ reason: reasonSchema }).optional(),
+    doubleReward: z.strictObject({ reason: reasonText }).optional(),
     /** Of a refused `request`, the employee reads it. */
-    reason: reasonSchema,
+    reason: reasonText,
   })
   .superRefine(({ caseId, give, memberId, credit, doubleReward }, context) => {
     const wrong = (path: string) => context.addIssue({ code: "custom", path: [path] });
@@ -300,7 +337,9 @@ export async function decideCase(actorId: string, input: DecideCaseInput, q: Que
     // Again: somebody may have given the lead away, or emptied the request, until the lock.
     const [found] = await readCases(tx, { only: key });
     if (!found) throw new SalesError(await whyClosed(tx, key));
-    if ((await ownCaseTest(tx, actorId))(found)) throw new SalesError("own_account");
+    const interest = (await ownCaseTest(tx, actorId, [found]))(found);
+    const refusal = interest.decide ?? (give ? interest.give : null);
+    if (refusal) throw new SalesError(refusal);
     if (revision(found) !== seen) throw new SalesError("changed");
 
     const receiver = key.kind === "left" ? memberId : found.member?.id;
