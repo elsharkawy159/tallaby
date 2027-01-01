@@ -31,6 +31,7 @@ export const APP_IDS = [
   "shoppable_gallery",
   "top_loader",
   "whatsapp_button",
+  "tallaby_chat",
   "min_order",
   "meta_pixel",
   "google_analytics",
@@ -138,6 +139,7 @@ export const APP_SETTINGS_ROUTES = [
   "price_rounding",
   "top_loader",
   "whatsapp_button",
+  "tallaby_chat",
   // A feature that has its own dashboard page: the app screen says where it is and opens it (`opens`).
   "feature_page",
 ] as const;

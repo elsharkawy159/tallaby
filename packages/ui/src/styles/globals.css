@@ -5,6 +5,8 @@
 @source "../../../tiptap/**/*.{ts,tsx,css}";
 @source "../../../store-sections/src/**/*.{ts,tsx}";
 @source "../../../store-editor/src/**/*.{ts,tsx}";
+@source "../../../ai-chat-ui/src/**/*.{ts,tsx}";
+@source "../../../store-chat-ui/src/**/*.{ts,tsx}";
 @import "tw-animate-css";
 @import "../../../tiptap/src/styles/rich-text-content.css";
 @import "./theme.css";

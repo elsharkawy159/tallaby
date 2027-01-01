@@ -29,6 +29,8 @@ import { WHATSAPP_BUTTON_DEFAULTS, whatsAppButtonDigits, whatsAppButtonHref } fr
 import { storeHasWhatsAppButton } from "@/lib/store-site/whatsapp-button.server";
 import { CodeSearchLinks } from "./store-search.client";
 import { WhatsAppButton } from "./whatsapp-button.client";
+import { StoreChat } from "./store-chat/store-chat";
+import { readChatLauncher } from "@/lib/store-chat/launcher.server";
 import { StoreOffline } from "./store-offline";
 import { CampaignCapture } from "./campaign-capture.client";
 import { CodeActions } from "./code-actions.client";
@@ -88,7 +90,7 @@ export async function StorefrontShell({
   const whatsappButton = store.whatsappButton ?? WHATSAPP_BUTTON_DEFAULTS;
   const whatsappDigits = preview ? null : whatsAppButtonDigits(whatsappButton, { whatsapp: store.supportWhatsapp, phone: store.supportPhone });
   // The reads are independent, so they run together.
-  const [popupCoupons, salesFeed, whatsappInstalled] = await Promise.all([
+  const [popupCoupons, salesFeed, whatsappInstalled, chatLauncher] = await Promise.all([
     shared
       ? null
       : getCachedSellerPopupCoupons(store.id, store.storeId).catch((error) => {
@@ -97,6 +99,8 @@ export async function StorefrontShell({
         }),
     shared || preview ? [] : loadStoreSalesFeed(store, locale),
     whatsappDigits ? storeHasWhatsAppButton(store.id, store.storeId) : false,
+    // Apps › Tallaby Chat (F-206b): store pages only, and never in a draft preview.
+    shared || preview ? null : readChatLauncher(store.id, store.storeId),
   ]);
   const offer = popupCoupons ? pickStoreCouponOffer(popupCoupons) : null;
 
@@ -147,6 +151,8 @@ export async function StorefrontShell({
         {whatsappDigits && whatsappInstalled && (
           <WhatsAppButton href={whatsAppButtonHref(whatsappDigits, whatsappButton.message)} settings={whatsappButton} />
         )}
+        {/* After the WhatsApp button: its styles lift the sales pop-up above both. */}
+        {chatLauncher && <StoreChat launcher={chatLauncher} whatsapp={whatsappDigits && whatsappInstalled ? whatsappButton : null} />}
         {offer && <CouponOfferPopup fontClassName={cn(storefrontFont.variable, site && [SITE_ROOT_CLASS, storeFontVariables])} />}
       </div>
     </StoreOfferProvider>

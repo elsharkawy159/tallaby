@@ -32,6 +32,15 @@ export type PlanLimits = PlanFeatures & {
    * 2026-12-16). A downgrade removes nobody; it only blocks adding.
    */
   maxStaff: number;
+  /**
+   * AI replies of Tallaby Chat each Cairo month, shared by the seller's stores
+   * (ROADMAP.md F-206, owner 2026-12-31). Separate from AI credits.
+   */
+  chatRepliesMonthly: number;
+  /** AI replies of Tallaby Chat to try once, for a plan with none a month. */
+  chatRepliesOnce: number;
+  /** The seller's own questions and answers in Tallaby Chat, per store. */
+  chatKnowledgeMax: number;
 };
 
 export const PLANS = {
@@ -41,6 +50,9 @@ export const PLANS = {
     emailsMonthly: 500,
     maxStoreLanguages: 2,
     maxStaff: 2,
+    chatRepliesMonthly: 0,
+    chatRepliesOnce: 100,
+    chatKnowledgeMax: 20,
     ai: true,
     advancedSettings: false,
     // Custom domains are already available to every seller today.
@@ -55,6 +67,9 @@ export const PLANS = {
     emailsMonthly: 3000,
     maxStoreLanguages: 3,
     maxStaff: 5,
+    chatRepliesMonthly: 1000,
+    chatRepliesOnce: 0,
+    chatKnowledgeMax: 100,
     ai: true,
     advancedSettings: false,
     customDomain: true,
@@ -70,6 +85,9 @@ export const PLANS = {
     emailsMonthly: 10000,
     maxStoreLanguages: null,
     maxStaff: 10,
+    chatRepliesMonthly: 4000,
+    chatRepliesOnce: 0,
+    chatKnowledgeMax: 500,
     ai: true,
     advancedSettings: false,
     customDomain: true,

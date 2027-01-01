@@ -27,6 +27,7 @@
     "libphonenumber-js": "^1.13.17",
     "stripe": "^22.1.1",
     "web-push": "^3.6.7",
+    "xlsx": "^0.18.5",
     "zod": "^4.2.1"
   },
   "types": "index.ts",
@@ -317,6 +318,15 @@
       "types": "./src/agents/api-keys.lib.ts",
       "default": "./src/agents/api-keys.lib.ts"
     },
+    "./auth": "./src/auth/index.ts",
+    "./http/same-origin": {
+      "types": "./src/http/same-origin.lib.ts",
+      "default": "./src/http/same-origin.lib.ts"
+    },
+    "./agents/safe-fetch": {
+      "types": "./src/agents/safe-fetch.server.ts",
+      "default": "./src/agents/safe-fetch.server.ts"
+    },
     "./agents/scopes": {
       "types": "./src/agents/scopes.lib.ts",
       "default": "./src/agents/scopes.lib.ts"
@@ -517,6 +527,9 @@
       "types": "./src/store-forms/subscribers.server.ts",
       "default": "./src/store-forms/subscribers.server.ts"
     },
+    "./products/file-rows": "./src/products/file-rows/index.ts",
+    "./products/file-rows/import-headers": "./src/products/file-rows/import-headers.lib.ts",
+    "./products/file-rows/read-sheet": "./src/products/file-rows/read-sheet.client.ts",
     "./products/added-via": {
       "types": "./src/products/added-via.lib.ts",
       "default": "./src/products/added-via.lib.ts"
@@ -820,6 +833,10 @@
     "./stores/health/server": {
       "types": "./src/stores/store-health.server.ts",
       "default": "./src/stores/store-health.server.ts"
+    },
+    "./stores/shipping-context/server": {
+      "types": "./src/stores/shipping-context.server.ts",
+      "default": "./src/stores/shipping-context.server.ts"
     },
     "./stores/server": {
       "types": "./src/stores/server.ts",

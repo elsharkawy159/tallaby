@@ -10,7 +10,7 @@ import { PageContainer, PageTabs, Tag, TextAction } from "@/components/seller-ui
 import { AppLogo } from "../app-logo";
 import { AppStateBadge } from "../app-center.client";
 import { loadAppCenterPage } from "../app-center.data";
-import { appState } from "../app-center.lib";
+import { appState, isAppOpenTo } from "../app-center.lib";
 import { appSection } from "./app-section.lib";
 import { staffMayUseApp } from "../app-staff.lib";
 
@@ -62,7 +62,7 @@ async function AppHeader({ params }: { params: AppParams }) {
     getTranslations("nav"),
     getTranslations("storeSettingsMenu"),
   ]);
-  if (staff && !staffMayUseApp(manifest)) notFound();
+  if ((staff && !staffMayUseApp(manifest)) || !isAppOpenTo(manifest.id, state)) notFound();
   const current = appState(getStoreApp(manifest.id)!, state);
   const developer = localize(APP_DEVELOPERS[manifest.developer].name, locale);
   // F-145f: the dashboard section the app lives in, e.g. Marketing › Offers.

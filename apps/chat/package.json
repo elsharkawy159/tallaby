@@ -1,0 +1,45 @@
+{
+  "name": "chat",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "widget": "node widget/build.mjs",
+    "dev": "pnpm widget && next dev --webpack -p 3008",
+    "build": "pnpm widget && next build",
+    "start": "next start -p 3008",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "@workspace/ai-chat-ui": "workspace:*",
+    "@workspace/chat-agent": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "@workspace/lib": "workspace:*",
+    "@workspace/redis": "workspace:*",
+    "@workspace/store-chat-ui": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "fflate": "^0.8.4",
+    "lucide-react": "^0.562.0",
+    "next": "16.5.1",
+    "next-intl": "^4.14.2",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/node": "^25.0.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
+    "esbuild": "^0.25.9",
+    "eslint": "9.39.2",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

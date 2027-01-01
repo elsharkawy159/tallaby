@@ -11,7 +11,7 @@ import { Field, FieldRow, NativeSelect, Note, Segmented, TextInput, Toggle } fro
 import { moneyUnitMarked } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { RuleProductPicker } from "./rule-product-picker.client";
-import type { RuleProductOption } from "./rule-products.server";
+import { findRuleProducts, type RuleProductOption } from "./rule-products.server";
 import { formatRuleNumber } from "./rule-sentence.lib";
 import type { RuleZoneOption, RulesMoney } from "./rules.types";
 
@@ -181,6 +181,7 @@ export function TryCart({
           )}
           <RuleProductPicker
             storeId={storeId}
+            find={findRuleProducts}
             selected={picked.map((p) => ({ id: p.option.id, title: p.option.title }))}
             onAdd={(option) => setPicked((list) => [...list, { option, quantity: "1" }])}
             onRemove={(id) => setPicked((list) => list.filter((p) => p.option.id !== id))}

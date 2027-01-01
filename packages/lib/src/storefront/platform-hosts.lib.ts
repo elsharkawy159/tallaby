@@ -24,6 +24,11 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  * - `apps.<root>`: the app store (ROADMAP.md F-124,
  *   docs/superpowers/specs/2026-12-03-app-store-design.md).
  *
+ * And one is an app of its own, apps/chat:
+ *
+ * - `chat.<root>`: Tallaby Chat for stores that aren't on Tallaby (ROADMAP.md
+ *   F-206f, docs/plans/tallaby-chat.md).
+ *
  * All these names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
  * development, where the origin is `http://account.localhost:3000`, like
@@ -37,9 +42,12 @@ export const SOUQ_ALIAS_SUBDOMAIN = "souk";
 export const DOCS_SUBDOMAIN = "docs";
 export const THEMES_SUBDOMAIN = "themes";
 export const APPS_SUBDOMAIN = "apps";
+export const CHAT_SUBDOMAIN = "chat";
 
 /** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
 const LOCAL_MARKETING_PORT = 3004;
+/** apps/chat's. */
+const LOCAL_CHAT_PORT = 3008;
 
 function platformOrigin(subdomain: string): string {
   return `${isLocalStorefrontRoot() ? "http" : "https"}://${subdomain}.${storefrontRootDomain()}`;
@@ -122,4 +130,9 @@ export function appsOrigin(): string {
 /** True for a request to `apps.<root>` (any port). */
 export function isAppsHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, APPS_SUBDOMAIN);
+}
+
+/** `https://chat.tallaby.com` (no trailing slash). In development, plain localhost: its sign-in cookie needs no subdomain. */
+export function chatOrigin(): string {
+  return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_CHAT_PORT}` : platformOrigin(CHAT_SUBDOMAIN);
 }

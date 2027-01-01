@@ -61,6 +61,10 @@ export const EMAIL_TYPES = {
   storeStaffAdded: "store_staff_added",
   /** reference_id = a uuid derived from (buyer, status, updated_at): one email per decision (F-151, 0215). */
   mediaBuyerReviewed: "media_buyer_reviewed",
+  /** Tallaby Chat for outside websites (F-206f, 0259). reference_id = a uuid derived from (account, kind, step, end date): one email each. */
+  chatPlanEnds: "chat_plan_ends",
+  chatStopped: "chat_stopped",
+  chatDataDeleted: "chat_data_deleted",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

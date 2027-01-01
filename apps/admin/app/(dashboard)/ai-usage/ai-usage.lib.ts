@@ -28,6 +28,9 @@ export function aiUsageRangeStart(range: AiUsageRange, now = new Date()): Date |
 
 /** The AI features that log usage; an unknown one shows its raw key. */
 export const AI_FEATURE_LABELS: Record<string, string> = {
+  store_chat: "Tallaby Chat (shoppers)",
+  store_chat_document: "Tallaby Chat (documents)",
+  store_chat_suggest: "Tallaby Chat (suggested questions)",
   product_autofill: "Product autofill",
   product_bulk_map: "Bulk products: columns",
   product_bulk_pdf: "Bulk products: PDF reading",

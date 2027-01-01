@@ -1,5 +1,6 @@
 "use server";
 
+import { STORE_CHAT_APP } from "@workspace/chat-agent/settings";
 import { logServerError } from "@workspace/db/log";
 import { installStoreApp, uninstallStoreApp, type AppInstallError } from "@workspace/lib/billing/apps";
 import {
@@ -15,6 +16,7 @@ import { getApp } from "@workspace/apps";
 import { requireStore } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { staffMayUseApp, staffMayUseProvider } from "./app-staff.lib";
+import { isStoreChatOpen } from "./app-center.data";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
 
@@ -134,6 +136,7 @@ export async function installApp(storeId: string, appKey: string): Promise<Store
       return { success: true, data: null };
     }
 
+    if (String(appKey) === STORE_CHAT_APP && !(await isStoreChatOpen(seller.sellerId, store.id))) return { success: false, error: "notAvailable" };
     const result = await installStoreApp({
       sellerId: seller.sellerId,
       storeId: store.id,

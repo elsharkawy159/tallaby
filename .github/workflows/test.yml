@@ -77,6 +77,9 @@ jobs:
       - name: Order follow-up work
         run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups
 
+      - name: Tallaby Chat
+        run: pnpm --filter @workspace/agent --filter @workspace/chat-agent --filter @workspace/store-reader --filter @workspace/store-chat-ui --filter chat --workspace-concurrency=1 run test
+
       - name: Backend and worker
         run: pnpm --filter backend test
 

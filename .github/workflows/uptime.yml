@@ -37,6 +37,9 @@ jobs:
             # stuck or failing (docs/ops/jobs-runbook.md).
             "https://api.tallaby.com/api/status|^200$"
             "https://mcp.tallaby.com/.well-known/oauth-protected-resource|^200$"
+            # Turn on once it is deployed (docs/ops/chat-setup.md): the database, and the script outside pages load.
+            # "https://chat.tallaby.com/api/health|^200$"
+            # "https://chat.tallaby.com/widget.js|^200$"
             # A real store page (the owner's store): on 2026-12-09 every store
             # hung while the hosts above stayed green.
             "https://tallabya.mytallaby.com/|^200$"

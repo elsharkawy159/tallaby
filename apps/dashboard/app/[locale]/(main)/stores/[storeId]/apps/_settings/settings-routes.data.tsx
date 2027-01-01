@@ -26,6 +26,7 @@ import { getStoreWhatsAppOverview, listStoreWhatsAppMessages } from "@workspace/
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { parseStoreSeo } from "@workspace/lib/stores";
 import { taxonomyInStore } from "@workspace/lib/stores/scope/server";
+import type { StaffPermission } from "@workspace/lib/staff";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { getAllCategories } from "@/actions/categories";
 import { filterCategoryTreeByKind } from "@workspace/lib/products/category-kind"; // F-108e
@@ -55,6 +56,7 @@ import { TopLoaderApp } from "./top-loader/top-loader.client";
 import { readStoreBrandColor } from "./top-loader/top-loader.query";
 import { WassalhaApp } from "./wassalha/wassalha.client";
 import { OrderEmailsApp } from "./order-messages/order-emails.client";
+import { TallabyChatScreen } from "./tallaby-chat/tallaby-chat.data";
 import { WhatsAppApp } from "./whatsapp/whatsapp.client";
 import { WhatsAppButtonApp } from "./whatsapp-button/whatsapp-button.client";
 import { staffMayConnectProvider } from "../app-staff.lib";
@@ -76,6 +78,8 @@ export type AppSettingsContext = {
   readOnly: boolean;
   /** A staff member of this shared store (F-09d), not the owner. */
   staff?: boolean;
+  /** What the signed-in person may do in this store. */
+  permissions?: readonly StaffPermission[];
 };
 
 type CategoryNode = { id: string; name: string | null; nameAr: string | null; categories?: CategoryNode[] };
@@ -222,6 +226,9 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
   top_loader: async ({ store, readOnly }) => (
     <TopLoaderApp storeId={store.id} brandColor={await readStoreBrandColor(store)} initial={parseStoreTopLoader(store.settings)} readOnly={readOnly} />
   ),
+
+  // F-206b: pilot stores only (app-center.lib.ts `isAppOpenTo`).
+  tallaby_chat: (context) => TallabyChatScreen(context),
 
   // WhatsApp button (owner, 2026-11-27): install switch and settings in stores.settings.whatsappButton.
   whatsapp_button: async ({ store, state, readOnly }) => {

@@ -1,5 +1,6 @@
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
+import { runOutsideChat, runSiteReadings } from "../lib/outside-chat";
 import { runHousekeeping } from "../lib/housekeeping";
 import { runSouqListingRefresh } from "../lib/souq-listing";
 
@@ -22,6 +23,10 @@ const HOUSEKEEPING_FIRST_MS = 60_000;
 /** What Tallaby Souq lists (0218). While it is stopped, Souq falls back to a query of about a second per page. */
 const SOUQ_LISTING_MS = 5 * 60_000;
 const SOUQ_LISTING_FIRST_MS = 10_000;
+/** Payments and emails of chat.tallaby.com (F-206f). Needs 0259. Does nothing while its switch is off. */
+const OUTSIDE_CHAT_MS = 5 * 60_000;
+/** Reading outside websites (F-206f): a pass works up to 4 minutes, and with none waiting it is two queries. */
+const SITE_READINGS_MS = 60_000;
 
 export function startBackgroundLoops(): { stop: () => Promise<void> } {
   let stopping = false;
@@ -72,6 +77,8 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
 
   every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
+  every(OUTSIDE_CHAT_MS, runOutsideChat);
+  every(SITE_READINGS_MS, runSiteReadings);
   for (const timer of timers) timer.unref();
 
   return {

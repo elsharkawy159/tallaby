@@ -38,7 +38,8 @@ export type LoadedBundleItem = BundleAvailabilityItem & {
   slug: string | null;
 };
 
-function firstImage(value: unknown): string | null {
+/** The first photo of `products.images`: a storage path or a full address. */
+export function firstImage(value: unknown): string | null {
   const list = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
   for (const entry of list) {
     const path =

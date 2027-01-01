@@ -11,6 +11,7 @@ import { MoneyText } from "@/components/money";
 import { CheckRow, Field, FieldRow, IconButton, Modal, NativeSelect, Note, SellerButton, TextInput, Toggle } from "@/components/seller-ui";
 import { moneyUnitMarked } from "@/lib/i18n/format";
 import { RuleProductPicker } from "./rule-product-picker.client";
+import { findRuleProducts } from "./rule-products.server";
 import {
   ACTION_TYPES,
   CONDITION_TYPES,
@@ -330,6 +331,7 @@ function ConditionFields({
             <>
               <RuleProductPicker
                 storeId={storeId}
+                find={findRuleProducts}
                 selected={c.ids.map((id) => ({ id, title: productNames.get(id) ?? "" }))}
                 invalid={invalid}
                 onAdd={(p) => {

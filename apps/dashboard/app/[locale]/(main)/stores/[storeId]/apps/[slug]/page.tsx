@@ -10,7 +10,7 @@ import { Note, SellerCard } from "@/components/seller-ui";
 import { AppActions, AppPrice, PackPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
-import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../app-center.lib";
+import { appCanRemove, appPrimaryAction, appState, isAppCenterListed, isAppOpenTo } from "../app-center.lib";
 import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
 import { pickOtherApps } from "./other-apps.lib";
@@ -44,7 +44,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
     getTranslations("featurePageApp"),
   ]);
   // Owner-only and paid apps are not shown to staff (F-09d, app-staff.lib.ts).
-  if (staff && !staffMayUseApp(manifest)) notFound();
+  if ((staff && !staffMayUseApp(manifest)) || !isAppOpenTo(manifest.id, state)) notFound();
   const app = getStoreApp(manifest.id)!;
   const current = appState(app, state);
   const vendor = localize(manifest.vendor, locale);
@@ -59,7 +59,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
     APPS.map((other) => ({ manifest: other, state: appState(getStoreApp(other.id)!, state) })).filter(
       (other) =>
         other.manifest.id !== manifest.id &&
-        isAppCenterListed(other.manifest) &&
+        isAppCenterListed(other.manifest, state) &&
         (!staff || staffMayUseApp(other.manifest)) &&
         !other.state.installed &&
         other.state.available &&

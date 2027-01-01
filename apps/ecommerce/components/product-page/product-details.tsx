@@ -251,9 +251,9 @@ export const ProductDetails = ({
             </div>
           )}
 
-        {/* Quantity and Add to Cart */}
+        {/* Quantity and Add to Cart. data-docked-buy: a store's chat button rises above it on phones. */}
         <HideBottomNavOnScroll />
-        <div className={stickyBuyBarClass("md:mb-2 md:mt-6")}>
+        <div data-docked-buy="" className={stickyBuyBarClass("md:mb-2 md:mt-6")}>
           <ProductActions
             product={{
               ...product,

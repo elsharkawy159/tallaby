@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
+import { readChatSettings, tallabyScope } from "@workspace/chat-agent";
 import { CART_REMINDER_APPS } from "@workspace/lib/cart-reminders";
 import { listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
@@ -14,6 +15,11 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { getStoreWalletBalance } from "../../../wallet/store-wallet.server";
 import type { AppCenterStoreState } from "./app-center.lib";
+
+/** Tallaby Chat (F-206b): its Admin switch is on, and the store is on the pilot list. */
+export async function isStoreChatOpen(sellerId: string, storeId: string): Promise<boolean> {
+  return (await isSwitchOn("tallaby_chat")) && (await readChatSettings(tallabyScope(sellerId, storeId))).pilot;
+}
 
 /**
  * One store's App Center state (ROADMAP.md F-93). Every query is scoped to the
@@ -28,7 +34,7 @@ export async function loadAppCenterState(
   store: StoreRow,
   { staff = false }: { staff?: boolean } = {},
 ): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
-  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet] = await Promise.all([
+  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet, storeChat] = await Promise.all([
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
     listStoreAppRequests(store.sellerId, store.id),
@@ -43,6 +49,7 @@ export async function loadAppCenterState(
     // F-110: Pro makes a free-with-Pro app free; the wallet balance decides the "Top up wallet" hint (sellers.id = the store's seller, rule 5).
     staff ? null : loadSeller(store.sellerId),
     staff ? null : getStoreWalletBalance(store.sellerId),
+    isStoreChatOpen(store.sellerId, store.id).catch(() => false),
   ]);
   if (!integrations) notFound();
   return {
@@ -58,6 +65,7 @@ export async function loadAppCenterState(
     billingLive: billing.billingLive,
     whatsappLive: whatsappGlobal.enabled,
     cartReminders: cartReminderSwitches.flat(),
+    storeChat,
     // Free-with-Pro apps (F-110) are a Pro feature: Basic pays for them like Free.
     isPro: seller ? effectivePlanId(seller) === "pro" : false,
     walletPiastres: wallet ? Math.round(wallet.balance * 100) : null,
@@ -75,5 +83,5 @@ export const loadAppCenterPage = cache(async (storeId: string) => {
   const { actor, store } = await loadStorePageFor(storeId, "integrations.manage");
   const staff = actor.kind === "staff";
   const state = await loadAppCenterState(store, { staff });
-  return { store, state, readOnly: store.status !== "active", staff };
+  return { store, state, readOnly: store.status !== "active", staff, permissions: actor.permissions };
 });

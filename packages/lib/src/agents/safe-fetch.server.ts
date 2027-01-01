@@ -9,7 +9,7 @@
  * node:http(s).
  */
 import { lookup } from "node:dns/promises";
-import { request as httpRequest, type IncomingMessage, type RequestOptions } from "node:http";
+import { request as httpRequest, type Agent, type IncomingMessage, type RequestOptions } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { pipeline, type Readable } from "node:stream";
@@ -74,7 +74,12 @@ export function pinnedOptions({ address, family }: ResolvedAddress): RequestOpti
 type HttpRequest = (options: RequestOptions, onResponse: (response: IncomingMessage) => void) => { on: (event: "error", listener: (error: Error) => void) => unknown; end: () => unknown };
 
 /** The parts tests replace: DNS and the request. */
-export type FetchTransport = { resolve?: HostLookup; request?: HttpRequest };
+export type FetchTransport = {
+  resolve?: HostLookup;
+  request?: HttpRequest;
+  /** Keeps connections open between pages of one https site. Each was opened to a checked address, so using it again is as safe. */
+  agent?: Agent;
+};
 
 type GetOptions = {
   protocols: readonly ("https:" | "http:")[];
@@ -86,7 +91,7 @@ type GetOptions = {
   truncate?: boolean;
 };
 
-function openGet(url: URL, address: ResolvedAddress, headers: Record<string, string>, signal: AbortSignal, request?: HttpRequest): Promise<IncomingMessage> {
+function openGet(url: URL, address: ResolvedAddress, headers: Record<string, string>, signal: AbortSignal, { request, agent }: FetchTransport): Promise<IncomingMessage> {
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const secure = url.protocol === "https:";
   const send = request ?? ((secure ? httpsRequest : httpRequest) as unknown as HttpRequest);
@@ -101,6 +106,7 @@ function openGet(url: URL, address: ResolvedAddress, headers: Record<string, str
         headers: { ...headers, host: url.host, "accept-encoding": "gzip, deflate, br" },
         signal,
         ...pinnedOptions(address),
+        ...(secure && agent ? { agent } : {}),
         ...(secure ? { rejectUnauthorized: true, ...(isIP(host) ? {} : { servername: host }) } : {}),
       } as RequestOptions,
       resolve,
@@ -118,7 +124,7 @@ function decoded(response: IncomingMessage): Readable {
 }
 
 /** One guarded GET, redirects included. `bytes` is empty unless the answer was 2xx. */
-async function guardedGet(rawUrl: string, options: GetOptions, { resolve, request }: FetchTransport): Promise<{ status: number; bytes: Buffer; finalUrl: string }> {
+async function guardedGet(rawUrl: string, options: GetOptions, transport: FetchTransport): Promise<{ status: number; bytes: Buffer; finalUrl: string }> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -143,8 +149,8 @@ async function guardedGet(rawUrl: string, options: GetOptions, { resolve, reques
     for (let hop = 0; ; hop++) {
       // A port of its own would let a link knock on any service of a public host.
       if (!(options.protocols as readonly string[]).includes(url.protocol) || url.username || url.password || url.port !== "") throw new SafeFetchError("bad_url");
-      const address = preferredAddress(await inTime(resolvePublicHost(url.hostname, resolve)));
-      const response = await inTime(openGet(url, address, options.headers, controller.signal, request));
+      const address = preferredAddress(await inTime(resolvePublicHost(url.hostname, transport.resolve)));
+      const response = await inTime(openGet(url, address, options.headers, controller.signal, transport));
       // Aborting or closing early must not become an uncaught error.
       response.on("error", () => undefined);
       const status = response.statusCode ?? 0;

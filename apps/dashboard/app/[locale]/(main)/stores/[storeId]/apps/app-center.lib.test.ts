@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPS } from "@workspace/apps";
-import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
+import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, isAppOpenTo, type AppCenterStoreState } from "./app-center.lib";
 
 const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true };
 
@@ -112,14 +112,24 @@ describe("App Center state (F-93)", () => {
 });
 
 describe("App Center list", () => {
+  it("shows Tallaby Chat only to the pilot stores (F-206b)", () => {
+    const chat = APPS.find((app) => app.id === "tallaby_chat")!;
+    expect(isAppCenterListed(chat, {})).toBe(false);
+    expect(isAppCenterListed(chat, { storeChat: false })).toBe(false);
+    expect(isAppCenterListed(chat, { storeChat: true })).toBe(true);
+    expect(isAppOpenTo("tallaby_chat", {})).toBe(false);
+    expect(isAppOpenTo("tallaby_chat", { storeChat: true })).toBe(true);
+    expect(isAppOpenTo("size_chart", {})).toBe(true);
+  });
+
   it("leaves out hidden apps: SMS (owner, 2026-12-03)", () => {
-    const listed = APPS.filter(isAppCenterListed).map((app) => app.id);
+    const listed = APPS.filter((app) => isAppCenterListed(app, {})).map((app) => app.id);
     expect(listed).not.toContain("sms");
     expect(listed).toEqual(expect.arrayContaining(["whatsapp", "customer_notifications"]));
   });
 
   it("leaves out shipping and payment apps, which their own pages set up", () => {
-    const listed = APPS.filter(isAppCenterListed);
+    const listed = APPS.filter((app) => isAppCenterListed(app, {}));
     expect(listed.some((app) => app.category === "shipping" || app.category === "payments")).toBe(false);
     expect(listed.length).toBeGreaterThan(0);
     expect(APPS.some((app) => app.category === "shipping")).toBe(true);

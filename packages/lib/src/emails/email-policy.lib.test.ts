@@ -12,7 +12,7 @@ describe("email policy", () => {
     );
     expect(ofRule("store_order")).toEqual(["order_confirmation"]);
     expect(ofRule("keep").sort()).toEqual([
-      "digital_delivery",
+      "chat_data_deleted", "chat_plan_ends", "chat_stopped", "digital_delivery",
       "media_buyer_reviewed",
       "seller_account_deletion_code",
       "seller_first_week",

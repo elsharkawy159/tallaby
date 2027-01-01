@@ -17,6 +17,7 @@ import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, what
 import { souqListedProducts, souqListedStores, souqProductExclusions, souqStoreExclusions } from "./schema";
 import { stores, storeBlockedPhones, storeProducts, storeDesignSystems, storePages, storeSiteRevisions, templateInstalls, mediaFolders, mediaAssets, savedBlocks, storeForms, storeFormSubmissions, cmsCollections, cmsItems, cmsItemRevisions, storeIntegrations, storeShippingZones, storeSettingsAudit, sellerWalletTopUps, adminAuditLog, platformBlogPosts, sellerProductCategories, sellerProductBrands, adminNotifications, sellerNotifications, shipmentCarrierEvents, aiUsageLogs, featureRequests, featureRequestVotes, referralCommissions, referralPayouts, sellerWelcomeGifts, storeCheckoutLeads, storeCustomerNotes, sellerPushSubscriptions, sellerPushSettings, adminPushSubscriptions, stockMovements, storeStockSubscriptions, storeEmailCampaigns, storeEmailCampaignRecipients, storeEmailUnsubscribes, storeWinbackSends, storeCartReminderSettings, storeCartReminderSends, storeAppRequests, storeAppInstalls, themeRequests, mediaBuyers, mediaBuyerReports } from "./schema";
 import { users, deliveries, shipments, orders, payments, paymentMethods, carts, categories, sellers, coupons, notifications, contacts, userAddresses, products, productVariants, refunds, returns, orderItems, shipmentItems, productQuestions, shippingAddresses, couponUsage, cartItems, reviews, returnItems, reviewVotes, searchLogs, sellerPayoutItems, sellerPayouts, reviewComments, userDevices, wishlistItems, wishlists, brands, productAnswers, userRewards, productTranslations, digitalProducts, digitalOrders, sellerCategories, sellerWallet, walletTransactions, digitalFiles, licenseKeys, digitalBundleItems, digitalAccessLogs, shippingProviders, shipmentBatches, shipmentBatchItems, userWallets, userWalletTransactions, walletTopUps, walletPayoutRequests, affiliates, affiliateCommissions } from "./schema";
+import { chatAccounts, chatSites, storeChatClaims, storeChatConversations, storeChatKnowledge, storeChatMessages, storeChatPeriods, storeChatSettings } from "./schema";
 
 export const deliveriesRelations = relations(deliveries, ({one}) => ({
 	user: one(users, {
@@ -1750,4 +1751,41 @@ export const sellerAuditLogRelations = relations(sellerAuditLog, ({one}) => ({
 	seller: one(sellers, { fields: [sellerAuditLog.sellerId], references: [sellers.id] }),
 	store: one(stores, { fields: [sellerAuditLog.storeId], references: [stores.id] }),
 	actor: one(users, { fields: [sellerAuditLog.actorUserId], references: [users.id] }),
+}));
+
+export const chatAccountsRelations = relations(chatAccounts, ({one, many}) => ({
+	seller: one(sellers, { fields: [chatAccounts.sellerId], references: [sellers.id] }),
+	user: one(users, { fields: [chatAccounts.userId], references: [users.id] }),
+	sites: many(chatSites),
+}));
+
+export const chatSitesRelations = relations(chatSites, ({one}) => ({
+	account: one(chatAccounts, { fields: [chatSites.accountId], references: [chatAccounts.id] }),
+	store: one(stores, { fields: [chatSites.storeId], references: [stores.id] }),
+}));
+
+export const storeChatSettingsRelations = relations(storeChatSettings, ({one}) => ({
+	site: one(chatSites, { fields: [storeChatSettings.siteId, storeChatSettings.accountId], references: [chatSites.id, chatSites.accountId] }),
+}));
+
+export const storeChatKnowledgeRelations = relations(storeChatKnowledge, ({one}) => ({
+	site: one(chatSites, { fields: [storeChatKnowledge.siteId, storeChatKnowledge.accountId], references: [chatSites.id, chatSites.accountId] }),
+}));
+
+export const storeChatConversationsRelations = relations(storeChatConversations, ({one, many}) => ({
+	site: one(chatSites, { fields: [storeChatConversations.siteId, storeChatConversations.accountId], references: [chatSites.id, chatSites.accountId] }),
+	messages: many(storeChatMessages),
+}));
+
+export const storeChatMessagesRelations = relations(storeChatMessages, ({one}) => ({
+	conversation: one(storeChatConversations, { fields: [storeChatMessages.conversationId], references: [storeChatConversations.id] }),
+	site: one(chatSites, { fields: [storeChatMessages.siteId, storeChatMessages.accountId], references: [chatSites.id, chatSites.accountId] }),
+}));
+
+export const storeChatPeriodsRelations = relations(storeChatPeriods, ({one}) => ({
+	account: one(chatAccounts, { fields: [storeChatPeriods.accountId], references: [chatAccounts.id] }),
+}));
+
+export const storeChatClaimsRelations = relations(storeChatClaims, ({one}) => ({
+	site: one(chatSites, { fields: [storeChatClaims.siteId, storeChatClaims.accountId], references: [chatSites.id, chatSites.accountId] }),
 }));

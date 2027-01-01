@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
+import { DirectionProvider } from "@workspace/ui/components/direction";
+import "@workspace/ui/globals.css";
+import "../globals.css";
+import { FONT_CLASS } from "@/components/fonts";
+import { routing } from "@/i18n/routing";
+
+type Props = Readonly<{ children: React.ReactNode; params: Promise<{ locale: string }> }>;
+
+export const generateStaticParams = () => routing.locales.map((locale) => ({ locale }));
+
+/** Not for search engines, unless a page says so: the first page does. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  const t = await getTranslations({ locale, namespace: "meta" });
+  return { title: { default: t("title"), template: `%s · ${t("title")}` }, description: t("description"), robots: { index: false, follow: false } };
+}
+
+export default async function RootLayout({ children, params }: Props) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  const dir = locale === "ar" ? "rtl" : "ltr";
+  return (
+    <html lang={locale} dir={dir}>
+      <body className={FONT_CLASS}>
+        <DirectionProvider dir={dir}>
+          <NextIntlClientProvider messages={await getMessages({ locale })}>
+            {children}
+          </NextIntlClientProvider>
+        </DirectionProvider>
+      </body>
+    </html>
+  );
+}

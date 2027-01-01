@@ -32,6 +32,7 @@ const frequent = { group: "regular", attempts: 1, retryDelaySeconds: 0 } as cons
 
 export const SCHEDULES: readonly Schedule[] = [
   { name: "mate-questions-cleanup", app: "dashboard", pattern: "55 1 * * *", ...cleanup },
+  { name: "store-chat-cleanup", app: "dashboard", pattern: "15 2 * * *", ...cleanup },
   { name: "form-submissions-retention", app: "storefront", pattern: "30 3 * * *", ...cleanup },
   { name: "checkout-leads", app: "storefront", pattern: "45 3 * * *", ...cleanup },
   { name: "store-build-intakes", app: "storefront", pattern: "50 3 * * *", ...cleanup },

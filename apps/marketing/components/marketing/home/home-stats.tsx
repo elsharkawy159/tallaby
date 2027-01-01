@@ -19,7 +19,7 @@ export async function HomeStats() {
   const [t, stats, templates, now] = await Promise.all([getTranslations("home.stats"), getPlatformStats(), getTemplateGallery(locale), getPageNow()]);
   const templateCount = templates.length >= 10 ? roundUpStat(templates.length) : null;
   // Live App Center apps (code catalog), rounded up like the other figures.
-  const liveApps = APPS.filter((app) => app.status === "live").length;
+  const liveApps = APPS.filter((app) => app.status === "live" && !app.hidden).length;
   const appCount = roundUpStat(liveApps);
 
   const cells: Stat[] = [

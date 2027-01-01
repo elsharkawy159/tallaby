@@ -198,6 +198,7 @@ export const sidebarSections: SidebarSection[] = [
         icon: Sparkles,
         pages: [
           { href: "/ai-usage", title: "AI usage", tab: "Usage", keywords: "tokens cost" },
+          { href: "/chat-accounts", title: "Tallaby Chat", keywords: "chat.tallaby.com websites accounts trials plans readings" },
           { href: "/mate-questions", title: "Mate questions", keywords: "ai help chat" },
         ],
       },

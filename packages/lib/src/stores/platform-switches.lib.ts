@@ -44,6 +44,12 @@ export const PLATFORM_SWITCHES = [
   // turns one on in Admin › WhatsApp › Cart reminders. Need 0221. A missing row reads as off, so they need no migration.
   "cart_reminders_whatsapp",
   "cart_reminders_email",
+  // Tallaby Chat on store websites (F-206, docs/plans/tallaby-chat.md): the kill switch. While it is off no store shows the
+  // chat and its route answers 404. A store also needs a place on the pilot list (Admin). Needs 0256. A missing row reads as off.
+  "tallaby_chat",
+  // Tallaby Chat for other websites (F-206f, chat.tallaby.com): the kill switch. While it is off nobody can sign up and no
+  // other website shows the chat. Needs 0259. A missing row reads as off.
+  "tallaby_chat_external",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

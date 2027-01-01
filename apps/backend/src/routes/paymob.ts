@@ -20,6 +20,7 @@ import {
   verifyPaymobTransactionHmac,
   paymobMerchantOrderId,
 } from '@workspace/lib/paymob'
+import { applyChatPayment, parseChatPaymentReference } from '@workspace/chat-agent/billing'
 import { fulfillDigitalOrderItems } from '@workspace/lib/digital'
 import { orderPaidJobs } from '@workspace/lib/orders/follow-ups'
 import { paymobTopUpStatus, parseStoreTopUpReference } from '@workspace/lib/store-wallet'
@@ -198,6 +199,14 @@ app.post('/webhook', async (c) => {
         )
       }
       return c.json({ received: true, outcome })
+    }
+
+    // Plans and packs of Tallaby Chat for outside websites (F-206f): "chatpay_<id>".
+    // Before the order branch, which would take the reference for an order's id.
+    const chatPaymentId = parseChatPaymentReference(reference)
+    if (chatPaymentId) {
+      const isTransaction = !body.type || body.type === 'TRANSACTION'
+      return c.json({ received: true, outcome: isTransaction ? await applyChatPayment(chatPaymentId, transaction) : 'ignored' })
     }
 
     // Paymob gives us a single reference field, so wallet top-ups namespace

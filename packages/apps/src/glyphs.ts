@@ -183,6 +183,7 @@ export const APP_GLYPHS: Record<AppId, { path: string }> = {
   customer_notifications: BELL_ICON,
   whatsapp: siWhatsapp,
   whatsapp_button: siWhatsapp,
+  tallaby_chat: MESSAGE_ICON,
   sms: MESSAGE_ICON,
   size_chart: RULER_ICON,
   remove_branding: HIDE_ICON,

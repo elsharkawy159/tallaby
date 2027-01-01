@@ -5,37 +5,39 @@ import { useTranslations } from "next-intl";
 import { Check, Search, X } from "lucide-react";
 import { fieldClass } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
-import { findRuleProducts, type RuleProductOption } from "./rule-products.server";
 
 const DEBOUNCE_MS = 300;
 
 /**
- * Picks products of this store for a shipping rule or the "Try a cart"
- * tester: the picked ones as chips, then a search over the store's products.
+ * Picks products of this store for a shipping rule, the "Try a cart"
+ * tester or the products Tallaby Chat leaves out: the picked ones as chips, then a search over the store's products.
  * Loads as the seller types, never the whole catalog with the page.
  */
-export function RuleProductPicker({
+export function RuleProductPicker<P extends { id: string; title: string }>({
   storeId,
+  find,
   selected,
   onAdd,
   onRemove,
   invalid,
 }: {
   storeId: string;
+  /** A server action that checks the store again. */
+  find: (storeId: string, input: { query: string }) => Promise<P[]>;
   selected: { id: string; title: string }[];
-  onAdd: (product: RuleProductOption) => void;
+  onAdd: (product: P) => void;
   onRemove: (id: string) => void;
   invalid?: boolean;
 }) {
   const t = useTranslations("storeShippingRules.sheet");
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<RuleProductOption[] | null>(null);
+  const [found, setFound] = useState<P[] | null>(null);
   const picked = new Set(selected.map((p) => p.id));
 
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
-      findRuleProducts(storeId, { query: query.trim() })
+      find(storeId, { query: query.trim() })
         .then((list) => live && setFound(list))
         .catch(() => live && setFound([]));
     }, DEBOUNCE_MS);
@@ -43,7 +45,7 @@ export function RuleProductPicker({
       live = false;
       clearTimeout(timer);
     };
-  }, [query, storeId]);
+  }, [query, storeId, find]);
 
   return (
     <div className="flex flex-col gap-2">

@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { type SQL } from "drizzle-orm";
-import { aiCreditLedger, aiUsageLogs, and, db, desc, eq, gte, inArray, products, sellers, sql } from "@workspace/db";
+import { aiCreditLedger, aiUsageLogs, and, db, desc, eq, gte, inArray, isNotNull, products, sellers, sql } from "@workspace/db";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { aiUsageRangeStart, buildMarginRows, toNumber, type AiUsageRange } from "./ai-usage.lib";
 import type {
@@ -129,14 +129,15 @@ export async function getAiUsageOverview(range: AiUsageRange): Promise<AiUsageOv
       })
       .from(aiUsageLogs)
       .leftJoin(sellers, eq(sellers.id, aiUsageLogs.sellerId))
-      .where(where)
+      // Calls for outside accounts of Tallaby Chat (0259) have no seller: they are in the totals and under their feature.
+      .where(and(where, isNotNull(aiUsageLogs.sellerId)))
       .groupBy(aiUsageLogs.sellerId, sellers.businessName, sellers.displayName, sellers.slug)
       .orderBy(desc(sql`sum(${aiUsageLogs.costMicroUsd})`), desc(sql`count(*)`))
       .limit(SELLER_ROWS_LIMIT);
 
     const { bySeller, counts } = await loadAiProducts();
-    const rows: AiUsageSellerRow[] = sellerRows.map((row) => ({
-      sellerId: row.sellerId,
+    const rows: AiUsageSellerRow[] = sellerRows.map(({ sellerId, ...row }) => ({
+      sellerId: sellerId!,
       name: row.name,
       slug: row.slug ?? null,
       ok: toNumber(row.ok),
@@ -146,7 +147,7 @@ export async function getAiUsageOverview(range: AiUsageRange): Promise<AiUsageOv
       tokens: toNumber(row.inputTokens) + toNumber(row.outputTokens),
       costMicroUsd: toNumber(row.costMicroUsd),
       lastUsedAt: row.lastUsedAt ? new Date(row.lastUsedAt).toISOString() : null,
-      aiProducts: bySeller.get(row.sellerId) ?? 0,
+      aiProducts: bySeller.get(sellerId!) ?? 0,
     }));
 
     return { totals, sellers: rows, features, products: counts };

@@ -1,10 +1,23 @@
+import { Suspense } from "react";
 import { logServerError } from "@workspace/db/log";
 import { listStoreIntegrationsForAdmin } from "@workspace/lib/admin/server";
 import { LoadError, Panel, PanelBody, PanelHeader, number } from "@/components/admin-ui";
 import { IntegrationsTable } from "../../integrations/integrations-table";
+import { StoreChatPilotPanel } from "./store-chat-pilot.data";
 import type { StoreTabProps } from "./store-overview";
 
-export async function StoreIntegrationsTab({ store }: StoreTabProps) {
+export function StoreIntegrationsTab({ store }: StoreTabProps) {
+  return (
+    <div className="space-y-4">
+      <Suspense>
+        <StoreChatPilotPanel sellerId={store.sellerId} storeId={store.id} />
+      </Suspense>
+      <ConnectedServices store={store} />
+    </div>
+  );
+}
+
+async function ConnectedServices({ store }: Pick<StoreTabProps, "store">) {
   const rows = await listStoreIntegrationsForAdmin(store.id).catch((error) => {
     logServerError("admin", "store integrations load failed", { storeId: store.id }, error);
     return null;

@@ -1,0 +1,13 @@
+/* The phone's own fonts: nothing to download before the first words. */
+body {
+  margin: 0;
+  background: transparent;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+
+/* A field under 16px makes iPhones zoom the store's page. */
+@media (pointer: coarse) {
+  textarea {
+    font-size: 16px;
+  }
+}

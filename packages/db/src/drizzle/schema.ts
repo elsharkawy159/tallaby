@@ -3938,7 +3938,10 @@ export const shipmentCarrierEvents = pgTable("shipment_carrier_events", {
 /** One row per AI model call (0110): daily caps now, credits and cost views later. Server-only. */
 export const aiUsageLogs = pgTable("ai_usage_logs", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	sellerId: uuid("seller_id").notNull(),
+	/** The seller, or null when the call is for another product's own account (0259). */
+	sellerId: uuid("seller_id"),
+	/** That account, for example an outside account of Tallaby Chat. Exactly one of the two is set. */
+	ownerRef: uuid("owner_ref"),
 	feature: text().notNull(),
 	model: text().notNull(),
 	inputTokens: integer("input_tokens"),
@@ -3963,6 +3966,8 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 			name: "ai_usage_logs_seller_id_fkey"
 		}).onDelete("cascade"),
 	check("ai_usage_logs_status_check", sql`status IN ('ok', 'error', 'blocked')`),
+	check("ai_usage_logs_owner_check", sql`num_nonnulls(seller_id, owner_ref) = 1`),
+	index("ai_usage_logs_owner_created_idx").using("btree", table.ownerRef, table.createdAt.desc()).where(sql`owner_ref IS NOT NULL`),
 ]);
 
 /** 0115: public seller roadmap cards (team items and seller suggestions). Server-only. */
@@ -5885,4 +5890,344 @@ export const jobOutbox = pgTable("job_outbox", {
 	check("job_outbox_counts_check", sql`attempts >= 0 AND claims >= 0`),
 	check("job_outbox_payload_check", sql`jsonb_typeof(payload) = 'object' AND pg_column_size(payload) <= 4096`),
 	check("job_outbox_text_length", sql`char_length(kind) BETWEEN 1 AND 60 AND char_length(dedupe_key) BETWEEN 1 AND 200 AND (result IS NULL OR char_length(result) <= 200) AND (last_error IS NULL OR char_length(last_error) <= 300)`),
+]);
+
+/** Whose chat it is (0256): a seller, with the seller's own id, or a person with an outside website. */
+export const chatAccounts = pgTable("chat_accounts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id"),
+	userId: uuid("user_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** From here on (0259) for a person with an outside website only: a seller's replies come from their Tallaby plan. */
+	locale: text().default('ar').notNull(),
+	trialStartedAt: timestamp("trial_started_at", { withTimezone: true, mode: 'string' }),
+	trialEndsAt: timestamp("trial_ends_at", { withTimezone: true, mode: 'string' }),
+	/** start | grow | scale */
+	plan: text(),
+	/** The Cairo day the paid months are counted from. */
+	paidFrom: date("paid_from"),
+	paidUntil: timestamp("paid_until", { withTimezone: true, mode: 'string' }),
+	/** Every reply ever bought in packs; `store_chat_periods` 'packs' counts what was used. */
+	boughtReplies: integer("bought_replies").default(0).notNull(),
+	/** EGP paid but not turned into a month yet: it comes off the next plan payment. */
+	credit: numeric({ precision: 10, scale: 2 }).default('0').notNull(),
+}, (table) => [
+	check("chat_accounts_locale_check", sql`locale IN ('ar', 'en')`),
+	check("chat_accounts_trial_check", sql`(trial_started_at IS NULL) = (trial_ends_at IS NULL)`),
+	check("chat_accounts_plan_check", sql`(plan IS NULL AND paid_from IS NULL AND paid_until IS NULL) OR (plan IN ('start', 'grow', 'scale') AND paid_from IS NOT NULL AND paid_until IS NOT NULL)`),
+	check("chat_accounts_bought_check", sql`bought_replies >= 0`),
+	check("chat_accounts_credit_check", sql`credit >= 0`),
+	check("chat_accounts_seller_plan_check", sql`seller_id IS NULL OR (plan IS NULL AND trial_started_at IS NULL AND bought_replies = 0 AND credit = 0)`),
+	unique("chat_accounts_seller_key").on(table.sellerId),
+	unique("chat_accounts_user_key").on(table.userId),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "chat_accounts_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "chat_accounts_user_id_fkey" }).onDelete("cascade"),
+	check("chat_accounts_owner_check", sql`num_nonnulls(seller_id, user_id) = 1 AND (seller_id IS NULL OR seller_id = id)`),
+]);
+
+/** What an outside account pays with Paymob (0259), one row a payment page, in EGP. Kept when the account is deleted. */
+export const chatPayments = pgTable("chat_payments", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id"),
+	/** start | grow | scale | replies_1000 | replies_5000 */
+	item: text().notNull(),
+	price: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** Off the price: the days left of `fromPlan`, as agreed when the page opened. */
+	unused: numeric({ precision: 10, scale: 2 }).default('0').notNull(),
+	fromPlan: text("from_plan"),
+	fromUntil: timestamp("from_until", { withTimezone: true, mode: 'string' }),
+	amount: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** pending | processing | paid | failed | expired */
+	state: text().default('pending').notNull(),
+	/** For a person in Admin: wrong_amount | wrong_mode | paid_again | no_account */
+	problem: text(),
+	live: boolean(),
+	/** Paymob's own order number: it is signed, our reference isn't. */
+	paymobOrder: text("paymob_order"),
+	paymobTransaction: text("paymob_transaction"),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	/** The paid months after this payment. Null for a pack, and for a plan payment kept as credit. */
+	paidUntil: timestamp("paid_until", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("chat_payments_transaction_key").using("btree", table.paymobTransaction),
+	index("chat_payments_account_idx").using("btree", table.accountId, table.createdAt.desc()),
+	index("chat_payments_open_idx").using("btree", table.createdAt).where(sql`state IN ('pending', 'processing', 'failed')`),
+	foreignKey({ columns: [table.accountId], foreignColumns: [chatAccounts.id], name: "chat_payments_account_id_fkey" }).onDelete("set null"),
+	check("chat_payments_item_check", sql`item IN ('start', 'grow', 'scale', 'replies_1000', 'replies_5000')`),
+	check("chat_payments_state_check", sql`state IN ('pending', 'processing', 'paid', 'failed', 'expired') AND (state = 'paid') = (paid_at IS NOT NULL)`),
+	check("chat_payments_problem_check", sql`problem IN ('wrong_amount', 'wrong_mode', 'paid_again', 'no_account')`),
+	check("chat_payments_amount_check", sql`amount >= 0 AND price > 0 AND unused >= 0`),
+]);
+
+/** One website with a chat (0256): a store on Tallaby, with the store's own id, or an outside website. */
+export const chatSites = pgTable("chat_sites", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	/** Null for an outside website. */
+	storeId: uuid("store_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** An outside website's address (0259), and the same without "www." in lower case. */
+	website: text(),
+	host: text(),
+	/** In the line of code on the website. Not a secret. */
+	publicKey: text("public_key"),
+	/** When our code was found on the website. */
+	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("chat_sites_website_check", sql`(store_id IS NOT NULL AND website IS NULL AND host IS NULL AND public_key IS NULL AND verified_at IS NULL) OR (store_id IS NULL AND website IS NOT NULL AND host IS NOT NULL AND host = lower(host) AND public_key IS NOT NULL)`),
+	uniqueIndex("chat_sites_public_key_key").using("btree", table.publicKey),
+	uniqueIndex("chat_sites_account_host_key").using("btree", table.accountId, table.host),
+	unique("chat_sites_store_key").on(table.storeId),
+	unique("chat_sites_id_account_key").on(table.id, table.accountId),
+	index("chat_sites_account_idx").using("btree", table.accountId),
+	foreignKey({ columns: [table.accountId], foreignColumns: [chatAccounts.id], name: "chat_sites_account_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "chat_sites_store_id_fkey" }).onDelete("cascade"),
+	check("chat_sites_store_check", sql`store_id IS NULL OR store_id = id`),
+]);
+
+/** Websites that used their free trial (0259), as a SHA-256 of the host. Kept when the account is deleted. */
+export const chatTrials = pgTable("chat_trials", {
+	hostHash: text("host_hash").primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [check("chat_trials_hash_check", sql`host_hash ~ '^[0-9a-f]{64}$'`)]);
+
+/** Reading an outside website (0259): one row per site, worked in slices under a lease. */
+export const chatSiteReads = pgTable("chat_site_reads", {
+	siteId: uuid("site_id").primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	/** waiting | reading | done | stopped */
+	state: text().default('waiting').notNull(),
+	/** The reading going on or last ended, and the one the chat answers from. */
+	run: uuid().defaultRandom().notNull(),
+	liveRun: uuid("live_run"),
+	position: jsonb(),
+	products: integer().default(0).notNull(),
+	pages: integer().default(0).notNull(),
+	reason: text(),
+	lease: uuid(),
+	leaseUntil: timestamp("lease_until", { withTimezone: true, mode: 'string' }),
+	/** The website was too busy: not before this. */
+	nextAt: timestamp("next_at", { withTimezone: true, mode: 'string' }),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
+	liveAt: timestamp("live_at", { withTimezone: true, mode: 'string' }),
+	/** `liveRun` is the seller's own product file, not a reading. */
+	fromFile: boolean("from_file").default(false).notNull(),
+	/** Found on the website's pages by the AI, waiting for the seller's yes. */
+	suggestions: jsonb().default([]).notNull(),
+	/** A hash of the pages they came from. */
+	suggestedFor: text("suggested_for"),
+}, (table) => [
+	index("chat_site_reads_open_idx").using("btree", table.startedAt).where(sql`state IN ('waiting', 'reading')`),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_site_reads_site_fkey" }).onDelete("cascade"),
+	check("chat_site_reads_state_check", sql`state IN ('waiting', 'reading', 'done', 'stopped')`),
+	check("chat_site_reads_reason_check", sql`reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'sitemap_off', 'no_products', 'too_few')`),
+	check("chat_site_reads_lease_check", sql`(lease IS NULL) = (lease_until IS NULL)`),
+]);
+
+/** The products a reading found on an outside website (0259). The chat uses the rows of `chat_site_reads.live_run`. */
+export const chatProducts = pgTable("chat_products", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	run: uuid().notNull(),
+	url: text().notNull(),
+	title: text().notNull(),
+	/** What the website showed at `seenAt`; null = not sure. */
+	price: numeric({ precision: 12, scale: 3 }),
+	/** Choices cost different amounts, and `price` is the lowest. */
+	priceFrom: boolean("price_from").default(false).notNull(),
+	listPrice: numeric("list_price", { precision: 12, scale: 3 }),
+	currency: text(),
+	available: boolean(),
+	options: jsonb().$type<{ name: string; values: string[] }[]>().default([]).notNull(),
+	image: text(),
+	summary: text().default('').notNull(),
+	searchText: text("search_text").notNull(),
+	/** The seller doesn't want it in the chat. Kept by the next reading. */
+	hidden: boolean().default(false).notNull(),
+	seenAt: timestamp("seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("chat_products_run_url_key").on(table.siteId, table.run, table.url),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_products_site_fkey" }).onDelete("cascade"),
+	check("chat_products_url_check", sql`url ~ '^https?://' AND length(url) <= 2000`),
+	check("chat_products_price_check", sql`(price IS NULL AND list_price IS NULL) OR (price > 0 AND (list_price IS NULL OR list_price > price))`),
+]);
+
+/** Pieces of an outside website's rules pages (0259), by reading like `chatProducts`. */
+/** A document the seller of an outside website added (0259): its name and size. Its text is in `chat_texts`; the file is never kept. */
+export const chatDocuments = pgTable("chat_documents", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	name: text().notNull(),
+	/** pdf | word | sheet | text */
+	kind: text().notNull(),
+	chars: integer().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("chat_documents_site_idx").using("btree", table.siteId, table.createdAt),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_documents_site_fkey" }).onDelete("cascade"),
+	check("chat_documents_kind_check", sql`kind IN ('pdf', 'word', 'sheet', 'text')`),
+]);
+
+/** What shoppers did with the chat on an outside website (0259), one row a Cairo day: numbers only. */
+export const chatDaily = pgTable("chat_daily", {
+	siteId: uuid("site_id").notNull(),
+	accountId: uuid("account_id").notNull(),
+	day: date().notNull(),
+	opened: integer().default(0).notNull(),
+	clicked: integer().default(0).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.siteId, table.day], name: "chat_daily_pkey" }),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_daily_site_fkey" }).onDelete("cascade"),
+]);
+
+export const chatTexts = pgTable("chat_texts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	run: uuid().notNull(),
+	url: text().notNull(),
+	title: text().default('').notNull(),
+	piece: integer().notNull(),
+	body: text().notNull(),
+	searchText: text("search_text").notNull(),
+	/** A piece of a document instead of a page: `run` is the document's id. */
+	documentId: uuid("document_id"),
+	/** For documents: the words a question can find it by. */
+	roots: text().array().default([]).notNull(),
+}, (table) => [
+	index("chat_texts_document_idx").using("btree", table.documentId).where(sql`document_id IS NOT NULL`),
+	foreignKey({ columns: [table.documentId], foreignColumns: [chatDocuments.id], name: "chat_texts_document_id_fkey" }).onDelete("cascade"),
+	unique("chat_texts_run_url_key").on(table.siteId, table.run, table.url, table.piece),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_texts_site_fkey" }).onDelete("cascade"),
+	check("chat_texts_url_check", sql`length(url) <= 2000`),
+]);
+
+/**
+ * Tallaby Chat, the AI sales agent of a store (0256, ROADMAP.md F-206b): the pilot
+ * list, the pause and the seller's settings (`chatSettingsSchema` in
+ * `@workspace/chat-agent`). Server-only like every table here: RLS on, no policies.
+ */
+export const storeChatSettings = pgTable("store_chat_settings", {
+	siteId: uuid("site_id").primaryKey().notNull(),
+	accountId: uuid("account_id").notNull(),
+	/** Set in Admin only. */
+	pilot: boolean().default(false).notNull(),
+	paused: boolean().default(false).notNull(),
+	config: jsonb().default({}).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_chat_settings_account_idx").using("btree", table.accountId),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "store_chat_settings_site_fkey" }).onDelete("cascade"),
+	check("store_chat_settings_config_check", sql`jsonb_typeof(config) = 'object'`),
+]);
+
+/** The seller's own questions and answers for Tallaby Chat (0256). */
+export const storeChatKnowledge = pgTable("store_chat_knowledge", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	siteId: uuid("site_id").notNull(),
+	accountId: uuid("account_id").notNull(),
+	question: text().notNull(),
+	answer: text().notNull(),
+	/** Shown as a button on the chat's first screen. */
+	isButton: boolean("is_button").default(false).notNull(),
+	position: integer().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_chat_knowledge_site_idx").using("btree", table.siteId, table.position),
+	index("store_chat_knowledge_account_idx").using("btree", table.accountId),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "store_chat_knowledge_site_fkey" }).onDelete("cascade"),
+	check("store_chat_knowledge_question_check", sql`char_length(question) BETWEEN 1 AND 200`),
+	check("store_chat_knowledge_answer_check", sql`char_length(answer) BETWEEN 1 AND 1000`),
+]);
+
+/** A shopper's chat with a store (0256). Deleted 90 days after its last message. */
+export const storeChatConversations = pgTable("store_chat_conversations", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	siteId: uuid("site_id").notNull(),
+	accountId: uuid("account_id").notNull(),
+	/** SHA-256, hex, of the random id in the shopper's cookie. */
+	visitorHash: text("visitor_hash").notNull(),
+	/** 'ar' | 'en' */
+	locale: text().notNull(),
+	needsHuman: boolean("needs_human").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	lastMessageAt: timestamp("last_message_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_chat_conversations_visitor_idx").using("btree", table.siteId, table.visitorHash, table.lastMessageAt.desc().nullsFirst()),
+	index("store_chat_conversations_site_idx").using("btree", table.siteId, table.lastMessageAt.desc().nullsFirst(), table.id),
+	index("store_chat_conversations_account_idx").using("btree", table.accountId),
+	index("store_chat_conversations_last_idx").using("btree", table.lastMessageAt),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "store_chat_conversations_site_fkey" }).onDelete("cascade"),
+	check("store_chat_conversations_visitor_check", sql`visitor_hash ~ '^[0-9a-f]{64}$'`),
+	check("store_chat_conversations_locale_check", sql`locale IN ('ar', 'en')`),
+]);
+
+/** One question or one answer of a chat (0256). Phone numbers are masked before it is saved. */
+export const storeChatMessages = pgTable("store_chat_messages", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	siteId: uuid("site_id").notNull(),
+	accountId: uuid("account_id").notNull(),
+	/** Made by the page for each message: its question and its answer share it. */
+	turnId: uuid("turn_id").notNull(),
+	/** 'user' | 'assistant' */
+	role: text().notNull(),
+	/** 'user' | 'ready' | 'ai' | 'failed' */
+	kind: text().notNull(),
+	body: text().notNull(),
+	topic: text(),
+	productIds: uuid("product_ids").array().default([]).notNull(),
+	/** The AI didn't know, and sent the shopper to the store. */
+	needsHuman: boolean("needs_human").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("store_chat_messages_turn_key").using("btree", table.siteId, table.turnId, table.role),
+	index("store_chat_messages_conversation_idx").using("btree", table.conversationId, table.createdAt),
+	index("store_chat_messages_unanswered_idx").using("btree", table.siteId, table.createdAt.desc().nullsFirst()).where(sql`needs_human`),
+	index("store_chat_messages_account_idx").using("btree", table.accountId),
+	foreignKey({ columns: [table.conversationId], foreignColumns: [storeChatConversations.id], name: "store_chat_messages_conversation_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "store_chat_messages_site_fkey" }).onDelete("cascade"),
+	check("store_chat_messages_role_check", sql`role IN ('user', 'assistant')`),
+	check("store_chat_messages_kind_check", sql`kind IN ('user', 'ready', 'ai', 'failed')`),
+	check("store_chat_messages_body_check", sql`char_length(body) <= 4000`),
+]);
+
+/** AI replies a seller account used in a period (0256): a Cairo month, or 'once' for the Free plan. */
+export const storeChatPeriods = pgTable("store_chat_periods", {
+	accountId: uuid("account_id").notNull(),
+	period: text().notNull(),
+	used: integer().default(0).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.accountId, table.period], name: "store_chat_periods_pkey" }),
+	foreignKey({ columns: [table.accountId], foreignColumns: [chatAccounts.id], name: "store_chat_periods_account_id_fkey" }).onDelete("cascade"),
+	check("store_chat_periods_period_check", sql`period IN ('once', 'trial', 'packs') OR period ~ '^\\d{4}-\\d{2}$' OR period ~ '^p-\\d{4}-\\d{2}-\\d{2}$'`),
+	check("store_chat_periods_used_check", sql`used >= 0`),
+]);
+
+/** The claim behind each AI reply (0256): one per message, so it is counted once and given back when unanswered. */
+export const storeChatClaims = pgTable("store_chat_claims", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	siteId: uuid("site_id").notNull(),
+	accountId: uuid("account_id").notNull(),
+	turnId: uuid("turn_id").notNull(),
+	period: text().notNull(),
+	/** 'open' while the AI answers, then 'spent', or 'returned' when given back. */
+	state: text().default('open').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("store_chat_claims_turn_key").on(table.siteId, table.turnId),
+	index("store_chat_claims_site_idx").using("btree", table.siteId, table.createdAt).where(sql`state <> 'returned'`),
+	index("store_chat_claims_open_idx").using("btree", table.createdAt).where(sql`state = 'open'`),
+	index("store_chat_claims_account_idx").using("btree", table.accountId),
+	index("store_chat_claims_trial_idx").using("btree", table.createdAt).where(sql`period = 'trial' AND state <> 'returned'`),
+	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "store_chat_claims_site_fkey" }).onDelete("cascade"),
+	check("store_chat_claims_state_check", sql`state IN ('open', 'spent', 'returned')`),
 ]);

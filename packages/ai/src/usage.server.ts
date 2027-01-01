@@ -4,8 +4,10 @@ import { cairoDayStart } from "./day"
 
 export type AiUsageStatus = "ok" | "error" | "blocked"
 
-export type AiUsageRow = {
-  sellerId: string
+/** Who a call is for: a seller, or another product's own account (`ownerRef`, 0259), never both. From the session or request host. */
+export type AiOwner = { sellerId: string; ownerRef?: undefined } | { ownerRef: string; sellerId?: undefined }
+
+export type AiUsageRow = AiOwner & {
   feature: string
   model: string
   status: AiUsageStatus
@@ -23,7 +25,8 @@ export type AiUsageRow = {
 export async function logAiUsage(row: AiUsageRow): Promise<void> {
   try {
     await db.insert(aiUsageLogs).values({
-      sellerId: row.sellerId,
+      sellerId: row.sellerId ?? null,
+      ownerRef: row.ownerRef ?? null,
       feature: row.feature,
       model: row.model,
       status: row.status,
@@ -72,8 +75,10 @@ export type DailySpend = { spentMicroUsd: number; capMicroUsd: number; allowed: 
  * seller's daily dollar cap and never charged AI points.
  * - `storefront_ui_translate`: the shared storefront UI words of a new store
  *   language, translated once for every store (ROADMAP.md F-144a).
+ * - `store_chat`: Tallaby Chat's answers to shoppers (F-206). They have their own
+ *   monthly replies and a cap per store, so they never stop the seller's own AI.
  */
-export const PLATFORM_AI_FEATURES = ["storefront_ui_translate"] as const
+export const PLATFORM_AI_FEATURES = ["storefront_ui_translate", "store_chat"] as const
 
 /** Model cost of one seller since the Cairo day start: every feature and status except PLATFORM_AI_FEATURES. Throws on a read failure (callers fail closed). */
 export async function checkDailySpend(sellerId: string, capMicroUsd: number, now = new Date()): Promise<DailySpend> {

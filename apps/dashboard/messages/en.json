@@ -613,6 +613,11 @@
     "home": "Back to the dashboard"
   },
   "common": {
+    "lostRequest": {
+      "connection": "The connection dropped. Check your internet, then try again.",
+      "updated": "Tallaby was just updated. Copy what you typed, then refresh the page.",
+      "failed": "Something went wrong. Try again."
+    },
     "mixedCurrencyNote": "Your stores use different currencies. The same number is used in every store and isn't converted.",
     "loading": "Loading...",
     "save": "Save",
@@ -6084,6 +6089,221 @@
       "three": "Save the product. The offer shows under it and in the cart while the switch above is on."
     },
     "openProducts": "Open products"
+  },
+  "tallabyChatApp": {
+    "status": {
+      "title": "Tallaby Chat on your website",
+      "on": "On",
+      "off": "Off",
+      "onBody": "The chat button shows on your store website, and AI answers your shoppers.",
+      "offBody": "Turn it on to show the chat button on your store website. Your settings and answers are kept while it's off.",
+      "turnedOn": "Tallaby Chat is on",
+      "turnedOff": "Tallaby Chat is off"
+    },
+    "readOnly": "This store is read only.",
+    "needsPlan": "AI replies come with the Plus and Pro plans.",
+    "needsPlanLink": "See the plans",
+    "noReplies": "This month's replies are used up. Shoppers now see your ready answers and your store's WhatsApp.",
+    "saved": "Settings saved",
+    "cancel": "Cancel",
+    "tabs": {
+      "label": "Tallaby Chat sections",
+      "settings": "Settings",
+      "questions": "Questions",
+      "conversations": "Chats",
+      "usage": "Usage"
+    },
+    "look": {
+      "title": "Look and tone",
+      "description": "How the assistant looks and how it talks to shoppers."
+    },
+    "name": {
+      "label": "Assistant's name",
+      "placeholder": "Store assistant"
+    },
+    "welcome": {
+      "ar": "Welcome message in Arabic",
+      "en": "Welcome message in English",
+      "arPlaceholder": "أهلًا! اسأل عن المنتجات أو الشحن أو الاستبدال.",
+      "enPlaceholder": "Hi! Ask about products, delivery or returns."
+    },
+    "tone": {
+      "label": "Tone",
+      "friendly": "Friendly",
+      "formal": "Formal"
+    },
+    "color": {
+      "label": "Chat colour",
+      "store": "Your store's colour",
+      "own": "Another colour",
+      "code": "Colour code"
+    },
+    "theme": {
+      "label": "Chat background",
+      "store": "Like your store",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "icon": {
+      "label": "Button icon",
+      "chat": "Chat",
+      "help": "Question",
+      "spark": "Star",
+      "bag": "Shopping bag"
+    },
+    "image": {
+      "label": "Your image instead of the icon",
+      "note": "PNG, JPEG or WebP, up to 200 KB.",
+      "add": "Upload an image",
+      "change": "Change the image",
+      "remove": "Remove the image"
+    },
+    "buttonText": {
+      "ar": "Button text in Arabic",
+      "en": "Button text in English",
+      "arPlaceholder": "مثلًا: اسألنا",
+      "enPlaceholder": "Example: Ask us"
+    },
+    "shape": {
+      "label": "Button shape",
+      "round": "Round",
+      "square": "Soft corners"
+    },
+    "preview": {
+      "title": "Preview",
+      "isAi": "Automatic replies by AI",
+      "product": "Product name",
+      "price": "EGP 350",
+      "view": "View product",
+      "input": "Write your question…"
+    },
+    "side": {
+      "label": "Button side",
+      "right": "Right",
+      "left": "Left"
+    },
+    "pages": {
+      "label": "Where the button shows",
+      "all": "All pages",
+      "products": "Product pages",
+      "home": "Home page"
+    },
+    "switches": {
+      "showCredit": "Show “Powered by Tallaby”",
+      "suggestProducts": "Suggest products",
+      "shareContact": "Share contact details",
+      "returns": "Returns and exchanges policy",
+      "delivery": "Delivery areas and prices",
+      "payment": "Payment methods",
+      "about": "About your store"
+    },
+    "can": {
+      "title": "What it can do",
+      "description": "It never changes a price or places an order.",
+      "suggestProducts": "Shows matching products with their photo, price and stock.",
+      "shareContact": "Sends the shopper to your store's WhatsApp when it doesn't know.",
+      "noContact": "Your store has no WhatsApp or phone number, so shoppers can't reach you. Add one in",
+      "noContactLink": "Store settings › General"
+    },
+    "use": {
+      "title": "What it answers from",
+      "description": "Turn off anything it shouldn't use.",
+      "products": "Products it never mentions",
+      "productsNote": "The products you pick here never show in the chat.",
+      "categories": "Categories it never mentions"
+    },
+    "limits": {
+      "title": "Limits",
+      "description": "So one busy day can't use up the month's replies.",
+      "visitor": "Messages per shopper a day",
+      "visitorNote": "From {min} to {max}.",
+      "daily": "This store's replies a day",
+      "dailyNote": "Leave it empty for {count, plural, one {# reply} other {# replies}}, a tenth of the month.",
+      "dailyNoteShort": "Leave it empty for a tenth of the month's replies."
+    },
+    "questions": {
+      "title": "Your questions and answers",
+      "description": "The assistant uses these first. An exact match gets your own answer as written, at no cost.",
+      "add": "Add a question",
+      "edit": "Edit the question",
+      "save": "Save",
+      "saved": "Question saved",
+      "deleted": "Question deleted",
+      "empty": "No questions yet",
+      "emptyBody": "Add what shoppers ask you every day, like gift wrapping or working hours.",
+      "question": "Question",
+      "questionPlaceholder": "Do you gift wrap?",
+      "answer": "Answer",
+      "answerPlaceholder": "Yes, it's free. Ask for it in the order notes.",
+      "button": "Show it as a button when the chat opens",
+      "buttonNote": "Up to {count} questions.",
+      "buttonTag": "Button",
+      "editOne": "Edit: {question}",
+      "deleteOne": "Delete: {question}",
+      "deleteTitle": "Delete this question?",
+      "delete": "Delete",
+      "count": "{used} of {max}"
+    },
+    "conversations": {
+      "title": "Shoppers' chats",
+      "description": "A chat is deleted 90 days after its last message. Phone numbers are hidden.",
+      "unanswered": "Not answered",
+      "all": "All chats",
+      "loading": "Loading",
+      "failed": "We couldn't load this. Try again.",
+      "retry": "Try again",
+      "more": "Show more",
+      "open": "Open the chat",
+      "answer": "Add an answer",
+      "dismiss": "Hide",
+      "needsHuman": "Needs you",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "allEmpty": "No chats yet",
+      "allEmptyBody": "They show here when a shopper writes on your website.",
+      "unansweredEmpty": "Nothing left unanswered",
+      "unansweredEmptyBody": "Questions the assistant couldn't answer show here, so you can add an answer.",
+      "one": "Chat",
+      "oneNote": "Phone numbers are hidden.",
+      "shopper": "Shopper",
+      "assistant": "Assistant",
+      "showed": "Showed: {products}",
+      "comma": ", ",
+      "closed": "Not answered: no replies left.",
+      "notAnswered": "Not answered because of an error.",
+      "ready": {
+        "greeting": "Replied to the greeting.",
+        "thanks": "Replied to the thanks.",
+        "contact": "Sent the contact details.",
+        "order_status": "Sent the link to the orders page.",
+        "human": "Sent them to the store.",
+        "unclear": "Asked for a clearer question."
+      }
+    },
+    "usage": {
+      "title": "Replies",
+      "description": "Each answer the AI writes counts as one reply.",
+      "left": "{count, plural, =0 {No replies left} one {# reply left} other {# replies left}}",
+      "used": "{used} of {limit} used",
+      "resets": "Renews on {date}.",
+      "shared": "Shared by all your stores.",
+      "days": "This store's replies, last 30 days",
+      "total": "{count, plural, =0 {No replies} one {# reply} other {# replies}}",
+      "none": "No replies in the last 30 days.",
+      "most": "Busiest day: {count}",
+      "free": "Free: your ready answers, greetings, handing over to WhatsApp, and a reply that didn't arrive."
+    },
+    "errors": {
+      "image": "Use a PNG, JPEG or WebP image up to 200 KB.",
+      "readOnly": "This store is read only.",
+      "notFound": "We couldn't find it. Refresh the page.",
+      "rateLimited": "Too many tries. Wait a little, then try again.",
+      "invalid": "Check what you wrote, then try again.",
+      "limit": "You've reached your plan's limit of questions.",
+      "tooManyButtons": "You've reached the limit of buttons when the chat opens. Turn one off first.",
+      "generic": "Something went wrong. Try again.",
+      "color": "Write the colour like this: #145163",
+      "number": "Check the numbers under Limits."
+    }
   },
   "whatsappButtonApp": {
     "install": {

@@ -31,7 +31,7 @@ const PRODUCT = "33333333-3333-4333-8333-333333333333";
 
 describe("platform switch keys", () => {
   it("knows exactly the two F-87 switches, the Tallaby Pay launch switch and the code sections switch", () => {
-    expect(PLATFORM_SWITCHES).toEqual(["stores_catalog_split", "stores_wallet_split", "tallaby_pay_live", "code_sections", "editor_agent", "fee_on_delivery", "souq_indexable", "code_blocks", "liquid_templates", "mate_enabled", "store_languages_any", "liquid_library", "job_outbox", "cart_reminders_whatsapp", "cart_reminders_email"]);
+    expect(PLATFORM_SWITCHES).toEqual(["stores_catalog_split", "stores_wallet_split", "tallaby_pay_live", "code_sections", "editor_agent", "fee_on_delivery", "souq_indexable", "code_blocks", "liquid_templates", "mate_enabled", "store_languages_any", "liquid_library", "job_outbox", "cart_reminders_whatsapp", "cart_reminders_email", "tallaby_chat", "tallaby_chat_external"]);
     expect(isPlatformSwitchKey("souq_indexable")).toBe(true);
     expect(isPlatformSwitchKey("stores_catalog_split")).toBe(true);
     expect(isPlatformSwitchKey("stores_wallet_split")).toBe(true);

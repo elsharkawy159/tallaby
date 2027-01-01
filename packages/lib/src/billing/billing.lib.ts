@@ -213,7 +213,7 @@ function cairoWeekStartDay(at: Date): number {
 }
 
 /** The instant of 00:00 Cairo on a Cairo date given as a UTC midnight. DST-aware (Egypt never changes clocks at midnight on a Saturday). */
-function cairoMidnight(day: number): Date {
+export function cairoMidnight(day: number): Date {
   let instant = day - 2 * 3_600_000;
   for (let i = 0; i < 2; i++) {
     const offset = cairoWallClock(new Date(instant)).wall - instant;
