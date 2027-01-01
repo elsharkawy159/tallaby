@@ -1,5 +1,5 @@
 import { can, type SalesCapability, type SalesRole } from "@workspace/lib/sales";
-import { Banknote, ChartColumn, Contact, HandHelping, House, Mail, Percent, Settings, Store, type LucideIcon } from "lucide-react";
+import { Banknote, ChartColumn, Contact, HandHelping, House, Mail, Percent, Settings, Store, UsersRound, type LucideIcon } from "lucide-react";
 
 export type NavKey = "overview" | "merchants" | "commissions" | "payouts" | "settings";
 export type NavItem<Key extends string = string> = { key: Key; href: string; icon: LucideIcon; /** Its address is the start of the others'. */ exact?: boolean };
@@ -13,10 +13,11 @@ export const NAV: NavItem<NavKey>[] = [
   { key: "settings", href: "/settings", icon: Settings },
 ];
 
-type TeamNavKey = "home" | "leads" | "merchants" | "performance" | "invites" | "requests" | "settings";
+type TeamNavKey = "people" | "home" | "leads" | "merchants" | "performance" | "invites" | "requests" | "settings";
 
 /** The same for employees, each with what its page asks for. */
 const TEAM_NAV: (NavItem<TeamNavKey> & { needs?: SalesCapability })[] = [
+  { key: "people", href: "/team/people", icon: UsersRound, needs: "team.performance" },
   { key: "home", href: "/team", icon: House, exact: true },
   { key: "leads", href: "/team/leads", icon: Contact, needs: "leads.own" },
   { key: "merchants", href: "/team/merchants", icon: Store, needs: "merchants.own" },

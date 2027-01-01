@@ -11,13 +11,13 @@ import { pageOf } from "./list-query.lib";
 
 export type MerchantsView = { rows: MerchantItem[]; total: number; counts: SalesMerchantCounts; page: number; pages: number };
 
-const itemOf = ({ name, deleted, stage, industry, registeredAt, source, payment, paidAt, paidWith, plan, published, products, orders, lastActivityAt, contact, leadId }: SalesMerchant): MerchantItem => ({
-  name, deleted, stage, industry, registeredAt, source, payment, paidAt, paidWith, plan, published, products, orders, lastActivityAt, leadId,
+const itemOf = ({ name, deleted, stage, industry, registeredAt, source, payment, paidAt, paidWith, plan, published, products, orders, lastActivityAt, contact, leadId, owner }: SalesMerchant): MerchantItem => ({
+  name, deleted, stage, industry, registeredAt, source, payment, paidAt, paidWith, plan, published, products, orders, lastActivityAt, leadId, ...(owner && { owner: owner.name }),
   contact: contact && (contact.phone || contact.email) ? { ...contact, phoneKey: phoneKey(contact.phone) } : null,
 });
 
-/** One page of somebody's own merchants, or null when they have no such list now. What is searched for comes only from an action, never from an address. */
-export async function merchantsView(userId: string, { page, ...query }: { stage?: SalesMerchantStage; search?: string; page: number }): Promise<MerchantsView | null> {
-  const list = await listSalesMerchants(userId, { scope: "own", page, ...query });
+/** One page of somebody's own merchants, or for a manager of the team's or one person's (`whose`), or null when they have no such list now. What is searched for comes only from an action, never from an address. */
+export async function merchantsView(userId: string, { page, whose, ...query }: { stage?: SalesMerchantStage; whose?: string; search?: string; page: number }): Promise<MerchantsView | null> {
+  const list = await listSalesMerchants(userId, { ...(whose ? { scope: "team", memberId: whose === "team" ? undefined : whose } : { scope: "own" }), page, ...query });
   return list.ok ? { rows: list.rows.map(itemOf), total: list.total, counts: list.counts, ...pageOf(page, list.total, SALES_MERCHANTS_PAGE_SIZE) } : null;
 }

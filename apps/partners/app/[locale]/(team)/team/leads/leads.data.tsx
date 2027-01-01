@@ -5,7 +5,6 @@ import { can } from "@workspace/lib/sales";
 import { INVITE_INDUSTRIES } from "@workspace/lib/sales/invites";
 import { LEAD_SORTS, LEAD_STATUSES } from "@workspace/lib/sales/leads";
 import type { TeamMember } from "@workspace/lib/sales/server";
-import { cn } from "@workspace/ui/lib/utils";
 import { FilterForm } from "@/components/filter-form.client";
 import { LeadsBoard } from "@/components/leads/board-loader.client";
 import { ManyLeads } from "@/components/leads/bulk.client";
@@ -14,17 +13,18 @@ import { LeadsTable } from "@/components/leads/leads-table";
 import { NotEmployed } from "@/components/leads/not-employed";
 import { ListLink, ListRegion } from "@/components/list-link.client";
 import { Pager } from "@/components/pager";
+import { Segments } from "@/components/segments";
 import { TabLink } from "@/components/tab-link";
 import { TabRow } from "@/components/tab-row.client";
 import { Button, Card, EmptyState, SelectInput } from "@/components/ui";
 import { formatNumber } from "@/lib/i18n/format.lib";
 import { boardView, leadsView, receiversOf } from "@/lib/leads-view.server";
 import { listHref, type leadsQuery } from "@/lib/list-query.lib";
-import { Link } from "@/i18n/navigation";
 
 const PATH = "/team/leads";
 
-export async function LeadsData({ member, userId, query }: { member: TeamMember; userId: string; query: ReturnType<typeof leadsQuery> }) {
+/** `person`: the name of who `whose` is, for a manager who looks at one of their people. */
+export async function LeadsData({ member, userId, query, person }: { member: TeamMember; userId: string; query: ReturnType<typeof leadsQuery>; person?: string }) {
   const [t, tIndustries, locale] = await Promise.all([getTranslations("team.leads"), getTranslations("team.invites.industries"), getLocale()]);
   const today = cairoToday();
   if (!member.employed) return <NotEmployed member={member} today={today} />;
@@ -53,7 +53,7 @@ export async function LeadsData({ member, userId, query }: { member: TeamMember;
       ) : isFiltered ? (
         <EmptyState icon={SearchX} title={t("empty.filtered.title")} description={t("empty.filtered.body")} action={<Way href={listHref(PATH, { view: shownView, layout, whose })}>{t("filters.clear")}</Way>} />
       ) : tabs.all === 0 ? (
-        <EmptyState icon={Contact} title={t("empty.none.title")} description={t("empty.none.body")} />
+        <EmptyState icon={Contact} title={t("empty.none.title")} description={t(person ? "empty.person" : "empty.none.body")} />
       ) : (
         <EmptyState icon={CalendarCheck} title={t("empty.due.title")} description={t("empty.due.body")} action={<Way href={listHref(PATH, { view: "all", layout, whose })}>{t("empty.due.action")}</Way>} />
       )}
@@ -70,20 +70,10 @@ export async function LeadsData({ member, userId, query }: { member: TeamMember;
               </TabLink>
             ))}
           </TabRow>
-          <nav aria-label={t("layout.label")} className="flex shrink-0 gap-0.5 self-start rounded-full border border-(--s-field) p-0.5">
-            {([undefined, "board"] as const).map((one) => (
-              <Link
-                key={one ?? "list"}
-                href={listHref(PATH, { ...choices, status, layout: one })}
-                scroll={false}
-                aria-current={one === layout ? "true" : undefined}
-                className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-(--s-muted) no-underline hover:text-(--s-ink) max-[600px]:h-9 [&_svg]:size-4", one === layout && "bg-(--s-fill) text-(--s-ink)")}
-              >
-                {one ? <Columns3 aria-hidden /> : <List aria-hidden />}
-                {t(`layout.${one ?? "list"}`)}
-              </Link>
-            ))}
-          </nav>
+          <Segments
+            label={t("layout.label")}
+            items={([undefined, "board"] as const).map((one) => ({ href: listHref(PATH, { ...choices, status, layout: one }), text: t(`layout.${one ?? "list"}`), icon: one ? Columns3 : List, current: one === layout }))}
+          />
         </div>
         {(tabs[view] > 0 || isFiltered || hasTeam) && (
           <FilterForm path={PATH} values={filters} keep={keep} aria-label={t("filters.label")} className="flex flex-wrap items-center gap-2 max-[600px]:grid max-[600px]:grid-cols-2 [&_select]:min-w-[150px] max-[600px]:[&_select]:min-w-0">
@@ -91,6 +81,7 @@ export async function LeadsData({ member, userId, query }: { member: TeamMember;
               <SelectInput name="whose" defaultValue={whose ?? ""} aria-label={t("filters.whose")}>
                 <option value="">{t("filters.mine")}</option>
                 <option value="team">{t("filters.team")}</option>
+                {person && <option value={whose}>{person}</option>}
               </SelectInput>
             )}
             {list && (
@@ -139,7 +130,7 @@ export async function LeadsData({ member, userId, query }: { member: TeamMember;
   return tabs.all === 0 && !hasTeam ? (
     shown
   ) : (
-    <LeadsSearch key={whose ?? "own"} team={whose === "team"} today={today}>
+    <LeadsSearch key={whose ?? "own"} team={whose !== undefined} today={today}>
       {shown}
     </LeadsSearch>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionsQuery, emptyMerchants, leadsQuery, listHref, merchantsQuery, overviewDays, pageOf, teamMerchantsQuery } from "./list-query.lib";
+import { commissionsQuery, emptyMerchants, leadsQuery, listHref, merchantsQuery, overviewDays, pageOf, peopleQuery, teamMerchantsQuery } from "./list-query.lib";
 
 describe("what the address asks for", () => {
   it("reads the merchants page", () => {
@@ -26,6 +26,16 @@ describe("what the address asks for", () => {
     expect(leadsQuery({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: "2", layout: "board" })).toEqual({ view: "all", layout: "board", status: "interested", industry: "fashion", sort: "score", whose: "team", page: 2 });
     expect(leadsQuery({ view: "x", layout: "list", status: "constructor", industry: "guns", sort: "toString", whose: "ali", page: "x" })).toEqual(leadsQuery({}));
     expect(JSON.stringify(leadsQuery({ search: "Hoda", q: "Hoda", ownerId: "Hoda", city: "Hoda" }))).not.toContain("Hoda");
+  });
+
+  it("whose leads or merchants: one's own, the team's or one person's", () => {
+    const id = "c0000000-0000-4000-8000-000000000001";
+    for (const read of [leadsQuery, teamMerchantsQuery]) expect([undefined, "team", id, "ali", `${id}x`].map((whose) => read({ whose }).whose)).toEqual([undefined, "team", id, undefined, undefined]);
+  });
+
+  it("the month and the order of a manager's people", () => {
+    expect(peopleQuery({ month: "2026-12", sort: "paying_down" })).toEqual({ month: "2026-12", sort: "paying_down" });
+    expect(peopleQuery({ month: "2026-13", sort: "bonus_down" })).toEqual({ month: undefined, sort: "name_up" });
   });
 
   it("reads an employee's merchants the same way: no search, and nobody else's", () => {

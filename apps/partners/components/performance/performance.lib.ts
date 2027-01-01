@@ -1,5 +1,5 @@
 import type { useTranslations } from "next-intl";
-import { KPI_KEYS, type KpiKey, type OwnMonth } from "@workspace/lib/sales";
+import { KPI_KEYS, type KpiCount, type KpiKey, type MonthCounts, type OwnMonth } from "@workspace/lib/sales";
 import { formatEgp, formatNumber } from "@/lib/i18n/format.lib";
 
 /* An employee's month in sentences (F-202d). Every amount is the server's, as `calculateMonth` made it: nothing is worked out here but how many are left to a target. */
@@ -7,10 +7,10 @@ import { formatEgp, formatNumber } from "@/lib/i18n/format.lib";
 export type Say = ReturnType<typeof useTranslations<"team.performance">>;
 
 /** How many are missing to the target of a count; 0 without one. */
-export const leftTo = ({ target, done }: OwnMonth[KpiKey]) => Math.max(0, (target ?? 0) - done);
+export const leftTo = ({ target, done }: KpiCount) => Math.max(0, (target ?? 0) - done);
 
 /** Whether anything is asked for in this month. Without it there is no bonus either, whatever the plan says. */
-export const hasTarget = (month: OwnMonth) => KPI_KEYS.some((key) => month[key].target !== null);
+export const hasTarget = (month: MonthCounts) => KPI_KEYS.some((key) => month[key].target !== null);
 
 /** The nearest thing to work for: a bonus that opens, then the next extra, then the targets. Null when nothing is set. */
 export function nextStep(month: OwnMonth, t: Say, locale: string): string | null {

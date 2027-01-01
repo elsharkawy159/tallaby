@@ -422,6 +422,28 @@ describe.skipIf(!TEST_DATABASE_URL)("a month's numbers (integration)", { timeout
     });
   });
 
+  describe("listTeamMonths", () => {
+    it("from the first month anybody of the team worked in to the running one, the newest first", async () => {
+      const boss = await manager({ joinedOn: "2025-01-01" });
+      const back = await person({ managerId: boss.id, joinedOn: `${now}-01` });
+      await person({ managerId: boss.id, joinedOn: `${last}-20` });
+      expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now, last] });
+      await d.db.insert(d.salesMemberPeriods).values({ memberId: back.id, joinedOn: `${before(last)}-10`, endedOn: `${before(last)}-12` });
+      expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now, last, before(last)] });
+    });
+
+    it("is the running month alone without people, or before the first one starts", async () => {
+      const boss = await manager();
+      expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now] });
+      await person({ managerId: boss.id, joinedOn: addCalendarDays(today, 40) });
+      expect(await s.listTeamMonths(boss.userId)).toEqual({ ok: true, months: [now] });
+    });
+
+    it("nobody else has them", async () => {
+      for (const viewer of [await person(), await manager({ status: "paused" }), { userId: randomUUID() }]) expect(await s.listTeamMonths(viewer.userId)).toEqual(notFound);
+    });
+  });
+
   describe("getTeamPerson", () => {
     it("one of their people, with every month", async () => {
       const boss = await manager();

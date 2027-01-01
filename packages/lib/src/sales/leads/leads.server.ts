@@ -22,7 +22,7 @@ import {
   ASSIGN_MAX, BOARD_PAGE_SIZE, CHANGE_MAX, leadColumnsFilter, SHARE_MAX, shareEvenly, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, isDue, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, leadSearch, searchWords, storePhoneForms,
   type LeadActivity, type LeadColumn, type LeadColumnsFilter, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadReceiverRow, type LeadRefusal, type LeadResult, type LeadRow, type LeadsChanged, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
-import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type Holder, type LeadReach } from "./reach.server";
+import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, peopleOf, savedNow, type Holder, type LeadReach } from "./reach.server";
 
 type Lead = typeof salesLeads.$inferSelect;
 type Activity = Omit<typeof salesLeadActivities.$inferInsert, "leadId" | "actorKind" | "actorId">;
@@ -360,7 +360,7 @@ export async function lockReceiver(tx: Tx, reach: LeadReach, to: z.output<typeof
   const toTeam = "teamManagerId" in to;
   const ids = [...new Set((toTeam ? [to.teamManagerId] : "evenly" in to ? to.evenly : [to.memberId]).map((id) => id.toLowerCase()))];
   const people = await tx
-    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}`, managerId: salesMembers.managerId, userId: salesMembers.userId, email: salesMembers.email })
+    .select({ id: salesMembers.id, role: sql<SalesRole>`${salesMembers.role}`, ofTeam: reach.kind === "member" ? sql<boolean | null>`${peopleOf(reach.id)}` : sql<boolean>`false`, userId: salesMembers.userId, email: salesMembers.email })
     .from(salesMembers)
     .where(and(inArray(salesMembers.id, ids), eq(salesMembers.status, "active")))
     .orderBy(salesMembers.id)
@@ -369,7 +369,7 @@ export async function lockReceiver(tx: Tx, reach: LeadReach, to: z.output<typeof
   const fits = new Set(
     people
       .filter((person) => can(person.role, toTeam ? "leads.team" : "leads.own"))
-      .filter((person) => reach.kind === "admin" || person.id === reach.id || (!toTeam && person.managerId === reach.id))
+      .filter((person) => reach.kind === "admin" || person.id === reach.id || (!toTeam && person.ofTeam === true))
       .map((person) => person.id),
   );
   const assigneeIds = ids.filter((id) => !fits.has(id));
@@ -548,7 +548,7 @@ export async function leadReceivers(viewer: LeadViewer, q: Queryable = db): Prom
     })
     .from(salesMembers)
     .leftJoin(salesLeads, and(eq(salesLeads.ownerMemberId, salesMembers.id), isOpenLead))
-    .where(and(eq(salesMembers.status, "active"), or(eq(salesMembers.id, reach.id), eq(salesMembers.managerId, reach.id))))
+    .where(and(eq(salesMembers.status, "active"), or(eq(salesMembers.id, reach.id), peopleOf(reach.id))))
     .groupBy(salesMembers.id)
     .orderBy(salesMembers.name, salesMembers.id);
   return people.filter(({ role }) => can(role, "leads.own")).map(({ id, name, open, overdue, joinedOn }) => ({ id, name, open, overdue, startsOn: joinedOn > cairoToday() ? joinedOn : null }));

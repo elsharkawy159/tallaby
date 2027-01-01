@@ -3,15 +3,15 @@
  * colleague's money: whatever `readMonth` answers leaves this file only through `monthCounts`,
  * whose type has no amount. Server-only.
  */
-import { and, db, eq, merchantAcquisitions, merchantFirstPayments, merchantInvites, salesLeadActivities, salesLeads, salesMembers, sql } from "@workspace/db";
+import { and, db, eq, merchantAcquisitions, merchantFirstPayments, merchantInvites, salesLeadActivities, salesLeads, salesMemberPeriods, salesMembers, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { isUuid } from "../../admin/saas.lib";
 import { cairoToday } from "../../products/preorder.lib";
 import { withoutValues, type Queryable } from "../access.server";
 import { CONTACT_KINDS, type LeadResult } from "../leads/leads.lib";
 import { isOpenLead } from "../leads/reach.server";
-import { cairoMonth, monthBounds } from "../month.lib";
-import { invalid, isMonth, NOT_FOUND, readMonth, teamReach, type PersonMonth } from "./month.server";
+import { cairoMonth, monthBounds, nextMonth } from "../month.lib";
+import { FIRST_MONTH, invalid, isMonth, NOT_FOUND, readMonth, teamReach, type PersonMonth } from "./month.server";
 import { isOfPerson, monthCounts, teamTotal, type MonthCounts, type TeamFunnel, type TeamPerson } from "./performance.lib";
 
 type Leads = TeamPerson["leads"];
@@ -82,6 +82,25 @@ export async function getTeamMonth(userId: string, month: string, q: Queryable =
     const leads = await readLeads(q, month, idsOf(rows), idsOf(all));
     const people = rows.map((row) => personOf(row, leads.of.get(row.person.id)));
     return { ok: true, people, total: teamTotal(month, people.map((person) => person.month)), funnel: leads.funnel };
+  } catch (error) {
+    throw withoutValues(error);
+  }
+}
+
+/** The months a manager can ask for, the newest first: from the first one that one of their people worked in to the running one, which is there without people too. */
+export async function listTeamMonths(userId: string, q: Queryable = db): Promise<LeadResult<{ months: string[] }>> {
+  try {
+    const team = await teamReach(userId, "team.performance", q);
+    if (!team) return NOT_FOUND;
+    const [row] = await q
+      .select({ first: sql<string | null>`to_char(min(least(${salesMembers.joinedOn}, (SELECT min(p.joined_on) FROM ${salesMemberPeriods} p WHERE p.member_id = ${salesMembers.id}))), 'YYYY-MM')` })
+      .from(salesMembers)
+      .where(team);
+    const running = cairoMonth(new Date());
+    const first = row?.first ?? running;
+    const months = [running];
+    for (let month = first < FIRST_MONTH ? FIRST_MONTH : first; month < running; month = nextMonth(month)) months.splice(1, 0, month);
+    return { ok: true, months };
   } catch (error) {
     throw withoutValues(error);
   }

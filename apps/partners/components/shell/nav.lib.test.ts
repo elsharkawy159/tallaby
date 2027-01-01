@@ -15,7 +15,8 @@ it("someone sent to sign in from a menu page comes back to it", () => {
 });
 
 it.each(ROLES)("the menu of a %s holds the pages they can open, in this order", (role) => {
-  expect(teamNav(role).map(({ key }) => key)).toEqual(["home", "leads", "merchants", "performance", "invites", "requests", "settings"]);
+  const own = ["home", "leads", "merchants", "performance", "invites", "requests", "settings"];
+  expect(teamNav(role).map(({ key }) => key)).toEqual(role === "manager" ? ["people", ...own] : own);
   for (const { href } of teamNav(role)) expect(nextPath(href, "")).toBe(href);
 });
 
@@ -24,6 +25,7 @@ it.each(ROLES)("the menu of a %s lights one page at a time", (role) => {
   expect(lit("/team")).toEqual(["/team"]);
   for (const page of ["leads", "merchants", "performance", "invites", "requests", "settings"]) expect(lit(`/team/${page}`)).toEqual([`/team/${page}`]);
   expect(lit("/team/leads/1")).toEqual(["/team/leads"]);
+  for (const page of ["/team/people", "/team/people/1"]) expect(lit(page)).toEqual(role === "manager" ? ["/team/people"] : []);
 });
 
 describe("the bottom of a phone", () => {
@@ -35,6 +37,6 @@ describe("the bottom of a phone", () => {
     const { places, more } = bottomMenu(teamNav(role));
     expect(places).toHaveLength(4);
     expect([...places, ...more]).toEqual(teamNav(role));
-    expect(more.map(({ key }) => key)).toEqual(["invites", "requests", "settings"]);
+    expect(more.map(({ key }) => key)).toEqual([...(role === "manager" ? ["performance"] : []), "invites", "requests", "settings"]);
   });
 });

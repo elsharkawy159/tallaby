@@ -712,6 +712,7 @@
     "partnerLinkPaused": "You're on the Tallaby sales team, so new merchants don't count for you as a partner while you work with us, whether they come from your link, code or invite. Your commissions from earlier merchants continue.",
     "nav": {
       "label": "Menu",
+      "people": "Team",
       "home": "Overview",
       "leads": "Leads",
       "merchants": "Merchants",
@@ -810,6 +811,7 @@
           "title": "No leads yet",
           "body": "Leads your manager gives you show up here, and those you add yourself."
         },
+        "person": "This person has no leads now.",
         "due": {
           "title": "Nothing to follow up today",
           "body": "A lead shows up here on the day you set for it.",
@@ -1109,6 +1111,12 @@
     "merchants": {
       "title": "Merchants",
       "body": "Your merchants on Tallaby, and where each one is now.",
+      "bodyTeam": "Your team's merchants on Tallaby, and where each one is now.",
+      "whose": {
+        "label": "Whose merchants",
+        "mine": "My merchants",
+        "team": "My team's"
+      },
       "loading": "Loading your merchants...",
       "tabs": "Merchant stages",
       "all": "All",
@@ -1117,11 +1125,15 @@
       "leadOf": "See the lead {name}",
       "search": {
         "label": "Search all your merchants",
+        "labelTeam": "Search the team's merchants",
+        "placeholderTeam": "Merchant name",
+        "nothingTeam": "Try the start of the name. The team's merchants are found by name only.",
         "found": "{count, plural, =0 {No results} one {# merchant} other {# merchants}}",
         "unavailable": "Your merchants aren't available right now. Ask your manager."
       },
       "columns": {
         "name": "Merchant",
+        "owner": "Employee",
         "stage": "Stage",
         "contact": "Contact",
         "payment": "First payment",
@@ -1142,6 +1154,14 @@
         "counted": "Paid, counted for you",
         "rejected": "Paid, not approved for you",
         "elsewhere": "Paid, not counted for you"
+      },
+      "teamPayments": {
+        "none": "Not paid yet",
+        "below": "Paid less than the amount that counts",
+        "waiting": "Paid, the employee's credit is waiting to be approved",
+        "counted": "Paid, counted for the employee",
+        "rejected": "Paid, not approved for the employee",
+        "elsewhere": "Paid, not counted for the employee"
       },
       "paidWith": {
         "top_up": "Wallet top-up",
@@ -1175,7 +1195,9 @@
           "title": "No merchants yet",
           "body": "Merchants who sign up from your link, your invites or your leads show up here.",
           "action": "Invite a merchant"
-        }
+        },
+        "team": "Merchants who sign up through your team show up here.",
+        "person": "Nobody has signed up through this person yet."
       }
     },
     "invites": {
@@ -1406,6 +1428,109 @@
         "extra": "Extra, waiting included (EGP)",
         "approved": "Approved (EGP)",
         "waiting": "Waiting to be approved (EGP)"
+      }
+    },
+    "people": {
+      "title": "Team",
+      "body": "The team's counts and targets, month by month.",
+      "loading": "Loading the team's numbers...",
+      "noMoney": "Managers see counts and targets, never the team's bonuses.",
+      "filters": {
+        "label": "Choose the month and the order",
+        "month": "Month",
+        "sort": "Order",
+        "apply": "Show"
+      },
+      "waiting": {
+        "count": "{count, plural, one {# lead isn't assigned to anybody yet.} other {# leads aren't assigned to anybody yet.}}",
+        "assign": "Assign leads"
+      },
+      "total": {
+        "title": "The whole team in {month}",
+        "running": "The whole team this month so far",
+        "withoutTarget": "{count, plural, one {# person has no target: they add to the count, not to the target.} other {# people have no target: they add to the count, not to the target.}}",
+        "notYou": "Your own numbers aren't included. They are on your Performance page."
+      },
+      "funnel": {
+        "title": "Leads given to the team in {month}",
+        "body": "Counts what happened after a lead was given, up to now. Leads that employees add themselves aren't included.",
+        "empty": "No leads were given to the team in this month.",
+        "steps": {
+          "given": "Given",
+          "contacted": "Contacted",
+          "invited": "Invited",
+          "registered": "Registered",
+          "paid": "Paid"
+        }
+      },
+      "list": {
+        "title": "People",
+        "body": "Open leads and late follow-ups are as of now, whatever the month.",
+        "download": "Download CSV"
+      },
+      "columns": {
+        "name": "Name",
+        "open": "Open leads",
+        "late": "Late follow-ups"
+      },
+      "sorts": {
+        "name_up": "Name: first to last",
+        "name_down": "Name: last to first",
+        "registered_down": "Registrations: closest to target first",
+        "registered_up": "Registrations: furthest from target first",
+        "paying_down": "Paying merchants: closest to target first",
+        "paying_up": "Paying merchants: furthest from target first",
+        "open_down": "Open leads: most first",
+        "open_up": "Open leads: fewest first",
+        "late_down": "Late follow-ups: most first",
+        "late_up": "Late follow-ups: fewest first"
+      },
+      "status": {
+        "active": "Active",
+        "invited": "Hasn't signed in yet",
+        "paused": "Paused",
+        "ended": "Left the team"
+      },
+      "csv": {
+        "status": "Employee status",
+        "state": "Month state"
+      },
+      "empty": {
+        "start": {
+          "title": "Your work starts on {date}",
+          "body": "Your team's numbers show up here from that day."
+        },
+        "unavailable": {
+          "title": "The team page isn't available right now",
+          "body": "Ask your manager about it."
+        },
+        "none": {
+          "title": "Nobody worked on your team in this month",
+          "body": "Everybody who worked on your team in the month you choose shows up here."
+        }
+      },
+      "person": {
+        "back": "Team",
+        "months": "Months of {name}",
+        "chart": "{months, plural, one {One month so far} other {The last # months}}",
+        "notSet": "No target is set for this month yet.",
+        "wasNotSet": "No target was set for this month.",
+        "share": "The month's targets are lower because they cover only the days on the team: {days} of {of}.",
+        "noMonths": {
+          "title": "No months yet",
+          "body": "Numbers show up here from the first day of work."
+        },
+        "leads": {
+          "title": "Leads",
+          "open": "Open now",
+          "dueToday": "To follow up today",
+          "late": "Late follow-ups",
+          "contacted": "Contacted this month",
+          "byStatus": "By status",
+          "none": "This person has no leads now.",
+          "all": "See the leads",
+          "merchants": "See the merchants"
+        }
       }
     }
   }

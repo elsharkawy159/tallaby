@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cairoToday } from "@workspace/lib/products/preorder";
 import { can } from "@workspace/lib/sales";
@@ -8,6 +9,7 @@ import { Button, LoadingCards, PageContainer, PageHeader } from "@/components/ui
 import { Link } from "@/i18n/navigation";
 import { requireMember, requireTeamLogin } from "@/lib/auth/session.server";
 import { leadsQuery, type AddressParams } from "@/lib/list-query.lib";
+import { personName } from "@/lib/people-view.server";
 import { LeadsData } from "./leads.data";
 
 export const instant = false;
@@ -22,6 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TeamLeadsPage({ searchParams }: { searchParams: Promise<AddressParams> }) {
   const { member, userId } = await requireTeamLogin("leads.own");
   const [t, params] = await Promise.all([getTranslations("team.leads"), searchParams]);
+  const query = leadsQuery(params);
+  const onePerson = query.whose !== "team" ? query.whose : undefined;
+  const person = onePerson && (await personName(userId, onePerson));
+  // Somebody who isn't in this manager's team, and for a specialist anybody.
+  if (onePerson && !person && (member.employed || !can(member.role, "leads.team"))) notFound();
   return (
     <PageContainer>
       <PageHeader title={t("title")} description={t("body")} actions={
@@ -37,7 +44,7 @@ export default async function TeamLeadsPage({ searchParams }: { searchParams: Pr
           )
         } />
       <Suspense fallback={<LoadingCards label={t("loading")} cards={1} />}>
-        <LeadsData member={member} userId={userId} query={leadsQuery(params)} />
+        <LeadsData member={member} userId={userId} query={query} person={person ?? undefined} />
       </Suspense>
     </PageContainer>
   );

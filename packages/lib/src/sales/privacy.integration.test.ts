@@ -217,6 +217,12 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen).toMatchObject({ ok: true, people: [{ memberId: p.memberId }] });
       return [seen, await s.getTeamMonth(p.userId, next), await s.getTeamMonth(boss, "98765.43")];
     },
+    listTeamMonths: async (p) => {
+      const boss = await bossOf(p);
+      const seen = await s.listTeamMonths(boss);
+      expect(seen).toMatchObject({ ok: true });
+      return [seen, await s.listTeamMonths(p.userId)];
+    },
     getTeamPerson: async (p) => {
       const boss = await bossOf(p);
       const seen = await s.getTeamPerson(boss, p.memberId);

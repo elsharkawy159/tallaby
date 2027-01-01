@@ -90,6 +90,13 @@ export async function requireTeamLogin(capability: SalesCapability): Promise<{ m
   return { member, userId: (await freshUserId())! };
 }
 
+/** For a manager's pages. Unlike `requireMember`, somebody of the team without the capability isn't sent to /team: for them too the address doesn't exist. */
+export async function requireTeamReader(capability: SalesCapability): Promise<{ member: TeamMember; userId: string }> {
+  const member = await requireMember();
+  if (!can(member.role, capability)) notFound();
+  return { member, userId: (await freshUserId())! };
+}
+
 /** For /team and the frame around it, which also open for somebody paused or who left: the page says so. `partner` leads to their partner account when they have one. */
 export async function requireTeamHome(): Promise<{ member: TeamMember; partner: PartnerSide | null }> {
   const { member, partner } = await visit("team_home", await freshUserId());

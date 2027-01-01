@@ -18,7 +18,7 @@ import type { MonthRecord } from "./performance.lib";
 export const NOT_FOUND: LeadRefusal = { ok: false, error: "not_found" };
 export const invalid = (field: string): LeadRefusal => ({ ok: false, error: "invalid", fields: [field] });
 /** No month of the team is before this one, and Postgres can't read every one that looks like a month. */
-const FIRST_MONTH = "2020-01";
+export const FIRST_MONTH = "2020-01";
 export const isMonth = (month: unknown): month is string => monthSchema.safeParse(month).success && (month as string) >= FIRST_MONTH;
 
 /** The employee behind a login, when their role can do all of this; for anybody else null. */

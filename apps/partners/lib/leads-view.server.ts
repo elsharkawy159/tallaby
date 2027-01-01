@@ -13,8 +13,9 @@ import { pageOf, type leadsQuery } from "./list-query.lib";
 /** Who asks, from the session: the record in the team, and the login behind it. */
 export type Me = { id: string; userId: string };
 const viewer = ({ userId }: Me): LeadViewer => ({ kind: "member", userId });
-/** Without `team` only their own. Asked for by somebody who has no team, it is their own too: the server sees to it. */
-const scope = (me: Me, team: boolean) => (team ? {} : { ownerId: me.id });
+type Whose = ReturnType<typeof leadsQuery>["whose"];
+/** Their own, the team's or one person's. The server sees to what they reach: who has no team gets their own for the team's, and nothing of somebody out of reach. */
+const scope = (me: Me, whose: Whose) => (whose === "team" ? {} : { ownerId: whose ?? me.id });
 
 const itemOf = (me: Me, row: LeadRow): LeadItem => ({
   id: row.id,
@@ -43,11 +44,11 @@ export type LeadsQuery = Omit<ReturnType<typeof leadsQuery>, "view"> & { view: "
 type Filters = Pick<LeadsQuery, "view"> & Partial<LeadsQuery>;
 
 /** What the list and the board both ask for. */
-const filtersOf = (me: Me, { view, whose, industry, sort }: Filters) => ({ ...scope(me, whose === "team"), industry, ...(view === "due" ? ({ due: "now", sort: "follow_up" } as const) : { sort }) });
+const filtersOf = (me: Me, { view, whose, industry, sort }: Filters) => ({ ...scope(me, whose), industry, ...(view === "due" ? ({ due: "now", sort: "follow_up" } as const) : { sort }) });
 
 /** How many each tab has without the filters. */
-async function tabsOf(me: Me, whose: LeadsQuery["whose"]) {
-  const { all, today, overdue } = await leadCounts(viewer(me), scope(me, whose === "team"));
+async function tabsOf(me: Me, whose: Whose) {
+  const { all, today, overdue } = await leadCounts(viewer(me), scope(me, whose));
   return { due: today + overdue, all };
 }
 
@@ -98,19 +99,19 @@ export async function assignView(me: Me, { status, industry, sort, page }: Parti
 
 /** What is searched for stays out of addresses and logs: only an action asks this. */
 export async function findLeads(me: Me, { search, team, page }: { search: string; team?: boolean; page: number }) {
-  const { rows, total } = await listLeads(viewer(me), { ...scope(me, team === true), search, page });
+  const { rows, total } = await listLeads(viewer(me), { ...scope(me, team === true ? "team" : undefined), search, page });
   return { rows: rows.map((row) => itemOf(me, row)), total, ...pageOf(page, total, LEADS_PAGE_SIZE) };
 }
 
 /** Their own follow-ups: today's, and those that are late. */
 export async function followUps(me: Me): Promise<{ today: number; overdue: number }> {
-  const { today, overdue } = await leadCounts(viewer(me), scope(me, false));
+  const { today, overdue } = await leadCounts(viewer(me), scope(me, undefined));
   return { today, overdue };
 }
 
 /** The last few they got. */
 export async function newestLeads(me: Me): Promise<LeadItem[]> {
-  const { rows } = await listLeads(viewer(me), { ...scope(me, false), sort: "newest", page: 1, size: 5 });
+  const { rows } = await listLeads(viewer(me), { ...scope(me, undefined), sort: "newest", page: 1, size: 5 });
   return rows.map((row) => itemOf(me, row));
 }
 

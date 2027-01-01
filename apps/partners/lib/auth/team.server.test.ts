@@ -42,7 +42,7 @@ vi.mock("@/supabase/server", () => ({
   }),
 }));
 
-import { requireJoining, requireMember, requirePartner, requireTeamHome } from "./session.server";
+import { requireJoining, requireMember, requirePartner, requireTeamHome, requireTeamReader } from "./session.server";
 
 const member = { id: "m", name: "Mona", role: "specialist", status: "active", code: "X", managerId: null, joinedOn: "2026-01-01", endedOn: null, employed: true };
 const partner = { id: "a", status: "active", termsAccepted: true };
@@ -71,6 +71,20 @@ describe("the pages of an employee", () => {
     world.member = member;
     expect(await outcome(() => requireMember("leads.own"))).toBe("shown");
     expect(await outcome(() => requireMember("leads.team"))).toBe("/team");
+  });
+
+  it("a manager's pages are an unknown address for a specialist, and for everybody outside", async () => {
+    const visit = () => outcome(() => requireTeamReader("team.performance"));
+    world.member = member;
+    expect(await visit()).toBe("not found");
+    world.member = null;
+    expect(await visit()).toBe("not found");
+    world.member = { ...member, role: "manager", status: "paused" };
+    expect(await visit()).toBe("/team");
+    world.member = { ...member, role: "manager" };
+    expect(await requireTeamReader("team.performance")).toEqual({ member: world.member, userId: "a" });
+    Object.assign(world, { ended: true });
+    expect(await visit()).toBe("/login?notice=ended");
   });
 
   it("paused or ended: only the page that says so", async () => {

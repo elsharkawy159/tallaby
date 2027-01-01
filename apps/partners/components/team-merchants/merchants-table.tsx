@@ -8,16 +8,16 @@ import { Button, DataTable, StatusBadge, type BadgeTone, type Column } from "@/c
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/i18n/format.lib";
 
-/** A merchant as the browser gets it: no id, and nothing of a colleague. */
-export type MerchantItem = Omit<SalesMerchant, "merchantId" | "owner" | "contact"> & { contact: { phone: string | null; phoneKey: string | null; email: string | null } | null };
+/** A merchant as the browser gets it: no id. `owner` is the name of the employee who has them, in a manager's list of the team, which has no contact. */
+export type MerchantItem = Omit<SalesMerchant, "merchantId" | "owner" | "contact"> & { owner?: string; contact: { phone: string | null; phoneKey: string | null; email: string | null } | null };
 
 /** The text says it, the colour only helps. */
 const STAGE_TONES: Record<SalesMerchantStage, BadgeTone> = { no_store: "muted", trial: "info", no_payment: "warning", paying: "success" };
 const PAYMENT_COLORS: Partial<Record<SalesMerchantPayment, string>> = { none: "text-(--s-muted)", below: "text-(--s-muted)", counted: "font-semibold text-(--s-ink)" };
 const SUB = "block text-xs text-(--s-subtle)";
 
-/** An employee's merchants in a table, a short card each on a phone. The list and the search show the same. */
-export function TeamMerchantsTable({ rows }: { rows: MerchantItem[] }) {
+/** An employee's merchants in a table, a short card each on a phone; with `team` those of a manager's people. The list and the search show the same. */
+export function TeamMerchantsTable({ rows, team = false }: { rows: MerchantItem[]; team?: boolean }) {
   const t = useTranslations("team.merchants");
   const tStages = useTranslations("stages");
   const tIndustries = useTranslations("team.invites.industries");
@@ -40,7 +40,9 @@ export function TeamMerchantsTable({ rows }: { rows: MerchantItem[] }) {
       ),
     },
     { key: "stage", header: t("columns.stage"), phone: "end", cell: ({ stage }) => stage && <StatusBadge tone={STAGE_TONES[stage]}>{t(`stages.${stage}`)}</StatusBadge> },
-    { key: "contact", header: t("columns.contact"), phone: "wide", cell: (merchant) => merchant.contact && <ContactCell name={merchant.name} contact={merchant.contact} /> },
+    team
+      ? { key: "owner", header: t("columns.owner"), phone: "wide", cell: ({ owner }) => owner && <bdi className="[overflow-wrap:anywhere]">{owner}</bdi> }
+      : { key: "contact", header: t("columns.contact"), phone: "wide", cell: (merchant) => merchant.contact && <ContactCell name={merchant.name} contact={merchant.contact} /> },
     {
       key: "payment",
       header: t("columns.payment"),
@@ -49,7 +51,7 @@ export function TeamMerchantsTable({ rows }: { rows: MerchantItem[] }) {
       cell: ({ deleted, payment, paidAt, paidWith }) =>
         deleted && payment === "none" ? null : (
           <>
-            <span className={PAYMENT_COLORS[payment]}>{t(`payments.${payment}`)}</span>
+            <span className={PAYMENT_COLORS[payment]}>{t(`${team ? "teamPayments" : "payments"}.${payment}`)}</span>
             {paidAt && <span className={SUB}>{formatDate(paidAt, locale)}</span>}
             {paidWith && <span className={SUB}>{t(`paidWith.${paidWith}`)}</span>}
           </>

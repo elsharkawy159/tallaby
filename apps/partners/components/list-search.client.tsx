@@ -16,6 +16,9 @@ type Props<Row> = {
   label: string;
   /** Said when this person has no such list any more: the page was open before that. */
   unavailable: string;
+  /** What can be typed, and what to try when nothing was found, when it isn't a name, a phone or an email. */
+  placeholder?: string;
+  nothing?: string;
   /** How many were found, in words. */
   count: (total: number) => string;
   table: (rows: Row[]) => React.ReactNode;
@@ -23,7 +26,7 @@ type Props<Row> = {
 };
 
 /** Searches a list of an employee, whatever it is filtered by. What is typed never goes into the address. `children` is the list, back once the search is cleared. */
-export function ListSearch<Row>({ search, label, unavailable, count, table, children }: Props<Row>) {
+export function ListSearch<Row>({ search, label, unavailable, placeholder, nothing, count, table, children }: Props<Row>) {
   const t = useTranslations("team.leads.search");
   const say = useLeadError();
   // What the shown answer is for: the field may hold something else by then.
@@ -56,7 +59,7 @@ export function ListSearch<Row>({ search, label, unavailable, count, table, chil
           else clear(form);
         })}
       >
-        <TextInput type="search" name="search" maxLength={100} autoComplete="off" placeholder={t("placeholder")} aria-label={label} className="max-w-[340px] min-w-0 flex-1 max-[600px]:max-w-none" />
+        <TextInput type="search" name="search" maxLength={100} autoComplete="off" placeholder={placeholder ?? t("placeholder")} aria-label={label} className="max-w-[340px] min-w-0 flex-1 max-[600px]:max-w-none" />
         <Button type="submit" variant="outline" className="h-(--s-h-field)">
           <Search aria-hidden />
           {t("submit")}
@@ -79,7 +82,7 @@ export function ListSearch<Row>({ search, label, unavailable, count, table, chil
         children
       ) : found ? (
         <Card className={pending ? "pt-3 opacity-60" : "pt-3"}>
-          <ListRegion label={label}>{found.total === 0 ? <EmptyState icon={SearchX} title={t("none.title")} description={t("none.body")} /> : table(found.rows)}</ListRegion>
+          <ListRegion label={label}>{found.total === 0 ? <EmptyState icon={SearchX} title={t("none.title")} description={nothing ?? t("none.body")} /> : table(found.rows)}</ListRegion>
           <PagerButtons page={found.page} pages={found.pages} disabled={pending} onPage={(page) => ask(asked, page)} />
         </Card>
       ) : null}
