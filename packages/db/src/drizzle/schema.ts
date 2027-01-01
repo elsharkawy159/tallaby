@@ -8324,7 +8324,7 @@ export const chatSiteReads = pgTable("chat_site_reads", {
 	index("chat_site_reads_open_idx").using("btree", table.startedAt).where(sql`state IN ('waiting', 'reading')`),
 	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_site_reads_site_fkey" }).onDelete("cascade"),
 	check("chat_site_reads_state_check", sql`state IN ('waiting', 'reading', 'done', 'stopped')`),
-	check("chat_site_reads_reason_check", sql`reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'no_products', 'too_few')`),
+	check("chat_site_reads_reason_check", sql`reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'sitemap_off', 'no_products', 'too_few')`),
 	check("chat_site_reads_lease_check", sql`(lease IS NULL) = (lease_until IS NULL)`),
 ]);
 

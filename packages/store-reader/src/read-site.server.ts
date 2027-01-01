@@ -41,6 +41,7 @@ export const startPosition = (website: string): ReadPosition => ({
   apiCurrency: null,
   maps: [],
   mapsAt: 0,
+  mapOff: false,
   texts: [],
   textsAt: 0,
   queue: [],
@@ -56,6 +57,8 @@ export const startPosition = (website: string): ReadPosition => ({
 
 /** "Too many requests": the site is open, only not so fast. */
 const TOO_MANY = 429;
+/** Easy Orders answers 500 with "make sure the sitemap plugin is active". */
+const MAP_OFF = /sitemap plugin/i;
 const refused = (status: number) => [401, 403, 429, 503].includes(status);
 const ok = (result: GetResult | null): result is GetResult => result !== null && result.status >= 200 && result.status < 300;
 
@@ -94,6 +97,9 @@ export async function readSlice(from: ReadPosition, limits: ReadLimits, deps: Re
 
   /** The site stopped answering. One that answered before is only busy. */
   const giveUp = (reason: StopReason, status = 0) => (at.pauses < MAX_PAUSES && (status === TOO_MANY || at.found > 0) ? new Pause() : new Stop(reason));
+
+  /** With no product at all, a switched-off site map is the reason the seller can fix. */
+  const nothingBecause = (reason: StopReason): StopReason => (at.mapOff && at.found === 0 ? "sitemap_off" : reason);
 
   const link = (href: string, base = at.origin) => cleanLink(href, base, at.alias);
 
@@ -235,6 +241,7 @@ export async function readSlice(from: ReadPosition, limits: ReadLimits, deps: Re
       return;
     }
     const result = await get(map, { maxBytes: LIST_BYTES });
+    if (result && result.status >= 400 && MAP_OFF.test(result.body.slice(0, 500))) at.mapOff = true;
     if (!ok(result)) return;
     const found = parseSitemap(result.body, 50_000);
     const maps = sortMaps(found.maps.flatMap((url) => link(url) ?? [])).filter((url) => !at.maps.includes(url));
@@ -292,7 +299,7 @@ export async function readSlice(from: ReadPosition, limits: ReadLimits, deps: Re
   const finished = (): SliceResult => {
     // One page in ten still missing after every rest isn't the whole store.
     if (at.found > 0) return { position: null, products, pages, ...(at.missed.length * 10 > at.found ? { stopped: at.missedBecause } : {}) };
-    return { position: null, products, pages, stopped: at.emptyPages > 0 ? "needs_browser" : "no_products" };
+    return { position: null, products, pages, stopped: nothingBecause(at.emptyPages > 0 ? "needs_browser" : "no_products") };
   };
 
   try {
@@ -322,7 +329,7 @@ export async function readSlice(from: ReadPosition, limits: ReadLimits, deps: Re
       at.robots.delayMs = Math.max(SLOW_MS, at.robots.delayMs);
       return { position: at, products, pages, pauseMs: PAUSE_MS };
     }
-    if (error instanceof Stop) return { position: null, products, pages, stopped: error.reason };
+    if (error instanceof Stop) return { position: null, products, pages, stopped: nothingBecause(error.reason) };
     throw error;
   }
 }

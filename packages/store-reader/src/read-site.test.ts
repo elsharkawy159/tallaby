@@ -116,6 +116,8 @@ describe("readSlice", () => {
   it("says why it stopped", async () => {
     const why = async (site: Site) => (await readAll(fake(site).deps)).stopped;
     expect(await why({ "/": `<div id="root"></div>` })).toBe("needs_browser");
+    const off = { status: 500, body: '{"message":"make sure the sitemap plugin is active"}' };
+    expect(await why({ "/": `<div id="root"></div>`, "/sitemap.xml": off })).toBe("sitemap_off");
     expect(await why({ "/": words })).toBe("no_products");
     expect(await why({ "/": { status: 403 } })).toBe("blocked");
     expect(await why({ "/": words, "/robots.txt": "User-agent: *\nDisallow: /" })).toBe("blocked");

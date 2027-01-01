@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS public.chat_site_reads (
   live_at timestamptz,
   CONSTRAINT chat_site_reads_site_fkey FOREIGN KEY (site_id, account_id) REFERENCES public.chat_sites (id, account_id) ON DELETE CASCADE,
   CONSTRAINT chat_site_reads_state_check CHECK (state IN ('waiting', 'reading', 'done', 'stopped')),
-  CONSTRAINT chat_site_reads_reason_check CHECK (reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'no_products', 'too_few')),
+  CONSTRAINT chat_site_reads_reason_check CHECK (reason IS NULL OR reason IN ('unreachable', 'blocked', 'moved', 'needs_browser', 'sitemap_off', 'no_products', 'too_few')),
   CONSTRAINT chat_site_reads_lease_check CHECK ((lease IS NULL) = (lease_until IS NULL))
 );
 CREATE INDEX IF NOT EXISTS chat_site_reads_open_idx ON public.chat_site_reads (started_at) WHERE state IN ('waiting', 'reading');

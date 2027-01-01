@@ -29,6 +29,8 @@ export type StopReason =
   | "moved"
   /** Pages are drawn by JavaScript, so there is nothing to read in them. */
   | "needs_browser"
+  /** The platform has a site map, and the seller must switch it on. */
+  | "sitemap_off"
   | "no_products";
 
 export type ReadPosition = {
@@ -44,6 +46,8 @@ export type ReadPosition = {
   apiCurrency: string | null;
   maps: string[];
   mapsAt: number;
+  /** The site map answered that it is switched off, as on Easy Orders. */
+  mapOff: boolean;
   texts: string[];
   textsAt: number;
   /** Product pages to open. Also every address seen, so none is opened twice. */
