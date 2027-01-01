@@ -712,11 +712,13 @@
     "partnerLinkPaused": "You're on the Tallaby sales team, so new merchants don't count for you as a partner while you work with us, whether they come from your link, code or invite. Your commissions from earlier merchants continue.",
     "nav": {
       "label": "Menu",
-      "home": "Home",
+      "home": "Overview",
       "leads": "Leads",
+      "merchants": "Merchants",
       "invites": "Invites",
       "requests": "Requests",
-      "settings": "Settings"
+      "settings": "Settings",
+      "more": "More"
     },
     "roles": {
       "specialist": "Sales specialist",
@@ -1100,6 +1102,76 @@
         "changed": "Somebody else changed this lead's status first. You see what is saved now.",
         "busy": "The change wasn't saved because others were saving too. Try again.",
         "system_status": "Tallaby updates this status automatically, and it can't be changed."
+      }
+    },
+    "merchants": {
+      "title": "Merchants",
+      "body": "Merchants who signed up to Tallaby through you.",
+      "loading": "Loading your merchants...",
+      "tabs": "Merchant stages",
+      "all": "All",
+      "deleted": "Deleted account",
+      "lead": "See the lead",
+      "leadOf": "See the lead {name}",
+      "search": {
+        "label": "Search all your merchants",
+        "found": "{count, plural, =0 {No results} one {# merchant} other {# merchants}}"
+      },
+      "columns": {
+        "name": "Merchant",
+        "stage": "Stage",
+        "contact": "Contact",
+        "payment": "First payment",
+        "store": "Store",
+        "registered": "Signed up",
+        "activity": "Last activity"
+      },
+      "stages": {
+        "no_store": "No store",
+        "trial": "On trial",
+        "no_payment": "Trial ended",
+        "paying": "Paid"
+      },
+      "payments": {
+        "none": "Not paid yet",
+        "waiting": "Paid, under review",
+        "counted": "Paid, counted for you",
+        "rejected": "Payment not approved",
+        "elsewhere": "Paid, not counted for you"
+      },
+      "paidWith": {
+        "top_up": "Wallet top-up",
+        "subscription": "Plan subscription"
+      },
+      "sources": {
+        "employee_link": "From a link",
+        "employee_invite": "From an invite",
+        "paid_ads": "From an ad",
+        "organic_search": "From search",
+        "social": "From social media",
+        "direct": "Direct visit",
+        "admin": "Added by Tallaby",
+        "other": "From another site",
+        "unknown": "Source unknown"
+      },
+      "products": "{count, plural, =0 {No products} one {# product} other {# products}}",
+      "orders": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+      "published": "Published",
+      "notPublished": "Not published",
+      "empty": {
+        "start": {
+          "title": "Your work starts on {date}",
+          "body": "Merchants who sign up through you show up here from that day."
+        },
+        "unavailable": {
+          "title": "Merchants aren't available right now",
+          "body": "Ask your manager about it."
+        },
+        "none": {
+          "title": "No merchants yet",
+          "body": "Merchants who sign up from your link, your invites or your leads show up here.",
+          "action": "Invite a merchant"
+        }
       }
     },
     "invites": {

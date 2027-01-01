@@ -1,6 +1,8 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { nextPath } from "@/lib/auth/next-path.lib";
-import { isActiveLink, NAV, TEAM_NAV } from "./nav.lib";
+import { bottomMenu, isActiveLink, NAV, teamNav } from "./nav.lib";
+
+const ROLES = ["specialist", "manager"] as const;
 
 it("lights the page and the pages under it, never a look-alike", () => {
   expect(isActiveLink("/merchants", "/merchants")).toBe(true);
@@ -12,12 +14,27 @@ it("someone sent to sign in from a menu page comes back to it", () => {
   for (const { href } of NAV) expect(nextPath(href, "")).toBe(href);
 });
 
-it("the team's menu lights one page at a time", () => {
-  const lit = (at: string) => TEAM_NAV.filter((item) => isActiveLink(item.href, at, item.exact)).map((item) => item.href);
+it.each(ROLES)("the menu of a %s holds the pages they can open, in this order", (role) => {
+  expect(teamNav(role).map(({ key }) => key)).toEqual(["home", "leads", "merchants", "invites", "requests", "settings"]);
+  for (const { href } of teamNav(role)) expect(nextPath(href, "")).toBe(href);
+});
+
+it.each(ROLES)("the menu of a %s lights one page at a time", (role) => {
+  const lit = (at: string) => teamNav(role).filter((item) => isActiveLink(item.href, at, item.exact)).map((item) => item.href);
   expect(lit("/team")).toEqual(["/team"]);
-  expect(lit("/team/settings")).toEqual(["/team/settings"]);
-  expect(lit("/team/invites")).toEqual(["/team/invites"]);
-  expect(lit("/team/requests")).toEqual(["/team/requests"]);
+  for (const page of ["leads", "merchants", "invites", "requests", "settings"]) expect(lit(`/team/${page}`)).toEqual([`/team/${page}`]);
   expect(lit("/team/leads/1")).toEqual(["/team/leads"]);
-  for (const { href } of TEAM_NAV) expect(nextPath(href, "")).toBe(href);
+});
+
+describe("the bottom of a phone", () => {
+  it("has room for five places", () => {
+    expect(bottomMenu(NAV)).toEqual({ places: NAV, more: [] });
+  });
+
+  it.each(ROLES)("shows a %s four places and keeps the others under More", (role) => {
+    const { places, more } = bottomMenu(teamNav(role));
+    expect(places).toHaveLength(4);
+    expect([...places, ...more]).toEqual(teamNav(role));
+    expect(more.map(({ key }) => key)).toEqual(["requests", "settings"]);
+  });
 });

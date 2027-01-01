@@ -1,3 +1,4 @@
+import { can, type SalesCapability, type SalesRole } from "@workspace/lib/sales";
 import { Banknote, Contact, HandHelping, House, Mail, Percent, Settings, Store, type LucideIcon } from "lucide-react";
 
 export type NavKey = "overview" | "merchants" | "commissions" | "payouts" | "settings";
@@ -12,14 +13,23 @@ export const NAV: NavItem<NavKey>[] = [
   { key: "settings", href: "/settings", icon: Settings },
 ];
 
-/** The same for employees. */
-export const TEAM_NAV: NavItem<"home" | "leads" | "invites" | "requests" | "settings">[] = [
+type TeamNavKey = "home" | "leads" | "merchants" | "invites" | "requests" | "settings";
+
+/** The same for employees, each with what its page asks for. */
+const TEAM_NAV: (NavItem<TeamNavKey> & { needs?: SalesCapability })[] = [
   { key: "home", href: "/team", icon: House, exact: true },
-  { key: "leads", href: "/team/leads", icon: Contact },
-  { key: "invites", href: "/team/invites", icon: Mail },
-  { key: "requests", href: "/team/requests", icon: HandHelping },
+  { key: "leads", href: "/team/leads", icon: Contact, needs: "leads.own" },
+  { key: "merchants", href: "/team/merchants", icon: Store, needs: "merchants.own" },
+  { key: "invites", href: "/team/invites", icon: Mail, needs: "invites.send" },
+  { key: "requests", href: "/team/requests", icon: HandHelping, needs: "merchants.own" },
   { key: "settings", href: "/team/settings", icon: Settings },
 ];
+export const teamNav = (role: SalesRole): NavItem<TeamNavKey>[] => TEAM_NAV.filter(({ needs }) => !needs || can(role, needs));
+
+const PLACES = 5;
+/** The bottom of a phone has room for five. With more pages than that, the last place opens the others. */
+export const bottomMenu = <Item extends NavItem>(items: Item[]): { places: Item[]; more: Item[] } =>
+  items.length <= PLACES ? { places: items, more: [] } : { places: items.slice(0, PLACES - 1), more: items.slice(PLACES - 1) };
 
 /** A page belongs to a link when it is that page or one under it. */
 export const isActiveLink = (href: string, pathname: string, exact = false) => pathname === href || (!exact && pathname.startsWith(`${href}/`));

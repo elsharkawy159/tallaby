@@ -19,7 +19,6 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const [tBell, tTeam, locale, bells, member, works, ways] = await Promise.all([getTranslations("bell"), getTranslations("team"), getLocale(), listPartnerBells(partner.id), findEmployee(partner.id), worksHere(partner.id), inviteWays(partner)]);
   return (
     <Frame
-      side="partner"
       header={
         <>
           {ways && <InviteDialog ways={ways} place="bar" />}

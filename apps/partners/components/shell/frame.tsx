@@ -1,9 +1,10 @@
 import { getTranslations } from "next-intl/server";
+import type { SalesRole } from "@workspace/lib/sales";
 import { Logo } from "./logo";
-import { BottomNav, SidebarNav, type Side } from "./nav.client";
+import { BottomNav, SidebarNav } from "./nav.client";
 
-/** The frame around every signed-in page, for partners and for employees: the menu, the header, then the page. */
-export async function Frame({ side, header, banner, children }: { side: Side; header: React.ReactNode; banner?: React.ReactNode; children: React.ReactNode }) {
+/** The frame around every signed-in page: the menu, the header, then the page. `role` is an employee's; without one it is a partner's. */
+export async function Frame({ role, header, banner, children }: { role?: SalesRole; header: React.ReactNode; banner?: React.ReactNode; children: React.ReactNode }) {
   const t = await getTranslations("common");
   return (
     <div data-compact className="flex min-h-dvh">
@@ -11,7 +12,7 @@ export async function Frame({ side, header, banner, children }: { side: Side; he
         <div className="flex h-[60px] shrink-0 items-center px-[18px]">
           <Logo alt={t("brand")} onDark />
         </div>
-        <SidebarNav side={side} />
+        <SidebarNav role={role} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col min-[1021px]:ms-(--s-w-sidebar)">
@@ -30,7 +31,7 @@ export async function Frame({ side, header, banner, children }: { side: Side; he
         data-dark-frame
         className="pointer-events-none fixed inset-y-1 start-(--s-w-sidebar) end-1 z-[35] rounded-3xl border border-(--s-line) shadow-[0_0_0_100vmax_var(--s-frame)] max-[1020px]:hidden"
       />
-      <BottomNav side={side} />
+      <BottomNav role={role} />
     </div>
   );
 }

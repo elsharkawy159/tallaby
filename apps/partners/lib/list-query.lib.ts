@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MerchantStage } from "@workspace/lib/partners";
+import { SALES_MERCHANT_STAGES } from "@workspace/lib/sales";
 import { INVITE_INDUSTRIES } from "@workspace/lib/sales/invites";
 import { LEAD_SORTS, LEAD_STATUSES } from "@workspace/lib/sales/leads";
 
@@ -45,9 +46,13 @@ const leadsSchema = z.object({
   page,
 });
 
+/** An employee's merchants. Without the search, for the same reason as the leads'. */
+const teamMerchantsSchema = z.object({ stage: optional(z.enum(SALES_MERCHANT_STAGES)), page });
+
 export const merchantsQuery = (params: AddressParams) => merchantsSchema.parse(params);
 export const commissionsQuery = (params: AddressParams) => commissionsSchema.parse(params);
 export const leadsQuery = (params: AddressParams) => leadsSchema.parse(params);
+export const teamMerchantsQuery = (params: AddressParams) => teamMerchantsSchema.parse(params);
 
 export const overviewDays = ({ days }: AddressParams): 7 | 30 => (days === "7" ? 7 : 30);
 

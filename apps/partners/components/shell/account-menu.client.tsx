@@ -10,10 +10,9 @@ import { signOut } from "@/actions/auth";
 import { Avatar } from "@/components/ui/avatar";
 import { Link } from "@/i18n/navigation";
 import { SIDE_COOKIE } from "@/lib/auth/next-path.lib";
+import { MENU, MENU_ITEM } from "./menu.lib";
 import type { Side } from "./nav.client";
 import { useSwitchLocale } from "./switches.client";
-
-const ITEM = "min-h-10 gap-2.5 rounded-xl px-2.5 text-[13px] font-medium text-(--s-text) no-underline focus:bg-(--s-hover) focus:text-(--s-ink) [&_svg]:size-[17px] [&_svg:not([class*='text-'])]:text-(--s-subtle)";
 
 /** The way to their other side, for somebody who is a partner and an employee. Its words come from the server: nobody else gets them. */
 export type OtherSide = { side: Side; href: string; label: string };
@@ -41,13 +40,13 @@ export function AccountMenu({ name, groupUrl, other: otherSide }: { name: string
         <bdi className="max-w-[180px] truncate max-[600px]:hidden">{name}</bdi>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-(--s-subtle)" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-(--s-r-menu) border-(--s-line) bg-(--s-surface) p-1.5 shadow-(--s-shadow-menu)">
+      <DropdownMenuContent align="end" sideOffset={8} className={`${MENU} w-60`}>
         <DropdownMenuLabel className="truncate px-2.5 text-[13px] font-bold text-(--s-ink)">
           <bdi>{name}</bdi>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {otherSide && (
-          <DropdownMenuItem asChild className={ITEM}>
+          <DropdownMenuItem asChild className={MENU_ITEM}>
             <Link href={otherSide.href}>
               <ArrowLeftRight aria-hidden />
               {otherSide.label}
@@ -55,25 +54,25 @@ export function AccountMenu({ name, groupUrl, other: otherSide }: { name: string
           </DropdownMenuItem>
         )}
         {groupUrl && (
-          <DropdownMenuItem asChild className={ITEM}>
+          <DropdownMenuItem asChild className={MENU_ITEM}>
             <a href={groupUrl} target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon aria-hidden />
               {t("whatsappGroup")}
             </a>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem lang={other} className={ITEM} onSelect={() => switchTo(other)}>
+        <DropdownMenuItem lang={other} className={MENU_ITEM} onSelect={() => switchTo(other)}>
           <Languages aria-hidden />
           {other === "ar" ? "العربية" : "English"}
         </DropdownMenuItem>
-        <DropdownMenuItem className={ITEM} onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+        <DropdownMenuItem className={MENU_ITEM} onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Moon aria-hidden className="dark:hidden" />
           <Sun aria-hidden className="hidden dark:block" />
           <span className="dark:hidden">{tCommon("darkMode")}</span>
           <span className="hidden dark:inline">{tCommon("lightMode")}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={pending} className={ITEM} onSelect={() => start(() => signOut())}>
+        <DropdownMenuItem disabled={pending} className={MENU_ITEM} onSelect={() => start(() => signOut())}>
           <LogOut aria-hidden className="rtl:-scale-x-100" />
           {tCommon("signOut")}
         </DropdownMenuItem>

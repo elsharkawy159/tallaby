@@ -8,7 +8,7 @@ import type { SQL } from "drizzle-orm";
 import { CASE_KINDS, type CaseKind } from "./requests.lib";
 
 /** Not one who deleted their account, whatever became of the deletion since. */
-const notDeleted = (sellerId: SQL) => sql`NOT EXISTS (SELECT 1 FROM seller_account_deletions gone WHERE gone.seller_id = ${sellerId} AND gone.status <> 'cancelled')`;
+export const notDeleted = (sellerId: SQL) => sql`NOT EXISTS (SELECT 1 FROM seller_account_deletions gone WHERE gone.seller_id = ${sellerId} AND gone.status <> 'cancelled')`;
 const undecided = (kind: SQL, merchantId: SQL, subjectId: SQL) =>
   sql`NOT EXISTS (SELECT 1 FROM sales_case_decisions done WHERE done.merchant_account_id = ${merchantId} AND done.kind = ${kind} AND done.subject_id = ${subjectId})`;
 

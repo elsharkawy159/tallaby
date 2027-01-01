@@ -223,6 +223,14 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       expect(seen).toMatchObject({ ok: true, months: [{}] });
       return [seen, await s.getTeamPerson(boss, "98765.43"), await s.getTeamPerson(p.userId, p.memberId)];
     },
+    listSalesMerchants: async (p) => {
+      const boss = await bossOf(p);
+      const merchantId = await merchantOf(p);
+      await d.db.transaction((tx) => s.recordAcquisition(tx, merchantId));
+      const [own, team] = [await s.listSalesMerchants(p.userId, { scope: "own", page: 1 }), await s.listSalesMerchants(boss, { scope: "team", page: 1 })];
+      expect([own, team]).toMatchObject([{ ok: true, rows: [{ merchantId }] }, { ok: true, rows: [{ merchantId, contact: null }] }]);
+      return [own, team, await s.listSalesMerchants(p.userId, { scope: "own", search: "98765.43", page: 1 }), await s.listSalesMerchants(p.userId, { scope: "team", page: 1 })];
+    },
     worksHereToday: async (p) => {
       await s.linkSalesMember(p.userId, p.email);
       const answers = [await s.worksHereToday(p.userId), await s.worksHereToday(randomUUID())];

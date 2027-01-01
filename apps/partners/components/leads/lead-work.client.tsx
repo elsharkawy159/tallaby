@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MessagesSquare, Phone } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CONTACT_DAYS, type ContactKind, type LeadFormField } from "@workspace/lib/sales/leads";
-import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button, SectionCard } from "@/components/ui";
 import { useFocusBack } from "@/lib/use-focus-back.client";
+import { CONTACT_WAYS } from "./contact-ways.lib";
 import { LeadDetails } from "./lead-details.client";
 import { LeadInvite } from "./lead-invite.client";
 import { nameOf } from "./lead-parts";
@@ -33,12 +33,6 @@ export function LeadWork({ lead, today, children }: { lead: LeadFacts; today: st
   );
 }
 
-const WAYS = [
-  { kind: "whatsapp", icon: WhatsAppIcon, label: "whatsapp", to: "whatsappFor" },
-  { kind: "call", icon: Phone, label: "call", to: "callFor" },
-  { kind: "email", icon: Mail, label: "email", to: "emailFor" },
-] as const;
-
 /** The three ways to reach them, above the menu on a phone. Opening an app saves nothing: it offers the form that does. */
 function LeadContact({ lead, today }: { lead: LeadFacts; today: string }) {
   const t = useTranslations("team.leads.contact");
@@ -47,7 +41,7 @@ function LeadContact({ lead, today }: { lead: LeadFacts; today: string }) {
   const [recording, setRecording] = useState<{ kind: ContactKind; opened: boolean } | null>(null);
   const back = useFocusBack<HTMLButtonElement>(recording !== null);
   const links = contactLinks(lead);
-  const ways = WAYS.filter(({ kind }) => links[kind]);
+  const ways = CONTACT_WAYS.filter(({ kind }) => links[kind]);
   const name = nameOf(lead) ?? tLeads("noName");
   const counts = lead.mine && !lead.merchant && lead.status !== "registered" && lead.status !== "paid";
 

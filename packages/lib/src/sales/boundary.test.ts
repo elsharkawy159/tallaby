@@ -117,7 +117,7 @@ describe("the border around pay", () => {
 
   it("is never crossed from the months of an employee or a team", () => {
     const months = filesIn(path.join(SALES, "performance")).filter((file) => !/\.test\.ts$/.test(file));
-    expect(months.map((file) => path.basename(file))).toEqual(expect.arrayContaining(["index.ts", "own.server.ts", "performance.lib.ts", "team.server.ts"]));
+    expect(months.map((file) => path.basename(file))).toEqual(expect.arrayContaining(["index.ts", "merchants.server.ts", "own.server.ts", "performance.lib.ts", "team.server.ts"]));
     expect(wayToPrivate(months)).toBeNull();
   });
 
@@ -176,9 +176,9 @@ describe("the border around conflicts", () => {
 
 /** A manager never gets a colleague's money, not even their bonus (spec, section 5). */
 describe("the border around a colleague's bonus", () => {
-  it("the team's months never touch the functions that make amounts", () => {
+  it("the team's months and merchants never touch the functions that make amounts", () => {
     const AMOUNTS = /\b(?:ownMonth|OwnMonth|splitPending|calculateMonth|rulesFor)\b/;
     expect(read(path.join(SALES, "performance/own.server.ts"))).toMatch(AMOUNTS);
-    expect(read(path.join(SALES, "performance/team.server.ts"))).not.toMatch(AMOUNTS);
+    for (const file of ["team.server.ts", "merchants.server.ts"]) expect(read(path.join(SALES, "performance", file))).not.toMatch(AMOUNTS);
   });
 });

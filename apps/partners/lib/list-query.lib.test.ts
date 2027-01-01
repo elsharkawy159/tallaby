@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionsQuery, emptyMerchants, leadsQuery, listHref, merchantsQuery, overviewDays, pageOf } from "./list-query.lib";
+import { commissionsQuery, emptyMerchants, leadsQuery, listHref, merchantsQuery, overviewDays, pageOf, teamMerchantsQuery } from "./list-query.lib";
 
 describe("what the address asks for", () => {
   it("reads the merchants page", () => {
@@ -26,6 +26,11 @@ describe("what the address asks for", () => {
     expect(leadsQuery({ view: "all", status: "interested", industry: "fashion", sort: "score", whose: "team", page: "2", layout: "board" })).toEqual({ view: "all", layout: "board", status: "interested", industry: "fashion", sort: "score", whose: "team", page: 2 });
     expect(leadsQuery({ view: "x", layout: "list", status: "constructor", industry: "guns", sort: "toString", whose: "ali", page: "x" })).toEqual(leadsQuery({}));
     expect(JSON.stringify(leadsQuery({ search: "Hoda", q: "Hoda", ownerId: "Hoda", city: "Hoda" }))).not.toContain("Hoda");
+  });
+
+  it("reads an employee's merchants the same way: no search, and nobody else's", () => {
+    expect(teamMerchantsQuery({ stage: "no_store", page: "2" })).toEqual({ stage: "no_store", page: 2 });
+    expect(teamMerchantsQuery({ stage: "quiet", page: "x", search: "Hoda", memberId: "1", scope: "team" })).toEqual({ stage: undefined, page: 1 });
   });
 
   it("says why a list of merchants is empty", () => {

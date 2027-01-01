@@ -4,9 +4,9 @@ import type { TeamMember } from "@workspace/lib/sales/server";
 import { Card, EmptyState } from "@/components/ui";
 import { formatDate } from "@/lib/i18n/format.lib";
 
-/** In place of any leads, before somebody's first day or once they can't work with them. */
-export function NotEmployed({ member: { joinedOn }, today }: { member: Pick<TeamMember, "joinedOn">; today: string }) {
-  const [t, locale] = [useTranslations("team.leads.empty"), useLocale()];
+/** In place of any leads or merchants, before somebody's first day or once they can't work with them. */
+export function NotEmployed({ member: { joinedOn }, today, of = "leads" }: { member: Pick<TeamMember, "joinedOn">; today: string; of?: "leads" | "merchants" }) {
+  const [t, locale] = [useTranslations(`team.${of}.empty`), useLocale()];
   const starts = joinedOn > today;
   return (
     <Card>
