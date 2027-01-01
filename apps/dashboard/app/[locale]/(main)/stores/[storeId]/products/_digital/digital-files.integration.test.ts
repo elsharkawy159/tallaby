@@ -28,6 +28,7 @@ vi.mock("@/lib/products/product-store.server", async () => {
   const { sql } = await import("drizzle-orm");
   return {
     requireProductStore: async () => ({
+      actor: { userId: session.sellerId, permissions: ["products.write", "products.edit"] },
       seller: { userId: session.sellerId, sellerId: session.sellerId, status: "approved", plan: "free", maxStoresOverride: null },
       store: { id: STORE_ID },
       catalogSplit: false,
