@@ -409,7 +409,7 @@ You see: `0254 done`, `2 of 2 tables, locked` and `2 of 2 columns`. **If not,** 
 
 ### Then the other waiting migrations
 
-Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat), `0257` (ShipBlu) and `0259` (Tallaby Chat for other websites). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. `0258` and `0260` to `0266` have their own boxes below. If the list has a higher number, stop and ask Claude.
+Right after `0254`, and before the push: `0255` (payment gateways), `0256` (Tallaby Chat), `0257` (ShipBlu) and `0259` (Tallaby Chat for other websites). They belong to other features, but the push carries their code too. Compare the names with the list in `CLAUDE.md` rule 6. If one of them isn't in that list any more, it is already on production: take its name out of this box before you paste it. **Except `0256` and `0259`:** they are on production since 2027-01-01, but leave them in. `0242` and `0244` took the address `chat` off the list of reserved names, and `0256` puts it back. Running both again is safe. `0258` and `0260` to `0266` have their own boxes below. If the list has a higher number, stop and ask Claude.
 
 ```bash
 LATER="0255_more_payment_gateways.sql 0256_store_chat.sql 0257_shipblu.sql 0259_chat_external.sql"

@@ -5113,6 +5113,11 @@ On `b8d0a9e52`, on local databases and real local builds.
 - **Failures from other work:** `scaffold` and `theme-files` (F-148), `digital-files` and `social-proof` (F-196).
 - **Not run:** the storefront's build, the Docker images, the card payment page, real emails, Arabic and dark mode in this round.
 
+### 2027-01-01 — F-206 Tallaby Chat: `0256` and `0259` on production (code not pushed)
+
+- Owner approved both. Run together first inside a transaction that was undone, then `0256` and `0259` each as one transaction. The 15 tables equal the tested local copy (columns, checks, indexes); RLS on, no policies; the 2,084 rows of `ai_usage_logs` pass the new check. All live sites answered afterwards and the database logged no other error.
+- `0242` and `0244` are still waiting and replace `is_reserved_subdomain` with a list without `chat`: `0256` must run once more right after them (rule 6, `partners-setup.md`).
+
 ### 2027-01-01 — F-206f Tallaby Chat phase 4, Tasks 1 to 3: accounts, trial, store reader (migrations `0256` changed and `0259` new, on a local database only; not deployed)
 
 - **Task 1** (`fcfe87746`): `chat_accounts` and `chat_sites` under every chat table in `0256`. **Task 2** (`ac81563a9`): outside accounts, one trial per account and website, paid months, packs, and AI calls logged with `owner_ref`. Admin's list per seller leaves those out.
