@@ -16,12 +16,13 @@ import {
 import type { TermsPreview } from "@workspace/lib/admin/server";
 import { commissionPiastres, fromPiastres } from "@workspace/lib/referrals";
 import { Button } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@workspace/ui/components/radio-group";
 import { Textarea } from "@workspace/ui/components/textarea";
-import { money } from "@/components/admin-ui";
+import { money, number as formatNumber } from "@/components/admin-ui";
 import { previewPartnerTermsAction, setPartnerTermsAction } from "./referrals.server";
 import { previewLines, termsText, wholeNumber } from "./terms.lib";
 
@@ -40,6 +41,7 @@ export function PartnerTermsForm({ partnerId, name, terms }: { partnerId: string
   const [appliesTo, setAppliesTo] = useState<TermsAppliesTo>("new");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<TermsPreview | null>(null);
+  const [rewardBoth, setRewardBoth] = useState(false);
   const [pending, startTransition] = useTransition();
   /** Names this form until it is saved, so sending it twice saves it once. */
   const formId = useRef<string | null>(null);
@@ -49,18 +51,22 @@ export function PartnerTermsForm({ partnerId, name, terms }: { partnerId: string
   const isDefault = percent === DEFAULT_PARTNER_TERMS.percent && months === DEFAULT_PARTNER_TERMS.months;
   const ready = percent !== null && months !== null && note.trim().length >= PARTNER_TERMS_NOTE_MIN;
 
-  const review = () =>
-    startTransition(async () => {
-      const result = await previewPartnerTermsAction({ partnerId, percent, months, appliesTo });
-      if (result.success) setPreview(result.preview);
-      else toast.error(result.error);
-    });
+  const look = async () => {
+    const result = await previewPartnerTermsAction({ partnerId, percent, months, appliesTo });
+    if (result.success) {
+      setPreview(result.preview);
+      setRewardBoth(false);
+    } else toast.error(result.error);
+  };
+  const review = () => startTransition(look);
   const save = () =>
     startTransition(async () => {
       formId.current ??= crypto.randomUUID();
-      const result = await setPartnerTermsAction({ id: formId.current, partnerId, percent, months, appliesTo, note });
+      const result = await setPartnerTermsAction({ id: formId.current, partnerId, percent, months, appliesTo, note, rewardBoth: rewardBoth && preview ? preview.rewardsBoth : 0 });
       if (!result.success) {
         toast.error(result.error);
+        // What the admin saw may be old: the merchants are counted again.
+        await look();
         return;
       }
       toast.success(result.message);
@@ -169,11 +175,26 @@ export function PartnerTermsForm({ partnerId, name, terms }: { partnerId: string
               </div>
             </DialogDescription>
           </DialogHeader>
+          {preview !== null && preview.rewardsBoth > 0 && (
+            <div className="space-y-2">
+              <p id={`${id}-both-why`} className="text-[13px] text-muted-foreground">
+                {preview.rewardsBoth === 1
+                  ? "An employee was already credited for 1 merchant this partner would earn from again."
+                  : `Employees were already credited for ${formatNumber(preview.rewardsBoth)} merchants this partner would earn from again.`}
+              </p>
+              <div className="flex items-start gap-2.5">
+                <Checkbox id={`${id}-both`} className="mt-0.5" checked={rewardBoth} disabled={pending} aria-describedby={`${id}-both-why`} onCheckedChange={(checked) => setRewardBoth(checked === true)} />
+                <Label htmlFor={`${id}-both`} className="leading-5">
+                  {preview.rewardsBoth === 1 ? "Reward both for this merchant" : `Reward both for these ${formatNumber(preview.rewardsBoth)} merchants`}
+                </Label>
+              </div>
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreview(null)} disabled={pending}>
               Cancel
             </Button>
-            <Button onClick={save} disabled={pending}>
+            <Button onClick={save} disabled={pending || (preview !== null && preview.rewardsBoth > 0 && !rewardBoth)}>
               {pending && <LoaderCircle className="animate-spin" aria-hidden />}
               Save
             </Button>

@@ -5,7 +5,7 @@ import { renderPage } from "@/lib/testing/render-page";
 import en from "@/messages/en.json";
 import type { PartnersView } from "./earn.query";
 
-const fake = vi.hoisted(() => ({ isSwitchOn: vi.fn(), getReferralOverview: vi.fn(), loadPartnersView: vi.fn(), getPartnerTerms: vi.fn() }));
+const fake = vi.hoisted(() => ({ isSwitchOn: vi.fn(), getReferralOverview: vi.fn(), loadPartnersView: vi.fn(), getPartnerTerms: vi.fn(), getRecentTermsChange: vi.fn() }));
 
 // lib/utils creates a browser Supabase client on import; nothing here calls it.
 vi.mock("@/supabase/client", () => ({ createClient: () => ({}), supabase: {} }));
@@ -16,7 +16,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: fake.isSwitchOn }));
 vi.mock("@workspace/lib/referrals/server", () => ({ getReferralOverview: fake.getReferralOverview }));
-vi.mock("@workspace/lib/partners/server", () => ({ getPartnerTerms: fake.getPartnerTerms }));
+vi.mock("@workspace/lib/partners/server", () => ({ getPartnerTerms: fake.getPartnerTerms, getRecentTermsChange: fake.getRecentTermsChange }));
 vi.mock("./earn.query", () => ({ loadPartnersView: fake.loadPartnersView }));
 vi.mock("./earn.server", () => ({ requestWithdrawal: vi.fn() }));
 
@@ -35,6 +35,7 @@ beforeEach(() => {
   fake.getReferralOverview.mockResolvedValue(overview);
   fake.loadPartnersView.mockResolvedValue(view);
   fake.getPartnerTerms.mockResolvedValue({ percent: 20, months: 12 });
+  fake.getRecentTermsChange.mockResolvedValue(null);
 });
 
 describe("EarnSection", () => {
@@ -57,6 +58,19 @@ describe("EarnSection", () => {
     expect(html.split("24 months from their signup")).toHaveLength(3);
   });
 
+  it("says a new change in both views: the terms, the day in Cairo and for whom", async () => {
+    for (const open of [false, true]) {
+      fake.isSwitchOn.mockResolvedValue(open);
+      fake.getRecentTermsChange.mockResolvedValue(null);
+      expect(await render()).not.toContain("commission changed");
+      fake.getRecentTermsChange.mockResolvedValue({ percent: 35, months: 24, appliesTo: "new", effectiveFrom: "2026-12-30 22:30:00+00" });
+      expect(await render()).toContain("Your commission changed on Dec 31, 2026. It is now 35% for 24 months from a seller’s signup, for new sellers only.");
+      fake.getRecentTermsChange.mockResolvedValue({ percent: 20, months: 12, appliesTo: "all", effectiveFrom: "2026-12-30 20:30:00+00" });
+      expect(await render()).toContain("Your commission changed on Dec 30, 2026. It is now 20% for one year from a seller’s signup, for new sellers and for what your current ones pay from then on.");
+      expect(fake.getRecentTermsChange).toHaveBeenLastCalledWith("s1");
+    }
+  });
+
   it("is the short card once joining is open", async () => {
     fake.isSwitchOn.mockResolvedValue(true);
     const html = await render();
@@ -69,7 +83,9 @@ describe("EarnSection", () => {
     fake.isSwitchOn.mockResolvedValue(false);
     fake.getReferralOverview.mockResolvedValue(null);
     fake.loadPartnersView.mockResolvedValue({ ...view, status: "closed", code: null });
+    fake.getRecentTermsChange.mockResolvedValue({ percent: 35, months: 24, appliesTo: "new", effectiveFrom: "2026-12-30 22:30:00+00" });
     const html = await render();
+    expect(html).not.toContain("commission changed");
     expect(html).toContain("Earn with Tallaby");
     expect(html).toContain("Your partner account is closed");
     expect(html).not.toContain("K7Q2XNP");

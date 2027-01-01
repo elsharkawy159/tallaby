@@ -28,14 +28,15 @@ import {
   type TermsAppliesTo,
 } from "../partners/partners.lib";
 import { lockPartner } from "../partners/partners.server";
-import { merchantTermsSql } from "../partners/terms.server";
+import { getPartnerTerms, merchantTermsSql, newestTerms } from "../partners/terms.server";
 import { fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
 import { getReferralCounts, notifyPayoutDecision } from "../referrals/referrals.server";
+import { lockTeam } from "../sales/access.server";
 import { holderMatchesLegalName } from "../tallaby-pay/payouts.lib";
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, type AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
 
-export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login" | "own_account" | "invalid_terms" | "closed" | "no_change" | "already_saved";
+export type ReferralAdminError = "not_admin" | "invalid_input" | "not_found" | "already_reviewed" | "changed" | "no_login" | "own_account" | "invalid_terms" | "closed" | "no_change" | "already_saved" | "reward_both";
 
 export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic", string> = {
   not_admin: "You don't have permission to manage partners.",
@@ -49,6 +50,7 @@ export const REFERRAL_ADMIN_ERROR_MESSAGES: Record<ReferralAdminError | "generic
   closed: "This partner's account is closed. Open it again first.",
   no_change: "This partner already has these terms. Nothing was saved.",
   already_saved: "This form was already saved with other numbers. Reload the page to see them.",
+  reward_both: "Nothing was saved: this partner would earn again from merchants an employee was already credited for. Check how many there are now, and approve it.",
   generic: "Something went wrong. Try again.",
 };
 
@@ -108,6 +110,19 @@ const merchantsWithPhones = (where: SQL) => sql`
     WHERE ${where}
   ) m`;
 
+/** This moment, not the transaction's: a change waits for the partner's lock before it reads. */
+const NOW = sql`(SELECT clock_timestamp())`;
+const earnsFor = (months: SQL) => sql`${NOW} < coalesce(r.referred_at, r.created_at) + make_interval(months => ${months})`;
+
+/** The merchants whose terms aren't their partner's newest, and whether they can still earn. */
+const otherTermsMerchants = (where: SQL) => sql`
+  SELECT r.id, p.id AS partner_id, terms.percent, terms.months, p.status <> 'closed' AND ${earnsFor(sql`terms.months`)} AS earning
+  FROM sellers r
+  JOIN partners p ON p.id = r.referred_by_seller_id
+  JOIN LATERAL ${newestTerms(sql`p.id`)} own ON true
+  CROSS JOIN LATERAL ${merchantTermsSql("r", NOW)} terms
+  WHERE ${where} AND r.referral_excluded_at IS NULL AND (terms.percent, terms.months) <> (own.percent, own.months)`;
+
 const egp = (value: unknown) => fromPiastres(toPiastres(String(value)));
 
 export type AdminPartnerRow = {
@@ -128,11 +143,14 @@ export type AdminPartnerRow = {
   sameId: number;
   /** What a merchant who signs up now brings them. */
   terms: PartnerTerms;
+  /** Current merchants who still earn them commission under other terms. */
+  othersEarning: number;
 };
 
 /**
  * Everyone who joined, brought a merchant, or was suspended or closed. Not every
  * seller with a code. `total` counts them all, also past the `limit` shown.
+ * `ownTerms`: only who has other terms than the program's, now or for a merchant who still earns.
  */
 export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTerms = false): Promise<{ rows: AdminPartnerRow[]; total: number }> {
   const rows = await q.execute<Record<string, string | number | null>>(sql`
@@ -155,22 +173,25 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
       FROM ${PARTNER_IDS} a
       JOIN ${PARTNER_IDS} b ON b.id_type = a.id_type AND b.id_number = a.id_number AND b.partner_id <> a.partner_id
       GROUP BY a.partner_id
+    ), others AS (
+      SELECT partner_id, count(*)::int AS others FROM (${otherTermsMerchants(sql`true`)}) m WHERE earning GROUP BY partner_id
     )
     SELECT p.id, p.name, p.referral_code AS code, p.status, p.terms_accepted_at::text AS joined_at,
       coalesce(m.merchants, 0) AS merchants, coalesce(m.paying, 0) AS paying, coalesce(m.same_phone, 0) AS same_phone,
       coalesce(i.same_id, 0) AS same_id,
       coalesce(c.earned, 0)::text AS earned, coalesce(o.paid, 0)::text AS paid,
       (coalesce(c.earned, 0) - coalesce(o.out, 0) - p.forfeited)::text AS balance,
-      own.percent, own.months,
+      own.percent, own.months, coalesce(t.others, 0) AS others,
       count(*) OVER ()::int AS total
     FROM partners p
     LEFT JOIN merchants m ON m.partner_id = p.id
     LEFT JOIN commissions c ON c.partner_id = p.id
     LEFT JOIN payouts o ON o.partner_id = p.id
     LEFT JOIN shared_ids i ON i.partner_id = p.id
-    LEFT JOIN LATERAL (SELECT pt.percent, pt.months FROM partner_terms pt WHERE pt.partner_id = p.id ORDER BY pt.effective_from DESC LIMIT 1) own ON true
+    LEFT JOIN others t ON t.partner_id = p.id
+    LEFT JOIN LATERAL ${newestTerms(sql`p.id`)} own ON true
     WHERE (p.terms_accepted_at IS NOT NULL OR p.status <> 'active' OR m.partner_id IS NOT NULL OR c.partner_id IS NOT NULL OR o.partner_id IS NOT NULL)
-      ${ownTerms ? sql`AND (own.percent, own.months) <> (${DEFAULT_PARTNER_TERMS.percent}::int, ${DEFAULT_PARTNER_TERMS.months}::int)` : sql``}
+      ${ownTerms ? sql`AND (t.others > 0 OR (own.percent, own.months) <> (${DEFAULT_PARTNER_TERMS.percent}::int, ${DEFAULT_PARTNER_TERMS.months}::int))` : sql``}
     ORDER BY coalesce(c.earned, 0) DESC, coalesce(m.merchants, 0) DESC, p.created_at DESC
     LIMIT ${limit}
   `);
@@ -188,6 +209,7 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
     samePhone: Number(r.same_phone),
     sameId: Number(r.same_id),
     terms: r.percent === null ? DEFAULT_PARTNER_TERMS : { percent: Number(r.percent), months: Number(r.months) },
+    othersEarning: Number(r.others),
   }));
   return { rows: partnerRows, total: Number(rows[0]?.total ?? 0) };
 }
@@ -320,6 +342,8 @@ export type AdminMerchantRow = {
   samePhone: boolean;
   /** Their account is gone; the commissions they brought stay. */
   deleted: boolean;
+  /** Their terms, when they aren't the partner's newest. `earning`: what they pay now still earns. */
+  otherTerms: (PartnerTerms & { earning: boolean }) | null;
 };
 
 export type AdminCommissionRow = {
@@ -364,6 +388,8 @@ export type AdminPartnerDetail = {
   terms: PartnerTerms;
   /** Newest first. Empty: always the program's own terms. */
   termsHistory: AdminTermsRow[];
+  /** Current merchants who still earn them commission under other terms, also past the merchants shown. */
+  othersEarning: number;
   merchants: AdminMerchantRow[];
   /** The latest `ADMIN_COMMISSIONS_SHOWN`. */
   commissions: AdminCommissionRow[];
@@ -390,7 +416,7 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
     .where(eq(partners.id, partnerId))
     .limit(1);
   if (!partner) return null;
-  const [counts, balance, identity, merchants, commissions, termsHistory] = await Promise.all([
+  const [counts, balance, identity, merchants, commissions, terms, termsHistory] = await Promise.all([
     getReferralCounts(q, partnerId),
     getPartnerBalance(q, partnerId),
     getIdentityState(q, partnerId),
@@ -403,7 +429,8 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
         FROM referral_commissions
         WHERE referrer_seller_id = ${partnerId} AND coalesce(merchant_account_id, referred_seller_id) IS NOT NULL
         GROUP BY 1
-      ), alive AS (${merchantsWithPhones(sql`r.referred_by_seller_id = ${partnerId}`)})
+      ), alive AS (${merchantsWithPhones(sql`r.referred_by_seller_id = ${partnerId}`)}),
+      others AS (${otherTermsMerchants(sql`r.referred_by_seller_id = ${partnerId}`)})
       SELECT
         coalesce(m.id, e.merchant_id) AS merchant_account_id,
         coalesce(nullif(m.display_name, ''), m.business_name, e.merchant_name, '') AS name,
@@ -415,9 +442,12 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
         coalesce(e.commission, 0)::text AS commission,
         coalesce(e.reversed, 0)::text AS reversed,
         coalesce(m.same_phone, false) AS same_phone,
-        m.id IS NULL AS deleted
+        m.id IS NULL AS deleted,
+        t.percent, t.months, t.earning,
+        (SELECT count(*)::int FROM others WHERE earning) AS others_earning
       FROM alive m
       FULL JOIN earned e ON e.merchant_id = m.id
+      LEFT JOIN others t ON t.id = m.id
       ORDER BY coalesce(m.referred_at, m.created_at, e.last_at) DESC
       LIMIT 500
     `),
@@ -427,6 +457,7 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
       .where(eq(referralCommissions.referrerSellerId, partnerId))
       .orderBy(desc(referralCommissions.createdAt))
       .limit(ADMIN_COMMISSIONS_SHOWN),
+    getPartnerTerms(partnerId, q),
     q
       .select({
         id: partnerTerms.id,
@@ -442,7 +473,6 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
       .where(eq(partnerTerms.partnerId, partnerId))
       .orderBy(desc(partnerTerms.effectiveFrom)),
   ]);
-  const [newest] = termsHistory;
   return {
     partnerId,
     name: partner.name,
@@ -463,8 +493,9 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
       available: fromPiastres(balance.available),
     },
     counts,
-    terms: newest ? { percent: newest.percent, months: newest.months } : DEFAULT_PARTNER_TERMS,
+    terms,
     termsHistory: termsHistory.map((row) => ({ ...row, appliesTo: row.appliesTo as TermsAppliesTo })),
+    othersEarning: Number(merchants[0]?.others_earning ?? 0),
     merchants: merchants.map((r) => ({
       merchantAccountId: String(r.merchant_account_id),
       name: String(r.name),
@@ -477,6 +508,7 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
       excludedAt: r.excluded_at as string | null,
       samePhone: Boolean(r.same_phone),
       deleted: Boolean(r.deleted),
+      otherTerms: r.percent === null ? null : { percent: Number(r.percent), months: Number(r.months), earning: Boolean(r.earning) },
     })),
     commissions: commissions.map((row) => ({
       id: row.id,
@@ -727,33 +759,40 @@ export type TermsPreview = {
   stops: number;
   /** Their time had ended, and they earn again. */
   starts: number;
+  /** Of `starts`: an employee was credited for them, so one merchant would reward two. The admin approves that first (ruling L-37). */
+  rewardsBoth: number;
 };
+
+/** What these terms would do to the partner's current merchants from this moment on. */
+async function effectOnMerchants(tx: Tx, partnerId: string, { percent, months, appliesTo }: PartnerTerms & { appliesTo: TermsAppliesTo }): Promise<TermsPreview> {
+  // A current merchant signed up before this moment, so terms for new ones never reach them.
+  if (appliesTo === "new") return { touched: 0, stops: 0, starts: 0, rewardsBoth: 0 };
+  const [counts] = await tx.execute<TermsPreview>(sql`
+    SELECT
+      (count(*) FILTER (WHERE m.differs AND (m.earns OR m.would_earn)))::int AS touched,
+      (count(*) FILTER (WHERE m.earns AND NOT m.would_earn))::int AS stops,
+      (count(*) FILTER (WHERE m.would_earn AND NOT m.earns))::int AS starts,
+      (count(*) FILTER (WHERE m.would_earn AND NOT m.earns
+        AND EXISTS (SELECT 1 FROM sales_credits c WHERE c.merchant_account_id = m.id AND c.state <> 'rejected')))::int AS "rewardsBoth"
+    FROM (
+      SELECT r.id, (terms.percent, terms.months) <> (${percent}::int, ${months}::int) AS differs,
+        ${earnsFor(sql`terms.months`)} AS earns, ${earnsFor(sql`${months}::int`)} AS would_earn
+      FROM sellers r CROSS JOIN LATERAL ${merchantTermsSql("r", NOW)} terms
+      WHERE r.referred_by_seller_id = ${partnerId} AND r.referral_excluded_at IS NULL
+    ) m
+  `);
+  return { ...counts! };
+}
 
 /** What saving these terms now would do to the current merchants. Nothing is saved. */
 export async function previewPartnerTerms(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = termsPreviewSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_terms" as const };
-  const { percent, months, appliesTo } = parsed.data;
   return run(() =>
     q.transaction(async (tx): Promise<TermsPreview> => {
       await assertAdminActor(tx, actorId);
       const partnerId = await decidablePartner(tx, actorId, parsed.data.partnerId);
-      // A current merchant signed up before this moment, so terms for new ones never reach them.
-      if (appliesTo === "new") return { touched: 0, stops: 0, starts: 0 };
-      const [counts] = await tx.execute<TermsPreview>(sql`
-        SELECT
-          (count(*) FILTER (WHERE m.differs AND (m.earns OR m.would_earn)))::int AS touched,
-          (count(*) FILTER (WHERE m.earns AND NOT m.would_earn))::int AS stops,
-          (count(*) FILTER (WHERE m.would_earn AND NOT m.earns))::int AS starts
-        FROM (
-          SELECT (terms.percent, terms.months) <> (${percent}::int, ${months}::int) AS differs,
-            now() < coalesce(r.referred_at, r.created_at) + make_interval(months => terms.months) AS earns,
-            now() < coalesce(r.referred_at, r.created_at) + make_interval(months => ${months}::int) AS would_earn
-          FROM sellers r CROSS JOIN LATERAL ${merchantTermsSql("r", sql`now()`)} terms
-          WHERE r.referred_by_seller_id = ${partnerId} AND r.referral_excluded_at IS NULL
-        ) m
-      `);
-      return { touched: counts!.touched, stops: counts!.stops, starts: counts!.starts };
+      return effectOnMerchants(tx, partnerId, parsed.data);
     }),
   );
 }
@@ -761,16 +800,19 @@ export async function previewPartnerTerms(actorId: string, input: unknown, q: Qu
 /**
  * A partner's own percentage and months from this moment on. What was earned, and what a
  * payment started before it earns, stays. The partner is told the new terms, and never the
- * note or who set them.
+ * note or who set them. When they would earn again from merchants an employee was credited
+ * for, `rewardBoth` has to be how many: another number means the admin saw something else.
  */
 export async function setPartnerTerms(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = termsChangeSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_terms" as const };
-  const { id, percent, months, appliesTo, note } = parsed.data;
+  const { id, percent, months, appliesTo, note, rewardBoth } = parsed.data;
   return run(() =>
     q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
       const partnerId = await decidablePartner(tx, actorId, parsed.data.partnerId);
+      // No employee is given one of these merchants meanwhile. Always before the partner's lock.
+      if (appliesTo === "all") await lockTeam(tx);
       // A commission being written and a second admin wait for each other here.
       const { status } = await lockPartner(tx, partnerId, "update");
 
@@ -782,11 +824,13 @@ export async function setPartnerTerms(actorId: string, input: unknown, q: Querya
       }
       if (status === "closed") throw new ReferralAdminFailure("closed");
 
-      const [newest] = await tx.select().from(partnerTerms).where(eq(partnerTerms.partnerId, partnerId)).orderBy(desc(partnerTerms.effectiveFrom)).limit(1);
+      const [newest] = await newestTerms(partnerId, tx);
       const before: PartnerTerms = newest ? { percent: newest.percent, months: newest.months } : DEFAULT_PARTNER_TERMS;
       // The newest terms are everybody's when they were set for all, or never set.
       const forEverybody = !newest || newest.appliesTo === "all";
       if (before.percent === percent && before.months === months && (appliesTo === "new" || forEverybody)) throw new ReferralAdminFailure("no_change");
+      const { rewardsBoth } = await effectOnMerchants(tx, partnerId, parsed.data);
+      if (rewardBoth !== rewardsBoth) throw new ReferralAdminFailure("reward_both");
 
       // Under the partner's lock, so changes and commissions have one order.
       await tx.insert(partnerTerms).values({ id, partnerId, percent, months, appliesTo, effectiveFrom: sql`clock_timestamp()`, adminId: actorId, note });
@@ -795,7 +839,7 @@ export async function setPartnerTerms(actorId: string, input: unknown, q: Querya
         partnerId,
         action: "partner_terms_changed",
         before,
-        after: { termsId: id, percent, months, appliesTo },
+        after: { termsId: id, percent, months, appliesTo, ...(rewardsBoth > 0 && { alsoRewardsEmployees: rewardsBoth }) },
         reason: note,
       });
       await ringPartner(tx, { partnerId, type: "terms_changed", data: { percent, months, appliesTo }, dedupeKey: `terms_changed:${id}` });

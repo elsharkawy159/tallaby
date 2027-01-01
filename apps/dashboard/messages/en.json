@@ -10745,6 +10745,7 @@
     "metaTitle": "Earn with Tallaby",
     "title": "Earn with Tallaby",
     "intro": "Share your link and earn {rate} of everything each seller who signs up through it pays, top-ups or plans, for {months, plural, =12 {one year} one {# month} other {# months}} from their signup. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
+    "termsChanged": "Your commission changed on {date}. It is now {rate} for {months, plural, =12 {one year} one {# month} other {# months}} from a seller’s signup, {who, select, all {for new sellers and for what your current ones pay from then on} other {for new sellers only}}.",
     "stats": {
       "earned": "Total earned",
       "available": "Available to withdraw",

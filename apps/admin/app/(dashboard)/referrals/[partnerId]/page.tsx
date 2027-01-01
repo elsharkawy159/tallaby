@@ -33,7 +33,7 @@ import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth
 import { IdentityHeader } from "../../_components/entity/identity-header";
 import { OwnAccountNote, PartnerStatusAction, ReverseCommissionAction, ReverseCommissionsAction } from "../referrals.client";
 import { PartnerTermsForm } from "../terms-form.client";
-import { monthsText, termsText } from "../terms.lib";
+import { othersText, shortTerms, termsText } from "../terms.lib";
 
 export const metadata = { title: "Partner" };
 export const instant = true;
@@ -153,6 +153,7 @@ async function PartnerContent({ params }: PageProps) {
       <Panel>
         <PanelHeader title="Commission" description={`A merchant who signs up now: ${termsText(detail.terms)}`} />
         <PanelBody className="gap-5">
+          {detail.othersEarning > 0 && <p className="text-[13px]">{othersText(detail.othersEarning)}. Their rows below show them.</p>}
           {canDecide &&
             (detail.partnerId === adminId ? (
               <OwnAccountNote />
@@ -197,9 +198,7 @@ function termsCells(row: AdminTermsRow) {
   return {
     date: <span className="whitespace-nowrap">{dateTime(row.effectiveFrom)}</span>,
     terms: (
-      <span className="whitespace-nowrap">
-        {row.percent}% · {monthsText(row.months)}
-      </span>
+      <span className="whitespace-nowrap">{shortTerms(row)}</span>
     ),
     for: row.appliesTo === "all" ? "Current merchants too" : "New merchants only",
     admin: <bdi>{row.adminName ?? "Deleted admin"}</bdi>,
@@ -217,8 +216,14 @@ function merchantCells(row: AdminMerchantRow, canDecide: boolean) {
     merchant: (
       <div className="min-w-0 sm:max-w-[260px]">
         <NameLink href={row.deleted ? null : `/sellers/${row.merchantAccountId}`} name={name} className="font-medium" />
-        {(row.samePhone || row.excludedAt || row.deleted) && (
+        {(row.otherTerms || row.samePhone || row.excludedAt || row.deleted) && (
           <span className="mt-1 flex flex-wrap gap-1">
+            {row.otherTerms && (
+              <Pill>
+                {shortTerms(row.otherTerms)}
+                {!row.otherTerms.earning && ", ended"}
+              </Pill>
+            )}
             {row.samePhone && <Pill tone="danger">Same phone</Pill>}
             {row.excludedAt && <Pill>Excluded {date(row.excludedAt)}</Pill>}
             {row.deleted && <Pill>Account deleted</Pill>}

@@ -27,7 +27,7 @@ import { adminActorId, type AdminActionResult } from "../_lib/saas-admin.server"
  */
 
 /** Someone else got there first: what the admin sees is old. */
-const STALE: ReferralAdminError[] = ["already_reviewed", "changed", "not_found", "no_login", "closed", "no_change", "already_saved"];
+const STALE: ReferralAdminError[] = ["already_reviewed", "changed", "not_found", "no_login", "closed", "no_change", "already_saved", "reward_both"];
 
 const fail = (code: ReferralAdminError | "generic") => ({
   success: false as const,
@@ -89,7 +89,7 @@ export async function previewPartnerTermsAction(input: TermsInput): Promise<{ su
   }
 }
 
-export async function setPartnerTermsAction(input: TermsInput & { id: string; note: string }) {
+export async function setPartnerTermsAction(input: TermsInput & { id: string; note: string; rewardBoth: number }) {
   return act("terms", (actorId) => setPartnerTerms(actorId, input), "Commission changed");
 }
 

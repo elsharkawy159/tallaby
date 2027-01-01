@@ -5,7 +5,7 @@
  * - `postReferralCommission` runs inside the transaction that marks a store
  *   top-up succeeded (Kashier webhook and admin-approved manual top-up). One that
  *   fails never stops the top-up: `repairMissingCommissions` (../partners) posts
- *   it later. A reward is never doubled: the 20 % commission is one row
+ *   it later. A reward is never doubled: the percent commission is one row
  *   per top-up (unique `top_up_id`), the switched-off sign-up bonus one row per
  *   referred seller (0168 partial unique index).
  * - Seller-facing reads always take the seller id from the session
@@ -305,7 +305,7 @@ export type SucceededTopUp = {
  * Whether a payment started at `startedAt` is inside the merchant's earning time: a year, or
  * the months an admin set for the partner by then (`merchantTermsSql`). Needs `sellers` in the query.
  */
-export const paidInEarningYear = (startedAt: SQL) =>
+export const paidInEarningTime = (startedAt: SQL) =>
   sql<boolean>`coalesce(${startedAt}
     < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => (SELECT terms.months FROM ${merchantTermsSql("sellers", startedAt)} terms)), false)`;
 
@@ -313,7 +313,7 @@ export const paidInEarningYear = (startedAt: SQL) =>
 async function percentAmount(tx: Tx, topUp: SucceededTopUp): Promise<string | null> {
   const startedAt = sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${topUp.id})`;
   const [terms] = await tx
-    .select({ inTime: paidInEarningYear(startedAt), percent: sql<number>`(SELECT terms.percent FROM ${merchantTermsSql("sellers", startedAt)} terms)` })
+    .select({ inTime: paidInEarningTime(startedAt), percent: sql<number>`(SELECT terms.percent FROM ${merchantTermsSql("sellers", startedAt)} terms)` })
     .from(sellers)
     .where(eq(sellers.id, topUp.sellerId));
   return terms?.inTime ? fromPiastres(commissionPiastres(topUp.amount, terms.percent)) : null;
@@ -509,7 +509,7 @@ export type ReferralRow = {
   stores: number;
   /** EGP of succeeded top-ups: EGP credits as they are, old USD credits at `egp_conversion_rate` (what /earn shows). */
   toppedUpEgp: string;
-  /** EGP earned from this seller: the 20 %, plus an older bonus or older commissions. */
+  /** EGP earned from this seller: the percentage, plus an older bonus or older commissions. */
   commission: string;
 };
 

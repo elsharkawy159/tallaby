@@ -1,6 +1,6 @@
 /**
  * Pure rules of Tallaby Partners (ROADMAP.md F-202a): a merchant's stage, the
- * earning year, the ID check, joining and withdrawals. No DB imports, safe on
+ * earning time, the ID check, joining and withdrawals. No DB imports, safe on
  * the client. Money is integer piastres.
  */
 import { z } from "zod";
@@ -57,7 +57,12 @@ export const termsPreviewSchema = z.object({
   months: z.int().min(1).max(PARTNER_MONTHS_MAX),
   appliesTo: z.enum(["new", "all"]),
 });
-export const termsChangeSchema = termsPreviewSchema.extend({ id: z.uuid(), note: z.string().trim().min(PARTNER_TERMS_NOTE_MIN).max(PARTNER_TERMS_NOTE_MAX) });
+export const termsChangeSchema = termsPreviewSchema.extend({
+  id: z.uuid(),
+  note: z.string().trim().min(PARTNER_TERMS_NOTE_MIN).max(PARTNER_TERMS_NOTE_MAX),
+  /** For how many merchants the admin approved rewarding the partner beside an employee, as the preview counted them. */
+  rewardBoth: z.int().min(0).default(0),
+});
 
 /** Days in which the merchant's payments still earn; 0 once their months ended. */
 export function earningDaysLeft(signedUpAt: Date, now: Date, months: number = REFERRAL_EARN_MONTHS): number {

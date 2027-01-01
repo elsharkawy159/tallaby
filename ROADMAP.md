@@ -3882,6 +3882,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Built:** Admin › Partners › a partner › Commission: a whole percentage (1 to 100), months from the merchant's sign-up (1 to 120), for new merchants only or the current ones too, and a note. Before saving it says how many current merchants change, stop or start earning again. The list shows everybody's numbers, with a filter for partners who have their own.
 - **Rules:** the default stays 20 % for 12 months. A change never touches a commission already earned, nor a payment started before it. Nobody changes their own partner account. The partner reads the new terms in their bell, never the note.
 - **Where it shows:** the partner's pages and the seller's affiliate card and page say that partner's numbers. Public pages keep 20 % and 12 months.
+- **After the review:** Admin shows which current merchants still earn under other terms. A change that would reward a partner for merchants an employee was already credited for needs an approval. `/earn` tells a seller about a change for 30 days, and `/join` shows a person's own terms.
 - **At deploy:** `0264` after `0254` and before the push (`docs/ops/partners-setup.md`, end of step 3).
 
 ### 2027-01-01 — F-202d Sales platform, phase 4: invites and employee sign-in (migrations `0250` to `0254`; not deployed; no changelog yet)

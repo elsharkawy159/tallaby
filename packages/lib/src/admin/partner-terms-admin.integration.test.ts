@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAuthUsers, createPartners } from "../../../db/src/testing/auth-users";
+import { salesFixtures } from "../sales/testing";
 
 /**
  * Admin › Partners, the card "Commission" (F-202d) against a Postgres with 0264 applied:
@@ -21,6 +22,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin sets a partner's terms (integration)"
   let lib: typeof import("./referrals-admin.server");
   let partners: typeof import("../partners/server");
   let admin: string;
+  const sales = salesFixtures(() => d);
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
@@ -30,6 +32,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin sets a partner's terms (integration)"
     admin = await makePerson("admin");
   }, 180_000);
   afterAll(async () => {
+    await sales.cleanUp();
     if (people.length) await d.db.update(d.sellers).set({ referredBySellerId: null }).where(inArray(d.sellers.id, people));
   });
 
@@ -191,5 +194,129 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin sets a partner's terms (integration)"
     expect(await count(20, 24)).toEqual([0, 0, 0]);
     expect(await count(20, 12)).toEqual([4, 1, 0]);
     expect(await rows(id)).toHaveLength(1);
+  });
+
+  it("shows which current merchants have other terms than the newest, and finds their partner", async () => {
+    const id = await makePartner();
+    const [running, ended] = [await makeMerchant(id, 30), await makeMerchant(id, 800)];
+    await makeMerchant(id, 30, true);
+    const other = async () => {
+      const detail = (await lib.getPartnerDetailForAdmin(id))!;
+      return { count: detail.othersEarning, of: (merchant: string) => detail.merchants.find((row) => row.merchantAccountId === merchant)!.otherTerms };
+    };
+    const found = async () => (await lib.listPartnersForAdmin(d.db, 100_000, true)).rows.some((row) => row.partnerId === id);
+    expect([(await other()).count, (await listed(id)).othersEarning, await found()]).toEqual([0, 0, false]);
+
+    await lib.setPartnerTerms(admin, form(id, { percent: 50, months: 24, appliesTo: "all" }));
+    expect([(await other()).count, (await listed(id)).othersEarning, await found()]).toEqual([0, 0, true]);
+
+    // Back to the default, for new merchants only: the current ones keep 50%.
+    await lib.setPartnerTerms(admin, form(id, { percent: 20, months: 12 }));
+    const fresh = await makeMerchant(id, -1);
+    const now = await other();
+    expect(now.count).toBe(1);
+    expect([now.of(running), now.of(ended), now.of(fresh)]).toEqual([{ percent: 50, months: 24, earning: true }, { percent: 50, months: 24, earning: false }, null]);
+    expect(await listed(id)).toMatchObject({ terms: { percent: 20, months: 12 }, othersEarning: 1 });
+    expect(await found()).toBe(true);
+
+    // A closed account earns from nobody.
+    await d.db.execute(sql`SELECT close_partner_account(${id})`);
+    expect([(await other()).count, (await listed(id)).othersEarning, await found()]).toEqual([0, 0, false]);
+  });
+
+  describe("one merchant, one reward", () => {
+    async function makeCredit(merchant: string, state: "pending" | "approved" | "rejected" = "approved") {
+      const employee = await sales.makeEmployee();
+      sales.track.merchant(merchant);
+      const [row] = await d.db
+        .insert(d.salesCredits)
+        .values({ memberId: employee.id, kind: "registered", merchantAccountId: merchant, eventAt: new Date().toISOString(), month: "2026-12", state, reason: "Test", approvedAt: state === "approved" ? new Date().toISOString() : null })
+        .returning();
+      return row!.id;
+    }
+    const twoYears = { percent: 20, months: 24, appliesTo: "all" };
+    const needsYes = { success: false, error: "reward_both" };
+
+    it("asks before a partner earns again from a merchant an employee was credited for", async () => {
+      const id = await makePartner();
+      // Starts again with a credit, with a rejected one, with none, and one who earns already.
+      const [again, rejected, , earning] = [await makeMerchant(id, 400), await makeMerchant(id, 400), await makeMerchant(id, 400), await makeMerchant(id, 30)];
+      await makeCredit(again);
+      await makeCredit(rejected, "rejected");
+      await makeCredit(earning);
+      const ask = async (over: Record<string, unknown> = {}) => {
+        const answer = await lib.previewPartnerTerms(admin, { partnerId: id, ...twoYears, ...over });
+        return answer.success && [answer.data.starts, answer.data.rewardsBoth];
+      };
+      expect(await ask()).toEqual([3, 1]);
+      expect(await ask({ appliesTo: "new" })).toEqual([0, 0]);
+      expect(await ask({ months: 12, percent: 50 })).toEqual([0, 0]);
+
+      const input = form(id, twoYears);
+      expect(await lib.setPartnerTerms(admin, input)).toEqual(needsYes);
+      // An employee got another one since the admin looked.
+      const credit = await makeCredit(rejected, "pending");
+      expect(await lib.setPartnerTerms(admin, { ...input, rewardBoth: 1 })).toEqual(needsYes);
+      await d.db.delete(d.salesCredits).where(eq(d.salesCredits.id, credit));
+      expect(await lib.setPartnerTerms(admin, { ...input, rewardBoth: 2 })).toEqual(needsYes);
+      expect([await rows(id), await audit(id), await partners.listPartnerBells(id)]).toEqual([[], [], []]);
+
+      const saved = { success: true, data: { partnerId: id } };
+      expect(await lib.setPartnerTerms(admin, { ...input, rewardBoth: 1 })).toEqual(saved);
+      expect((await audit(id)).map((row) => row.after)).toEqual([{ termsId: input.id, ...twoYears, alsoRewardsEmployees: 1 }]);
+      // The same form again, when nobody would start any more.
+      expect(await lib.setPartnerTerms(admin, { ...input, rewardBoth: 1 })).toEqual(saved);
+      expect(await rows(id)).toHaveLength(1);
+    });
+
+    it("needs no yes when nobody starts again", async () => {
+      const id = await makePartner();
+      await makeCredit(await makeMerchant(id, 30));
+      await makeCredit(await makeMerchant(id, 400));
+      expect(await lib.setPartnerTerms(admin, form(id, { percent: 50, appliesTo: "all" }))).toMatchObject({ success: true });
+      expect(await lib.setPartnerTerms(admin, form(id, { percent: 50, months: 24 }))).toMatchObject({ success: true });
+      for (const rewardBoth of [-1, 1.5, "1"]) expect(await lib.setPartnerTerms(admin, form(id, { rewardBoth }))).toEqual({ success: false, error: "invalid_terms" });
+      expect((await audit(id)).every((row) => !("alsoRewardsEmployees" in (row.after as object)))).toBe(true);
+    });
+
+    it("counts after the lock, so a change saved meanwhile counts", async () => {
+      const id = await makePartner();
+      await makeCredit(await makeMerchant(id, 400));
+      let saving!: ReturnType<typeof lib.setPartnerTerms>;
+      await d.db.transaction(async (tx) => {
+        await partners.lockPartner(tx, id, "update");
+        saving = lib.setPartnerTerms(admin, form(id, { ...twoYears, percent: 30 }));
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        await tx.insert(d.partnerTerms).values({ partnerId: id, percent: 20, months: 24, appliesTo: "all", adminId: admin, note: "Agreed", effectiveFrom: sql`clock_timestamp()` });
+      });
+      // They earn already by then, so nobody starts again.
+      expect(await saving).toMatchObject({ success: true });
+    });
+
+    it("a change and a merchant given to an employee wait for each other", async () => {
+      const { lockTeam } = await import("../sales/access.server");
+      const { moveMerchant } = await import("../sales/origin.server");
+      const boss = (await sales.makeAdmin("sales.manage")).id;
+      const id = await makePartner();
+      const merchant = sales.track.merchant(await makeMerchant(id, 400));
+      const employee = await sales.makeEmployee();
+      const move = () => moveMerchant(boss, { merchantAccountId: merchant, memberId: employee.id, credit: { registered: true, paying: false }, reason: "Their work" });
+
+      let moving!: ReturnType<typeof move>;
+      let saving!: ReturnType<typeof lib.setPartnerTerms>;
+      let done = false;
+      await d.db.transaction(async (tx) => {
+        await lockTeam(tx);
+        // Begins before the change is saved, and must still see it.
+        moving = move();
+        saving = lib.setPartnerTerms(admin, form(await makePartner(), twoYears));
+        void saving.then(() => (done = true));
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        expect(done).toBe(false);
+        await tx.insert(d.partnerTerms).values({ partnerId: id, percent: 20, months: 24, appliesTo: "all", adminId: admin, note: "Agreed", effectiveFrom: sql`clock_timestamp()` });
+      });
+      expect(await saving).toMatchObject({ success: true });
+      expect(await moving).toEqual({ ok: false, error: "partner_earns" });
+    });
   });
 });

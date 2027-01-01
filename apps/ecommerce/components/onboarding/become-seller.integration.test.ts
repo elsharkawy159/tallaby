@@ -81,6 +81,22 @@ describe.skipIf(!TEST_DATABASE_URL)("submitSellerApplication (integration)", { t
     expect((await d.db.select().from(d.sellers).where(eq(d.sellers.id, mocks.user.id)))[0]).toMatchObject({ referredBySellerId: id });
   });
 
+  it("the sign-up with a partner goes by the database's clock, as the partner's terms do", async () => {
+    const id = randomUUID();
+    await createAuthUsers(id);
+    await createPartners(id);
+    const [partner] = await d.db.select().from(d.partners).where(eq(d.partners.id, id));
+    mocks.jar = { tallaby_ref: partner!.referralCode };
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 3_600_000 });
+    try {
+      expect(await apply()).toMatchObject({ success: true });
+    } finally {
+      vi.useRealTimers();
+    }
+    const [row] = await d.db.select({ near: sql<boolean>`${d.sellers.referredAt} BETWEEN now() - interval '5 minutes' AND now()` }).from(d.sellers).where(eq(d.sellers.id, mocks.user.id));
+    expect(row).toEqual({ near: true });
+  });
+
   it("both links, confirmed in another browser: the partner still wins, and the copy in the login goes", async () => {
     const id = randomUUID();
     await createAuthUsers(id);

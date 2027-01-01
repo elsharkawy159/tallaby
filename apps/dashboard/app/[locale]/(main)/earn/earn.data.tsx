@@ -1,7 +1,7 @@
 import { BadgeCheck, Banknote, CircleCheck, CircleX, Clock, Route, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getPartnerTerms } from "@workspace/lib/partners/server";
+import { getPartnerTerms, getRecentTermsChange } from "@workspace/lib/partners/server";
 import { REFERRAL_MIN_PAYOUT_PIASTRES, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
 import { EmptyState, Note, PageHeader, ResponsiveTable, Row, Rows, SectionCard, SellerButton, SellerCard, StatusBadge, TwoColumns } from "@/components/seller-ui";
@@ -21,14 +21,23 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
   if (!(await isSwitchOn("partners_open"))) return <EarnProgram sellerId={sellerId} />;
 
   const view = await loadPartnersView(sellerId);
-  return view && <PartnersSection view={view} />;
+  return view && <PartnersSection view={view} sellerId={sellerId} />;
 }
 
-async function PartnersSection({ view }: { view: PartnersView }) {
+/** An admin changed this seller's terms in the last 30 days: their bell for it is on the partner site, which they may never open. */
+async function TermsChangeNote({ sellerId }: { sellerId: string }) {
+  const [t, locale, change] = await Promise.all([getTranslations("earn"), getLocale(), getRecentTermsChange(sellerId)]);
+  if (!change) return null;
+  const { percent, months, appliesTo, effectiveFrom } = change;
+  return <Note>{t("termsChanged", { date: formatDate(effectiveFrom, locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }), rate: `${percent}%`, months, who: appliesTo })}</Note>;
+}
+
+async function PartnersSection({ view, sellerId }: { view: PartnersView; sellerId: string }) {
   const t = await getTranslations("earn");
   return (
     <>
       <PageHeader title={t("title")} />
+      {view.status !== "closed" && <TermsChangeNote sellerId={sellerId} />}
       <PartnersCard view={view} />
     </>
   );
@@ -50,7 +59,7 @@ async function EarnProgram({ sellerId }: { sellerId: string }) {
   if (!overview) {
     // A closed partner account has no link and no program, also before Tallaby Partners opens.
     const view = await loadPartnersView(sellerId);
-    return view?.status === "closed" ? <PartnersSection view={view} /> : null;
+    return view?.status === "closed" ? <PartnersSection view={view} sellerId={sellerId} /> : null;
   }
 
   const minimum = formatMoney(fromPiastres(REFERRAL_MIN_PAYOUT_PIASTRES), locale);
@@ -62,6 +71,7 @@ async function EarnProgram({ sellerId }: { sellerId: string }) {
   return (
     <>
       <PageHeader title={t("title")} />
+      <TermsChangeNote sellerId={sellerId} />
       {/* The hero is always dark, in both themes. */}
       <section className="sui-rise relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 overflow-hidden rounded-[28px] bg-(--tallaby-teal-900) p-7 text-white max-[600px]:grid-cols-1 max-[600px]:rounded-[24px] max-[600px]:p-5">
         <span aria-hidden className="pointer-events-none absolute -inset-y-1/2 start-[45%] end-[-10%] bg-[radial-gradient(50%_50%_at_50%_40%,rgb(253_173_40/.24),transparent_70%)]" />

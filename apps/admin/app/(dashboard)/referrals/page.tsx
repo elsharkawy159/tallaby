@@ -38,7 +38,7 @@ import {
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { OwnAccountNote, PartnerIdentityActions, ReferralPayoutActions } from "./referrals.client";
-import { monthsText } from "./terms.lib";
+import { othersShort, shortTerms } from "./terms.lib";
 
 export const metadata = pageMetadata("/referrals");
 export const instant = true;
@@ -328,9 +328,10 @@ function PartnersTable({ rows, total, ownTerms }: { rows: AdminPartnerRow[]; tot
               code: <span className="font-mono text-xs">{row.code}</span>,
               joined: <span className="whitespace-nowrap">{row.joinedAt ? date(row.joinedAt) : "Not yet"}</span>,
               terms: (
-                <span className="whitespace-nowrap">
-                  {row.terms.percent}% · {monthsText(row.terms.months)}
-                </span>
+                <div>
+                  <span className="whitespace-nowrap">{shortTerms(row.terms)}</span>
+                  {row.othersEarning > 0 && <span className="block text-xs text-muted-foreground">{othersShort(row.othersEarning)}</span>}
+                </div>
               ),
               merchants: number(row.merchants),
               paying: number(row.paying),

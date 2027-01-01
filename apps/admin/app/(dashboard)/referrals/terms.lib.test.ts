@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previewLines, termsText, wholeNumber } from "./terms.lib";
+import { othersText, previewLines, termsText, wholeNumber } from "./terms.lib";
 
 describe("a partner's terms in Admin", () => {
   it("reads only whole numbers in range", () => {
@@ -13,12 +13,16 @@ describe("a partner's terms in Admin", () => {
   });
 
   it("says what a change does to the current merchants", () => {
-    expect(previewLines("new", { touched: 0, stops: 0, starts: 0 })).toEqual(["Only merchants who sign up from now on. No current merchant changes."]);
-    expect(previewLines("all", { touched: 0, stops: 0, starts: 0 })).toEqual(["No current merchant changes."]);
-    expect(previewLines("all", { touched: 1, stops: 1, starts: 0 })).toEqual([
+    expect(previewLines("new", { touched: 0, stops: 0, starts: 0, rewardsBoth: 0 })).toEqual(["Only merchants who sign up from now on. No current merchant changes."]);
+    expect(previewLines("all", { touched: 0, stops: 0, starts: 0, rewardsBoth: 0 })).toEqual(["No current merchant changes."]);
+    expect(previewLines("all", { touched: 1, stops: 1, starts: 0, rewardsBoth: 0 })).toEqual([
       "Changes 1 current merchant, for what they pay from now on.",
       "1 merchant stops earning them commission, because the new time is already over.",
     ]);
-    expect(previewLines("all", { touched: 7, stops: 0, starts: 3 })[1]).toBe("3 merchants start earning them commission again.");
+    expect(previewLines("all", { touched: 7, stops: 0, starts: 3, rewardsBoth: 0 })[1]).toBe("3 merchants start earning them commission again.");
+  });
+
+  it("says how many current merchants earn under other terms", () => {
+    expect([othersText(1), othersText(1200)]).toEqual(["1 current merchant still earns under other terms", "1,200 current merchants still earn under other terms"]);
   });
 });

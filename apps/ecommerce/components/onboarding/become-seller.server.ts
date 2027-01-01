@@ -131,7 +131,7 @@ export const submitSellerApplication = async (
         origin: signupOrigin,
       });
       await tx.insert(sellers).values({
-        ...(referrer.partnerId ? { referredBySellerId: referrer.partnerId, referredAt: now } : {}),
+        ...(referrer.partnerId ? { referredBySellerId: referrer.partnerId, referredAt: sql`now()` } : {}),
         ...referrer.saved,
         id: user.id,
         businessName: business.data.businessName,

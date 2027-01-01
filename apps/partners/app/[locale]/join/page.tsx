@@ -3,6 +3,7 @@ import { Hourglass, LockKeyhole } from "lucide-react";
 import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
+import type { PartnerTerms } from "@workspace/lib/partners";
 import { canJoinPartners } from "@workspace/lib/partners/server";
 import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
@@ -26,7 +27,7 @@ export default async function JoinPage() {
   const { userId, partner } = await requireJoining();
   return (
     <SingleFrame>
-      {partner?.status === "closed" ? <Closed /> : partner || (await canJoinPartners(userId)) ? <Join details={!partner || partner.needsDetails} /> : <NotOpen />}
+      {partner?.status === "closed" ? <Closed /> : partner || (await canJoinPartners(userId)) ? <Join details={!partner || partner.needsDetails} terms={partner?.terms} /> : <NotOpen />}
     </SingleFrame>
   );
 }
@@ -37,9 +38,10 @@ const TERMS = [
   { key: "payment", items: ["payout", "account", "fake", "close"], box: "bg-accent-soft marker:text-accent-ink" },
 ] as const;
 
-async function Join({ details }: { details: boolean }) {
+/** `terms`: the ones an admin set for this person, who can have them before joining. Without them, the program's. */
+async function Join({ details, terms }: { details: boolean; terms?: PartnerTerms }) {
   const [t, locale, requestHeaders] = await Promise.all([getTranslations("join"), getLocale(), headers()]);
-  const numbers = programNumbers(locale);
+  const numbers = programNumbers(locale, terms);
   return (
     <>
       <AuthHeading title={t("title")} subtitle={t(details ? "subtitle" : "subtitleTerms")} />

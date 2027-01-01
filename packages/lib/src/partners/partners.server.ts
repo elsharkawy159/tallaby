@@ -6,13 +6,14 @@
  * Everything else is checked here with zod.
  */
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { and, db, desc, eq, gt, isNull, lt, ne, or, partnerCloseCodes, partners, partnerTerms, sellers, sql } from "@workspace/db";
+import { and, db, desc, eq, gt, isNull, lt, ne, or, partnerCloseCodes, partners, sellers, sql } from "@workspace/db";
 import { z } from "zod";
 import { generateReferralCode } from "../referrals/referrals.lib";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { asciiDigits } from "../tallaby-pay/payouts.lib";
 import { closingAmounts, getPartnerBalance, type ClosingAmounts } from "./money.server";
 import { DEFAULT_PARTNER_TERMS, joinSchema, PARTNER_TERMS_VERSION, type PartnerStatus, type PartnerTerms } from "./partners.lib";
+import { newestTerms } from "./terms.server";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -52,16 +53,15 @@ export type Partner = {
 const lostDetails = (row: { reopenedAt: string | null; termsAcceptedAt: string | null }) => row.reopenedAt !== null && row.termsAcceptedAt === null;
 
 export async function getPartner(partnerId: string, q: Queryable = db): Promise<Partner | null> {
+  // `getPartnerTerms` in the same query, since every page reads the partner.
+  const own = newestTerms(partners.id, q).as("own");
   const [found] = await q
-    .select({ row: partners, terms: { percent: partnerTerms.percent, months: partnerTerms.months } })
+    .select({ row: partners, percent: own.percent, months: own.months })
     .from(partners)
-    // The newest one: `getPartnerTerms` in the same query, since every page reads the partner.
-    .leftJoin(partnerTerms, eq(partnerTerms.partnerId, partners.id))
-    .where(eq(partners.id, partnerId))
-    .orderBy(desc(partnerTerms.effectiveFrom))
-    .limit(1);
+    .leftJoinLateral(own, sql`true`)
+    .where(eq(partners.id, partnerId));
   if (!found) return null;
-  const { row, terms } = found;
+  const { row, percent, months } = found;
   return {
     id: row.id,
     name: row.name,
@@ -70,7 +70,7 @@ export async function getPartner(partnerId: string, q: Queryable = db): Promise<
     status: row.status as PartnerStatus,
     statusReason: row.statusReason,
     code: row.referralCode,
-    terms: terms ?? DEFAULT_PARTNER_TERMS,
+    terms: percent === null || months === null ? DEFAULT_PARTNER_TERMS : { percent, months },
     termsAccepted: row.termsAcceptedAt !== null,
     needsDetails: lostDetails(row),
     emailMerchants: row.emailMerchants,

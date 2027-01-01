@@ -18,7 +18,7 @@ import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { cairoDate } from "../emails/seller-insights.lib";
-import { finishPartnerLook, merchantNameSql, paidInEarningYear, partnerClosedAt } from "../referrals/referrals.server";
+import { finishPartnerLook, merchantNameSql, paidInEarningTime, partnerClosedAt } from "../referrals/referrals.server";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type SalesErrorCode, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
@@ -355,21 +355,24 @@ const moveSchema = z.strictObject({
 export type MoveMerchantInput = z.input<typeof moveSchema>;
 type CreditKind = "registered" | "paying";
 
-/** Those of these merchants a partner still earns from, when they pay; `partnerId`: this partner. */
+/**
+ * Those of these merchants a partner still earns from, when they pay; `partnerId`: this partner.
+ * The moment of asking, not of the transaction: a move waits for a change of terms being saved.
+ */
 export async function earningFrom(q: Queryable, merchantIds: string[], partnerId?: string): Promise<string[]> {
   if (!merchantIds.length) return [];
   const rows = await q
     .select({ id: sellers.id })
     .from(sellers)
     .innerJoin(partners, eq(partners.id, sellers.referredBySellerId))
-    .where(and(inArray(sellers.id, merchantIds), partnerId ? eq(partners.id, partnerId) : undefined, isNull(sellers.referralExcludedAt), ne(partners.status, "closed"), paidInEarningYear(sql`now()`)));
+    .where(and(inArray(sellers.id, merchantIds), partnerId ? eq(partners.id, partnerId) : undefined, isNull(sellers.referralExcludedAt), ne(partners.status, "closed"), paidInEarningTime(sql`(SELECT clock_timestamp())`)));
   return rows.map((row) => row.id);
 }
 const partnerEarns = async (q: Queryable, merchantId: string): Promise<boolean> => (await earningFrom(q, [merchantId])).length > 0;
 
 /**
  * Whether a partner earned from this payment on the day itself, by the rules of the
- * commission (its year goes by when the top-up was started), so a payment saved days
+ * commission (its earning time goes by when the top-up was started), so a payment saved days
  * later gets the same answer. No commission is read.
  */
 export async function partnerEarnedFrom(q: Queryable, payment: { merchantAccountId: string; topUpId: string; creditedAt: string }): Promise<boolean> {
@@ -378,7 +381,7 @@ export async function partnerEarnedFrom(q: Queryable, payment: { merchantAccount
     .select({
       earned: sql<boolean>`(${sellers.referralExcludedAt} IS NULL OR ${sellers.referralExcludedAt} > ${at})
         AND NOT ${partnerClosedAt(at)}
-        AND ${paidInEarningYear(sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${payment.topUpId})`)}`,
+        AND ${paidInEarningTime(sql`(SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${payment.topUpId})`)}`,
     })
     .from(sellers)
     .innerJoin(partners, eq(partners.id, sellers.referredBySellerId))

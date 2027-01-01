@@ -22,6 +22,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a partner's own terms (integration)", { tim
   let referrals: typeof import("../referrals/referrals.server");
   let topUps: typeof import("../store-wallet/top-up.server");
   let origin: typeof import("../sales/origin.server");
+  let admins: typeof import("../admin/referrals-admin.server");
   let switchesBefore: AppDb["platformSwitches"]["$inferSelect"][] = [];
 
   beforeAll(async () => {
@@ -31,6 +32,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a partner's own terms (integration)", { tim
     referrals = await import("../referrals/referrals.server");
     topUps = await import("../store-wallet/top-up.server");
     origin = await import("../sales/origin.server");
+    admins = await import("../admin/referrals-admin.server");
     switchesBefore = await d.db.select().from(d.platformSwitches).where(eq(d.platformSwitches.key, REPAIR));
   }, 180_000);
 
@@ -255,7 +257,7 @@ describe.skipIf(!TEST_DATABASE_URL)("a partner's own terms (integration)", { tim
     expect(await origin.earningFrom(d.db, [merchant])).toEqual([]);
   });
 
-  it("a change waits for a commission being written, and a commission for a change", async () => {
+  it("a commission waits for a change being saved", async () => {
     const id = await makePartner();
     const merchant = await makeMerchant(id, ago(30));
     let paying!: Promise<unknown>;
@@ -270,6 +272,41 @@ describe.skipIf(!TEST_DATABASE_URL)("a partner's own terms (integration)", { tim
     });
     await paying;
     expect(await commissionOf(payment.id)).toBe("250.00");
+  });
+
+  it("a change waits for a commission being written, and takes its time after it", async () => {
+    const id = await makePartner();
+    const admin = await makePerson();
+    await d.db.update(d.users).set({ role: "admin", isVerified: true }).where(eq(d.users.id, admin));
+    let saving!: ReturnType<typeof admins.setPartnerTerms>;
+    let done = false;
+    let written!: string;
+    await d.db.transaction(async (tx) => {
+      // As `postReferralCommission` holds it while it writes.
+      await partners.lockPartner(tx, id, "share");
+      saving = admins.setPartnerTerms(admin, { id: randomUUID(), partnerId: id, percent: 50, months: 12, appliesTo: "all", note: "Agreed" });
+      void saving.then(() => (done = true));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(done).toBe(false);
+      written = (await tx.execute<{ at: string }>(sql`SELECT clock_timestamp()::text AS at`))[0]!.at;
+    });
+    expect(await saving).toMatchObject({ success: true });
+    const [row] = await d.db.select({ later: sql<boolean>`${d.partnerTerms.effectiveFrom} > ${written}::timestamptz` }).from(d.partnerTerms).where(eq(d.partnerTerms.partnerId, id));
+    expect(row).toEqual({ later: true });
+  });
+
+  it("the seller is told of a change for 30 days", async () => {
+    const id = await makePartner();
+    expect(await partners.getRecentTermsChange(id)).toBeNull();
+    await setTerms(id, 30, 12, "all", ago(40));
+    expect(await partners.getRecentTermsChange(id)).toBeNull();
+    await setTerms(id, 35, 24, "new", ago(29));
+    const change = await partners.getRecentTermsChange(id);
+    expect(change).toEqual({ percent: 35, months: 24, appliesTo: "new", effectiveFrom: expect.any(String) });
+    expect(JSON.stringify(change)).not.toContain("PRIVATE-NOTE");
+    await setTerms(id, 20, 12, "all", ago(2));
+    expect(await partners.getRecentTermsChange(id)).toMatchObject({ percent: 20, months: 12, appliesTo: "all" });
+    expect(await partners.getPartnerTerms(id)).toEqual({ percent: 20, months: 12 });
   });
 
   it("the partner reads each merchant's terms, and never the note or the admin", async () => {

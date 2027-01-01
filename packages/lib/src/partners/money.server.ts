@@ -26,7 +26,7 @@ import {
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { REFERRAL_PROGRAM, availablePiastres, fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
-import { paidInEarningYear, postReferralCommission } from "../referrals/referrals.server";
+import { paidInEarningTime, postReferralCommission } from "../referrals/referrals.server";
 import { topUpCommissionBase, topUpCredit } from "../store-wallet/top-up.lib";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { getIdentityState } from "./identity.server";
@@ -130,7 +130,7 @@ const REPAIR_START_KEY = "partners_commission_repair";
 const REPAIR_LIMIT = 200;
 
 /**
- * Posts the 20 % of succeeded top-ups whose commission failed when they were
+ * Posts the commission of succeeded top-ups where it failed when they were
  * paid, oldest first, at most 200 a run. Only top-ups credited since 0243: older
  * ones were paid under other rules or refused on purpose. What a merchant paid
  * while their partner's account was closed never earns, also after it is reopened.
@@ -161,7 +161,7 @@ export async function repairMissingCommissions(q: Queryable = db): Promise<{ pos
         or(isNull(partners.reopenedAt), gte(walletTransactions.createdAt, partners.reopenedAt)),
         ne(partners.id, sellers.id),
         isNull(sellers.referralExcludedAt),
-        paidInEarningYear(sql`${sellerWalletTopUps.createdAt}`),
+        paidInEarningTime(sql`${sellerWalletTopUps.createdAt}`),
         sql`${sellerWalletTopUps.amount} > coalesce(${sellerWalletTopUps.taxAmount}, 0)`,
         // Any row, also a cancelled one: a top-up has one commission at most (unique `top_up_id`).
         notExists(q.select({ id: referralCommissions.id }).from(referralCommissions).where(eq(referralCommissions.topUpId, sellerWalletTopUps.id))),

@@ -14,6 +14,13 @@ export const monthsText = (months: number) => count(months, "month", "months");
 
 export const termsText = ({ percent, months }: PartnerTerms) => `${percent}% of each payment, for ${monthsText(months)} from the merchant's sign-up.`;
 
+/** "20% · 12 months". */
+export const shortTerms = ({ percent, months }: PartnerTerms) => `${percent}% · ${monthsText(months)}`;
+
+export const othersText = (earning: number) => `${count(earning, "current merchant still earns", "current merchants still earn")} under other terms`;
+/** The same beside a partner in the list. */
+export const othersShort = (earning: number) => `${count(earning, "merchant", "merchants")} on other terms`;
+
 /** What a change does to the current merchants, before it is saved. */
 export function previewLines(appliesTo: TermsAppliesTo, { touched, stops, starts }: TermsPreview): string[] {
   if (appliesTo === "new") return ["Only merchants who sign up from now on. No current merchant changes."];
