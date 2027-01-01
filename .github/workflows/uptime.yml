@@ -44,6 +44,9 @@ jobs:
             # "https://partners.tallaby.com/login|^200$"
             # The same for careers (docs/ops/careers-setup.md).
             # "https://careers.tallaby.com/api/health|^200$"
+            # The same for the chat of outside websites (docs/ops/chat-setup.md): the database, and the script their pages load.
+            # "https://chat.tallaby.com/api/health|^200$"
+            # "https://chat.tallaby.com/widget.js|^200$"
             # A real store page (the owner's store): on 2026-12-09 every store
             # hung while the hosts above stayed green.
             "https://tallabya.mytallaby.com/|^200$"

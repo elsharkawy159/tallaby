@@ -31,6 +31,12 @@ async function readPages(scope: ChatScope): Promise<SitePage[]> {
   return [...pages.values()];
 }
 
+/** After a first reading. Later ones change a page a little every day, and would bring back questions the seller refused. */
+export async function suggestFirstQuestions(scope: ChatScope): Promise<void> {
+  const [first] = await db.select({ siteId: chatSiteReads.siteId }).from(chatSiteReads).where(and(own(scope), isNull(chatSiteReads.suggestedFor)));
+  if (first) await suggestQuestions(scope);
+}
+
 /** Reads the website's pages for questions, once for the same pages. Returns how many wait for the seller's yes, or null when there was nothing new. */
 export async function suggestQuestions(scope: ChatScope, deps: Partial<TurnDeps> = {}): Promise<number | null> {
   const pages = await readPages(scope);

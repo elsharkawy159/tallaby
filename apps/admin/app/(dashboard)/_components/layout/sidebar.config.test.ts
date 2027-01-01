@@ -153,7 +153,7 @@ describe("shared tab bars", () => {
     ["/shipping", "/fulfillment"],
     ["/integrations", "/app-requests"],
     ["/ad-requests", "/freelancers"],
-    ["/ai-usage", "/ai-messages", "/mate-questions"],
+    ["/ai-usage", "/ai-messages", "/chat-accounts", "/mate-questions"],
     ["/roadmap", "/theme-requests", "/theme-reviews"],
   ];
 

@@ -1,4 +1,5 @@
 import { db, sql } from "@workspace/db";
+import { deleteEndedData, deleteUnusedImages, orZero } from "./cleanup-outside.server";
 
 /**
  * Tallaby Chat's daily job (ROADMAP.md F-206b), run by the dashboard cron
@@ -13,7 +14,7 @@ export const OPEN_CLAIM_MINUTES = 10;
 export const CLEANUP_BATCH = 1_000;
 export const CLEANUP_MAX_BATCHES = 50;
 
-export type ChatCleanupResult = { givenBack: number; chats: number; claims: number };
+export type ChatCleanupResult = { givenBack: number; chats: number; claims: number; /** Websites of ended outside accounts. */ sites: number; images: number };
 
 async function inBatches(run: () => Promise<number>): Promise<number> {
   let total = 0;
@@ -70,5 +71,7 @@ async function deleteOldClaims(): Promise<number> {
 export async function cleanUpStoreChat(): Promise<ChatCleanupResult> {
   const givenBack = await inBatches(giveBackLostReplies);
   const chats = await inBatches(deleteOldChats);
-  return { givenBack, chats, claims: await inBatches(deleteOldClaims) };
+  const claims = await inBatches(deleteOldClaims);
+  const sites = await orZero("deleting ended accounts' data", deleteEndedData);
+  return { givenBack, chats, claims, sites, images: await orZero("deleting unused images", deleteUnusedImages) };
 }

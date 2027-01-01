@@ -3,7 +3,7 @@ import { and, chatProducts, chatSiteReads, chatSites, chatTexts, count, db, eq, 
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
 import { readSlice, startPosition, type FoundPage, type FoundProduct, type ReadDeps, type ReadPosition, type SliceResult } from "@workspace/store-reader";
 import { readChatAccount, startTrial } from "../accounts/chat-account.server";
-import { CHAT_PLANS, CHAT_TRIAL } from "../accounts/chat-plans.lib";
+import { CHAT_PLANS, CHAT_TRIAL, GRACE_DAYS } from "../accounts/chat-plans.lib";
 import { planActive } from "../quota/allowances.lib";
 import type { ChatScope } from "./chat-scope";
 import { siteReader } from "./site-reader.server";
@@ -25,7 +25,7 @@ const SAVE_AT_ONCE = 200;
 /** Longer than the slowest honest reading. */
 const GIVE_UP_HOURS = 24;
 
-export type JobDeps = { reader?: ReadDeps; sliceMs?: number };
+export type JobDeps = { reader?: ReadDeps; sliceMs?: number; /** After a reading ended, well or not. */ onEnded?: (scope: ChatScope) => Promise<unknown> };
 
 /** Starts reading a website again, or for the first time. False when a reading is already going on. */
 export async function startReading({ accountId, siteId }: ChatScope): Promise<boolean> {
@@ -40,6 +40,22 @@ export async function startReading({ accountId, siteId }: ChatScope): Promise<bo
       .returning({ siteId: chatSiteReads.siteId });
   });
   return rows.length > 0;
+}
+
+/** Starts today's reading of websites that have our code and whose chat is open, so prices and products stay fresh. Not over a seller's own file. */
+export async function startDailyReadings(limit = 50): Promise<number> {
+  const rows = await db.execute(sql`
+    UPDATE public.chat_site_reads r
+    SET state = 'waiting', run = gen_random_uuid(), position = NULL, products = 0, pages = 0, reason = NULL, lease = NULL, lease_until = NULL, next_at = NULL, started_at = now(), ended_at = NULL
+    WHERE r.state IN ('done', 'stopped') AND r.site_id IN (
+      SELECT d.site_id FROM public.chat_site_reads d
+      JOIN public.chat_sites s ON s.id = d.site_id
+      JOIN public.chat_accounts a ON a.id = d.account_id
+      WHERE d.state IN ('done', 'stopped') AND d.ended_at < now() - interval '24 hours' AND NOT d.from_file AND s.verified_at IS NOT NULL
+        AND CASE WHEN a.plan IS NULL THEN a.trial_ends_at ELSE a.paid_until + make_interval(days => ${GRACE_DAYS}) END > now()
+      ORDER BY d.ended_at LIMIT ${limit}
+    ) RETURNING r.site_id`);
+  return rows.length;
 }
 
 type Claimed = { site_id: string; account_id: string; run: string; live_run: string | null; position: ReadPosition | null; website: string; lease: string };
@@ -188,7 +204,7 @@ const release = ({ site_id, lease }: Claimed, pauseMs = 0) =>
     .where(and(eq(chatSiteReads.siteId, site_id), eq(chatSiteReads.lease, lease)));
 
 /** Works on one reading until it ends or the time is up. Null when none waits. */
-async function workOnReading(until: number, { reader = siteReader, sliceMs = SLICE_MS }: JobDeps, siteId?: string): Promise<"ended" | "paused" | "lost" | null> {
+async function workOnReading(until: number, { reader = siteReader, sliceMs = SLICE_MS, onEnded }: JobDeps, siteId?: string): Promise<"ended" | "paused" | "lost" | null> {
   const claimed = await claimReading(siteId);
   if (!claimed) return null;
   const limit = await productLimit({ accountId: claimed.account_id, siteId: claimed.site_id });
@@ -196,7 +212,10 @@ async function workOnReading(until: number, { reader = siteReader, sliceMs = SLI
   for (;;) {
     const slice = await readSlice(position, { products: limit, sliceMs }, reader);
     if (!(await saveSlice(claimed, slice, limit))) return "lost";
-    if (!slice.position) return "ended";
+    if (!slice.position) {
+      await onEnded?.({ accountId: claimed.account_id, siteId: claimed.site_id });
+      return "ended";
+    }
     position = slice.position;
     if (slice.pauseMs) {
       await release(claimed, slice.pauseMs);

@@ -19,6 +19,8 @@
       "types": "./src/settings/pilot-admin.server.ts",
       "default": "./src/settings/pilot-admin.server.ts"
     },
+    "./admin/outside": "./src/admin/outside-admin.server.ts",
+    "./site-job": "./src/sites/site-job.server.ts",
     "./billing": "./src/billing/chat-payments.server.ts",
     "./cleanup": {
       "types": "./src/cleanup.server.ts",

@@ -51,6 +51,8 @@ export const AI_FEATURE_LABELS: Record<string, string> = {
   seo_write: "SEO texts",
   mate: "Tallaby Mate",
   store_chat: "Tallaby Chat (shoppers)",
+  store_chat_document: "Tallaby Chat (documents)",
+  store_chat_suggest: "Tallaby Chat (suggested questions)",
   product_autofill: "Product autofill",
   admin_product_autofill: "Product autofill (by Admin)",
   product_bulk_map: "Bulk products: columns",

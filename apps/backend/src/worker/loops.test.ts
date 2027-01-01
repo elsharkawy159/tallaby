@@ -10,7 +10,7 @@ vi.mock("../lib/emails/careers-email", () => ({ sendCareersEmails: async () => u
 vi.mock("../lib/emails/merchant-invites", () => ({ sendInviteEmails: jobs.invites, checkInviteSettings: () => undefined }));
 vi.mock("../lib/emails/partner-email", () => ({ sendPartnerEmails: jobs.mails }));
 vi.mock("../lib/emails/talent-unread-email", () => ({ sendUnreadChatEmails: jobs.chat }));
-vi.mock("../lib/outside-chat", () => ({ runOutsideChat: async () => undefined }));
+vi.mock("../lib/outside-chat", () => ({ runOutsideChat: async () => undefined, runSiteReadings: async () => undefined }));
 vi.mock("../lib/housekeeping", () => ({ runHousekeeping: jobs.housekeeping }));
 vi.mock("../lib/souq-listing", () => ({ runSouqListingRefresh: jobs.souq }));
 

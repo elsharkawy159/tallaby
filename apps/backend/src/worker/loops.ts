@@ -3,7 +3,7 @@ import { repairMissingCommissions, ringEndingTrials } from "@workspace/lib/partn
 import { approveDueCredits, emptyOldInvites, repairAcquisitions, repairFirstPayments, repairLeads } from "@workspace/lib/sales/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
-import { runOutsideChat } from "../lib/outside-chat";
+import { runOutsideChat, runSiteReadings } from "../lib/outside-chat";
 import { sendCareersEmails } from "../lib/emails/careers-email";
 import { checkInviteSettings, sendInviteEmails } from "../lib/emails/merchant-invites";
 import { sendPartnerEmails } from "../lib/emails/partner-email";
@@ -38,6 +38,8 @@ const PARTNER_EMAILS_MS = 60_000;
 const CAREERS_EMAILS_MS = 60_000;
 /** Payments and emails of chat.tallaby.com (F-206f). Needs 0259. Does nothing while its switch is off. */
 const OUTSIDE_CHAT_MS = 5 * 60_000;
+/** Reading outside websites (F-206f): a pass works up to 4 minutes, and with none waiting it is two queries. */
+const SITE_READINGS_MS = 60_000;
 /** Invites of merchants and their reminders (F-202d). Needs 0252. Nothing goes out while its sender's switch is off. */
 const INVITE_EMAILS_MS = 60_000;
 /** Commissions that failed when a merchant paid, and origins that failed at sign-up. A server that restarts often still checks. */
@@ -176,6 +178,7 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
   every(INVITE_EMAILS_MS, sendInviteEmails);
   every(CAREERS_EMAILS_MS, sendCareersEmails);
   every(OUTSIDE_CHAT_MS, runOutsideChat);
+  every(SITE_READINGS_MS, runSiteReadings);
   every(DAILY_REPAIR_MS, repairMissed, DAILY_REPAIR_FIRST_MS);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
   for (const timer of timers) timer.unref();

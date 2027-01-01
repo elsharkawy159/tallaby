@@ -274,9 +274,9 @@ After this task, phase 2 can go live without waiting for the rest.
 
 **Files:** `apps/admin`, `cleanup.server.ts`, `docs/ops/chat-setup.md`, `apps/chat/Dockerfile`, image workflow, `uptime.yml` line (off).
 
-- [ ] Admin: accounts, websites, readings that failed, payments, AI cost, close an account, end a plan, the switch.
-- [ ] Daily: delete chats after 90 days and ended accounts' data after 30, re-read websites, send reminders, check open payments.
-- [ ] The guide lists every setting, in order, with how to undo it.
+- [x] Admin: accounts, websites, readings that failed, payments, AI cost, close an account, end a plan, the switch.
+- [x] Daily: delete chats after 90 days and ended accounts' data after 30, re-read websites, send reminders, check open payments.
+- [x] The guide lists every setting, in order, with how to undo it.
 
 ### Task 11: Everything together
 

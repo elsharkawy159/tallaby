@@ -66,7 +66,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
   it("reads a website, starts the trial, and keeps prices and pieces of the rules", async () => {
     const scope = await person(world.a.sellerId, host());
     expect([await startReading(scope), await startReading(scope)]).toEqual([true, false]);
-    expect(await readWaitingSites({ reader: website(12, { price: 1250.5 }).reader })).toBe(1);
+    const ended: ChatScope[] = [];
+    expect(await readWaitingSites({ reader: website(12, { price: 1250.5 }).reader, onEnded: async (site) => ended.push(site) })).toBe(1);
+    expect(ended).toEqual([scope]);
     expect(await row(scope)).toMatchObject({ state: "done", products: 12, pages: 1, reason: null, position: null, lease: null });
     const products = await live(scope);
     expect(products).toHaveLength(12);

@@ -102,6 +102,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   "decline_app_request",
   // Admin › store page › Integrations: Tallaby Chat's pilot list (0256, F-206b; the action check is a pattern, no migration)
   "set_store_chat_pilot",
+  // Admin › Tallaby Chat: accounts of chat.tallaby.com (0259, F-206f; the action check is a pattern, no migration)
+  "close_chat_account",
+  "end_chat_plan",
+  "set_outside_chat",
   // Admin › Theme requests (0156, F-77)
   "update_theme_request",
   // Admin › Theme reviews (0240, F-122f; the action check is a pattern, no migration)
