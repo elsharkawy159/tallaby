@@ -396,6 +396,17 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin sets a partner's terms (integration)"
       }
     });
 
+    it("a reopening asks also for a merchant whose top-up waits and was started in time", async () => {
+      const id = await makePartner();
+      const merchant = await makeMerchant(id, 30);
+      const employee = await sales.makeEmployee();
+      await give(merchant, employee.id);
+      await d.db.execute(sql`UPDATE sellers SET referred_at = now() - interval '12 months 2 days' WHERE id = ${merchant}`);
+      await d.db.execute(sql`INSERT INTO seller_wallet_top_ups (seller_id, amount, created_at) VALUES (${merchant}, 300, now() - interval '5 days')`);
+      await close(id);
+      expect(await reopen(id)).toEqual(needsYes);
+    });
+
     it("a reopening and a merchant given to an employee wait for each other", async () => {
       const { lockTeam } = await import("../sales/access.server");
       const id = await makePartner();
