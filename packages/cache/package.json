@@ -1,6 +1,7 @@
 {
   "name": "@workspace/cache",
   "version": "1.0.0",
+  "type": "module",
   "description": "Centralized cache-tag, cache-key and invalidation utilities shared by admin, dashboard and ecommerce",
   "main": "src/index.ts",
   "types": "src/index.ts",
