@@ -19,7 +19,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
   };
 
   /** A made-up website with products /product/0 … and one rules page. */
-  const website = (count: number, { price = 10, fail = false, title = (i: number) => `منتج ${i}` } = {}) => {
+  const website = (count: number, { price = 10, fail = false, pageMs = 1, title = (i: number) => `منتج ${i}` } = {}) => {
     const state = { opened: [] as string[], most: 0, open: 0 };
     const reader: NonNullable<JobDeps["reader"]> = {
       agent: "StoreReader",
@@ -27,7 +27,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
       get: async (url) => {
         state.opened.push(url);
         state.most = Math.max(state.most, ++state.open);
-        await new Promise((resolve) => setTimeout(resolve, 1));
+        await new Promise((resolve) => setTimeout(resolve, pageMs));
         state.open--;
         const { origin, pathname } = new URL(url);
         const product = /^\/product\/(\d+)$/.exec(pathname);
@@ -88,7 +88,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
   it("goes on where it stopped, with the first products already in use", async () => {
     const scope = await person(world.a.sellerId, host());
     await startReading(scope);
-    const site = website(60);
+    // 60 pages, two at a time, 10 ms each: several slices of 40 ms on any computer.
+    const site = website(60, { pageMs: 10 });
     // No time at all: one short slice each time, as if the server restarted in between.
     let runs = 0;
     while ((await readSiteNow(scope, { reader: site.reader, sliceMs: 40 }, 0)) === "paused" && runs++ < 200) {

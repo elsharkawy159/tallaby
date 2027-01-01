@@ -96,6 +96,9 @@ function toSaved(answer: ChatAnswer): SavedAnswer {
 const toReply = (answer: ChatAnswer): ChatReply =>
   answer.kind === "ready" ? answer : { kind: "ai", text: answer.text, products: answer.products.map(toCard), delivery: answer.delivery, handoff: answer.handoff };
 
+/** Ids and the reason only: never the shopper's words or the answer. */
+const logRefused = (siteId: string, reason: string) => console.warn(`[store_chat] ${siteId}: answer refused (${reason})`);
+
 export async function answerShopper(context: ChatContext, message: ShopperMessage, signal?: AbortSignal, deps: AnswerDeps = {}): Promise<ChatReply> {
   const { settings, locale } = context;
   const { save = saveTurn, ...turnDeps } = deps;
@@ -135,8 +138,11 @@ export async function answerShopper(context: ChatContext, message: ShopperMessag
   const result = await runTurn(feature, input, { turnId: message.turnId, ...(context.outside ? { ownerRef: context.accountId } : { sellerId: context.accountId }), refId: context.siteId, quota, signal }, turnDeps);
   if (result.status === "failed") {
     if (result.error === "aborted") return { kind: "failed" };
+    if (result.error !== "no_quota") logRefused(context.siteId, result.reason ?? result.error);
     return failed(result.error === "no_quota" ? "closed" : null);
   }
+
+  if (result.answer.kind === "ai" && result.answer.refused) logRefused(context.siteId, `${result.answer.refused}, products shown`);
 
   let kept: boolean;
   try {

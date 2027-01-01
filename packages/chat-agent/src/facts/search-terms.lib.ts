@@ -35,6 +35,12 @@ export function budgetIn(text: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
+const BEST_SELLERS = /(?:^| )(?:ال)?(?:اكثر|اكتر|اعلي)(?: \S+){0,2} (?:مبيع\S*|طلبا|بيتباع|بتتباع)|(?:^| )(?:بيتباع|بتتباع) (?:اكثر|اكتر)|(?:^| )(?:best ?sell|top ?sell|most popular|most sold)/;
+const SALES_WORD = /^(?:(?:ال)?مبيع.*|طلبا|بيتباع|بتتباع|top|most|popular|sold|(?:best|top)?sell(?:er|ers|ing)?)$/;
+
+/** "الأكثر مبيعًا", "best sellers": the chat isn't told what sells. */
+export const asksBestSellers = (text: string): boolean => BEST_SELLERS.test(wordsOf(text).join(" "));
+
 export type ParsedSearch = Pick<ProductQuery, "groups" | "exclude" | "maxPrice" | "sort">;
 
 /** Not "من غير ريحة": that is "without". */
@@ -51,11 +57,12 @@ export function searchTerms(text: string): ParsedSearch {
   const maxPrice = budgetIn(text);
   const words = wordsOf(text);
   const excepted = exceptedWord(words);
+  const bestSellers = asksBestSellers(text);
   const groups: SearchGroup[] = [];
   const seen = new Set<string>();
   for (const word of words) {
     const bare = withoutArticle(word);
-    if (word === excepted) continue;
+    if (word === excepted || (bestSellers && SALES_WORD.test(word))) continue;
     if (word.length < 2 || STOP_WORDS.has(word) || STOP_WORDS.has(bare)) continue;
     if (maxPrice !== undefined && word === String(maxPrice)) continue;
     if (topicStarts.some(([, starts]) => startsTopic(bare, starts))) continue;

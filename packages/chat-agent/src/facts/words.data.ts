@@ -34,6 +34,7 @@ export const SAME_WORDS: readonly string[][] = `
 مروحه مراوح fan marwa7a
 لمبه لمبات اباجوره اضاءه lamp light bulb
 كوبايه كوبايات مج كوب mug cup
+ترمس ترامس ثرمس حراري حراريه thermos flask thermal insulated termos
 هديه هدايا gift gifts hdeya hadeya
 رجالي راجل رجال شبابي men mens regaly
 حريمي نسائي ستات بناتي women womens ladies 7areemy

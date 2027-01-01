@@ -1,6 +1,6 @@
 import type { DeliveryFact, ProductFact, StoreConnector, StoreInfo } from "../connectors/store-connector.types";
 import type { ChatInput } from "../dto/chat.dto";
-import { searchTerms, topicsIn, type Topic } from "./search-terms.lib";
+import { asksBestSellers, searchTerms, topicsIn, type Topic } from "./search-terms.lib";
 
 export const MAX_PRODUCTS = 10;
 /** From the last answer, for "is it in blue?". */
@@ -18,6 +18,8 @@ export type ChatFacts = {
   showsProducts: boolean;
   /** The question names nothing: "what do you sell?". */
   browse: boolean;
+  /** They ask what sells most, and the seller's own answers don't say. */
+  popular: boolean;
   budget: number | null;
   /** Nothing fits the budget, so `products` are the cheapest dearer ones. */
   overBudget: boolean;
@@ -27,7 +29,9 @@ export type ChatFacts = {
 export async function findFacts(connector: StoreConnector, input: Pick<ChatInput, "text" | "history" | "recentProductIds">, showsProducts = true): Promise<ChatFacts> {
   const search = searchTerms(input.text);
   const topics = topicsIn(input.text);
-  const followUp = input.history.length > 0 && input.recentProductIds.length > 0;
+  const bestSellers = asksBestSellers(input.text);
+  // "What sells most?" is about the store, not about the last products.
+  const followUp = !bestSellers && input.history.length > 0 && input.recentProductIds.length > 0;
   // "What do you sell?" has no search words; a question about returns has none either, and needs no products.
   const browse = search.groups.length === 0 && topics.size === 0 && !followUp;
   const wantsProducts = showsProducts && (search.groups.length > 0 || browse || Boolean(search.sort) || search.maxPrice !== undefined);
@@ -60,6 +64,7 @@ export async function findFacts(connector: StoreConnector, input: Pick<ChatInput
     knowledge,
     showsProducts,
     browse: browse && showsProducts,
+    popular: bestSellers && !knowledge.some(({ question, answer }) => asksBestSellers(question) || asksBestSellers(answer)),
     budget: search.maxPrice ?? null,
     overBudget: found.overBudget,
   };

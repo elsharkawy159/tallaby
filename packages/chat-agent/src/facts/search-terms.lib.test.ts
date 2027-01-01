@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exactPatterns, francoPattern, typoPatterns } from "../connectors/search-patterns.lib";
-import { budgetIn, searchTerms, topicsIn } from "./search-terms.lib";
+import { asksBestSellers, budgetIn, searchTerms, topicsIn } from "./search-terms.lib";
 
 describe("searchTerms", () => {
   it("keeps what the shopper wants, their size and budget", () => {
@@ -26,6 +26,21 @@ describe("searchTerms", () => {
     }
     expect(searchTerms("شنطة غير السودا")).toMatchObject({ groups: [expect.arrayContaining(["شنطه"])], exclude: [expect.arrayContaining(["سودا"])] });
     for (const text of ["في حاجة غير كده؟", "عايز شنطة", "غير متاح؟", "شموع من غير ريحة"]) expect(searchTerms(text).exclude, text).toBeUndefined();
+  });
+
+  it("hears a question about best sellers, and searches only for what it names", () => {
+    for (const text of ["ايه المنتجات الأكثر مبيعاً عندك؟", "اكتر حاجة بتتباع عندكم", "What are your best sellers?", "your most popular products"]) {
+      expect(asksBestSellers(text), text).toBe(true);
+      expect(searchTerms(text).groups, text).toEqual([]);
+    }
+    expect(searchTerms("اكتر مج مبيعا")).toMatchObject({ groups: [expect.arrayContaining(["مج"])] });
+    for (const text of ["عايز اكتر من مج", "what do you sell?", "عايز اعمل طلب"]) expect(asksBestSellers(text), text).toBe(false);
+  });
+
+  it("finds a thermal bottle for \"ترمس\"", () => {
+    const { groups, maxPrice } = searchTerms("عايز ترمس تحت 300 جنيه");
+    expect(maxPrice).toBe(300);
+    expect(groups).toEqual([expect.arrayContaining(["ترمس", "حراري", "حراريه", "thermal", "insulated"])]);
   });
 
   it("finds the cheapest", () => expect(searchTerms("ارخص شنطة عندكم")).toMatchObject({ sort: "cheapest" }));

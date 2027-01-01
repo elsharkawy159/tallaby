@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { db, eq, productBundleItems, products, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
+import { and, db, eq, platformSwitches, productBundleItems, products, productTranslations, productVariants, sellers, sql, stores, storeShippingZones } from "@workspace/db";
+import { isSwitchOn } from "@workspace/lib/stores/switches/server";
 import { createIsolationWorld, type IsolationWorld } from "../../../../lib/src/stores/isolation.fixtures";
 import { seedStore, type SeededStore } from "../../eval/seed.server";
 import { STORES, type StoreFixture } from "../../eval/stores.data";
@@ -10,13 +11,21 @@ import { createTallabyConnector } from "./tallaby-connector.server";
 const connect = (store: { sellerId: string; storeId: string }, locale: "ar" | "en" = "ar") => createTallabyConnector({ sellerId: store.sellerId, storeId: store.storeId, locale });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)", () => {
+  // As on production: every store has a catalogue of its own. A blank test database has this off.
+  const ownCatalogue = (enabled: boolean) => db.update(platformSwitches).set({ enabled }).where(eq(platformSwitches.key, "stores_catalog_split"));
+  let wasOn = true;
   let candles: SeededStore, fashion: SeededStore, tech: SeededStore, world: IsolationWorld;
   const find = async (store: SeededStore, text: string) => (await connect(store).findProducts({ ...searchTerms(text), limit: 6 })).map((fact) => store.keys.get(fact.id));
 
   beforeAll(async () => {
+    wasOn = await isSwitchOn("stores_catalog_split");
+    await ownCatalogue(true);
     [candles, fashion, tech, world] = await Promise.all([seedStore(STORES.candles), seedStore(STORES.fashion), seedStore(STORES.tech), createIsolationWorld(db as never)]);
   }, 120_000);
-  afterAll(async () => world?.cleanup());
+  afterAll(async () => {
+    await ownCatalogue(wasOn);
+    await world?.cleanup();
+  });
 
   describe("search", () => {
     it.each([
@@ -45,6 +54,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Tallaby connector (integration)
     it("doesn't offer kettles for a fryer that is over the budget", async () => {
       const facts = await connect(tech).findProducts({ ...searchTerms("قلاية تحت 1000 جنيه"), limit: 6 });
       expect(facts.filter((fact) => fact.title.includes("غلاية"))).toEqual([]);
+    });
+
+    it("finds a thermal bottle in the budget for \"ترمس\"", async () => {
+      const id = tech.ids.get("airfryer")!;
+      const arabic = and(eq(productTranslations.productId, id), eq(productTranslations.locale, "ar"));
+      const [before] = await db.select({ title: productTranslations.title, price: products.price }).from(productTranslations).innerJoin(products, eq(products.id, productTranslations.productId)).where(arabic);
+      await db.update(productTranslations).set({ title: "زجاجة حرارية 500 مل" }).where(arabic);
+      await db.update(products).set({ price: { ...(before!.price as object), final: 200 } }).where(eq(products.id, id));
+      try {
+        expect(await find(tech, "عايز ترمس تحت 300 جنيه")).toEqual(["airfryer"]);
+      } finally {
+        await db.update(productTranslations).set({ title: before!.title }).where(arabic);
+        await db.update(products).set({ price: before!.price }).where(eq(products.id, id));
+      }
     });
 
     it("finds nothing for what the store doesn't sell", async () => {
