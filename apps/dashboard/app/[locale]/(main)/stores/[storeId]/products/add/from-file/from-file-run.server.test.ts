@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   fetchPublicImage: vi.fn(async () => ({ bytes: new Uint8Array([1]), mime: "image/jpeg", ext: "jpg" })),
   upload: vi.fn(async (path: string) => ({ data: { path }, error: null })),
   remove: vi.fn(async () => ({})),
+  loadStoreLists: vi.fn(async () => ({ categories: [{ id: "women-shirts", name: "Shirts", nameAr: "قمصان", path: [{ name: "Women", nameAr: "حريمي" }] }], brands: [] })),
+  requireProductStore: vi.fn(async () => ({})),
   existing: [] as { sku: string; deletedAt: string | null }[],
   topCategory: [] as { categoryId: string; total: number }[],
 }));
@@ -63,6 +65,8 @@ vi.mock("@workspace/db/supabase/service", () => ({
   getServiceClient: () => ({ storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) } }),
 }));
 vi.mock("../../categories-brands/categories-brands.server", () => ({ ensureTaxonomyItem: mocks.ensureTaxonomyItem }));
+vi.mock("../../categories-brands/categories-brands.data", () => ({ loadSellerTaxonomyOptions: mocks.loadStoreLists }));
+vi.mock("@/lib/products/product-store.server", () => ({ requireProductStore: mocks.requireProductStore, taxonomyScopeOf: () => ({}) }));
 
 const { extractPdfRows, mapColumns, runBulkBatch } = await import("./from-file-run.server");
 
@@ -137,6 +141,17 @@ describe("runBulkBatch", () => {
     // `willHide`: only a row the import then hides must not put a new store live.
     expect(mocks.createProduct.mock.calls[0]![2]).toMatchObject({ stockReason: "import" });
     expect(typeof mocks.createProduct.mock.calls[0]![2].willHide).toBe("boolean");
+  });
+
+  it("a template row makes every variant, in the store's own category, and stays hidden when it asks to", async () => {
+    const sheet = { option1: "المقاس", values1: "S, M", option2: "اللون", values2: "أسود، أبيض", category: "Women › Shirts", weight: "200", status: "Draft" };
+    const result = await runBulkBatch(SELLER, batch([row(2, sheet)]), OPTS);
+    expect(outcomes(result)).toEqual([[2, "draft"]]);
+    const payload = mocks.createProduct.mock.calls[0]![1];
+    expect(payload).toMatchObject({ quantity: 16, sellerCategoryId: "women-shirts", dimensions: { weight: 200, weightUnit: "g" } });
+    expect(payload.variants).toHaveLength(4);
+    expect(payload.variants.every((variant: { stock: number }) => variant.stock === 4)).toBe(true);
+    expect(mocks.setProductPublished).toHaveBeenCalledWith(STORE, expect.any(String), false);
   });
 
   it("re-checks every row on the server, whatever the browser said", async () => {

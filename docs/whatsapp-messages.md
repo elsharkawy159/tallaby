@@ -1136,7 +1136,7 @@ Hi Rose Shop, I placed order #TB-10234 and would like to confirm it.
 
 - **From → to:** Shopper → Anyone
 - **Where:** Store website › catalog page (`/catalog/<token>`): Share › WhatsApp.
-- **Source:** `apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/catalog/[token]/page.tsx:99`
+- **Source:** `apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/catalog/[token]/page.tsx:102`
 
 Arabic:
 

@@ -36,16 +36,16 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const found = await db.select({ id: sellers.id }).from(sellers).limit(2);
     sellerId = found[0]!.id;
     otherSellerId = found[1]!.id;
+    // Every product and category belongs to a store.
+    const storeOf = async (seller: string) => (await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, seller)).limit(1))[0]!.id;
+    const [storeId, otherStoreId] = [await storeOf(sellerId), await storeOf(otherSellerId)];
     // A named one: the filter lists it by name.
     const [category] = await db.select({ id: categories.id }).from(categories).where(isNotNull(categories.name)).limit(1);
     categoryId = category!.id;
 
-    // Where the seller's products go too, when none is named: the main store.
-    const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, sellerId)).limit(1);
-    const storeId = store!.id;
     await db.insert(sellerProductCategories).values({ id: storeCategoryId, sellerId, storeId, name: `Store cat ${run}` });
     await db.insert(sellerProductCategories).values({ id: childCategoryId, sellerId, storeId, parentId: storeCategoryId, name: `Child ${run}` });
-    const base = { categoryId, sellerCategoryId: storeCategoryId, images: [] as string[] };
+    const base = { storeId, categoryId, sellerCategoryId: storeCategoryId, images: [] as string[] };
     await db.insert(products).values([
       // The three price shapes parsePriceJson reads: object, number and string.
       { ...base, id: ids.a, sellerId, status: "active", quantity: "50", price: { base: 500, final: 300 }, createdAt: "2026-01-01T00:00:00Z", sku: `SKU-${run}-A` },
@@ -55,7 +55,7 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
       // No `run` in their titles or SKUs: the searches above don't see them; the category tests search nothing.
       { ...base, sellerCategoryId: childCategoryId, id: ids.sub, sellerId, status: "active", quantity: "1", price: 1, createdAt: "2099-01-01T00:00:00Z" },
       { ...base, sellerCategoryId: null, id: ids.loose, sellerId, status: "active", quantity: "1", price: 1, createdAt: "2099-01-02T00:00:00Z" },
-      { ...base, sellerCategoryId: null, id: ids.other, sellerId: otherSellerId, status: "active", quantity: "1", price: 1, sku: `SKU-${run}-O` },
+      { ...base, sellerCategoryId: null, id: ids.other, sellerId: otherSellerId, storeId: otherStoreId, status: "active", quantity: "1", price: 1, sku: `SKU-${run}-O` },
     ]);
     const translation = (productId: string, locale: "ar" | "en", title: string) => ({
       productId,
@@ -147,15 +147,16 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const result = await page({ q: `Zebra ${run}` }, "ar");
     const [row] = result.products;
     expect(row).toMatchObject({ id: ids.a, title: `ألف ${run}`, status: "active", quantity: 50, basePrice: 500, salePrice: 300 });
-    expect(row!.description).toBeNull();
     expect(row!.category).toEqual({ name: `Store cat ${run}` });
   });
 
-  it("exports every filtered product with its description, across pages", async () => {
+  it("exports every filtered product with its texts, across pages", async () => {
     const { listSellerProductsForExport, listSellerProductIds } = await load();
     const rows = await listSellerProductsForExport(sellerId, undefined, filters(), "en");
-    expect(rows.map((r) => r.id)).toEqual([ids.c, ids.b, ids.a]);
-    expect(rows[2]!.description).toContain(`Zebra ${run}`);
+    expect(rows).toHaveLength(3);
+    expect(rows[2]!.title).toEqual({ ar: `ألف ${run}`, en: `Zebra ${run}` });
+    expect(rows[2]!.description.en).toContain(`Zebra ${run}`);
+    expect(rows[2]).toMatchObject({ price: 500, salePrice: 300, category: `Store cat ${run}`, variants: [] });
     expect(await listSellerProductIds(sellerId, undefined, filters(), "en")).toEqual([ids.c, ids.b, ids.a]);
   });
 

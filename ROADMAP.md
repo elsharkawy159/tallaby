@@ -2291,6 +2291,17 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-157c · P1** `aw-store` published with the theme and the seller's own words.
 - **F-157d · P1** Card screenshots and the theme's share image, before the deploy.
 
+### F-214 Products with options from Excel — P1 · Customer request 2026-12-31
+
+(Its commits and the code released on 2026-12-31 say F-204, a number already taken by "Features by plan".)
+
+**What:** the product file has one row per product, with up to 3 options (a name, then its values with commas) that become every variant, and a styled Arabic or English template with the store's categories and one complete test product.
+**Status:** [Live] 2026-12-31 (§7). No migration. One price and one stock for all of a row's variants: "Update products from Excel" changes them one by one.
+
+- **F-214a · P1** Options, both languages, weight, search texts and draft status in "Import Products"; rows with errors named; rows added in batches.
+- **F-214b · P1** The template (`lib/products/product-template.server.ts`), and the export with the same columns.
+- **F-214c · P1** "Add many products from a file" reads the template's options.
+
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
@@ -2613,6 +2624,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2027-01-01 | "Write that page … in Arabic and English, and leave the other three for later" and "make the "Real stores built on tallaby" section to be like this, carousel max width of viewport and autoplay" | F-213 | **Built** 2027-01-01, not deployed (§7) |
 | 2027-01-01 | "make our footer links similar to this … create alternative pages for the competitor … simpler, so seller decide easily to go with Tallaby and show Real stores built on Tallaby section … and general comparing page … research for pages to build that improves our SEO … check google search console for tallaby.com" | F-213 | **Built** 2027-01-01, not deployed (§7) |
 | 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208 to F-212 | Labels, five gateways, ShipBlu, SEO audit and Order rules **built** 2026-12-31, not deployed (§7) |
+| 2026-12-31 | A customer: "ممكن لو سمحت ملفات الاكسل بتاعت المنتجات يكون فيها option للمنتجات الى بيكون ليها variation"; "improve the excel template file to be professional and have full product data and one test product data"; "make each product in one row" | F-214 | **Live** 2026-12-31 (no migration) |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
 | 2026-12-30 | "Also, show pop-up on partners dashboard to join Tallaby Affiliate whatsapp group to keep updated" (the owner gave the group link) | F-202 | **Built** with step 1, 2026-12-30, not deployed (§7) |
 | 2026-12-30 | "improve our partners.tallaby.com platform to be the main sales channel of tallaby for internal and external people" (with a long prompt: roles for affiliates, sales employees, sales managers and admins; pay plans, monthly targets and bonuses; private salaries; merchant invites, leads with Excel import; first-time paying merchants; employee, manager and Admin dashboards; monthly reports) | F-202d | Phases 1 to 3 of 8 **built** 2026-12-31, not deployed (§7): pay plans, Admin › Sales team, merchant origin, first payments. Design: `docs/superpowers/specs/2026-12-30-sales-platform-design.md` |
@@ -3751,6 +3763,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
+- [x] F-214a–c Products with options from Excel — 2026-12-31, live
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
 - [x] F-147b Shared section style settings — 2026-12-16 (3607eeb8), not deployed; defaults byte-identical; Classic excluded (rule 12); size guards measure a section's own code, shared addition capped
 - [x] F-147c Simpler inspector — 2026-12-16 (9fecfa05), not deployed
@@ -3888,6 +3901,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checks:** PLAN.md §23, 2027-01-01.
 - **At deploy:** `0250` to `0254` before the push, and the privacy page in the same push. All in `docs/ops/partners-setup.md`; step 5 starts with the full list.
 - **Left:** phases 5 to 8. A conflict (a partner wins over an employee) is saved but no page of Admin shows it.
+
+### 2026-12-31 — F-214 Products with options from Excel (customer request; no migration; live)
+- **One row per product:** "Size" and "S, M, L" become the variants, each with the row's price and stock and its own SKU. Code: `apps/dashboard/lib/product-sheet.lib.ts`, shared by the import, the export, the template and "Add many products from a file".
+- **Template:** made on the server with `exceljs` (`/api/stores/[storeId]/product-template`), in Arabic or English, with the store's categories in a list. The products sheet stays first with its headers in row 1, because both importers read it that way.
+- **Import fixed on the way:** photo links cut at dots, "Is Active: false" ignored, weight and search texts dropped, the store's own categories and Arabic names not found, errors in English only, long files over the 1 MB request limit.
+- **Photos:** links to other sites are now copied into the store's own photos (`lib/products/row-images.server.ts`, shared with "Add many products from a file"). Before, only the link was saved, and the image optimizer refuses other sites. A photo that doesn't open is left out and its row is named.
+- **Old files keep working:** the previous template's columns are still read.
+- **Tests:** `product-sheet-import.integration.test.ts` imports the template, an old file and an exported file into a real database.
 
 ### 2026-12-31 — F-212 Order rules (owner request; no migration; not deployed; no changelog yet)
 

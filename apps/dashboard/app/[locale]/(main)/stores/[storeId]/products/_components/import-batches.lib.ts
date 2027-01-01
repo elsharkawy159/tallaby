@@ -1,5 +1,5 @@
-/** What one import request may hold: a server action refuses more than 1 MB, and small steps keep the counter moving. */
-const BATCH_MAX_ROWS = 25;
+/** What one import request may hold: a server action refuses more than 1 MB, and small steps keep the counter moving. Few, because each request also copies its rows' photos. */
+const BATCH_MAX_ROWS = 10;
 const BATCH_MAX_BYTES = 400_000;
 
 /** The largest file the import reads: it travels in one request too. */

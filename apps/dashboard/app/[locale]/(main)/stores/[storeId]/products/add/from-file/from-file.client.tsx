@@ -6,12 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
+import { toast } from "sonner";
 import { ArrowLeft, ChevronDown, Download, FileSpreadsheet, HardDrive, RotateCcw, Sparkles, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
 import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { formatNumber } from "@/lib/i18n/format";
-import { downloadXlsx, PRODUCT_EXCEL_COLUMNS, PRODUCT_EXCEL_TEMPLATE_ROW, todayStamp } from "@/lib/product-excel";
+import { downloadProductTemplate, downloadXlsx, todayStamp } from "@/lib/product-excel";
+import { variantCount } from "@/lib/product-sheet.lib";
 import { IconButton, Note, SellerButton } from "@/components/seller-ui";
 import { BackIcon, backClassName, FlowIntro, FlowOrb, FlowStage, GenCard, GenFoot, PILL_BUTTON_CLASS, type GenStep } from "../add-flow.client";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
@@ -146,6 +148,7 @@ function FieldSelect({
 
 export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
   const t = useTranslations("bulkFileImport");
+  const tProducts = useTranslations("products.importExport");
   const productStoreId = useProductStoreId();
   const productsHref = useProductsHref();
   const locale = useLocale();
@@ -510,7 +513,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
           </SellerButton>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" className={PILL_BUTTON_CLASS} onClick={() => void downloadXlsx([PRODUCT_EXCEL_TEMPLATE_ROW], { fileName: "tallaby-products-template.xlsx", header: PRODUCT_EXCEL_COLUMNS })}>
+          <button type="button" className={PILL_BUTTON_CLASS} onClick={() => void downloadProductTemplate(productStoreId, locale).catch(() => toast.error(tProducts("templateFailed")))}>
             <Download aria-hidden />
             {t("stage.template")}
           </button>
@@ -805,6 +808,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
                       {" · "}
                       {t("sample.photos")} <span className="tabular-nums">{number(row.images.length)}</span>
                     </small>
+                    {row.options.length > 0 && <small className="block text-xs text-(--s-muted)">{t("sample.variants", { count: variantCount(row.options) })}</small>}
                     <small className="block text-xs text-(--s-faint)">
                       {row.flagged ? t("sample.flagged") : needsAiCopy(row) ? t("sample.ai") : t("sample.fromFile")}
                     </small>
@@ -830,6 +834,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
                       <td className="p-2 tabular-nums">{number(row.row)}</td>
                       <td className="max-w-56 truncate p-2" dir="auto">
                         {row.name.ar ?? row.name.en}
+                        {row.options.length > 0 && <small className="block text-xs text-(--s-muted)">{t("sample.variants", { count: variantCount(row.options) })}</small>}
                       </td>
                       <td className="p-2 tabular-nums">{number((row.salePiastres ?? row.listPiastres) / 100)}</td>
                       <td className="p-2 tabular-nums">{row.stock === null ? "—" : number(row.stock)}</td>

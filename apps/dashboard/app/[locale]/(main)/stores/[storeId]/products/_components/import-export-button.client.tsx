@@ -15,7 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   bulkUploadProductsAction,
   bulkInsertProductsAction,
@@ -30,12 +30,14 @@ import {
 } from "@workspace/ui/components/dialog";
 import { IconTile, Modal, SellerButton } from "@/components/seller-ui";
 import {
+  downloadProductTemplate,
   downloadXlsx,
-  productsToExcelRows,
+  productsToSheetRows,
   todayStamp,
-  PRODUCT_EXCEL_COLUMNS,
-  PRODUCT_EXCEL_TEMPLATE_ROW,
 } from "@/lib/product-excel";
+import { sheetHeaders, variantCount } from "@/lib/product-sheet.lib";
+import { useAccountMoney } from "@/components/account-money.client";
+import { Money } from "@/components/money";
 import { ExcelUpdateDialog } from "../excel-update/excel-update.client";
 import { IMPORT_FILE_MAX_BYTES, importBatches } from "./import-batches.lib";
 import { exportFilteredProductsAction, listFilteredProductIdsAction } from "./products-list.server";
@@ -58,7 +60,9 @@ export function ImportExportButton({
   const productStoreId = useProductStoreId();
   const productsHref = useProductsHref();
   const t = useTranslations("products.importExport");
+  const locale = useLocale() === "en" ? "en" : "ar";
   const tBulk = useTranslations("bulkFileImport");
+  const { unit } = useAccountMoney();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -89,7 +93,7 @@ export function ImportExportButton({
 
     startTransition(async () => {
       try {
-        const res = await bulkUploadProductsAction(formData);
+        const res = await bulkUploadProductsAction(productStoreId, formData);
         if (res?.success) {
           setPreview({
             valid: res.valid || [],
@@ -125,6 +129,7 @@ export function ImportExportButton({
       let left = preview.valid;
       let inserted = 0;
       const refused: { row: number; message: string }[] = [];
+      const noPhoto: number[] = [];
       let stopped: string | null = null;
       for (const batch of importBatches(preview.valid)) {
         const res = await bulkInsertProductsAction(productStoreId, batch).catch(() => null);
@@ -134,6 +139,7 @@ export function ImportExportButton({
         }
         inserted += res.inserted;
         refused.push(...res.errors);
+        noPhoto.push(...res.photosMissing);
         left = left.slice(batch.length);
         setProgress({ done: total - left.length, total });
       }
@@ -145,6 +151,7 @@ export function ImportExportButton({
       else toast.success(t("inserted", { inserted }));
 
       const finished = left.length === 0 && refused.length === 0;
+      if (noPhoto.length > 0) toast.warning(t("photosMissing", { rows: noPhoto.slice(0, 20).join(locale === "ar" ? "، " : ", ") }), { duration: 15_000 });
       setPreview(finished ? null : { valid: left, invalid: [...preview.invalid, ...refused] });
       if (finished) setOpen(false);
     });
@@ -164,9 +171,9 @@ export function ImportExportButton({
           toast.error(t("nothingToExport"));
           return;
         }
-        await downloadXlsx(productsToExcelRows(res.products), {
+        await downloadXlsx(productsToSheetRows(res.products, locale), {
           fileName: `vendor-products-${todayStamp()}.xlsx`,
-          header: PRODUCT_EXCEL_COLUMNS,
+          header: sheetHeaders(locale),
         });
         toast.success(t("exported", { count: res.products.length }));
       } catch (err) {
@@ -193,10 +200,7 @@ export function ImportExportButton({
   const handleDownloadTemplate = async () => {
     setMenuOpen(false);
     try {
-      await downloadXlsx([PRODUCT_EXCEL_TEMPLATE_ROW], {
-        fileName: "tallaby-products-template.xlsx",
-        header: PRODUCT_EXCEL_COLUMNS,
-      });
+      await downloadProductTemplate(productStoreId, locale);
     } catch (err) {
       console.error(err);
       toast.error(t("templateFailed"));
@@ -282,34 +286,41 @@ export function ImportExportButton({
                 {progress && <p className="mt-1">{t("keepOpen")}</p>}
               </div>
 
-              <div className="border rounded-md">
-                <div className="max-h-64 overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-muted">
-                        <th className="text-start p-2">{t("columns.row")}</th>
-                        <th className="text-start p-2">{t("columns.title")}</th>
-                        <th className="text-start p-2">{t("columns.sku")}</th>
-                        <th className="text-start p-2">{t("columns.categoryId")}</th>
-                        <th className="text-start p-2">{t("columns.price")}</th>
-                        <th className="text-start p-2">{t("columns.variants")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(preview.valid || []).map((r) => (
-                        <tr key={`valid-${r.row}`} className="border-t">
-                          <td className="p-2">{r.row}</td>
-                          <td className="p-2">{r.product.title}</td>
-                          <td className="p-2" dir="ltr">{r.product.sku}</td>
-                          <td className="p-2" dir="ltr">{r.product.categoryId}</td>
-                          <td className="p-2" dir="ltr">{`{base:${r.product.price.base}, list:${r.product.price.list}, final:${r.product.price.final}}`}</td>
-                          <td className="p-2">{r.variants?.length || 0}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <ul className="max-h-80 divide-y overflow-auto rounded-md border text-sm">
+                {preview.valid.map(({ row, product, options, variants }) => {
+                  const count = variantCount(options) || variants.length;
+                  return (
+                    <li key={`valid-${row}`} className="flex items-start gap-3 p-3">
+                      <span className="mt-0.5 shrink-0 text-xs text-muted-foreground tabular-nums">{row}</span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <b className="block font-medium" dir="auto">
+                          {(locale === "ar" && product.arabic?.title) || product.title}
+                        </b>
+                        <span className="block text-xs text-muted-foreground">
+                          <span dir="auto">{product.categoryLabel}</span> · <span dir="ltr">{product.sku}</span>
+                          {product.keepDraft && <> · {t("draft")}</>}
+                        </span>
+                        {options.map((option) => (
+                          <span key={option.name} className="flex flex-wrap items-center gap-1 text-xs">
+                            <span className="text-muted-foreground" dir="auto">{option.name}:</span>
+                            {option.values.map((value) => (
+                              <span key={value} className="rounded-full bg-muted px-2 py-0.5" dir="auto">{value}</span>
+                            ))}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="shrink-0 space-y-1 text-end text-xs">
+                        <span className="block text-sm font-medium">
+                          <Money value={product.price.final} locale={locale} unit={unit} />
+                        </span>
+                        <span className="block text-muted-foreground">
+                          {count > 0 ? t("variantStock", { count, stock: product.quantity }) : t("stock", { stock: product.quantity })}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
 
               {preview.invalid.length > 0 && (
                 <div className="border rounded-md p-3 bg-red-50 dark:bg-red-950/40">

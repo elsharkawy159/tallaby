@@ -613,6 +613,7 @@
     },
     "./products/file-rows": "./src/products/file-rows/index.ts",
     "./products/file-rows/import-headers": "./src/products/file-rows/import-headers.lib.ts",
+    "./products/file-rows/product-sheet": "./src/products/file-rows/product-sheet.lib.ts",
     "./products/file-rows/read-sheet": "./src/products/file-rows/read-sheet.client.ts",
     "./products/added-via": {
       "types": "./src/products/added-via.lib.ts",

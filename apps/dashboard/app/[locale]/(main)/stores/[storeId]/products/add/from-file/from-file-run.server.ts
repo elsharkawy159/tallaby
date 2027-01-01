@@ -1,14 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { and, count, db, desc, eq, inArray, isNull, products, sellers } from "@workspace/db";
-import { fetchPublicImage } from "@workspace/lib/agents/server";
 import { isPaidActive } from "@workspace/lib/billing";
 import { BULK_PRODUCTS_PER_CREDIT, creditsForItems, PDF_PAGES_PER_CREDIT } from "@workspace/lib/billing/credit-costs";
 import { claimAiCredits, getAiCreditStatus, refundAiCredit, type AiCreditClaim } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { createProduct, setProductPublished } from "@/actions/products";
 import { getServiceClient } from "@workspace/db/supabase/service";
-import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
+import { matchStoreCategory } from "@/lib/product-sheet.lib";
+import { requireProductStore, taxonomyScopeOf } from "@/lib/products/product-store.server";
+import { loadSellerTaxonomyOptions } from "../../categories-brands/categories-brands.data";
+import { importRowImages, removeImages } from "@/lib/products/row-images.server";
 import { ensureTaxonomyItem } from "../../categories-brands/categories-brands.server";
 import { loadAllCategories } from "./from-file-categories.server";
 import {
@@ -64,10 +65,6 @@ const RESULT_CACHE_MS = 10 * 60_000;
 
 /** Page-level maxDuration is 60 s: copy, then photos, then saving, with time left to answer. */
 const COPY_BUDGET_MS = 28_000;
-const IMAGES_BUDGET_MS = 12_000;
-const IMAGE_TIMEOUT_MS = 6_000;
-const IMAGES_AT_ONCE = 5;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** Same multiplier as the autofill: Pro's credits need a higher abuse guard. */
 const PRO_DAILY_MULTIPLIER = 10;
@@ -175,7 +172,7 @@ export async function mapColumns(sellerId: string, input: MapColumnsInput): Prom
       budgetMs: 25_000,
     });
     // Where the model said nothing, the code's guess can still fill the gap.
-    const merged = Object.fromEntries(Object.entries(object).map(([field, value]) => [field, value ?? guess[field as BulkField]]));
+    const merged = { ...guess, ...Object.fromEntries(Object.entries(object).map(([field, value]) => [field, value ?? guess[field as BulkField]])) };
     return { ok: true, mapping: cleanMapping(merged as Partial<ColumnMapping>, columnCount), source: "ai" };
   } catch (error) {
     logError("bulk column mapping failed", error);
@@ -319,75 +316,6 @@ async function claimGroups(
   return { groups, ranOut: false, claimFailed: false };
 }
 
-// ── Photos ──────────────────────────────────────────────────────────────────
-
-const todayFolder = () => new Date().toISOString().slice(0, 10);
-
-// The products bucket has no write policies (0153): the service role, after the seller check.
-type SessionStorage = ReturnType<typeof getServiceClient>;
-
-/**
- * The photo links of every row, stored the way the dashboard's image import
- * stores them. A link passes the MCP tools' SSRF guard first: https only, no
- * private addresses, each redirect checked, and the bytes must really be a JPEG,
- * PNG or WebP. A photo that fails never fails its product; it is noted instead.
- */
-async function importRowImages(storage: SessionStorage, rows: readonly ValidRow[]): Promise<Map<number, { paths: string[]; failed: boolean }>> {
-  const deadline = Date.now() + IMAGES_BUDGET_MS;
-  const jobs = rows.flatMap((row) => row.images.map((url, index) => ({ row: row.row, url, index })));
-  const stored = new Map<number, { path: string; index: number }[]>();
-  const failed = new Set<number>();
-
-  const runJob = async (job: (typeof jobs)[number]) => {
-    if (Date.now() > deadline) {
-      failed.add(job.row);
-      return;
-    }
-    try {
-      const original = await fetchPublicImage(job.url, { maxBytes: MAX_IMAGE_BYTES, timeoutMs: IMAGE_TIMEOUT_MS });
-      const image = await shrinkStoredPhoto({ ...original, bytes: original.bytes as Uint8Array<ArrayBuffer> }, "catalog");
-      const path = `${todayFolder()}/${randomUUID()}.${image.ext}`;
-      const { data, error } = await storage.storage
-        .from("products")
-        .upload(path, image.bytes, { contentType: image.mime, cacheControl: "31536000", upsert: false });
-      if (error || !data?.path) {
-        failed.add(job.row);
-        return;
-      }
-      stored.set(job.row, [...(stored.get(job.row) ?? []), { path: data.path, index: job.index }]);
-    } catch {
-      failed.add(job.row);
-    }
-  };
-
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(IMAGES_AT_ONCE, jobs.length) }, async () => {
-      while (next < jobs.length) await runJob(jobs[next++]!);
-    }),
-  );
-
-  return new Map(
-    rows.map((row) => [
-      row.row,
-      {
-        // In the order the seller listed them: the first one is the main photo.
-        paths: (stored.get(row.row) ?? []).sort((a, b) => a.index - b.index).map((image) => image.path),
-        failed: failed.has(row.row),
-      },
-    ]),
-  );
-}
-
-/** Nothing points at a photo whose product was not saved. */
-async function removeImages(storage: SessionStorage, paths: readonly string[]): Promise<void> {
-  if (paths.length === 0) return;
-  await storage.storage
-    .from("products")
-    .remove([...paths])
-    .catch(() => {});
-}
-
 // ── Categories ──────────────────────────────────────────────────────────────
 
 /** The category this seller uses most, for a product the code can't place. */
@@ -411,6 +339,11 @@ function mostCommon(values: readonly string[]): string | null {
     if (!best || total > (counts.get(best) ?? 0)) best = value;
   }
   return best;
+}
+
+async function loadStoreCategories(storeId: string) {
+  const store = await requireProductStore(storeId, { read: true, staff: "products.add" });
+  return (await loadSellerTaxonomyOptions(taxonomyScopeOf(store), { brands: false })).categories;
 }
 
 /** Each name once per batch: `ensureTaxonomyItem` finds or adds it in the batch store's list (F-87d). */
@@ -591,6 +524,9 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
     }
     const names = categoryNames(tree);
 
+    // "Men › Shirts" picks that very category; its name alone could be another one's.
+    const storeCategories = ready.some(({ row }) => row.categoryPath) ? await loadStoreCategories(options.storeId) : [];
+
     const now = new Date().toISOString();
     for (const { row, sku, ai, copy, pick } of prepared) {
       const photos = images.get(row.row) ?? { paths: [], failed: false };
@@ -618,14 +554,14 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
       if (buildPlainVariants(row, sku).ignored) notes.push("variantsIgnored");
 
       const [sellerCategoryId, sellerBrandId] = await Promise.all([
-        row.category ? storeCategory({ name: row.category }) : strongCategory ? storeCategory({ sourceId: categoryId }) : null,
+        matchStoreCategory(storeCategories, row.categoryPath)?.id ?? (row.category ? storeCategory({ name: row.category }) : strongCategory ? storeCategory({ sourceId: categoryId }) : null),
         row.brand ? storeBrand({ name: row.brand }) : null,
       ]);
 
       try {
         const payload = buildProductPayload(row, copy, { sku, categoryId, sellerCategoryId, sellerBrandId, imagePaths: photos.paths, aiWritten: Boolean(ai), now });
         // A product that isn't ready to sell stays hidden; createProduct only knows about photos.
-        const holdBack = options.keepDraft === true || (row.stock === null && !unlimited) || !strongCategory || nameInDoubt;
+        const holdBack = options.keepDraft === true || (row.stock === null && !unlimited) || !strongCategory || nameInDoubt || row.draft;
         const created = await createProduct(
           options.storeId,
           (unlimited ? { ...payload, trackStock: false } : payload) as unknown as Parameters<typeof createProduct>[1],

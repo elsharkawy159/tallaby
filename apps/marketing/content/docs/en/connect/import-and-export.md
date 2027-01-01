@@ -3,9 +3,10 @@ title: Import and export
 description: Move products, orders and ads audiences in and out of your store with files, and what each file holds.
 order: 8
 group: Your data
-updated: 2026-12-27
+updated: 2026-12-31
 sources:
   - apps/dashboard/lib/product-excel.ts
+  - apps/dashboard/lib/product-sheet.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/import-export-button.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/excel-update/excel-update.dto.ts
@@ -31,18 +32,21 @@ The steps are in [import products](/products/import-products). To add one at a t
 
 ## The columns of the template
 
-Press **Import / Export › Download Template** for an empty file.
+Press **Import / Export › Download Template** for a ready file. It has one complete test product, a list of your store's categories, and a sheet that explains each column. Delete the test product before you upload.
 
 | Column | What to write |
 | --- | --- |
-| Title | The product's name. Required |
-| SKU | Your code. Left empty, one is made for you |
-| Description, Quantity, Condition | The text, the stock, and for example `new` |
-| Category, Brand | Their names |
-| Base Price, List Price | The price before the discount |
-| Final Price | What the customer pays |
-| Images | Photo links, with `;` between them |
-| Is Active | `true` or `false` |
+| Name (Arabic), Name (English) | The product's name. Needed in at least one language |
+| Price, Sale price | The price is needed. The sale price is lower, and customers pay it |
+| Stock per variant | The stock of each size or color, not the total |
+| Option 1, Values 1 | Such as Size, then `S, M, L`. The same for options 2 and 3 |
+| Photo links | Links that start with `https`, with `;` between them |
+| Category, Brand | Your store's, or a new name that we add for you |
+| Description, Search title, Search description | Optional |
+| SKU, Weight (grams), Condition | Optional. Leave the SKU empty and one is made for you |
+| Status | Active or Draft |
+
+Files made from the previous template still work.
 
 ## Change many products with Excel
 
@@ -58,7 +62,7 @@ One sheet takes up to 3,000 rows. Don't change the id columns, because they find
 
 | What | Where | File |
 | --- | --- | --- |
-| Products | **Products › Import / Export › Export Products** | Excel, with the template's columns |
+| Products | **Products › Import / Export › Export Products** | Excel, with the template's columns and the options. If variants differ in price or stock, it has the first one's |
 | Orders | **Orders › Export** | Excel, with the customer, address, products and amounts |
 | An ads audience | **Customers › Customers › Export audience** | CSV for Meta or TikTok |
 

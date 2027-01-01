@@ -1,3 +1,4 @@
+import type { SheetOptionProblem } from "./product-sheet.lib";
 import { z } from "zod";
 
 /** Products in a seller's file: the limits and the columns. The browser reads the file; a server checks every row again. */
@@ -57,6 +58,17 @@ export const BULK_FIELDS = [
   "images",
   "colors",
   "sizes",
+  "option1",
+  "values1",
+  "option2",
+  "values2",
+  "option3",
+  "values3",
+  "weight",
+  "condition",
+  "seoTitle",
+  "seoDescription",
+  "status",
 ] as const;
 export type BulkField = (typeof BULK_FIELDS)[number];
 
@@ -85,12 +97,23 @@ export const mappedRowSchema = z
     images: cell,
     colors: cell,
     sizes: cell,
+    option1: cell,
+    values1: cell,
+    option2: cell,
+    values2: cell,
+    option3: cell,
+    values3: cell,
+    weight: cell,
+    condition: cell,
+    seoTitle: cell,
+    seoDescription: cell,
+    status: cell,
   })
   .strict();
 export type MappedRow = z.infer<typeof mappedRowSchema>;
 
 /** Why a row can't be added. Labels: `bulkFileImport.problems.*`. */
-export type BulkProblem = "noName" | "noPrice" | "badPrice" | "badSku" | "duplicateSku" | "duplicateRow" | "noCategory";
+export type BulkProblem = "noName" | "noPrice" | "badPrice" | "badSku" | "duplicateSku" | "duplicateRow" | "noCategory" | SheetOptionProblem;
 
 /** Why a product was saved as a draft, or what it lost. Labels: `bulkFileImport.notes.*`. */
 export type BulkNote =

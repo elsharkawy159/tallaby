@@ -4,11 +4,11 @@ import { importBatches } from "./import-batches.lib";
 const row = (n: number, text = "") => ({ row: n, product: { title: `Product ${n}`, description: text } });
 
 describe("importBatches", () => {
-  it("sends 25 rows a request, every row once and in order", () => {
+  it("sends 10 rows a request, every row once and in order", () => {
     const rows = Array.from({ length: 1643 }, (_, n) => row(n + 2));
     const batches = importBatches(rows);
-    expect(batches).toHaveLength(66);
-    expect(Math.max(...batches.map((batch) => batch.length))).toBe(25);
+    expect(batches).toHaveLength(165);
+    expect(Math.max(...batches.map((batch) => batch.length))).toBe(10);
     expect(batches.flat()).toEqual(rows);
   });
 
@@ -19,7 +19,7 @@ describe("importBatches", () => {
   });
 
   it("sends a row over the limit on its own, and nothing for no rows", () => {
-    expect(importBatches([row(1), row(2, "x".repeat(500)), row(3)], 25, 300).map((batch) => batch.length)).toEqual([1, 1, 1]);
+    expect(importBatches([row(1), row(2, "x".repeat(500)), row(3)], 10, 300).map((batch) => batch.length)).toEqual([1, 1, 1]);
     expect(importBatches([])).toEqual([]);
   });
 });

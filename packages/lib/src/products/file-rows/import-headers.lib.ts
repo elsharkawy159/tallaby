@@ -1,3 +1,5 @@
+import { PRODUCT_SHEET_HEADERS, PRODUCT_SHEET_KEYS, type ProductSheetKey } from "./product-sheet.lib";
+
 /**
  * Header contract for the vendor product spreadsheet.
  *
@@ -22,8 +24,18 @@ export const splitImageCell = (cell: unknown): string[] =>
     .map((image) => image.trim())
     .filter(Boolean);
 
+/** Our sheet's columns whose value is kept under another name. */
+const RECORD_KEYS: Partial<Record<ProductSheetKey, string>> = { price: "price.base", salePrice: "price.final", status: "isActive" };
+
 /** Human header (normalized) → internal key. `price.*` keys nest under `price`. */
 export const PRODUCT_IMPORT_HEADER_MAP: Record<string, string> = {
+  // Both languages of the sheet Download Template and Export write.
+  ...Object.fromEntries(
+    PRODUCT_SHEET_KEYS.flatMap((key) => Object.values(PRODUCT_SHEET_HEADERS[key]).map((header) => [normalizeHeaderKey(header), RECORD_KEYS[key] ?? key])),
+  ),
+  seo_title: "seoTitle",
+  seo_description: "seoDescription",
+  // The columns before 2026-12-31; files made from the old template keep working.
   title: "title",
   name: "title",
   sku: "sku",
