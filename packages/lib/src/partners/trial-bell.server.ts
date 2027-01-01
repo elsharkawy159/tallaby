@@ -7,7 +7,7 @@ import { trialEndSql } from "../billing/order-lock.server";
 import { merchantNameSql } from "../referrals/referrals.server";
 import { ringPartner } from "./bell.server";
 
-/** A new trial lasts 3 days (`ORDER_GRACE_DAYS_NEW`), so never on the day they sign up. */
+/** Days left when the bell rings; a trial lasts `ORDER_GRACE_DAYS_NEW` days. */
 const DAYS_BEFORE = 2;
 const PAGE = 100;
 

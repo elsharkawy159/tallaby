@@ -1,6 +1,7 @@
 # Seller top-up rules
 
-Owner decision, 2026-11-17, updated 2026-12-29 (the smallest top-up is EGP 300, it was EGP 200), 2026-12-22 (EGP wallet: every seller, new or older, tops up at
+Owner decision, 2026-11-17, updated 2027-01-01 (the trial is 7 days for every seller,
+it was 3), 2026-12-29 (the smallest top-up is EGP 300, it was EGP 200), 2026-12-22 (EGP wallet: every seller, new or older, tops up at
 least EGP 200 within 3 days of creating the store), 2026-12-01 (orders are no longer
 hidden) and 2026-12-03 (3-day trial, the emails, Google Search Console). This file is the source of truth for what a seller gets before
 their first top-up and what happens when the trial ends. It replaces
@@ -13,8 +14,8 @@ switch that has been on in production since 2026-11-06; the wallet moved back
 to EGP on 2026-12-22, `docs/plans/egp-pricing.md`). They change no money or
 ledger logic.
 
-**The rule since 2026-12-22 (owner):** every seller, new and older, must top up
-at least **EGP 300** (EGP 200 until 2026-12-29) within **3 days of creating the store** to keep taking
+**The rule (owner, 2026-12-22; 7 days since 2027-01-01):** every seller, new and older, must top up
+at least **EGP 300** (EGP 200 until 2026-12-29) within **7 days of creating the store** (3 until 2027-01-01) to keep taking
 orders. EGP 300 covers 150 Free orders at EGP 2. The smallest top-up is EGP 300,
 the largest EGP 20,000, with no VAT. Plus and Pro pay no order fee. A balance
 held in US dollars before 2026-12-22 was converted to EGP at that day's rate.
@@ -35,15 +36,16 @@ Everything below describes a seller who is **not activated**.
 
 | Seller | Trial length | Counted from |
 |---|---|---|
-| Every seller, new or older (owner, 2026-12-22) | 3 days | sign-up, but never before 2026-11-09 00:00 Cairo |
+| Every seller, new or older (owner, 2027-01-01) | 7 days | sign-up, but never before 2026-11-09 00:00 Cairo |
 
 The three cohorts that used to differ (14 days before 2026-11-16, 7 days until
-2026-12-04, 3 days after) all give 3 days now: `ORDER_GRACE_DAYS`,
+2026-12-04, 3 days after) all give 7 days now: `ORDER_GRACE_DAYS`,
 `ORDER_GRACE_DAYS_SHORT` and `ORDER_GRACE_DAYS_NEW` in
-`packages/lib/src/billing/order-lock.lib.ts` are all 3, and the two dates
+`packages/lib/src/billing/order-lock.lib.ts` are all 7, and the two dates
 (`SHORT_GRACE_FROM`, `NEW_GRACE_FROM`) stay only so no import breaks. A seller
-whose 3 days already ran out before 2026-12-22 and who never topped up is offline
-until one top-up of EGP 300 or more.
+who never topped up and is still inside their 7 days comes back online when the
+2027-01-01 change is deployed; one whose 7 days ran out stays offline until one
+top-up of EGP 300 or more.
 
 The trial ends on its last day only. The number of orders received does not
 shorten it.
@@ -72,16 +74,16 @@ shorten it.
 Arabic, each once. The ones about the top-up stop as soon as the seller is
 activated or a manual top-up is in review.
 
-| When (3-day trial) | Email |
+| When (7-day trial) | Email |
 |---|---|
 | Store created | "Your store is ready", with the free days and the first top-up (EGP 300) |
 | 24 hours after sign-up | Finish your store, only while it isn't set up |
-| 24 hours before the trial ends (48 hours after sign-up) | Your store goes offline within 24 hours |
-| The trial ended (72 hours) | Your store is offline |
+| 24 hours before the trial ends (6 days after sign-up) | Your store goes offline within 24 hours |
+| The trial ended (7 days) | Your store is offline |
 | 2 days after that email | Still offline, the last reminder |
 
-Every seller has the 3-day trial now, so the emails above are the only schedule (the
-older 7-day setup reminder stays in the code). Caps and details:
+Each email goes once, ever: a seller who got one under the 3-day trial doesn't get it
+again. A seller from before 2026-12-04 can also get the older day-7 setup reminder. Caps and details:
 [`email-inventory.md`](email-inventory.md).
 
 A WhatsApp message also goes once, ever, to a seller whose stores went offline this way (only with a published store that has an active product), asking for one top-up, between 10:00 and 21:00 Cairo (ROADMAP.md F-138, [`whatsapp.md`](whatsapp.md) §11).

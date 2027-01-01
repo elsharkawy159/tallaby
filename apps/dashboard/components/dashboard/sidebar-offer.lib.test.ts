@@ -18,12 +18,12 @@ const base = { free: true, lock: ORDERS_UNLOCKED, firstTopUpAt: null, upgradeHid
 
 describe("sidebarOffer", () => {
   it("asks a new seller for the first top-up, with the trial's days left", () => {
-    expect(sidebarOffer({ ...base, lock: newSeller(1) })).toEqual({ kind: "topUp", orders: 150, daysLeft: 3 });
-    expect(sidebarOffer({ ...base, lock: newSeller(49) })).toEqual({ kind: "topUp", orders: 150, daysLeft: 1 });
+    expect(sidebarOffer({ ...base, lock: newSeller(1) })).toEqual({ kind: "topUp", orders: 150, daysLeft: 7 });
+    expect(sidebarOffer({ ...base, lock: newSeller(145) })).toEqual({ kind: "topUp", orders: 150, daysLeft: 1 });
   });
 
   it("keeps asking once the trial is over, and after the plans card was hidden", () => {
-    expect(sidebarOffer({ ...base, lock: newSeller(100), upgradeHidden: true })).toEqual({ kind: "topUp", orders: 150, daysLeft: 0 });
+    expect(sidebarOffer({ ...base, lock: newSeller(200), upgradeHidden: true })).toEqual({ kind: "topUp", orders: 150, daysLeft: 0 });
   });
 
   it("asks for nothing while a top-up is in review", () => {

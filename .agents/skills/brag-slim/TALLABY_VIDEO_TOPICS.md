@@ -287,12 +287,12 @@ Whenever you are asked for a video, or once a week on the daily run:
 - **Pain:** monthly fees that eat the profit of a small seller.
 - **Hooks:** "مفيش اشتراك شهري." / "بتدفع بس لما يجيلك أوردر."
 - **Show:** Plan & usage page; a delivered order with the fee line.
-- **Facts (use exactly):** **$0.03 per new order** on the Free plan (about جنيه ونصف), taken from the store wallet, no monthly fee, and **3 free days** from sign-up; then one wallet top-up from $5 keeps the store online. The Free plan allows 3 stores. Say "جنيه ونصف تقريبًا على كل أوردر جديد"; never "only delivered orders". Don't add other promises.
+- **Facts (use exactly):** **$0.03 per new order** on the Free plan (about جنيه ونصف), taken from the store wallet, no monthly fee, and **7 free days** from sign-up; then one wallet top-up from $5 keeps the store online. The Free plan allows 3 stores. Say "جنيه ونصف تقريبًا على كل أوردر جديد"; never "only delivered orders". Don't add other promises.
 - **Status:** ✅ (agreed business model, `PLAN.md` §13). Re-check §13 before each use.
 
-### E-02 · Try it free for 3 days ✅
+### E-02 · Try it free for 7 days ✅
 - **Pain:** "I don't want to pay before I try."
-- **Hooks:** "جرّب 3 أيام ببلاش." / "ابدأ النهارده… وادفع لما تبيع."
+- **Hooks:** "جرّب 7 أيام ببلاش." / "ابدأ النهارده… وادفع لما تبيع."
 - **Show:** the sign-up's last page, which names the free days.
 - **Status:** ✅
 

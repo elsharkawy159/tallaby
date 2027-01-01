@@ -26,27 +26,25 @@ import { isPaidActive } from "./billing.lib";
  * from then), and ends at the earlier of its days later or the seller's second
  * real order since it started. Sellers created before SHORT_GRACE_FROM get
  * ORDER_GRACE_DAYS; from SHORT_GRACE_FROM, ORDER_GRACE_DAYS_SHORT; from
- * NEW_GRACE_FROM, ORDER_GRACE_DAYS_NEW. Every cohort gets 3 days since the EGP switch (owner, 2026-12-22); the three names and dates stay so no import breaks. Before billing is live
+ * NEW_GRACE_FROM, ORDER_GRACE_DAYS_NEW. Every cohort gets 7 days (owner, 2027-01-01; 3 days from 2026-12-22); the three names and dates stay so no import breaks. Before billing is live
  * nothing applies.
  */
-export const ORDER_GRACE_DAYS = 3;
+export const ORDER_GRACE_DAYS = 7;
 /** The window of sellers created from SHORT_GRACE_FROM until NEW_GRACE_FROM. */
-export const ORDER_GRACE_DAYS_SHORT = 3;
-/** The window of sellers created on or after NEW_GRACE_FROM: what tallaby.com promises a new seller (owner, 2026-12-03). */
-export const ORDER_GRACE_DAYS_NEW = 3;
+export const ORDER_GRACE_DAYS_SHORT = 7;
+/** The window of sellers created on or after NEW_GRACE_FROM: what tallaby.com promises a new seller (owner, 2027-01-01). */
+export const ORDER_GRACE_DAYS_NEW = 7;
 /** 2026-11-09 00:00 Cairo: the owner's decision; nobody's grace starts earlier. */
 export const ORDER_GRACE_START_FLOOR = "2026-11-09T00:00:00+02:00";
 /**
- * Cohort boundary (owner, 2026-11-15): once 7 days against 14, both 3 days now; earlier
+ * Cohort boundary (owner, 2026-11-15): once 7 days against 14, the same now; earlier
  * and later sellers differ only by name. Either way the stores go offline when
  * the days run out (owner, 2026-11-17).
  */
 export const SHORT_GRACE_FROM = "2026-11-16T00:00:00+02:00";
 /**
- * Sellers created at or after this instant (Cairo) get the 3-day window (owner,
- * 2026-12-03: "new stores who sign up after next deployment"). It must not be
- * earlier than the deploy. Deploying
- * later than this? Move it to the deploy time first.
+ * Cohort boundary (owner, 2026-12-03): sellers created at or after this instant
+ * (Cairo) once got 3 days against 7. Every cohort has the same days now.
  */
 export const NEW_GRACE_FROM = "2026-12-04T00:00:00+02:00";
 

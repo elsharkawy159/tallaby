@@ -10,7 +10,7 @@ Status: **P5 done on production 2026-12-23** (0217 applied, `billing_switch_to_e
 
 | Item | Value |
 |---|---|
-| Free | EGP 2 per order; the seller must top up at least EGP 200 within 3 days |
+| Free | EGP 2 per order; the seller must top up at least EGP 200 within 3 days (7 days since 2027-01-01, `docs/seller-top-up-rules.md`) |
 | Basic (today's `growth`, shown as "Plus") | EGP 499 / month, EGP 4,990 / year (10 months, 2 free; shown as about EGP 416 / month), no order fee |
 | Pro | EGP 1,499 / month, EGP 14,990 / year, no order fee |
 | Wallet and top-ups | EGP. Minimum top-up EGP 200 (covers 100 Free orders) |

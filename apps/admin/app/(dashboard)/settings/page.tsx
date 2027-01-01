@@ -4,6 +4,7 @@ import { logServerError } from "@workspace/db/log";
 import { BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { getPlatformSettingsForAdmin, type AdminPlatformSettings } from "@workspace/lib/admin/server";
+import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders/platform-fee";
 import { DEFAULT_PLAN, PLANS, aiCreditsMonthlyShown, planName, type PlanId } from "@workspace/lib/plans";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
@@ -220,7 +221,7 @@ async function PlatformSettings({ me }: { me: AdminUser }) {
               ],
               [
                 "Free trial",
-                billingLive ? `None. Every seller tops up at least ${egp(TOP_UP_MIN_PIASTRES)} within 3 days.` : `${FEE_TRIAL_DAYS} days from the seller's first store`,
+                billingLive ? `None. Every seller tops up at least ${egp(TOP_UP_MIN_PIASTRES)} within ${ORDER_GRACE_DAYS_NEW} days.` : `${FEE_TRIAL_DAYS} days from the seller's first store`,
               ],
               [
                 "Wallets",

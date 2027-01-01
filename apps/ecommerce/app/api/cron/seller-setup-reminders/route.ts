@@ -13,8 +13,8 @@ export const maxDuration = 300;
  * Hourly: every seller reminder email. First the trial and weekly emails, sent
  * by the backend in one batch (ROADMAP.md F-113, F-126), because "your store
  * goes offline" can't wait; then the store setup reminders (F-94, 0170). Sellers
- * whose store isn't set up get `day1` after 24 hours and, unless they have the
- * 3-day trial, `day7` after 7 days, one email per seller per run, oldest due
+ * whose store isn't set up get `day1` after 24 hours and, unless they signed up from
+ * 2026-12-04, `day7` after 7 days, one email per seller per run, oldest due
  * first, within the run's cap, the setup cap and what's left of the day's shared
  * cap; the rest go next run. The backend re-checks and claims each one, so a
  * doubled or retried run never sends twice. A failure of one part doesn't stop

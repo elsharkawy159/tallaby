@@ -147,7 +147,7 @@ Settings                          /stores/[id]/settings               S  (store 
 | Step | What happens | Friction |
 |---|---|---|
 | Signup 1/2 | Google, or email + password (+ confirm) | None: the Google callback already sends a user with no seller row straight to `/signup` (checked 2026-12-13, F-145h) |
-| Signup 2/2 | Brand name, address, phone, industry, store language | 5 questions before the seller sees anything. **The 3-day trial is never mentioned**, yet its clock starts here |
+| Signup 2/2 | Brand name, address, phone, industry, store language | 5 questions before the seller sees anything. **The 7-day trial is never mentioned**, yet its clock starts here |
 | Created | Seller, primary store, **Tallaby Classic installed**, pages and forms | The theme counts as "chosen" at once |
 | Lands on | `/?welcome=1&signup=…` | The query stays in the address bar |
 | Home | Setup ring (starts at 1/4) and cards: **Get the app** (non-iOS), product, theme ✓, identity, domain (opt.), SEO (opt.), wallet. Then **every empty metric block** | See §4.2 |
