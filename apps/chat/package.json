@@ -4,14 +4,16 @@
   "private": true,
   "scripts": {
     "widget": "node widget/build.mjs",
-    "dev": "pnpm widget && next dev --webpack -p 3007",
+    "dev": "pnpm widget && next dev --webpack -p 3008",
     "build": "pnpm widget && next build",
-    "start": "next start -p 3007",
+    "start": "next start -p 3008",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.89.0",
     "@workspace/ai-chat-ui": "workspace:*",
     "@workspace/chat-agent": "workspace:*",
     "@workspace/db": "workspace:*",
@@ -19,6 +21,7 @@
     "@workspace/redis": "workspace:*",
     "@workspace/store-chat-ui": "workspace:*",
     "@workspace/ui": "workspace:*",
+    "lucide-react": "^0.562.0",
     "next": "16.5.1",
     "next-intl": "^4.14.2",
     "react": "19.2.8",

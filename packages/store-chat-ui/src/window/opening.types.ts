@@ -6,7 +6,7 @@ export type ChatContact = { whatsapp: string | null; phone: string | null; addre
 type Word =
   | "title" | "isAi" | "welcome" | "notice" | "canBeWrong" | "messages" | "you" | "assistant" | "input" | "placeholder" | "send" | "stop" | "working" | "stopped" | "retry"
   | "questions" | "latest" | "failed" | "later" | "off" | "closed" | "closedNoContact" | "whatsapp" | "myOrders" | "comma" | "before" | "inStock" | "preorder" | "soldOut"
-  | "viewProduct" | "priceOnSite" | "deliveryTo" | "free" | "days" | "daysRange" | "freeOver" | "estimate" | "credit";
+  | "viewProduct" | "priceOnSite" | "pricedOn" | "deliveryTo" | "free" | "days" | "daysRange" | "freeOver" | "estimate" | "credit";
 
 /** The chat's words in one language. They come with the opened chat, so a store's pages never carry them. */
 export type ChatTexts = Record<Word, string> & { ready: Record<"greeting" | "thanks" | "contact" | "human" | "order_status" | "unclear" | "noContact", string> };

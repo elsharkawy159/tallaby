@@ -29,6 +29,7 @@
     "libphonenumber-js": "^1.13.17",
     "stripe": "^22.1.1",
     "web-push": "^3.6.7",
+    "xlsx": "^0.18.5",
     "zod": "^4.2.1"
   },
   "types": "index.ts",
@@ -610,6 +611,9 @@
       "types": "./src/store-forms/subscribers.server.ts",
       "default": "./src/store-forms/subscribers.server.ts"
     },
+    "./products/file-rows": "./src/products/file-rows/index.ts",
+    "./products/file-rows/import-headers": "./src/products/file-rows/import-headers.lib.ts",
+    "./products/file-rows/read-sheet": "./src/products/file-rows/read-sheet.client.ts",
     "./products/added-via": {
       "types": "./src/products/added-via.lib.ts",
       "default": "./src/products/added-via.lib.ts"

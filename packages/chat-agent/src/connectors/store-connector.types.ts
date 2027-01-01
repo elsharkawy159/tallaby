@@ -30,6 +30,8 @@ export type ProductFact = {
   /** The price before the discount, only when it is higher. */
   listPrice: number | null;
   currency: string;
+  /** The price is from the seller's own file of this day (YYYY-MM-DD), not from the page now. */
+  pricedOn?: string;
   /** Null: the store doesn't say. */
   available: boolean | null;
   preorder: boolean;

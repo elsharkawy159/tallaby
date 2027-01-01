@@ -588,6 +588,7 @@
     "soldOut": "Not available now",
     "viewProduct": "View product",
     "priceOnSite": "See the price on the website",
+    "pricedOn": "Price as of {date}",
     "deliveryTo": "Delivery to {place}",
     "free": "Free",
     "days": "{count, plural, one {Within # day} other {Within # days}}",

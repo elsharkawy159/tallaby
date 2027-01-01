@@ -27,7 +27,7 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  * - `apps.<root>`: the app store (ROADMAP.md F-124,
  *   docs/superpowers/specs/2026-12-03-app-store-design.md).
  *
- * And three are apps of their own, apps/talent, apps/partners and apps/careers:
+ * And four are apps of their own, apps/talent, apps/partners, apps/careers and apps/chat:
  *
  * - `talent.<root>`: Tallaby Talent, where freelancers manage their profile and
  *   services (ROADMAP.md F-189, docs/superpowers/specs/2026-12-29-tallaby-talent-design.md).
@@ -35,6 +35,8 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  *   what they earn (ROADMAP.md F-202, docs/superpowers/specs/2026-12-30-partners-design.md).
  * - `careers.<root>`: Tallaby Careers, where people apply to work at Tallaby and
  *   the team reviews them (ROADMAP.md F-203, docs/superpowers/specs/2026-12-30-careers-design.md).
+ * - `chat.<root>`: Tallaby Chat for stores that aren't on Tallaby (ROADMAP.md
+ *   F-206f, docs/plans/tallaby-chat.md).
  *
  * All these names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
@@ -53,12 +55,14 @@ export const APPS_SUBDOMAIN = "apps";
 export const TALENT_SUBDOMAIN = "talent";
 export const PARTNERS_SUBDOMAIN = "partners";
 export const CAREERS_SUBDOMAIN = "careers";
+export const CHAT_SUBDOMAIN = "chat";
 
 /** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
 const LOCAL_MARKETING_PORT = 3004;
 const LOCAL_TALENT_PORT = 3005;
 const LOCAL_PARTNERS_PORT = 3006;
 const LOCAL_CAREERS_PORT = 3007;
+const LOCAL_CHAT_PORT = 3008;
 
 function platformOrigin(subdomain: string): string {
   return `${isLocalStorefrontRoot() ? "http" : "https"}://${subdomain}.${storefrontRootDomain()}`;
@@ -171,4 +175,9 @@ export function partnersOrigin(): string {
 /** `https://careers.tallaby.com` (no trailing slash). In development, plain localhost, as Talent. */
 export function careersOrigin(): string {
   return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_CAREERS_PORT}` : platformOrigin(CAREERS_SUBDOMAIN);
+}
+
+/** `https://chat.tallaby.com` (no trailing slash). In development, plain localhost, as Talent. */
+export function chatOrigin(): string {
+  return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_CHAT_PORT}` : platformOrigin(CHAT_SUBDOMAIN);
 }

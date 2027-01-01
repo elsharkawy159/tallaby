@@ -17,6 +17,9 @@ function stockText({ available, preorder, options }: ProductCard, t: ChatText): 
   return options.join(t("comma")) || t("inStock");
 }
 
+/** "2027-01-09" as 9/1/2027. */
+const dayText = (day: string) => day.split("-").map(Number).reverse().join("/");
+
 export function ProductCards({ products, parts: { Link, Photo, Price }, t, onOpen }: { products: ProductCard[]; parts: ChatParts; t: ChatText; onOpen: () => void }) {
   if (!products.length) return null;
   return (
@@ -42,6 +45,7 @@ export function ProductCards({ products, parts: { Link, Photo, Price }, t, onOpe
                   </s>
                 )}
               </span>
+              {product.pricedOn && <span className="text-xs text-(--s-muted)">{t("pricedOn", { date: dayText(product.pricedOn) })}</span>}
               <span className="truncate text-xs text-(--s-muted) empty:hidden">{stockText(product, t)}</span>
               <span className="text-xs leading-normal font-semibold underline underline-offset-4">{t("viewProduct")}</span>
             </span>

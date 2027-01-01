@@ -89,7 +89,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("reading a website (integration)
     const site = website(60);
     // No time at all: one short slice each time, as if the server restarted in between.
     let runs = 0;
-    while ((await readSiteNow(scope, { reader: site.reader, sliceMs: 40 }, 0)) === "paused" && runs++ < 200);
+    while ((await readSiteNow(scope, { reader: site.reader, sliceMs: 40 }, 0)) === "paused" && runs++ < 200) {
+      // The chat can be tried from its first products on, so its trial has started by then.
+      const [account] = await db.select({ ends: chatAccounts.trialEndsAt }).from(chatAccounts).where(eq(chatAccounts.id, scope.accountId));
+      expect(account!.ends !== null).toBe((await row(scope)).liveRun !== null);
+    }
     expect(runs).toBeGreaterThan(1);
     expect(await live(scope)).toHaveLength(60);
     expect(new Set(site.state.opened).size).toBe(site.state.opened.length);

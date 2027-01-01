@@ -350,6 +350,12 @@ importers:
 
   apps/chat:
     dependencies:
+      '@supabase/ssr':
+        specifier: ^0.8.0
+        version: 0.8.0(@supabase/supabase-js@2.89.0)
+      '@supabase/supabase-js':
+        specifier: ^2.89.0
+        version: 2.89.0
       '@workspace/ai-chat-ui':
         specifier: workspace:*
         version: link:../../packages/ai-chat-ui
@@ -371,6 +377,9 @@ importers:
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      lucide-react:
+        specifier: ^0.562.0
+        version: 0.562.0(react@19.2.8)
       next:
         specifier: 16.5.1
         version: 16.5.1(@types/node@25.0.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1459,6 +1468,9 @@ importers:
       web-push:
         specifier: ^3.6.7
         version: 3.6.7
+      xlsx:
+        specifier: ^0.18.5
+        version: 0.18.5
       zod:
         specifier: ^4.2.1
         version: 4.2.1

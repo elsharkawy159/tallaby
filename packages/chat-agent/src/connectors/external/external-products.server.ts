@@ -8,7 +8,8 @@ import type { ProductFact, ProductQuery } from "../store-connector.types";
 /**
  * An outside store's products. The saved copy finds them; each one shown is read
  * again on its own page, so a price or stock is at most a minute old. What can't
- * be confirmed in time has no price.
+ * be confirmed in time has no price. Products from the seller's own file have no
+ * page we can trust for that: their cards say the file's day.
  */
 
 /** Pages opened for one question. */
@@ -33,6 +34,8 @@ type Row = {
   image: string | null;
   summary: string;
   fresh: boolean;
+  /** The day of the seller's file it came from. */
+  pricedOn: string | null;
   score: number;
 };
 
@@ -46,7 +49,7 @@ async function readRows({ accountId, siteId }: ChatScope, input: { ids: readonly
   const order: SQL = ids ? sql`array_position(${textArray(ids)}::uuid[], id)` : sql`score DESC, ${byPrice} (available IS NOT FALSE) DESC, id`;
   const rows = await db.execute(sql`
     WITH shown AS MATERIALIZED (
-      SELECT c.*, ${groups.length ? sql.join(groups.map((group) => scoreSql(group, loose)), sql` + `) : sql`1`} AS score
+      SELECT c.*, r.from_file, ${groups.length ? sql.join(groups.map((group) => scoreSql(group, loose)), sql` + `) : sql`1`} AS score
       FROM public.chat_products c
       JOIN public.chat_site_reads r ON r.site_id = c.site_id AND r.account_id = c.account_id AND r.live_run = c.run
       ${
@@ -63,7 +66,8 @@ async function readRows({ accountId, siteId }: ChatScope, input: { ids: readonly
         ${query?.maxPrice !== undefined ? sql`AND c.price <= ${query.maxPrice}` : sql``}
     )
     SELECT id, url, title, price, price_from AS "priceFrom", list_price AS "listPrice", currency, available, options, image, summary,
-      seen_at > now() - make_interval(secs => ${FRESH_SECONDS}) AS fresh, score::int AS score
+      seen_at > now() - make_interval(secs => ${FRESH_SECONDS}) AS fresh,
+      CASE WHEN from_file THEN to_char(seen_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') END AS "pricedOn", score::int AS score
     FROM (SELECT *, max(score) OVER () AS best FROM shown) scored
     WHERE score > 0 AND score * 2 >= best
     ORDER BY ${order}
@@ -71,6 +75,8 @@ async function readRows({ accountId, siteId }: ChatScope, input: { ids: readonly
   `);
   return rows as unknown as Row[];
 }
+
+const toCheck = ({ fresh, pricedOn }: Row) => !fresh && !pricedOn;
 
 type Shown = Pick<FoundProduct, "price" | "priceFrom" | "listPrice" | "currency" | "available">;
 
@@ -103,6 +109,7 @@ function toFact(row: Row, shown: Shown): ProductFact {
     priceFrom: price !== null && shown.priceFrom,
     listPrice: price === null ? null : shown.listPrice,
     currency: shown.currency ?? "",
+    ...(price !== null && row.pricedOn && { pricedOn: row.pricedOn }),
     available: shown.available,
     preorder: false,
     options: row.options.flatMap(({ name, values }) => values.map((value) => ({ name: `${name} / ${value}`, available: null, price: null }))),
@@ -119,7 +126,7 @@ async function confirm(scope: ChatScope, rows: Row[], due: Row[], { get, waitMs 
   const facts = await Promise.all(
     rows.map(async (row) => {
       const saved: Shown = { ...row, price: number(row.price), listPrice: number(row.listPrice) };
-      const looking = row.fresh
+      const looking = row.fresh || row.pricedOn
         ? saved
         : due.includes(row)
           ? lookAgain(scope, row, get).catch(() => {
@@ -138,7 +145,7 @@ async function confirm(scope: ChatScope, rows: Row[], due: Row[], { get, waitMs 
 export async function findSiteProducts(scope: ChatScope, query: ProductQuery, deps: PageDeps): Promise<ProductFact[]> {
   const rows = await searchTwice(query, (wanted, loose) => readRows(scope, { query: wanted, loose }));
   // The others can still be compared and opened, only without a price.
-  const facts = await confirm(scope, rows, rows.filter(({ fresh }) => !fresh).slice(0, MAX_CHECKED), deps);
+  const facts = await confirm(scope, rows, rows.filter(toCheck).slice(0, MAX_CHECKED), deps);
   const { maxPrice } = query;
   return maxPrice === undefined ? facts : facts.filter(({ price }) => price === null || price <= maxPrice);
 }
@@ -149,5 +156,5 @@ export async function readSiteProducts(scope: ChatScope, ids: readonly string[],
   const wanted = [...new Set(ids)].filter((id) => UUID.test(id));
   if (!wanted.length) return [];
   const rows = await readRows(scope, { ids: wanted });
-  return confirm(scope, rows, rows.filter(({ fresh }) => !fresh).slice(-MAX_REOPENED), deps);
+  return confirm(scope, rows, rows.filter(toCheck).slice(-MAX_REOPENED), deps);
 }

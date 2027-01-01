@@ -1,7 +1,10 @@
 "use client";
 
 import { BULK_LIMITS, type BulkErrorCode, type MappedRow, type PdfChunkResponse } from "./from-file.dto";
-import { buildSheetModel, chunkPdfPages, type SheetModel } from "./from-file.lib";
+import { FileReadError, readSheetFile, SHEET_EXTENSIONS, type ReadSheet } from "@workspace/lib/products/file-rows/read-sheet";
+import { chunkPdfPages } from "./from-file.lib";
+
+export { FileReadError, readSheetFile, SHEET_EXTENSIONS, type ReadSheet };
 
 /**
  * Reads the seller's file in the browser (PLAN.md AI-3). Three reasons: a 5 MB
@@ -11,18 +14,7 @@ import { buildSheetModel, chunkPdfPages, type SheetModel } from "./from-file.lib
  * server re-checks ever leave the browser.
  */
 
-export const SHEET_EXTENSIONS = [".xlsx", ".xls", ".csv", ".tsv"] as const;
 export const ACCEPTED_FILE_TYPES = [...SHEET_EXTENSIONS, ".pdf"].join(",");
-
-/** Enough to notice a file is over the limit without reading a huge sheet to its end. */
-const SHEET_ROW_READ_LIMIT = 2000;
-
-export class FileReadError extends Error {
-  constructor(readonly code: Extract<BulkErrorCode, "tooLarge" | "tooManyProducts" | "pdfTooLong" | "invalid"> | "empty" | "unsupported") {
-    super(code);
-    this.name = "FileReadError";
-  }
-}
 
 export const isPdfFile = (file: File) => /\.pdf$/i.test(file.name) || file.type === "application/pdf";
 
@@ -38,42 +30,6 @@ export function checkPickedFile(file: File): void {
 export async function hashFile(buffer: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/** A CSV from Excel on an Arabic Windows is often not UTF-8. */
-function decodeText(buffer: ArrayBuffer): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return new TextDecoder("windows-1256").decode(buffer);
-  }
-}
-
-export type ReadSheet = { model: SheetModel; sheetCount: number; sheetName: string };
-
-/**
- * The first sheet with anything in it, as rows of text. Formulas are not read
- * (only the value a spreadsheet saved), and a CSV stays raw text so a code like
- * 00123 keeps its zeros. Rows are arrays, so a header can't name an object key.
- */
-export async function readSheetFile(file: File, buffer: ArrayBuffer): Promise<ReadSheet> {
-  const XLSX = await import("xlsx");
-  const isText = /\.(csv|tsv)$/i.test(file.name);
-  const workbook = isText
-    ? XLSX.read(decodeText(buffer), { type: "string", raw: true, sheetRows: SHEET_ROW_READ_LIMIT })
-    : XLSX.read(buffer, { type: "array", cellFormula: false, cellHTML: false, cellStyles: false, sheetRows: SHEET_ROW_READ_LIMIT });
-
-  for (const name of workbook.SheetNames) {
-    const sheet = workbook.Sheets[name];
-    if (!sheet?.["!ref"]) continue;
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "", blankrows: true });
-    const offset = XLSX.utils.decode_range(sheet["!ref"]).s.r;
-    const model = buildSheetModel(rows, offset);
-    if (model.rows.length === 0) continue;
-    if (model.rows.length > BULK_LIMITS.maxProducts) throw new FileReadError("tooManyProducts");
-    return { model, sheetCount: workbook.SheetNames.length, sheetName: name };
-  }
-  throw new FileReadError("empty");
 }
 
 export type PdfProgress = { doneCalls: number; totalCalls: number };

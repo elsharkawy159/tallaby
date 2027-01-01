@@ -8320,6 +8320,8 @@ export const chatSiteReads = pgTable("chat_site_reads", {
 	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
 	liveAt: timestamp("live_at", { withTimezone: true, mode: 'string' }),
+	/** `liveRun` is the seller's own product file, not a reading. */
+	fromFile: boolean("from_file").default(false).notNull(),
 }, (table) => [
 	index("chat_site_reads_open_idx").using("btree", table.startedAt).where(sql`state IN ('waiting', 'reading')`),
 	foreignKey({ columns: [table.siteId, table.accountId], foreignColumns: [chatSites.id, chatSites.accountId], name: "chat_site_reads_site_fkey" }).onDelete("cascade"),

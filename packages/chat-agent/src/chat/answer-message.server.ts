@@ -44,8 +44,8 @@ function connectorFor(context: ChatContext): StoreConnector {
 
 const OPTIONS_SHOWN = 6;
 
-const toCard = ({ id, title, price, priceFrom, listPrice, currency, available, preorder, image, path, options }: ProductFact): ProductCard => ({
-  ...{ id, title, price, ...(priceFrom && { priceFrom }), listPrice, currency, available, preorder, image, path },
+const toCard = ({ id, title, price, priceFrom, listPrice, currency, available, preorder, image, path, options, pricedOn }: ProductFact): ProductCard => ({
+  ...{ id, title, price, ...(priceFrom && { priceFrom }), listPrice, currency, ...(pricedOn && { pricedOn }), available, preorder, image, path },
   options: options.filter((option) => option.available).map((option) => option.name).slice(0, OPTIONS_SHOWN),
 });
 

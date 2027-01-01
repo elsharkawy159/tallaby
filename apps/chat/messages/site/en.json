@@ -1,0 +1,239 @@
+{
+  "meta": {
+    "title": "Tallaby Chat",
+    "description": "An AI assistant that answers your shoppers from your products and policies, on your website."
+  },
+  "common": {
+    "brand": "Tallaby Chat",
+    "home": "Home page",
+    "retry": "Try again",
+    "contact": "Contact us on WhatsApp",
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "panel": {
+      "title": "An AI assistant for your shoppers",
+      "link": "Add your store's link and we read your products and policies.",
+      "look": "Choose its name, color and button.",
+      "answer": "Add one line to your website and it starts answering."
+    },
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordNote": "At least 8 characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "google": "Continue with Google",
+    "or": "or with email",
+    "sellerNote": "Have a Tallaby account? Use it here.",
+    "legal": "By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
+    "resend": "Send the link again",
+    "resent": "We sent a new link.",
+    "backToLogin": "Back to sign in",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in with your Tallaby account.",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New here?",
+      "signUp": "Create an account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Free, and no card needed.",
+      "submit": "Create account",
+      "haveAccount": "Have an account?",
+      "logIn": "Sign in",
+      "sentTitle": "Check your email",
+      "sent": "We sent a confirmation link to <email></email>. Tap it to continue. If you can't find it, look in your spam folder."
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email and we'll send you a link to choose a new one.",
+      "submit": "Send the link",
+      "sentTitle": "Check your email",
+      "sent": "If <email></email> has an account, a link will arrive in a few minutes. Open it in this browser."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "After you save it, sign in with the new password.",
+      "submit": "Save password"
+    },
+    "notices": {
+      "link": "This link has expired or was already used. Ask for a new one.",
+      "sign_in": "Sign in to continue.",
+      "password_saved": "Your password is changed. Sign in with it.",
+      "ended": "Your session ended. Sign in again."
+    },
+    "errors": {
+      "invalid_email": "Enter a valid email.",
+      "password_short": "Use 8 to 72 characters.",
+      "weak_password": "This password is easy to guess. Choose a longer one.",
+      "wrong_login": "The email or password is wrong.",
+      "not_confirmed": "Your email isn't confirmed yet. Open the link we sent you.",
+      "email_taken": "This email already has a Tallaby account. Sign in with it.",
+      "same_password": "Choose a password different from your old one.",
+      "sign_in_again": "Sign out and sign in again, then change your password.",
+      "signed_out": "Your session ended. Sign in again.",
+      "rate_limited": "Too many tries. Wait a little, then try again.",
+      "generic": "Something went wrong. Try again.",
+      "unavailable": "We couldn't check your session just now. Nothing changed, so try again."
+    }
+  },
+  "landing": {
+    "title": "An AI assistant for your store's shoppers",
+    "lead": "Add your store's link. Tallaby Chat reads your products and policies, then answers shoppers on your website.",
+    "link": "Your store's link",
+    "placeholder": "example.com",
+    "submit": "Start free",
+    "note": "{days} days free with {replies} replies. No card.",
+    "signIn": "Sign in",
+    "plansTitle": "After the trial",
+    "month": "a month",
+    "replies": "{count} replies a month",
+    "sites": "{count, plural, one {1 website} other {# websites}}",
+    "products": "Up to {count} products",
+    "plans": {
+      "start": "Start",
+      "grow": "Grow",
+      "scale": "Scale"
+    }
+  },
+  "soon": {
+    "title": "Tallaby Chat is coming soon",
+    "body": "We are preparing an AI assistant for stores on other websites."
+  },
+  "setup": {
+    "steps": {
+      "label": "Setup steps",
+      "link": "Link",
+      "found": "Products",
+      "look": "Try it",
+      "install": "Install"
+    },
+    "link": {
+      "title": "What is your store's link?",
+      "body": "We only read its public pages: products, prices, delivery and returns.",
+      "own": "This is my store, or I have its owner's permission.",
+      "submit": "Read my store"
+    },
+    "found": {
+      "reading": "We are reading your store",
+      "readingBody": "You can close this page and come back later.",
+      "done": "We finished reading your store",
+      "fromFile": "We added the products in your file",
+      "stopped": "We couldn't read your store",
+      "products": "{count, plural, =0 {No products yet} one {1 product} other {# products}}",
+      "pages": "{count, plural, =0 {No policy pages} one {1 policy page} other {# policy pages}}",
+      "noPrice": "Price not confirmed",
+      "next": "Try the assistant",
+      "again": "Read again",
+      "change": "Change the link",
+      "waiting": "You can go on once the reading ends."
+    },
+    "reasons": {
+      "unreachable": "Your website didn't answer. Check that it works, then read it again.",
+      "blocked": "Your website doesn't let reading programs in. Upload a product file instead.",
+      "moved": "This link leads to another website. Change it to your store's current link.",
+      "needs_browser": "Your store's pages don't show their products to reading programs. Upload a product file instead.",
+      "sitemap_off": "The site map is switched off in your store. Switch it on in your platform's add-ons and read the store again, or upload a product file.",
+      "no_products": "We found no products on this website. Check the link, or upload a product file.",
+      "too_few": "We found far fewer products than last time, so we kept the old ones."
+    },
+    "file": {
+      "title": "Upload a product file",
+      "body": "An Excel or CSV file with at least two columns: name and price. The chat shows the file's prices with their date.",
+      "pick": "Choose the file",
+      "currency": "Currency",
+      "submit": "Add the products",
+      "reading": "Reading the file...",
+      "ready": "{count, plural, one {1 row ready} other {# rows ready}}",
+      "replaces": "The products in the file will replace the ones in the chat now.",
+      "added": "{count, plural, one {We added 1 product.} other {We added # products.}}",
+      "skipped": "We skipped {count} without a clear name or price.",
+      "left": "We left out {count} because they are over your plan's limit.",
+      "columns": "We couldn't find the name and price columns. Call them \"Name\" and \"Price\", then choose the file again."
+    },
+    "look": {
+      "title": "Try the assistant and choose its look",
+      "body": "Ask it what your shoppers ask.",
+      "counted": "Each AI answer here counts toward your free replies.",
+      "name": "Assistant name",
+      "namePlaceholder": "Store assistant",
+      "welcome": "Welcome message",
+      "color": "Color",
+      "icon": "Icon",
+      "icons": {
+        "chat": "Chat",
+        "help": "Help",
+        "spark": "Star",
+        "bag": "Bag"
+      },
+      "side": "Button side",
+      "sides": {
+        "right": "Right",
+        "left": "Left"
+      },
+      "theme": "Appearance",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "save": "Save and see it",
+      "next": "Save and continue",
+      "preview": "Try the chat",
+      "button": "This is the button on your website",
+      "saved": "Saved."
+    },
+    "install": {
+      "title": "Add the assistant to your website",
+      "body": "Copy this line and put it before '</body>' on every page of your website.",
+      "code": "Line of code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "check": "Check now",
+      "where": "Where do I put it?",
+      "wordpress": "WordPress and WooCommerce",
+      "wordpressBody": "Use a plugin that adds code to the bottom of pages, such as WPCode, and paste the line in its Footer box.",
+      "platform": "Store platform",
+      "platformBody": "Look in your store's settings for \"Custom code\" and paste the line in the Footer or Body box.",
+      "developer": "Have a developer?",
+      "developerBody": "Send them the line and ask them to put it before '</body>' on every page.",
+      "live": "The assistant is on your website",
+      "liveBody": "Open your website and you will see the chat button.",
+      "open": "Open my website",
+      "waiting": "We will notice by ourselves when the line is on your website."
+    },
+    "checks": {
+      "not_found": "We didn't find the line on your first page. Your website may need a few minutes to update it.",
+      "unreachable": "Your website didn't answer. Try again in a moment.",
+      "trial_used": "This website already used its free trial. You need a plan to run the assistant."
+    },
+    "errors": {
+      "invalid": "Enter your store's link, such as example.com.",
+      "tallaby_store": "This store is on Tallaby. You will find the chat in the App Center of your dashboard.",
+      "not_a_store": "This is a page on someone else's website, so the assistant can't be added to it. Enter your own store's link.",
+      "too_many": "You have reached your plan's number of websites.",
+      "exists": "You already added this website.",
+      "not_found": "We couldn't find this website in your account.",
+      "own": "Confirm that the store is yours, or that you have its owner's permission.",
+      "signed_out": "Your session ended. Sign in again.",
+      "rate_limited": "Too many tries. Wait a little, then try again.",
+      "unavailable": "We couldn't check your session just now. Try again.",
+      "generic": "Something went wrong. Try again.",
+      "file_invalid": "We couldn't read the file. Save it as Excel or CSV and try again.",
+      "file_tooLarge": "The file is larger than 5 MB.",
+      "file_tooManyProducts": "The file has more than {max} products.",
+      "file_empty": "The file is empty.",
+      "no_products": "We found no product in the file with a name and a clear price."
+    }
+  },
+  "errorPages": {
+    "notFoundTitle": "This page doesn't exist",
+    "notFoundBody": "The link may be old, or what you're looking for was deleted.",
+    "errorTitle": "This page couldn't load",
+    "errorBody": "Try again. If it keeps happening, contact us.",
+    "checkTitle": "We couldn't check your session",
+    "checkBody": "The problem is on our side, and nothing in your account changed. Try again."
+  }
+}

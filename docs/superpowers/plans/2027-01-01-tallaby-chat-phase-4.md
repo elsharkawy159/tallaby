@@ -40,7 +40,7 @@
 
 | Topic | Rule |
 | --- | --- |
-| Trial | 7 days or 100 replies, whichever comes first. Starts when the first reading ends. No card |
+| Trial | 7 days or 100 replies, whichever comes first. Starts with the first products read, so the chat can be tried while the rest is read (changed in Task 7; it was when the reading ends). No card |
 | One trial | One per account and one per website. A website counts from when our code is found on it. Before that, 20 of the 100 replies can be used, in the dashboard preview |
 | After the trial or plan | The chat button disappears. Data is kept 30 days, with emails on day 1 and day 23, then deleted. Paying within the 30 days brings everything back |
 | All trials together | At most 3,000 replies a day (about EGP 45), then "try again later" and an alert in Admin |

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, chatAccounts, chatSites, chatTrials, count, db, eq, inArray, sellerCustomDomains, sql } from "@workspace/db";
+import { and, chatAccounts, chatSites, chatTrials, count, db, eq, inArray, isNotNull, isNull, sellerCustomDomains, sql } from "@workspace/db";
 import { CHAT_PLANS, CHAT_TRIAL, type ChatPlanId } from "../accounts/chat-plans.lib";
 import { planActive } from "../quota/allowances.lib";
 import type { ChatScope } from "./chat-scope";
@@ -38,6 +38,12 @@ export async function addOutsideSite(accountId: string, address: string, now = n
     const [site] = await tx.insert(chatSites).values({ accountId, website: url, host, publicKey }).returning({ id: chatSites.id });
     return { ok: true, siteId: site!.id, publicKey };
   });
+}
+
+/** For a link typed wrong: only until our code is on the website. The account's trial and the replies it used stay counted. */
+export async function removeOutsideSite({ accountId, siteId }: ChatScope): Promise<boolean> {
+  const gone = await db.delete(chatSites).where(and(eq(chatSites.id, siteId), eq(chatSites.accountId, accountId), isNotNull(chatSites.website), isNull(chatSites.verifiedAt))).returning({ id: chatSites.id });
+  return gone.length > 0;
 }
 
 /**

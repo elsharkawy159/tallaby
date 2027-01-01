@@ -588,6 +588,7 @@
     "soldOut": "مش متوفر حاليًا",
     "viewProduct": "شوف المنتج",
     "priceOnSite": "السعر مكتوب على الموقع",
+    "pricedOn": "السعر بتاريخ {date}",
     "deliveryTo": "التوصيل إلى {place}",
     "free": "مجاني",
     "days": "{count, plural, one {خلال يوم} two {خلال يومين} few {خلال # أيام} many {خلال # يوم} other {خلال # يوم}}",

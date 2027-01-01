@@ -72,19 +72,19 @@ async function claimReading(siteId?: string): Promise<Claimed | null> {
   });
 }
 
-async function productLimit(scope: ChatScope): Promise<number> {
+export async function productLimit(scope: ChatScope): Promise<number> {
   const now = new Date();
   const account = await readChatAccount(scope, now);
   return account.kind === "outside" && account.plan && planActive(account, now) ? CHAT_PLANS[account.plan].products : CHAT_TRIAL.products;
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Run = ChatScope & { run: string };
+export type Run = ChatScope & { run: string };
 
 /** Without what Postgres refuses: a zero character, and half of a two-part one. */
 const clean = (text: string) => text.replace(/\0|\p{Surrogate}/gu, "");
 
-async function saveProducts(tx: Tx, { accountId, siteId, run }: Run, found: FoundProduct[]) {
+export async function saveProducts(tx: Tx, { accountId, siteId, run }: Run, found: FoundProduct[]) {
   const rows = [...new Map(found.map((product) => [product.url, product])).values()].map((product) => ({
     accountId,
     siteId,
@@ -112,8 +112,18 @@ async function savePages(tx: Tx, { accountId, siteId, run }: Run, pages: FoundPa
 const ofRun = (table: typeof chatProducts | typeof chatTexts, { accountId, siteId, run }: Run) => and(eq(table.siteId, siteId), eq(table.accountId, accountId), eq(table.run, run));
 
 /** Removes every reading's rows but `keep`'s. */
-async function dropOthers(tx: Tx, { accountId, siteId }: ChatScope, keep: string) {
+export async function dropOthers(tx: Tx, { accountId, siteId }: ChatScope, keep: string) {
   for (const table of [chatProducts, chatTexts]) await tx.delete(table).where(and(eq(table.siteId, siteId), eq(table.accountId, accountId), ne(table.run, keep)));
+}
+
+/** `run` takes the place of the products shown until now, which keep their ids (the cards of earlier chats still find them) and stay hidden if they were. */
+export async function replaceProducts(tx: Tx, { accountId, siteId, run }: Run, from: string) {
+  await tx.execute(sql`
+    UPDATE public.chat_products n SET hidden = true FROM public.chat_products o
+    WHERE n.site_id = ${siteId} AND n.run = ${run} AND o.site_id = n.site_id AND o.run = ${from} AND o.url = n.url AND o.hidden`);
+  await tx.execute(sql`
+    WITH gone AS (DELETE FROM public.chat_products WHERE site_id = ${siteId} AND account_id = ${accountId} AND run = ${from} RETURNING url, id)
+    UPDATE public.chat_products n SET id = gone.id FROM gone WHERE n.site_id = ${siteId} AND n.run = ${run} AND n.url = gone.url`);
 }
 
 /** Saves a slice. False when the lease was lost meanwhile: another worker goes on from the last saved position. */
@@ -135,7 +145,10 @@ async function saveSlice(claimed: Claimed, slice: SliceResult, limit: number): P
     const counts = { products, pages: texts?.value ?? 0 };
     if (slice.position) {
       // Nothing to answer from yet: the first reading is used as it grows.
-      const live = held.liveRun === null && products > 0 ? { liveRun: claimed.run, liveAt: sql`now()` } : {};
+      const first = held.liveRun === null && products > 0;
+      const live = first ? { liveRun: claimed.run, liveAt: sql`now()` } : {};
+      // The seller tries the chat while the rest is read, and without a trial it is closed.
+      if (first) await startTrial(scope.accountId, new Date(), tx);
       await tx.update(chatSiteReads).set({ ...counts, ...live, position: slice.position, leaseUntil: sql`now() + make_interval(secs => ${LEASE_SECONDS})` }).where(mine);
       return true;
     }
@@ -146,22 +159,15 @@ async function saveSlice(claimed: Claimed, slice: SliceResult, limit: number): P
     const tooFew = isUpdate && products * 2 < Math.min(before?.value ?? 0, limit);
     const good = products > 0 && !tooFew && !(isUpdate && slice.stopped);
     if (good) {
-      if (isUpdate) {
-        await tx.execute(sql`
-          UPDATE public.chat_products n SET hidden = true FROM public.chat_products o
-          WHERE n.site_id = ${scope.siteId} AND n.run = ${claimed.run} AND o.site_id = n.site_id AND o.run = ${held.liveRun} AND o.url = n.url AND o.hidden`);
-        // A product keeps its id, so the cards of earlier chats still find it.
-        await tx.execute(sql`
-          WITH gone AS (DELETE FROM public.chat_products WHERE site_id = ${scope.siteId} AND account_id = ${scope.accountId} AND run = ${held.liveRun} RETURNING url, id)
-          UPDATE public.chat_products n SET id = gone.id FROM gone WHERE n.site_id = ${scope.siteId} AND n.run = ${claimed.run} AND n.url = gone.url`);
-      } else await startTrial(scope.accountId, new Date(), tx);
+      if (isUpdate) await replaceProducts(tx, own, held.liveRun!);
+      else await startTrial(scope.accountId, new Date(), tx);
       await dropOthers(tx, scope, claimed.run);
     } else if (held.liveRun) await dropOthers(tx, scope, held.liveRun);
     await tx
       .update(chatSiteReads)
       .set({
         ...counts,
-        ...(good ? { liveRun: claimed.run, liveAt: sql`now()` } : {}),
+        ...(good ? { liveRun: claimed.run, liveAt: sql`now()`, fromFile: false } : {}),
         state: slice.stopped || tooFew ? "stopped" : "done",
         reason: slice.stopped ?? (tooFew ? "too_few" : null),
         position: null,
