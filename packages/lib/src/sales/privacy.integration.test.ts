@@ -343,6 +343,7 @@ describe.skipIf(!TEST_DATABASE_URL)("private pay (integration)", { timeout: 60_0
       const merchant = await merchantOf(p);
       return d.db.transaction((tx) => s.forgetInvitedMerchant(tx, merchant));
     },
+    repairLeads: () => s.repairLeads(),
     recordFirstPayment: async (p) => {
       const merchant = await merchantOf(p);
       await makePayment(merchant, { at: new Date().toISOString() });

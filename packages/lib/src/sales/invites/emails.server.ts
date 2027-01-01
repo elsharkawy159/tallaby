@@ -14,6 +14,7 @@
 import { and, db, eq, isNull, merchantInviteLinks, merchantInviteOptOuts, merchantInvites, merchantInviteStopLinks, sql } from "@workspace/db";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import type { Queryable } from "../access.server";
+import { leadsFollowInvites } from "../leads/system.server";
 import { hashOf, isToken, newToken } from "../token.server";
 import { forgetMerchants, isOpenFor, makeInviteToken, markInviteSent, withoutAddresses, worksHere } from "./invites.server";
 import { INVITE_DETAILS_DAYS, INVITE_EMAIL_TRIES, REMINDER_AFTER_DAYS, type InviteLocale, type InviteSender } from "./invites.lib";
@@ -142,6 +143,7 @@ export async function failInviteMail(mail: InviteMail, token: string, q: Queryab
       })
       // One that was opened, used or cancelled meanwhile stays as it is.
       .where(and(newest(mail), mail.kind === "invite" ? eq(merchantInvites.state, "queued") : sql`${merchantInvites.state} IN ('sent', 'opened')`));
+    if (ends && mail.from === "employee") await leadsFollowInvites(q, [{ id: mail.inviteId }]);
   });
 }
 
@@ -154,7 +156,7 @@ export async function failInviteMail(mail: InviteMail, token: string, q: Queryab
 export async function endInviteByProvider(inviteId: string, what: "bounced" | "complained" | "failed", q: Queryable = db): Promise<void> {
   await withoutAddresses(() =>
     q.transaction(async (tx) => {
-      const [invite] = await tx.select({ emailHash: merchantInvites.emailHash }).from(merchantInvites).where(eq(merchantInvites.id, inviteId)).for("update");
+      const [invite] = await tx.select({ emailHash: merchantInvites.emailHash, kind: merchantInvites.senderKind }).from(merchantInvites).where(eq(merchantInvites.id, inviteId)).for("update");
       if (!invite?.emailHash) return;
       if (what === "complained") await tx.insert(merchantInviteOptOuts).values({ emailHash: invite.emailHash }).onConflictDoNothing();
       await tx
@@ -166,6 +168,7 @@ export async function endInviteByProvider(inviteId: string, what: "bounced" | "c
           updatedAt: sql`now()`,
         })
         .where(and(eq(merchantInvites.id, inviteId), what === "failed" ? sql`${merchantInvites.state} IN ('queued', 'sent')` : sql`${merchantInvites.state} <> 'registered'`));
+      if (invite.kind === "employee") await leadsFollowInvites(tx, [{ id: inviteId }]);
     }),
   );
 }

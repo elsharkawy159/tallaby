@@ -18,7 +18,9 @@ import { SUPPORT_ACCOUNT_EMAILS } from "../support/support-accounts.lib";
 import { withoutValues, type Tx } from "./access.server";
 import { firstState } from "./credits.server";
 import { worked } from "./employment.server";
-import { addCredit, isOwnShop, partnerEarnedFrom, readMerchant, saveMissingOrigin } from "./origin.server";
+import { leadOf, markLeadFor } from "./leads/system.server";
+import { addCredit, partnerEarnedFrom, readMerchant, saveMissingOrigin } from "./origin.server";
+import { isOwnShop } from "./own-shop.server";
 import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "./side-save.server";
 
 /** Accounts whose top-ups are Tallaby's own tries: its support account and `TOP_UP_TEST_ACCOUNTS`. */
@@ -110,16 +112,16 @@ export async function creditOwner(tx: Tx, payment: Payment, only?: { memberId: s
   return addCredit(tx, { memberId, merchantId: payment.merchantAccountId, kind: "paying", at: payment.creditedAt, ...start, by: only?.by });
 }
 
-/** Saves the merchant's first payment and its credit once, both or neither. False: there is nothing to save. */
-async function saveFirstPayment(tx: Tx, merchantId: string): Promise<boolean> {
-  const [row] = await tx.execute<{ top_up_id: string; credited_at: string; rewardable: boolean }>(sql`
+/** Saves the merchant's first payment and its credit once, both or neither. Null: there is nothing to save. */
+async function saveFirstPayment(tx: Tx, merchantId: string): Promise<{ leadId: string | null } | null> {
+  const [row] = await tx.execute<{ top_up_id: string; credited_at: string; rewardable: boolean; lead_id: string | null }>(sql`
     INSERT INTO merchant_first_payments (merchant_account_id, merchant_name, amount, kind, credited_at, top_up_id, rewardable)
     ${firstPayments(sql`t.seller_id = ${merchantId}`)}
     ON CONFLICT DO NOTHING
-    RETURNING top_up_id, credited_at::text AS credited_at, rewardable`);
-  if (!row) return false;
+    RETURNING top_up_id, credited_at::text AS credited_at, rewardable, ${leadOf(merchantId)} AS lead_id`);
+  if (!row) return null;
   if (row.rewardable) await creditOwner(tx, { merchantAccountId: merchantId, topUpId: row.top_up_id, creditedAt: row.credited_at });
-  return true;
+  return { leadId: row.lead_id };
 }
 
 /**
@@ -128,7 +130,8 @@ async function saveFirstPayment(tx: Tx, merchantId: string): Promise<boolean> {
  */
 export async function recordFirstPayment(tx: Tx, merchantId: string): Promise<void> {
   try {
-    await sideSave(tx, (sp) => saveFirstPayment(sp, merchantId));
+    const saved = await sideSave(tx, (sp) => saveFirstPayment(sp, merchantId));
+    if (saved?.leadId) await markLeadFor(tx, merchantId, "paid", saved.leadId);
   } catch (error) {
     logServerError("sales", "first payment not saved, the daily repair will", { merchantId }, withoutValues(error));
   }
@@ -142,7 +145,7 @@ export async function repairFirstPayments(limit: number = REPAIR_LIMIT, page: nu
       const only = skip.length ? sql`t.seller_id NOT IN (${sql.join(skip.map((id) => sql`${id}`), sql`, `)})` : sql`true`;
       return db.execute<{ id: string }>(sql`SELECT merchant_account_id AS id FROM (${firstPayments(only)}) missed ORDER BY credited_at LIMIT ${count}`);
     },
-    (id) => sideSave(db, (tx) => saveFirstPayment(tx, id)),
+    async (id) => (await sideSave(db, (tx) => saveFirstPayment(tx, id))) !== null,
     (id, error) => logServerError("sales", "first payment repair failed", { merchantId: id }, withoutValues(error)),
   );
 }

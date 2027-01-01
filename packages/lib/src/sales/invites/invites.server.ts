@@ -12,7 +12,7 @@
  * - The sender always comes from the session, never from the browser.
  * - Addresses are compared by their hash, which stays when the address itself is emptied.
  */
-import { and, count, db, desc, eq, inArray, isNotNull, merchantInviteLinks, merchantInvites, partners, salesMembers, sql } from "@workspace/db";
+import { and, count, db, desc, eq, inArray, isNotNull, merchantInviteLinks, merchantInvites, partners, salesLeads, salesMembers, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -21,6 +21,7 @@ import { cairoToday } from "../../products/preorder.lib";
 import { isSwitchOn } from "../../stores/platform-switches.server";
 import { parseInput, SalesError, withoutValues, type Queryable, type Tx } from "../access.server";
 import { employedOn, worksHereToday } from "../employment.server";
+import { forgetMerchantLeads, leadsFollowInvites } from "../leads/system.server";
 import { can, type SalesRole } from "../roles.lib";
 import { sideSave } from "../side-save.server";
 import { hashOf, isToken, newToken } from "../token.server";
@@ -165,6 +166,12 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
 
       const email = typed.email.toLowerCase();
       if (own.includes(email)) return refused("own_address");
+      if (team?.leadId) {
+        const [lead] = await tx.select({ emailKey: salesLeads.emailKey }).from(salesLeads).where(and(eq(salesLeads.id, team.leadId), eq(salesLeads.ownerMemberId, sender.id)));
+        // Somebody else's is never told apart from none.
+        if (!lead) return { ok: false, error: "invalid", fields: ["leadId"] };
+        if (lead.emailKey !== email) return { ok: false, error: "invalid", fields: ["email"] };
+      }
       if (await ownDayIsFull(tx, sender, "email")) return refused("daily_limit");
       await lock(tx, `address:${email}`);
       if (sender.kind === "partner") {
@@ -181,10 +188,11 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
       // Also when there is a reason: the answer is the same, after the same questions.
       if (sender.kind === "partner" && (await partnersDayIsFull(tx))) return refused("busy_today");
       // Pressed twice: the one before has no email yet, so this one takes its place.
-      await tx
+      const replaced = await tx
         .update(merchantInvites)
         .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), eq(merchantInvites.state, "queued"), sql`NOT ${hasLink}`, sql`${reason === null}`));
+        .where(and(mine(sender), eq(merchantInvites.emailHash, hashOf(email)), eq(merchantInvites.state, "queued"), sql`NOT ${hasLink}`, sql`${reason === null}`))
+        .returning({ id: merchantInvites.id });
       const [saved] = await tx
         .insert(merchantInvites)
         .values({
@@ -206,6 +214,10 @@ export async function createInvite(sender: InviteSender, input: PartnerInviteInp
         })
         .returning({ id: merchantInvites.id });
       if (reason && sender.kind === "employee") return refused(TEAM_ANSWER[reason]);
+      // Its status follows when the email went out. `updated_at` stays, so an open form of the lead can still be saved.
+      // Sent again without the lead: the lead of the one it replaces goes with it.
+      const itsLead = team?.leadId ? and(eq(salesLeads.id, team.leadId), eq(salesLeads.ownerMemberId, sender.id)) : inArray(salesLeads.inviteId, replaced.map(({ id }) => id));
+      if (team?.leadId || (team && replaced.length)) await tx.update(salesLeads).set({ inviteId: saved!.id }).where(itsLead);
       return { ok: true, inviteId: saved!.id };
     });
   } catch (error) {
@@ -255,6 +267,7 @@ export async function cancelInvite(sender: InviteSender, inviteId: string, q: Qu
         })
         .where(and(eq(merchantInvites.id, inviteId), mine(sender), waitsFor(sender)))
         .returning({ id: merchantInvites.id });
+      if (sender.kind === "employee") await leadsFollowInvites(tx, done);
       return done.length ? { ok: true } : refused("not_open_invite");
     }),
   );
@@ -350,6 +363,7 @@ export async function makeInviteToken(inviteId: string, q: Queryable = db): Prom
             .update(merchantInvites)
             .set({ state: "not_delivered", notDeliveredReason: reason, endedAt: sql`now()`, updatedAt: sql`now()` })
             .where(eq(merchantInvites.id, inviteId));
+          if (invite.kind === "employee") await leadsFollowInvites(tx, [{ id: inviteId }]);
         }
         return null;
       }
@@ -384,7 +398,7 @@ export async function markInviteSent(inviteId: string, q: Queryable = db): Promi
         .returning();
       // One that was cancelled meanwhile replaces nothing.
       if (!invite || !OPEN_STATES.includes(invite.state)) return;
-      await tx
+      const older = await tx
         .update(merchantInvites)
         .set({ state: "cancelled", endedAt: sql`now()`, updatedAt: sql`now()` })
         .where(
@@ -395,7 +409,9 @@ export async function markInviteSent(inviteId: string, q: Queryable = db): Promi
             inArray(merchantInvites.state, OPEN_STATES),
             sql`(${merchantInvites.createdAt}, ${merchantInvites.id}) < (${invite.createdAt}::timestamptz, ${invite.id}::uuid)`,
           ),
-        );
+        )
+        .returning({ id: merchantInvites.id });
+      if (invite.senderKind === "employee") await leadsFollowInvites(tx, [invite, ...older]);
     }),
   );
 }
@@ -457,8 +473,8 @@ export const forgetMerchants = (q: Queryable, which: SQL) =>
 
 /**
  * A merchant deleted their account: their names, address, phone and note go from every invite,
- * whoever sent it. Runs in the transaction that records the deletion and never stops it; the daily
- * `emptyOldInvites` repeats it.
+ * whoever sent it, and from every lead. Runs in the transaction that records the deletion and
+ * never stops it; the daily `emptyOldInvites` and `repairLeads` repeat it.
  */
 export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise<void> {
   try {
@@ -466,4 +482,6 @@ export async function forgetInvitedMerchant(tx: Tx, merchantId: string): Promise
   } catch (error) {
     logServerError("sales", "a deleted merchant is still named in invites", { merchantId }, withoutValues(error));
   }
+  // Apart, so a lead somebody is saving doesn't keep the invites.
+  await forgetMerchantLeads(tx, merchantId);
 }

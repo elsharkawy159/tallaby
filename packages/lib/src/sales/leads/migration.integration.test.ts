@@ -4,9 +4,9 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
-/** The tables of leads (0258, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
+/** The tables of leads (0258, then 0260, F-202d). Every test rolls back. Skipped when TEST_DATABASE_URL is unset. */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const MIGRATION = readFileSync(path.resolve(__dirname, "../../../../db/migrations/0258_sales_leads.sql"), "utf8");
+const MIGRATION = ["0258_sales_leads.sql", "0260_sales_leads_forgotten.sql"].map((file) => readFileSync(path.resolve(__dirname, "../../../../db/migrations", file), "utf8")).join("\n");
 const TABLES = ["sales_lead_activities", "sales_lead_imports", "sales_leads"];
 
 type Tx = postgres.TransactionSql;
@@ -119,5 +119,18 @@ describe.skipIf(!TEST_DATABASE_URL)("the leads migration (integration)", { timeo
       await expect(tx.savepoint((inner) => inner`DELETE FROM sales_lead_activities WHERE lead_id = ${id}`)).rejects.toThrow("only added");
       await tx`DELETE FROM sales_leads WHERE id = ${id}`;
       expect(await tx`SELECT 1 FROM sales_lead_activities WHERE lead_id = ${id}`).toHaveLength(0);
+    }));
+
+  it("a forgotten lead needs no name and no contact, and its history can only lose its texts", () =>
+    rolledBack(async (tx) => {
+      const id = await add(tx, {});
+      await tx`INSERT INTO sales_lead_activities (lead_id, kind, text) VALUES (${id}, 'note', 'Hoda calls back')`;
+      const empty = (set: string) => tx.savepoint((inner) => inner.unsafe(`UPDATE sales_lead_activities SET ${set} WHERE lead_id = '${id}'`));
+      await expect(empty("text = NULL"), "not before it is forgotten").rejects.toThrow("only added");
+      await tx`UPDATE sales_leads SET business_name = NULL, email = NULL, email_key = NULL, forgotten_at = now() WHERE id = ${id}`;
+      for (const set of ["text = 'x'", "text = NULL, kind = 'call'", "text = NULL, created_at = created_at - interval '1 day'"]) await expect(empty(set), set).rejects.toThrow("only added");
+      await empty("text = NULL");
+      expect([...(await tx`SELECT kind, text FROM sales_lead_activities WHERE lead_id = ${id}`)]).toEqual([{ kind: "note", text: null }]);
+      await expect(tx.savepoint((inner) => inner`DELETE FROM sales_lead_activities WHERE lead_id = ${id}`)).rejects.toThrow("only added");
     }));
 });

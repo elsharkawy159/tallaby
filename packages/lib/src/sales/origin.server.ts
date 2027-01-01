@@ -19,16 +19,18 @@ import { z } from "zod";
 import { writeAdminAudit } from "../admin/guard.server";
 import { cairoDate } from "../emails/seller-insights.lib";
 import { finishPartnerLook, merchantNameSql, paidInEarningYear, partnerClosedAt } from "../referrals/referrals.server";
-import { normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 import { parseInput, salesChange, SalesError, withoutValues, type Queryable, type Result, type Tx } from "./access.server";
 import { closedMonths } from "./closed-months.server";
 import { firstState } from "./credits.server";
 import { employedOn, worked } from "./employment.server";
 import { merchantInvitesSql, signupEmailHash, useInvite, type ValidInvite } from "./invites/claims.server";
+import { leadClaim, leadContactedBy, leadWithEmail, markLeadFor } from "./leads/system.server";
 import { cairoMonth, nextMonth } from "./month.lib";
 import { parseSignupOrigin, sourceOf, type AcquisitionSource, type SignupOrigin } from "./origin.lib";
+import { asEmails, asPhones, isOwnShop } from "./own-shop.server";
 import { lockMember, ownRecordTest } from "./plans.server";
 import { REPAIR_LIMIT, REPAIR_PAGE, repairMissing, sideSave } from "./side-save.server";
+import { hashOf } from "./token.server";
 
 /** Its `changed_at`, written by 0248, is when this started. */
 const START_KEY = "sales_origin_repair";
@@ -51,18 +53,17 @@ export type Merchant = {
   invites: ValidInvite[];
   emails: string[];
   phones: string[];
+  /** The hash of the confirmed email they signed up with (`signupEmailHash`), or null. */
+  emailHash: string | null;
+  /** The lead with their confirmed email: asked here, so a merchant without one costs no query more. Undefined: they changed their email since, so it isn't known. */
+  leadId: string | null | undefined;
 };
 
 /** Somebody with a right to a new merchant. */
-export type Claim = { source: AcquisitionSource; method: "code" | "link" | "invite" | "email" | "lead"; inviteId?: string } & (
+export type Claim = { source: AcquisitionSource; method: "code" | "link" | "invite" | "email" | "lead"; inviteId?: string; leadId?: string } & (
   | { kind: "partner"; partnerId: string }
   | { kind: "employee"; memberId: string }
 );
-
-type Text = string | null | undefined;
-const present = (values: Text[]) => values.filter((value): value is string => Boolean(value?.trim()));
-const asEmails = (...values: Text[]) => present(values).map((email) => email.trim().toLowerCase());
-const asPhones = (...values: Text[]) => present(values).map(normalizeTallabyPayPhone).filter(Boolean);
 
 export async function readMerchant(q: Queryable, merchantId: string): Promise<Merchant | null> {
   const [row] = await q.execute<{
@@ -80,11 +81,14 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     login_email: string | null;
     support_phone: string | null;
     phone: string | null;
+    email_hash: string | null;
+    lead_id: string | null;
   }>(sql`
     SELECT ${merchantNameSql("s")} AS name, coalesce(s.created_at, now()) AS at, s.signup_origin AS origin, s.referred_by_seller_id AS partner_id,
            s.signup_origin->>'partnerInvite' AS partner_invite, coalesce(s.signup_origin ? 'partnerLookFailed', false) AS look_failed, coalesce(s.signup_origin ? 'typedCode', false) AS typed_code,
            s.signup_origin->>'typedEmployee' AS typed_employee, ${merchantInvitesSql} AS invites,
-           s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone
+           s.support_email, u.email, (SELECT au.email FROM auth.users au WHERE au.id = s.id) AS login_email, s.support_phone, u.phone,
+           ${signupEmailHash({ id: sql`s.id`, origin: sql`s.signup_origin` })} AS email_hash, ${leadWithEmail(sql`(SELECT lower(au.email) FROM auth.users au WHERE au.id = s.id)`, merchantId)} AS lead_id
       FROM sellers s LEFT JOIN users u ON u.id = s.id
      WHERE s.id = ${merchantId}`);
   if (!row) return null;
@@ -101,27 +105,15 @@ export async function readMerchant(q: Queryable, merchantId: string): Promise<Me
     invites: row.invites,
     emails: asEmails(row.support_email, row.email, row.login_email),
     phones: asPhones(row.support_phone, row.phone),
+    emailHash: row.email_hash,
+    leadId: row.email_hash === null ? null : hashOf(row.login_email?.toLowerCase() ?? "") === row.email_hash ? row.lead_id : undefined,
   };
-}
-
-/** An employee's own second account: the same login, email or phone. It credits them nothing. */
-export async function isOwnShop(q: Queryable, member: { userId: string | null; email: string; phone: string | null }, merchant: Merchant): Promise<boolean> {
-  if (member.userId === merchant.id) return true;
-  const [login] = member.userId
-    ? await q.execute<{ email: string | null; login_email: string | null; phone: string | null; shop_phone: string | null }>(sql`
-        SELECT u.email, (SELECT au.email FROM auth.users au WHERE au.id = u.id) AS login_email,
-               u.phone, (SELECT s.support_phone FROM sellers s WHERE s.id = u.id) AS shop_phone
-          FROM users u WHERE u.id = ${member.userId}`)
-    : [];
-  const emails = asEmails(member.email, login?.email, login?.login_email);
-  const phones = asPhones(member.phone, login?.phone, login?.shop_phone);
-  return merchant.emails.some((email) => emails.includes(email)) || merchant.phones.some((phone) => phones.includes(phone));
 }
 
 /**
  * Everyone with a claim to a new merchant, the strongest first (spec, section 8): a
  * partner's code or link, a partner's invite, an employee's invite, an employee's typed code,
- * else their link, a lead. The sign-up chose the partner already. Leads don't exist yet: their task adds them here.
+ * else their link, then the owner of a lead who contacted them. The sign-up chose the partner already.
  */
 export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim[]> {
   const claims: Claim[] = [];
@@ -153,6 +145,8 @@ export async function claimsFor(q: Queryable, merchant: Merchant): Promise<Claim
     claims.push({ kind: "employee", memberId: member.id, source: "employee_link", method });
     break;
   }
+  const lead = merchant.leadId === null ? null : await leadClaim(q, merchant);
+  if (lead) claims.push(lead);
   return claims;
 }
 
@@ -209,14 +203,14 @@ export async function addCredit(
 const creditRegistration = (tx: Tx, credit: { memberId: string; merchantId: string; at: Date; by?: { actorId: string; reason: string } }) =>
   addCredit(tx, { ...credit, at: credit.at.toISOString(), kind: "registered", state: "approved" });
 
-/** Saves the merchant's origin, owner and credit once. False: it was there already, or there is no such merchant. */
-async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
+/** Saves the merchant's origin, owner and credit once, and returns them. Null: it was there already, or there is no such merchant. */
+async function saveAcquisition(tx: Tx, merchantId: string): Promise<Merchant | null> {
   let merchant = await readMerchant(tx, merchantId);
   if (merchant?.partnerLookFailed) {
     await finishPartnerLook(tx, merchantId);
     merchant = await readMerchant(tx, merchantId);
   }
-  if (!merchant) return false;
+  if (!merchant) return null;
   const claims = await claimsFor(tx, merchant);
   const [winner] = claims;
   const lost = winner?.kind === "partner" ? claims.find((claim) => claim.kind === "employee") : undefined;
@@ -242,21 +236,24 @@ async function saveAcquisition(tx: Tx, merchantId: string): Promise<boolean> {
       ownerPartnerId: winner?.kind === "partner" ? winner.partnerId : null,
       ownerMemberId: winner?.kind === "employee" ? winner.memberId : null,
       inviteId: winner?.inviteId ?? null,
-      ...(lost?.kind === "employee" && { conflictMemberId: lost.memberId, conflictSource: lost.source }),
+      // Also the lead of the employee a partner won from.
+      leadId: (lost ?? winner)?.leadId ?? null,
+      // The source of a lead's claim is the first touch, which would say nothing of why this employee.
+      ...(lost?.kind === "employee" && { conflictMemberId: lost.memberId, conflictSource: lost.method === "lead" ? "lead" : lost.source }),
     })
     .onConflictDoNothing()
     .returning({ id: merchantAcquisitions.merchantAccountId });
-  if (!added.length) return false;
+  if (!added.length) return null;
   // Also the invite of a partner whose link won, and of the employee a partner won from: their lists say who signed up.
   for (const invite of merchant.invites) {
     if (claims.some((claim) => claim.inviteId === invite.id || (claim.kind === "partner" && claim.partnerId === invite.senderId))) await useInvite(tx, { inviteId: invite.id, merchantAccountId: merchant.id });
   }
   if (winner?.kind === "employee") await creditRegistration(tx, { memberId: winner.memberId, merchantId: merchant.id, at: merchant.registeredAt });
-  return true;
+  return merchant;
 }
 
 /**
- * Merchants who signed up from this employee's link, code or invite on a day that wrongly didn't count:
+ * Merchants who signed up from this employee's link, code, invite or lead on a day that wrongly didn't count:
  * they have no owner, and now get the one the sign-up would have given them. Not a move, so
  * no event. One a partner has, or an admin moved, stays as it is. Returns their ids.
  */
@@ -272,7 +269,8 @@ export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL
         registered,
         sql`(${salesMembers.referralCode} IN (${sellers.signupOrigin}->>'emp', ${sellers.signupOrigin}->>'typedEmployee') OR EXISTS (
           SELECT 1 FROM merchant_invites i
-           WHERE i.email_hash = ${signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` })} AND i.sender_kind = 'employee' AND i.sender_id = ${salesMembers.id}))`,
+           WHERE i.email_hash = ${signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` })} AND i.sender_kind = 'employee' AND i.sender_id = ${salesMembers.id})
+          OR ${leadContactedBy(memberId, signupEmailHash({ id: sql`${sellers.id}`, origin: sql`${sellers.signupOrigin}` }))})`,
         sql`NOT EXISTS (SELECT 1 FROM ${merchantAcquisitionEvents} e WHERE e.merchant_account_id = ${merchantAcquisitions.merchantAccountId})`,
       ),
     )
@@ -284,7 +282,7 @@ export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL
     if (winner?.kind !== "employee" || winner.memberId !== memberId) continue;
     await tx
       .update(merchantAcquisitions)
-      .set({ ownerKind: "employee", ownerMemberId: memberId, source: winner.source, method: winner.method, inviteId: winner.inviteId ?? null, updatedAt: sql`now()` })
+      .set({ ownerKind: "employee", ownerMemberId: memberId, source: winner.source, method: winner.method, inviteId: winner.inviteId ?? null, leadId: winner.leadId ?? null, updatedAt: sql`now()` })
       .where(eq(merchantAcquisitions.merchantAccountId, id));
     if (winner.inviteId) await useInvite(tx, { inviteId: winner.inviteId, merchantAccountId: id });
     claimed.push(id);
@@ -295,11 +293,13 @@ export async function claimLostSignUps(tx: Tx, memberId: string, registered: SQL
 /**
  * Saves where a merchant came from. Call it last in the transaction that creates the
  * seller. It waits for nobody and never throws: what fails is logged, and the daily
- * repair saves it.
+ * repair saves it. Their lead is marked in a savepoint of its own, so it can't undo the owner.
  */
 export async function recordAcquisition(tx: Tx, merchantId: string): Promise<void> {
   try {
-    await sideSave(tx, (sp) => saveAcquisition(sp, merchantId));
+    const merchant = await sideSave(tx, (sp) => saveAcquisition(sp, merchantId));
+    // An invite is tied to the merchant only now, and may be the one way to find their lead.
+    if (merchant && (merchant.leadId !== null || merchant.invites.length)) await markLeadFor(tx, merchantId, "registered", merchant.leadId);
   } catch (error) {
     logServerError("sales", "merchant origin not saved, the daily repair will", { merchantId }, withoutValues(error));
   }
@@ -332,7 +332,7 @@ export async function repairAcquisitions(limit: number = REPAIR_LIMIT, page: num
   return repairMissing(
     { limit, page },
     (skip, count) => missingOrigins(db, skip.length ? notInArray(sellers.id, skip) : undefined).limit(count),
-    (id) => sideSave(db, (tx) => saveAcquisition(tx, id)),
+    async (id) => (await sideSave(db, (tx) => saveAcquisition(tx, id))) !== null,
     (id, error) => logServerError("sales", "merchant origin repair failed", { merchantId: id }, withoutValues(error)),
   );
 }

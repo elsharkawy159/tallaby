@@ -68,16 +68,28 @@ type Holder = { ownerMemberId: string | null; teamManagerId: string | null };
 /** Who has a lead, as its history keeps it. */
 export const holderValue = (holder: Holder) => (holder.ownerMemberId ? `member:${holder.ownerMemberId}` : holder.teamManagerId ? `team:${holder.teamManagerId}` : null);
 
-/** Gives leads the caller has locked to somebody, or to nobody, with a row of history each. */
-export async function giveLeads(tx: Tx, actor: { kind: "member" | "admin"; id: string }, leads: (Holder & { id: string })[], to: Holder): Promise<void> {
+/** Who changes a lead; null: the system. */
+type Actor = { kind: "member" | "admin"; id: string } | null;
+
+/** Gives leads the caller has locked to somebody, or to nobody, with a row of history each: at the real time, because a sign-up asks who had the lead at its moment. */
+export async function giveLeads(tx: Tx, actor: Actor, leads: (Holder & { id: string })[], to: Holder): Promise<void> {
   if (leads.length === 0) return;
   await tx.update(salesLeads).set({ ...to, updatedAt: savedNow }).where(sql`${salesLeads.id} = ANY(${`{${leads.map((lead) => lead.id).join(",")}}`}::uuid[])`);
   // By thousands: a row has five values, and a query takes 65,534.
   for (let at = 0; at < leads.length; at += 5000) {
     await tx.insert(salesLeadActivities).values(
-      leads.slice(at, at + 5000).map((lead) => ({ leadId: lead.id, kind: "assignment", fromValue: holderValue(lead), toValue: holderValue(to), actorKind: actor.kind, actorId: actor.id })),
+      leads.slice(at, at + 5000).map((lead) => ({ leadId: lead.id, kind: "assignment", fromValue: holderValue(lead), toValue: holderValue(to), actorKind: actor?.kind, actorId: actor?.id, createdAt: sql`clock_timestamp()` })),
     );
   }
+}
+
+/** A lead that was closed is open again: when its owner left meanwhile, it goes to their team, as their open ones did. */
+export async function giveIfOwnerLeft(tx: Tx, actor: Actor, lead: Holder & { id: string }): Promise<boolean> {
+  if (!lead.ownerMemberId) return false;
+  const [owner] = await tx.select({ status: salesMembers.status, managerId: salesMembers.managerId }).from(salesMembers).where(eq(salesMembers.id, lead.ownerMemberId));
+  if (owner?.status !== "ended") return false;
+  await giveLeads(tx, actor, [lead], { ownerMemberId: null, teamManagerId: owner.managerId });
+  return true;
 }
 
 const HELD = { id: salesLeads.id, ownerMemberId: salesLeads.ownerMemberId, teamManagerId: salesLeads.teamManagerId, isOpen: isOpenLead };

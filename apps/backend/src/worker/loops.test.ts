@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const jobs = vi.hoisted(() => ({ repair: vi.fn(), origins: vi.fn(), payments: vi.fn(), credits: vi.fn(), empty: vi.fn(), trials: vi.fn(), invites: vi.fn(), mails: vi.fn(), chat: vi.fn(), housekeeping: vi.fn(), souq: vi.fn(), log: vi.fn() }));
+const jobs = vi.hoisted(() => ({ repair: vi.fn(), origins: vi.fn(), payments: vi.fn(), leads: vi.fn(), credits: vi.fn(), empty: vi.fn(), trials: vi.fn(), invites: vi.fn(), mails: vi.fn(), chat: vi.fn(), housekeeping: vi.fn(), souq: vi.fn(), log: vi.fn() }));
 vi.mock("@workspace/lib/webhooks/worker", () => ({ dispatchWebhookEvents: vi.fn(), purgeOldWebhookEvents: vi.fn() }));
 vi.mock("@workspace/lib/whatsapp/server", () => ({ anyWhatsAppProviderConfigured: () => false, dispatchWhatsAppMessages: vi.fn() }));
 vi.mock("@workspace/lib/partners/server", () => ({ repairMissingCommissions: jobs.repair, ringEndingTrials: jobs.trials }));
-vi.mock("@workspace/lib/sales/server", () => ({ repairAcquisitions: jobs.origins, repairFirstPayments: jobs.payments, approveDueCredits: jobs.credits, emptyOldInvites: jobs.empty }));
+vi.mock("@workspace/lib/sales/server", () => ({ repairAcquisitions: jobs.origins, repairFirstPayments: jobs.payments, repairLeads: jobs.leads, approveDueCredits: jobs.credits, emptyOldInvites: jobs.empty }));
 vi.mock("@workspace/db/log", () => ({ logServerError: jobs.log }));
 vi.mock("../lib/emails/careers-email", () => ({ sendCareersEmails: async () => undefined }));
 vi.mock("../lib/emails/merchant-invites", () => ({ sendInviteEmails: jobs.invites, checkInviteSettings: () => undefined }));
@@ -27,6 +27,7 @@ describe("background loops: Tallaby Partners", () => {
     jobs.repair.mockResolvedValue({ posted: 0 });
     jobs.origins.mockResolvedValue(0);
     jobs.payments.mockResolvedValue(0);
+    jobs.leads.mockResolvedValue(0);
     jobs.credits.mockResolvedValue(0);
     warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     loops = startBackgroundLoops();

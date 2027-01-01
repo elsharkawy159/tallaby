@@ -87,6 +87,10 @@ export type LeadRow = {
   createdAt: string;
   /** For the next `updateLead`, exactly as it is. */
   updatedAt: string;
+  /** The store they opened (`id` is the merchant's account). `another`: they signed up another way, and nothing more may be said. Null: no store yet. */
+  merchant: { id: string; name: string | null } | "another" | null;
+  /** The merchant deleted their account: only dates and statuses are left, and nothing can be changed. */
+  forgotten: boolean;
 };
 export type LeadActivity = {
   id: number;

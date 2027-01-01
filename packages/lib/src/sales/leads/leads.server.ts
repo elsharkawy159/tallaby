@@ -3,7 +3,7 @@
  * out by itself what they reach (./reach.server); a lead out of reach is not found. Nothing
  * here writes a contact into a log, an error or the audit. Server-only.
  */
-import { and, asc, count, db, desc, eq, inArray, isNull, or, salesLeadActivities, salesLeads, salesMembers, sellers, sql, users } from "@workspace/db";
+import { and, asc, count, db, desc, eq, inArray, isNull, merchantAcquisitions, or, salesLeadActivities, salesLeads, salesMembers, sellers, sql, users } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -20,7 +20,7 @@ import {
   ASSIGN_MAX, CLOSED_STATUSES, CONTACT_KINDS, HAND_STATUSES, LEAD_HISTORY_MAX, LEAD_STATUSES, leadFields, leadFilter, LEADS_A_DAY, LEADS_PAGE_SIZE, leadSearch, phoneText, searchWords,
   type LeadActivity, type LeadDetail, type LeadErrorCode, type LeadFields, type LeadFilter, type LeadHolder, type LeadInput, type LeadRefusal, type LeadResult, type LeadRow, type LeadSort, type LeadStatus, type LeadViewer,
 } from "./leads.lib";
-import { giveLeads, inReach, isOpenLead, leadReach, savedNow, type LeadReach } from "./reach.server";
+import { giveIfOwnerLeft, giveLeads, inReach, isOpenLead, leadReach, savedNow, type LeadReach } from "./reach.server";
 
 type Lead = typeof salesLeads.$inferSelect;
 type Activity = Omit<typeof salesLeadActivities.$inferInsert, "leadId" | "actorKind" | "actorId">;
@@ -51,11 +51,11 @@ async function leadChange<T extends object>(q: Queryable, run: (tx: Tx) => Promi
 const isClosed = (status: string) => CLOSED_STATUSES.includes(status as LeadStatus);
 const invalid = (...fields: string[]) => new LeadError("invalid", { fields });
 
-/** The viewer's reach and the lead, both locked, or `not_found`. */
+/** The viewer's reach and the lead, both locked, or `not_found`: also one that was forgotten, so nobody writes about its merchant again. */
 async function lockLead(tx: Tx, viewer: LeadViewer, leadId: string): Promise<{ reach: LeadReach; lead: Lead }> {
   const reach = await leadReach(tx, viewer, "share");
   if (!reach) throw new LeadError("not_found");
-  const [lead] = await tx.select().from(salesLeads).where(and(eq(salesLeads.id, leadId), inReach(reach))).for("update");
+  const [lead] = await tx.select().from(salesLeads).where(and(eq(salesLeads.id, leadId), isNull(salesLeads.forgottenAt), inReach(reach))).for("update");
   if (!lead) throw new LeadError("not_found");
   return { reach, lead };
 }
@@ -180,15 +180,6 @@ function statusChange(lead: Lead, status: LeadStatus): { changes: Partial<Record
   return { changes: { status, statusAt: sql`now()` }, activities: [{ kind: "status", fromValue: lead.status, toValue: status }] };
 }
 
-/** A lead that was closed is open again: when its owner left meanwhile, it goes to their team, as their open ones did. */
-async function giveIfOwnerLeft(tx: Tx, reach: LeadReach, lead: Lead, status: string): Promise<boolean> {
-  if (!lead.ownerMemberId || !isClosed(lead.status) || isClosed(status)) return false;
-  const [owner] = await tx.select({ status: salesMembers.status, managerId: salesMembers.managerId }).from(salesMembers).where(eq(salesMembers.id, lead.ownerMemberId));
-  if (owner?.status !== "ended") return false;
-  await giveLeads(tx, reach, [lead], { ownerMemberId: null, teamManagerId: owner.managerId });
-  return true;
-}
-
 const statusSchema = z.strictObject({ leadId: idSchema, status: z.enum(LEAD_STATUSES) });
 
 export async function setLeadStatus(viewer: LeadViewer, input: z.input<typeof statusSchema>, q: Queryable = db): Promise<LeadResult<{ updatedAt: string }>> {
@@ -205,7 +196,8 @@ async function saveStep(tx: Tx, reach: LeadReach, lead: Lead, status: LeadStatus
   const now = (moved ? status : lead.status) as LeadStatus;
   if (!moved && activities.length === 0) return { status: now, updatedAt: lead.updatedAt };
   const updatedAt = await save(tx, reach, lead, { ...changes, ...(moved && moved.changes) }, [...activities, ...(moved ? moved.activities : [])]);
-  if (!(await giveIfOwnerLeft(tx, reach, lead, now))) return { status: now, updatedAt };
+  const reopened = isClosed(lead.status) && !isClosed(now);
+  if (!reopened || !(await giveIfOwnerLeft(tx, reach, lead))) return { status: now, updatedAt };
   const [given] = await tx.select({ updatedAt: salesLeads.updatedAt }).from(salesLeads).where(eq(salesLeads.id, lead.id));
   return { status: now, updatedAt: given!.updatedAt };
 }
@@ -306,7 +298,21 @@ const ROW = {
   lastContactedAt: salesLeads.lastContactedAt,
   createdAt: salesLeads.createdAt,
   updatedAt: salesLeads.updatedAt,
+  forgotten: sql<boolean>`${salesLeads.forgottenAt} IS NOT NULL`,
 };
+
+/**
+ * The store of a lead that registered: its name when the merchant counts for the lead's owner
+ * or for the viewer, and always for an admin. Anybody else hears `another`, and nothing of who
+ * has it. Needs the join of `merchantAcquisitions`.
+ */
+const merchantFor = (reach: LeadReach) => {
+  const counts = reach.kind === "admin" ? sql`true` : sql`${merchantAcquisitions.ownerKind} = 'employee' AND ${merchantAcquisitions.ownerMemberId} IN (${salesLeads.ownerMemberId}, ${reach.id})`;
+  return sql<LeadRow["merchant"]>`CASE WHEN ${salesLeads.merchantAccountId} IS NULL THEN NULL
+    WHEN ${counts} THEN jsonb_build_object('id', ${salesLeads.merchantAccountId}, 'name', CASE WHEN ${salesLeads.forgottenAt} IS NULL THEN ${merchantAcquisitions.merchantName} END)
+    ELSE '"another"'::jsonb END`;
+};
+const itsMerchant = eq(merchantAcquisitions.merchantAccountId, salesLeads.merchantAccountId);
 
 const SORTS: Record<LeadSort, SQL[]> = {
   newest: [desc(salesLeads.createdAt), desc(salesLeads.id)],
@@ -355,8 +361,9 @@ export async function listLeads(viewer: LeadViewer, filter: LeadFilter, q: Query
       const ids = sql`SELECT ${salesLeads.id} FROM (SELECT * FROM ${salesLeads} WHERE ${and(where, status ? eq(salesLeads.status, status) : undefined)} ${search?.trim() && total < 2000 ? sql`OFFSET 0` : sql``}) AS sales_leads
         ORDER BY ${sql.join(order, sql`, `)} LIMIT ${LEADS_PAGE_SIZE} OFFSET ${(page - 1) * LEADS_PAGE_SIZE}`;
       const rows = await tx
-        .select(ROW)
+        .select({ ...ROW, merchant: merchantFor(reach) })
         .from(salesLeads)
+        .leftJoin(merchantAcquisitions, itsMerchant)
         .leftJoin(owners, eq(owners.id, salesLeads.ownerMemberId))
         .leftJoin(managers, eq(managers.id, salesLeads.teamManagerId))
         .where(sql`${salesLeads.id} IN (${ids})`)
@@ -376,8 +383,9 @@ export async function getLead(viewer: LeadViewer, leadId: string, q: Queryable =
       const reach = await leadReach(tx, viewer);
       if (!reach) return null;
       const [lead] = await tx
-        .select({ ...ROW, website: salesLeads.website, socialLinks: salesLeads.socialLinks, source: salesLeads.source, note: salesLeads.note, inviteId: salesLeads.inviteId })
+        .select({ ...ROW, merchant: merchantFor(reach), website: salesLeads.website, socialLinks: salesLeads.socialLinks, source: salesLeads.source, note: salesLeads.note, inviteId: salesLeads.inviteId })
         .from(salesLeads)
+        .leftJoin(merchantAcquisitions, itsMerchant)
         .leftJoin(owners, eq(owners.id, salesLeads.ownerMemberId))
         .leftJoin(managers, eq(managers.id, salesLeads.teamManagerId))
         .where(and(eq(salesLeads.id, leadId), inReach(reach)));

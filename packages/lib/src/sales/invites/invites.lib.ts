@@ -153,6 +153,8 @@ export const teamInviteSchema = z.strictObject({
   industry: z.enum([...INVITE_INDUSTRIES, ""]).optional().transform((id) => id || null),
   website: z.string().max(500).default("").transform((text, context) => web(1)([text], context)[0] ?? null),
   socialLinks: z.array(z.string().max(500)).max(50).default([]).transform(web(INVITE_LINKS_MAX)),
+  /** The sender's own lead that is invited, with the email the lead has. */
+  leadId: z.uuid().optional(),
 });
 
 export type PartnerInviteInput = z.input<typeof partnerInviteSchema>;

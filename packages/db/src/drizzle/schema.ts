@@ -8174,6 +8174,8 @@ export const salesLeads = pgTable("sales_leads", {
 	inviteId: uuid("invite_id"),
 	/** sellers.id */
 	merchantAccountId: uuid("merchant_account_id"),
+	/** Their merchant deleted the account: names, contacts, texts and score were emptied (0260). */
+	forgottenAt: timestamp("forgotten_at", { withTimezone: true, mode: 'string' }),
 	importId: uuid("import_id"),
 	/** sales_members.id of an employee, or users.id of an admin. */
 	createdBy: uuid("created_by"),
@@ -8196,8 +8198,8 @@ export const salesLeads = pgTable("sales_leads", {
 	index("sales_leads_phone_idx").using("btree", table.phoneKey.op("text_pattern_ops")),
 	index("sales_leads_email_idx").using("btree", table.emailKey.op("text_pattern_ops")),
 	foreignKey({ columns: [table.importId], foreignColumns: [salesLeadImports.id], name: "sales_leads_import_id_fkey" }).onDelete("set null"),
-	check("sales_leads_name_check", sql`business_name IS NOT NULL OR contact_name IS NOT NULL`),
-	check("sales_leads_reachable_check", sql`phone_key IS NOT NULL OR email_key IS NOT NULL`),
+	check("sales_leads_name_check", sql`forgotten_at IS NOT NULL OR business_name IS NOT NULL OR contact_name IS NOT NULL`),
+	check("sales_leads_reachable_check", sql`forgotten_at IS NOT NULL OR phone_key IS NOT NULL OR email_key IS NOT NULL`),
 	check("sales_leads_keys_check", sql`(email IS NULL) = (email_key IS NULL) AND (phone IS NULL) = (phone_key IS NULL) AND (phone_key IS NULL OR phone_key ~ '^[1-9][0-9]{7,14}$')`),
 	check("sales_leads_text_check", sql`char_length(business_name) BETWEEN 1 AND 100 AND char_length(contact_name) BETWEEN 1 AND 100 AND char_length(email) <= 254 AND char_length(email_key) <= 254 AND char_length(phone) <= 32 AND char_length(industry) <= 40 AND char_length(city) <= 60 AND char_length(source) <= 100 AND char_length(website) <= 300 AND char_length(social_links) <= 1504 AND char_length(note) <= 2000`),
 	check("sales_leads_web_check", sql`website ~ '^https?://[^[:space:]]+$' AND social_links ~ '^https?://[^[:space:]]+([[:space:]]https?://[^[:space:]]+){0,4}$'`),
@@ -8206,7 +8208,7 @@ export const salesLeads = pgTable("sales_leads", {
 	check("sales_leads_holder_check", sql`owner_member_id IS NULL OR team_manager_id IS NULL`),
 ]);
 
-/** What happened to a lead (0258). Rows are only added: a trigger refuses the rest, except with the lead itself. Server-only: RLS on, no policies. */
+/** What happened to a lead (0258). Rows are only added: a trigger refuses the rest, except with the lead itself and the texts of a forgotten one (0260). Server-only: RLS on, no policies. */
 export const salesLeadActivities = pgTable("sales_lead_activities", {
 	/** In the order they were saved. */
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),

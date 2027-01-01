@@ -1,6 +1,6 @@
 import { logServerError } from "@workspace/db/log";
 import { repairMissingCommissions, ringEndingTrials } from "@workspace/lib/partners/server";
-import { approveDueCredits, emptyOldInvites, repairAcquisitions, repairFirstPayments } from "@workspace/lib/sales/server";
+import { approveDueCredits, emptyOldInvites, repairAcquisitions, repairFirstPayments, repairLeads } from "@workspace/lib/sales/server";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 import { sendCareersEmails } from "../lib/emails/careers-email";
@@ -71,6 +71,16 @@ async function saveMissedFirstPayments(): Promise<void> {
   }
 }
 
+/** Leads (F-202d): statuses the sign-up, the payment or an invite couldn't set, and what may not be kept. After the origins and the payments, which it reads. Needs 0260. */
+async function keepLeads(): Promise<void> {
+  try {
+    const changed = await repairLeads();
+    if (changed > 0) console.warn("[sales] leads updated by the daily check", { changed });
+  } catch (error) {
+    logServerError("sales", "lead check failed", {}, error);
+  }
+}
+
 /** Bonus credits whose waiting time is over (F-202d). Needs 0249. */
 async function approveCredits(): Promise<void> {
   try {
@@ -103,6 +113,7 @@ async function repairMissed(): Promise<void> {
   await saveMissedOrigins();
   await addMissedCommissions();
   await saveMissedFirstPayments();
+  await keepLeads();
   await approveCredits();
   await emptyInvites();
   await ringTrials();
