@@ -29,6 +29,7 @@ import {
   digitalLinkExpiresAt,
   isDownloadTokenShape,
 } from "./access.lib";
+import { deliverDigitalOrderIfReady } from "./deliver.server";
 import { generateDownloadToken } from "./token.lib";
 import { getSignedUrlForPath } from "./storage";
 import type { DigitalProductType } from "./types";
@@ -252,7 +253,7 @@ export async function reissueDigitalAccess(
         sql`exists (select 1 from order_items oi where oi.id = ${digitalOrders.orderItemId} and oi.seller_id = ${actor.sellerId})`,
       ),
     )
-    .returning({ id: digitalOrders.id });
+    .returning({ id: digitalOrders.id, orderId: digitalOrders.orderId });
 
   if (!row) {
     // Tell "revoked" apart only for the seller's own row; anything else is not found.
@@ -271,6 +272,8 @@ export async function reissueDigitalAccess(
     actorUserId: actor.actorUserId ?? null,
     notes: "new link",
   });
+  // The line that held a paid digital order back (no license key, manual delivery) may be this one (F-108f).
+  await deliverDigitalOrderIfReady(row.orderId);
 
   return { success: true, digitalOrderId: row.id, token, url: digitalDownloadUrl(token), expiresAt };
 }

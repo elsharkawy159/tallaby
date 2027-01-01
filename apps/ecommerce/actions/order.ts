@@ -36,7 +36,7 @@ import {
   WALLET_REFERENCE_TYPES,
 } from "@workspace/db/wallet";
 import { placeOrderFromCart, sendOrderEventEmail, sendRefundIssuedEmail } from "@workspace/lib/orders";
-import { cartProductsOutsideStoreCatalog } from "@workspace/lib/stores/server";
+import { cartProductsOutsideStoreCatalog, getStorefrontShippingContext } from "@workspace/lib/stores/server";
 import { isAtSupplier } from "@workspace/lib/suppliers/state/server";
 import { isSwitchOn } from "@/lib/platform-switches.server";
 import {
@@ -59,7 +59,11 @@ import { isMarketplaceRequest } from "@/lib/marketplace/marketplace-host.server"
 import { buildOrderPagePath, verifyOrderAccess } from "@/lib/order-access-token";
 import { getUser } from "./auth";
 import { getServiceClient } from "@workspace/db/supabase/service";
-import { DIGITAL_NO_COD_ERROR, STOREFRONT_ONLY_METHODS } from "@workspace/lib/payments/store-methods";
+import { cartHasDigitalProduct, cartIsDigitalOnly, DIGITAL_NO_COD_ERROR, STOREFRONT_ONLY_METHODS } from "@workspace/lib/payments/store-methods";
+import { parseCheckoutContact } from "@workspace/lib/shipping/checkout-address";
+import { saveContactAddressRow } from "@workspace/lib/shipping/contact-address/server";
+import { checkoutCountries } from "@workspace/lib/shipping/store-quote";
+import { EGYPT, getPlace } from "@workspace/lib/places";
 import { orderStatusJobs } from "@workspace/lib/orders/follow-ups";
 import { parseWalletPartialPaymentMethod } from "@workspace/lib/orders/payment";
 import {
@@ -127,6 +131,8 @@ export async function createOrder(data: {
   pickup?: PickupInput;
   /** Optional, for this order's updates (F-64). Only kept where the store offers the field. */
   notificationEmail?: string;
+  /** Only digital products (F-108f): who the customer is. The server decides if this cart needs an address. */
+  contact?: { fullName: string; phone: string; country?: string };
 }) {
   try {
     const userId = await getCurrentUserId();
@@ -176,6 +182,35 @@ export async function createOrder(data: {
       return { success: false, error: "Online card payment is unavailable" };
     }
 
+    // Digital products (F-108f), read from the cart itself: a cart with nothing to
+    // ship takes a name and phone, and no address the browser sends.
+    const productTypes = await db.query.cartItems.findMany({
+      where: and(
+        eq(cartItems.cartId, data.cartId),
+        eq(cartItems.savedForLater, false),
+        sql`EXISTS (SELECT 1 FROM carts c WHERE c.id = ${data.cartId} AND c.user_id = ${userId})`,
+      ),
+      columns: { id: true },
+      with: { product: { columns: { productType: true } } },
+    });
+    const hasDigitalProduct = cartHasDigitalProduct(productTypes);
+    let contact: { fullName: string; phone: string; country: string } | null = null;
+    if (cartIsDigitalOnly(productTypes)) {
+      const scope = await getCartScope();
+      const shipping = scope ? await getStorefrontShippingContext(scope.storeId) : null;
+      const countries = shipping ? checkoutCountries(shipping.currency, shipping.zones) : null;
+      const sent = data.contact?.country;
+      const code = countries ? (sent && countries.options.includes(sent) ? sent : countries.default) : EGYPT;
+      const anyPhone = (scope ? await getStorefrontCheckout() : null)?.addressRules.anyPhone;
+      const parsed = parseCheckoutContact({ fullName: data.contact?.fullName, phone: data.contact?.phone }, { anyPhone }, code);
+      if (!parsed.ok) {
+        const t = await getTranslations("checkout.simpleForm.errors");
+        const phoneError = anyPhone ? "phoneAnyCountry" : code === EGYPT ? "phone" : code === "SA" ? "phoneSaudi" : "phoneInternational";
+        return { success: false, error: t(parsed.errors[0] === "fullName" ? "fullName" : phoneError) };
+      }
+      contact = { ...parsed.value, country: getPlace(code)?.nameEn ?? "Egypt" };
+    }
+
     // Store websites: the store's checkout form (ROADMAP.md F-25a, F-194).
     // Hidden fields are dropped, required ones enforced, and the answers kept
     // on the order. Without saved settings the notes pass through unchanged.
@@ -193,7 +228,12 @@ export async function createOrder(data: {
     if (storefrontPayments) {
       const rateScope = await getCartScope();
       if (rateScope) {
-        orderRateKeys = await storeOrderRateKeys({ storeId: rateScope.storeId, userId, shippingAddressId: data.shippingAddressId, phone: data.pickup?.phone });
+        orderRateKeys = await storeOrderRateKeys({
+          storeId: rateScope.storeId,
+          userId,
+          shippingAddressId: contact ? undefined : data.shippingAddressId,
+          phone: contact?.phone ?? data.pickup?.phone,
+        });
         if (!(await isStoreOrderAllowed(orderRateKeys))) {
           const t = await getTranslations("checkout");
           return { success: false, error: t("tooManyOrders") };
@@ -255,12 +295,13 @@ export async function createOrder(data: {
         notes = checked.notes;
         checkoutAnswers = checked.answers;
 
-        // The store comes from the host and the user from the session.
+        // The store comes from the host and the user from the session. A digital
+        // product's file goes to this email, so that cart always needs one (F-108f).
         const emailMode = fieldMode(checkout.form, "email");
-        if (emailMode !== "hidden") {
+        if (hasDigitalProduct || emailMode !== "hidden") {
           const t = await getTranslations("checkout.simpleForm.errors");
-          const email = await resolveOrderNotificationEmail(userId, checkout.storeId, data.notificationEmail);
-          if (!email.ok) return { success: false, error: t("email") };
+          const email = await resolveOrderNotificationEmail(userId, checkout.storeId, data.notificationEmail, { required: hasDigitalProduct });
+          if (!email.ok) return { success: false, error: t(hasDigitalProduct ? "emailForFile" : "email") };
           // A customer with a real account email already has one, and isn't asked.
           if (emailMode === "required" && !email.email && (await getOrderEmailField(userId, checkout.storeId)).show) {
             return { success: false, error: t("emailRequired") };
@@ -284,6 +325,14 @@ export async function createOrder(data: {
 
       // Arabic or English (F-144a): a page in another store language sends its messages in English.
       if (rateScope) messageLocale = await getAppLocale();
+    } else if (hasDigitalProduct) {
+      // The marketplace asks for an email only where a file goes to it (F-108f).
+      const email = await resolveOrderNotificationEmail(userId, null, data.notificationEmail, { required: true });
+      if (!email.ok) {
+        const t = await getTranslations("checkout.simpleForm.errors");
+        return { success: false, error: t("emailForFile") };
+      }
+      notificationEmail = email.email;
     }
 
     const orderMetadata = {
@@ -293,11 +342,13 @@ export async function createOrder(data: {
       ...(messageLocale && { whatsapp: { locale: messageLocale } }),
     };
 
+    const contactId = contact ? await saveContactAddressRow(userId, contact) : null;
+
     const result = await placeOrderFromCart({
       userId,
       cartId: data.cartId,
-      shippingAddressId,
-      billingAddressId: deliveryMethod === "pickup" ? shippingAddressId : data.billingAddressId,
+      shippingAddressId: contactId ?? shippingAddressId,
+      billingAddressId: contactId ?? (deliveryMethod === "pickup" ? shippingAddressId : data.billingAddressId),
       deliveryMethod,
       paymentMethod: data.paymentMethod,
       couponCode: data.couponCode,

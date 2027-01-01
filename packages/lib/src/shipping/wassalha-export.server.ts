@@ -1,4 +1,4 @@
-import { and, db, eq, inArray, sql, orders, shipments } from "@workspace/db";
+import { and, db, eq, inArray, sql, orders, shipments, isNull, or } from "@workspace/db";
 import { getStoreWassalha } from "../integrations/wassalha.server";
 import { wassalhaSheetDefaults } from "../integrations/wassalha.lib";
 import {
@@ -56,7 +56,8 @@ export async function exportWassalhaOrders(sellerId: string, storeId: string, or
 
   const found = await db.query.orders.findMany({
     // A test order (0155, F-76) never goes to a carrier.
-    where: and(inArray(orders.id, ids), eq(orders.storeId, storeId), eq(orders.isTest, false)),
+    // Nor does an order with only digital products (F-108f): it has nothing to ship and no address.
+    where: and(inArray(orders.id, ids), eq(orders.storeId, storeId), eq(orders.isTest, false), or(isNull(orders.isDigitalOnly), eq(orders.isDigitalOnly, false))),
     with: {
       user: { columns: { fullName: true, phone: true } },
       userAddress_shippingAddressId: true,

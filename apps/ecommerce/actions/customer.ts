@@ -12,6 +12,7 @@ import {
   and,
   desc,
 } from "@workspace/db";
+import { isSavedAddress } from "@workspace/lib/shipping/contact-address/server";
 import { getUser } from "./auth";
 import {
   getCurrentUserId,
@@ -45,7 +46,7 @@ export async function getCustomerProfile() {
       where: eq(users.id, user.user.id),
       with: {
         userAddresses: {
-          where: eq(userAddresses.isPickup, false),
+          where: isSavedAddress,
           orderBy: [desc(userAddresses.isDefault)],
         },
         paymentMethods: {
@@ -243,7 +244,7 @@ export async function getAddresses() {
     }
 
     const addresses = await db.query.userAddresses.findMany({
-      where: and(eq(userAddresses.userId, userId), eq(userAddresses.isPickup, false)),
+      where: and(eq(userAddresses.userId, userId), isSavedAddress),
       orderBy: [desc(userAddresses.isDefault), desc(userAddresses.createdAt)],
     });
 

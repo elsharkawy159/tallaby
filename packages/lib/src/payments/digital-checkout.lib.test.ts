@@ -3,6 +3,7 @@ import {
   DIGITAL_NO_COD_ERROR,
   allowedPaymentMethodsForCart,
   cartHasDigitalProduct,
+  cartIsDigitalOnly,
   isCashOnDeliveryMethod,
   isPaymentMethodAllowedForCart,
 } from "./digital-checkout.lib";
@@ -17,6 +18,17 @@ describe("cartHasDigitalProduct", () => {
   it("is false for physical lines, a missing type and an empty cart", () => {
     expect(cartHasDigitalProduct([{ product: { productType: "physical" } }, { product: { productType: null } }, { product: null }])).toBe(false);
     expect(cartHasDigitalProduct([])).toBe(false);
+  });
+});
+
+describe("cartIsDigitalOnly (F-108f)", () => {
+  const line = (productType: string | null) => ({ product: { productType } });
+  it("is true only when every line is digital", () => {
+    expect(cartIsDigitalOnly([line("digital"), line("digital")])).toBe(true);
+    expect(cartIsDigitalOnly([line("digital"), line("physical")])).toBe(false);
+    expect(cartIsDigitalOnly([line("digital"), line(null)])).toBe(false);
+    expect(cartIsDigitalOnly([line("digital"), { product: null }])).toBe(false);
+    expect(cartIsDigitalOnly([])).toBe(false);
   });
 });
 

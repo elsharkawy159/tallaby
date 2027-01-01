@@ -19,6 +19,7 @@ const ROOT = resolve(__dirname, "../../../..");
 const DELIVERED_WRITERS = [
   "apps/admin/actions/orders.ts", // Admin › Orders: updateOrderStatus("delivered")
   "apps/shipping/lib/apply-shipment-status.ts", // shipping app: admin board, bulk, rider
+  "packages/lib/src/digital/deliver.server.ts", // a paid order with only digital products, once its links are sent (F-108f)
   "packages/lib/src/shipping/apply-seller-shipment.server.ts", // seller orders, bulk, delivery workspace, Bosta webhook and sync
 ];
 

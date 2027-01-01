@@ -92,7 +92,8 @@ export async function loadOrderEmailContext(orderId: string): Promise<OrderEmail
     brand: brandStore?.brand ?? PLATFORM_BRAND,
     siteUrl,
     orderUrl: joinUrl(siteUrl, `${emailPathPrefix(locale, brandStore?.defaultLocale)}${buildOrderPagePath(order.id)}`),
-    address: address
+    // Only digital products (F-108f): nothing is shipped, so no mail shows an address.
+    address: address && !order.isDigitalOnly
       ? {
           fullName: address.fullName,
           lines: [

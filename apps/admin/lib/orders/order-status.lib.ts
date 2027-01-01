@@ -14,6 +14,13 @@ export const ORDER_STATUSES = [
   "returned",
 ] as const;
 
+/** Steps of a parcel. An order with only digital products never has them (F-108f). */
+export const SHIPPING_ORDER_STATUSES: readonly string[] = ["shipping_soon", "shipped", "out_for_delivery"];
+
+/** The statuses an order can be given; its current one always stays in the list. */
+export const orderStatusChoices = (order: { status: string; isDigitalOnly?: boolean | null }) =>
+  ORDER_STATUSES.filter((status) => !order.isDigitalOnly || status === order.status || !SHIPPING_ORDER_STATUSES.includes(status));
+
 export const PAYMENT_STATUSES = [
   "pending",
   "authorized",

@@ -68,7 +68,7 @@ describe.skipIf(!TEST_DATABASE_URL)('simple checkout address (integration)', { t
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1)
     const [product] = await db
       .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: 'active', quantity: '100', price: 200, images: [], sku: `F64-${buyer.slice(0, 8)}` })
+      .values({ sellerId: w.a.sellerId, storeId: w.a.a1, categoryId: category!.id, status: 'active', quantity: '100', price: 200, images: [], sku: `F64-${buyer.slice(0, 8)}` })
       .returning({ id: s.products.id })
     productId = product!.id
 

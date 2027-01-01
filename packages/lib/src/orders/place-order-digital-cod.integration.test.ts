@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createAuthUsers } from '../../../db/src/testing/auth-users'
 import * as DB_SCHEMA from '@workspace/db/schema'
@@ -50,7 +50,7 @@ describe.skipIf(!TEST_DATABASE_URL)('digital products and cash on delivery (inte
     return row!.id
   }
 
-  const place = async (productIds: string[], paymentMethod: string) =>
+  const place = async (productIds: string[], paymentMethod: string, over: Partial<Parameters<typeof placeOrderFromCart>[0]> = {}) =>
     placeOrderFromCart({
       userId: buyer,
       cartId: await cart(productIds),
@@ -59,6 +59,7 @@ describe.skipIf(!TEST_DATABASE_URL)('digital products and cash on delivery (inte
       orderSource: 'storefront',
       sendConfirmationEmail: false,
       storefrontPayments: payments,
+      ...over,
     })
 
   const orderCount = async () => (await db.select({ id: s.orders.id }).from(s.orders).where(eq(s.orders.userId, buyer))).length
@@ -126,6 +127,63 @@ describe.skipIf(!TEST_DATABASE_URL)('digital products and cash on delivery (inte
     if (!result.success) return
     const [order] = await db.select().from(s.orders).where(eq(s.orders.id, result.data.order.id))
     expect(order).toMatchObject({ paymentMethod: 'vodafone_cash', depositStatus: null })
+  })
+
+  describe('only digital products: a contact, no address (F-108f)', () => {
+    const contact = (over = {}) => ({ fullName: 'Sara Ali', phone: '01098765432', ...over })
+
+    it('keeps the name and phone on one row that is never a saved address, and ships nothing', async () => {
+      const { saveContactAddressRow, isSavedAddress } = await import('../shipping/contact-address.server')
+      const [a, b] = await Promise.all([saveContactAddressRow(buyer, contact()), saveContactAddressRow(buyer, contact())])
+      expect(a).toBe(b)
+      expect(await saveContactAddressRow(buyer, contact({ fullName: 'Sara Omar' }))).not.toBe(a)
+      const saved = await db.select({ id: s.userAddresses.id }).from(s.userAddresses).where(and(eq(s.userAddresses.userId, buyer), isSavedAddress))
+      expect(saved).toEqual([{ id: addressId }])
+
+      const result = await place([digitalId], 'vodafone_cash', { shippingAddressId: a })
+      expect(result.success).toBe(true)
+      if (!result.success) return
+      const [order] = await db.select().from(s.orders).where(eq(s.orders.id, result.data.order.id))
+      expect(order).toMatchObject({ isDigitalOnly: true, shippingAddressId: a, shippingCost: '0.00', totalAmount: '100.00', status: 'pending' })
+    })
+
+    it("refuses another person's row, and a phone the store blocked", async () => {
+      const { saveContactAddressRow } = await import('../shipping/contact-address.server')
+      const [foreign] = await db
+        .insert(s.userAddresses)
+        .values({ userId: w.b.sellerId, fullName: 'Someone', phone: '01011112222', addressLine1: '', city: '', state: '', postalCode: '' })
+        .returning({ id: s.userAddresses.id })
+      expect(await place([digitalId], 'vodafone_cash', { shippingAddressId: foreign!.id })).toMatchObject({ success: false, error: 'Shipping address not found' })
+      await db.delete(s.userAddresses).where(eq(s.userAddresses.id, foreign!.id))
+
+      const blocked = await saveContactAddressRow(buyer, contact({ phone: '01033334444' }))
+      await db.insert(s.storeBlockedPhones).values({ storeId: w.a.a1, phone: '01033334444' })
+      expect(await place([digitalId], 'vodafone_cash', { shippingAddressId: blocked })).toMatchObject({ success: false, error: 'storeCustomerBlocked' })
+    })
+
+    it('a mixed cart cannot use a contact row in place of an address', async () => {
+      const { saveContactAddressRow } = await import('../shipping/contact-address.server')
+      const id = await saveContactAddressRow(buyer, contact())
+      const result = await place([physicalId, digitalId], 'vodafone_cash', { shippingAddressId: id })
+      expect(result.success).toBe(false)
+    })
+
+    it('an order paid in full from the Tallaby balance sends its file', async () => {
+      const { getOrCreateUserWallet, postWalletTransaction } = await import('@workspace/db/wallet')
+      const { saveContactAddressRow } = await import('../shipping/contact-address.server')
+      await db.transaction(async (tx) => {
+        const wallet = await getOrCreateUserWallet(tx as never, buyer)
+        await postWalletTransaction(tx as never, { walletId: wallet.id, userId: buyer, type: 'adjustment', amount: '500.00', direction: 'credit' })
+      })
+      const { setOutboxSwitchForTests } = await import('@workspace/db/outbox')
+      setOutboxSwitchForTests(true)
+      const result = await place([digitalId], 'wallet', { shippingAddressId: await saveContactAddressRow(buyer, contact()), orderSource: 'website', storefrontPayments: undefined }).finally(() => setOutboxSwitchForTests(null))
+      expect(result).toMatchObject({ success: true })
+      if (!result.success) return
+      const jobs = await db.execute(sql`SELECT kind FROM job_outbox WHERE ref_id = ${result.data.order.id}`)
+      expect(jobs.map((j) => j.kind)).toEqual(['digital-delivery'])
+      await db.execute(sql`DELETE FROM job_outbox WHERE ref_id = ${result.data.order.id}`)
+    })
   })
 
   it('keeps cash on delivery for a physical-only cart', async () => {

@@ -64,7 +64,7 @@ import {
   DEFAULT_MANUAL_PAYMENT_METHOD,
   isManualPaymentMethod,
 } from "@/lib/manual-payment-methods";
-import type { StorefrontCheckoutPayments } from "@workspace/lib/payments/store-methods";
+import { cartHasDigitalProduct, cartIsDigitalOnly, type StorefrontCheckoutPayments } from "@workspace/lib/payments/store-methods";
 import { depositAppliesTo, splitDeposit } from "@workspace/lib/orders/cod-deposit";
 import {
   CHECKOUT_FORM_DEFAULTS,
@@ -154,7 +154,13 @@ export const CheckoutData = ({
   const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>(usableAddresses);
   const [cartLines, setCartLines] = useState<any[]>(cart?.cartItems ?? []);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const orderEmailField: { lastEmail: string | null; required: boolean } | null = checkoutData.orderEmail ?? null;
+  // Only digital products: no address and no shipping. Any digital product: its file goes to the
+  // email, so it is required (F-108f). Read from the lines on screen; createOrder decides again.
+  const digitalOnly = cartIsDigitalOnly(cartLines);
+  const hasDigital = cartHasDigitalProduct(cartLines);
+  const offeredEmail: { lastEmail: string | null; required: boolean; digitalOnly: boolean } | null = checkoutData.orderEmail ?? null;
+  const orderEmailField = offeredEmail && (hasDigital || !offeredEmail.digitalOnly) ? offeredEmail : null;
+  const emailRequired = hasDigital || orderEmailField?.required === true;
   const [orderEmail, setOrderEmail] = useState<string>(orderEmailField?.lastEmail ?? "");
   const [orderEmailInvalid, setOrderEmailInvalid] = useState(false);
   // Bumped when the saved address or the cart changes, to price the order again.
@@ -208,6 +214,13 @@ export const CheckoutData = ({
   const checkoutForm = storeCheckout?.form ?? CHECKOUT_FORM_DEFAULTS;
   const customForm = !isDefaultCheckoutForm(checkoutForm);
   const fieldGroups = useMemo(() => checkoutFieldGroups(checkoutForm), [checkoutForm]);
+  // A store that hides the email still asks for it, after the phone, when a digital file goes there.
+  const asksHiddenEmail = orderEmailField?.digitalOnly === true;
+  const mainFields = useMemo(() => {
+    const email = checkoutForm.items.find((item) => item.key === "email");
+    if (!asksHiddenEmail || !email || [...fieldGroups.main, ...fieldGroups.afterPayment].some((item) => item.key === "email")) return fieldGroups.main;
+    return fieldGroups.main.flatMap((item) => (item.key === "phone" ? [item, email] : [item]));
+  }, [asksHiddenEmail, checkoutForm, fieldGroups]);
   const [checkoutAnswers, setCheckoutAnswers] = useState<StoreCheckoutAnswers>({});
   const [answerError, setAnswerError] = useState<{ key: string; error: CheckoutAnswerError } | null>(null);
 
@@ -239,14 +252,15 @@ export const CheckoutData = ({
     },
   });
 
-  const shippingAddressId = form.watch("shippingAddressId");
+  const savedAddressId = form.watch("shippingAddressId");
+  const shippingAddressId = digitalOnly ? "" : savedAddressId;
   const paymentMethod = form.watch("paymentMethod");
 
   const address = useCheckoutAddress({
     initial: activeAddress,
     countries: addressCountries,
     rules: storeCheckout ? checkoutAddressRules(checkoutForm, storeCheckout.page) : null,
-    paused: isPickup,
+    paused: isPickup || digitalOnly,
     prefill: { fullName: checkoutData.customer?.fullName, phone: checkoutData.customer?.phone },
     onSaved: (saved) => {
       form.setValue("shippingAddressId", saved.id, { shouldDirty: true });
@@ -621,18 +635,20 @@ export const CheckoutData = ({
 
   const handleSubmit = (data: CheckoutFormData) => {
     // The same checks the server runs, for an instant message; every problem shows at once.
-    const emailInvalid = Boolean(orderEmailField && (!parseOptionalOrderEmail(orderEmail).ok || (orderEmailField.required && !orderEmail.trim())));
+    const emailInvalid = Boolean(orderEmailField && (!parseOptionalOrderEmail(orderEmail).ok || (emailRequired && !orderEmail.trim())));
     setOrderEmailInvalid(emailInvalid);
     const answered = checkCheckoutAnswers(checkoutForm, { values: checkoutAnswers, notes: data.notes });
     setAnswerError(answered.ok ? null : { key: answered.key, error: answered.error });
-    const contact = isPickup
-      ? parseCheckoutContact(address.values, { anyPhone: storeCheckout?.page.allPhoneCodes }, phoneCountry)
-      : null;
+    // Nothing is delivered: who the customer is, and no address.
+    const contact =
+      isPickup || digitalOnly
+        ? parseCheckoutContact(address.values, { anyPhone: storeCheckout?.page.allPhoneCodes }, digitalOnly ? address.values.country : phoneCountry)
+        : null;
     if (contact && !contact.ok) address.showErrors(contact.errors);
     if (emailInvalid || !answered.ok || (contact && !contact.ok)) {
       // Checks the address too, so its errors show with the others.
       if (!contact) void address.ensureSaved();
-      toast.error(t("simpleForm.fixForm"));
+      toast.error(t(contact ? "simpleForm.fixContact" : "simpleForm.fixForm"));
       return;
     }
     startTransition(async () => {
@@ -647,7 +663,8 @@ export const CheckoutData = ({
           cartId: cart.id,
           shippingAddressId: addressId ?? undefined,
           billingAddressId: addressId ?? undefined,
-          ...(contact?.ok && { pickup: { placeId: pickupPlaceId, ...contact.value } }),
+          ...(contact?.ok && isPickup && { pickup: { placeId: pickupPlaceId, ...contact.value } }),
+          ...(contact?.ok && digitalOnly && { contact: { ...contact.value, country: address.values.country } }),
           paymentMethod: data.paymentMethod,
           couponCode: data.couponCode,
           notes: data.notes,
@@ -767,8 +784,9 @@ export const CheckoutData = ({
 
   const emailField = orderEmailField && {
     value: orderEmail,
-    required: orderEmailField.required,
+    required: emailRequired,
     invalid: orderEmailInvalid,
+    forFile: hasDigital,
     onChange: (value: string) => {
       setOrderEmail(value);
       setOrderEmailInvalid(false);
@@ -831,12 +849,14 @@ export const CheckoutData = ({
               saved={savedAddresses}
               email={emailField}
               whatsappNote={checkoutData.whatsappConfirmation === true}
-              items={fieldGroups.main}
+              items={mainFields}
               extraField={extraField}
-              pickup={isPickup}
+              contactOnly={isPickup || digitalOnly}
+              // With no address the country only sets the phone's format, so it shows when there is a choice.
+              askCountry={digitalOnly && (addressCountries?.options.length ?? 0) > 1 && !storeCheckout?.page.allPhoneCodes}
               phoneHome={storeCheckout?.page.allPhoneCodes ? phoneCountry : null}
             />
-            {isStorefront && !isPickup && (
+            {isStorefront && !isPickup && !digitalOnly && (
               <p className="-mt-2 px-1 text-xs text-gray-500 md:-mt-4">{t("leadConsent")}</p>
             )}
             {/* Store websites only: one offer when the shopper tries to leave (F-116). */}
@@ -1057,7 +1077,7 @@ export const CheckoutData = ({
               onQuantityChange={handleQuantityChange}
               busyItemId={busyItemId}
               summary={summary}
-              showShipping
+              showShipping={!digitalOnly}
               enableCoupons
               isLoggedIn={isLoggedIn}
               shippingAddressId={shippingAddressId}

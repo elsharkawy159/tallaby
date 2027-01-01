@@ -105,7 +105,7 @@ export async function buildOrderConfirmation(orderId: string) {
     }),
     pricing: {
       subtotal: ctx.money(ctx.order.subtotal),
-      shipping: ctx.money(ctx.order.shippingCost),
+      shipping: ctx.order.isDigitalOnly ? null : ctx.money(ctx.order.shippingCost),
       discount: discount > 0 ? ctx.money(discount) : null,
       couponCode: ctx.order.couponCode ?? null,
       paymentFee: paymentFee > 0 ? ctx.money(paymentFee) : null,
@@ -121,7 +121,7 @@ export async function buildOrderConfirmation(orderId: string) {
         ? { amount: ctx.money(deposit.amountPiastres / 100), remainder: ctx.money(deposit.remainderPiastres / 100) }
         : null;
     })(),
-    shippingAddress: ctx.order.userAddress_shippingAddressId
+    shippingAddress: ctx.order.userAddress_shippingAddressId && !ctx.order.isDigitalOnly
       ? {
           fullName: ctx.order.userAddress_shippingAddressId.fullName,
           addressLine1: ctx.order.userAddress_shippingAddressId.addressLine1,

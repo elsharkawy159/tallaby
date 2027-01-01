@@ -364,7 +364,7 @@ export function savedAddressProblem(
   return null
 }
 
-/** The customer of a pickup order: only a name and a phone, by the same rules. */
+/** The customer of a pickup order, or of one with only digital products (F-108f): only a name and a phone, by the same rules. */
 export function parseCheckoutContact(
   input: { fullName: unknown; phone: unknown },
   rules: Pick<CheckoutAddressRules, 'anyPhone'>,

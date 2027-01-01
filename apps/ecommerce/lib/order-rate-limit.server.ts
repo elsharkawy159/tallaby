@@ -16,7 +16,7 @@ export async function storeOrderRateKeys(input: {
   storeId: string;
   userId: string;
   shippingAddressId?: string;
-  /** A pickup order has no saved address yet: the phone as typed. */
+  /** A pickup or digital-only order has no saved address yet: the phone as typed. */
   phone?: string;
 }): Promise<OrderRateKeys | null> {
   try {

@@ -26,7 +26,7 @@ import {
   time,
   type DataTableFilter,
 } from "@/components/admin-ui";
-import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/orders/order-status.lib";
+import { ORDER_STATUSES, orderStatusChoices, PAYMENT_STATUSES } from "@/lib/orders/order-status.lib";
 import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
 import { getSelectColumn } from "../../_components/data-table/data-table-select-column";
 import { customerHref, orderHref, storeHref } from "../../_components/entity/entity-href.lib";
@@ -207,7 +207,7 @@ export function getOrdersColumns({ onStatusChange, onMarkPaid }: OrdersColumnsOp
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Change status</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {ORDER_STATUSES.map((status) => (
+                  {orderStatusChoices(order).map((status) => (
                     <DropdownMenuItem
                       key={status}
                       onClick={() => onStatusChange(order, status)}

@@ -9,7 +9,7 @@ import {
   shipments,
   sql,
   userAddresses,
-  users,
+  users, isNull, or,
 } from "@workspace/db";
 import { getStoreBostaAccount, recordBostaResult, type StoreBostaAccount } from "../integrations/bosta.server";
 import { toPiastres } from "../orders/platform-fee.lib";
@@ -93,7 +93,14 @@ export type LoadedOrder = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
 export async function loadOrder(storeId: string, sellerId: string, orderId: string) {
   const order = await db.query.orders.findFirst({
     // A test order (0155, F-76) and a pickup order (0232, F-194) never go to a carrier.
-    where: and(eq(orders.id, orderId), eq(orders.storeId, storeId), eq(orders.isTest, false), eq(orders.deliveryMethod, "delivery")),
+    // Nor does an order with only digital products (F-108f): it has nothing to ship and no address.
+    where: and(
+      eq(orders.id, orderId),
+      eq(orders.storeId, storeId),
+      eq(orders.isTest, false),
+      eq(orders.deliveryMethod, "delivery"),
+      or(isNull(orders.isDigitalOnly), eq(orders.isDigitalOnly, false)),
+    ),
     columns: {
       id: true,
       orderNumber: true,

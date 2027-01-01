@@ -127,7 +127,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Bosta status updates (integration)", { time
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1);
     const [product] = await db
       .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: "active", quantity: "100", sku: `sy-${buyer.slice(0, 8)}` })
+      .values({ sellerId: w.a.sellerId, storeId: w.a.a1, categoryId: category!.id, status: "active", quantity: "100", sku: `sy-${buyer.slice(0, 8)}` })
       .returning({ id: s.products.id });
     productId = product!.id;
     await createAuthUsers(buyer);

@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { createClient } from "@/supabase/server";
 import { db, eq, desc, and, sql } from "@workspace/db";
 import { userAddresses, userPoints, wishlists, users, orders } from "@workspace/db";
+import { isSavedAddress } from "@workspace/lib/shipping/contact-address/server";
 import { revalidatePath } from "next/cache";
 import {
   getCurrentUserId,
@@ -246,7 +247,7 @@ export const getUserAddresses = async (): Promise<UserAddress[]> => {
     const addresses = await db
       .select()
       .from(userAddresses)
-      .where(and(eq(userAddresses.userId, user.id), eq(userAddresses.isPickup, false)))
+      .where(and(eq(userAddresses.userId, user.id), isSavedAddress))
       .orderBy(desc(userAddresses.isDefault), desc(userAddresses.createdAt));
 
     // Transform the addresses to match our types
@@ -298,7 +299,7 @@ export const createAddress = async (
     const existingAddresses = await db
       .select()
       .from(userAddresses)
-      .where(and(eq(userAddresses.userId, user.id), eq(userAddresses.isPickup, false)));
+      .where(and(eq(userAddresses.userId, user.id), isSavedAddress));
 
     if (existingAddresses.length >= 10) {
       return {

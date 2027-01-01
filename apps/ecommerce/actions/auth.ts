@@ -86,7 +86,8 @@ export async function getUserWithAddresses() {
       where: eq(users.id, session.user.id),
       with: {
         userAddresses: {
-          where: (addresses, { eq }) => eq(addresses.isPickup, false),
+          // Not a pickup order's row, nor a digital order's contact row (F-108f).
+          where: (addresses, { and, eq, ne }) => and(eq(addresses.isPickup, false), ne(addresses.addressLine1, "")),
           orderBy: (addresses, { desc }) => [desc(addresses.isDefault)],
         },
         paymentMethods: {
