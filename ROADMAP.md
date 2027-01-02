@@ -2632,7 +2632,7 @@ A free built-in app: up to five rules (order total, items, payment, product name
 
 ### F-216 Ecosystem page and product cards (tallaby.com) — P1 · Owner request 2027-01-02
 
-**Status:** [Built 2027-01-02, not deployed; no migration]
+**Status:** [Live] 2027-01-02 (§7). No migration. Changelog `ecosystem-page`.
 
 - **Cards:** ten Tallaby products on the home page after the steps, and on `/ecosystem`. The list, colours and links are in `apps/marketing/lib/marketing/ecosystem.lib.ts`; the words are in the `ecosystem` message group.
 - **`/ecosystem`:** the cards, one order followed through the products, and six more links.
@@ -2644,7 +2644,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2027-01-02 | "I need to make a section on tallaby.com to show our products in cards … Tallaby Store, Pay, Ship, Confirmation, Funnel, Domain, Souq, Careers, Chat, Partners", "it is Ecosystem, so make Ecosystem page too" | F-216 | **Built** 2027-01-02, not deployed (§7) |
+| 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | Design waits for the owner's approval: needs a migration and touches the check before withdrawals |
+| 2027-01-02 | "I need to make a section on tallaby.com to show our products in cards … Tallaby Store, Pay, Ship, Confirmation, Funnel, Domain, Souq, Careers, Chat, Partners", "it is Ecosystem, so make Ecosystem page too" | F-216 | **Built** 2027-01-02, live (§7) |
 | 2027-01-02 | Admin: "remap the pages and make the experience easier", badges with useful and daily counts, date/time for any record, "I need to get notified by anything happen", a realtime notification page with device alerts, a better partners page and profile, "make the blogs page on admin to show all stores blogs" | F-215 | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "remove the many repeated «بديل» from the footer, just make it the competitor name" | F-213 | **Built** 2027-01-02, not on production (§7) |
 | 2027-01-02 | "Pause them. Pause every off-screen animation in both languages; the look stays the same" (home page) | F-52 | **Built** 2027-01-02, not on production (§7) |
@@ -3902,11 +3903,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-213 `/blog/best-ecommerce-platforms-egypt` and the real stores carousel (2027-01-01)
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 - [x] F-216 Ecosystem page and product cards (2027-01-02)
-- [ ] F-216 Deploy: add the changelog entry
+- [x] F-216 Deployed, with the changelog entry (2027-01-02)
 
 ## 7. Log
 
-### 2027-01-02 — F-216 Ecosystem page and product cards (owner request; no migration; not deployed; no changelog yet)
+### 2027-01-02 — F-216 Ecosystem page and product cards (owner request; no migration; live; changelog `ecosystem-page`)
 
 - **Built:** the home page section and `/ecosystem`, in Arabic and English, linked from the footer, the sitemap and `llms.txt`.
 - **Arabic names:** «طلبي للشحن» and «طلبي للتأكيد», because «شحن طلبي» and «تأكيد طلبي» read as "ship my order" and "confirm my order".
