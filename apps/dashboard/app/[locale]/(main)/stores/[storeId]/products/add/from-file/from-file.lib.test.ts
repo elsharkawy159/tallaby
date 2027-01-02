@@ -269,6 +269,25 @@ describe("validateRow", () => {
     expect(row.images).toEqual(["https://a.test/1.jpg"]);
     expect(row.notes).toContain("imageNotHttps");
   });
+  it("keeps the photo paths of an exported file", () => {
+    const row = valid({ name: "x y", price: "1", stock: "1", images: "96e75028-1a2b/2026-12-30/1796-a.jpg;2026-12-30/b.webp;../secret.jpg" });
+    expect(row).toMatchObject({ images: [], storedImages: ["96e75028-1a2b/2026-12-30/1796-a.jpg", "2026-12-30/b.webp"], notes: ["imageNotHttps"] });
+  });
+  it("reads a price, a sale and a stock for each value of an option", () => {
+    const sizes = { name: "x y", option1: "Size", values1: "S, M, L" };
+    const row = valid({ ...sizes, price: "100, 200, 300", salePrice: "90, 200, 400", stock: "1, 0, 5", status: "Active" });
+    expect(row).toMatchObject({ listPiastres: 10_000, salePiastres: 9000, stock: 1, publish: true, notes: ["saleIgnored"] });
+    expect(row.perVariant).toEqual([
+      { listPiastres: 10_000, salePiastres: 9000, stock: 1 },
+      { listPiastres: 20_000, salePiastres: null, stock: 0 },
+      { listPiastres: 30_000, salePiastres: null, stock: 5 },
+    ]);
+    expect(valid({ ...sizes, price: "100", stock: "" }).stock).toBeNull();
+    expect(validateRow({ row: 2, ...sizes, price: "100, 200" })).toMatchObject({ ok: false, problem: "amountCount" });
+    expect(validateRow({ row: 2, ...sizes, price: "100", stock: "1, 2" })).toMatchObject({ ok: false, problem: "amountCount" });
+    // With no options two prices are still no price.
+    expect(validateRow({ row: 2, name: "x y", price: "100, 200" })).toMatchObject({ ok: false, problem: "badPrice" });
+  });
   it("rejects a SKU too long to store", () => {
     expect(validateRow({ row: 2, name: "x y", price: "1", sku: "s".repeat(BULK_LIMITS.maxSkuLength + 1) })).toMatchObject({ ok: false, problem: "badSku" });
   });

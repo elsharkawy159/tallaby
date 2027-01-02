@@ -35,7 +35,7 @@ import {
   productsToSheetRows,
   todayStamp,
 } from "@/lib/product-excel";
-import { sheetHeaders, variantCount } from "@/lib/product-sheet.lib";
+import { optionCombos, sheetHeaders, variantCount } from "@/lib/product-sheet.lib";
 import { useAccountMoney } from "@/components/account-money.client";
 import { Money } from "@/components/money";
 import { ExcelUpdateDialog } from "../excel-update/excel-update.client";
@@ -287,8 +287,12 @@ export function ImportExportButton({
               </div>
 
               <ul className="max-h-80 divide-y overflow-auto rounded-md border text-sm">
-                {preview.valid.map(({ row, product, options, variants }) => {
+                {preview.valid.map(({ row, product, options, amounts, variants }) => {
                   const count = variantCount(options) || variants.length;
+                  const prices = amounts.map(({ price }) => price);
+                  const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
+                  // One price and stock for all needs no list.
+                  const differ = lowest < highest || amounts.some(({ stock }) => stock !== amounts[0]!.stock);
                   return (
                     <li key={`valid-${row}`} className="flex items-start gap-3 p-3">
                       <span className="mt-0.5 shrink-0 text-xs text-muted-foreground tabular-nums">{row}</span>
@@ -308,13 +312,31 @@ export function ImportExportButton({
                             ))}
                           </span>
                         ))}
+                        {differ && (
+                          <ul className="max-h-40 space-y-0.5 overflow-auto pt-1 text-xs">
+                            {optionCombos(options).map((combo, index) => (
+                              <li key={combo.join("\n")} className="flex flex-wrap justify-between gap-x-3">
+                                <span dir="auto">{combo.join(" / ")}</span>
+                                <span className="text-muted-foreground">
+                                  <Money value={amounts[index]!.price} locale={locale} unit={unit} /> · {t("stock", { stock: amounts[index]!.stock })}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                       <div className="shrink-0 space-y-1 text-end text-xs">
                         <span className="block text-sm font-medium">
-                          <Money value={product.price.final} locale={locale} unit={unit} />
+                          {lowest < highest ? (
+                            <>
+                              <Money value={lowest} locale={locale} unit={unit} /> – <Money value={highest} locale={locale} unit={unit} />
+                            </>
+                          ) : (
+                            <Money value={product.price.final} locale={locale} unit={unit} />
+                          )}
                         </span>
                         <span className="block text-muted-foreground">
-                          {count > 0 ? t("variantStock", { count, stock: product.quantity }) : t("stock", { stock: product.quantity })}
+                          {differ ? t("variantsTotal", { count, stock: amounts.reduce((total, { stock }) => total + stock, 0) }) : count > 0 ? t("variantStock", { count, stock: product.quantity }) : t("stock", { stock: product.quantity })}
                         </span>
                       </div>
                     </li>

@@ -1,5 +1,5 @@
 import { normalizeHeaderKey } from "./import-headers.lib";
-import { categorySegments, isDraftCell, productSheetColumns, readCondition, readSheetOptions, type ProductSheetKey, type SheetOption } from "./product-sheet.lib";
+import { categorySegments, isActiveCell, isDraftCell, productSheetColumns, readAmounts, readCondition, readSheetOptions, type ProductSheetKey, type SheetOption } from "./product-sheet.lib";
 import { BULK_FIELDS, BULK_LIMITS, type BulkField, type BulkNote, type BulkProblem, type ColumnMapping, type MappedRow } from "./file-rows.dto";
 
 /**
@@ -285,10 +285,14 @@ export function applyMapping(model: SheetModel, mapping: ColumnMapping): MappedR
 
 // ── Rows ────────────────────────────────────────────────────────────────────
 
+/** One variant's amounts. */
+export type RowAmounts = { listPiastres: number; salePiastres: number | null; stock: number | null };
+
 export type ValidRow = {
   row: number;
   name: { ar: string | null; en: string | null };
   description: { ar: string | null; en: string | null };
+  /** With options, these three are the first variant's; `perVariant` has them all. */
   listPiastres: number;
   salePiastres: number | null;
   /** null: the file gave no usable count. */
@@ -297,10 +301,14 @@ export type ValidRow = {
   category: string | null;
   brand: string | null;
   images: string[];
+  /** Photos that are already in Tallaby's storage: an exported file has their paths. */
+  storedImages: string[];
   colors: string[];
   sizes: string[];
   /** The template's options; its stock is then for each variant. */
   options: SheetOption[];
+  /** One for each variant of `options`, in their order; empty with no options. */
+  perVariant: RowAmounts[];
   /** The category cell when it names a path ("Men › Shirts"); `category` is its last part. */
   categoryPath: string | null;
   weightGrams: number | null;
@@ -309,6 +317,8 @@ export type ValidRow = {
   seoDescription: string | null;
   /** The file asks to keep it hidden. */
   draft: boolean;
+  /** The file says Active, in so many words. */
+  publish: boolean;
   notes: BulkNote[];
   /** A cell doesn't look like product data (`looksLikeProductName`): no AI, kept as written, saved as a draft. */
   flagged: boolean;
@@ -345,11 +355,19 @@ function byLanguage(own: { ar: string; en: string }, any: string): { ar: string 
 
 const splitList = (text: string) => [...new Set(text.split(/[,،;/|\n]+/).map((value) => value.trim()).filter(Boolean))];
 
-/** Public https photo links only, without repeats, capped; other links are counted as dropped. */
-export function splitImageLinks(text: string): { https: string[]; dropped: number } {
+/** A path in our own products bucket, as Export writes it: "<seller>/2026-12-04/photo.jpg". */
+const STORED_IMAGE = /^(?:[\w-]+\/)+[\w-][\w.-]*\.(?:jpe?g|png|webp|gif|avif)$/i;
+
+/** Public https photo links and our own stored photos, without repeats, capped; other links are counted as dropped. */
+export function splitImageLinks(text: string): { https: string[]; stored: string[]; dropped: number } {
   const https: string[] = [];
+  const stored: string[] = [];
   let dropped = 0;
   for (const token of text.split(/[\s,;|،]+/).filter(Boolean)) {
+    if (STORED_IMAGE.test(token)) {
+      if (!stored.includes(token)) stored.push(token);
+      continue;
+    }
     try {
       const url = new URL(token);
       if (url.protocol === "https:" && !url.username && !url.password) {
@@ -359,7 +377,7 @@ export function splitImageLinks(text: string): { https: string[]; dropped: numbe
       dropped++;
     }
   }
-  return { https: https.slice(0, BULK_LIMITS.maxImagesPerProduct), dropped };
+  return { https: https.slice(0, BULK_LIMITS.maxImagesPerProduct), stored: stored.slice(0, BULK_LIMITS.maxStoredImages), dropped };
 }
 
 /** One row checked in code. Everything is cleaned again here, since the browser's word counts for nothing. */
@@ -375,21 +393,25 @@ export function validateRow(input: MappedRow): RowCheck {
   const saleCell = text("salePrice");
   if (!priceCell && !saleCell) return fail("noPrice");
   const notes: BulkNote[] = [];
-  const list = parsePriceToPiastres(priceCell || saleCell);
-  if (list === null) return fail("badPrice");
-  let sale: number | null = null;
-  if (priceCell && saleCell) {
-    sale = parsePriceToPiastres(saleCell);
-    // Equal is just "no sale" (our own export writes the price in both columns).
-    if (sale !== list && (sale === null || sale > list)) notes.push("saleIgnored");
-    if (sale === null || sale >= list) sale = null;
-  }
-
-  const sku = text("sku");
-  if (sku.length > BULK_LIMITS.maxSkuLength) return fail("badSku");
 
   const options = readSheetOptions([1, 2, 3].map((slot) => ({ name: text(`option${slot}` as BulkField), values: text(`values${slot}` as BulkField) })));
   if (!options.ok) return fail(options.problem);
+
+  const lists = readAmounts(priceCell || saleCell, options.options, parsePriceToPiastres);
+  if (!lists.ok) return fail(lists.problem === "bad" ? "badPrice" : lists.problem);
+  const sales = priceCell && saleCell ? readAmounts(saleCell, options.options, parsePriceToPiastres) : null;
+  if (sales?.ok === false && sales.problem !== "bad") return fail(sales.problem);
+  // Equal is just "no sale" (our own export writes the price in both columns).
+  if (sales && (!sales.ok || sales.amounts.some((sale, i) => sale > lists.amounts[i]!))) notes.push("saleIgnored");
+  const stocks = readAmounts(text("stock"), options.options, parseStock);
+  if (!stocks.ok && stocks.problem !== "bad") return fail(stocks.problem);
+  const amounts = lists.amounts.map((listPiastres, i): RowAmounts => {
+    const sale = sales?.ok ? sales.amounts[i]! : null;
+    return { listPiastres, salePiastres: sale !== null && sale < listPiastres ? sale : null, stock: stocks.ok ? stocks.amounts[i]! : null };
+  });
+
+  const sku = text("sku");
+  if (sku.length > BULK_LIMITS.maxSkuLength) return fail("badSku");
 
   const links = splitImageLinks(text("images"));
   if (links.dropped > 0) notes.push("imageNotHttps");
@@ -406,22 +428,23 @@ export function validateRow(input: MappedRow): RowCheck {
       row: input.row,
       name: names,
       description: byLanguage({ ar: text("descriptionAr"), en: text("descriptionEn") }, text("description")),
-      listPiastres: list,
-      salePiastres: sale,
-      stock: parseStock(text("stock")),
+      ...amounts[0]!,
       sku: sku || null,
       category: lineOf(categorySegments(text("category")).pop() ?? "", TAXONOMY_NAME_MAX) || null,
       categoryPath: categorySegments(text("category")).length > 1 ? text("category") : null,
       brand: lineOf(text("brand"), TAXONOMY_NAME_MAX) || null,
       images: links.https,
+      storedImages: links.stored,
       colors: splitList(text("colors")),
       sizes: splitList(text("sizes")),
       options: options.options,
+      perVariant: options.options.length > 0 ? amounts : [],
       weightGrams: parseStock(text("weight")) || null,
       condition: readCondition(text("condition")) ?? "new",
       seoTitle: lineOf(text("seoTitle"), 60) || null,
       seoDescription: lineOf(text("seoDescription"), 160) || null,
       draft: isDraftCell(text("status")),
+      publish: isActiveCell(text("status")),
       notes,
       flagged,
     },

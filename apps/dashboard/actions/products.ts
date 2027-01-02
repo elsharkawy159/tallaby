@@ -38,7 +38,7 @@ import { sheetCategoryReader, sheetTaxonomySaver } from "@/lib/products/sheet-ta
 import { importRowImages, removeImages } from "@/lib/products/row-images.server";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { getServiceClient } from "@workspace/db/supabase/service";
-import { buildOptionVariants, isDraftCell, readCondition, readSheetOptions, SHEET_OPTION_SLOTS, variantCount, type SheetOption } from "@/lib/product-sheet.lib";
+import { buildOptionVariants, isDraftCell, readAmounts, readCondition, readSheetOptions, SHEET_OPTION_SLOTS, variantCount, type SheetOption, type VariantAmounts } from "@/lib/product-sheet.lib";
 import { resolveProductSlug } from "@workspace/lib/products/slug/server";
 import { getSellerAccess } from "@/lib/auth/seller-access";
 import { assertProductTaxonomyInStore, requireProductSeller, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
@@ -322,6 +322,10 @@ function buildPriceObject(input: {
   };
 }
 
+/** The amounts come back from the browser: one clear price and count for each variant, or nothing is saved. */
+const areVariantAmounts = (amounts: readonly VariantAmounts[], variants: number) =>
+  amounts.length === variants && amounts.every(({ price, listPrice, stock }) => [price, listPrice].every((value) => Number.isFinite(value) && value > 0) && Number.isInteger(stock) && stock >= 0);
+
 /** The photos of one request of the import: 10 rows, five photos at a time. */
 const PHOTOS_BUDGET_MS = 25_000;
 
@@ -373,6 +377,8 @@ export type ParsedBulkRow = {
   };
   /** One row, all its variants: built from these when the row is saved. */
   options: SheetOption[];
+  /** The price and stock of each of those variants, in their order; empty with no options. */
+  amounts: VariantAmounts[];
   variants: Array<{
     title: string;
     price: number;
@@ -495,11 +501,13 @@ export async function bulkUploadProductsAction(storeId: string, formData: FormDa
         : null;
 
       // Parse numbers/booleans
-      const quantity = text("quantity") ? parseStock(text("quantity")) : 0;
-      if (quantity === null) {
-        refuse(t("badStock"));
+      const stocks = readAmounts(text("quantity") || "0", optionCells.options, parseStock);
+      if (!stocks.ok) {
+        refuse(t(stocks.problem === "bad" ? "badStock" : stocks.problem));
         continue;
       }
+      // With options this is the first variant's; `amounts` has them all.
+      const quantity = stocks.amounts[0]!;
       // Legacy Excel isActive column maps to status for bulk import
       const importStatus =
         String(record.isActive ?? "").toLowerCase() === "true" ||
@@ -524,37 +532,47 @@ export async function bulkUploadProductsAction(storeId: string, formData: FormDa
       }
 
       // Price, in piastres until it is saved (rule 7). An empty cell is no price, never 0.
+      // One amount per variant (one in all with no options).
       const priceCell = (key: "base" | "list" | "final") => {
         const cell = record.price?.[key];
         // 0 in an old sheet's "Final Price" means no sale.
         if (cell === undefined || String(cell).trim() === "" || (key === "final" && Number(cell) === 0)) return undefined;
-        const piastres = typeof cell === "number" ? Math.round(cell * 100) : parsePriceToPiastres(String(cell));
-        return piastres !== null && Number.isSafeInteger(piastres) && piastres > 0 ? piastres : null;
+        // A number cell is one price, whatever it looks like.
+        const parse = (written: string) => {
+          const piastres = typeof cell === "number" ? Math.round(cell * 100) : parsePriceToPiastres(written);
+          return piastres !== null && Number.isSafeInteger(piastres) && piastres > 0 ? piastres : null;
+        };
+        return readAmounts(String(cell), optionCells.options, parse);
       };
       const [base, list, final] = [priceCell("base"), priceCell("list"), priceCell("final")];
-      if (base === null || list === null || final === null) {
-        refuse(t("badPrice"));
+      if (base?.ok === false || list?.ok === false || final?.ok === false) {
+        const problem = [base, list, final].flatMap((cell) => (cell && !cell.ok ? cell.problem : []))[0]!;
+        refuse(t(problem === "bad" ? "badPrice" : problem));
         continue;
       }
-      const listPiastres = list ?? base ?? final;
-      if (listPiastres === undefined) {
+      const lists = (list ?? base ?? final)?.amounts;
+      if (!lists) {
         refuse(t("noPrice"));
         continue;
       }
-      if (final !== undefined && final > listPiastres) {
+      if (final?.amounts.some((amount, i) => amount > lists[i]!)) {
         refuse(t("saleTooHigh"));
         continue;
       }
-      const price = buildPriceObject({
-        base: (base ?? listPiastres) / 100,
-        list: listPiastres / 100,
-        final: final === undefined ? undefined : final / 100,
-        discountType: record.price?.discountType || null,
-        discountValue:
-          record.price?.discountValue != null
-            ? Number(record.price.discountValue)
-            : null,
-      });
+      const prices = lists.map((listPiastres, i) =>
+        buildPriceObject({
+          base: (base?.amounts[i] ?? listPiastres) / 100,
+          list: listPiastres / 100,
+          final: final ? final.amounts[i]! / 100 : undefined,
+          discountType: record.price?.discountType || null,
+          discountValue:
+            record.price?.discountValue != null
+              ? Number(record.price.discountValue)
+              : null,
+        }),
+      );
+      const price = prices[0]!;
+      const amounts = optionCells.options.length > 0 ? prices.map((each, i) => ({ price: each.final, listPrice: each.list, stock: stocks.amounts[i]! })) : [];
 
       // Flattened Variants: variant{n}_title, variant{n}_price, ...
       const variantBuckets: Record<string, any> = {};
@@ -714,6 +732,7 @@ export async function bulkUploadProductsAction(storeId: string, formData: FormDa
             : {}),
         },
         options: optionCells.options,
+        amounts,
         variants,
         qa,
       });
@@ -786,8 +805,11 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
         // Read again: the rows come back from the browser.
         const checked = readSheetOptions(rec.options ?? []);
         if (!checked.ok) throw new Error(t(checked.problem));
+        // A page opened before a deploy sends no amounts: then the row's are for every variant.
+        const amounts = rec.amounts ?? [];
+        if (amounts.length > 0 && !areVariantAmounts(amounts, variantCount(checked.options))) throw new Error(t("notSaved"));
         const { price, arabic, seo } = rec.product;
-        const optionVariants = buildOptionVariants(checked.options, { sku: rec.product.sku, price: price.final, listPrice: price.list, stock: rec.product.quantity });
+        const optionVariants = buildOptionVariants(checked.options, { sku: rec.product.sku, price: price.final, listPrice: price.list, stock: rec.product.quantity }, amounts);
         const [sellerCategoryId, sellerBrandId] = await Promise.all([
           rec.product.sellerCategoryId ?? (rec.product.newCategoryName ? saveTaxonomy("category", rec.product.newCategoryName) : null),
           rec.product.brandName ? saveTaxonomy("brand", rec.product.brandName) : null,
@@ -813,7 +835,7 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
           sellerBrandId,
           price: price as any,
           // With options, the stock is for each variant.
-          quantity: rec.product.quantity * Math.max(1, variantCount(checked.options)),
+          quantity: optionVariants.length > 0 ? optionVariants.reduce((total, variant) => total + variant.stock, 0) : rec.product.quantity,
           images: photos ? [...photos.paths, ...(rec.product.images ?? []).filter((image) => !isOutside(image))] : rec.product.images,
           dimensions: rec.product.dimensions,
           condition: rec.product.condition,

@@ -103,7 +103,7 @@ describe.skipIf(!TEST_DATABASE_URL)("product sheet import (integration)", { time
     const example = templateExample(locale);
     const product = await saved(sku);
     expect(product).toMatchObject({ status: "active", storeId: ids.store, condition: "new", images: [STORED], dimensions: { weight: 200, weightUnit: "g" } });
-    expect(Number(product.quantity)).toBe(60);
+    expect(Number(product.quantity)).toBe(50);
     expect(product.price).toMatchObject({ list: 350, final: 299 });
     expect(product.sellerCategory!.name).toBe(example.category);
     expect(product.sellerBrand!.name).toBe(example.brand);
@@ -112,7 +112,8 @@ describe.skipIf(!TEST_DATABASE_URL)("product sheet import (integration)", { time
     expect(text[locale]!.metaTitle).toBe(example.seoTitle);
     expect(product.productVariants).toHaveLength(6);
     expect(product.productVariants.map((v) => v.sku).sort()).toEqual([1, 2, 3, 4, 5, 6].map((n) => `${sku}-${n}`));
-    expect(product.productVariants.every((v) => Number(v.stock) === 10)).toBe(true);
+    const amounts = product.productVariants.sort((a, b) => a.position! - b.position!).map((v) => [(v.price as { list: number }).list, (v.price as { final: number }).final, Number(v.stock)]);
+    expect(amounts).toEqual([[350, 299, 10], [350, 299, 10], [350, 299, 10], [350, 299, 10], [400, 350, 5], [400, 350, 5]]);
   });
 
   it("a file from the old template still works, and a no in Is Active is a draft", async () => {
@@ -173,6 +174,25 @@ describe.skipIf(!TEST_DATABASE_URL)("product sheet import (integration)", { time
     const { records } = await preview(sheetFile([{ "Name (English)": "Cap", Price: 90, Category: "Caps", SKU: `CAP-${run}`, "Option 1": "Size", "Values 1": "S, M" }], sheetHeaders("en")));
     records[0]!.options = [{ name: "Size", values: Array.from({ length: 101 }, (_, i) => `v${i}`) }];
     expect(await insert(records)).toMatchObject({ inserted: 0, errors: [{ message: "more than 100 variants for one product" }] });
+  });
+
+  it("one option over three columns, with a price and a stock for each value, is live when the file says so", async () => {
+    const sizes = { "الخيار 1": "المقاس", "قيم الخيار 1": "مقاس 1: من 60 لـ 80 كيلو, مقاس 2: من 85 لـ 120 كيلو", "الخيار 2": "المقاس", "قيم الخيار 2": "مقاس 3", "الخيار 3": "المقاس", "قيم الخيار 3": "مقاس 4" };
+    const base = { "الاسم بالعربية": "جلابية استقبال", "السعر": "900, 950, 1000, 1050", "الكمية لكل نوع": "1, 2, 0, 4", "الفئة": "جلاليب استقبال", "روابط الصور": "96e75028/2026-12-30/1796000000-a.jpg", "النشر": "نشط", ...sizes };
+    const { records, invalid } = await preview(sheetFile([{ ...base, "رمز المنتج (SKU)": `G-${run}` }, { ...base, "رمز المنتج (SKU)": `G2-${run}`, "السعر": "900, 950" }], sheetHeaders("ar")));
+    expect(invalid.map(({ row }) => row)).toEqual([3]);
+    expect(await insert(records)).toMatchObject({ inserted: 1, errors: [] });
+    const product = await saved(`G-${run}`);
+    expect(product.status).toBe("active");
+    expect(Number(product.quantity)).toBe(7);
+    expect(product.productVariants.sort((a, b) => a.position! - b.position!).map((v) => [(v.price as { final: number }).final, Number(v.stock)])).toEqual([[900, 1], [950, 2], [1000, 0], [1050, 4]]);
+  });
+
+  it("amounts changed in the browser are checked again on the server", async () => {
+    const { records } = await preview(sheetFile([{ "Name (English)": "Cap", Price: "90, 95", Category: "Caps", SKU: `CAP2-${run}`, "Option 1": "Size", "Values 1": "S, M" }], sheetHeaders("en")));
+    for (const amounts of [records[0]!.amounts.slice(1), records[0]!.amounts.map((each) => ({ ...each, price: -1 }))]) {
+      expect(await insert([{ ...records[0]!, amounts }])).toMatchObject({ inserted: 0, errors: [{ row: 2 }] });
+    }
   });
 
   it("an exported file imports as the same product", async () => {

@@ -1,6 +1,6 @@
-import { buildOptionVariants, variantCount, type SheetVariant } from "@/lib/product-sheet.lib";
+import { buildOptionVariants, type SheetVariant } from "@/lib/product-sheet.lib";
 import slugify from "slugify";
-import { cleanCell, lineOf, normalizeDigits, numberTokens, validateRow, type SheetModel, type ValidRow } from "@workspace/lib/products/file-rows";
+import { cleanCell, lineOf, normalizeDigits, numberTokens, validateRow, type RowAmounts, type SheetModel, type ValidRow } from "@workspace/lib/products/file-rows";
 import { paragraphsToHtml, seoDescription, seoTitle } from "../ai/ai-autofill.lib";
 import { findCatchAllCategory, flattenCategoryTree, normalizeSearchText, suggestCategories, tokenize } from "../add-product.lib";
 import type { CategoryOption } from "../add-product.schema";
@@ -59,8 +59,10 @@ export function needsAiCopy(row: ValidRow): boolean {
 /** One credit per BULK_PRODUCTS_PER_CREDIT products that need AI copy, rounded up (F-136). */
 export const estimateCredits = (rows: readonly ValidRow[]) => creditsForItems(rows.filter(needsAiCopy).length, BULK_PRODUCTS_PER_CREDIT);
 
+export const photoCount = (row: ValidRow) => row.images.length + row.storedImages.length;
+
 /** Would be saved as a draft even if everything goes well. The category can add more; only the server knows the categories. */
-export const willBeDraft = (row: ValidRow) => row.images.length === 0 || row.stock === null || row.flagged || row.draft;
+export const willBeDraft = (row: ValidRow) => photoCount(row) === 0 || row.stock === null || row.flagged || row.draft;
 
 export type RowsSummary = {
   found: number;
@@ -395,6 +397,16 @@ export const categoryNames = (tree: readonly CategoryOption[]) => new Map(flatte
 
 const pounds = (piastres: number) => piastres / 100;
 
+const variantAmounts = ({ listPiastres, salePiastres, stock }: RowAmounts) => ({ price: pounds(salePiastres ?? listPiastres), listPrice: pounds(listPiastres), stock: stock ?? 0 });
+
+/** What a row costs and has: from the lowest to the highest when its variants differ, as the confirm screen shows it. */
+export function amountRanges(row: ValidRow): { price: [number, number]; stock: [number, number] | null } {
+  const variants = row.perVariant.length > 0 ? row.perVariant : [row];
+  const range = (values: number[]): [number, number] => [Math.min(...values), Math.max(...values)];
+  const all = variants.map(variantAmounts);
+  return { price: range(all.map((variant) => variant.price)), stock: row.stock === null ? null : range(all.map((variant) => variant.stock)) };
+}
+
 const OPTION_LABELS = {
   colors: { ar: "اللون", en: "Color", kind: "color" as const },
   sizes: { ar: "المقاس", en: "Size", kind: "size" as const },
@@ -425,8 +437,7 @@ export type PlainVariant = {
  */
 export function buildPlainVariants(row: ValidRow, sku: string): { variants: (PlainVariant | SheetVariant)[]; ignored: boolean } {
   if (row.options.length > 0) {
-    const prices = { price: pounds(row.salePiastres ?? row.listPiastres), listPrice: pounds(row.listPiastres) };
-    return { variants: buildOptionVariants(row.options, { sku, ...prices, stock: row.stock ?? 0 }), ignored: false };
+    return { variants: buildOptionVariants(row.options, { sku, ...variantAmounts(row) }, row.perVariant.map(variantAmounts)), ignored: false };
   }
   const options = (["colors", "sizes"] as const)
     .map((key) => ({ ...OPTION_LABELS[key], values: row[key] }))
@@ -497,7 +508,7 @@ export function buildProductPayload(row: ValidRow, copy: ProductCopy, ctx: Produ
     categoryId: ctx.categoryId,
     sellerCategoryId: ctx.sellerCategoryId,
     sellerBrandId: ctx.sellerBrandId,
-    quantity: (row.stock ?? 0) * Math.max(1, variantCount(row.options)),
+    quantity: row.perVariant.length > 0 ? row.perVariant.reduce((total, variant) => total + (variant.stock ?? 0), 0) : (row.stock ?? 0),
     trackStock: true,
     images: ctx.imagePaths,
     price: {

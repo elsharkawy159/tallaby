@@ -64,6 +64,9 @@ export const SHEET_STATUS = { active: { ar: "نشط", en: "Active" }, draft: { a
 /** Only a clear "no" keeps a product hidden; an empty cell publishes it, as it always did. */
 export const isDraftCell = (cell: unknown) => /^(draft|false|no|hidden|inactive|مسودة|مسوده|لا|مخفي|غير نشط)$/i.test(String(cell ?? "").trim());
 
+/** A clear "yes", and not just an empty cell: it also publishes a product we would hold back to have its category checked. */
+export const isActiveCell = (cell: unknown) => /^(active|true|yes|published|visible|نشط|منشور|نعم|ظاهر)$/i.test(String(cell ?? "").trim());
+
 export const SHEET_CONDITIONS = {
   new: { ar: "جديد", en: "New" },
   renewed: { ar: "مجدد", en: "Renewed" },
@@ -90,7 +93,7 @@ const MAX_OPTION_NAME = 50;
 const MAX_VARIANT_TITLE = 255;
 
 export type SheetOption = { name: string; values: string[] };
-export type SheetOptionProblem = "optionNoName" | "optionNoValues" | "optionRepeated" | "optionTooLong" | "tooManyVariants";
+export type SheetOptionProblem = "optionNoName" | "optionNoValues" | "optionTooLong" | "tooManyVariants";
 export type SheetOptionsResult = { ok: true; options: SheetOption[] } | { ok: false; problem: SheetOptionProblem };
 
 const oneLine = (value: unknown) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -109,10 +112,12 @@ export function splitOptionValues(cell: unknown): string[] {
 export const variantCount = (options: readonly SheetOption[]) =>
   options.length === 0 ? 0 : options.reduce((total, option) => total * option.values.length, 1);
 
-/** The options of one row, from its (name, values) cells. Empty pairs are skipped. */
+/**
+ * The options of one row, from its (name, values) cells. Empty pairs are skipped.
+ * A name written again ("Size" in Option 1 and in Option 2) carries on the same option.
+ */
 export function readSheetOptions(pairs: readonly { name: unknown; values: unknown }[]): SheetOptionsResult {
   const options: SheetOption[] = [];
-  const names = new Set<string>();
   for (const pair of pairs) {
     const name = oneLine(pair.name).replace(/\s*:+$/, "");
     const values = splitOptionValues(pair.values);
@@ -120,13 +125,73 @@ export function readSheetOptions(pairs: readonly { name: unknown; values: unknow
     if (!name) return { ok: false, problem: "optionNoName" };
     if (values.length === 0) return { ok: false, problem: "optionNoValues" };
     if (name.length > MAX_OPTION_NAME) return { ok: false, problem: "optionTooLong" };
-    if (names.has(sameText(name))) return { ok: false, problem: "optionRepeated" };
-    names.add(sameText(name));
-    options.push({ name, values });
+    const same = options.find((option) => sameText(option.name) === sameText(name));
+    if (same) same.values = splitOptionValues([...same.values, ...values].join("\n"));
+    else options.push({ name, values });
   }
   if (variantCount(options) > MAX_SHEET_VARIANTS) return { ok: false, problem: "tooManyVariants" };
   const longest = options.reduce((total, option) => total + Math.max(...option.values.map((value) => value.length)) + 3, 0);
   return longest > MAX_VARIANT_TITLE ? { ok: false, problem: "optionTooLong" } : { ok: true, options };
+}
+
+/** Every combination of the options' values, in the order of the variants. */
+export const optionCombos = (options: readonly SheetOption[]): string[][] =>
+  options.length === 0 ? [] : options.reduce<string[][]>((all, option) => all.flatMap((combo) => option.values.map((value) => [...combo, value])), [[]]);
+
+// ── An amount for each value ────────────────────────────────────────────────
+
+export type AmountProblem = "amountCount" | "amountUnclear";
+/** `bad`: one amount, and not a clear one. */
+export type AmountsResult = { ok: true; amounts: number[] } | { ok: false; problem: AmountProblem | "bad" };
+
+/** What can only be between two amounts; a comma alone may also be inside one ("1,200"). */
+const BETWEEN_AMOUNTS = /[;؛،|/\r\n]|,(?=\s)|(?<=\s),/;
+
+function amountParts(cell: string, separator: RegExp | string): string[] {
+  const parts = cell.split(separator).map((part) => part.trim());
+  while (parts.length > 0 && !parts[0]) parts.shift();
+  while (parts.length > 0 && !parts.at(-1)) parts.pop();
+  return parts;
+}
+
+/** One amount per variant, from one per variant or one per value of an option (the first option with that many values). */
+function spreadAmounts(amounts: readonly number[], options: readonly SheetOption[]): number[] | null {
+  const total = variantCount(options);
+  if (amounts.length === total) return [...amounts];
+  const slot = options.findIndex((option) => option.values.length === amounts.length);
+  if (slot === -1) return null;
+  const stride = variantCount(options.slice(slot + 1)) || 1;
+  return Array.from({ length: total }, (_, index) => amounts[Math.floor(index / stride) % amounts.length]!);
+}
+
+/**
+ * A price or stock cell of a product, as one amount per variant (one in all with
+ * no options). "350" is for every variant. "350, 400, 450" is one for each value,
+ * in the order of the values. "350,400" with two values could also be the number
+ * 350400: refused, since a wrong guess is a price off by a thousand.
+ */
+export function readAmounts(cell: string, options: readonly SheetOption[], parse: (text: string) => number | null): AmountsResult {
+  const readList = (parts: readonly string[]): AmountsResult => {
+    const amounts = parts.map(parse);
+    if (!amounts.every((amount) => amount !== null)) return { ok: false, problem: "amountUnclear" };
+    const spread = spreadAmounts(amounts, options);
+    return spread ? { ok: true, amounts: spread } : { ok: false, problem: "amountCount" };
+  };
+  const one = (amount: number): AmountsResult => ({ ok: true, amounts: Array.from({ length: variantCount(options) || 1 }, () => amount) });
+
+  if (options.length > 0) {
+    const parts = amountParts(cell, BETWEEN_AMOUNTS);
+    if (parts.length > 1) return readList(parts);
+    const tight = amountParts(cell, ",");
+    if (tight.length > 1) {
+      const list = readList(tight);
+      const whole = parse(cell);
+      if (whole === null) return list;
+      return list.ok ? { ok: false, problem: "amountUnclear" } : one(whole);
+    }
+  }
+  const amount = parse(cell);
+  return amount === null ? { ok: false, problem: "bad" } : one(amount);
 }
 
 type OptionKind = "color" | "size" | "weight" | "material" | "style" | "custom";
@@ -158,19 +223,23 @@ export type SheetVariant = VariantText & {
   localized: { ar: VariantText; en: VariantText; optionMeta: { kind: OptionKind }[] };
 };
 
+export type VariantAmounts = { price: number; listPrice: number; stock: number };
+
 /**
  * Every combination of a row's options, as the variant rows the product form
- * saves. Each one gets the row's price and the row's stock (stock is per
- * variant, not shared), and the product's SKU with its number.
+ * saves. Each one gets its own amounts when `perVariant` has them, else the row's
+ * price and stock (stock is per variant, not shared), and the product's SKU with
+ * its number.
  */
 export function buildOptionVariants(
   options: readonly SheetOption[],
-  row: { sku: string; price: number; listPrice: number; stock: number },
+  row: { sku: string } & VariantAmounts,
+  perVariant: readonly VariantAmounts[] = [],
 ): SheetVariant[] {
   if (options.length === 0) return [];
   const labels = options.map(optionLabels);
-  const combos = options.reduce<string[][]>((all, option) => all.flatMap((combo) => option.values.map((value) => [...combo, value])), [[]]);
-  return combos.map((combo, index) => {
+  return optionCombos(options).map((combo, index) => {
+    const { price, listPrice, stock } = perVariant[index] ?? row;
     const text = (locale: SheetLocale): VariantText => ({
       title: combo.join(" / "),
       ...Object.fromEntries(combo.map((value, i) => [`option${i + 1}`, `${labels[i]![locale]}: ${value}`])),
@@ -178,9 +247,9 @@ export function buildOptionVariants(
     return {
       ...text("en"),
       sku: `${row.sku}-${index + 1}`,
-      price: row.price,
-      listPrice: row.listPrice,
-      stock: row.stock,
+      price,
+      listPrice,
+      stock,
       isDefault: index === 0,
       position: index + 1,
       localized: { ar: text("ar"), en: text("en"), optionMeta: labels.map(({ kind }) => ({ kind })) },
@@ -190,22 +259,35 @@ export function buildOptionVariants(
 
 type SavedVariant = { position?: number | null; option1?: string | null; option2?: string | null; option3?: string | null; localized?: unknown };
 
+/** What a saved variant picks of each option, in the option's own place. */
+function picksOfVariant(variant: SavedVariant, locale: SheetLocale): ({ name: string; value: string } | null)[] {
+  const localized = (variant.localized as Partial<Record<SheetLocale, Partial<VariantText>>> | null)?.[locale];
+  return SHEET_OPTION_SLOTS.map((slot) => {
+    const match = oneLine(localized?.[`option${slot}`] || variant[`option${slot}`]).match(/^(.+?):\s*(.+)$/);
+    // A comma inside a value would read back as two values.
+    const value = match?.[2]!.replace(/[,،;؛]/g, " ").replace(/\s+/g, " ").trim();
+    return match && value ? { name: match[1]!.trim(), value } : null;
+  });
+}
+
 /** Saved variants back to (name, values) pairs for the export: each option's values in the order they appear. */
 export function optionsOfVariants(variants: readonly SavedVariant[], locale: SheetLocale): SheetOption[] {
   const options: SheetOption[] = [];
   for (const variant of [...variants].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))) {
-    const localized = (variant.localized as Partial<Record<SheetLocale, Partial<VariantText>>> | null)?.[locale];
-    SHEET_OPTION_SLOTS.forEach((slot, index) => {
-      const written = oneLine(localized?.[`option${slot}`] || variant[`option${slot}`]);
-      const match = written.match(/^(.+?):\s*(.+)$/);
-      if (!match) return;
-      const option = (options[index] ??= { name: match[1]!.trim(), values: [] });
-      // A comma inside a value would read back as two values.
-      const value = match[2]!.replace(/[,،;؛]/g, " ").replace(/\s+/g, " ").trim();
-      if (value && !option.values.includes(value)) option.values.push(value);
+    picksOfVariant(variant, locale).forEach((pick, index) => {
+      if (!pick) return;
+      const option = (options[index] ??= { name: pick.name, values: [] });
+      if (!option.values.includes(pick.value)) option.values.push(pick.value);
     });
   }
   return options.filter(Boolean);
+}
+
+/** The saved variant of each combination the import would make from `options`; undefined for one the product doesn't have. */
+export function variantsInSheetOrder<T extends SavedVariant>(variants: readonly T[], options: readonly SheetOption[], locale: SheetLocale): (T | undefined)[] {
+  const key = (values: readonly string[]) => JSON.stringify(values);
+  const byPicks = new Map(variants.map((variant) => [key(picksOfVariant(variant, locale).flatMap((pick) => pick?.value ?? [])), variant] as const));
+  return optionCombos(options).map((combo) => byPicks.get(key(combo)));
 }
 
 // ── Categories ──────────────────────────────────────────────────────────────

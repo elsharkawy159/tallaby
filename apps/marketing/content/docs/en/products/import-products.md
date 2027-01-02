@@ -2,7 +2,7 @@
 title: Import products
 description: Add many products to your Tallaby store from an Excel, CSV or PDF file, or from another store.
 order: 20
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts
@@ -27,9 +27,16 @@ Write each product in one row of the template, with commas between the values:
 
 | Option 1 | Values 1 | Option 2 | Values 2 | Price | Stock per variant |
 | --- | --- | --- | --- | --- | --- |
-| Size | S, M, L | Color | Black, White | 350 | 10 |
+| Size | S, M, L | Color | Black, White | 350, 350, 400 | 10, 10, 5 |
 
-This row makes 6 variants, each with the same price and 10 pieces. Up to 3 options and 100 variants for each product.
+This row makes 6 variants. Size L costs 400 with 5 pieces in each color. The other sizes cost 350 with 10 pieces in each color.
+
+- **One number:** for every variant.
+- **Several numbers:** one for each value, in the same order, or one for each variant. This works for the price, the sale price and the stock.
+- **Leave a space after the comma:** `350, 400`. Without it, they can be read as one number.
+- **The same option in more than one column:** if you write Size in Option 1 and in Option 2, the values are joined into one option.
+
+Up to 3 options and 100 variants for each product. If your file is from an older template, download the new one to write several numbers in a cell.
 
 To change one variant's price or stock later, use [Update products from Excel](/products/edit-many-products).
 
@@ -41,7 +48,7 @@ To change one variant's price or stock later, use [Update products from Excel](/
 
 ## If something goes wrong
 
-- **Products saved as drafts:** they lack a photo or stock, or their category or name needs checking. Complete them, then publish.
+- **Products saved as drafts:** they lack a photo or stock, or their category or name needs checking. Complete them, then publish. If the Status column says Active, the product is published in the closest category without waiting for that check.
 - **Adding stopped:** upload the same file again, and we skip what was added.
 
 

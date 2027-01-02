@@ -1,4 +1,4 @@
-import type { SheetOptionProblem } from "./product-sheet.lib";
+import type { AmountProblem, SheetOptionProblem } from "./product-sheet.lib";
 import { z } from "zod";
 
 /** Products in a seller's file: the limits and the columns. The browser reads the file; a server checks every row again. */
@@ -30,6 +30,8 @@ export const BULK_LIMITS = {
   /** Sheet row numbers the server accepts: the 500 products plus blank lines between them. */
   maxRowNumber: 20_000,
   maxImagesPerProduct: 3,
+  /** Photos already in Tallaby, as Export writes them: nothing to download. */
+  maxStoredImages: 20,
   maxVariantsPerProduct: 30,
   maxPrice: 10_000_000,
   maxStock: 1_000_000,
@@ -113,7 +115,7 @@ export const mappedRowSchema = z
 export type MappedRow = z.infer<typeof mappedRowSchema>;
 
 /** Why a row can't be added. Labels: `bulkFileImport.problems.*`. */
-export type BulkProblem = "noName" | "noPrice" | "badPrice" | "badSku" | "duplicateSku" | "duplicateRow" | "noCategory" | SheetOptionProblem;
+export type BulkProblem = "noName" | "noPrice" | "badPrice" | "badSku" | "duplicateSku" | "duplicateRow" | "noCategory" | SheetOptionProblem | AmountProblem;
 
 /** Why a product was saved as a draft, or what it lost. Labels: `bulkFileImport.notes.*`. */
 export type BulkNote =
@@ -123,6 +125,8 @@ export type BulkNote =
   | "noStock"
   /** The code isn't sure of the category: hidden until the seller checks it. */
   | "checkCategory"
+  /** The same, but the file says Active: live, with our closest category. */
+  | "categoryGuessed"
   /** The name doesn't look like a product, or the AI's translation looks borrowed: hidden until checked. */
   | "checkName"
   | "saleIgnored"

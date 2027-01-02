@@ -39,7 +39,9 @@ import {
   countVariantLikeRows,
   estimateCredits,
   importSku,
+  amountRanges,
   needsAiCopy,
+  photoCount,
   nextRunBatch,
   orderForRun,
   summarizeRows,
@@ -153,6 +155,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
   const productsHref = useProductsHref();
   const locale = useLocale();
   const number = useCallback((value: number) => formatNumber(value, locale), [locale]);
+  const range = (amounts: [number, number] | null) => (amounts === null ? "—" : [...new Set(amounts)].map(number).join(" – "));
 
   const [stage, setStage] = useState<Stage>("pick");
   const [readError, setReadError] = useState<string | null>(null);
@@ -802,11 +805,11 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
                       {row.name.ar ?? row.name.en}
                     </b>
                     <small className="block text-xs text-(--s-muted)">
-                      {t("sample.price")} <span className="tabular-nums">{number((row.salePiastres ?? row.listPiastres) / 100)}</span>
+                      {t("sample.price")} <span className="tabular-nums" dir="ltr">{range(amountRanges(row).price)}</span>
                       {" · "}
-                      {t("sample.stock")} <span className="tabular-nums">{row.stock === null ? "—" : number(row.stock)}</span>
+                      {t("sample.stock")} <span className="tabular-nums" dir="ltr">{range(amountRanges(row).stock)}</span>
                       {" · "}
-                      {t("sample.photos")} <span className="tabular-nums">{number(row.images.length)}</span>
+                      {t("sample.photos")} <span className="tabular-nums">{number(photoCount(row))}</span>
                     </small>
                     {row.options.length > 0 && <small className="block text-xs text-(--s-muted)">{t("sample.variants", { count: variantCount(row.options) })}</small>}
                     <small className="block text-xs text-(--s-faint)">
@@ -836,8 +839,8 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
                         {row.name.ar ?? row.name.en}
                         {row.options.length > 0 && <small className="block text-xs text-(--s-muted)">{t("sample.variants", { count: variantCount(row.options) })}</small>}
                       </td>
-                      <td className="p-2 tabular-nums">{number((row.salePiastres ?? row.listPiastres) / 100)}</td>
-                      <td className="p-2 tabular-nums">{row.stock === null ? "—" : number(row.stock)}</td>
+                      <td className="p-2 whitespace-nowrap tabular-nums"><span dir="ltr">{range(amountRanges(row).price)}</span></td>
+                      <td className="p-2 whitespace-nowrap tabular-nums"><span dir="ltr">{range(amountRanges(row).stock)}</span></td>
                       <td className="p-2 tabular-nums">{number(row.images.length)}</td>
                       <td className="p-2 text-xs whitespace-nowrap text-(--s-muted)">{row.flagged ? t("sample.flagged") : needsAiCopy(row) ? t("sample.ai") : t("sample.fromFile")}</td>
                     </tr>

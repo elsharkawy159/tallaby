@@ -11,6 +11,7 @@ import { requireProductStore, taxonomyScopeOf } from "@/lib/products/product-sto
 import { loadSellerTaxonomyOptions } from "../../categories-brands/categories-brands.data";
 import { importRowImages, removeImages } from "@/lib/products/row-images.server";
 import { ensureTaxonomyItem } from "../../categories-brands/categories-brands.server";
+import { indexTallabyCategories, tallabyCategoryFor } from "../category-search.lib";
 import { loadAllCategories } from "./from-file-categories.server";
 import {
   BULK_FEATURES,
@@ -523,6 +524,8 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
       fallbackCategory = (await sellerTopCategory(sellerId).catch(() => null)) ?? firstLeafCategory(tree);
     }
     const names = categoryNames(tree);
+    // For a row the file says to publish, the closest category the product form would pick; a neighbour's is only a place to park a draft.
+    const tallaby = ready.some(({ row }) => row.publish) ? indexTallabyCategories(tree, "en") : [];
 
     // "Men › Shirts" picks that very category; its name alone could be another one's.
     const storeCategories = ready.some(({ row }) => row.categoryPath) ? await loadStoreCategories(options.storeId) : [];
@@ -535,7 +538,8 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
         await releaseRow(sellerId, claims, row.row);
       };
 
-      const categoryId = pick?.id ?? fallbackCategory;
+      const closest = row.publish && !pick ? tallabyCategoryFor({ kind: "new", name: row.category ?? "" }, { categories: tree, tallaby, titles: [copy.en.title, copy.ar.title] }) : null;
+      const categoryId = pick?.id ?? closest ?? fallbackCategory;
       if (!categoryId) {
         await giveUp();
         results.push({ row: row.row, outcome: "skipped", sku, problem: "noCategory", title: copy.ar.title || copy.en.title });
@@ -544,12 +548,12 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
       const strongCategory = pick?.strong === true;
       const nameInDoubt = row.flagged || borrowed.has(row.row);
 
+      const imagePaths = [...photos.paths, ...row.storedImages];
       const notes: BulkNote[] = [...row.notes];
       if (photos.failed) notes.push("imageFailed");
-      if (photos.paths.length === 0) notes.push("noImage");
+      if (imagePaths.length === 0) notes.push("noImage");
       const unlimited = options.unlimitedRows?.has(row.row) === true;
       if (row.stock === null && !unlimited) notes.push("noStock");
-      if (!strongCategory) notes.push("checkCategory");
       if (borrowed.has(row.row)) notes.push("checkName");
       if (buildPlainVariants(row, sku).ignored) notes.push("variantsIgnored");
 
@@ -559,9 +563,10 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
       ]);
 
       try {
-        const payload = buildProductPayload(row, copy, { sku, categoryId, sellerCategoryId, sellerBrandId, imagePaths: photos.paths, aiWritten: Boolean(ai), now });
+        const payload = buildProductPayload(row, copy, { sku, categoryId, sellerCategoryId, sellerBrandId, imagePaths, aiWritten: Boolean(ai), now });
         // A product that isn't ready to sell stays hidden; createProduct only knows about photos.
-        const holdBack = options.keepDraft === true || (row.stock === null && !unlimited) || !strongCategory || nameInDoubt || row.draft;
+        // "Active" in the file settles a category in doubt; it can't stand in for a photo, a stock count or a name.
+        const holdBack = options.keepDraft === true || (row.stock === null && !unlimited) || (!strongCategory && !row.publish) || nameInDoubt || row.draft;
         const created = await createProduct(
           options.storeId,
           (unlimited ? { ...payload, trackStock: false } : payload) as unknown as Parameters<typeof createProduct>[1],
@@ -586,7 +591,9 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
           if (hidden.success) status = "draft";
         }
         const live = status === "active";
-        if (!live && photos.paths.length > 0 && !holdBack) notes.push("accountRestricted");        results.push({ row: row.row, outcome: live ? "live" : "draft", sku, title: copy.ar.title || copy.en.title, notes, productId: created.data.id, categoryName: names.get(categoryId) ?? undefined });
+        if (!strongCategory) notes.push(live ? "categoryGuessed" : "checkCategory");
+        if (!live && imagePaths.length > 0 && !holdBack) notes.push("accountRestricted");
+        results.push({ row: row.row, outcome: live ? "live" : "draft", sku, title: copy.ar.title || copy.en.title, notes, productId: created.data.id, categoryName: names.get(categoryId) ?? undefined });
       } catch (error) {
         logError("bulk product save failed", error);
         await giveUp();

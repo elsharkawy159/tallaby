@@ -31,6 +31,7 @@ describe.each(["ar", "en"] as const)("the %s template", (locale) => {
     expect(ready).toHaveLength(1);
     expect(ready[0]).toMatchObject({ listPiastres: 35_000, salePiastres: 29_900, stock: 10, weightGrams: 200, condition: "new", draft: false });
     expect(ready[0]!.options.map((option) => option.values.length)).toEqual([3, 2]);
+    expect(ready[0]!.perVariant.map(({ listPiastres, salePiastres, stock }) => [listPiastres / 100, salePiastres! / 100, stock])).toEqual([[350, 299, 10], [350, 299, 10], [350, 299, 10], [350, 299, 10], [400, 350, 5], [400, 350, 5]]);
   });
 
   it("offers the store's own categories", async () => {

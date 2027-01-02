@@ -391,6 +391,23 @@ describe("runBulkBatch", () => {
       });
     });
 
+    it("Active in the file publishes it in the closest category, and the seller is told", async () => {
+      const gown = row(2, { ...goodCopyColumns, nameAr: "جلابية استقبال", nameEn: "Reception galabeya", category: "جلاليب استقبال", status: "نشط", images: "96e75028/2026-12-30/1-a.jpg" });
+      const result = await runBulkBatch(SELLER, batch([gown]), OPTS);
+      expect(result).toMatchObject({ results: [{ outcome: "live", notes: ["categoryGuessed"] }] });
+      expect(mocks.setProductPublished).not.toHaveBeenCalled();
+      expect(mocks.createProduct.mock.calls[0]![1]).toMatchObject({ images: ["96e75028/2026-12-30/1-a.jpg"], sellerCategoryId: "seller-item" });
+      expect(mocks.createProduct.mock.calls[0]![2]).toMatchObject({ willHide: false });
+    });
+
+    it("Active in the file can't stand in for a stock count, and a saved photo is never deleted", async () => {
+      mocks.createProduct.mockResolvedValueOnce({ success: false, error: "down" });
+      const sheet = { ...goodCopyColumns, status: "Active", images: "96e75028/2026-12-30/1-a.jpg" };
+      const result = await runBulkBatch(SELLER, batch([row(2, sheet), row(3, { ...sheet, stock: "" })]), OPTS);
+      expect(result).toMatchObject({ results: [{ outcome: "failed" }, { outcome: "draft", notes: ["noStock"] }] });
+      expect(mocks.remove).not.toHaveBeenCalled();
+    });
+
     it("a weak match (only the title to go on) is hidden too", async () => {
       const result = await runBulkBatch(SELLER, batch([row(2, { ...goodCopyColumns, category: "" })]), OPTS);
       expect(mocks.setProductPublished).toHaveBeenCalledTimes(1);

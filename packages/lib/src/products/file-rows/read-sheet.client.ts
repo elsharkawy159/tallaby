@@ -26,6 +26,13 @@ export function decodeText(buffer: ArrayBuffer): string {
   }
 }
 
+/** A number shown as "1,200" is read as 1200, so its comma is never taken for one between two prices. */
+function dropThousandsMarks(sheet: Record<string, unknown>): void {
+  for (const cell of Object.values(sheet) as ({ t?: string; w?: string } | undefined)[]) {
+    if (cell?.t === "n" && cell.w && /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(cell.w)) cell.w = cell.w.replace(/,/g, "");
+  }
+}
+
 export type ReadSheet = { model: SheetModel; sheetCount: number; sheetName: string };
 
 /**
@@ -45,6 +52,7 @@ export async function readSheetFile(file: File, buffer: ArrayBuffer, maxProducts
   for (const name of workbook.SheetNames) {
     const sheet = workbook.Sheets[name];
     if (!sheet?.["!ref"]) continue;
+    dropThousandsMarks(sheet);
     const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "", blankrows: true });
     const offset = XLSX.utils.decode_range(sheet["!ref"]).s.r;
     const model = buildSheetModel(rows, offset);

@@ -273,7 +273,7 @@ export async function listSellerProductsForExport(sellerId: string, inStore: SQL
       category: { columns: { name: true, nameAr: true } },
       sellerCategory: { columns: { name: true, nameAr: true } },
       productTranslations: { columns: { locale: true, title: true, description: true, metaTitle: true, metaDescription: true } },
-      productVariants: { columns: { position: true, stock: true, option1: true, option2: true, option3: true, localized: true } },
+      productVariants: { columns: { position: true, stock: true, option1: true, option2: true, option3: true, localized: true, price: true } },
     },
   });
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -301,7 +301,10 @@ export async function listSellerProductsForExport(sellerId: string, inStore: SQL
         price: Number(price.list ?? price.base) || null,
         salePrice: Number(price.final) || null,
         weightGrams: weightToGrams(dimensions?.weight, dimensions?.weightUnit),
-        variants: p.productVariants,
+        variants: p.productVariants.map((variant) => {
+          const own = parsePriceJson(variant.price);
+          return { ...variant, price: Number(own.list ?? own.base) || null, salePrice: Number(own.final) || null };
+        }),
       },
     ];
   });

@@ -35,11 +35,13 @@ const valuesColumn = (example: Text): Column => ({
 const COLUMNS: Record<ProductSheetKey, Column> = {
   titleAr: { width: 26, text: true, note: { ar: "مطلوب بلغة واحدة على الأقل.", en: "Needed in at least one language." } },
   titleEn: { width: 26, text: true, note: { ar: "مطلوب بلغة واحدة على الأقل.", en: "Needed in at least one language." } },
-  price: { width: 12, note: { ar: "مطلوب. السعر قبل العرض، رقم فقط.", en: "Needed. The price before any sale, as a number." } },
-  salePrice: { width: 12, note: { ar: "اختياري. أقل من السعر، ويدفعه العميل بدلًا منه.", en: "Optional. Lower than the price; customers pay it instead." } },
+  // Text, or Excel turns "350,400" into the number 350400.
+  price: { width: 18, text: true, note: { ar: "مطلوب. السعر قبل العرض. رقم واحد لكل الأنواع، أو سعر لكل قيمة بالترتيب: 350, 400, 450", en: "Needed. The price before any sale. One number for every variant, or one for each value in order: 350, 400, 450" } },
+  salePrice: { width: 18, text: true, note: { ar: "اختياري. أقل من السعر، ويدفعه العميل بدلًا منه. رقم واحد، أو سعر لكل قيمة: 299, 350, 400", en: "Optional. Lower than the price; customers pay it instead. One number, or one for each value: 299, 350, 400" } },
   quantity: {
     width: 18,
-    note: { ar: "الكمية لكل نوع وليست المجموع. مثال: 10 مع 6 أنواع = 60 قطعة. للمنتج بدون خيارات اكتب كميته.", en: "For each variant, not the total. Example: 10 with 6 variants = 60 pieces. For a product with no options, write its stock." },
+    text: true,
+    note: { ar: "الكمية لكل نوع وليست المجموع. رقم واحد لكل الأنواع، أو كمية لكل قيمة بالترتيب: 10, 5, 0", en: "For each variant, not the total. One number for every variant, or one for each value in order: 10, 5, 0" },
   },
   option1: optionColumn({ ar: "المقاس", en: "Size" }),
   values1: valuesColumn({ ar: "S, M, L", en: "S, M, L" }),
@@ -57,7 +59,7 @@ const COLUMNS: Record<ProductSheetKey, Column> = {
   condition: { width: 16, note: { ar: "اختر من القائمة. الفارغ يعني جديد.", en: "Choose from the list. Empty means new." } },
   seoTitle: { width: 28, text: true, note: { ar: "اختياري. العنوان في نتائج جوجل، حتى 60 حرفًا.", en: "Optional. The title in Google results, up to 60 letters." } },
   seoDescription: { width: 40, text: true, note: { ar: "اختياري. الوصف في نتائج جوجل، حتى 160 حرفًا.", en: "Optional. The text in Google results, up to 160 letters." } },
-  status: { width: 12, note: { ar: "اختر نشط أو مسودة. الفارغ يعني نشط.", en: "Choose Active or Draft. Empty means active." } },
+  status: { width: 12, note: { ar: "اختر نشط أو مسودة. الفارغ يعني نشط. يحتاج المنتج إلى صورة ليُنشر.", en: "Choose Active or Draft. Empty means active. A product needs a photo to be published." } },
 };
 
 const REQUIRED: readonly ProductSheetKey[] = ["titleAr", "titleEn", "price"];
@@ -68,9 +70,9 @@ export const templateExample = (locale: SheetLocale): ProductSheetRow => {
   return {
     titleAr: "تيشيرت قطن (منتج تجريبي)",
     titleEn: "Cotton T-shirt (test product)",
-    price: 350,
-    salePrice: 299,
-    quantity: 10,
+    price: "350, 350, 400",
+    salePrice: "299, 299, 350",
+    quantity: "10, 10, 5",
     option1: ar ? "المقاس" : "Size",
     values1: "S, M, L",
     option2: ar ? "اللون" : "Color",
@@ -99,7 +101,9 @@ const GUIDE: Record<SheetLocale, { sheet: string; guide: string; title: string; 
     steps: [
       "اكتب كل منتج في صف واحد في ورقة «المنتجات»، ولا تغيّر أسماء الأعمدة.",
       "لمنتج له مقاسات أو ألوان: اكتب اسم الخيار في «الخيار 1» وقيمه في «قيم الخيار 1» وبينها فاصلة. ننشئ كل الأنواع لك.",
-      "المقاس: S, M, L واللون: أسود، أبيض = 6 أنواع، كل منها بنفس السعر والكمية. حتى 3 خيارات و100 نوع لكل منتج.",
+      "المقاس: S, M, L واللون: أسود، أبيض = 6 أنواع. حتى 3 خيارات و100 نوع لكل منتج.",
+      "السعر وسعر العرض والكمية: رقم واحد لكل الأنواع، أو رقم لكل قيمة بنفس ترتيبها. مع S, M, L اكتب السعر 350, 350, 400 ليكون سعر L هو 400.",
+      "اترك مسافة بعد كل فاصلة بين الأرقام: 350, 400.",
       "لتغيير سعر نوع واحد أو كميته بعد الإضافة: «استيراد / تصدير» ثم «تحديث المنتجات من Excel».",
       "الصف الأول منتج تجريبي. احذفه قبل رفع ملفك.",
       "ارفع الملف من المنتجات ← استيراد / تصدير ← استيراد المنتجات. ترى كل شيء قبل إضافته.",
@@ -115,7 +119,9 @@ const GUIDE: Record<SheetLocale, { sheet: string; guide: string; title: string; 
     steps: [
       "Write each product in one row of the “Products” sheet, and don't change the column names.",
       "For a product with sizes or colors: write the option's name in “Option 1” and its values in “Values 1” with commas between them. We make every variant for you.",
-      "Size: S, M, L and Color: Black, White = 6 variants, each with the same price and stock. Up to 3 options and 100 variants for each product.",
+      "Size: S, M, L and Color: Black, White = 6 variants. Up to 3 options and 100 variants for each product.",
+      "Price, sale price and stock: one number for every variant, or one for each value in the same order. With S, M, L, write the price 350, 350, 400 to make L cost 400.",
+      "Leave a space after each comma between numbers: 350, 400.",
       "To change one variant's price or stock after adding: “Import / Export”, then “Update products from Excel”.",
       "The first row is a test product. Delete it before you upload your file.",
       "Upload the file from Products → Import / Export → Import Products. You see everything before it is added.",
@@ -186,8 +192,6 @@ export async function buildProductTemplate(locale: SheetLocale, categories: read
   check("condition", { type: "list", formulae: [listRange(2, Object.values(SHEET_CONDITIONS).map((label) => label[locale]))], ...note("condition") });
   // A new category may be typed, so this list never refuses.
   if (categories.length > 0) check("category", { type: "list", formulae: [listRange(3, categories)], showErrorMessage: false });
-  for (const key of ["price", "salePrice"] as const) check(key, { type: "decimal", operator: "greaterThan", formulae: [0], ...note(key) });
-  check("quantity", { type: "whole", operator: "greaterThanOrEqual", formulae: [0], ...note("quantity") });
   check("weight", { type: "whole", operator: "greaterThan", formulae: [0], ...note("weight") });
   check("seoTitle", { type: "textLength", operator: "lessThanOrEqual", formulae: [60], ...note("seoTitle") });
   check("seoDescription", { type: "textLength", operator: "lessThanOrEqual", formulae: [160], ...note("seoDescription") });
