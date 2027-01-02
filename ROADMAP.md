@@ -2102,6 +2102,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-148e · P1** L-B Theme, nested and static blocks; theme settings schema and colour schemes; store custom CSS.
 - **F-148f · P1** [Tallaby Classic done 2026-12-30, not deployed; the other themes wait for the owner] L-C Every page kind as a template, alternate templates, Liquid product page (with F-143h), section groups and sticky header (with F-143i), web components.
 - **F-148g · P1 · owner** T-A Theme library, references instead of copies, theme check (migration; continues F-117).
+- [ ] **Before `theme_files` is turned on (F-148, found 2027-01-02):** when a theme with files replaces another, the old files are all dropped, so the store's own pages and saved blocks that draw them lose their code (`applyStoreTemplate`, `fitted.theme ?? themeKeptFor`). Keep the files they use; the `it.todo` in `theme-files.integration.test.ts` waits for it.
 - **F-148h · P2** T-B Theme updates with migrations (waits for F-148g). ZIP import and export: [x] 2026-12-26, built before F-148g on the store's one draft, not deployed (§7).
 - **F-148i · P1** [eight done 2026-12-16, 813ab65f6 + 026e607f8; not deployed] P Premium theme checklist and new flagship themes (first three: `tabkha`, `sakina`, `idda` for three new niches; spec `docs/superpowers/specs/2026-12-16-three-new-niche-themes.md`). No scroll-video cards (owner, D-8).
 

@@ -59,6 +59,15 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
 
   const editor = async () => (await getStoreForEditor(w.a.sellerId, w.a.a2, db))!;
   const apply = (key = "tallaby-classic") => applyStoreTemplate(w.a.sellerId, w.a.a2, key, w.a.sellerId, OPTIONS, db);
+  /** Kasr in its old form, without files: every theme has files while the switch is on. */
+  const applyWithoutFiles = async () => {
+    await setSwitch("theme_files", false);
+    try {
+      return await apply("kasr");
+    } finally {
+      await setSwitch("theme_files", true);
+    }
+  };
   const kinds = (pages: { kind?: string }[]) => pages.flatMap((page) => page.kind ?? []).sort();
   const save = (change: unknown, version: number) => saveStoreThemeFiles(w.a.sellerId, w.a.a2, change, version, OPTIONS, db);
 
@@ -196,10 +205,10 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
     expect(await reorderStorePages(w.a.sellerId, w.a.a2, normal.slice(1), db)).toEqual({ success: false, error: "invalid_input" });
   });
 
-  it("another template brings back the fixed shop pages; the old files stay only for a page that draws them", async () => {
+  it("a template without files brings back the fixed shop pages; the old files stay only for a page that draws them", async () => {
     // Kasr has no privacy or terms page: without the store's own ones, nothing needs Classic's files.
     for (const page of (await editor()).pages.filter(({ slug }) => slug === "privacy" || slug === "terms")) await deleteStorePage(w.a.sellerId, w.a.a2, page.id, db);
-    expect(await apply("kasr")).toMatchObject({ success: true });
+    expect(await applyWithoutFiles()).toMatchObject({ success: true });
     const plain = await editor();
     expect(plain.theme).toBeUndefined();
     expect(kinds(plain.pages)).toEqual(["product"]);
@@ -216,26 +225,29 @@ describe.skipIf(!TEST_DATABASE_URL)("theme files (integration)", { timeout: 60_0
     if (!made.success) throw new Error(made.error);
     const about = back.pages.find((page) => page.slug === "about")!.draftContent;
     expect((await saveStorePageDraft(w.a.sellerId, w.a.a2, made.data.id, about, 1, OPTIONS, db)).success).toBe(true);
-    await apply("kasr");
+    await applyWithoutFiles();
     const mixed = await editor();
     expect(drawsThemeFiles((mixed.pages.find((page) => page.slug === "lookbook")!.draftContent as PageContent).sections)).toBe(true);
     expect(Object.keys(mixed.theme!.sections).sort()).toEqual(["page-header", "rich-text"]);
     expect(kinds(mixed.pages)).toEqual(["product"]);
   });
 
-  it("a block saved from a shared file keeps that file when the template changes", async () => {
+  it("a block saved from a shared file keeps that file when a template without files takes over", async () => {
     await apply();
     const home = (await editor()).pages.find((page) => page.isHome)!.draftContent as PageContent;
     const instance = home.sections.find((section) => drawsThemeFiles([section]))!;
     const saved = await saveBlock(w.a.sellerId, w.a.a2, { name: "Mine", instance }, OPTIONS, db);
     if (!saved.success) throw new Error(JSON.stringify(saved));
-    await apply("kasr");
+    await applyWithoutFiles();
     const block = (await getSavedBlock(w.a.sellerId, w.a.a2, saved.data.id, db))!;
     const { theme, pages } = await editor();
     expect(Object.keys(theme!.sections)).toEqual(expect.arrayContaining([...themeFilesUsed([block.instance])]));
     expect(kinds(pages)).toEqual(["product"]);
     await removeSavedBlock(w.a.sellerId, w.a.a2, saved.data.id, db);
   });
+
+  // Known gap (2027-01-02): the new theme's files replace all the old ones. Fix it before `theme_files` is turned on.
+  it.todo("a theme with files over another: the store's own pages and saved blocks keep the old files they draw");
 
   it("a caller that takes no Liquid (the AI Store Builder) and a store with the switch off get Classic as before", async () => {
     const { liquid: _liquid, ...elementsOnly } = OPTIONS;
