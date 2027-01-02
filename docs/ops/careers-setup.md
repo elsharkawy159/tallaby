@@ -1,5 +1,7 @@
 # Put careers.tallaby.com live
 
+**Live since 2027-01-02:** steps 1 to 4 are done (`tallaby-careers`, `jukbrvwsqynnn8qhruyu5lwa`). Left: step 5 (until then, press Redeploy after each `careers-image` build), step 6, and step 7 from number 2 on, except 6, which is done.
+
 `apps/careers` (Tallaby Careers, ROADMAP.md F-203) is an app of its own with its own image. Do this once, in this order.
 
 ## 1. Database, before the push

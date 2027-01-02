@@ -37,14 +37,14 @@ jobs:
             # stuck or failing (docs/ops/jobs-runbook.md).
             "https://api.tallaby.com/api/status|^200$"
             "https://mcp.tallaby.com/.well-known/oauth-protected-resource|^200$"
-            # Turn this on once the site is live (docs/ops/talent-setup.md).
-            # "https://talent.tallaby.com/api/health|^200$"
-            # The same for partners (docs/ops/partners-setup.md): the database, and an Arabic page.
-            # "https://partners.tallaby.com/api/health|^200$"
-            # "https://partners.tallaby.com/login|^200$"
-            # The same for careers (docs/ops/careers-setup.md).
-            # "https://careers.tallaby.com/api/health|^200$"
-            # The same for the chat of outside websites (docs/ops/chat-setup.md): the database, and the script their pages load.
+            # Live since 2027-01-02 (docs/ops/talent-setup.md).
+            "https://talent.tallaby.com/api/health|^200$"
+            # Partners (docs/ops/partners-setup.md): the database, and an Arabic page.
+            "https://partners.tallaby.com/api/health|^200$"
+            "https://partners.tallaby.com/login|^200$"
+            # Careers (docs/ops/careers-setup.md).
+            "https://careers.tallaby.com/api/health|^200$"
+            # Turn these on once the chat of outside websites is live (docs/ops/chat-setup.md): the database, and the script their pages load.
             # "https://chat.tallaby.com/api/health|^200$"
             # "https://chat.tallaby.com/widget.js|^200$"
             # A real store page (the owner's store): on 2026-12-09 every store

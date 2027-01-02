@@ -13,7 +13,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 
 **Done on production 2027-01-02:** steps 1 to 4. `0232` to `0266` without `0243` are applied (commission sums equal, 141 partners; 38 merchants paid before, none can be credited), all 1,283 new columns, checks, indexes, functions and triggers equal the tested copy, admin@tallaby.com has `sales.compensation`, `TOP_UP_TEST_ACCOUNTS` is on the four apps, and Supabase and Cloudflare are as step 5 asks. The `INVITE_…` values are not set yet, so invites of merchants wait.
 
-**Pushed 2027-01-02 (`c918106a4`):** step 5 is done, and storefront, marketing, dashboard, admin, backend and worker run it (step 8 for these six). Next: step 6, the `tallaby-partners` app, which does not exist in Coolify yet; then steps 7 to 10. Careers, Talent and Chat have images too, but no apps in Coolify.
+**Pushed 2027-01-02 (`c918106a4`):** step 5 is done, and storefront, marketing, dashboard, admin, backend and worker run it (step 8 for these six). **Step 6 is done the same day:** `tallaby-partners` (`suxkrhefo1uiwmitvwzbhmys`) is healthy at `https://partners.tallaby.com`; only sellers can join until step 13. Next: step 7 (until then, press Redeploy on it after each `partners-image` build), then steps 8 to 10.
 
 ## Before you start
 

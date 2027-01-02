@@ -1,5 +1,7 @@
 # Put talent.tallaby.com live
 
+**Live since 2027-01-02:** steps 1 to 4 are done (`tallaby-talent`, `nx9svdsd7gacrbmmyh3evucx`). Left: step 5 (until then, press Redeploy after each `talent-image` build), step 6 from number 2 on, except 8, which is done, and step 7.
+
 `apps/talent` (Tallaby Talent, ROADMAP.md F-189, first built as freelancers.tallaby.com in F-182) is an app of its own with its own image. Do this once, in this order.
 
 ## 1. Database, before the push
@@ -9,6 +11,8 @@ Done: `0223` is on production since 2026-12-27, and `0226` to `0231` since 2026-
 ## 2. Supabase
 
 Authentication › URL Configuration › Redirect URLs › add `https://talent.tallaby.com/**`. Without it the links in emails and Google sign-in open the wrong site. Google itself needs no change.
+
+**Supabase (checked 2027-01-02):** `https://*.tallaby.com/**` is already a redirect URL, so nothing needs adding.
 
 ## 3. Push
 

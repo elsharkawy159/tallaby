@@ -18,6 +18,8 @@ They must be there **before** the push: the storefront, the dashboard, Admin and
 
 Authentication › URL Configuration › Redirect URLs: add `https://chat.tallaby.com/**`. Without it, the links in the confirmation and password emails open another site.
 
+**Supabase (checked 2027-01-02):** `https://*.tallaby.com/**` is already a redirect URL, so nothing needs adding.
+
 ## 3. Push
 
 One push of `main`. The `chat-image` workflow builds `ghcr.io/elsharkawy159/tallaby-chat:main` with the dashboard's three public values. Its redeploy step is skipped until step 6.
