@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ShoppingBag, ShoppingCart } from "lucide-react";
+import { TabsContent } from "@workspace/ui/components/tabs";
 
 import { fieldMode } from "@workspace/lib/stores/checkout-form";
 import type { GovernorateNeed } from "@workspace/lib/stores/fulfillment-options";
 import type { StoreMinOrder } from "@workspace/lib/stores/min-order";
 import { Note, Rows, SaveBar, SectionCard } from "@/components/seller-ui";
+import { SectionTabs } from "@/components/seller-ui/section-tabs.client";
 import { useTransition } from "@/hooks/use-transition";
 import type { MoneyUnit } from "@/lib/i18n/format";
 import { CheckoutFieldsCard } from "./checkout-fields.client";
@@ -46,6 +48,8 @@ export function StoreCheckoutSettingsForm({
   readOnly: boolean;
 }) {
   const t = useTranslations("storeCheckoutSettings");
+  // The two pages the customer goes through: the settings and the preview show one at a time.
+  const [page, setPage] = useState<"checkout" | "thankYou">("checkout");
   const minOrder = useStoreMinOrder(storeId, money, initialMinOrder);
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
@@ -55,7 +59,7 @@ export function StoreCheckoutSettingsForm({
 
   const set = <K extends keyof StoreCheckoutSettings>(key: K, value: StoreCheckoutSettings[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
-  const setPage = (change: Partial<StoreCheckoutSettings["checkoutPage"]>) =>
+  const setCheckoutPage = (change: Partial<StoreCheckoutSettings["checkoutPage"]>) =>
     setDraft((current) => ({ ...current, checkoutPage: { ...current.checkoutPage, ...change } }));
 
   const save = () =>
@@ -94,6 +98,16 @@ export function StoreCheckoutSettingsForm({
       <div className="flex min-w-0 flex-col gap-4">
         {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
 
+        <SectionTabs
+          label={t("pagesLabel")}
+          value={page}
+          onValueChange={setPage}
+          tabs={[
+            { value: "checkout", label: t("preview.checkout") },
+            { value: "thankYou", label: t("thankYouTab") },
+          ]}
+        >
+          <TabsContent value="checkout" className="flex flex-col gap-4">
         <StoreMinOrderCard money={money} state={minOrder} disabled={disabled} />
 
         <SectionCard icon={ShoppingCart} title={t("rulesTitle")} description={t("rulesDescription")}>
@@ -103,7 +117,7 @@ export function StoreCheckoutSettingsForm({
               description={t("buyNowHint")}
               checked={draft.checkoutPage.buyNow}
               disabled={disabled}
-              onChange={(buyNow) => setPage({ buyNow })}
+              onChange={(buyNow) => setCheckoutPage({ buyNow })}
             />
             <SwitchRow
               title={t("autoOpenCart")}
@@ -130,16 +144,19 @@ export function StoreCheckoutSettingsForm({
           governorateNeed={governorateNeed}
           disabled={disabled}
           onChange={(next) => set("checkoutForm", next)}
-          onAllPhoneCodesChange={(allPhoneCodes) => setPage({ allPhoneCodes })}
+          onAllPhoneCodesChange={(allPhoneCodes) => setCheckoutPage({ allPhoneCodes })}
         />
 
-        <CheckoutLookCard value={draft.checkoutPage} disabled={disabled} onChange={setPage} />
-
-        <ThankYouCard value={draft.thankYou} siteUrl={siteUrl} hasWhatsapp={hasWhatsapp} disabled={disabled} onChange={(next) => set("thankYou", next)} />
+        <CheckoutLookCard value={draft.checkoutPage} disabled={disabled} onChange={setCheckoutPage} />
+          </TabsContent>
+          <TabsContent value="thankYou" className="flex flex-col gap-4">
+            <ThankYouCard value={draft.thankYou} siteUrl={siteUrl} hasWhatsapp={hasWhatsapp} disabled={disabled} onChange={(next) => set("thankYou", next)} />
+          </TabsContent>
+        </SectionTabs>
       </div>
 
       <SectionCard icon={ShoppingBag} title={t("previewTitle")} className="sticky top-4 max-[1180px]:static">
-        <CheckoutPreview settings={draft} canHideGovernorate={governorateNeed === null} hasWhatsapp={hasWhatsapp} />
+        <CheckoutPreview page={page} settings={draft} canHideGovernorate={governorateNeed === null} hasWhatsapp={hasWhatsapp} />
       </SectionCard>
 
       {!readOnly && <SaveBar dirty={minOrder.dirty || settingsDirty} saving={isPending} onSave={save} onDiscard={discard} />}

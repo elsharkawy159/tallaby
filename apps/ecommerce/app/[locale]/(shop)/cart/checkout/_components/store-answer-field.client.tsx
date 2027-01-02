@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Input } from "@workspace/ui/components/input";
@@ -19,6 +20,20 @@ export function StoreFieldLabel({ htmlFor, text, required }: { htmlFor: string; 
       {text}
       {required ? <span className="text-red-500"> *</span> : <span className="font-normal text-gray-500"> ({t("optional")})</span>}
     </Label>
+  );
+}
+
+/**
+ * A field with the seller's own line under it (F-194 description). The line is
+ * store data, shown as text only. Without one the field is returned as it is.
+ */
+export function withStoreFieldHint(item: CheckoutFormItem, field: ReactNode): ReactNode {
+  if (!item.description || !field) return field;
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      {field}
+      <p className="text-xs break-words text-gray-600">{item.description}</p>
+    </div>
   );
 }
 

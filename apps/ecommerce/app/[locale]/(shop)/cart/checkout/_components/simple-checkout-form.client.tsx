@@ -27,6 +27,7 @@ import { EGYPT_GOVERNORATES, getGovernorateLabel } from "@workspace/lib/shipping
 import type { CheckoutFormItem } from "@workspace/lib/stores/checkout-form";
 import { cn } from "@workspace/ui/lib/utils";
 import { OrderEmailField, type OrderEmailFieldProps } from "./order-email-field.client";
+import { withStoreFieldHint } from "./store-answer-field.client";
 import type { SavedCheckoutAddress, useCheckoutAddress } from "./use-checkout-address.client";
 
 /** Only for stores that take numbers from any country: the list of codes isn't loaded elsewhere. */
@@ -337,7 +338,7 @@ export function SimpleCheckoutForm({
 
       <CardContent className="grid gap-4 p-4 md:p-6">
         {rows.map((row) => {
-          const drawn = row.map((item) => ({ key: item.key, node: field(item) })).filter(({ node }) => node);
+          const drawn = row.map((item) => ({ key: item.key, node: withStoreFieldHint(item, field(item)) })).filter(({ node }) => node);
           if (drawn.length === 0) return null;
           return row.length > 1 ? (
             <div key={row[0]!.key} className="grid gap-4 sm:grid-cols-2">

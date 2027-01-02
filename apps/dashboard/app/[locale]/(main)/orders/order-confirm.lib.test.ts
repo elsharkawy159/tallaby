@@ -3,6 +3,8 @@ import {
   ORDER_CONFIRM_DEFAULTS,
   ORDER_CONFIRM_PLACEHOLDERS,
   UNCONFIRMED_AFTER_HOURS,
+  isOrderConfirmDefault,
+  parseOrderConfirmLocale,
   parseOrderConfirmTemplate,
   renderOrderConfirmMessage,
   renderOrderDetailsMessage,
@@ -177,5 +179,22 @@ describe("renderOrderDetailsMessage", () => {
       locale: "ar",
     });
     expect(text).toContain("المنتجات المطلوبة:\n- كابل x3\n");
+  });
+});
+
+describe("the language the seller picks for the message", () => {
+  it("reads only ar or en, else follows the store", () => {
+    expect(parseOrderConfirmLocale({ orderConfirm: { locale: "en" } })).toBe("en");
+    expect(parseOrderConfirmLocale({ orderConfirm: { locale: "ar", template: "x" } })).toBe("ar");
+    expect(parseOrderConfirmLocale({ orderConfirm: { locale: "fr" } })).toBeNull();
+    expect(parseOrderConfirmLocale({ orderConfirm: "x" })).toBeNull();
+    expect(parseOrderConfirmLocale(null)).toBeNull();
+  });
+
+  it("knows a ready-made message from the seller's own words", () => {
+    expect(isOrderConfirmDefault("")).toBe(true);
+    expect(isOrderConfirmDefault(ORDER_CONFIRM_DEFAULTS.ar)).toBe(true);
+    expect(isOrderConfirmDefault(` ${ORDER_CONFIRM_DEFAULTS.en} `)).toBe(true);
+    expect(isOrderConfirmDefault("Hi {name}")).toBe(false);
   });
 });

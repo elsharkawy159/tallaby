@@ -93,12 +93,14 @@ export async function unblockCustomerPhone(
 
 /**
  * Saves the store's WhatsApp "please confirm" template (ROADMAP.md F-02g) in
- * `stores.settings.orderConfirm`; an empty template goes back to the default.
+ * `stores.settings.orderConfirm` with the language the seller chose for it;
+ * an empty template goes back to the default text.
  * Other settings keys are kept.
  */
 export async function saveOrderConfirmTemplate(
   storeId: string,
   template: string,
+  locale: string | null = null,
 ): Promise<BlockedCustomersResult<string | null>> {
   try {
     // Also a staff member with store.settings (manager, F-09d); `seller` is the owner's account.
@@ -108,11 +110,15 @@ export async function saveOrderConfirmTemplate(
     const value = typeof template === "string" ? template.trim() : "";
     if (value.length > ORDER_CONFIRM_TEMPLATE_MAX) return { success: false, error: "templateTooLong" };
 
+    // The language the seller picked; anything else follows the store's language.
+    const chosen = locale === "ar" || locale === "en" ? locale : null;
+    const block = { ...(value ? { template: value } : {}), ...(chosen ? { locale: chosen } : {}) };
+
     await db
       .update(stores)
       .set({
-        settings: value
-          ? sql`coalesce(${stores.settings}, '{}'::jsonb) || jsonb_build_object('orderConfirm', jsonb_build_object('template', ${value}::text))`
+        settings: Object.keys(block).length
+          ? sql`coalesce(${stores.settings}, '{}'::jsonb) || jsonb_build_object('orderConfirm', ${JSON.stringify(block)}::jsonb)`
           : sql`coalesce(${stores.settings}, '{}'::jsonb) - 'orderConfirm'`,
         updatedAt: sql`now()`,
       })

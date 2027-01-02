@@ -4,7 +4,7 @@ import { listStoreBlockedPhones } from "@workspace/lib/stores/blocked-phones/ser
 import { parseStoreOrderCountries, storeSellingCountries } from "@workspace/lib/stores/order-countries";
 import { db, eq, storeShippingZones } from "@workspace/db";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
-import { parseOrderConfirmTemplate } from "../../../../orders/order-confirm.lib";
+import { parseOrderConfirmLocale, parseOrderConfirmTemplate } from "../../../../orders/order-confirm.lib";
 import { BlockedCustomersSettings } from "./protection.client";
 import { OrderConfirmTemplateSettings } from "./order-confirm-template.client";
 import { StoreOrderCountriesSettings } from "./order-countries.client";
@@ -39,7 +39,8 @@ async function StoreOrderProtectionPageContent({ params }: { params: Promise<{ s
       <OrderConfirmTemplateSettings
         storeId={store.id}
         storeName={store.name}
-        locale={store.defaultLocale === "en" ? "en" : "ar"}
+        storeLocale={store.defaultLocale === "en" ? "en" : "ar"}
+        initialLocale={parseOrderConfirmLocale(store.settings)}
         initial={parseOrderConfirmTemplate(store.settings)}
         readOnly={readOnly}
       />

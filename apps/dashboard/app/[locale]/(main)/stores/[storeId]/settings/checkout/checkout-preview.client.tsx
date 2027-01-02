@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
@@ -13,7 +12,6 @@ import {
   type CheckoutFormItem,
 } from "@workspace/lib/stores/checkout-form";
 import { deliveryMethodsFor } from "@workspace/lib/stores/fulfillment-options";
-import { Segmented } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import type { StoreCheckoutSettings } from "./checkout-settings.dto";
 
@@ -21,21 +19,20 @@ const PANEL = "rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-3.5"
 const BUTTON = "flex min-h-9 w-full items-center justify-center rounded-lg px-2 text-center text-xs font-bold break-words";
 
 /** Both pages as the customer gets them, from the unsaved edits. */
-export function CheckoutPreview({ settings, canHideGovernorate, hasWhatsapp }: { settings: StoreCheckoutSettings; canHideGovernorate: boolean; hasWhatsapp: boolean }) {
-  const t = useTranslations("storeCheckoutSettings");
-  const [page, setPage] = useState<"checkout" | "thankYou">("checkout");
+export function CheckoutPreview({
+  page,
+  settings,
+  canHideGovernorate,
+  hasWhatsapp,
+}: {
+  /** The page tab that is open; the page itself has the tabs. */
+  page: "checkout" | "thankYou";
+  settings: StoreCheckoutSettings;
+  canHideGovernorate: boolean;
+  hasWhatsapp: boolean;
+}) {
   return (
     <>
-      <Segmented
-        label={t("previewTitle")}
-        className="w-full"
-        value={page}
-        onChange={setPage}
-        options={[
-          { value: "checkout", label: t("preview.checkout") },
-          { value: "thankYou", label: t("thankYouTitle") },
-        ]}
-      />
       {page === "checkout" ? <CheckoutPage settings={settings} canHideGovernorate={canHideGovernorate} /> : <ThankYouPage value={settings.thankYou} hasWhatsapp={hasWhatsapp} />}
     </>
   );
@@ -53,6 +50,7 @@ function CheckoutPage({ settings, canHideGovernorate }: { settings: StoreCheckou
           {isCustomItem(item) ? item.label : t(`fields.${item.key as CheckoutFieldKey}`)}
           {item.mode === "required" && <span className="text-destructive"> *</span>}
         </p>
+        {item.description && <p className="text-[10.5px] break-words text-(--s-subtle)">{item.description}</p>}
         <span className={cn("block rounded-md border border-(--s-field) bg-(--s-surface)", item.key === "notes" || (isCustomItem(item) && item.type === "textarea") ? "h-10" : "h-6")} />
       </div>
     ));

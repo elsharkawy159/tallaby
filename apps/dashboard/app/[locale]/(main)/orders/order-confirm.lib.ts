@@ -117,6 +117,19 @@ export function parseOrderConfirmTemplate(settings: unknown): string | null {
   return trimmed ? trimmed.slice(0, ORDER_CONFIRM_TEMPLATE_MAX) : null;
 }
 
+/** The language the seller chose for the message, or null to follow the store's language. */
+export function parseOrderConfirmLocale(settings: unknown): OrderConfirmLocale | null {
+  const block = (settings as { orderConfirm?: unknown } | null)?.orderConfirm;
+  const locale = (block as { locale?: unknown } | null | undefined)?.locale;
+  return locale === "ar" || locale === "en" ? locale : null;
+}
+
+/** Whether the text is one of the ready-made messages (so switching language can swap it). */
+export function isOrderConfirmDefault(text: string): boolean {
+  const value = text.trim();
+  return !value || value === ORDER_CONFIRM_DEFAULTS.ar || value === ORDER_CONFIRM_DEFAULTS.en;
+}
+
 /** Whole hours a "new" order has waited, once past the limit; else null. */
 export function unconfirmedHours(stage: string, createdAt: string, now: number = Date.now()): number | null {
   if (stage !== "new") return null;

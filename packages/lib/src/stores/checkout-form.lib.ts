@@ -71,6 +71,8 @@ export const CUSTOM_OPTIONS_MAX = 20;
 export const CUSTOM_OPTION_MAX = 60;
 /** A custom field's label and the customer's answer, in characters. */
 export const CHECKOUT_QUESTION_MAX = 80;
+/** The seller's own line under a field (a hint for the customer), in characters. */
+export const CHECKOUT_FIELD_DESCRIPTION_MAX = 120;
 export const CHECKOUT_ANSWER_MAX = 300;
 export const CHECKOUT_EMAIL_MAX = 254;
 /** The customer's own order note when the store saved a checkout form, in characters. */
@@ -79,7 +81,7 @@ export const CHECKOUT_NOTES_MAX = 1000;
 export const THANK_YOU_MESSAGE_MAX = 500;
 
 export type CustomFieldKey = `custom_${string}`;
-export type BuiltInItem = { key: CheckoutFieldKey; mode: CheckoutFieldMode };
+export type BuiltInItem = { key: CheckoutFieldKey; mode: CheckoutFieldMode; description?: string };
 export type CustomItem = {
   key: CustomFieldKey;
   mode: CheckoutFieldMode;
@@ -87,6 +89,7 @@ export type CustomItem = {
   label: string;
   /** Only for "select". */
   options: string[];
+  description?: string;
 };
 export type CheckoutFormItem = BuiltInItem | CustomItem;
 
@@ -137,6 +140,12 @@ function isMode(value: unknown): value is CheckoutFieldMode {
   return typeof value === "string" && (CHECKOUT_FIELD_MODES as readonly string[]).includes(value);
 }
 
+/** The seller's line under a field, or nothing when it is empty. */
+function descriptionOf(raw: Record<string, unknown>): { description?: string } {
+  const description = cleanPlainText(raw.description, CHECKOUT_FIELD_DESCRIPTION_MAX);
+  return description ? { description } : {};
+}
+
 function parseCustomItem(raw: Record<string, unknown>): CustomItem | null {
   if (typeof raw.key !== "string" || !CUSTOM_KEY_RE.test(raw.key)) return null;
   if (!(CUSTOM_FIELD_TYPES as readonly unknown[]).includes(raw.type)) return null;
@@ -149,7 +158,7 @@ function parseCustomItem(raw: Record<string, unknown>): CustomItem | null {
       ? [...new Set(raw.options.map((option) => cleanPlainText(option, CUSTOM_OPTION_MAX)).filter(Boolean))].slice(0, CUSTOM_OPTIONS_MAX)
       : [];
   if (type === "select" && options.length === 0) return null;
-  return { key: raw.key as CustomFieldKey, mode: isMode(raw.mode) ? raw.mode : "optional", type, label, options };
+  return { key: raw.key as CustomFieldKey, mode: isMode(raw.mode) ? raw.mode : "optional", type, label, options, ...descriptionOf(raw) };
 }
 
 function parseItems(raw: unknown[]): CheckoutFormItem[] {
@@ -162,7 +171,7 @@ function parseItems(raw: unknown[]): CheckoutFormItem[] {
     if (typeof value.key !== "string" || seen.has(value.key)) continue;
     if (isBuiltInKey(value.key)) {
       const allowed = CHECKOUT_FIELD_CHOICES[value.key];
-      items.push({ key: value.key, mode: isMode(value.mode) && allowed.includes(value.mode) ? value.mode : DEFAULT_MODES[value.key] });
+      items.push({ key: value.key, mode: isMode(value.mode) && allowed.includes(value.mode) ? value.mode : DEFAULT_MODES[value.key], ...descriptionOf(value) });
     } else {
       const custom = customCount < CUSTOM_FIELDS_MAX ? parseCustomItem(value) : null;
       if (!custom) continue;
@@ -257,7 +266,7 @@ export function isDefaultCheckoutForm(form: StoreCheckoutForm): boolean {
     form.items.length === CHECKOUT_FORM_DEFAULTS.items.length &&
     form.items.every((item, index) => {
       const base = CHECKOUT_FORM_DEFAULTS.items[index]!;
-      return item.key === base.key && item.mode === base.mode;
+      return item.key === base.key && item.mode === base.mode && !item.description;
     })
   );
 }

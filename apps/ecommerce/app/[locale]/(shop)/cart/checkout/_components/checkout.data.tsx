@@ -81,7 +81,7 @@ import { parseCheckoutContact } from "@workspace/lib/shipping/checkout-address";
 import { EGYPT } from "@workspace/lib/places";
 import { FulfillmentChoice } from "./fulfillment-choice.client";
 import { OrderEmailField } from "./order-email-field.client";
-import { StoreAnswerField, StoreFieldLabel, type StoreCheckoutAnswers } from "./store-answer-field.client";
+import { StoreAnswerField, StoreFieldLabel, withStoreFieldHint, type StoreCheckoutAnswers } from "./store-answer-field.client";
 import { CheckoutDownsell } from "./checkout-downsell.client";
 import { checkMinOrder, itemsSubtotalPiastres, type StoreMinOrder } from "@workspace/lib/stores/min-order";
 import { useCurrencyLabel } from "@/lib/currency-label.client";
@@ -1063,7 +1063,7 @@ export const CheckoutData = ({
                 </div>
                 <CardContent className="grid gap-4 p-4 md:p-6">
                   {fieldGroups.afterPayment.map((item) => (
-                    <Fragment key={item.key}>{item.key === "email" ? emailField && <OrderEmailField {...emailField} /> : extraField(item)}</Fragment>
+                    <Fragment key={item.key}>{withStoreFieldHint(item, item.key === "email" ? emailField && <OrderEmailField {...emailField} /> : extraField(item))}</Fragment>
                   ))}
                 </CardContent>
               </Card>

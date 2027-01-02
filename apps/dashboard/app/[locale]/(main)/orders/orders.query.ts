@@ -22,6 +22,7 @@ import { loadProductStoreLinks } from "@/app/[locale]/(main)/stores/[storeId]/pr
 import { isSellerHandledLine, resolveSellerOrderFlow } from "./order-flow.lib";
 import { canRestockReturn } from "./order-stock.lib";
 import {
+  parseOrderConfirmLocale,
   parseOrderConfirmTemplate,
   renderOrderConfirmMessage,
   renderOrderDetailsMessage,
@@ -350,7 +351,7 @@ export async function loadSellerOrders(
       row.id,
       {
         template: parseOrderConfirmTemplate(row.settings),
-        locale: row.defaultLocale === "en" ? ("en" as const) : ("ar" as const),
+        locale: parseOrderConfirmLocale(row.settings) ?? (row.defaultLocale === "en" ? ("en" as const) : ("ar" as const)),
       },
     ]),
   );

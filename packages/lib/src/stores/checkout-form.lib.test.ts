@@ -134,3 +134,25 @@ describe("thank-you settings", () => {
     expect(thankYouWhatsAppUrl({ storePhone: null, storeName: "x", orderNumber: "1", locale: "ar" })).toBeNull();
   });
 });
+
+describe("field descriptions", () => {
+  it("keeps the seller's line under a ready-made or own field, cleaned and capped", () => {
+    const form = v2([
+      { key: "phone", mode: "required", description: "  We call\nbefore we ship  " },
+      { key: "notes", description: "x".repeat(500) },
+      { key: "custom_a", type: "text", label: "Size", description: "  " },
+      { key: "custom_b", type: "text", label: "Gift", description: "Wrapped free" },
+    ]);
+    const get = (key: string) => form.items.find((item) => item.key === key)!;
+    expect(get("phone").description).toBe("We call before we ship");
+    expect(get("notes").description).toHaveLength(120);
+    expect(get("custom_a")).not.toHaveProperty("description");
+    expect(get("custom_b").description).toBe("Wrapped free");
+    expect(get("email")).not.toHaveProperty("description");
+  });
+
+  it("makes the form a custom one, so the storefront shows the line", () => {
+    expect(isDefaultCheckoutForm(v2([{ key: "phone", description: "Hint" }]))).toBe(false);
+    expect(isDefaultCheckoutForm(v2([{ key: "phone", description: "  " }]))).toBe(true);
+  });
+});

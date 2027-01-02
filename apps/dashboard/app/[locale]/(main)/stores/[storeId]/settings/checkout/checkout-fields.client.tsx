@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { EyeOff, ListChecks, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { EyeOff, ListChecks, Lock, MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
 
 import {
   CHECKOUT_FIELD_CHOICES,
@@ -21,6 +21,7 @@ import { SortableList } from "@/components/form/sortable-list.client";
 import { CheckRow, IconButton, Note, Row, Rows, SectionCard, SellerButton } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { CustomFieldModal } from "./custom-field-modal.client";
+import { FieldDescriptionModal } from "./field-description-modal.client";
 import { newId } from "./new-id.lib";
 import { SwitchRow } from "./switch-row";
 
@@ -46,6 +47,8 @@ export function CheckoutFieldsCard({
 }) {
   const t = useTranslations("storeCheckoutSettings");
   const [editing, setEditing] = useState<CustomItem | null>(null);
+  // The key of the ready-made field whose description is being edited.
+  const [describing, setDescribing] = useState<string | null>(null);
   // What the checkout really shows: the governorate stays while something needs it.
   const { items } = effectiveCheckoutForm(form, { canHideGovernorate: governorateNeed === null });
   const shown = items.filter((item) => item.mode !== "hidden" || isCustomItem(item));
@@ -73,6 +76,8 @@ export function CheckoutFieldsCard({
     });
     setItems(result);
   };
+  const setDescription = (key: string, description: string) =>
+    setItems(form.items.map((item) => (item.key === key ? { ...item, description: description || undefined } : item)));
   const saveCustom = (item: CustomItem) => {
     const known = form.items.some((other) => other.key === item.key);
     setItems(known ? form.items.map((other) => (other.key === item.key ? item : other)) : [...form.items, item]);
@@ -123,21 +128,29 @@ export function CheckoutFieldsCard({
                       <Trash2 />
                     </IconButton>
                   </>
-                ) : canHide(item) ? (
-                  <IconButton disabled={disabled} aria-label={t("hideField", { field: label(item) })} title={t("hide")} onClick={() => setMode(item.key, "hidden")}>
-                    <EyeOff />
-                  </IconButton>
                 ) : (
-                  <span className="grid size-9 place-items-center text-(--s-subtle)" title={t("alwaysShown")}>
-                    <Lock className="size-4" aria-hidden />
-                    <span className="sr-only">{t("alwaysShown")}</span>
-                  </span>
+                  <>
+                    <IconButton disabled={disabled} aria-label={t("editDescription", { field: label(item) })} title={t("descriptionLabel")} onClick={() => setDescribing(item.key)}>
+                      <MessageSquareText />
+                    </IconButton>
+                    {canHide(item) ? (
+                      <IconButton disabled={disabled} aria-label={t("hideField", { field: label(item) })} title={t("hide")} onClick={() => setMode(item.key, "hidden")}>
+                        <EyeOff />
+                      </IconButton>
+                    ) : (
+                      <span className="grid size-9 place-items-center text-(--s-subtle)" title={t("alwaysShown")}>
+                        <Lock className="size-4" aria-hidden />
+                        <span className="sr-only">{t("alwaysShown")}</span>
+                      </span>
+                    )}
+                  </>
                 )}
               </span>
             }
           >
             <b className="block text-[13px] font-bold break-words text-(--s-text)">{label(item)}</b>
             {isCustomItem(item) && <small className="block text-xs text-(--s-subtle)">{t(`types.${item.type}`)}</small>}
+            {item.description && <small className="block text-xs break-words text-(--s-subtle)">{item.description}</small>}
           </Row>
         )}
       />
@@ -180,6 +193,18 @@ export function CheckoutFieldsCard({
         <SwitchRow title={t("allPhoneCodes")} description={t("allPhoneCodesHint")} checked={allPhoneCodes} disabled={disabled} onChange={onAllPhoneCodesChange} />
       </Rows>
 
+      {describing && (
+        <FieldDescriptionModal
+          key={describing}
+          fieldLabel={label(form.items.find((item) => item.key === describing)!)}
+          value={form.items.find((item) => item.key === describing)?.description ?? ""}
+          onClose={() => setDescribing(null)}
+          onSave={(description) => {
+            setDescription(describing, description);
+            setDescribing(null);
+          }}
+        />
+      )}
       {editing && <CustomFieldModal key={editing.key} item={editing} onClose={() => setEditing(null)} onSave={saveCustom} />}
     </SectionCard>
   );

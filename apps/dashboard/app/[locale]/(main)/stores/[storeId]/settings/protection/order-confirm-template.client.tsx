@@ -7,11 +7,12 @@ import { toast } from "sonner";
 import { RotateCcw } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 
-import { Field, SaveBar, SectionCard, SellerButton, TextArea } from "@/components/seller-ui";
+import { Field, SaveBar, SectionCard, Segmented, SellerButton, TextArea } from "@/components/seller-ui";
 import {
   ORDER_CONFIRM_DEFAULTS,
   ORDER_CONFIRM_PLACEHOLDERS,
   ORDER_CONFIRM_TEMPLATE_MAX,
+  isOrderConfirmDefault,
   renderOrderConfirmMessage,
   type OrderConfirmLocale,
 } from "../../../../orders/order-confirm.lib";
@@ -25,22 +26,34 @@ import { saveOrderConfirmTemplate } from "./protection.server";
 export function OrderConfirmTemplateSettings({
   storeId,
   storeName,
-  locale,
+  storeLocale,
+  initialLocale,
   initial,
   readOnly,
 }: {
   storeId: string;
   storeName: string;
-  locale: OrderConfirmLocale;
+  /** The store's language: what the message uses until the seller picks one. */
+  storeLocale: OrderConfirmLocale;
+  /** The language the seller picked and saved, if any. */
+  initialLocale: OrderConfirmLocale | null;
   initial: string | null;
   readOnly: boolean;
 }) {
   const t = useTranslations("orderProtection");
   const [saved, setSaved] = useState(initial);
-  const [value, setValue] = useState(initial ?? ORDER_CONFIRM_DEFAULTS[locale]);
+  const [savedLocale, setSavedLocale] = useState(initialLocale ?? storeLocale);
+  const [locale, setLocale] = useState(savedLocale);
+  const [value, setValue] = useState(initial ?? ORDER_CONFIRM_DEFAULTS[initialLocale ?? storeLocale]);
   const [isPending, startTransition] = useTransition();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const dirty = value.trim() !== (saved ?? ORDER_CONFIRM_DEFAULTS[locale]);
+  const dirty = value.trim() !== (saved ?? ORDER_CONFIRM_DEFAULTS[savedLocale]) || locale !== savedLocale;
+
+  // A ready-made message changes language with the choice; the seller's own words stay as they wrote them.
+  const pickLocale = (next: OrderConfirmLocale) => {
+    if (isOrderConfirmDefault(value)) setValue(ORDER_CONFIRM_DEFAULTS[next]);
+    setLocale(next);
+  };
 
   const preview = renderOrderConfirmMessage(value.trim() || null, {
     storeName,
@@ -58,16 +71,18 @@ export function OrderConfirmTemplateSettings({
     },
   });
 
-  const save = (next: string) => {
+  const save = (next: string, language: OrderConfirmLocale = locale) => {
     startTransition(async () => {
       // Saving the default text keeps the store on the default (it follows future wording).
-      const result = await saveOrderConfirmTemplate(storeId, next.trim() === ORDER_CONFIRM_DEFAULTS[locale] ? "" : next);
+      const result = await saveOrderConfirmTemplate(storeId, next.trim() === ORDER_CONFIRM_DEFAULTS[language] ? "" : next, language);
       if (!result.success) {
         toast.error(t(`errors.${result.error}`));
         return;
       }
       setSaved(result.data);
-      setValue(result.data ?? ORDER_CONFIRM_DEFAULTS[locale]);
+      setSavedLocale(language);
+      setLocale(language);
+      setValue(result.data ?? ORDER_CONFIRM_DEFAULTS[language]);
       toast.success(t("saved"));
     });
   };
@@ -94,13 +109,23 @@ export function OrderConfirmTemplateSettings({
       description={t("confirmDescription")}
       action={
         saved ? (
-          <SellerButton variant="mini" size="xs" disabled={readOnly || isPending} onClick={() => save("")}>
+          <SellerButton variant="mini" size="xs" disabled={readOnly || isPending} onClick={() => save("", locale)}>
             <RotateCcw aria-hidden />
             <span className="max-[600px]:sr-only">{t("useDefault")}</span>
           </SellerButton>
         ) : undefined
       }
     >
+      <Segmented
+        label={t("language")}
+        value={locale}
+        onChange={pickLocale}
+        options={[
+          { value: "ar", label: t("languageAr") },
+          { value: "en", label: t("languageEn") },
+        ]}
+      />
+      <p className="-mt-1 text-xs text-(--s-subtle)">{t("languageHint")}</p>
       <div className="grid grid-cols-2 items-start gap-4 max-[860px]:grid-cols-1">
         <Field label={t("template")} htmlFor="confirm-template">
           <TextArea
@@ -148,7 +173,10 @@ export function OrderConfirmTemplateSettings({
           </div>
         </div>
       </div>
-      {!readOnly && <SaveBar dirty={dirty} saving={isPending} onSave={() => save(value)} onDiscard={() => setValue(saved ?? ORDER_CONFIRM_DEFAULTS[locale])} />}
+      {!readOnly && <SaveBar dirty={dirty} saving={isPending} onSave={() => save(value)} onDiscard={() => {
+          setLocale(savedLocale);
+          setValue(saved ?? ORDER_CONFIRM_DEFAULTS[savedLocale]);
+        }} />}
     </SectionCard>
   );
 }

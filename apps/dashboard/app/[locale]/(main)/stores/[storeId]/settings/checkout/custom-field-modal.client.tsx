@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
+  CHECKOUT_FIELD_DESCRIPTION_MAX,
   CHECKOUT_QUESTION_MAX,
   CUSTOM_FIELD_TYPES,
   CUSTOM_OPTIONS_MAX,
@@ -21,6 +22,7 @@ export function CustomFieldModal({ item, onClose, onSave }: { item: CustomItem; 
   const t = useTranslations("storeCheckoutSettings");
   const [label, setLabel] = useState(item.label);
   const [type, setType] = useState<CustomFieldType>(item.type);
+  const [description, setDescription] = useState(item.description ?? "");
   const [required, setRequired] = useState(item.mode === "required");
   const [optionsText, setOptionsText] = useState(item.options.join("\n"));
   const options = type === "select" ? readOptions(optionsText) : [];
@@ -33,7 +35,7 @@ export function CustomFieldModal({ item, onClose, onSave }: { item: CustomItem; 
       title={item.label ? t("customField.editTitle") : t("addField")}
       footer={
         <>
-          <SellerButton disabled={!ready} onClick={() => onSave({ ...item, label: label.trim(), type, options, mode: required ? "required" : "optional" })}>
+          <SellerButton disabled={!ready} onClick={() => onSave({ ...item, label: label.trim(), type, options, mode: required ? "required" : "optional", description: description.trim() || undefined })}>
             {t("fulfillment.done")}
           </SellerButton>
           <SellerButton variant="outline" onClick={onClose}>
@@ -49,6 +51,15 @@ export function CustomFieldModal({ item, onClose, onSave }: { item: CustomItem; 
           maxLength={CHECKOUT_QUESTION_MAX}
           placeholder={t("questionPlaceholder")}
           onChange={(e) => setLabel(e.target.value)}
+        />
+      </Field>
+      <Field label={t("descriptionLabel")} htmlFor="custom-field-description" note={t("descriptionHint", { count: description.length, max: CHECKOUT_FIELD_DESCRIPTION_MAX })}>
+        <TextInput
+          id="custom-field-description"
+          value={description}
+          maxLength={CHECKOUT_FIELD_DESCRIPTION_MAX}
+          placeholder={t("descriptionPlaceholder")}
+          onChange={(e) => setDescription(e.target.value)}
         />
       </Field>
       <Field label={t("customField.type")} htmlFor="custom-field-type">
