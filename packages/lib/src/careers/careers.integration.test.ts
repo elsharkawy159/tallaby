@@ -368,6 +368,19 @@ describe.skipIf(!TEST_DATABASE_URL)("careers (integration)", { timeout: 60_000 }
       expect(await c.saveJob(recruiter, made.id, asked.revision, input)).toEqual({ ok: false, error: "not_allowed" });
       expect(await c.moveJob(hr, made.id, asked.revision, "published")).toMatchObject({ ok: true });
     });
+    it("starts a remote draft from a ready-made job, ready to publish", async () => {
+      const stages = [{ kind: "applied", name: words("Applied") }, { kind: "assessment", name: words("Practice demo") }, { kind: "hired", name: words("Hired") }, { kind: "rejected", name: words("Rejected") }, { kind: "withdrawn", name: words("Withdrawn") }] as const;
+      const title = { ar: "مبيعات", en: `QA Ready ${tag}` };
+      const made = await c.createJob(hr, title, { title, department: "commercial", description: { ar: "<p>نص</p>", en: "<p>Text</p>" }, workplaceType: "remote", form, scorecard: criteria, stages });
+      if (!made.ok) throw new Error(made.error);
+      jobs.push(made.id);
+      const draft = (await c.getJob(hr, made.id))!;
+      expect(draft).toMatchObject({ status: "draft", title, workplaceType: "remote", description: { ar: "<p>نص</p>", en: "<p>Text</p>" }, form, scorecard: criteria, pay: { min: null, max: null, public: false } });
+      expect(draft.stages.map(({ name }) => name.en)).toEqual(stages.map(({ name }) => name.en));
+      const [department] = await d.db.select({ key: d.hrDepartments.key }).from(d.hrDepartments).where(eq(d.hrDepartments.id, draft.departmentId!));
+      expect(department).toEqual({ key: "commercial" });
+      expect(await c.moveJob(hr, made.id, draft.revision, "published")).toMatchObject({ ok: true });
+    });
     it("copies a job without its people or its private pay", async () => {
       const copy = await c.duplicateJob(recruiter, main);
       if (!copy.ok) throw new Error();

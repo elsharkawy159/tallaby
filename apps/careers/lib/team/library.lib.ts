@@ -2,8 +2,8 @@ import { newQuestion, type Criterion, type Question, type QuestionType, type Wor
 
 /* Ready-made questions and scorecards. They are copied into a job, so changing one here changes no job. */
 
-const w = (ar: string, en: string): Words => ({ ar, en });
-type Ready = { type: QuestionType; label: Words; options?: Words[]; allowOther?: boolean; min?: number; max?: number };
+export const w = (ar: string, en: string): Words => ({ ar, en });
+export type Ready = { type: QuestionType; label: Words; options?: Words[]; allowOther?: boolean; min?: number; max?: number };
 
 const READY = {
   b2b: { type: "yes_no", label: w("هل عملت في مبيعات الشركات من قبل؟", "Do you have B2B sales experience?") },
@@ -19,8 +19,8 @@ export type ReadyKey = keyof typeof READY;
 export const READY_KEYS = Object.keys(READY) as ReadyKey[];
 export const readyLabel = (key: ReadyKey): Words => READY[key].label;
 
-export function readyQuestion(key: ReadyKey, newId: () => string): Question {
-  const { type, label, ...ready }: Ready = READY[key];
+export const readyQuestion = (key: ReadyKey, newId: () => string): Question => makeQuestion(READY[key], newId);
+export function makeQuestion({ type, label, ...ready }: Ready, newId: () => string): Question {
   return newQuestion(type, newId, { label, min: ready.min ?? null, max: ready.max ?? null, allowOther: ready.allowOther ?? false, ...(ready.options ? { options: ready.options.map((option) => ({ id: newId(), label: option })) } : {}) });
 }
 
@@ -45,4 +45,5 @@ export type ScorecardKey = keyof typeof SCORECARDS;
 export const SCORECARD_KEYS = Object.keys(SCORECARDS) as ScorecardKey[];
 
 /** A criterion has one name, in the language of whoever adds it. */
-export const readyScorecard = (key: ScorecardKey, locale: string, newId: () => string): Criterion[] => SCORECARDS[key].map(([name, weight]) => ({ id: newId(), name: locale === "en" ? name.en : name.ar, description: "", weight, explain: false }));
+export const readyScorecard = (key: ScorecardKey, locale: string, newId: () => string): Criterion[] => makeScorecard(SCORECARDS[key], locale, newId);
+export const makeScorecard = (criteria: readonly (readonly [Words, number])[], locale: string, newId: () => string): Criterion[] => criteria.map(([name, weight]) => ({ id: newId(), name: locale === "en" ? name.en : name.ar, description: "", weight, explain: false }));

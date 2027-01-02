@@ -153,12 +153,23 @@ async function insertJob(tx: Tx, access: Access, values: Omit<typeof hrJobs.$inf
 
 const titleSchema = wordsSchema(120).refine(({ ar, en }) => ar !== "" || en !== "");
 
-export async function createJob(access: Access, title: unknown): Promise<Result<{ id: string }>> {
+/** What a ready-made job starts with. Written by our own code, never sent by a page. */
+export type JobStart = Pick<JobInput, "title" | "description" | "workplaceType" | "form" | "scorecard"> & { /** `hr_departments.key`. */ department: string; stages: readonly Omit<Stage, "id">[] };
+
+/** A new draft, remote unless someone changes it. `start` fills in the rest. */
+export async function createJob(access: Access, title: unknown, start?: JobStart): Promise<Result<{ id: string }>> {
   if (!mayCreateJobs(access)) return refuse("not_allowed");
   const parsed = titleSchema.safeParse(title);
   if (!parsed.success) return refuse("title_missing");
-  const id = await db.transaction(async (tx) =>
-    insertJob(tx, access, { slug: await freeSlug(tx, slugFrom(parsed.data.en)), titleAr: parsed.data.ar, titleEn: parsed.data.en, form: defaultForm(randomUUID), scorecard: [] }, DEFAULT_STAGES));
+  const id = await db.transaction(async (tx) => {
+    const base = { slug: await freeSlug(tx, slugFrom(parsed.data.en)), titleAr: parsed.data.ar, titleEn: parsed.data.en, workplaceType: "remote" };
+    if (!start) return insertJob(tx, access, { ...base, form: defaultForm(randomUUID), scorecard: [] }, DEFAULT_STAGES);
+    // A department that was archived is left empty, as if nobody had chosen one.
+    const [department] = await tx.select({ id: hrDepartments.id }).from(hrDepartments).where(and(eq(hrDepartments.key, start.department), isNull(hrDepartments.archivedAt)));
+    return insertJob(tx, access, {
+      ...base, departmentId: department?.id ?? null, descriptionAr: start.description.ar, descriptionEn: start.description.en, workplaceType: start.workplaceType, form: start.form, scorecard: start.scorecard,
+    }, start.stages);
+  });
   return { ok: true, id };
 }
 

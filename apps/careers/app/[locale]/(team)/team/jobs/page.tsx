@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { localePath, resolveLocale } from "@/i18n/routing";
 import { requireAccess } from "@/lib/auth/session.server";
 import { formatDate } from "@/lib/i18n/format.lib";
+import { templateGroups } from "@/lib/team/job-templates";
 import type { AddressParams } from "@/lib/site/jobs.lib";
 import { NewJob } from "./new-job.client";
 
@@ -59,7 +60,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   ];
   return (
     <PageContainer>
-      <PageHeader title={t("title")} actions={mayCreateJobs(access) && <NewJob open={params.new === "1"} />} />
+      <PageHeader title={t("title")} actions={mayCreateJobs(access) && <NewJob open={params.new === "1"} groups={templateGroups()} />} />
       <Card className="overflow-hidden">
         <form key={`${status}${search}`} role="search" action={localePath("/team/jobs", resolveLocale(locale))} className="flex flex-wrap gap-2 p-(--s-pad-card) max-[600px]:p-3">
           <TextInput name="q" type="search" defaultValue={search} aria-label={t("search")} placeholder={t("search")} className="max-w-[320px] flex-1" />

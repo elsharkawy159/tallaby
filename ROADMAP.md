@@ -3051,6 +3051,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-31 | "Can we make them to be apps so in the future we can add more apps. Only Tallaby Pay is the built in" (shipping companies and payment gateways) | F-207 | **Built** 2026-12-31, not deployed; no migration (§7) |
 | 2027-01-01 | "for the external stores, I need to let them just insert the store link and automatically analyze the store and build the chatbot knowledge, with ability to upload documents, update knowledge, questions/answers … customize the chat: colors, UI, chat icon … a week free trial … with limits to the ai replies … no need for Credit card … external sellers (not tallaby users) can sign in and go to the Chat dashboard … subscribe using online payments only Paymob" | F-206f | Requirements written in the product plan; waits for an approved phase 4 plan |
 | 2027-01-02 | "create all apps we created like chat.tallaby.com, careers, partners, talent. Also, improve the partners landing page … as ours has only one section" | F-202, F-203, F-206, F-189 | Landing page **built** 2027-01-02 (§7). Careers, Talent and Partners are **live** on their own addresses since 2027-01-02 (Partners: only sellers can join for now; Talent: not in the seller menu yet). Chat is live as "soon": it opens after the owner types its `CHAT_VISITOR_SECRET`. What is left is at the top of each setup guide in `docs/ops/` |
+| 2027-01-02 | "make pre-built templates for jobs on careers.tallaby.com … ready template with ability to edit … all work default is Remote" | F-203 | **Built** 2027-01-02 as F-203i (§7), not deployed |
 
 ---
 
@@ -3889,6 +3890,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-203b Careers site, job editor, form builder, applying, applicants' own pages, emails (2026-12-30; not deployed)
 - [x] F-203c Applications table, answer filters, saved views, board, profile, scorecards, comparison, export (2026-12-30; not deployed)
 - [ ] F-203d Migration, setup, push
+- [x] F-203i Ready-made jobs: 19 roles that open filled in (2027-01-02; not deployed)
 - [x] F-203e, first part: interviews with calendar files (0245), message templates and email from the site (0246) (2026-12-30; not deployed)
 - [ ] F-203e, the rest: assessments, talent pool, how long applications are kept, a separate interview score
 - [ ] F-203f Hiring requests, offers, contracts, employees, onboarding
@@ -3944,6 +3946,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Partners page:** `/partners` in Arabic and English, in the sitemap, the footer and `llms.txt`, with FAQ data for search engines. The terms and answers moved from `/affiliates` word for word. No levels or bonuses, because the program has none.
 - **"Soon":** the two cards for tools that aren't built (store review, AI blog) became two that are live: editing the site by writing, and the SEO audit. The docs no longer list "Coming soon" among the app buttons.
 - **"Made with Tallaby"** is off the home page. Real stores still show on the compare and alternatives pages and in one blog article.
+
+### 2027-01-02 — F-203i Ready-made jobs in Careers (owner request; no migration; not deployed; no changelog)
+
+- **New job** lists 19 roles in four groups, or a blank job. Picking one opens a draft with the title, description (Arabic and English), department, application form, scorecard and the name of its test. Every new job is remote, blank ones too.
+- **Owner's choices:** the list lives in code (`apps/careers/lib/team/job-templates`), with no "save as template"; Duplicate covers that. Pay starts empty and hidden. "What we offer" says only remote work, flexible hours and paid leave.
+- **Checked:** unit and database tests; on a local copy, picking, publishing, the public page and a blank job, in Arabic and English, 360 and 1440 px, light and dark.
+- **Open:** the Careers home page still promises office days in Cairo, medical cover and a laptop. The owner decides.
+- **At deploy:** the careers app.
 
 ### 2027-01-02 — F-203 Tallaby admins do everything in Careers (no migration; not deployed; no changelog)
 

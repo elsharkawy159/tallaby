@@ -444,7 +444,16 @@
       "noneBody": "Add your first job and start hiring.",
       "noMatch": "No jobs match",
       "new": "New job",
-      "newBody": "Write the job's name. You add the rest next.",
+      "newBody": "Pick a ready-made job and edit it, or start from scratch. Nothing goes live until you publish.",
+      "back": "Back",
+      "blank": "Blank job",
+      "blankBody": "Write the job's name. You add the rest next.",
+      "groups": {
+        "sales": "Sales & partnerships",
+        "support": "Support & operations",
+        "marketing": "Marketing & content",
+        "product": "Product & engineering"
+      },
       "nameAr": "Name in Arabic",
       "nameEn": "Name in English",
       "nameNote": "One language is enough.",
