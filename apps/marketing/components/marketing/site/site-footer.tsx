@@ -21,7 +21,7 @@ const PAYMENT_METHODS: PaymentMethod[] = ["visa", "mastercard", "meeza", "apple-
 export async function SiteFooter() {
   const [locale, t, nav, names, now] = await Promise.all([getLocale(), getTranslations("siteFooter"), getTranslations("footerNav"), getTranslations("competitors"), getPageNow()]);
   const columns = footerColumns(locale, now);
-  const labelOf = (item: FooterLink) => ("competitorId" in item ? nav("links.alternative", { name: names(`${item.competitorId}.name`) }) : nav(`links.${item.key}`));
+  const labelOf = (item: FooterLink) => ("competitorId" in item ? names(`${item.competitorId}.name`) : nav(`links.${item.key}`));
 
   const socials: { id: BrandIconName; href: string; label: string }[] = [
     ...(["facebook", "instagram", "tiktok", "youtube", "x", "linkedin"] as const).map((id) => ({ id, href: SOCIAL_LINKS[id].href, label: SOCIAL_LINKS[id].label })),
