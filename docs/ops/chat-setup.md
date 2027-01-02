@@ -1,5 +1,7 @@
 # Put chat.tallaby.com live
 
+**Live as "soon" since 2027-01-02:** steps 1 to 3 and 5 are done (`tallaby-chat`, `dm35gq5k1awenh0k0ndmtpuo`), **except `CHAT_VISITOR_SECRET`**: type it in Coolify and redeploy before step 8, or no shopper can chat. Also left: step 4, step 6 (until then, press Redeploy after each `chat-image` build), step 7 number 3, and step 8. Cloudflare kept an old redirect of `/widget.js` from before the app existed; it ends by itself on 2027-01-03, so open that address once more before step 8.
+
 `apps/chat` (Tallaby Chat for websites outside Tallaby, ROADMAP.md F-206f) is an app of its own with its own image. Do this once, in this order. **Every step waits for the owner's word.**
 
 Nobody can sign up until the last step. Until then every page says "soon". The chat of stores **on** Tallaby (F-206b) has its own switch, `tallaby_chat`, and doesn't wait for this.
@@ -83,7 +85,7 @@ Admin › AI › **Tallaby Chat** › **Open**. It takes up to a minute.
 3. Put the line of code on that site. Ask about a product, delivery and something it can't know. Try it on a real iPhone and a real Android phone.
 4. Upload a PDF and ask about it.
 5. Pay for **Start** with your own card (EGP 299). The page says it arrived, and Admin shows it under **Payments**. Refund it in Paymob, then end the plan in Admin.
-6. Turn on the two chat lines in `.github/workflows/uptime.yml`.
+6. Turn on the `widget.js` line in `.github/workflows/uptime.yml`.
 
 **Undo:** **Close** on the same Admin page. The chat leaves every outside website within a minute. Emails, readings and deletions stop too, and no data is lost.
 
