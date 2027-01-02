@@ -75,7 +75,11 @@ import {
  * On a seller's own domain (faster-eg.com) it is that store's subdomain.
  */
 export async function getRequestStoreSubdomain(): Promise<string | null> {
-  const host = (await headers()).get("host");
+  return getSubdomainOfHost((await headers()).get("host"));
+}
+
+/** The same for any host: null for one of Tallaby's own sites. */
+export async function getSubdomainOfHost(host: string | null): Promise<string | null> {
   const subdomain = storeSubdomainFromHost(host);
   if (subdomain || isPlatformHost(host)) return subdomain;
   return getSubdomainForCustomDomain(hostnameOf(host));

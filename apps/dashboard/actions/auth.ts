@@ -2,12 +2,14 @@
 
 import { createClient } from "@/supabase/server";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthResult } from "@/lib/auth/session.server";
 import { afterSignupPath } from "@/lib/auth/after-signup.lib";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { getClientIp } from "@workspace/lib/http/client-ip";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 
 /**
  * Auth actions return their error text instead of throwing it: in production
@@ -60,6 +62,7 @@ export const login = async (email: string, password: string): Promise<AuthAction
   // Users without a seller row (e.g. customers) stay signed in: the layout
   // sends them to /signup to create their store (PLAN.md P2-04).
   if (!data.user) return { error: t("userNotFound") };
+  noteSignIn(after, "dashboard", data.user.id);
   return { error: null };
 };
 

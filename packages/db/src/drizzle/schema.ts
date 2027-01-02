@@ -4592,6 +4592,7 @@ export const adminNotifications = pgTable("admin_notifications", {
 	unique("admin_notifications_dedupe_key").on(table.dedupeKey),
 	index("admin_notifications_created_idx").using("btree", table.createdAt.desc()),
 	index("admin_notifications_unread_idx").using("btree", table.createdAt.desc()).where(sql`read_at IS NULL`),
+	index("admin_notifications_type_created_idx").using("btree", table.type, table.createdAt.desc()),
 	index("admin_notifications_push_pending_idx").using("btree", table.createdAt).where(sql`pushed_at IS NULL`),
 	foreignKey({
 			columns: [table.sellerId],
@@ -5200,6 +5201,8 @@ export const adminPushSubscriptions = pgTable("admin_push_subscriptions", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	lastSuccessAt: timestamp("last_success_at", { withTimezone: true, mode: 'string' }),
+	/** Topics this device is not alerted about (0267, F-215; AdminNotificationTopic in @workspace/lib/notifications). */
+	mutedTopics: text("muted_topics").array().default(sql`'{shoppers}'::text[]`).notNull(),
 }, (table) => [
 	unique("admin_push_subscriptions_endpoint_key").on(table.endpoint),
 	index("admin_push_subscriptions_user_idx").using("btree", table.userId),

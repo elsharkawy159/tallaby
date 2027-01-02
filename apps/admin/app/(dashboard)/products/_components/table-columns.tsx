@@ -15,7 +15,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { PRODUCT_ADDED_VIA } from "@workspace/lib/products/added-via";
 import { searchProductSellers } from "@/actions/products-list";
-import { Pill, StatusBadge, date, money, number, statusMeta, type DataTableFilter } from "@/components/admin-ui";
+import { Pill, StatusBadge, dateTime, money, number, statusMeta, type DataTableFilter } from "@/components/admin-ui";
 import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
 import { productHref, sellerHref } from "../../_components/entity/entity-href.lib";
 import {
@@ -252,7 +252,7 @@ export function getProductsColumns({
       meta: { label: "Created and added via" },
       cell: ({ row: { original: product } }) => (
         <div className="whitespace-nowrap">
-          {date(product.createdAt)}
+          {dateTime(product.createdAt)}
           <div className="text-xs text-muted-foreground" title="How it was added">
             {product.addedVia ? ADDED_VIA_LABELS[product.addedVia] : "Not recorded"}
           </div>

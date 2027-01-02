@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 
 import { createClient } from "@/supabase/server";
 
@@ -37,10 +39,12 @@ export async function login(email: string, password: string) {
   }
 
   if (profile.role === "driver") {
+    noteSignIn(after, "shipping", data.user.id);
     return { success: true, redirectTo: "/" };
   }
 
   if (profile.role === "admin" && profile.isVerified) {
+    noteSignIn(after, "shipping", data.user.id);
     return { success: true, redirectTo: "/" };
   }
 

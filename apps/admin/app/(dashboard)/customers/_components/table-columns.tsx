@@ -21,7 +21,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { realEmail } from "@workspace/lib/customers";
 import { DataTableColumnHeader } from "@/app/(dashboard)/_components/data-table/data-table-column-header";
 import { getSelectColumn } from "@/app/(dashboard)/_components/data-table/data-table-select-column";
-import { Pill, date, dateTime, money, number } from "@/components/admin-ui";
+import { Pill, dateTime, money, number } from "@/components/admin-ui";
 import type { DataTableFilter } from "@/app/(dashboard)/_components/data-table/data-table.types";
 import type { Customer } from "../customers.types";
 import {
@@ -209,7 +209,7 @@ export function getCustomersColumns({
         const { lastOrderDate } = row.original;
         return (
           <span className="whitespace-nowrap text-muted-foreground">
-            {lastOrderDate ? date(lastOrderDate) : "No orders"}
+            {lastOrderDate ? dateTime(lastOrderDate) : "No orders"}
           </span>
         );
       },
@@ -263,7 +263,7 @@ export function getCustomersColumns({
         <DataTableColumnHeader column={column} title="Joined" />
       ),
       meta: { label: "Joined" },
-      cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.createdAt)}</span>,
+      cell: ({ row }) => <span className="whitespace-nowrap">{dateTime(row.original.createdAt)}</span>,
     },
     {
       id: "actions",

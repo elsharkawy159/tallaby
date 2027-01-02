@@ -6,8 +6,8 @@ export const PAGE_RESULTS_MAX = 8;
 
 /** Menu pages whose title, link, group or keywords hold every typed word; titles that start with it come first. No text lists them all. Only pages the role may open. */
 export function findPages(query: string, role: AdminRole) {
-  const open = visibleSections(role);
-  const pages = menuPages.filter((page) => open.includes(page.section));
+  const open = new Set(visibleSections(role).flatMap((section) => section.links.map((link) => link.key)));
+  const pages = menuPages.filter((page) => open.has(page.link.key));
   const text = query.trim().toLowerCase();
   if (!text) return pages;
   const words = text.split(/\s+/);

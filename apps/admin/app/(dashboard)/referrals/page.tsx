@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { logServerError } from "@workspace/db/log";
 import { DEFAULT_PARTNER_TERMS } from "@workspace/lib/partners";
+import { firstParam } from "@workspace/lib/admin";
 import { REFERRAL_MIN_PAYOUT_PIASTRES } from "@workspace/lib/referrals";
 import {
   listPartnerIdentitiesForAdmin,
@@ -27,27 +28,27 @@ import {
   ReviewGrid,
   StatusBadge,
   UrlTabs,
-  date,
   dateTime,
   money,
   number,
   pickTab,
   type AdminTableColumn,
-  type ReviewFact,
 } from "@/components/admin-ui";
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { getTodoCounts } from "../todo/todo.server";
 import { OwnAccountNote, PartnerIdentityActions, ReferralPayoutActions } from "./referrals.client";
+import { PayoutTable, destinationFacts } from "./payout-table";
 import { othersShort, shortTerms } from "./terms.lib";
 
 export const metadata = pageMetadata("/referrals");
 export const instant = true;
 
-const VIEWS = ["requests", "ids", "done", "partners"] as const;
+const VIEWS = ["partners", "requests", "ids", "done"] as const;
 type View = (typeof VIEWS)[number];
 
 interface PageProps {
-  searchParams: Promise<{ view?: string; terms?: string }>;
+  searchParams: Promise<{ view?: string; terms?: string; q?: string | string[] }>;
 }
 
 /**
@@ -72,11 +73,13 @@ export default function PartnersPage({ searchParams }: PageProps) {
   );
 }
 
-/** URL params: `view` (ids | done | partners; the waiting requests without it; `referrers` is the old name of `partners`) and, for the partners, `terms=own`. */
+/** URL params: `view` (requests | ids | done; the partners without it, also for the old `partners` and `referrers`) and, for the partners, `terms=own` and `q`. */
 async function PartnersContent({ searchParams }: PageProps) {
-  const { view: asked, terms } = await searchParams;
-  const ownTerms = terms === "own";
-  const view = pickTab(asked === "referrers" ? "partners" : asked, VIEWS);
+  const params = await searchParams;
+  const ownTerms = params.terms === "own";
+  const search = firstParam(params.q);
+  const view = pickTab(params.view, VIEWS);
+  const counts = await getTodoCounts();
   return (
     <>
       <UrlTabs
@@ -84,28 +87,35 @@ async function PartnersContent({ searchParams }: PageProps) {
         param="view"
         active={view}
         tabs={[
-          { key: "requests", label: "Withdrawal requests" },
-          { key: "ids", label: "ID checks" },
-          { key: "done", label: "Paid & rejected" },
           { key: "partners", label: "Partners" },
+          { key: "requests", label: "Withdrawal requests", count: counts.referral_payout ?? 0 },
+          { key: "ids", label: "ID checks", count: counts.partner_identity ?? 0 },
+          { key: "done", label: "Paid & rejected" },
         ]}
       />
-      <Suspense key={`${view}:${ownTerms}`} fallback={<PageSkeleton />}>
-        <PartnersView view={view} ownTerms={ownTerms} />
+      {/* Outside the list: typing in it must not lose the focus when the list loads again. */}
+      {view === "partners" && (
+        <FilterBar
+          search={{ param: "q", placeholder: "Search by name, code or phone" }}
+          filters={[{ id: "terms", type: "select", title: "Commission", options: [{ value: "own", label: "Own terms" }], allLabel: "Any commission" }]}
+        />
+      )}
+      <Suspense key={`${view}:${ownTerms}:${search ?? ""}`} fallback={<PageSkeleton />}>
+        <PartnersView view={view} ownTerms={ownTerms} search={search} />
       </Suspense>
     </>
   );
 }
 
-async function PartnersView({ view, ownTerms }: { view: View; ownTerms: boolean }) {
+async function PartnersView({ view, ownTerms, search }: { view: View; ownTerms: boolean; search: string | null }) {
   const { id: adminId } = await getCurrentAdminUser();
   // Full payout accounts and ID numbers: only for who may decide on them.
   if (view !== "partners" && !(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let content: () => ReactNode;
   try {
     if (view === "partners") {
-      const { rows, total } = await listPartnersForAdmin(undefined, undefined, ownTerms);
-      content = () => <PartnersTable rows={rows} total={total} ownTerms={ownTerms} />;
+      const { rows, total } = await listPartnersForAdmin(undefined, undefined, ownTerms, search);
+      content = () => <PartnersTable rows={rows} total={total} filtered={ownTerms || search !== null} />;
     } else if (view === "ids") {
       const rows = await listPartnerIdentitiesForAdmin();
       content = () => <IdentityQueue rows={rows} adminId={adminId} />;
@@ -121,22 +131,6 @@ async function PartnersView({ view, ownTerms }: { view: View; ownTerms: boolean 
 }
 
 /* ── Withdrawals ───────────────────────────────────────────────────────── */
-
-function destinationFacts({ destination: d, destinationRemoved }: AdminPayoutRow): ReviewFact[] {
-  if (destinationRemoved) return [{ label: "Pay to", value: "Deleted when the account closed" }];
-  if (!d) return [{ label: "Pay to", value: <span className="text-destructive-foreground">Unreadable destination</span> }];
-  const mono = (value: string) => <span className="font-mono">{value}</span>;
-  return [
-    { label: "Method", value: d.method === "bank" ? "Bank transfer" : "Vodafone Cash" },
-    { label: "Holder", value: d.holderName },
-    ...(d.method === "bank"
-      ? [
-          { label: "Bank", value: d.bankName },
-          { label: "Account", value: mono(d.accountNumber) },
-        ]
-      : [{ label: "Number", value: mono(d.phone) }]),
-  ];
-}
 
 /** What to look at before sending money. */
 function payoutWarning(row: AdminPayoutRow): string | null {
@@ -189,53 +183,11 @@ function PayoutQueue({ rows, adminId }: { rows: AdminPayoutRow[]; adminId: strin
   );
 }
 
-const HISTORY_COLUMNS: AdminTableColumn[] = [
-  { id: "partner", header: "Partner" },
-  { id: "amount", header: "Amount", align: "end" },
-  { id: "status", header: "Status" },
-  { id: "paidTo", header: "Pay to" },
-  { id: "note", header: "Reference or reason" },
-  { id: "requested", header: "Requested" },
-  { id: "reviewed", header: "Handled" },
-];
-
 function PayoutHistory({ rows }: { rows: AdminPayoutRow[] }) {
   return (
     <Panel>
       <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
-        <AdminTable
-          columns={HISTORY_COLUMNS}
-          emptyMessage="No paid or rejected requests yet."
-          rows={rows.map((row) => ({
-            id: row.id,
-            cells: {
-              partner: (
-                <div className="min-w-0 sm:max-w-[220px]">
-                  <NameLink href={`/referrals/${row.partnerId}`} name={row.partnerName} className="font-medium" />
-                  <span className="block font-mono text-xs text-muted-foreground">{row.partnerPhone}</span>
-                </div>
-              ),
-              amount: money(row.amount),
-              status: <StatusBadge kind="payout" status={row.status} />,
-              paidTo: (
-                <div className="space-y-0.5 text-xs sm:max-w-[240px]">
-                  {destinationFacts(row).map((fact) => (
-                    <div key={fact.label} dir="auto" className="text-left whitespace-normal [overflow-wrap:anywhere]">
-                      {fact.value}
-                    </div>
-                  ))}
-                </div>
-              ),
-              note: (
-                <span dir="auto" className="block text-left whitespace-normal [overflow-wrap:anywhere] sm:max-w-[260px]">
-                  {row.rejectionReason ?? row.reference ?? "—"}
-                </span>
-              ),
-              requested: <span className="whitespace-nowrap">{dateTime(row.createdAt)}</span>,
-              reviewed: <span className="whitespace-nowrap">{dateTime(row.reviewedAt)}</span>,
-            },
-          }))}
-        />
+        <PayoutTable rows={rows} emptyMessage="No paid or rejected requests yet." showPartner showDestination />
       </PanelBody>
     </Panel>
   );
@@ -284,9 +236,9 @@ function IdentityQueue({ rows, adminId }: { rows: AdminIdentityRow[]; adminId: s
 
 const PARTNER_COLUMNS: AdminTableColumn[] = [
   { id: "partner", header: "Partner" },
-  { id: "code", header: "Code" },
   { id: "joined", header: "Joined", sortable: true, descFirst: true },
   { id: "terms", header: "Commission", sortable: true, descFirst: true },
+  { id: "visits", header: "Link visits", align: "end", sortable: true, descFirst: true },
   { id: "merchants", header: "Merchants", align: "end", sortable: true, descFirst: true },
   { id: "paying", header: "Paying", align: "end", sortable: true, descFirst: true },
   { id: "earned", header: "Earned", align: "end", sortable: true, descFirst: true },
@@ -295,24 +247,24 @@ const PARTNER_COLUMNS: AdminTableColumn[] = [
   { id: "status", header: "Status" },
 ];
 
-function PartnersTable({ rows, total, ownTerms }: { rows: AdminPartnerRow[]; total: number; ownTerms: boolean }) {
+function PartnersTable({ rows, total, filtered }: { rows: AdminPartnerRow[]; total: number; filtered: boolean }) {
   return (
     <Panel>
       <PanelHeader
         title={`${number(total)} ${total === 1 ? "partner" : "partners"}`}
-        description={total > rows.length ? `Showing the ${number(rows.length)} who earned the most.` : undefined}
-        action={<FilterBar filters={[{ id: "terms", type: "select", title: "Commission", options: [{ value: "own", label: "Own terms" }], allLabel: "Any commission" }]} />}
+        description={total > rows.length ? `Showing the newest ${number(rows.length)}. Search for the others.` : undefined}
       />
       <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
         <AdminTable
           columns={PARTNER_COLUMNS}
-          defaultSort={{ id: "earned", desc: true }}
-          emptyMessage={ownTerms ? "No partner has their own terms." : "No partners yet."}
+          defaultSort={{ id: "joined", desc: true }}
+          emptyMessage={filtered ? "No partner matches." : "No partners yet."}
           rows={rows.map((row) => ({
             id: row.partnerId,
             sortValues: {
               joined: row.joinedAt,
               terms: row.terms.percent,
+              visits: row.visits,
               merchants: row.merchants,
               paying: row.paying,
               earned: Number(row.earned),
@@ -323,16 +275,17 @@ function PartnersTable({ rows, total, ownTerms }: { rows: AdminPartnerRow[]; tot
               partner: (
                 <div className="min-w-0 sm:max-w-[260px]">
                   <NameLink href={`/referrals/${row.partnerId}`} name={row.name || "No name"} className="font-medium" />
+                  <span className="block font-mono text-xs text-muted-foreground">{row.code}</span>
                 </div>
               ),
-              code: <span className="font-mono text-xs">{row.code}</span>,
-              joined: <span className="whitespace-nowrap">{row.joinedAt ? date(row.joinedAt) : "Not yet"}</span>,
+              joined: <span className="whitespace-nowrap">{row.joinedAt ? dateTime(row.joinedAt) : "Not yet"}</span>,
               terms: (
                 <div>
                   <span className="whitespace-nowrap">{shortTerms(row.terms)}</span>
                   {row.othersEarning > 0 && <span className="block text-xs text-muted-foreground">{othersShort(row.othersEarning)}</span>}
                 </div>
               ),
+              visits: number(row.visits),
               merchants: number(row.merchants),
               paying: number(row.paying),
               earned: money(row.earned),

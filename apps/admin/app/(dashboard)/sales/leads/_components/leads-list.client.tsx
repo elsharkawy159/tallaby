@@ -9,7 +9,7 @@ import { Checkbox } from "@workspace/ui/components/checkbox";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { buildWhatsAppUrl } from "@workspace/ui/lib/contact";
 import { INDUSTRY_LABELS, LEAD_SORTS, LEAD_STATUSES, LEADS_PAGE_SIZE, type LeadExportRow, type LeadFilter, type LeadRow, type LeadStatus } from "@workspace/lib/sales/leads";
-import { AdminTable, EmptyState, NameLink, Panel, PanelBody, Pill, StatusBadge, date, statusMeta, type AdminTableColumn, type DataTableFilter } from "@/components/admin-ui";
+import { AdminTable, EmptyState, NameLink, Panel, PanelBody, Pill, StatusBadge, date, dateTime, statusMeta, type AdminTableColumn, type DataTableFilter } from "@/components/admin-ui";
 import { FilterControls } from "@/components/admin-ui/filter-bar.client";
 import { AdminPager, buildHref } from "../../../_components/admin-pager";
 import { useTableUrlState } from "../../../_components/data-table/use-table-url-state";
@@ -228,7 +228,7 @@ function cellsOf(row: LeadRow, today: string, isPicked: boolean, onPick: (on: bo
     status: <StatusBadge kind="lead" status={row.status} />,
     owner: owner ? <bdi>{owner}</bdi> : <span className="text-muted-foreground">{text.nobody}</span>,
     followUp: row.nextFollowUp ? isDue ? <Pill tone="warning">{date(row.nextFollowUp)}</Pill> : date(row.nextFollowUp) : LEADS_COPY.none,
-    added: date(row.createdAt),
+    added: dateTime(row.createdAt),
   };
 }
 
@@ -247,8 +247,8 @@ const EXPORT_COLUMNS: [string, (row: LeadExportRow) => string | number | null][]
   [text.columns.status, (row) => statusMeta("lead", row.status).label],
   [text.columns.owner, ownerOfExport],
   [LEAD_FIELD_LABELS.nextFollowUp, (row) => row.nextFollowUp],
-  [LEADS_COPY.lead.lastContacted, (row) => row.lastContactedAt && date(row.lastContactedAt)],
-  [text.columns.added, (row) => date(row.createdAt)],
+  [LEADS_COPY.lead.lastContacted, (row) => row.lastContactedAt && dateTime(row.lastContactedAt)],
+  [text.columns.added, (row) => dateTime(row.createdAt)],
 ];
 function ownerOfExport({ owner, team }: LeadExportRow) {
   return owner ?? (team ? text.team(team) : null);

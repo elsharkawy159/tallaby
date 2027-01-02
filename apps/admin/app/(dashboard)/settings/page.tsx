@@ -20,7 +20,6 @@ import {
   PanelBody,
   PanelHeader,
   Pill,
-  date,
   dateTime,
   money,
   number,
@@ -136,7 +135,7 @@ async function SettingsContent() {
               ["Name", me.fullName?.trim() || "—"],
               ["Email", me.email],
               ["Role", <span key="role" className="capitalize">{me.role.replaceAll("_", " ")}</span>],
-              ["Member since", date(me.createdAt)],
+              ["Member since", dateTime(me.createdAt)],
             ]}
           />
         </PanelBody>
@@ -197,7 +196,7 @@ async function PlatformSettings({ me }: { me: AdminUser }) {
                   ),
                   status: <Pill tone={admin.isSuspended ? "danger" : admin.isVerified ? "success" : "warning"}>{status}</Pill>,
                   lastSignIn: <span className="whitespace-nowrap text-muted-foreground">{signInText(signIn)}</span>,
-                  createdAt: <span className="whitespace-nowrap text-muted-foreground">{date(admin.createdAt)}</span>,
+                  createdAt: <span className="whitespace-nowrap text-muted-foreground">{dateTime(admin.createdAt)}</span>,
                 },
               };
             })}

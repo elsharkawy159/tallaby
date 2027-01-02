@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import { StatusBadge, date, money, number } from "@/components/admin-ui";
+import { StatusBadge, dateTime, money, number } from "@/components/admin-ui";
 import { DataTableColumnHeader } from "@/app/(dashboard)/_components/data-table/data-table-column-header";
 import { EntityAvatar } from "@/app/(dashboard)/_components/entity/entity-avatar";
 import type { AffiliateListRow } from "../affiliate.types";
@@ -59,7 +59,7 @@ export const affiliateColumns: ColumnDef<AffiliateListRow>[] = [
     accessorKey: "createdAt",
     meta: { label: "Joined" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Joined" />,
-    cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.createdAt)}</span>,
+    cell: ({ row }) => <span className="whitespace-nowrap">{dateTime(row.original.createdAt)}</span>,
   },
   numberColumn("totalOrders", "Orders", number),
   numberColumn("deliveredOrders", "Delivered", number),

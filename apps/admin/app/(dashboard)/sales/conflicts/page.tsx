@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CASE_KINDS } from "@workspace/lib/sales";
 import type { CaseRow } from "@workspace/lib/sales/server";
-import { AdminPage, EmptyState, NameLink, PageSkeleton, Pill, ReviewCard, ReviewGrid, StatusBadge, UrlTabs, date, type ReviewFact } from "@/components/admin-ui";
+import { AdminPage, EmptyState, NameLink, PageSkeleton, Pill, ReviewCard, ReviewGrid, StatusBadge, UrlTabs, date, dateTime, type ReviewFact } from "@/components/admin-ui";
 import { AdminPager, buildHref } from "../../_components/admin-pager";
 import { menuPage, pageMetadata } from "../../_components/layout/sidebar.config";
 import { salesContent } from "../_components/sales-content";
@@ -73,8 +73,8 @@ function CaseCard({ row, people }: { row: CaseRow; people: { id: string; name: s
     ...(merchant
       ? [
           { label: labels.now, value: owner },
-          { label: labels.registered, value: date(merchant.registeredAt) },
-          { label: labels.paid, value: merchant.paidAt ? date(merchant.paidAt) : text.notPaid },
+          { label: labels.registered, value: dateTime(merchant.registeredAt) },
+          { label: labels.paid, value: merchant.paidAt ? dateTime(merchant.paidAt) : text.notPaid },
           ...(merchant.email ? [{ label: labels.email, value: merchant.email }] : []),
           ...(merchant.phone ? [{ label: labels.phone, value: <bdi dir="ltr">{merchant.phone}</bdi> }] : []),
         ]
@@ -86,15 +86,15 @@ function CaseCard({ row, people }: { row: CaseRow; people: { id: string; name: s
       ? [
           { label: labels.typed, value: request.merchant },
           { label: labels.why, value: <span className="whitespace-pre-line">{request.reason}</span> },
-          { label: labels.asked, value: date(row.since) },
+          { label: labels.asked, value: dateTime(row.since) },
         ]
       : []),
     ...(lead
       ? [
           { label: labels.lead, value: lead.businessName ?? lead.contactName ?? lead.email },
           ...(lead.email ? [{ label: labels.email, value: lead.email }] : []),
-          { label: labels.leadAdded, value: date(lead.createdAt) },
-          { label: labels.lastContact, value: lead.lastContactedAt ? date(lead.lastContactedAt) : text.never },
+          { label: labels.leadAdded, value: dateTime(lead.createdAt) },
+          { label: labels.lastContact, value: lead.lastContactedAt ? dateTime(lead.lastContactedAt) : text.never },
         ]
       : []),
     ...(employee ? [{ label: labels.joined, value: date(employee.joinedOn) }] : []),

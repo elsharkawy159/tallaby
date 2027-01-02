@@ -1,4 +1,5 @@
 import { adminNotifications, and, db, desc, eq, inArray, isNull, notInArray, sellerNotifications, sql } from "@workspace/db";
+import { isShopperSignIn, withActivityNames } from "./admin-activity.server";
 import {
   clampNotificationLimit,
   hiddenSellerNotificationTypes,
@@ -28,6 +29,7 @@ export async function listAdminNotifications(limit?: number): Promise<Notificati
         createdAt: adminNotifications.createdAt,
       })
       .from(adminNotifications)
+      .where(sql`NOT (${isShopperSignIn})`)
       .orderBy(desc(adminNotifications.createdAt))
       .limit(clampNotificationLimit(limit)),
     db
@@ -37,7 +39,7 @@ export async function listAdminNotifications(limit?: number): Promise<Notificati
   ]);
 
   return {
-    items: rows.map((row) => ({ ...row, type: row.type as AdminNotificationType })),
+    items: await withActivityNames(rows.map((row) => ({ ...row, type: row.type as AdminNotificationType }))),
     unreadCount: unread?.count ?? 0,
   };
 }

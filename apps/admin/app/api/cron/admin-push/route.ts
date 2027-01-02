@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { logServerError } from "@workspace/db/log";
+import { cleanUpAdminActivity } from "@workspace/lib/notifications/server";
 import { dispatchAdminPushes } from "@/lib/push/admin-push.server";
 
 export const maxDuration = 60;
@@ -26,5 +27,12 @@ async function run(request: NextRequest) {
   }
 }
 
-export const GET = run;
+/** The daily run also deletes orders and sign-ins older than 90 days from the list (F-215). */
+export async function GET(request: NextRequest) {
+  const response = await run(request);
+  if (response.ok) {
+    await cleanUpAdminActivity().catch((error: unknown) => logServerError("admin", "old activity was not deleted", {}, error));
+  }
+  return response;
+}
 export const POST = run;

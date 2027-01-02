@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AdminPage, AdminTable, PageSkeleton, Panel, PanelBody, Pill, date, type AdminTableColumn } from "@/components/admin-ui";
+import { AdminPage, AdminTable, PageSkeleton, Panel, PanelBody, Pill, dateTime, type AdminTableColumn } from "@/components/admin-ui";
 import { menuPage, pageMetadata } from "../../_components/layout/sidebar.config";
 import { GiveAccess, RemoveAccess } from "../_components/access.client";
 import { salesContent } from "../_components/sales-content";
@@ -75,7 +75,7 @@ function HoldersTable({ page }: { page: AccessPage }) {
           given: (
             <>
               <bdi>{holder.givenByName || holder.givenByEmail || text.setup}</bdi>
-              <span className="block text-xs text-muted-foreground">{date(holder.givenAt)}</span>
+              <span className="block text-xs text-muted-foreground">{dateTime(holder.givenAt)}</span>
             </>
           ),
           actions: !page.mayGive ? null : holder.isLast ? (

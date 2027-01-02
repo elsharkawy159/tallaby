@@ -4,11 +4,15 @@ import { useEffect, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { BellOff, BellRing, LoaderCircle, Send } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
+import { Checkbox } from '@workspace/ui/components/checkbox'
+import { ADMIN_TOPICS, ADMIN_TOPIC_LABELS, type AdminTopic } from '@workspace/lib/notifications'
 import {
   getAdminPushPublicKey,
+  getMutedTopicsAction,
   removeAdminPushSubscriptionAction,
   saveAdminPushSubscriptionAction,
   sendAdminTestPushAction,
+  setMutedTopicsAction,
 } from '@/actions/push'
 
 type State =
@@ -30,9 +34,9 @@ function registerWorker(): Promise<ServiceWorkerRegistration> {
 }
 
 /**
- * Browser alerts for the admin bell (ROADMAP.md F-06e): turn push on or off
- * for this browser or installed app, and send a test. Every admin bell
- * notification is pushed to every admin device that turned alerts on.
+ * Alerts on this device (ROADMAP.md F-06e, F-215), on the notifications page:
+ * turn push on or off for this browser or installed app, send a test, and choose
+ * what it is alerted about.
  */
 export function AdminPushToggle() {
   const [state, setState] = useState<State>({ kind: 'checking' })
@@ -75,9 +79,19 @@ export function AdminPushToggle() {
     }
   }, [])
 
-  if (state.kind === 'checking' || state.kind === 'hidden') return null
+  if (state.kind === 'checking' || state.kind === 'hidden') {
+    return (
+      <p className="text-[13px] text-muted-foreground">
+        {state.kind === 'checking' ? 'Checking this device…' : "Alerts aren't set up on this server yet."}
+      </p>
+    )
+  }
   if (state.kind === 'unsupported') {
-    return <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">This browser can&apos;t show alerts.</p>
+    return (
+      <p className="text-[13px] text-muted-foreground">
+        This browser can&apos;t show alerts. On an iPhone, add this page to your home screen and open it from there.
+      </p>
+    )
   }
 
   const on = Boolean(subscription) && permission === 'granted'
@@ -134,39 +148,87 @@ export function AdminPushToggle() {
     })
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
-      <p className="text-xs text-muted-foreground">
-        {permission === 'denied'
-          ? 'Notifications are blocked for this site in your browser settings.'
-          : on
-            ? 'Browser alerts are on for this device.'
-            : 'Get every notification as a browser alert.'}
-      </p>
-      <div className="flex gap-1">
-        {on ? (
-          <>
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" disabled={testing} onClick={sendTest}>
-              {testing ? <LoaderCircle className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
-              Test
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] text-muted-foreground">
+          {permission === 'denied'
+            ? 'Notifications are blocked for this site in your browser settings.'
+            : on
+              ? 'Browser alerts are on for this device.'
+              : 'Get an alert on this device, also when the admin is closed.'}
+        </p>
+        <div className="flex gap-1">
+          {on ? (
+            <>
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" disabled={testing} onClick={sendTest}>
+                {testing ? <LoaderCircle className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+                Test
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" disabled={busy} onClick={turnOff}>
+                {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <BellOff className="size-3.5" />}
+                Turn off
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 px-2 text-xs"
+              disabled={busy || permission === 'denied'}
+              onClick={turnOn}
+            >
+              {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <BellRing className="size-3.5" />}
+              Turn on alerts
             </Button>
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" disabled={busy} onClick={turnOff}>
-              {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <BellOff className="size-3.5" />}
-              Turn off
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 gap-1.5 px-2 text-xs"
-            disabled={busy || permission === 'denied'}
-            onClick={turnOn}
-          >
-            {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <BellRing className="size-3.5" />}
-            Turn on alerts
-          </Button>
-        )}
+          )}
+        </div>
       </div>
+      {on && subscription && <DeviceTopics endpoint={subscription.endpoint} />}
     </div>
+  )
+}
+
+/** What this device is alerted about. Everything is still listed on the page. */
+function DeviceTopics({ endpoint }: { endpoint: string }) {
+  const [muted, setMuted] = useState<AdminTopic[] | null>(null)
+  const [saving, startSaving] = useTransition()
+
+  useEffect(() => {
+    let cancelled = false
+    getMutedTopicsAction(endpoint).then(
+      (topics) => !cancelled && setMuted(topics),
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [endpoint])
+
+  if (!muted) return null
+
+  const change = (topic: AdminTopic, on: boolean) => {
+    const before = muted
+    const next = on ? muted.filter((entry) => entry !== topic) : [...muted, topic]
+    setMuted(next)
+    startSaving(async () => {
+      const result = await setMutedTopicsAction(endpoint, next).catch(() => ({ success: false as const, error: 'Something went wrong. Try again.' }))
+      if (result.success) return
+      setMuted(before)
+      toast.error(result.error)
+    })
+  }
+
+  return (
+    <fieldset disabled={saving}>
+      <legend className="text-[13px] font-medium">Alert this device about</legend>
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2.5">
+        {ADMIN_TOPICS.map((topic) => (
+          <label key={topic} className="flex items-center gap-2 text-sm">
+            <Checkbox checked={!muted.includes(topic)} disabled={saving} onCheckedChange={(checked) => change(topic, checked === true)} />
+            {ADMIN_TOPIC_LABELS[topic]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

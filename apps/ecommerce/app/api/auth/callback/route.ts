@@ -8,6 +8,7 @@ import {
   safeNextPath,
   trustedHandoffOrigin,
 } from "@/lib/auth-handoff.server";
+import { noteShopperSignIn } from "@/lib/auth/note-shopper-sign-in.server";
 import { mergeGuestAccount } from "@/actions/merge-guest-account";
 
 async function mergeGuestAccountSafely() {
@@ -50,6 +51,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await exchange.auth.exchangeCodeForSession(code);
     if (error || !data.session) return NextResponse.redirect(`${handoff}/auth`);
 
+    await noteShopperSignIn(data.session.user.id, new URL(handoff).host);
     const handoffCode = await createHandoffCode(handoff, data.session);
     const target = new URL("/api/auth/handoff", handoff);
     target.searchParams.set("code", handoffCode);
@@ -61,11 +63,12 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth callback with code
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
       return NextResponse.redirect(`${origin}/auth`);
     }
+    await noteShopperSignIn(data.user.id);
 
     // OAuth (and magic-link) sign-ins land here with a freshly established
     // session - merge any guest cart/address/order data the same way the

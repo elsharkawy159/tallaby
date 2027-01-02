@@ -126,6 +126,7 @@ const EXCEPTIONS: Record<string, string> = {
   "actions/push.ts saveAdminPushSubscriptionAction": "The caller's own browser alerts",
   "actions/push.ts removeAdminPushSubscriptionAction": "The caller's own browser alerts",
   "actions/push.ts sendAdminTestPushAction": "The caller's own browser alerts",
+  "actions/push.ts setMutedTopicsAction": "The caller's own browser alerts",
   "app/(dashboard)/sellers/sellers.server.ts markSellerContacted": "Stamps when an admin opened WhatsApp; any admin may",
 };
 

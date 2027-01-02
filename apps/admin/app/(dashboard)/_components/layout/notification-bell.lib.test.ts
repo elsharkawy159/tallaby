@@ -118,4 +118,9 @@ describe('describeAdminNotification (0223, freelancers)', () => {
     })
     expect(describeAdminNotification({ type: 'freelancer_reported', data: {} }).body).toBe('A seller reported a freelancer.')
   })
+
+  it('keeps an Arabic store name from mixing up the order number and amount', () => {
+    const data = { storeName: 'متجر الياسمين', orderNumber: '7', amount: '150.00', currency: 'EGP' }
+    expect(describeAdminNotification({ type: 'order_created', data }).body).toBe('\u2068متجر الياسمين\u2069 · #7 · EGP 150.00')
+  })
 })

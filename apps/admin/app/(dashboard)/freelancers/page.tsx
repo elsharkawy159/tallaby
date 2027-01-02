@@ -649,7 +649,7 @@ function FreelancerCard({ row }: { row: AdminFreelancerRow }) {
         ...(row.contactEmail && row.contactEmail !== row.email ? [{ label: "Contact email", value: <Email value={row.contactEmail} /> }] : []),
         ...(row.skills.length > 0 ? [{ label: "Skills", value: row.skills.join(", ") }] : []),
         ...(byAdmin && row.pauseReason ? [{ label: "Pause reason", value: row.pauseReason }] : []),
-        { label: "Joined", value: date(row.createdAt) },
+        { label: "Joined", value: dateTime(row.createdAt) },
       ]}
       warning={accountWarning(row)}
       actions={byAdmin ? <ResumeAction userId={row.id} /> : <PauseAction userId={row.id} name={row.name} />}

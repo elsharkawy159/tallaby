@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Skeleton } from '@workspace/ui/components/skeleton'
 import {
   AdminTable,
-  date,
+  dateTime,
   EmptyState,
   money,
   number,
@@ -81,7 +81,7 @@ function creditCells (row: OverviewAdminCredit) {
       ? <span className="block max-w-[240px] truncate text-muted-foreground" title={row.reason}>{row.reason}</span>
       : '—',
     by: <span className="block max-w-[180px] truncate text-muted-foreground">{row.adminName ?? 'System'}</span>,
-    date: <time dateTime={row.createdAt}>{date(row.createdAt)}</time>,
+    date: <time dateTime={row.createdAt}>{dateTime(row.createdAt)}</time>,
     wallet: (
       <span className={cn(row.walletBalance != null && row.walletBalance < 0 && 'text-destructive-foreground')}>
         {money(row.walletBalance, row.walletCurrency)}
@@ -169,7 +169,7 @@ async function RecentTopUpsPanel ({ period }: { period: OverviewPeriod }) {
               method: topUpProviderLabel(row.provider),
               paid: money(row.paid),
               credited: <b className="font-semibold text-success">{money(row.credited, row.creditCurrency)}</b>,
-              date: <time dateTime={row.createdAt}>{date(row.createdAt)}</time>,
+              date: <time dateTime={row.createdAt}>{dateTime(row.createdAt)}</time>,
               first: row.first && <Pill tone="success">First top-up</Pill>
             }
           }))}

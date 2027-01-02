@@ -1,4 +1,4 @@
-import { notificationCount, notificationText, type NotificationItem } from '@workspace/lib/notifications'
+import { ADMIN_PRODUCT_LABELS, adminNotificationProduct, notificationCount, notificationText, type NotificationItem } from '@workspace/lib/notifications'
 import { PROVIDER_LABELS as INTEGRATION_PROVIDERS } from '../../stores/stores.lib'
 
 const TOP_UP_METHODS: Record<string, string> = {
@@ -11,11 +11,16 @@ const TOP_UP_METHODS: Record<string, string> = {
 
 /** "Seller · Store", leaving out what is missing or repeated. */
 function who(seller: string, store: string): string {
-  return [seller, store !== seller && store].filter(Boolean).join(' · ')
+  return [seller, store !== seller && store].filter((name) => name !== false && name !== '').map((name) => isolate(String(name))).join(' · ')
+}
+
+/** An Arabic name keeps its own direction, so the number and amount after it stay in order. Plain characters: alerts on a device show them too. */
+function isolate(name: string): string {
+  return /[\u0590-\u08ff]/.test(name) ? `\u2068${name}\u2069` : name
 }
 
 /** The bell's English copy for one admin notification. */
-export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'data'>): {
+export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'data'> & { storeId?: string | null }): {
   title: string
   body: string
 } {
@@ -97,6 +102,25 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         title: 'First order for a seller',
         body: [who(seller, store), orderNumber && `#${orderNumber}`].filter(Boolean).join(' · ') ||
           'A seller received their first order.',
+      }
+    }
+    case 'order_created': {
+      const orderNumber = notificationText(n.data, 'orderNumber')
+      const amount = notificationText(n.data, 'amount')
+      return {
+        title: 'New order',
+        body: [who(seller, store), orderNumber && `#${orderNumber}`, amount && `${notificationText(n.data, 'currency') || 'EGP'} ${amount}`]
+          .filter(Boolean)
+          .join(' · '),
+      }
+    }
+    case 'partner_joined':
+      return { title: 'New partner', body: notificationText(n.data, 'personName') || 'Deleted account' }
+    case 'product_sign_in': {
+      const product = adminNotificationProduct(n)
+      return {
+        title: product ? `Sign-in: ${ADMIN_PRODUCT_LABELS[product]}` : 'Sign-in',
+        body: [notificationText(n.data, 'personName') || 'Deleted account', store].filter(Boolean).join(' · '),
       }
     }
     case 'integration_connected': {

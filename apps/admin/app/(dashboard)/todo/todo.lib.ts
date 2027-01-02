@@ -154,7 +154,7 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
     case "pay_kyc":
       return "/tallaby-pay/kyc";
     case "referral_payout":
-      return "/referrals";
+      return "/referrals?view=requests";
     case "partner_identity":
       return "/referrals?view=ids";
     case "sales_case":

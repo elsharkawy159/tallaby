@@ -8,7 +8,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@workspace/ui/components/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog";
 import { searchAdmin, type AdminSearchResults } from "@/actions/search";
-import { date } from "@/components/admin-ui/format";
+import { dateTime } from "@/components/admin-ui/format";
 import { StatusBadge } from "@/components/admin-ui/pill";
 import { EntityAvatar } from "../entity/entity-avatar";
 import type { AdminRole } from "@/lib/auth/middleware-types";
@@ -129,7 +129,7 @@ function SearchPanel({ role, onDone }: { role: AdminRole; onDone: () => void }) 
           <CommandGroup heading="Orders">
             {found.orders.map((order) => (
               <CommandItem className={ITEM} key={order.id} value={`order:${order.id}`} onSelect={() => go(`/orders/${order.id}`)}>
-                <Lines title={order.orderNumber} before={date(order.createdAt)} line={order.storeName} />
+                <Lines title={order.orderNumber} before={dateTime(order.createdAt)} line={order.storeName} />
                 <StatusBadge kind="order" status={order.status} className="ml-auto shrink-0" />
               </CommandItem>
             ))}

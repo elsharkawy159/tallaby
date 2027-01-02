@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { updateReviewStatus } from "@/actions/products";
-import { DataTable, EmptyState, Pill, StatusBadge, date, dateTime, statusMeta } from "@/components/admin-ui";
+import { DataTable, EmptyState, Pill, StatusBadge, dateTime, statusMeta } from "@/components/admin-ui";
 import type { ProductReviewRow, ReviewStatus } from "../products.types";
 import { ProductImage } from "./product-image";
 import { RatingStars } from "./rating-stars";
@@ -83,7 +83,7 @@ export function ProductReviewsTable({ reviews }: { reviews: ProductReviewRow[] }
     {
       accessorKey: "createdAt",
       header: "Date",
-      cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.createdAt)}</span>,
+      cell: ({ row }) => <span className="whitespace-nowrap">{dateTime(row.original.createdAt)}</span>,
     },
     {
       id: "actions",

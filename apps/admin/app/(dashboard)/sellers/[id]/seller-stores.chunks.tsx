@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { AdminStoreRow } from "@workspace/lib/admin/server";
-import { AdminTable, ConfirmAction, Panel, PanelBody, PanelHeader, Pill, StatusBadge, date, isolate, number } from "@/components/admin-ui";
+import { AdminTable, ConfirmAction, Panel, PanelBody, PanelHeader, Pill, StatusBadge, dateTime, isolate, number } from "@/components/admin-ui";
 import { storeHref } from "../../_components/entity/entity-href.lib";
 import { StoreAddress } from "../../_components/entity/store-address";
 import { StoreLivePill } from "../../_components/entity/store-live";
@@ -81,8 +81,8 @@ export function SellerStoresPanel({
                 ),
                 published: store.firstPublishedAt ? (
                   <div className="whitespace-nowrap">
-                    {date(store.lastPublishedAt)}
-                    <div className="text-xs text-muted-foreground">First {date(store.firstPublishedAt)}</div>
+                    {dateTime(store.lastPublishedAt)}
+                    <div className="text-xs text-muted-foreground">First {dateTime(store.firstPublishedAt)}</div>
                   </div>
                 ) : (
                   "—"

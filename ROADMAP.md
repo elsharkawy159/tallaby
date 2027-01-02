@@ -2305,6 +2305,18 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-214c · P1** "Add many products from a file" reads the template's options.
 - **F-214d · P1** A price, sale price and stock for each value or variant in one cell (`350, 400, 450`), an option written in several columns joined into one, and Active in the file publishes the product.
 
+### F-215 Admin: notifications of everything, a clearer menu, partners and store blogs — P1 · Owner request 2027-01-02
+
+**What:** a live Notifications page (orders of every store, new sellers and partners, sign-ins on every product, with the product's badge) with alerts per device; a regrouped menu with today's numbers; the partners list first, and a partner's visits, wallet and withdrawals on their page; the blog posts of all stores; the time beside every record's date.
+**Status:** Built 2027-01-02, not deployed. Migration `0267`, not on staging or production. No changelog: sellers don't see the admin.
+
+- **F-215a · P1** Events: order, partner and sign-in notifications (`0267`, `recordProductSignIn` after each product's login).
+- **F-215b · P1** `/notifications`: live through one Supabase channel per server, filters, alerts per device with topics.
+- **F-215c · P1** Menu groups, "+N today" and unread badges.
+- **F-215d · P1** Partners: list first, search, link visits, wallet and withdrawals.
+- **F-215e · P2** `/store-blogs`.
+- **F-215f · P2** Date and time on every record.
+
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
@@ -2624,6 +2636,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2027-01-02 | Admin: "remap the pages and make the experience easier", badges with useful and daily counts, date/time for any record, "I need to get notified by anything happen", a realtime notification page with device alerts, a better partners page and profile, "make the blogs page on admin to show all stores blogs" | F-215 | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "remove the many repeated «بديل» from the footer, just make it the competitor name" | F-213 | **Built** 2027-01-02, not on production (§7) |
 | 2027-01-02 | "Pause them. Pause every off-screen animation in both languages; the look stays the same" (home page) | F-52 | **Built** 2027-01-02, not on production (§7) |
 | 2027-01-02 | "no I don't like the new homepage ui", then "return it back as it was, like tallaby.com and keep it Hero, Stats, What is Tallaby etc", then "but I like the hero section sort that when you moved the carousel items after the mockup" | F-52 | **Built** 2027-01-02: the live design is back, with the strip under the dashboard picture (§7) |
@@ -3778,6 +3791,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
+- [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, not deployed; `0267` not on staging or production
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
 - [x] F-214d A price and stock for each value, and Active publishes — 2027-01-02, not deployed; screens not tried in a browser
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
@@ -3880,6 +3894,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 
 ## 7. Log
+
+### 2027-01-02 — F-215 Admin: notifications of everything, menu, partners, store blogs (owner request; migration `0267`, not on staging or production; no changelog: admin only)
+
+- **Notifications:** every real order, new partners and sign-ins on every product join the kinds that existed. A person counts once a day per product. Shoppers' sign-ins are listed under their own filter and don't ring a device until it is turned on there. Orders and sign-ins are deleted after 90 days.
+- **Live:** the server joins the private Supabase topic once and tells open tabs to read again. Hidden tabs close their connection. Without Supabase a tab asks once a minute.
+- **Login code:** one step after a successful sign-in, run after the answer is sent; it can't fail or slow a sign-in.
+- **Menu:** daily pages first; Partners has its own group with the sales team; Carts is a tab of Orders; store blogs a tab of Blogs. Addresses didn't change, and Partners now opens on the list.
+- **Partners:** wallet figures and withdrawals are read-only, and the account number is shown only to admins who may pay it.
+- **Before the deploy:** `0267` on staging, then production.
 
 ### 2027-01-02 — F-202a Tallaby Partners opens to everyone (owner request; migration `0243` on production; changelog `tallaby-partners`)
 

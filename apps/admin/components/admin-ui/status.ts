@@ -235,6 +235,7 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     draft: meta("Draft", "neutral"),
     scheduled: meta("Scheduled", "primary"),
     published: meta("Published", "success"),
+    archived: meta("Archived", "neutral"),
   },
   // whatsapp_messages.status
   message: {

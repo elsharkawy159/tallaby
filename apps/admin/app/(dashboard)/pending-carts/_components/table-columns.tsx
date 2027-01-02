@@ -145,7 +145,7 @@ export function getPendingCartsColumns(onQuickView: (cart: PendingCart) => void)
       meta: { label: "Created" },
       cell: ({ row: { original: cart } }) => (
         <span className="whitespace-nowrap text-muted-foreground" title={dateTime(cart.createdAt)}>
-          {date(cart.createdAt)}
+          {dateTime(cart.createdAt)}
         </span>
       ),
     },

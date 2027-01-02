@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { Pill, date, number } from "@/components/admin-ui";
+import { Pill, dateTime, number } from "@/components/admin-ui";
 import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
 import { brandLogoPath, brandLogoSrc, getBrandDisplayDescription, getBrandDisplayName, getBrandDisplaySlug, webAddress } from "../brands.lib";
 import type { Brand, Locale } from "../brands.types";
@@ -108,7 +108,7 @@ export function getBrandsColumns({
       accessorKey: "createdAt",
       header: ({ column }) => <DataTableColumnHeader column={column} title="Created" />,
       meta: { label: "Created" },
-      cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.createdAt)}</span>,
+      cell: ({ row }) => <span className="whitespace-nowrap">{dateTime(row.original.createdAt)}</span>,
     },
     {
       accessorKey: "isVerified",

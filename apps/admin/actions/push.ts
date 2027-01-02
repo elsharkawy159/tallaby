@@ -2,13 +2,16 @@
 
 import { headers } from "next/headers";
 import { pushEndpointInputSchema, pushSubscriptionInputSchema } from "@workspace/lib/push";
+import { parseMutedTopics, type AdminTopic } from "@workspace/lib/notifications";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import {
   deleteAdminPushSubscription,
+  getMutedTopics,
   getVapidConfig,
   getVapidPublicKey,
   saveAdminPushSubscription,
   sendAdminTestPush,
+  setMutedTopics,
 } from "@/lib/push/admin-push.server";
 
 /**
@@ -60,5 +63,23 @@ export async function sendAdminTestPushAction(): Promise<AdminPushResult> {
     return sent > 0
       ? { success: true }
       : { success: false, error: "The test alert couldn't be sent. Turn alerts off and on again." };
+  });
+}
+
+/** The topics this device of the admin isn't alerted about. Null: they can't be read now. */
+export async function getMutedTopicsAction(endpoint: unknown): Promise<AdminTopic[] | null> {
+  const admin = await getCurrentAdminUser();
+  const parsed = pushEndpointInputSchema.safeParse(endpoint);
+  return parsed.success ? getMutedTopics(admin.id, parsed.data) : null;
+}
+
+export async function setMutedTopicsAction(endpoint: unknown, topics: unknown): Promise<AdminPushResult> {
+  return guarded(async (userId) => {
+    const device = pushEndpointInputSchema.safeParse(endpoint);
+    const muted = parseMutedTopics(topics);
+    if (!device.success || !muted) return { success: false, error: "Invalid device." };
+    return (await setMutedTopics(userId, device.data, muted))
+      ? { success: true }
+      : { success: false, error: "This device isn't saved. Turn alerts off and on again." };
   });
 }

@@ -3,9 +3,11 @@
 import { headers } from "next/headers";
 // eslint-disable-next-line no-restricted-imports -- to Google, outside this site
 import { redirect as redirectOut } from "next/navigation";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 import { chatOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
@@ -48,8 +50,9 @@ export async function logIn(input: { email: string; password: string; next?: str
   const ip = await clientIp();
   if (!(await loginsPerAddress.consume(ip)).ok || !(await loginsPerAccount.consume(`${ip}:${email}`)).ok) return refuse("rate_limited");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
   if (error) return failed("login", error);
+  noteSignIn(after, "chat", data.user.id);
   return go(nextPath(input.next));
 }
 
@@ -65,6 +68,7 @@ export async function signUp(input: { email: string; password: string; next?: st
   if (error) return failed("sign-up", error);
   // Supabase answers for an existing email with a made-up user that has no identities.
   if (data.user?.identities?.length === 0) return refuse("email_taken");
+  if (data.session) noteSignIn(after, "chat", data.user?.id);
   return data.session ? go(next) : { error: null };
 }
 

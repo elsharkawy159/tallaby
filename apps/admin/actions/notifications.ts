@@ -1,16 +1,18 @@
 "use server";
 
 import {
+  countAdminToday,
   listAdminNotifications,
   markAdminNotificationsRead,
 } from "@workspace/lib/notifications/server";
 import { parseNotificationIds } from "@workspace/lib/notifications";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 
-/** The header bell's feed: newest notifications plus the unread count. */
+/** What every open tab shows: the newest notifications, the unread count and today's numbers for the menu. */
 export async function getAdminNotificationFeed() {
   await getCurrentAdminUser();
-  return listAdminNotifications();
+  const [feed, today] = await Promise.all([listAdminNotifications(), countAdminToday()]);
+  return { ...feed, today };
 }
 
 /**

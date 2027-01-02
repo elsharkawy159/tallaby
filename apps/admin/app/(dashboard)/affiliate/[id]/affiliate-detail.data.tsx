@@ -13,7 +13,6 @@ import {
   StatCard,
   StatGrid,
   StatusBadge,
-  date,
   dateTime,
   money,
   number,
@@ -46,7 +45,7 @@ export async function AffiliateProfile({ affiliateId }: { affiliateId: string })
           title={name}
           subtitle={
             <span className="[overflow-wrap:anywhere]">
-              {detail.email} · joined {date(detail.createdAt)}
+              {detail.email} · joined {dateTime(detail.createdAt)}
             </span>
           }
           badges={<StatusBadge kind="coupon" status={detail.status} />}
@@ -98,7 +97,7 @@ function CodePanel({ detail }: { detail: AffiliateDetail }) {
           <Fact label="Discount">{percent(detail.discountPercent)}</Fact>
           <Fact label="Commission">{percent(detail.commissionRate * 100)}</Fact>
           <Fact label="Use">{detail.isOneTimeUse ? "One time only" : "Can be used again"}</Fact>
-          <Fact label="Created">{date(detail.couponCreatedAt)}</Fact>
+          <Fact label="Created">{dateTime(detail.couponCreatedAt)}</Fact>
           <Fact label="Status">
             <StatusBadge kind="coupon" status={detail.couponActive ? "active" : "inactive"} />
           </Fact>
@@ -150,7 +149,7 @@ async function loadRows(affiliateId: string, tab: AffiliateTab, page: number) {
         id: row.commissionId,
         cells: {
           order: orderLink(row),
-          date: <span className="whitespace-nowrap">{date(row.orderDate)}</span>,
+          date: <span className="whitespace-nowrap">{dateTime(row.orderDate)}</span>,
           total: money(row.orderTotalAmount),
           shipping: money(row.shippingAmount),
           eligible: money(row.eligibleAmount),

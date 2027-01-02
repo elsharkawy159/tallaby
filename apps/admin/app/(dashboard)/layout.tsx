@@ -4,6 +4,7 @@ import HeaderData from "./_components/layout/header.data";
 import { HeaderSkeleton } from "./_components/layout/header-skeleton";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { MobileNavProvider } from "./_components/layout/mobile-nav";
+import { NotificationsLiveProvider } from "./_components/layout/notifications-live.client";
 import { SectionTabsBar } from "./_components/section-tabs";
 
 interface DashboardShellProps {
@@ -32,28 +33,30 @@ function SidebarFallback() {
  */
 export default function DashboardLayout({ children }: DashboardShellProps) {
   return (
-    <MobileNavProvider>
-      {/* Pinned to the viewport so the document itself can never scroll:
-          the sidebar and header stay put and the page pane below is the
-          only scroll container. */}
-      <div className="fixed inset-0 flex overflow-hidden">
-        <Suspense fallback={<SidebarFallback />}>
-          <SidebarData />
-        </Suspense>
-        {/* min-w-0 lets wide content (tables) scroll inside the page instead
-            of stretching it past the viewport. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Suspense fallback={<HeaderSkeleton />}>
-            <HeaderData />
+    <NotificationsLiveProvider>
+      <MobileNavProvider>
+        {/* Pinned to the viewport so the document itself can never scroll:
+            the sidebar and header stay put and the page pane below is the
+            only scroll container. */}
+        <div className="fixed inset-0 flex overflow-hidden">
+          <Suspense fallback={<SidebarFallback />}>
+            <SidebarData />
           </Suspense>
-          <SectionTabsBar />
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <main className="bg-muted/40 min-h-full min-w-0 p-3 sm:p-4 md:p-6">
-              {children}
-            </main>
+          {/* min-w-0 lets wide content (tables) scroll inside the page instead
+              of stretching it past the viewport. */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <Suspense fallback={<HeaderSkeleton />}>
+              <HeaderData />
+            </Suspense>
+            <SectionTabsBar />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <main className="bg-muted/40 min-h-full min-w-0 p-3 sm:p-4 md:p-6">
+                {children}
+              </main>
+            </div>
           </div>
         </div>
-      </div>
-    </MobileNavProvider>
+      </MobileNavProvider>
+    </NotificationsLiveProvider>
   );
 }

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   Coins,
   Contact,
   CreditCard,
@@ -21,7 +22,6 @@ import {
   Scale,
   Send,
   Settings,
-  ShoppingBag,
   ShoppingCart,
   Sparkles,
   Store,
@@ -35,6 +35,7 @@ import {
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import type { Metadata } from "next";
 import { TODO_TYPES, todoTotal, type TodoCounts, type TodoType } from "@workspace/lib/admin";
+import type { TodayCounts, TodayKey } from "@workspace/lib/notifications";
 import { ADMIN_ROLES, type AdminPermissions, type AdminRole } from "@/lib/auth/middleware-types";
 
 /**
@@ -52,6 +53,8 @@ export interface MenuPage {
   tab?: string;
   /** Work that waits on this page: its badge, counted from To do. */
   todo?: readonly TodoType[];
+  /** New records of this page since midnight in Cairo: "+4" beside its name. */
+  today?: TodayKey;
   /** Other words the search finds it by. */
   keywords?: string;
 }
@@ -62,15 +65,18 @@ export interface SidebarLink {
   icon: React.ElementType;
   pages: readonly [MenuPage, ...MenuPage[]];
   also?: readonly MenuPage[];
+  /** Hidden from a role without it. Each page still checks for itself. */
+  permission?: keyof AdminPermissions;
 }
 
 export interface SidebarSection {
   key: string;
   title: string;
   links: SidebarLink[];
-  /** Hidden from a role without it. Each page still checks for itself. */
-  permission?: keyof AdminPermissions;
 }
+
+/** Its badge is the unread count, which the open page keeps live. */
+export const NOTIFICATIONS_KEY = "notifications";
 
 export const sidebarSections: SidebarSection[] = [
   {
@@ -78,6 +84,12 @@ export const sidebarSections: SidebarSection[] = [
     title: "Overview",
     links: [
       { key: "home", title: "Home", icon: Home, pages: [{ href: "/", title: "Home", keywords: "dashboard overview" }] },
+      {
+        key: NOTIFICATIONS_KEY,
+        title: "Notifications",
+        icon: Bell,
+        pages: [{ href: "/notifications", title: "Notifications", keywords: "bell alerts activity sign-in login device push" }],
+      },
       {
         key: "todo",
         title: "To do",
@@ -92,7 +104,7 @@ export const sidebarSections: SidebarSection[] = [
     key: "sellers",
     title: "Sellers",
     links: [
-      { key: "sellers", title: "Sellers", icon: UserRound, pages: [{ href: "/sellers", title: "Sellers", todo: ["seller"] }] },
+      { key: "sellers", title: "Sellers", icon: UserRound, pages: [{ href: "/sellers", title: "Sellers", todo: ["seller"], today: "sellers" }] },
       { key: "stores", title: "Stores", icon: Store, pages: [{ href: "/stores", title: "Stores", keywords: "websites" }] },
       { key: "domains", title: "Domains", icon: Globe, pages: [{ href: "/domains", title: "Domains", todo: ["domain"] }] },
       {
@@ -105,10 +117,17 @@ export const sidebarSections: SidebarSection[] = [
   },
   {
     key: "sales",
-    title: "Sales",
+    title: "Orders and products",
     links: [
-      { key: "orders", title: "Orders", icon: ShoppingCart, pages: [{ href: "/orders", title: "Orders" }] },
-      { key: "carts", title: "Carts", icon: ShoppingBag, pages: [{ href: "/pending-carts", title: "Carts", keywords: "pending abandoned" }] },
+      {
+        key: "orders",
+        title: "Orders",
+        icon: ShoppingCart,
+        pages: [
+          { href: "/orders", title: "Orders", today: "orders" },
+          { href: "/pending-carts", title: "Carts", keywords: "pending abandoned" },
+        ],
+      },
       { key: "customers", title: "Customers", icon: Users, pages: [{ href: "/customers", title: "Customers", keywords: "buyers guests" }] },
       { key: "products", title: "Products", icon: Package, pages: [{ href: "/products", title: "Products", todo: ["product"] }] },
       {
@@ -121,6 +140,33 @@ export const sidebarSections: SidebarSection[] = [
         ],
       },
       { key: "coupons", title: "Coupons", icon: TicketPercent, pages: [{ href: "/coupons", title: "Coupons", keywords: "discounts" }] },
+    ],
+  },
+  {
+    // Who brings sellers: partners (F-202a), and Tallaby's own sales employees (F-202d), whose pages not every role opens.
+    key: "salesTeam",
+    title: "Partners and sales team",
+    links: [
+      {
+        key: "referrals",
+        title: "Partners",
+        icon: HandCoins,
+        pages: [
+          {
+            href: "/referrals",
+            title: "Partners",
+            todo: ["referral_payout", "partner_identity"],
+            today: "partners",
+            keywords: "referrals wallet link visits withdrawals commission identity id check",
+          },
+          { href: "/affiliate", title: "Affiliates" },
+        ],
+      },
+      { key: "salesPeople", title: "People", icon: IdCard, permission: "canManageUsers", pages: [{ href: "/sales/people", title: "Sales people", keywords: "employees managers salary targets" }] },
+      { key: "salesLeads", title: "Leads", icon: Contact, permission: "canManageUsers", pages: [{ href: "/sales/leads", title: "Leads", keywords: "shops contacts prospects assign import excel csv" }] },
+      { key: "salesConflicts", title: "Conflicts and requests", icon: Scale, permission: "canManageUsers", pages: [{ href: "/sales/conflicts", title: "Conflicts and requests", todo: ["sales_case"], keywords: "disputes claims merchants employee left phone ask" }] },
+      { key: "salesTemplates", title: "Templates", icon: LayoutTemplate, permission: "canManageUsers", pages: [{ href: "/sales/templates", title: "Plan templates", keywords: "bonus targets" }] },
+      { key: "salesAccess", title: "Access", icon: KeyRound, permission: "canManageUsers", pages: [{ href: "/sales/access", title: "Sales access", keywords: "permissions pay" }] },
     ],
   },
   {
@@ -151,33 +197,6 @@ export const sidebarSections: SidebarSection[] = [
       },
       { key: "payments", title: "Payments", icon: CreditCard, pages: [{ href: "/payments", title: "Payments" }] },
       { key: "billing", title: "Billing", icon: Coins, pages: [{ href: "/billing", title: "Billing", keywords: "plans prices exchange rate" }] },
-      {
-        key: "referrals",
-        title: "Partners",
-        icon: HandCoins,
-        pages: [
-          {
-            href: "/referrals",
-            title: "Partners",
-            todo: ["referral_payout", "partner_identity"],
-            keywords: "referrals withdrawals commission identity id check",
-          },
-          { href: "/affiliate", title: "Affiliates" },
-        ],
-      },
-    ],
-  },
-  {
-    // Tallaby's own sales employees (F-202d). "Sales" above is what the stores sell.
-    key: "salesTeam",
-    title: "Sales team",
-    permission: "canManageUsers",
-    links: [
-      { key: "salesPeople", title: "People", icon: IdCard, pages: [{ href: "/sales/people", title: "Sales people", keywords: "employees managers salary targets" }] },
-      { key: "salesLeads", title: "Leads", icon: Contact, pages: [{ href: "/sales/leads", title: "Leads", keywords: "shops contacts prospects assign import excel csv" }] },
-      { key: "salesConflicts", title: "Conflicts and requests", icon: Scale, pages: [{ href: "/sales/conflicts", title: "Conflicts and requests", todo: ["sales_case"], keywords: "disputes claims merchants employee left phone ask" }] },
-      { key: "salesTemplates", title: "Templates", icon: LayoutTemplate, pages: [{ href: "/sales/templates", title: "Plan templates", keywords: "bonus targets" }] },
-      { key: "salesAccess", title: "Access", icon: KeyRound, pages: [{ href: "/sales/access", title: "Sales access", keywords: "permissions pay" }] },
     ],
   },
   {
@@ -229,7 +248,15 @@ export const sidebarSections: SidebarSection[] = [
           { href: "/mate-questions", title: "Mate questions", keywords: "ai help chat" },
         ],
       },
-      { key: "blog", title: "Blog", icon: Newspaper, pages: [{ href: "/blog", title: "Blog", keywords: "posts" }] },
+      {
+        key: "blog",
+        title: "Blogs",
+        icon: Newspaper,
+        pages: [
+          { href: "/blog", title: "Blog", tab: "Tallaby", keywords: "posts articles" },
+          { href: "/store-blogs", title: "Store blogs", tab: "Stores", keywords: "posts articles sellers" },
+        ],
+      },
       {
         key: "roadmap",
         title: "Roadmap",
@@ -256,9 +283,11 @@ export const sidebarSections: SidebarSection[] = [
 /** The one section that is always open: it renders without a group trigger. */
 export const PINNED_SECTION_KEY = "overview";
 
-/** The groups an admin's role may open. */
+/** The groups an admin's role may open, with the links it may open. */
 export const visibleSections = (role: AdminRole): SidebarSection[] =>
-  sidebarSections.filter((section) => !section.permission || ADMIN_ROLES[role]?.[section.permission] === true);
+  sidebarSections
+    .map((section) => ({ ...section, links: section.links.filter(({ permission }) => !permission || ADMIN_ROLES[role]?.[permission] === true) }))
+    .filter((section) => section.links.length > 0);
 
 const allLinks = sidebarSections.flatMap((section) => section.links);
 
@@ -291,9 +320,20 @@ export function linkCount(link: SidebarLink, counts: TodoCounts): number {
   return todoTotal(counts, link.pages.flatMap((page) => page.todo ?? []));
 }
 
+/** What the "+4" beside a link counts, or null. */
+export function linkToday(link: SidebarLink, today: TodayCounts | null): number {
+  const key: TodayKey | undefined = link.pages.find((page) => page.today)?.today;
+  return key ? (today?.[key] ?? 0) : 0;
+}
+
 /** Sum of a section's badges, shown on its trigger while it is closed. */
 export function sectionCount(section: SidebarSection, counts: TodoCounts): number {
   return section.links.reduce((sum, link) => sum + linkCount(link, counts), 0);
+}
+
+/** The same for the numbers of today. */
+export function sectionToday(section: SidebarSection, today: TodayCounts | null): number {
+  return section.links.reduce((sum, link) => sum + linkToday(link, today), 0);
 }
 
 /** A page's own entry, for its heading. Throws on an address that isn't in the menu. */

@@ -1,5 +1,6 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 import { localePath, resolveLocale } from "@/i18n/routing";
 import { findEmployee } from "@/lib/auth/link-employee.server";
 import { landingPage, nextPath, RESET_FROM_INVITATION, SIDE_COOKIE } from "@/lib/auth/next-path.lib";
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (!error) {
+    if (!reset) noteSignIn(after, "partners", data.user.id);
     return go(landingPage(next, request.cookies.get(SIDE_COOKIE)?.value, await findEmployee(data.user.id)));
   }
   // The link works only in the browser that asked for it. A confirmed email can still sign in from here.

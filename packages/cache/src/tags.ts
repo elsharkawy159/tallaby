@@ -172,6 +172,8 @@ export const fulfillmentTags = {
 export const adminTags = {
   /** Store integration counts per provider and status. */
   integrationSummary: () => "admin:integration-summary",
+  /** New sellers, orders and partners today: the numbers in the menu. */
+  today: () => "admin:today",
 } as const;
 
 /**

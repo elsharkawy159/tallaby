@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { Bell, CheckCheck } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
@@ -10,125 +10,23 @@ import {
   PopoverTrigger,
 } from '@workspace/ui/components/popover'
 import { cn } from '@workspace/ui/lib/utils'
-import { isChannelRefused } from '@workspace/ui/lib/realtime'
 import {
   adminNotificationHref,
   type AdminNotificationType,
-  type NotificationFeed,
   type NotificationItem,
 } from '@workspace/lib/notifications'
-import {
-  getAdminNotificationFeed,
-  markAdminNotificationsReadAction,
-} from '@/actions/notifications'
-import { createClient } from '@/supabase/client'
-import { AdminPushToggle } from './admin-push-toggle'
-import { ago } from '@/components/admin-ui/format'
+import { ago, dateTime } from '@/components/admin-ui/format'
 import { describeAdminNotification } from './notification-bell.lib'
-
-type Feed = NotificationFeed<AdminNotificationType>
-
-// Realtime nudges are the main signal; polling only runs while the channel is
-// not subscribed (a dropped or refused socket). Each poll is a server action that
-// also pays the proxy's auth lookups (docs/egress-audit.md §10).
-const POLL_MS = 60_000
-
-/**
- * The feed, kept fresh by the `admin:notifications` broadcast (0098), a slow
- * poll while the tab is visible, and a refetch when the tab comes back.
- */
-function useAdminNotificationFeed() {
-  const [feed, setFeed] = useState<Feed | null>(null)
-
-  const refresh = useCallback(async (): Promise<Feed | null> => {
-    try {
-      const next = await getAdminNotificationFeed()
-      setFeed(next)
-      return next
-    } catch {
-      // Signed out or offline: keep what is shown.
-      return null
-    }
-  }, [])
-
-  useEffect(() => {
-    // The first read; when it fails the bell keeps trying below.
-    getAdminNotificationFeed().then(setFeed, () => {})
-
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void refresh()
-    }
-    let live = false
-    const timer = window.setInterval(() => {
-      if (!live) onVisible()
-    }, POLL_MS)
-    document.addEventListener('visibilitychange', onVisible)
-
-    const supabase = createClient()
-    let channel: ReturnType<typeof supabase.channel> | null = null
-    let cancelled = false
-    void (async () => {
-      try {
-        // In production the admin session cookie is httpOnly, so there is no session here and the
-        // topic would be refused every few seconds (3,800 errors a day): the poll does the work.
-        const { data } = await supabase.auth.getSession()
-        if (cancelled || !data.session) return
-        await supabase.realtime.setAuth()
-        if (cancelled) return
-        channel = supabase
-          .channel('admin:notifications', { config: { private: true } })
-          .on('broadcast', { event: 'admin_notification' }, () => void refresh())
-          .subscribe((status, error) => {
-            live = status === 'SUBSCRIBED'
-            if (isChannelRefused(status, error) && channel) {
-              void supabase.removeChannel(channel)
-              channel = null
-            }
-          })
-      } catch {
-        // Polling still keeps the bell current.
-      }
-    })()
-
-    return () => {
-      cancelled = true
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', onVisible)
-      if (channel) void supabase.removeChannel(channel)
-    }
-  }, [refresh])
-
-  return { feed, setFeed, refresh }
-}
+import { ProductBadge } from './product-badge'
+import { useLiveNotifications } from './notifications-live.client'
 
 export function NotificationBell() {
-  const { feed, setFeed, refresh } = useAdminNotificationFeed()
+  const { feed, refresh, markRead } = useLiveNotifications()
   const [open, setOpen] = useState(false)
   // Ids that were unread when the panel opened: opening marks them read, but
   // they keep their "new" look until the panel closes.
   const [seenNow, setSeenNow] = useState<ReadonlySet<string>>(() => new Set())
   const unread = feed?.unreadCount ?? 0
-
-  const markRead = useCallback(
-    async (ids?: string[]) => {
-      // Optimistic: the list updates now, the refetch settles the count.
-      setFeed((current) => {
-        if (!current) return current
-        const now = new Date().toISOString()
-        const items = current.items.map((item) =>
-          !item.readAt && (!ids || ids.includes(item.id)) ? { ...item, readAt: now } : item,
-        )
-        const marked = current.items.filter((item) => !item.readAt && (!ids || ids.includes(item.id))).length
-        return { items, unreadCount: Math.max(0, current.unreadCount - marked) }
-      })
-      try {
-        await markAdminNotificationsReadAction(ids)
-      } finally {
-        void refresh()
-      }
-    },
-    [refresh, setFeed],
-  )
 
   return (
     <Popover
@@ -193,7 +91,13 @@ export function NotificationBell() {
             </ul>
           )}
         </div>
-        <AdminPushToggle />
+        <Link
+          href="/notifications"
+          onClick={() => setOpen(false)}
+          className="block border-t px-4 py-2.5 text-center text-sm font-medium text-primary-ink hover:bg-muted/60"
+        >
+          See all notifications
+        </Link>
       </PopoverContent>
     </Popover>
   )
@@ -219,9 +123,12 @@ function NotificationRow({
       <span className="min-w-0 flex-1">
         <span className={cn('block text-sm', isNew && 'font-semibold')}>{title}</span>
         {body && <span className="block truncate text-xs text-muted-foreground">{body}</span>}
-        <time dateTime={item.createdAt} className="mt-0.5 block text-[11px] text-muted-foreground">
-          {ago(item.createdAt)}
-        </time>
+        <span className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <ProductBadge item={item} />
+          <time dateTime={item.createdAt} title={dateTime(item.createdAt)}>
+            {ago(item.createdAt)}
+          </time>
+        </span>
       </span>
     </>
   )

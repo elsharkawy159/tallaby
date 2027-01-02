@@ -60,7 +60,10 @@ export default function CouponsPage({ searchParams }: PageProps) {
 
 - **A new page** gets an entry there and `export const metadata = pageMetadata("/its-address")`; its heading is `menuPage("/its-address").title`. A detail page sets `metadata = { title: "Order" }`. Tests check that every page lights one link and every bell link opens a page.
 - **Pages that belong together** share one link: list them in its `pages`. The layout then shows their tab bar under the top bar, on those addresses only. A page's own `UrlTabs` stay on the page.
-- **A badge counts work someone must do**, nothing else. Give the page its `todo` types. A new kind of work is a type in `packages/lib/src/admin/todo.lib.ts` with its one query in `todo.server.ts` (its count and rows both come from it), and a line in `app/(dashboard)/todo/todo.lib.ts`.
+- **The yellow badge counts work someone must do**; on Notifications, what is unread. Give the page its `todo` types. A new kind of work is a type in `packages/lib/src/admin/todo.lib.ts` with its one query in `todo.server.ts` (its count and rows both come from it), and a line in `app/(dashboard)/todo/todo.lib.ts`.
+- **The green "+4" is how many came today** (sellers, orders, partners). A page asks for it with `today`; the numbers come from one query on `admin_notifications`, cached for a minute (`sidebar-today.data.ts`). A closed group shows its links' numbers.
+- **Something new that happens** is a type in `packages/lib/src/notifications/notifications.lib.ts` (with a migration for the check), a topic in `admin-activity.lib.ts` and a line in `notification-bell.lib.ts`. The bell, `/notifications`, device alerts and live updates then work by themselves. Use `useLiveNotifications()`; never open a second connection.
+- **When something happened** is `dateTime()`, not `date()`. Only real calendar days (a due date, an expiry) use `date()`.
 
 ## Parts
 

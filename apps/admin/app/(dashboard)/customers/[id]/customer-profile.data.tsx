@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CalendarClock, Receipt, ShoppingCart, Wallet } from "lucide-react";
 import { logServerError } from "@workspace/db/log";
 import { getCustomerById } from "@/actions/customers";
-import { AdminPage, Pill, StatCard, StatGrid, ago, date, money } from "@/components/admin-ui";
+import { AdminPage, Pill, StatCard, StatGrid, ago, dateTime, money } from "@/components/admin-ui";
 import { AccountContactRow } from "../../_components/entity/account-contact";
 import { orderHref } from "../../_components/entity/entity-href.lib";
 import { IdentityHeader } from "../../_components/entity/identity-header";
@@ -54,7 +54,7 @@ export async function CustomerProfileData({ customerId }: { customerId: string }
               {customer.isAvailable === false && <Pill>Unavailable</Pill>}
             </span>
           }
-          subtitle={`Joined ${date(customer.createdAt)}`}
+          subtitle={`Joined ${dateTime(customer.createdAt)}`}
           contact={<AccountContactRow contact={{ ownerPhone: getCustomerDisplayPhone(customer), ownerEmail: customer.email }} />}
           relations={account ? accountChips(account, { omit: ["person"] }) : []}
         />

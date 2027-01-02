@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   completeSignup: vi.fn(),
   intentFromMetadata: vi.fn(),
   userHasSharedStores: vi.fn(),
+  noteSignIn: vi.fn(),
 }));
 vi.mock("@/lib/staff/memberships.server", () => ({ userHasSharedStores: mocks.userHasSharedStores }));
 vi.mock("@/supabase/server", () => ({
@@ -19,6 +20,7 @@ vi.mock("@workspace/db", () => ({
   eq: vi.fn(),
   sellers: {},
 }));
+vi.mock("@workspace/lib/notifications/server", () => ({ noteSignIn: mocks.noteSignIn }));
 vi.mock("@/app/[locale]/signup/signup-complete.server", () => ({
   completeSignup: mocks.completeSignup,
   signupIntentFromMetadata: mocks.intentFromMetadata,
@@ -58,6 +60,8 @@ describe("auth callback with a theme", () => {
     mocks.sellerRows.mockResolvedValue([{ id: "u1" }]);
     expect((await land({ code: "c", next: THEME })).url).toBe(THEME);
     expect((await land({ code: "c", next: THEME }, "en")).url).toBe(`/en${THEME}`);
+    // The admin hears of the sign-in (F-215).
+    expect(mocks.noteSignIn).toHaveBeenLastCalledWith(expect.any(Function), "dashboard", "u1");
   });
 
   it("takes a new account (Google or a confirmed email) to the store step, keeping the theme", async () => {

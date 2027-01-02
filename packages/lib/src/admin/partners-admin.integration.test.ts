@@ -18,7 +18,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
   const REASON = "Looks fake";
   const people: string[] = [];
   let d: AppDb;
-  let lib: typeof import("./referrals-admin.server");
+  let lib: typeof import("./referrals-admin.server") & typeof import("./partner-traffic.server");
   let todo: typeof import("./todo.server");
   let partners: typeof import("../partners/server");
   let referrals: typeof import("../referrals/referrals.server");
@@ -27,7 +27,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
-    lib = await import("./referrals-admin.server");
+    lib = { ...(await import("./referrals-admin.server")), ...(await import("./partner-traffic.server")) };
     todo = await import("./todo.server");
     partners = await import("../partners/server");
     referrals = await import("../referrals/referrals.server");
@@ -767,6 +767,35 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
       expect(detail!.merchants.find((entry) => entry.merchantAccountId === merchant.id)).toMatchObject({ samePhone: true, deleted: false, commission: "600.00" });
       expect(detail!.merchants.filter((entry) => entry.samePhone)).toHaveLength(1);
       expect(await lib.getPartnerDetailForAdmin(randomUUID())).toBeNull();
+    });
+
+    it("shows a partner's visits, sign-ups and withdrawals, and nobody else's (F-215)", async () => {
+      const id = await makePartner("Visited");
+      const other = await makePartner("Other");
+      await d.db.execute(d.sql`
+        INSERT INTO partner_link_clicks (partner_id, day, source, clicks)
+        VALUES (${id}, (now() AT TIME ZONE 'Africa/Cairo')::date, 'facebook', 3),
+          (${id}, (now() AT TIME ZONE 'Africa/Cairo')::date - 1, '', 2),
+          (${id}, (now() AT TIME ZONE 'Africa/Cairo')::date - 60, '', 10),
+          (${other}, (now() AT TIME ZONE 'Africa/Cairo')::date, '', 99)`);
+      await makeMerchant(id, "01088880000");
+      await earn(id, "600.00");
+      const payoutId = await requestPayout(id);
+
+      const traffic = await lib.getPartnerTrafficForAdmin(id);
+      expect(traffic).toMatchObject({ visits: 5, signUps: 1, visitsAllTime: 15, sources: [{ source: "facebook", visits: 3 }, { source: "", visits: 2 }] });
+      expect(traffic.days).toHaveLength(lib.TRAFFIC_DAYS);
+      expect(traffic.days.at(-1)).toMatchObject({ visits: 3, signUps: 1 });
+      expect(traffic.lastVisit).toBe(traffic.days.at(-1)!.day);
+      expect(await lib.getPartnerTrafficForAdmin(randomUUID())).toMatchObject({ visits: 0, visitsAllTime: 0, lastVisit: null });
+
+      expect((await lib.listReferralPayoutsForAdmin({ partnerId: id })).map((row) => row.id)).toEqual([payoutId]);
+      expect(await lib.listReferralPayoutsForAdmin({ partnerId: other })).toEqual([]);
+
+      const { rows } = await lib.listPartnersForAdmin(d.db, 500, false, "visit");
+      expect(rows.find((row) => row.partnerId === id)).toMatchObject({ visits: 15 });
+      expect(rows.some((row) => row.partnerId === other)).toBe(false);
+      expect((await lib.listPartnersForAdmin(d.db, 500, false, "100%_")).rows).toEqual([]);
     });
   });
 });

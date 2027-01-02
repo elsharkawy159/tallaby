@@ -20,7 +20,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
 import type { DataTableFilter } from "../../_components/data-table/data-table.types";
-import { StatusBadge, date, money, number } from "@/components/admin-ui";
+import { StatusBadge, dateTime, money, number } from "@/components/admin-ui";
 import { SellerTrialBadge } from "../sellers.chunks";
 import { SELLER_TRIAL_LABELS, SELLER_TRIAL_STATES } from "../seller-trial.lib";
 import {
@@ -154,6 +154,18 @@ export function getSellersColumns(
       },
     },
     {
+      accessorKey: "joinDate",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Joined" />
+      ),
+      meta: { label: "Joined" },
+      cell: ({ row }) => (
+        <div className="whitespace-nowrap text-sm">
+          {dateTime(row.original.joinDate)}
+        </div>
+      ),
+    },
+    {
       accessorKey: "status",
       header: "Status",
       enableSorting: false,
@@ -190,7 +202,7 @@ export function getSellersColumns(
       meta: { label: "Last order" },
       cell: ({ row }) => (
         <div className="whitespace-nowrap text-sm text-muted-foreground">
-          {date(row.original.lastOrderAt)}
+          {dateTime(row.original.lastOrderAt)}
         </div>
       ),
     },
@@ -237,18 +249,6 @@ export function getSellersColumns(
           </div>
         );
       },
-    },
-    {
-      accessorKey: "joinDate",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Joined" />
-      ),
-      meta: { label: "Joined" },
-      cell: ({ row }) => (
-        <div className="whitespace-nowrap text-sm">
-          {date(row.original.joinDate)}
-        </div>
-      ),
     },
     {
       id: "actions",

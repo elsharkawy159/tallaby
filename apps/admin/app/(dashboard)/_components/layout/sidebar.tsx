@@ -21,22 +21,38 @@ import {
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { EntityAvatar } from "../entity/entity-avatar";
 import type { TodoCounts } from "@workspace/lib/admin";
+import type { TodayCounts } from "@workspace/lib/notifications";
 import type { AdminRole } from "@/lib/auth/middleware-types";
 import type { SidebarProps, SidebarUser } from "./sidebar.types";
 import { SIDEBAR_COUNT_BADGE_CLASS } from "./sidebar.types";
 import { useMobileNav } from "./mobile-nav";
+import { useLiveNotifications } from "./notifications-live.client";
 import {
+  NOTIFICATIONS_KEY,
   PINNED_SECTION_KEY,
   activePage,
   linkCount,
   linkHref,
+  linkToday,
   sectionCount,
+  sectionToday,
   visibleSections,
   type SidebarLink,
 } from "./sidebar.config";
 import { useSidebarGroups } from "./sidebar-groups.client";
 
-export default function Sidebar({ counts, user, role }: SidebarProps) {
+/** Radix lays its content out as a table, which a long row widens past the menu: its badge was cut off. */
+const MENU_SCROLL_CLASS = "min-h-0 flex-1 pe-0 [&>[data-slot=scroll-area-viewport]>div]:block!";
+
+interface MenuNumbers {
+  counts: TodoCounts;
+  today: TodayCounts | null;
+  unread: number;
+}
+
+export default function Sidebar({ counts, today: loaded, user, role }: SidebarProps) {
+  const { feed } = useLiveNotifications();
+  const numbers: MenuNumbers = { counts, today: feed?.today ?? loaded, unread: feed?.unreadCount ?? 0 };
   const [expanded, setExpanded] = useState(true);
   const { open, setOpen } = useMobileNav();
 
@@ -65,8 +81,8 @@ export default function Sidebar({ counts, user, role }: SidebarProps) {
             {expanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
           </Button>
         </div>
-        <ScrollArea className="min-h-0 flex-1">
-          <SidebarNav role={role} counts={counts} expanded={expanded} />
+        <ScrollArea className={MENU_SCROLL_CLASS}>
+          <SidebarNav role={role} numbers={numbers} expanded={expanded} />
         </ScrollArea>
         <SidebarFooter expanded={expanded} user={user} />
       </div>
@@ -82,8 +98,8 @@ export default function Sidebar({ counts, user, role }: SidebarProps) {
               Tallaby Admin
             </SheetTitle>
           </SheetHeader>
-          <ScrollArea className="min-h-0 flex-1">
-            <SidebarNav role={role} counts={counts} expanded />
+          <ScrollArea className={MENU_SCROLL_CLASS}>
+            <SidebarNav role={role} numbers={numbers} expanded />
           </ScrollArea>
           <SidebarFooter expanded user={user} />
         </SheetContent>
@@ -94,11 +110,11 @@ export default function Sidebar({ counts, user, role }: SidebarProps) {
 
 function SidebarNav({
   role,
-  counts,
+  numbers,
   expanded,
 }: {
   role: AdminRole;
-  counts: TodoCounts;
+  numbers: MenuNumbers;
   expanded: boolean;
 }) {
   const sections = visibleSections(role);
@@ -115,7 +131,7 @@ function SidebarNav({
         {sections.map((section, index) => (
           <div key={section.key}>
             {index > 0 && <div className="mx-2 my-2 h-px bg-sidebar-border" />}
-            <LinkList links={section.links} counts={counts} current={current} expanded={false} />
+            <LinkList links={section.links} numbers={numbers} current={current} expanded={false} />
           </div>
         ))}
       </nav>
@@ -128,13 +144,13 @@ function SidebarNav({
         if (section.key === PINNED_SECTION_KEY) {
           return (
             <div key={section.key} className="pb-1">
-              <LinkList links={section.links} counts={counts} current={current} expanded />
+              <LinkList links={section.links} numbers={numbers} current={current} expanded />
             </div>
           );
         }
         const open = groups.isOpen(section.key);
         const holdsActive = section.key === activeKey;
-        const total = sectionCount(section, counts);
+        const total = sectionCount(section, numbers.counts);
         return (
           <Collapsible
             key={section.key}
@@ -157,6 +173,7 @@ function SidebarNav({
               {!open && holdsActive ? (
                 <span className="size-1.5 rounded-full bg-primary" aria-label="Current page is in this group" />
               ) : null}
+              {!open && <NewToday count={sectionToday(section, numbers.today)} />}
               {!open && total > 0 ? (
                 <Badge variant="secondary" className={SIDEBAR_COUNT_BADGE_CLASS}>
                   {total.toLocaleString()}
@@ -165,7 +182,7 @@ function SidebarNav({
             </CollapsibleTrigger>
             <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
               <div className="ms-[1.15rem] mt-0.5 mb-1 border-s border-sidebar-border ps-1.5">
-                <LinkList links={section.links} counts={counts} current={current} expanded />
+                <LinkList links={section.links} numbers={numbers} current={current} expanded />
               </div>
             </CollapsibleContent>
           </Collapsible>
@@ -175,14 +192,25 @@ function SidebarNav({
   );
 }
 
+/** "+4": how many came today. */
+function NewToday({ count, className }: { count: number; className?: string }) {
+  if (count === 0) return null;
+  return (
+    <span className={cn("ml-2 text-xs text-success tabular-nums", className)} title={`${count.toLocaleString()} new today`}>
+      +{count.toLocaleString()}
+      <span className="sr-only"> new today</span>
+    </span>
+  );
+}
+
 function LinkList({
   links,
-  counts,
+  numbers,
   current,
   expanded,
 }: {
   links: SidebarLink[];
-  counts: TodoCounts;
+  numbers: MenuNumbers;
   current: string | null;
   expanded: boolean;
 }) {
@@ -190,7 +218,10 @@ function LinkList({
     <ul className="flex flex-col gap-0.5">
       {links.map((link) => {
         const active = current === link.key;
-        const count = linkCount(link, counts);
+        const unread = link.key === NOTIFICATIONS_KEY;
+        const count = unread ? numbers.unread : linkCount(link, numbers.counts);
+        const what = unread ? "unread" : "waiting on the team";
+        const fresh = linkToday(link, numbers.today);
         return (
           <li key={link.key}>
             <Link
@@ -215,21 +246,21 @@ function LinkList({
                 />
                 {expanded && <span className="truncate">{link.title}</span>}
               </span>
-              {count > 0 &&
-                (expanded ? (
-                  <Badge
-                    variant="secondary"
-                    className={SIDEBAR_COUNT_BADGE_CLASS}
-                    title="Waiting on the team"
-                  >
-                    {count.toLocaleString()}
-                  </Badge>
-                ) : (
-                  <span
-                    className="absolute top-1 right-1 size-2 rounded-full bg-destructive"
-                    aria-label={`${count} waiting on the team`}
-                  />
-                ))}
+              {expanded ? (
+                <span className="flex shrink-0 items-center">
+                  <NewToday count={fresh} className={active ? "text-primary-foreground" : undefined} />
+                  {count > 0 && (
+                    <Badge variant="secondary" className={SIDEBAR_COUNT_BADGE_CLASS} title={`${count.toLocaleString()} ${what}`}>
+                      {count.toLocaleString()}
+                      <span className="sr-only"> {what}</span>
+                    </Badge>
+                  )}
+                </span>
+              ) : (
+                count > 0 && (
+                  <span className="absolute top-1 right-1 size-2 rounded-full bg-destructive" aria-label={`${count} ${what}`} />
+                )
+              )}
             </Link>
           </li>
         );

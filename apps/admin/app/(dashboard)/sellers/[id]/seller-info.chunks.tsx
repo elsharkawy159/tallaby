@@ -1,4 +1,4 @@
-import { Panel, PanelBody, PanelHeader, date, money } from "@/components/admin-ui";
+import { Panel, PanelBody, PanelHeader, date, dateTime, money } from "@/components/admin-ui";
 import { Fact, FactList } from "../../_components/entity/facts";
 import type { Seller } from "../sellers.types";
 import { PlatformFeeSummary } from "../../_components/entity/platform-fee.chunks";
@@ -90,8 +90,8 @@ export function SellerInfoSections({
               : null}
         </Fact>
         <Fact label="Seller level">{humanize(seller.sellerLevel)}</Fact>
-        <Fact label="Joined">{date(seller.joinDate)}</Fact>
-        <Fact label="Last updated">{date(seller.updatedAt)}</Fact>
+        <Fact label="Joined">{dateTime(seller.joinDate)}</Fact>
+        <Fact label="Last updated">{dateTime(seller.updatedAt)}</Fact>
         <Fact label="Approved categories">{formatValue(seller.approvedCategories)}</Fact>
         <Fact label="Fulfillment options">{formatValue(seller.fulfillmentOptions)}</Fact>
       </Section>

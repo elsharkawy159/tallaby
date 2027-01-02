@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-import { Pill, date, money, number } from "@/components/admin-ui";
+import { Pill, dateTime, money, number } from "@/components/admin-ui";
 import { Button } from "@workspace/ui/components/button";
 import { MapsLinkButton } from "@workspace/ui/components/maps-link-button";
 import {
@@ -135,13 +135,13 @@ export function CustomerQuickViewDialog({
                 <div className="flex items-center gap-2 text-sm">
                   <Calendar className="size-4 shrink-0 text-muted-foreground" />
                   <span className="text-muted-foreground">Joined:</span>
-                  <span>{date(customer.createdAt)}</span>
+                  <span>{dateTime(customer.createdAt)}</span>
                 </div>
                 {customer.lastSignIn?.state === "known" && (
                   <div className="flex items-center gap-2 text-sm">
                     <Clock className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-muted-foreground">Last sign-in:</span>
-                    <span>{date(customer.lastSignIn.at)}</span>
+                    <span>{dateTime(customer.lastSignIn.at)}</span>
                   </div>
                 )}
                 {customer.timezone && (
@@ -196,7 +196,7 @@ export function CustomerQuickViewDialog({
               </div>
               {customer.lastOrderDate && (
                 <div className="text-sm text-muted-foreground">
-                  Last order: {date(customer.lastOrderDate)}
+                  Last order: {dateTime(customer.lastOrderDate)}
                 </div>
               )}
             </div>

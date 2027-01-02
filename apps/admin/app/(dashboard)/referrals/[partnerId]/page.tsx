@@ -2,19 +2,28 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { logServerError } from "@workspace/db/log";
 import { isUuid } from "@workspace/lib/admin";
+import { partnerLinkUrl } from "@workspace/lib/referrals";
+import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import {
   ADMIN_COMMISSIONS_SHOWN,
+  TRAFFIC_DAYS,
   getPartnerDetailForAdmin,
+  getPartnerTrafficForAdmin,
+  listReferralPayoutsForAdmin,
   type AdminCommissionRow,
   type AdminMerchantRow,
   type AdminPartnerDetail,
+  type AdminPartnerTraffic,
+  type AdminPayoutRow,
   type AdminTermsRow,
 } from "@workspace/lib/admin/server";
 import {
   AdminPage,
   AdminTable,
+  CopyButton,
   LoadError,
   NameLink,
+  Note,
   PageSkeleton,
   Panel,
   PanelBody,
@@ -27,10 +36,13 @@ import {
   dateTime,
   money,
   number,
+  percent,
   type AdminTableColumn,
 } from "@/components/admin-ui";
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { IdentityHeader } from "../../_components/entity/identity-header";
+import { PeriodBars } from "../../analytics/period-bars.client";
+import { PayoutTable } from "../payout-table";
 import { OwnAccountNote, PartnerStatusAction, ReverseCommissionAction, ReverseCommissionsAction } from "../referrals.client";
 import { PartnerTermsForm } from "../terms-form.client";
 import { othersText, shortTerms, termsText } from "../terms.lib";
@@ -92,8 +104,19 @@ async function PartnerContent({ params }: PageProps) {
   if (!isUuid(partnerId)) notFound();
   let detail: AdminPartnerDetail | null;
   let canDecide: boolean;
+  let payouts: AdminPayoutRow[];
+  let traffic: AdminPartnerTraffic | null;
   try {
-    [detail, canDecide] = await Promise.all([getPartnerDetailForAdmin(partnerId), checkAdminPermission("canManageUsers")]);
+    [detail, canDecide, payouts, traffic] = await Promise.all([
+      getPartnerDetailForAdmin(partnerId),
+      checkAdminPermission("canManageUsers"),
+      listReferralPayoutsForAdmin({ partnerId }),
+      // The page works without it.
+      getPartnerTrafficForAdmin(partnerId).catch((error: unknown) => {
+        logServerError("admin", "partner traffic load failed", { partnerId }, error);
+        return null;
+      }),
+    ]);
   } catch (error) {
     logServerError("admin", "partner load failed", { partnerId }, error);
     return <LoadError message="This partner could not be loaded." />;
@@ -106,7 +129,7 @@ async function PartnerContent({ params }: PageProps) {
     <AdminPage
       header={
         <IdentityHeader
-          back={{ href: "/referrals?view=partners", label: "Partners" }}
+          back={{ href: "/referrals", label: "Partners" }}
           avatar={{ kind: "person", name, seed: detail.partnerId }}
           title={name}
           badges={
@@ -119,7 +142,7 @@ async function PartnerContent({ params }: PageProps) {
           subtitle={
             <>
               Code <span className="font-mono">{detail.code}</span> · phone <span className="font-mono">{detail.phone ?? "—"}</span> ·{" "}
-              {detail.joinedAt ? `joined ${date(detail.joinedAt)}` : "not joined yet"}
+              {detail.joinedAt ? `joined ${dateTime(detail.joinedAt)}` : "not joined yet"}
               {detail.statusReason && (
                 <span dir="auto" className="block text-left">
                   {detail.statusReason}
@@ -142,14 +165,29 @@ async function PartnerContent({ params }: PageProps) {
       }
     >
       <StatGrid>
-        <StatCard label="Balance" value={money(balance.available)} />
-        <StatCard label="Earned" value={money(balance.earned)} />
-        <StatCard label="Paid" value={money(balance.paid)} />
-        <StatCard label="Withdrawal waiting" value={money(balance.requested)} />
-        {Number(balance.forfeited) > 0 && <StatCard label="Given up" value={money(balance.forfeited)} />}
-        <StatCard label="Merchants" value={detail.counts.referred} />
-        <StatCard label="Topped up" value={detail.counts.qualified} />
+        <StatCard label="Link visits, 30 days" value={traffic ? number(traffic.visits) : "—"} hint={traffic ? `${number(traffic.visitsAllTime)} in all` : undefined} />
+        <StatCard
+          label="Sign-ups, 30 days"
+          value={traffic ? number(traffic.signUps) : "—"}
+          hint={traffic && traffic.visits > 0 ? `${percent((traffic.signUps * 100) / traffic.visits)} of visits` : undefined}
+        />
+        <StatCard label="Merchants" value={number(detail.counts.referred)} hint="Sign-ups that count, in all" />
+        <StatCard label="Topped up" value={number(detail.counts.qualified)} hint={detail.counts.referred > 0 ? `${percent((detail.counts.qualified * 100) / detail.counts.referred)} of merchants` : undefined} />
       </StatGrid>
+      <PartnerLink code={detail.code} traffic={traffic} />
+      <Panel>
+        <PanelHeader title="Wallet" description="What they earned, and where it went." />
+        <PanelBody className="gap-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
+            <WalletFact label="Can withdraw now" value={balance.available} strong />
+            <WalletFact label="Earned" value={balance.earned} />
+            <WalletFact label="Paid out" value={balance.paid} />
+            <WalletFact label="Withdrawal waiting" value={balance.requested} />
+            {Number(balance.forfeited) > 0 && <WalletFact label="Given up" value={balance.forfeited} />}
+          </dl>
+          <PayoutTable rows={payouts} emptyMessage="No withdrawals yet." showDestination={canDecide} />
+        </PanelBody>
+      </Panel>
       <Panel>
         <PanelHeader title="Commission" description={`A merchant who signs up now: ${termsText(detail.terms)}`} />
         <PanelBody className="gap-5">
@@ -194,6 +232,67 @@ async function PartnerContent({ params }: PageProps) {
   );
 }
 
+function WalletFact({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={strong ? "mt-0.5 text-lg font-bold tabular-nums" : "mt-0.5 text-lg tabular-nums"}>{money(value)}</dd>
+    </div>
+  );
+}
+
+const dayLabel = (day: string) => `${Number(day.slice(8))}/${Number(day.slice(5, 7))}`;
+const sourceLabel = (source: string) => (source === "" ? "Link without a name" : source === "other" ? "Other names" : source);
+
+/** Their link, who opened it and from where. */
+function PartnerLink({ code, traffic }: { code: string; traffic: AdminPartnerTraffic | null }) {
+  const url = partnerLinkUrl(code, null, partnersOrigin());
+  return (
+    <Panel>
+      <PanelHeader
+        title="Link visits"
+        description={
+          <span className="flex flex-wrap items-center gap-1">
+            <span className="font-mono [overflow-wrap:anywhere]">{url}</span>
+            <CopyButton value={url} />
+          </span>
+        }
+      />
+      <PanelBody className="gap-5">
+        {traffic ? (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <PeriodBars
+              labels={traffic.days.map(({ day }) => dayLabel(day))}
+              unit="count"
+              empty={`No visits in the last ${TRAFFIC_DAYS} days.`}
+              series={[{ name: "Visits", values: traffic.days.map(({ visits }) => visits), tone: "primary" }]}
+            />
+            <div>
+              <h3 className="text-[13px] font-semibold">Where they came from</h3>
+              {traffic.sources.length === 0 ? (
+                <p className="mt-2 text-[13px] text-muted-foreground">No visits yet.</p>
+              ) : (
+                <ul className="mt-2 space-y-1.5 text-[13px]">
+                  {traffic.sources.slice(0, 8).map(({ source, visits }) => (
+                    <li key={source} className="flex justify-between gap-3">
+                      <bdi className="truncate">{sourceLabel(source)}</bdi>
+                      <span className="tabular-nums">{number(visits)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {traffic.lastVisit && <p className="mt-3 text-xs text-muted-foreground">Last visit {date(traffic.lastVisit)}</p>}
+            </div>
+          </div>
+        ) : (
+          <p className="text-[13px] text-muted-foreground">The visits could not be loaded.</p>
+        )}
+        <Note>One visitor counts once a day. Nothing about visitors is saved. Visits are counted since the end of December 2026.</Note>
+      </PanelBody>
+    </Panel>
+  );
+}
+
 function termsCells(row: AdminTermsRow) {
   return {
     date: <span className="whitespace-nowrap">{dateTime(row.effectiveFrom)}</span>,
@@ -225,14 +324,14 @@ function merchantCells(row: AdminMerchantRow, canDecide: boolean) {
               </Pill>
             )}
             {row.samePhone && <Pill tone="danger">Same phone</Pill>}
-            {row.excludedAt && <Pill>Excluded {date(row.excludedAt)}</Pill>}
+            {row.excludedAt && <Pill>Excluded {dateTime(row.excludedAt)}</Pill>}
             {row.deleted && <Pill>Account deleted</Pill>}
           </span>
         )}
       </div>
     ),
     phone: <span className="font-mono text-xs">{row.phone ?? "—"}</span>,
-    signedUp: <span className="whitespace-nowrap">{row.signedUpAt ? date(row.signedUpAt) : "—"}</span>,
+    signedUp: <span className="whitespace-nowrap">{dateTime(row.signedUpAt)}</span>,
     stores: row.deleted ? "—" : number(row.stores),
     toppedUp: row.toppedUp === null ? "—" : money(row.toppedUp),
     commission: money(row.commission),

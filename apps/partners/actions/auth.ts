@@ -3,9 +3,11 @@
 import { cookies, headers } from "next/headers";
 // eslint-disable-next-line no-restricted-imports -- to Google, outside this site
 import { redirect as redirectOut } from "next/navigation";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
@@ -56,6 +58,7 @@ export async function logIn(input: { email: string; password: string; next?: str
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
   if (error) return failed("login", error);
+  noteSignIn(after, "partners", data.user.id);
   if (input.invitation !== undefined) {
     const refused = await linkEmployee(supabase.auth, data.user.id, String(input.invitation), "password");
     return refused ? refuse(refused) : go("/team");
@@ -76,6 +79,7 @@ export async function signUp(input: { email: string; password: string; next?: st
   if (error) return failed("sign-up", error);
   // Supabase answers for an existing email with a made-up user that has no identities.
   if (data.user?.identities?.length === 0) return refuse("email_taken");
+  if (data.session) noteSignIn(after, "partners", data.user?.id);
   return data.session ? go(next) : { error: null };
 }
 
@@ -171,6 +175,7 @@ export async function choosePassword(password: string, link: string, opened: boo
   }
   const { data } = await supabase.auth.getUser();
   const refused = data.user ? await linkEmployee(supabase.auth, data.user.id, invitation, "password") : "generic";
+  noteSignIn(after, "partners", data.user?.id);
   if (!refused) return go("/team");
   // Linking ends the other sessions by itself. Without it they still go: the password is new.
   await signOutOthers();

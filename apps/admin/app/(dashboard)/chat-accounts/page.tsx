@@ -163,7 +163,7 @@ async function readList(tab: ChatTab, q: string, page: number) {
               account: (
                 <>
                   <bdi className="font-medium">{row.email ?? "No email"}</bdi>
-                  <span className="block text-xs text-muted-foreground">Joined {date(row.createdAt)}</span>
+                  <span className="block text-xs text-muted-foreground">Joined {dateTime(row.createdAt)}</span>
                 </>
               ),
               state: (

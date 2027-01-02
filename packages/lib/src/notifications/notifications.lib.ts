@@ -55,6 +55,12 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "domain_order_stuck",
   "registrar_credit_low",
   "registrar_notice",
+  // Everything that happens (0267, F-215; topics and products in admin-activity.lib): every real order (`data` =
+  // { orderId, orderNumber, amount, currency, storeName, sellerName }), a new partner ({ partnerId }) and a sign-in to
+  // one of our products ({ product, userId }). People's names are read when the row is shown, never stored.
+  "order_created",
+  "partner_joined",
+  "product_sign_in",
 ] as const;
 export type AdminNotificationType = (typeof ADMIN_NOTIFICATION_TYPES)[number];
 
@@ -190,10 +196,6 @@ export function adminNotificationHref(
       if (productId && notificationCount(data) <= 1) return `/products/${encodeURIComponent(productId)}`;
       return n.sellerId ? `/products?seller=${encodeURIComponent(n.sellerId)}` : "/products";
     }
-    case "first_order_received": {
-      const orderId = dataString(data, "orderId");
-      return orderId ? `/orders/${encodeURIComponent(orderId)}` : "/orders";
-    }
     case "integration_connected":
       return "/integrations";
     case "top_up_requested":
@@ -209,7 +211,7 @@ export function adminNotificationHref(
     case "feature_request_created":
       return "/roadmap";
     case "referral_payout_requested":
-      return "/referrals";
+      return "/referrals?view=requests";
     case "partner_identity_submitted":
       return "/referrals?view=ids";
     case "app_requested":
@@ -239,6 +241,23 @@ export function adminNotificationHref(
     case "registrar_credit_low":
     case "registrar_notice":
       return "/domains#bought";
+    case "first_order_received":
+    case "order_created": {
+      const orderId = dataString(data, "orderId");
+      return orderId ? `/orders/${encodeURIComponent(orderId)}` : "/orders";
+    }
+    case "partner_joined": {
+      const partnerId = dataString(data, "partnerId");
+      return partnerId ? `/referrals/${encodeURIComponent(partnerId)}` : "/referrals";
+    }
+    case "product_sign_in": {
+      // `personName` and what they are come with withActivityNames; a deleted account has no page.
+      const userId = dataString(data, "userId");
+      if (!userId || !dataString(data, "personName")) return null;
+      const id = encodeURIComponent(userId);
+      if (data.product === "partners" && data.isPartner === true) return `/referrals/${id}`;
+      return data.isSeller === true ? `/sellers/${id}` : `/customers/${id}`;
+    }
     default:
       return null;
   }

@@ -1,5 +1,6 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 import { localePath, resolveLocale } from "@/i18n/routing";
 import { nextPath } from "@/lib/auth/next-path.lib";
 import { createClient } from "@/supabase/server";
@@ -22,8 +23,11 @@ export async function GET(request: NextRequest) {
   if (!code) return signIn(params.has("error_code") ? "link" : "sign_in");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (!error) return go(next);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (!error) {
+    if (!reset) noteSignIn(after, "chat", data.user.id);
+    return go(next);
+  }
   // The link works only in the browser that asked for it. A confirmed email can still sign in from here.
   return signIn(reset ? "link" : "sign_in");
 }

@@ -36,6 +36,7 @@ import { lockTeam } from "../sales/access.server";
 import { atLeast } from "../sales/input.lib";
 import { approveDoubleReward } from "../sales/origin.server";
 import { revisionOf } from "../sales/revision.server";
+import { likePattern } from "./saas.lib";
 import { holderMatchesLegalName } from "../tallaby-pay/payouts.lib";
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, type AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
@@ -140,6 +141,8 @@ export type AdminPartnerRow = {
   merchants: number;
   /** Merchants with a succeeded top-up. */
   paying: number;
+  /** Visits their link ever brought (0254). */
+  visits: number;
   earned: string;
   paid: string;
   /** What they can still withdraw. */
@@ -156,8 +159,9 @@ export type AdminPartnerRow = {
  * Everyone who joined, brought a merchant, or was suspended or closed. Not every
  * seller with a code. `total` counts them all, also past the `limit` shown.
  * `ownTerms`: only who has other terms than the program's, now or for a merchant who still earns.
+ * `search`: part of a name, a code or a phone.
  */
-export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTerms = false): Promise<{ rows: AdminPartnerRow[]; total: number }> {
+export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTerms = false, search: string | null = null): Promise<{ rows: AdminPartnerRow[]; total: number }> {
   const rows = await q.execute<Record<string, string | number | null>>(sql`
     WITH merchants AS (
       SELECT m.partner_id, count(*)::int AS merchants,
@@ -173,6 +177,8 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
       SELECT referrer_seller_id AS partner_id, coalesce(sum(amount) FILTER (WHERE status = 'paid'), 0) AS paid,
         coalesce(sum(amount) FILTER (WHERE status IN ('paid', 'requested')), 0) AS out
       FROM referral_payouts GROUP BY 1
+    ), visits AS (
+      SELECT partner_id, sum(clicks)::int AS visits FROM partner_link_clicks GROUP BY partner_id
     ), shared_ids AS (
       SELECT a.partner_id, count(DISTINCT b.partner_id)::int AS same_id
       FROM ${PARTNER_IDS} a
@@ -183,7 +189,7 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
     )
     SELECT p.id, p.name, p.referral_code AS code, p.status, p.terms_accepted_at::text AS joined_at,
       coalesce(m.merchants, 0) AS merchants, coalesce(m.paying, 0) AS paying, coalesce(m.same_phone, 0) AS same_phone,
-      coalesce(i.same_id, 0) AS same_id,
+      coalesce(i.same_id, 0) AS same_id, coalesce(v.visits, 0) AS visits,
       coalesce(c.earned, 0)::text AS earned, coalesce(o.paid, 0)::text AS paid,
       (coalesce(c.earned, 0) - coalesce(o.out, 0) - p.forfeited)::text AS balance,
       own.percent, own.months, coalesce(t.others, 0) AS others,
@@ -192,12 +198,14 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
     LEFT JOIN merchants m ON m.partner_id = p.id
     LEFT JOIN commissions c ON c.partner_id = p.id
     LEFT JOIN payouts o ON o.partner_id = p.id
+    LEFT JOIN visits v ON v.partner_id = p.id
     LEFT JOIN shared_ids i ON i.partner_id = p.id
     LEFT JOIN others t ON t.partner_id = p.id
     LEFT JOIN LATERAL ${newestTerms(sql`p.id`)} own ON true
     WHERE (p.terms_accepted_at IS NOT NULL OR p.status <> 'active' OR m.partner_id IS NOT NULL OR c.partner_id IS NOT NULL OR o.partner_id IS NOT NULL)
       ${ownTerms ? sql`AND (t.others > 0 OR (own.percent, own.months) <> (${DEFAULT_PARTNER_TERMS.percent}::int, ${DEFAULT_PARTNER_TERMS.months}::int))` : sql``}
-    ORDER BY coalesce(c.earned, 0) DESC, coalesce(m.merchants, 0) DESC, p.created_at DESC
+      ${search ? sql`AND (p.name ILIKE ${likePattern(search)} OR p.referral_code ILIKE ${likePattern(search)} OR p.phone ILIKE ${likePattern(search)})` : sql``}
+    ORDER BY p.terms_accepted_at DESC NULLS LAST, p.created_at DESC
     LIMIT ${limit}
   `);
   const partnerRows = rows.map((r) => ({
@@ -208,6 +216,7 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
     joinedAt: r.joined_at as string | null,
     merchants: Number(r.merchants),
     paying: Number(r.paying),
+    visits: Number(r.visits),
     earned: egp(r.earned),
     paid: egp(r.paid),
     balance: egp(r.balance),
@@ -243,9 +252,9 @@ export type AdminPayoutRow = {
   reviewedAt: string | null;
 };
 
-/** Withdrawal requests, open ones first. Full destination, so only for `canManageUsers`: admins pay from it. */
+/** Withdrawal requests, open ones first; or all of one partner, newest first. Full destination, so only for `canManageUsers`: admins pay from it. */
 export async function listReferralPayoutsForAdmin(
-  view: "open" | "done" = "open",
+  view: "open" | "done" | { partnerId: string } = "open",
   q: Queryable = db,
 ): Promise<AdminPayoutRow[]> {
   const rows = await q
@@ -269,8 +278,14 @@ export async function listReferralPayoutsForAdmin(
     .from(referralPayouts)
     .innerJoin(partners, eq(partners.id, referralPayouts.referrerSellerId))
     .leftJoin(sellers, eq(sellers.id, referralPayouts.referrerSellerId))
-    .where(view === "open" ? eq(referralPayouts.status, "requested") : inArray(referralPayouts.status, ["paid", "rejected"]))
-    .orderBy(view === "open" ? asc(referralPayouts.createdAt) : desc(referralPayouts.reviewedAt))
+    .where(
+      typeof view === "object"
+        ? eq(referralPayouts.referrerSellerId, view.partnerId)
+        : view === "open"
+          ? eq(referralPayouts.status, "requested")
+          : inArray(referralPayouts.status, ["paid", "rejected"]),
+    )
+    .orderBy(view === "open" ? asc(referralPayouts.createdAt) : desc(view === "done" ? referralPayouts.reviewedAt : referralPayouts.createdAt))
     .limit(200);
   return rows.map(({ payout, partnerName, partnerPhone, partnerStatus, checkedName, available }) => {
     const parsed = payoutRequestSchema.safeParse(payout.destination);

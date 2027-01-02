@@ -1,9 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { getClientIp } from "@workspace/lib/http/client-ip";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
 import { authError, readEmail, type AuthError } from "@/lib/auth/auth.lib";
@@ -20,8 +22,11 @@ export async function logIn(input: { email: string; password: string; next?: str
   if (!email) return { error: "invalid_email" };
   const ip = getClientIp(await headers()) ?? "unknown";
   if (!(await perAddress.consume(ip)).ok || !(await perAccount.consume(`${ip}:${email}`)).ok) return { error: "rate_limited" };
-  const { error } = await (await createClient()).auth.signInWithPassword({ email, password: String(input.password) });
-  if (!error) return redirect({ href: nextPath(input.next), locale: await getLocale() });
+  const { data, error } = await (await createClient()).auth.signInWithPassword({ email, password: String(input.password) });
+  if (!error) {
+    noteSignIn(after, "careers", data.user.id);
+    return redirect({ href: nextPath(input.next), locale: await getLocale() });
+  }
   const key = authError(error);
   if (key === "generic") logServerError("careers", "login failed", {}, error);
   return { error: key };

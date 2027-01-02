@@ -1,4 +1,5 @@
 import type { TodoCounts } from "@workspace/lib/admin";
+import type { TodayCounts } from "@workspace/lib/notifications";
 import type { AdminRole } from "@/lib/auth/middleware-types";
 
 /** The signed-in admin, shown in the sidebar footer. */
@@ -8,8 +9,10 @@ export interface SidebarUser {
 }
 
 export interface SidebarProps {
-  /** Work waiting on the team: the only thing a badge counts. */
+  /** Work waiting on the team: what a filled badge counts. */
   counts: TodoCounts;
+  /** New since midnight in Cairo, shown as "+4". Cached; the open page then keeps it live. */
+  today: TodayCounts | null;
   user: SidebarUser;
   /** Some groups are only for some roles. */
   role: AdminRole;

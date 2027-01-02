@@ -9,6 +9,8 @@ import {
   activePage,
   isActiveHref,
   linkCount,
+  linkToday,
+  sectionToday,
   menuPage,
   menuPages,
   pageMetadata,
@@ -41,15 +43,15 @@ const OLD_ADDRESSES = [
 ];
 
 describe("the menu", () => {
-  it("is the 33 links of the design, in their groups", () => {
+  it("is the 33 links the owner agreed on (F-215), in their groups", () => {
     expect(sidebarSections.map((section) => [section.title, section.links.map((entry) => entry.title)])).toEqual([
-      ["Overview", ["Home", "To do", "Analytics"]],
+      ["Overview", ["Home", "Notifications", "To do", "Analytics"]],
       ["Sellers", ["Sellers", "Stores", "Domains", "Messages"]],
-      ["Sales", ["Orders", "Carts", "Customers", "Products", "Categories", "Coupons"]],
-      ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing", "Partners"]],
-      ["Sales team", ["People", "Leads", "Conflicts and requests", "Templates", "Access"]],
+      ["Orders and products", ["Orders", "Customers", "Products", "Categories", "Coupons"]],
+      ["Partners and sales team", ["Partners", "People", "Leads", "Conflicts and requests", "Templates", "Access"]],
+      ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing"]],
       ["Services", ["Shipping", "Apps", "WhatsApp", "Marketing"]],
-      ["Tallaby", ["AI", "Blog", "Roadmap"]],
+      ["Tallaby", ["AI", "Blogs", "Roadmap"]],
       ["System", ["Audit log", "Health", "Settings"]],
     ]);
     expect(links).toHaveLength(33);
@@ -57,11 +59,12 @@ describe("the menu", () => {
   });
 
   it("shows the sales team only to admins who can manage users", () => {
-    const titles = (role: AdminRole) => visibleSections(role).map((section) => section.title);
-    const all = sidebarSections.map((section) => section.title);
-    expect(titles("admin")).toEqual(all);
-    expect(titles("super_admin")).toEqual(all);
-    expect(titles("moderator")).toEqual(all.filter((title) => title !== "Sales team"));
+    const keys = (role: AdminRole) => visibleSections(role).flatMap((section) => section.links.map((entry) => entry.key));
+    const all = links.map((entry) => entry.key);
+    expect(keys("admin")).toEqual(all);
+    expect(keys("super_admin")).toEqual(all);
+    expect(keys("moderator")).toEqual(all.filter((key) => !key.startsWith("sales")));
+    expect(keys("moderator")).toContain("referrals");
   });
 
   it("has unique keys and addresses", () => {
@@ -83,10 +86,11 @@ describe("addresses", () => {
 
   it("every bell link opens a page, with and without its ids", () => {
     const id = "3f0f6a0e-6a39-4a1b-9f3c-0d2a6c1b7e55";
-    const data = { productId: id, orderId: id, referrerId: id, requestId: id, count: 1 };
+    const data = { productId: id, orderId: id, referrerId: id, partnerId: id, userId: id, personName: "Omar", requestId: id, count: 1 };
     const hrefs = ADMIN_NOTIFICATION_TYPES.flatMap((type) => [
       adminNotificationHref({ type, sellerId: id, storeId: id, data }),
-      adminNotificationHref({ type, sellerId: null, storeId: null, data: {} }),
+      // A sign-in of a deleted account leads nowhere.
+      type === "product_sign_in" ? "/" : adminNotificationHref({ type, sellerId: null, storeId: null, data: {} }),
     ]);
     expect(hrefs.filter((href) => href === null || !resolves(href))).toEqual([]);
   });
@@ -115,6 +119,9 @@ describe("active link", () => {
     const expected: Record<string, string> = {
       "/": "home",
       "/account-deletions": "todo",
+      "/notifications": "notifications",
+      "/pending-carts": "orders",
+      "/store-blogs": "blog",
       "/store-top-ups": "wallets",
       "/wallets/sellers/1": "wallets",
       "/fulfillment/abc": "shipping",
@@ -147,13 +154,15 @@ describe("active link", () => {
 
 describe("shared tab bars", () => {
   const PAIRS = [
+    ["/orders", "/pending-carts"],
     ["/categories", "/brands"],
-    ["/wallets", "/store-top-ups"],
     ["/referrals", "/affiliate"],
+    ["/wallets", "/store-top-ups"],
     ["/shipping", "/fulfillment"],
     ["/integrations", "/app-requests"],
     ["/ad-requests", "/freelancers"],
     ["/ai-usage", "/ai-messages", "/chat-accounts", "/mate-questions"],
+    ["/blog", "/store-blogs"],
     ["/roadmap", "/theme-requests", "/theme-reviews"],
   ];
 
@@ -163,7 +172,7 @@ describe("shared tab bars", () => {
   });
 
   it("is not on detail pages or pages of their own", () => {
-    for (const href of ["/", "/orders", "/todo", "/account-deletions", "/fulfillment/abc", "/fulfillment/plans", "/affiliate/1", "/wallets/sellers/1", "/theme-requests/1", "/referrals/1"]) {
+    for (const href of ["/", "/orders/1", "/notifications", "/todo", "/account-deletions", "/fulfillment/abc", "/fulfillment/plans", "/affiliate/1", "/wallets/sellers/1", "/theme-requests/1", "/referrals/1"]) {
       expect(sectionTabs(href), href).toBeNull();
     }
   });
@@ -176,7 +185,19 @@ describe("badges", () => {
     expect(linkCount(link("apps"), counts)).toBe(5);
     expect(linkCount(link("domains"), counts)).toBe(0);
     expect(linkCount(link("todo"), counts)).toBe(15);
-    for (const key of ["customers", "carts", "orders", "stores"]) expect(link(key).pages.every((page) => !page.todo), key).toBe(true);
+    for (const key of ["customers", "orders", "stores", "notifications"]) expect(link(key).pages.every((page) => !page.todo), key).toBe(true);
+  });
+
+  it("new today is shown beside sellers, orders and partners only", () => {
+    const today = { sellers: 1, orders: 2, partners: 3 };
+    expect(links.flatMap((entry) => (linkToday(entry, today) ? [[entry.key, linkToday(entry, today)]] : []))).toEqual([
+      ["sellers", 1],
+      ["orders", 2],
+      ["referrals", 3],
+    ]);
+    // A closed group shows its links' numbers.
+    expect(visibleSections("admin").map((section) => sectionToday(section, today)).filter(Boolean)).toEqual([1, 2, 3]);
+    expect(linkToday(link("orders"), null)).toBe(0);
   });
 
   it("each type is counted on one page besides To do, or handled from To do", () => {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, Phone, ShoppingCart, Store, UserRound, Wallet } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
-import { CopyButton, Panel, PanelBody, PanelHeader, date, money } from "@/components/admin-ui";
+import { CopyButton, Panel, PanelBody, PanelHeader, dateTime, money } from "@/components/admin-ui";
 import { EntityAvatar } from "./entity-avatar";
 import { EntityChipList, liveDot, storeTone } from "./entity-chip";
 import { customerHref, ordersHref, sellerHref, sellerWalletHref, storeHref } from "./entity-href.lib";
@@ -44,7 +44,7 @@ export function PersonCard({
             <p dir="auto" title={name} className="truncate text-left font-semibold group-hover:underline">
               {name}
             </p>
-            <p className="text-xs text-muted-foreground">{user.createdAt ? `Joined ${date(user.createdAt)}` : "Account"}</p>
+            <p className="text-xs text-muted-foreground">{user.createdAt ? `Joined ${dateTime(user.createdAt)}` : "Account"}</p>
           </div>
         </Link>
 

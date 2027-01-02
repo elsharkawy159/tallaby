@@ -12,6 +12,7 @@ import { revalidatePath } from "next/cache";
 import { storeRedirect } from "@/i18n/store-navigation.server";
 import { getLocale } from "next-intl/server";
 import { appLocaleFor } from "@workspace/lib/i18n/store-languages";
+import { noteShopperSignIn } from "@/lib/auth/note-shopper-sign-in.server";
 import { getAuthUser, getAuthUserDisplay } from "@/lib/auth/current-user";
 import type { AuthenticatedUserDisplay } from "@/lib/auth/auth-user.types";
 
@@ -115,10 +116,11 @@ export async function signInAction({
   password: string;
 }) {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     return { success: false, message: error.message };
   }
+  await noteShopperSignIn(data.user.id);
 
   // Merge guest account data if guest was using the app
   try {
@@ -325,6 +327,7 @@ export async function signUpUser(data: {
     // immediately (a session is returned) - merge any guest data now, the
     // same way signInAction does for the password sign-in path.
     if (signUpData.session) {
+      await noteShopperSignIn(signUpData.user?.id);
       try {
         const { mergeGuestAccount } = await import("./merge-guest-account");
         await mergeGuestAccount();

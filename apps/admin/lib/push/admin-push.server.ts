@@ -12,7 +12,15 @@ import {
   sql,
   users,
 } from "@workspace/db";
-import { adminNotificationHref, type NotificationItem } from "@workspace/lib/notifications";
+import {
+  DEFAULT_MUTED_TOPICS,
+  adminNotificationHref,
+  alertsDevice,
+  parseMutedTopics,
+  type AdminTopic,
+  type NotificationItem,
+} from "@workspace/lib/notifications";
+import { withActivityNames } from "@workspace/lib/notifications/server";
 import {
   clipPushText,
   parseVapidConfig,
@@ -26,7 +34,8 @@ import { describeAdminNotification } from "@/app/(dashboard)/_components/layout/
 
 /**
  * Admin push alerts (ROADMAP.md F-06e, 0131): every admin bell row is pushed
- * to every browser/device an admin turned alerts on for. The table is
+ * to every browser/device an admin turned alerts on for, but the topics that
+ * device muted (F-215). The table is
  * server-only; callers pass the user id from the admin session, never from the
  * client. Sending re-checks in the database that each device's owner is still
  * a verified, unsuspended admin.
@@ -83,10 +92,29 @@ export async function saveAdminPushSubscription(
 export async function deleteAdminPushSubscription(userId: string, endpoint: string): Promise<void> {
   await db
     .delete(adminPushSubscriptions)
-    .where(and(eq(adminPushSubscriptions.userId, userId), eq(adminPushSubscriptions.endpoint, endpoint)));
+    .where(ownDevice(userId, endpoint));
 }
 
-type AdminDevice = { id: string; endpoint: string; p256dh: string; auth: string };
+const ownDevice = (userId: string, endpoint: string) =>
+  and(eq(adminPushSubscriptions.userId, userId), eq(adminPushSubscriptions.endpoint, endpoint));
+
+/** What the admin's own device is not alerted about (F-215, 0267). */
+export async function getMutedTopics(userId: string, endpoint: string): Promise<AdminTopic[]> {
+  const [device] = await db.select({ muted: adminPushSubscriptions.mutedTopics }).from(adminPushSubscriptions).where(ownDevice(userId, endpoint));
+  return parseMutedTopics(device?.muted) ?? [...DEFAULT_MUTED_TOPICS];
+}
+
+/** False when this isn't a saved device of this admin. */
+export async function setMutedTopics(userId: string, endpoint: string, topics: AdminTopic[]): Promise<boolean> {
+  const saved = await db
+    .update(adminPushSubscriptions)
+    .set({ mutedTopics: topics, updatedAt: sql`now()` })
+    .where(ownDevice(userId, endpoint))
+    .returning({ id: adminPushSubscriptions.id });
+  return saved.length > 0;
+}
+
+type AdminDevice = { id: string; endpoint: string; p256dh: string; auth: string; mutedTopics: string[] };
 
 /** Devices of users who are still verified, unsuspended admins (optionally one user). */
 async function loadAdminDevices(userId?: string): Promise<AdminDevice[]> {
@@ -96,6 +124,7 @@ async function loadAdminDevices(userId?: string): Promise<AdminDevice[]> {
       endpoint: adminPushSubscriptions.endpoint,
       p256dh: adminPushSubscriptions.p256dh,
       auth: adminPushSubscriptions.auth,
+      mutedTopics: adminPushSubscriptions.mutedTopics,
     })
     .from(adminPushSubscriptions)
     .innerJoin(users, eq(users.id, adminPushSubscriptions.userId))
@@ -166,6 +195,25 @@ async function claimPendingRows(limit: number): Promise<{ expired: number; rows:
   };
 }
 
+/** What one device gets of the claimed rows: the newest few it isn't muted for, and one alert that sums up the rest. */
+export function devicePayloads(rows: ClaimedRow[], mutedTopics: readonly string[]): PushPayload[] {
+  const wanted = rows.filter((row) => alertsDevice(mutedTopics, row));
+  const payloads = wanted.slice(-PER_DEVICE_MAX).map(adminPushPayload);
+  const skipped = wanted.length - payloads.length;
+  if (skipped === 0) return payloads;
+  return [
+    {
+      title: `${skipped} more notification${skipped === 1 ? "" : "s"}`,
+      body: "Open the notifications page to see everything that happened.",
+      url: "/notifications",
+      tag: "tallaby-admin-summary",
+      lang: "en",
+      dir: "ltr",
+    },
+    ...payloads,
+  ];
+}
+
 /** One admin bell row → push text (the bell's own English copy and link). */
 export function adminPushPayload(row: Pick<ClaimedRow, "id" | "type" | "data" | "sellerId" | "storeId">): PushPayload {
   const { title, body } = describeAdminNotification(row);
@@ -206,23 +254,11 @@ export async function dispatchAdminPushes(limit: number = PUSH_CLAIM_LIMIT): Pro
   const devices = await loadAdminDevices();
   if (devices.length === 0) return { enabled: true, ...empty, expired, claimed: rows.length };
 
-  const shown = rows.slice(-PER_DEVICE_MAX);
-  const payloads: PushPayload[] = shown.map(adminPushPayload);
-  const skipped = rows.length - shown.length;
-  if (skipped > 0) {
-    payloads.unshift({
-      title: `${skipped} more notification${skipped === 1 ? "" : "s"}`,
-      body: "Open the admin bell to see everything that happened.",
-      url: "/",
-      tag: "tallaby-admin-summary",
-      lang: "en",
-      dir: "ltr",
-    });
-  }
-
-  const jobs: WebPushJob[] = devices.flatMap((device) =>
-    payloads.map((payload) => ({ ...device, payload, urgent: payload.tag !== "tallaby-admin-summary" })),
+  const named = await withActivityNames(rows);
+  const jobs: WebPushJob[] = devices.flatMap(({ mutedTopics, ...device }) =>
+    devicePayloads(named, mutedTopics).map((payload) => ({ ...device, payload, urgent: payload.tag !== "tallaby-admin-summary" })),
   );
+  if (jobs.length === 0) return { enabled: true, ...empty, expired, claimed: rows.length };
   const result = await sendAll(config, jobs);
   return { enabled: true, expired, claimed: rows.length, deliveries: jobs.length, ...result };
 }
@@ -234,14 +270,14 @@ export async function sendAdminTestPush(userId: string): Promise<{ sent: number;
   const devices = await loadAdminDevices(userId);
   const payload: PushPayload = {
     title: "Tallaby Admin alerts are on",
-    body: "You'll get an alert like this for every new admin notification.",
+    body: "You'll get an alert like this for what you chose on the notifications page.",
     url: "/",
     tag: "tallaby-admin-test",
     lang: "en",
     dir: "ltr",
   };
   const result = devices.length
-    ? await sendAll(config, devices.map((device) => ({ ...device, payload, urgent: false })))
+    ? await sendAll(config, devices.map(({ id, endpoint, p256dh, auth }) => ({ id, endpoint, p256dh, auth, payload, urgent: false })))
     : { sent: 0 };
   return { sent: result.sent, devices: devices.length };
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Contact } from "lucide-react";
 import { CallButton, EmailButton, WhatsAppButton } from "@workspace/ui/components/contact-buttons";
-import { AdminPage, PageSkeleton, Pill, StatusBadge, date } from "@/components/admin-ui";
+import { AdminPage, PageSkeleton, Pill, StatusBadge, dateTime } from "@/components/admin-ui";
 import { IdentityHeader } from "../../../_components/entity/identity-header";
 import { menuPage } from "../../../_components/layout/sidebar.config";
 import { salesContent } from "../../_components/sales-content";
@@ -55,7 +55,7 @@ async function LeadContent({ params }: PageProps) {
                       <bdi>{lead.contactName}</bdi> ·{" "}
                     </>
                   )}
-                  {LEADS_COPY.lead.added(date(lead.createdAt))}
+                  {LEADS_COPY.lead.added(dateTime(lead.createdAt))}
                 </>
               }
               contact={

@@ -1,5 +1,6 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
+import { noteSignIn } from "@workspace/lib/notifications/server";
 import type { User } from "@supabase/supabase-js";
 import { db, eq, sellers } from "@workspace/db";
 import { createClient } from "@/supabase/server";
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    noteSignIn(after, "dashboard", user?.id);
     return finish(go, next, user);
   }
 
