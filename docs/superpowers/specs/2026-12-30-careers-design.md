@@ -26,9 +26,10 @@ Roles are given in `hr_members`; a person can have several. Being assigned to a 
 | Recruiter | assigned, sends for approval | assigned jobs | yes | yes | no | yes | all, after their own |
 | Hiring manager | reads assigned | reads assigned jobs | no | yes | no | yes | all, after their own |
 | Interviewer | none | only those they review | no | no | no | no | their own |
+| Tallaby admin | as HR manager | all | yes | yes | yes | yes | all |
 | Administrator | none | none | no | no | no | no | none |
 
-An administrator manages the team and departments only, and sees no applicant. A Tallaby admin (`users.role` admin or super_admin) is an administrator here without a row, so the first roles can be given. Every role change is in `hr_events`.
+An administrator manages the team and departments only, and sees no applicant. A Tallaby admin (`users.role` admin or super_admin, verified) is an administrator and an HR manager here without being added (owner, 2027-01-02). Their first visit adds a `hr_members` row with no roles; the access itself is read from the account each time and ends with it. Every role change is in `hr_events`.
 
 ## Forms
 

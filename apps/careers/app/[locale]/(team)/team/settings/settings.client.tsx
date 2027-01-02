@@ -103,7 +103,7 @@ export function Team({ members, me }: { members: Member[]; me: string }) {
             <IconButton aria-label={t("edit", { name: member.name })} onClick={() => { save.reset(); setEditing(member); }}>
               <Pencil aria-hidden />
             </IconButton>
-            {member.userId !== me && (
+            {member.userId !== me && !member.always && (
               <Confirm
                 trigger={
                   <IconButton aria-label={t("remove", { name: member.name })}>

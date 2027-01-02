@@ -3913,6 +3913,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2027-01-02 — F-203 Tallaby admins do everything in Careers (no migration; not deployed; no changelog)
+
+- **Asked by the owner:** a Tallaby admin shouldn't have to be added as an HR manager.
+- **Now:** a verified admin or super admin is an administrator and an HR manager there. It is read from the account on each request and ends with it. A team Administrator who isn't a Tallaby admin still sees no applicants.
+- **At deploy:** the careers app and the backend.
+
 ### 2027-01-02 — F-204 Locked pages behind a pop-up, Tallaby Pay for Plus and Pro only (owner request; no migration; not deployed; no changelog yet)
 
 - **Tallaby Pay:** on Free, Payment methods shows a Plus badge and a disabled "Turn on". A Free store that had turned it off could turn it on again (the rule of 2026-12-24): the page and the server now ask for Plus or Pro. A store that has it on keeps it on.

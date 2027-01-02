@@ -397,13 +397,30 @@ describe.skipIf(!TEST_DATABASE_URL)("careers (integration)", { timeout: 60_000 }
       expect(await c.removeMember(admin, outsider.userId)).toEqual({ ok: true });
       expect(await c.getAccess(outsider.userId)).toBeNull();
     });
-    it("lets a Tallaby admin in as an administrator, unless suspended", async () => {
+    it("lets a Tallaby admin do everything without being added, until the account loses it", async () => {
       const id = randomUUID();
       await createAuthUsers(id);
       await d.db.insert(d.users).values({ id, isGuest: false, email: `boss-${id}@example.test`, role: "admin", isVerified: true });
-      expect((await c.getAccess(id))!.roles).toEqual(["admin"]);
+      const boss = (await c.getAccess(id))!;
+      expect(boss.roles).toEqual(["admin", "hr_manager"]);
+      expect(await names(boss)).toEqual(await names(hr));
+      expect((await c.getJob(boss, main))!.pay).toBeDefined();
+      // What needs a row on the team works too.
+      expect(await c.saveView(boss, "Mine", `job=${main}`)).toEqual({ ok: true });
+      const { id: application } = await applicationOf(main, "dina");
+      const before = (await c.getApplication(boss, application))!.reviewers.map(({ userId }) => userId);
+      expect(await c.setReviewers(boss, application, [...before, id])).toEqual({ ok: true });
+      expect(await c.setReviewers(boss, application, before)).toEqual({ ok: true });
+      expect(await c.assignRecruiter(boss, [application], id)).toEqual({ ok: true });
+      expect(await c.assignRecruiter(boss, [application], null)).toEqual({ ok: true });
+      // Editing them saves no role that would outlive the account's.
+      expect(await c.saveMember(boss, { email: `boss-${id}@example.test`, name: "QA boss", roles: ["admin", "hr_manager"] })).toEqual({ ok: true });
+      expect((await c.listMembers(boss)).find(({ userId }) => userId === id)).toMatchObject({ name: "QA boss", roles: ["admin", "hr_manager"], always: true });
       await d.db.update(d.users).set({ isSuspended: true }).where(eq(d.users.id, id));
       expect(await c.getAccess(id)).toBeNull();
+      await d.db.update(d.users).set({ isSuspended: false, role: "customer" }).where(eq(d.users.id, id));
+      expect(await c.getAccess(id)).toBeNull();
+      expect((await c.listMembers(admin)).some(({ userId }) => userId === id)).toBe(false);
     });
     it("keeps departments a tree", async () => {
       const find = async (en: string) => (await c.listDepartments()).find(({ name }) => name.en === en)!;

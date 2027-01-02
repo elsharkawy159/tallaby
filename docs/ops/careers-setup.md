@@ -53,7 +53,7 @@ Settings › Secrets and variables › Actions:
 
 ## 6. The first roles
 
-Every Tallaby admin can open **Team & roles**, and nothing about applicants. Give yourself **HR manager** there to make jobs and read applications. Each person needs a Tallaby account first.
+Every Tallaby admin can do everything here, without being added. Give other people their roles in **Settings › Hiring team**. Each person needs a Tallaby account first.
 
 ## 7. Check it
 

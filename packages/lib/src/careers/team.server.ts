@@ -1,24 +1,22 @@
 import { asc, count, db, eq, hrDepartments, hrJobMembers, hrJobs, hrMembers, isNull, sql, users } from "@workspace/db";
 import { CAREERS_ROLES, mayHire, mayManageDepartments, mayManageTeam, type Access, type CareersRole } from "./access.lib";
-import { logEvent, refuse, type Result } from "./access.server";
+import { logEvent, membersNow, refuse, rolesToSave, type Result, type TeamMember } from "./access.server";
 import { isUuid, wordsSchema, type Words } from "./careers.lib";
 import { z } from "zod";
 
 /** The people who hire, and the departments (0244). */
 
-export type Member = { userId: string; name: string; email: string | null; roles: CareersRole[] };
+export type Member = TeamMember;
 
 export async function listMembers(access: Access): Promise<Member[]> {
   if (!mayManageTeam(access)) return [];
-  const rows = await db.select({ userId: hrMembers.userId, name: hrMembers.name, email: users.email, roles: hrMembers.roles }).from(hrMembers).innerJoin(users, eq(users.id, hrMembers.userId)).orderBy(asc(hrMembers.name));
-  return rows as Member[];
+  return membersNow(db);
 }
 
 /** Names to pick from when a job or an application needs someone. */
 export async function listColleagues(access: Access): Promise<{ userId: string; name: string; roles: CareersRole[] }[]> {
   if (!mayHire(access)) return [];
-  const rows = await db.select({ userId: hrMembers.userId, name: hrMembers.name, roles: hrMembers.roles }).from(hrMembers).orderBy(asc(hrMembers.name));
-  return (rows as { userId: string; name: string; roles: CareersRole[] }[]).filter(mayHire);
+  return (await membersNow(db)).filter(mayHire).map(({ userId, name, roles }) => ({ userId, name, roles }));
 }
 
 const memberSchema = z.object({
@@ -27,14 +25,15 @@ const memberSchema = z.object({
   roles: z.array(z.enum(CAREERS_ROLES)).min(1).transform((roles) => CAREERS_ROLES.filter((role) => roles.includes(role))),
 });
 
-/** Gives an existing Tallaby account these roles, and only these. */
+/** Gives an existing Tallaby account these roles, and only these. A Tallaby admin keeps theirs whatever is chosen. */
 export async function saveMember(access: Access, input: unknown): Promise<Result> {
   if (!mayManageTeam(access)) return refuse("not_allowed");
   const parsed = memberSchema.safeParse(input);
   if (!parsed.success) return refuse("invalid");
-  const { email, name, roles } = parsed.data;
-  const [user] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email} AND ${users.isGuest} = false`);
+  const { email, name } = parsed.data;
+  const [user] = await db.select({ id: users.id, role: users.role, isVerified: users.isVerified, isSuspended: users.isSuspended }).from(users).where(sql`lower(${users.email}) = ${email} AND ${users.isGuest} = false`);
   if (!user) return refuse("no_account");
+  const roles = rolesToSave(parsed.data.roles, user);
   await db.transaction(async (tx) => {
     const [before] = await tx.select({ roles: hrMembers.roles }).from(hrMembers).where(eq(hrMembers.userId, user.id)).for("update");
     await tx.insert(hrMembers).values({ userId: user.id, name, roles }).onConflictDoUpdate({ target: hrMembers.userId, set: { name, roles, updatedAt: sql`now()` as unknown as string } });

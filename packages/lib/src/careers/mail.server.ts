@@ -50,7 +50,8 @@ export async function takeCareersMail(limit = 20): Promise<CareersMail[]> {
         LEFT JOIN users u ON u.id = hm.user_id
        WHERE m.sent_at IS NULL AND m.next_attempt_at <= now() AND m.attempts < ${ATTEMPTS} AND m.due_at > now() - interval '1 day'
          AND (i.id IS NULL OR i.starts_at > now())
-         AND CASE WHEN m.member_id IS NULL THEN c.email IS NOT NULL ELSE u.email IS NOT NULL AND u.is_suspended IS NOT TRUE AND hm.roles <> '{admin}' END
+         AND CASE WHEN m.member_id IS NULL THEN c.email IS NOT NULL ELSE u.email IS NOT NULL AND u.is_suspended IS NOT TRUE
+               AND (hm.roles && '{hr_manager,recruiter,hiring_manager,interviewer}' OR (u.role::text IN ('admin', 'super_admin') AND u.is_verified)) END
        ORDER BY m.next_attempt_at
        LIMIT ${limit}
        FOR UPDATE OF m SKIP LOCKED

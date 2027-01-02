@@ -1,7 +1,7 @@
 import { and, asc, db, eq, hrApplications, hrCandidates, hrEmails, hrInterviewers, hrInterviews, hrJobs, hrJobStages, hrMembers, hrReviewers, sql } from "@workspace/db";
 import { z } from "zod";
-import { jobRights, mayHire, type Access, type CareersRole } from "./access.lib";
-import { inIds, logEvent, refuse, type CareersEvent, type Result, type Tx } from "./access.server";
+import { jobRights, mayHire, type Access } from "./access.lib";
+import { inIds, logEvent, membersNow, refuse, type CareersEvent, type Result, type Tx } from "./access.server";
 import { rightsOn, seesApplication } from "./applications.server";
 import { END_STAGES, isUuid, type StageKind, type Words } from "./careers.lib";
 import { interviewSchema, momentAt, reminderAt, type InterviewKind, type InterviewMode, type InterviewReply, type InterviewStatus } from "./interviews.lib";
@@ -71,7 +71,7 @@ async function holdApplication(tx: Tx, applicationId: string) {
 
 /** Why these people can't be there then, or null. Holds their rows, so two interviews made together can't both take someone's hour. */
 async function problemWith(tx: Tx, { values, interviewers }: Checked, applicationId: string, except: string | null) {
-  const members = (await tx.select({ roles: hrMembers.roles }).from(hrMembers).where(inIds(hrMembers.userId, interviewers)).orderBy(hrMembers.userId).for("update")) as { roles: CareersRole[] }[];
+  const members = await membersNow(tx, interviewers, true);
   if (members.length !== interviewers.length || !members.every(mayHire)) return "invalid" as const;
   const [clash] = await tx
     .select({ id: hrInterviews.id })

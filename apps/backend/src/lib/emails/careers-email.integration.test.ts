@@ -136,6 +136,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("careers emails (database)", { t
       await queue("interview_changed", memberId);
       await sendCareersEmails();
       expect([...mine(), ...team()]).toEqual([]);
+      // No role of their own: only a Tallaby admin's account opens the team to them.
+      await db.update(hrMembers).set({ roles: [] }).where(eq(hrMembers.userId, memberId));
+      await sendCareersEmails();
+      expect(team()).toEqual([]);
+      await db.update(users).set({ role: "admin", isVerified: true }).where(eq(users.id, memberId));
+      await sendCareersEmails();
+      expect(team()).toHaveLength(1);
+      await db.update(users).set({ role: "customer" }).where(eq(users.id, memberId));
+      box.mails.length = 0;
       await db.update(hrMembers).set({ roles: ["interviewer"] }).where(eq(hrMembers.userId, memberId));
       await db.update(hrInterviews).set({ startsAt: ago(1) }).where(eq(hrInterviews.id, interviewId));
       await sendCareersEmails();

@@ -1,7 +1,7 @@
-import { and, db, eq, hrApplications, hrEvaluations, hrInterviewers, hrInterviews, hrMembers, hrReviewers, hrScorecardVersions, sql } from "@workspace/db";
+import { and, db, eq, hrApplications, hrEvaluations, hrInterviewers, hrInterviews, hrReviewers, hrScorecardVersions, sql } from "@workspace/db";
 import { z } from "zod";
-import { mayHire, type Access, type CareersRole } from "./access.lib";
-import { inIds, logEvent, refuse, type Result } from "./access.server";
+import { mayHire, type Access } from "./access.lib";
+import { inIds, logEvent, membersNow, refuse, type Result } from "./access.server";
 import { rightsOn } from "./applications.server";
 import { currentScorecard } from "./jobs.server";
 import { ratingsSchema, reviewScore, unratedCriteria, type Criterion, type Ratings } from "./scores.lib";
@@ -60,7 +60,7 @@ export async function setReviewers(access: Access, applicationId: string, input:
   const wanted = [...new Set(parsed.data)];
   return db.transaction(async (tx) => {
     await tx.select({ id: hrApplications.id }).from(hrApplications).where(eq(hrApplications.id, applicationId)).for("update");
-    const members = (await tx.select({ roles: hrMembers.roles }).from(hrMembers).where(inIds(hrMembers.userId, wanted))) as { roles: CareersRole[] }[];
+    const members = await membersNow(tx, wanted);
     if (members.length !== wanted.length || !members.every(mayHire)) return refuse("invalid");
     const before = (await tx.select({ userId: hrReviewers.userId }).from(hrReviewers).where(eq(hrReviewers.applicationId, applicationId))).map(({ userId }) => userId);
     if ([...before].sort().join() === [...wanted].sort().join()) return { ok: true };
