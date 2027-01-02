@@ -37,7 +37,7 @@ Tallaby has three plans: Starter, which is free, with no subscription and a smal
 
 On Starter, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.
 
-Everything else is the same. No plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on. A store that already had Tallaby Pay keeps it on Starter.
+Everything else is the same. No plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on. If Tallaby Pay is already on in your store, it stays on when you move to Starter, until you turn it off.
 
 ## Prices in your currency
 

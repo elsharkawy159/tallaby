@@ -9,6 +9,7 @@ import { ExternalLink, LoaderCircle } from "lucide-react";
 import { isValidSpreadsheetId, spreadsheetUrl } from "@workspace/lib/integrations";
 import type { StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import { SheetFooter } from "@workspace/ui/components/sheet";
+import { PlanGate } from "@/components/dashboard/plan-gate.client";
 import { PlanLockCard } from "@/components/dashboard/plan-lock-card";
 import { Note, SellerButton } from "@/components/seller-ui";
 import { APP_DRAWER_FOOTER_CLASS } from "./app-drawer.lib";
@@ -26,7 +27,7 @@ export function GoogleSheetsPanel({
   current,
   readOnly,
   canConnect = true,
-  locked = false,
+  locked: outOfPlan = false,
   onRemoved,
   onClose,
 }: {
@@ -44,6 +45,9 @@ export function GoogleSheetsPanel({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const connected = Boolean(current?.credentialsSaved);
+  // Something to open or disconnect stays usable under the lock; otherwise the panel shows behind the pop-up.
+  const gated = outOfPlan && !current;
+  const locked = outOfPlan && !gated;
   const sheetId = isValidSpreadsheetId(current?.details.spreadsheetId) ? current!.details.spreadsheetId! : null;
 
   const createSheet = () => {
@@ -86,7 +90,7 @@ export function GoogleSheetsPanel({
     });
   };
 
-  return (
+  const panel = (
     <>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-[18px]">
         {locked && <PlanLockCard feature="googleSheets" isOwner={canConnect} paused={connected} />}
@@ -150,5 +154,12 @@ export function GoogleSheetsPanel({
         )}
       </SheetFooter>
     </>
+  );
+  return gated ? (
+    <PlanGate feature="googleSheets" isOwner={canConnect}>
+      {panel}
+    </PlanGate>
+  ) : (
+    panel
   );
 }

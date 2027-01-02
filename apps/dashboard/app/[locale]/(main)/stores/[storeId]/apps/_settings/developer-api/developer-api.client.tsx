@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Code2 } from "lucide-react";
+import { PlanGate } from "@/components/dashboard/plan-gate.client";
 import { PlanLockCard } from "@/components/dashboard/plan-lock-card";
 import { Note, SectionCard } from "@/components/seller-ui";
 import { formatNumber } from "@/lib/i18n/format";
@@ -26,16 +27,18 @@ export function DeveloperApiApp({
 }) {
   const t = useTranslations("developerApi");
   const locale = useLocale();
-  // On a plan without the API, only what the store already has stays listed, to stop or delete it.
-  const locked = screen.locked !== false;
+  const hasNothing = screen.keys?.length === 0 && (screen.webhooks.state === "not_available" || (screen.webhooks.state === "ready" && screen.webhooks.list.length === 0));
+  // On a plan without the API, what the store already has stays listed, to stop or delete it. With nothing, the page shows behind the pop-up.
+  const gated = screen.locked !== false && hasNothing;
+  const locked = screen.locked !== false && !gated;
   const showKeys = !locked || screen.keys === null || screen.keys.length > 0;
   const showWebhooks = !locked || screen.webhooks.state === "error" || (screen.webhooks.state === "ready" && screen.webhooks.list.length > 0);
 
-  return (
+  const page = (
     <div data-clarity-mask="true" className="flex min-w-0 flex-col gap-5">
       {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
 
-      {screen.locked && <PlanLockCard feature="developerApi" isOwner paused={screen.locked.paused} />}
+      {screen.locked && locked && <PlanLockCard feature="developerApi" isOwner paused={screen.locked.paused} />}
 
       {showKeys && <SectionCard icon={Code2} title={t("address.title")} description={t("address.description")}>
         <CopyBox value={API_BASE_URL} />
@@ -59,5 +62,12 @@ export function DeveloperApiApp({
       {showKeys && <ApiKeysCard storeId={storeId} storeName={storeName} keys={screen.keys} readOnly={readOnly} canAdd={!locked} />}
       {showWebhooks && <WebhooksCard storeId={storeId} webhooks={screen.webhooks} docsHref={screen.docs.webhooks} readOnly={readOnly} canAdd={!locked} />}
     </div>
+  );
+  return gated ? (
+    <PlanGate feature="developerApi" isOwner>
+      {page}
+    </PlanGate>
+  ) : (
+    page
   );
 }

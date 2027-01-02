@@ -9,13 +9,15 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { affiliateOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { MiniStats } from "@/app/[locale]/(main)/orders/orders-ui";
+import { PlanGate } from "@/components/dashboard/plan-gate.client";
 import { MoneyText } from "@/components/money";
-import { EmptyState, Note, SectionCard, SellerButton, SellerCard } from "@/components/seller-ui";
+import { EmptyState, Note, SectionCard, SellerCard } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { formatMoneyMarked, formatNumber, moneyUnitText } from "@/lib/i18n/format";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
+import { sampleAffiliates } from "./affiliate-samples.lib";
 import { AddAffiliateButton, AffiliateList, CopyButton } from "./affiliates.client";
 
 type Params = Promise<{ storeId: string }>;
@@ -47,7 +49,7 @@ export async function AddAffiliateData({ params }: { params: Params }) {
 
 export async function AffiliatesData({ params }: { params: Params }) {
   const { store, sellerId, currency, inPlan, isOwner, can } = await loadPage((await params).storeId);
-  const [t, locale, domain, affiliates] = await Promise.all([
+  const [t, locale, domain, own] = await Promise.all([
     getTranslations("affiliates"),
     getLocale(),
     findActiveCustomDomainForSubdomain(store.subdomain),
@@ -55,21 +57,17 @@ export async function AffiliatesData({ params }: { params: Params }) {
   ]);
   const origin = storeUrl(store.subdomain, domain);
   const portal = affiliateOrigin();
-  // Only the owner can change the plan.
-  const upgrade = isOwner && (
-    <SellerButton asChild>
-      <Link href="/settings/plan">{t("plan.cta")}</Link>
-    </SellerButton>
-  );
+  // Nothing to manage on a plan without affiliates: the page shows with examples, behind the pop-up.
+  const gated = !inPlan && own.length === 0;
+  const affiliates = gated ? sampleAffiliates((n) => t("example", { n }), currency) : own;
 
   if (affiliates.length === 0) {
     return (
       <SellerCard>
         <EmptyState
           icon={UserPlus}
-          title={inPlan ? t("emptyTitle") : t("plan.title")}
-          description={inPlan ? t("emptyDescription") : t("plan.description")}
-          action={inPlan ? undefined : upgrade}
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
         />
       </SellerCard>
     );
@@ -79,9 +77,9 @@ export async function AffiliatesData({ params }: { params: Params }) {
   const sum = (key: "earned" | "owed") => inStoreCurrency.reduce((total, m) => total + (key === "owed" ? Math.max(m.owed, 0) : m[key]), 0);
   const money = (piastres: number) => <MoneyText locale={locale}>{formatMoneyMarked(piastres / 100, locale, { currency })}</MoneyText>;
 
-  return (
+  const page = (
     <>
-      {!inPlan && (
+      {!inPlan && !gated && (
         <Note tone="amber">
           {t("plan.paused")} {isOwner && <Link href="/settings/plan">{t("plan.cta")}</Link>}
         </Note>
@@ -116,5 +114,12 @@ export async function AffiliatesData({ params }: { params: Params }) {
         />
       </SectionCard>
     </>
+  );
+  return gated ? (
+    <PlanGate feature="affiliates" isOwner={isOwner} examples>
+      <div className="flex flex-col gap-(--s-gap-page)">{page}</div>
+    </PlanGate>
+  ) : (
+    page
   );
 }

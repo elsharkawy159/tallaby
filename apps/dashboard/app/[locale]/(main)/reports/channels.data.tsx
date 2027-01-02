@@ -4,6 +4,7 @@ import { EmptyState, Note, SellerButton } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { channelRows, type ChannelDetail, type ReportChannel } from "./report-channels.lib";
 import { ReportCard, type ReportContext } from "./report-page";
+import { SAMPLE_CHANNELS } from "./report-samples.lib";
 import { ShareList } from "./report-parts";
 import { getSalesByChannel } from "./reports.server";
 
@@ -20,12 +21,12 @@ const ICONS: Record<ReportChannel, LucideIcon> = {
 
 /** Reports › Sales channels (ROADMAP.md F-197): where the period's orders came from. */
 export async function ChannelsReport({ context }: { context: ReportContext }) {
-  const { store, sellerId, period, currency, format } = context;
+  const { store, sellerId, period, currency, format, sample } = context;
   const [t, tPlatform, tFrom, raw] = await Promise.all([
     getTranslations("reports"),
     getTranslations("home.sources.platforms"),
     getTranslations("orders.cameFrom"),
-    getSalesByChannel(sellerId, store.id, period, currency),
+    sample ? SAMPLE_CHANNELS : getSalesByChannel(sellerId, store.id, period, currency),
   ]);
   const rows = channelRows(raw ?? []);
   // `kind` says which list the label is a key of; the rest is a site's own name.

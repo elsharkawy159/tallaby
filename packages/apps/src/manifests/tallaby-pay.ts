@@ -34,7 +34,7 @@ export default defineApp({
   icon: { background: "#0A5C4F", foreground: "#FFFFFF", dark: true, image: "/logo/logo.png" },
   screenshots: [],
   pricing: { model: "free" },
-  // Turning it on is for Basic and Pro (owner, 2026-12-24); stores that already had it keep it (enableTallabyPay).
+  // Turning it on is for Basic and Pro (owner, 2026-12-24); a store that has it on keeps it on (enableTallabyPay).
   plans: ["basic", "pro"],
   developer: "tallaby",
   status: "live",

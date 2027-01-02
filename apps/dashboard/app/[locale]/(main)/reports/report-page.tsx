@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { planAllows } from "@workspace/lib/billing";
-import { PlanLockCard } from "@/components/dashboard/plan-lock-card";
+import { PlanGate } from "@/components/dashboard/plan-gate.client";
 import { MoneyText } from "@/components/money";
 import { OrdersLocked, StaffOrdersLocked } from "@/components/orders/orders-locked";
 import { PageContainer, PageHeader, SellerCard, SellerCardHeader } from "@/components/seller-ui";
@@ -38,6 +38,8 @@ export type ReportContext = {
   isOwner: boolean;
   /** The store's sales wait for the first top-up (F-68). Only a page that `opensLocked` sees true. */
   salesLocked: boolean;
+  /** The plan has no such report: show example numbers and read none of the store's (F-204). */
+  sample: boolean;
   query: ReportQuery;
   range: HomeRange;
   period: ReportPeriod;
@@ -115,15 +117,7 @@ export async function ReportPageContent({ name, params, searchParams, ownerOnly 
   if (lock.ordersLocked && !opensLocked) return staff ? <StaffOrdersLocked /> : <OrdersLocked lock={lock} />;
 
   // The store OWNER's plan, also for staff, before any report is read.
-  if (PAID_REPORTS.has(name) && !planAllows(await loadSeller(seller.sellerId), "advancedReports")) {
-    const t = await getTranslations("reports");
-    return (
-      <PageContainer>
-        <PageHeader title={t(`pages.${name}.title`)} description={t(`pages.${name}.description`)} />
-        <PlanLockCard feature="advancedReports" isOwner={!staff} />
-      </PageContainer>
-    );
-  }
+  const sample = PAID_REPORTS.has(name) && !planAllows(await loadSeller(seller.sellerId), "advancedReports");
 
   const [query, t, { currency, format }] = await Promise.all([searchParams, getTranslations("reports"), reportFormat(seller.sellerId, store.id)]);
   const range = parseHomeRange(query.range);
@@ -133,6 +127,7 @@ export async function ReportPageContent({ name, params, searchParams, ownerOnly 
     sellerId: seller.sellerId,
     isOwner: !staff,
     salesLocked: lock.ordersLocked,
+    sample,
     query,
     range,
     period: { start, end, days },
@@ -140,7 +135,7 @@ export async function ReportPageContent({ name, params, searchParams, ownerOnly 
     format,
   };
 
-  return (
+  const page = (
     <HomeRangeProvider range={range}>
       <PageContainer>
         <PageHeader
@@ -160,6 +155,13 @@ export async function ReportPageContent({ name, params, searchParams, ownerOnly 
         </RangePending>
       </PageContainer>
     </HomeRangeProvider>
+  );
+  return sample ? (
+    <PlanGate feature="advancedReports" isOwner={!staff} examples>
+      {page}
+    </PlanGate>
+  ) : (
+    page
   );
 }
 

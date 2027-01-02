@@ -2,7 +2,7 @@ import { planAllows, type PlanDates } from "@workspace/lib/billing";
 import { cheapestPlanWith } from "@workspace/lib/plans";
 
 /** The features only a paid plan has that show a lock in the dashboard (ROADMAP.md F-204). */
-export type LockedFeature = "developerApi" | "googleSheets" | "advancedReports";
+export type LockedFeature = "developerApi" | "googleSheets" | "advancedReports" | "affiliates";
 
 /** The plan a lock names: the cheapest one with the feature. */
 export type LockPlan = "basic" | "pro";

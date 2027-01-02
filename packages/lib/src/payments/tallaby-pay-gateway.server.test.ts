@@ -112,9 +112,20 @@ describe("enableTallabyPay", () => {
     expect(expired.writes).toEqual([]);
   });
 
-  it("lets a Free seller turn it back on when the store already had Tallaby Pay (kept, never taken away)", async () => {
-    // The previous row answers, so the plan is never read.
-    const { q, writes } = fakeDb([[EGP_STORE], [], [{ id: "row", config: { feePayer: "customer" } }], [FREE_SELLER]]);
+  it("refuses a Free seller who turned it off before, and lets them back on Plus with the old fee choice", async () => {
+    const off = { id: "row", status: "disconnected", config: { feePayer: "customer" } };
+    const free = fakeDb([[EGP_STORE], [], [off], [FREE_SELLER]]);
+    expect(await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, free.q)).toEqual({ success: false, error: "plan_required" });
+    expect(free.writes).toEqual([]);
+
+    const plus = fakeDb([[EGP_STORE], [], [off], [BASIC_SELLER]]);
+    const result = await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, plus.q);
+    expect(result).toMatchObject({ success: true, data: { tallabyPayFeePayer: "customer" } });
+  });
+
+  it("keeps it on for a Free seller whose store has it on", async () => {
+    // It is on already, so the plan is never read.
+    const { q, writes } = fakeDb([[EGP_STORE], [], [{ id: "row", status: "connected", config: { feePayer: "customer" } }], [FREE_SELLER]]);
     const result = await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, q);
     expect(result.success).toBe(true);
     if (!result.success) return;

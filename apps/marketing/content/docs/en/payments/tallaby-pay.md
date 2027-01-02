@@ -2,7 +2,7 @@
 title: Tallaby Pay
 description: Take online payments with no gateway account: turning on Tallaby Pay, the fee, when you get paid, withdrawals and refunds.
 order: 20
-updated: 2026-12-30
+updated: 2027-01-02
 keywords: [طلبي باي, سحب الفلوس, سحب الأموال, فلوسي, تقسيط, tallaby pay, withdraw, payout]
 sources:
   - packages/lib/src/tallaby-pay/release.lib.ts
@@ -18,7 +18,7 @@ Tallaby Pay lets your customers pay online without you opening a payment gateway
 
 It's on the Plus and Pro plans. It works in stores that sell in Egyptian pounds and have no other gateway connected.
 
-On Starter, you see **See plans** instead of **Turn on**. If your store already had Tallaby Pay, it stays on, and you can turn it off and on again on any plan.
+On Starter, it shows a **Plus** badge and **Turn on** is disabled. If Tallaby Pay is already on in your store, it stays on. Once you turn it off, you need Plus or Pro to turn it on again.
 
 1. Open **Store settings › Payment methods**.
 2. Press **Turn on** next to **Tallaby Pay**.

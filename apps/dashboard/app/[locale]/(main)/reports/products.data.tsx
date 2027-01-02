@@ -7,6 +7,7 @@ import { ProductThumb } from "../_components/home-ui";
 import { reportHref, ReportCard, type ReportContext } from "./report-page";
 import { ReportPager, shownPage } from "./report-parts";
 import { parseProductSort, parseProductView, parseReportPage, PRODUCT_SORTS, PRODUCT_VIEWS, REPORT_PRODUCTS_PAGE } from "./report-products.lib";
+import { sampleProducts } from "./report-samples.lib";
 import { NO_SALES } from "./report-series.lib";
 import { getDailySales, getProductCounts, getProductsReport } from "./reports.server";
 
@@ -14,19 +15,22 @@ const NUMBER = "font-montserrat tabular-nums";
 
 /** Reports › Products (ROADMAP.md F-197): what sold in the period, best or weakest first. */
 export async function ProductsReport({ context }: { context: ReportContext }) {
-  const { store, sellerId, period, currency, format, query } = context;
+  const { store, sellerId, period, currency, format, query, sample } = context;
   const view = parseProductView(query.view);
   const sort = parseProductSort(query.sort);
   const asked = parseReportPage(query.page);
-  const [t, report, counts, sales] = await Promise.all([
-    getTranslations("reports"),
-    getProductsReport(sellerId, store.id, period, currency, { locale: format.locale, view, sort, page: asked }),
-    getProductCounts(sellerId, store.id, period, currency),
-    getDailySales(sellerId, store.id, period, currency),
-  ]);
+  const t = await getTranslations("reports");
+  const readReport = async () => {
+    const [report, counts, sales] = await Promise.all([
+      getProductsReport(sellerId, store.id, period, currency, { locale: format.locale, view, sort, page: asked }),
+      getProductCounts(sellerId, store.id, period, currency),
+      getDailySales(sellerId, store.id, period, currency),
+    ]);
+    return { report, counts, totals: sales?.totals ?? NO_SALES };
+  };
+  const { report, counts, totals } = sample ? sampleProducts((n) => t("products.example", { n })) : await readReport();
   const rows = report?.rows ?? [];
   const total = report?.total ?? 0;
-  const totals = sales?.totals ?? NO_SALES;
   const href = (params: Record<string, string | null>) =>
     reportHref(context, "/products", { view: view === "best" ? null : view, sort: sort === "sales" ? null : sort, ...params });
 
@@ -88,6 +92,8 @@ export async function ProductsReport({ context }: { context: ReportContext }) {
                           <span className="line-clamp-2">{p.title || "—"}</span>
                           <small className="block font-normal text-(--s-subtle)">{t("products.deleted")}</small>
                         </span>
+                      ) : sample ? (
+                        <span className="line-clamp-2 min-w-0 font-semibold text-(--s-text)">{p.title}</span>
                       ) : (
                         <Link href={storeProductsHref(store.id, `/${p.productId}/edit`)} className="line-clamp-2 min-w-0 font-semibold text-(--s-text) hover:underline">
                           {p.title || "—"}

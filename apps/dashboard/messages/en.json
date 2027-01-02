@@ -850,6 +850,7 @@
       "weakestDescription": "Products your store shows now, least sold first",
       "bestEmpty": "No sales in this period",
       "weakestEmpty": "Your store shows no products",
+      "example": "Product {n}",
       "emptyDescription": "Try a longer period or add products to the store.",
       "sold": "Products sold",
       "unsold": "Products not sold",
@@ -6023,7 +6024,7 @@
         },
         "turnOffConfirm": {
           "title": "Turn off Tallaby Pay?",
-          "description": "\"Pay online (Tallaby Pay)\" will disappear from your checkout. Orders already paid still reach your earnings, and you can still withdraw them."
+          "description": "\"Pay online (Tallaby Pay)\" will disappear from your checkout. Orders already paid still reach your earnings, and you can still withdraw them. You need Plus or Pro to turn it on again."
         },
         "viewEarnings": "Earnings",
         "feePayer": {
@@ -13423,9 +13424,8 @@
     "delete": "Delete affiliate",
     "emptyTitle": "No affiliates yet",
     "emptyDescription": "Add an affiliate, set their commission, then send them their link to share.",
+    "example": "Affiliate {n}",
     "plan": {
-      "title": "Affiliates are on paid plans",
-      "description": "Give each affiliate a link and a commission on every delivered order.",
       "paused": "Affiliates are paused because they are on paid plans. New orders don't count. Everything earned before is saved, and you can still mark it as paid.",
       "cta": "See plans"
     },
@@ -13586,6 +13586,7 @@
   "planLock": {
     "cta": "Plans",
     "askOwner": "Ask the store owner to upgrade.",
+    "examples": "The numbers on this page are examples.",
     "included": {
       "basic": "Included in Plus and Pro, from {price} a month.",
       "pro": "Included in Pro, {price} a month."
@@ -13603,6 +13604,10 @@
     "advancedReports": {
       "title": "Product and channel reports are available on {plan}",
       "description": "See what sells in your store and where your orders come from."
+    },
+    "affiliates": {
+      "title": "Affiliates are available on {plan}",
+      "description": "Give each affiliate a link and a commission on every delivered order."
     }
   }
 }

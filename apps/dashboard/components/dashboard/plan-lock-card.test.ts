@@ -31,7 +31,7 @@ describe("PlanLockCard (F-204)", () => {
   it("names the cheapest plan and its price, in both languages", () => {
     for (const locale of ["ar", "en"] as const) {
       expect(html(locale, { feature: "developerApi", isOwner: true })).toContain("1,199");
-      for (const feature of ["googleSheets", "advancedReports"] as const) expect(html(locale, { feature, isOwner: true })).toContain("499");
+      for (const feature of ["googleSheets", "advancedReports", "affiliates"] as const) expect(html(locale, { feature, isOwner: true })).toContain("499");
     }
   });
 

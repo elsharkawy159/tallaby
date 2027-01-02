@@ -28,14 +28,14 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en", getTranslations: async () => (key: string) => key }));
 vi.mock("@/lib/stores/account-money.server", () => ({ loadStoreMoney: async () => ({ [STORE]: { currency: "SAR", label: undefined } }) }));
 vi.mock("@/components/money", () => ({ MoneyText: () => null }));
-vi.mock("@/components/dashboard/plan-lock-card", () => ({ PlanLockCard: () => null }));
+vi.mock("@/components/dashboard/plan-gate.client", () => ({ PlanGate: () => null }));
 vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null, StaffOrdersLocked: () => null }));
 vi.mock("@/components/seller-ui", () => ({ PageContainer: () => null, PageHeader: () => null, SellerCard: () => null, SellerCardHeader: () => null }));
 vi.mock("../_components/home-range.client", () => ({ HomeRangeProvider: () => null, RangePending: () => null, RangeSelect: () => null }));
 
 const { ReportPageContent } = await import("./report-page");
 const { OrdersLocked, StaffOrdersLocked } = await import("@/components/orders/orders-locked");
-const { PageContainer } = await import("@/components/seller-ui");
+const { PlanGate } = await import("@/components/dashboard/plan-gate.client");
 const { HomeRangeProvider } = await import("../_components/home-range.client");
 
 const children = vi.fn(() => null);
@@ -105,12 +105,14 @@ describe("Reports access", () => {
         // The staff member's own plan never opens it.
         state.plans = { [OWNER]: "free", [STAFF]: "pro" };
         const locked = await open({ name });
-        expect(locked.type).toBe(PageContainer);
-        expect(JSON.stringify(locked.props)).toContain(`"feature":"advancedReports","isOwner":${!staff}`);
-        expect(children).not.toHaveBeenCalled();
+        expect(locked.type).toBe(PlanGate);
+        expect(locked.props).toMatchObject({ feature: "advancedReports", isOwner: !staff, examples: true });
+        // Example numbers only: the page under the pop-up reads none of the store's.
+        expect(children).toHaveBeenLastCalledWith(expect.objectContaining({ sample: true }));
         for (const plan of ["basic", "pro"]) {
           state.plans = { [OWNER]: plan, [STAFF]: "free" };
           expect((await open({ name })).type).toBe(HomeRangeProvider);
+          expect(children).toHaveBeenLastCalledWith(expect.objectContaining({ sample: false }));
         }
         children.mockClear();
       }
