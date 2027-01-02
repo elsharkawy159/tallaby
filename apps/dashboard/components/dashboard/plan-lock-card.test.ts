@@ -40,8 +40,8 @@ describe("PlanLockCard (F-204)", () => {
     expect(html("ar", { feature: "googleSheets", isOwner: true })).toContain("Google Sheets متاح في باقة Plus");
     expect(html("en", { feature: "advancedReports", isOwner: true })).toContain("reports are available on Plus");
     expect(html("en", { feature: "developerApi", isOwner: true })).toContain("are available on Pro");
-    expect(html("en", { feature: "googleSheets", isOwner: true })).toContain("Upgrade now");
-    expect(html("ar", { feature: "googleSheets", isOwner: true })).toContain("رقِّ باقتك الآن");
+    expect(html("en", { feature: "googleSheets", isOwner: true })).toContain(">Plans<");
+    expect(html("ar", { feature: "googleSheets", isOwner: true })).toContain(">الباقات<");
   });
 
   it("sends the owner to the plans, and tells staff to ask", () => {

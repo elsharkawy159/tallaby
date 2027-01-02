@@ -77,8 +77,9 @@ export type NavGroupConfig = {
   feature?: NavFeature;
   /**
    * The group's own landing page (its "overview"), shown as the group's first
-   * item, labelled `overviewKey`. The group label only opens or closes the
-   * group and never navigates (owner, 2026-11-27).
+   * item, labelled `overviewKey`. The group label links to the group's first
+   * page (this one, or the first item) and opens the list, which shows the
+   * other pages (owner, 2026-12-31; was open-or-close only, 2026-11-27).
    */
   href?: string;
   /** With `href`: the label of that first item (e.g. All products). */

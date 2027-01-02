@@ -13569,7 +13569,7 @@
     }
   },
   "planLock": {
-    "cta": "Upgrade now",
+    "cta": "Plans",
     "askOwner": "Ask the store owner to upgrade.",
     "included": {
       "basic": "Included in Plus and Pro, from {price} a month.",

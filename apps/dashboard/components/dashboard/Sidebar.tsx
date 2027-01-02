@@ -760,42 +760,97 @@ function SidebarGroup({
   const format = useFormatter();
   const subId = useId();
   const supportTools = useSupportTools();
+  // The label is a link to the group's first page (its landing page); the list holds the other pages (owner, 2026-12-31).
+  const landing = group.items.find((item) => !item.disabled) ?? null;
+  const subItems = landing ? group.items.filter((item) => item !== landing) : group.items;
+  const onLanding = landing !== null && landing.href === activeHref;
+  const labelContent = (
+    <>
+      <group.icon className={cn(NAV_ICON, (active || onLanding) && "text-current")} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {ordersLocked && LOCKED_GROUPS.includes(group.key) && <OrdersWarning />}
+      {groupCount > 0 &&
+        (strongCount ? (
+          <StrongCount value={format.number(groupCount)} />
+        ) : (
+          <CountBadge count={groupCount} strong={false} />
+        ))}
+    </>
+  );
+  const chevron = (
+    <ChevronDown
+      className={cn(
+        "size-[15px] shrink-0 transition-transform duration-[250ms]",
+        open && "rotate-180",
+      )}
+    />
+  );
+
+  // A group with a single page is just a link.
+  if (landing && subItems.length === 0) {
+    return (
+      <li>
+        <Link
+          href={landing.href}
+          aria-current={onLanding ? "page" : undefined}
+          className={cn(NAV_ITEM, onLanding && NAV_ITEM_ACTIVE)}
+        >
+          {labelContent}
+        </Link>
+      </li>
+    );
+  }
 
   return (
     <li>
-      {/* The label only opens or closes the group; its pages, landing page first, are the items (owner, 2026-11-27). */}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={subId}
-        onClick={() => onOpenChange(!open)}
-        className={cn(
-          NAV_ITEM,
-          "relative pe-10",
-          active && "font-bold text-(--s-ink)",
+      <div className="relative">
+        {landing ? (
+          <>
+            {/* The label opens the landing page and the list; the chevron alone opens or closes the list. */}
+            <Link
+              href={landing.href}
+              aria-current={onLanding ? "page" : undefined}
+              onClick={() => onOpenChange(true)}
+              className={cn(
+                NAV_ITEM,
+                "pe-10",
+                onLanding ? NAV_ITEM_ACTIVE : active && "font-bold text-(--s-ink)",
+              )}
+            >
+              {labelContent}
+            </Link>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={subId}
+              aria-label={label}
+              onClick={() => onOpenChange(!open)}
+              className={cn(
+                "absolute inset-y-1 end-1 grid w-8 cursor-pointer place-items-center rounded-lg",
+                onLanding ? "text-current" : "text-(--s-subtle) hover:text-(--s-ink)",
+              )}
+            >
+              {chevron}
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={subId}
+            onClick={() => onOpenChange(!open)}
+            className={cn(NAV_ITEM, "relative pe-10", active && "font-bold text-(--s-ink)")}
+          >
+            {labelContent}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-1 end-1 grid w-8 place-items-center text-(--s-subtle)"
+            >
+              {chevron}
+            </span>
+          </button>
         )}
-      >
-        <group.icon className={cn(NAV_ICON, active && "text-(--s-primary)")} />
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-        {ordersLocked && LOCKED_GROUPS.includes(group.key) && <OrdersWarning />}
-        {groupCount > 0 &&
-          (strongCount ? (
-            <StrongCount value={format.number(groupCount)} />
-          ) : (
-            <CountBadge count={groupCount} strong={false} />
-          ))}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-y-1 end-1 grid w-8 place-items-center text-(--s-subtle)"
-        >
-          <ChevronDown
-            className={cn(
-              "size-[15px] shrink-0 transition-transform duration-[250ms]",
-              open && "rotate-180",
-            )}
-          />
-        </span>
-      </button>
+      </div>
       {/* Always rendered so it can slide open and shut (grid rows 0fr ↔ 1fr, no JS measuring); `inert` keeps a closed list out of focus and screen readers. */}
       <div
         inert={!open}
@@ -809,7 +864,7 @@ function SidebarGroup({
             id={subId}
             className="relative mb-1 mt-px flex flex-col gap-px ps-8 before:absolute before:inset-y-1 before:start-[20.5px] before:w-[1.5px] before:rounded-sm before:bg-(--s-field)"
           >
-            {group.items.map((item) => {
+            {subItems.map((item) => {
               const isActive = item.href === activeHref;
               const copyLink = supportTools && !item.disabled;
               return (
