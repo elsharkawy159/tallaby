@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Palette } from "lucide-react";
+import { Check, MessageCircle, Palette } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { BUTTON_TEXT_MAX, NAME_MAX, WELCOME_MAX } from "@workspace/chat-agent/settings";
 import { ButtonFace, CHAT_ICONS, chatColors, type ChatLook } from "@workspace/store-chat-ui/look";
@@ -26,9 +26,10 @@ function Options<T extends string>({ name, label, value, options, draw, onPick }
       <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
-          <label key={option} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold has-checked:border-(--s-primary) has-checked:bg-(--s-hover) has-focus-visible:outline-[3px] has-focus-visible:outline-(--s-focus)">
+          <label key={option} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold has-checked:border-(--s-primary) has-checked:bg-(--s-hover) has-checked:text-(--s-ink) has-focus-visible:outline-[3px] has-focus-visible:outline-(--s-focus)">
             <input type="radio" name={name} value={option} checked={value === option} onChange={() => onPick(option)} className="sr-only" />
             {draw(option)}
+            {value === option && <Check aria-hidden className="size-4 text-(--s-primary)" />}
           </label>
         ))}
       </div>
@@ -75,7 +76,7 @@ export function LookForm({ siteId, publicKey, look: saved, more }: { siteId: str
 
   return (
     <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_400px]">
-      <SectionCard icon={Palette} title={t(more ? "manageTitle" : "title")} description={t("body")}>
+      <SectionCard icon={Palette} title={t(more ? "manageTitle" : "style")} description={more ? t("body") : undefined}>
         <form onSubmit={onSubmitFields((_field, _form, button) => run(button === "next"))} className="flex flex-col gap-5">
           <Field label={t("name")} htmlFor="name">
             <TextInput id="name" value={look.name} onChange={(event) => set({ name: event.target.value })} maxLength={NAME_MAX} placeholder={t("namePlaceholder")} />
@@ -87,10 +88,13 @@ export function LookForm({ siteId, publicKey, look: saved, more }: { siteId: str
             <div className="flex flex-wrap items-center gap-2">
               <input id="color" type="color" value={look.color} onChange={(event) => set({ color: event.target.value })} className="h-11 w-16 cursor-pointer rounded-xl border border-(--s-field) bg-(--s-surface) p-1" />
               {COLORS.map((color) => (
-                <button key={color} type="button" aria-label={color} aria-pressed={look.color === color} onClick={() => set({ color })} style={{ background: color }} className={cn("size-9 cursor-pointer rounded-full border-2 border-white shadow-sm", look.color === color && "outline-2 outline-offset-2 outline-(--s-primary)")} />
+                <button key={color} type="button" aria-label={color} aria-pressed={look.color === color} onClick={() => set({ color })} style={{ background: color }} className={cn("grid size-10 cursor-pointer place-items-center rounded-full border-2 border-white text-white shadow-sm", look.color === color && "outline-2 outline-offset-2 outline-(--s-primary)")}>
+                  {look.color === color && <Check aria-hidden className="size-4" />}
+                </button>
               ))}
             </div>
           </Field>
+          <hr className="border-(--s-line)" />
           <Options
             name="icon"
             label={t("icon")}
@@ -115,7 +119,7 @@ export function LookForm({ siteId, publicKey, look: saved, more }: { siteId: str
           <Options name="side" label={t("side")} value={look.side} options={["right", "left"]} onPick={(side) => set({ side })} draw={(side) => t(`sides.${side}`)} />
           <Options name="theme" label={t("theme")} value={look.theme} options={["light", "dark"]} onPick={(theme) => set({ theme })} draw={(theme) => t(`themes.${theme}`)} />
           {result && !result.ok && <SetupErrorNote error={result.error} />}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-(--s-line) pt-5 max-[600px]:[&>button]:w-full">
             {!more && (
               <Button type="submit" name="next" disabled={pending} aria-busy={pending}>
                 {t("next")}
@@ -130,7 +134,7 @@ export function LookForm({ siteId, publicKey, look: saved, more }: { siteId: str
           </div>
         </form>
       </SectionCard>
-      <SectionCard icon={MessageCircle} title={t("preview")}>
+      <SectionCard icon={MessageCircle} title={t("preview")} className="min-[900px]:sticky min-[900px]:top-4">
         <LiveChat key={version} src={`/frame/${publicKey}/${locale}`} title={t("preview")} />
         <Note>{t("counted")}</Note>
         <div className="flex items-center gap-3 text-[13px] text-(--s-muted)">

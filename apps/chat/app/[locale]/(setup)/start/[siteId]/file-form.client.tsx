@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, FileSpreadsheet } from "lucide-react";
+import { CheckCircle2, FileSpreadsheet, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STORE_CURRENCIES } from "@workspace/lib";
 import type { FileRow } from "@workspace/chat-agent/types";
@@ -36,14 +36,17 @@ export function FileForm({ siteId, replaces, currency }: { siteId: string; repla
   const t = useTranslations("setup.file");
   const router = useRouter();
   const [picked, setPicked] = useState<Picked>(null);
+  const [fileName, setFileName] = useState("");
   const { pending, result, run, reset } = useServerAction(importFile, { ok: false, error: "generic" }, ({ ok }) => {
     if (!ok) return;
     setPicked(null);
+    setFileName("");
     router.refresh();
   });
   const rows = picked && typeof picked === "object" && "rows" in picked ? picked.rows : null;
   const pick = async (file: File | undefined) => {
     reset();
+    setFileName(file?.name ?? "");
     if (!file) return setPicked(null);
     setPicked("reading");
     setPicked(await read(file));
@@ -53,9 +56,11 @@ export function FileForm({ siteId, replaces, currency }: { siteId: string; repla
     <SectionCard icon={FileSpreadsheet} title={t("title")} description={t("body")}>
       <form onSubmit={onSubmitFields((field) => rows && run(siteId, { currency: field("currency"), rows }))} className="flex flex-col gap-4">
         <FieldRow>
-          <Field label={t("pick")} htmlFor="products-file">
-            <input id="products-file" type="file" accept={SHEET_EXTENSIONS.join(",")} onChange={(event) => void pick(event.target.files?.[0])} className="min-h-11 w-full text-[13px] file:me-3 file:h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-(--s-fill) file:px-4 file:font-bold file:text-(--s-ink)" />
-          </Field>
+          <label className="col-span-full flex cursor-pointer flex-col items-center gap-2 rounded-(--s-r-row) border-2 border-dashed border-(--s-field-strong) px-4 py-6 text-center text-[13.5px] font-bold text-(--s-ink) hover:border-(--s-primary) hover:bg-(--s-hover) has-focus-visible:outline-[3px] has-focus-visible:outline-(--s-focus)">
+            <Upload aria-hidden className="size-6 text-(--s-primary)" />
+            <span className="max-w-full truncate">{fileName || t("pick")}</span>
+            <input type="file" accept={SHEET_EXTENSIONS.join(",")} onChange={(event) => void pick(event.target.files?.[0])} className="sr-only" />
+          </label>
           <Field label={t("currency")} htmlFor="currency">
             <SelectInput id="currency" name="currency" defaultValue={currency in STORE_CURRENCIES ? currency : "EGP"}>
               {Object.keys(STORE_CURRENCIES).map((code) => (

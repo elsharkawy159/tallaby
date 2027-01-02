@@ -243,7 +243,8 @@
     "platforms": {
       "title": "Works with your website",
       "body": "Any website you can add one line of code to: WordPress, WooCommerce, store platforms and custom-built sites."
-    }
+    },
+    "dashboard": "Dashboard"
   },
   "soon": {
     "title": "Tallaby Chat is coming soon",
@@ -259,9 +260,13 @@
     },
     "link": {
       "title": "What is your store's link?",
-      "body": "We only read its public pages: products, prices, delivery and returns.",
+      "body": "We read your store, then the assistant answers shoppers from it.",
       "own": "This is my store, or I have its owner's permission.",
-      "submit": "Read my store"
+      "submit": "Read my store",
+      "label": "Your store's link",
+      "reads": "We read your products, prices, delivery and returns pages.",
+      "safe": "Nothing changes on your website yet.",
+      "free": "{days} days free with {replies} replies. No card."
     },
     "found": {
       "reading": "We are reading your store",
@@ -337,7 +342,8 @@
         "square": "Square"
       },
       "buttonText": "Words beside the icon",
-      "buttonTextNote": "Optional, such as \"Ask us\"."
+      "buttonTextNote": "Optional, such as \"Ask us\".",
+      "style": "Assistant design"
     },
     "install": {
       "title": "Add the assistant to your website",

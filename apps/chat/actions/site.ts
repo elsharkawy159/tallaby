@@ -113,6 +113,6 @@ export async function deleteForGood(siteId: string, what: "site" | "account", ty
   return onOwnSite("deleting for good", siteId, async (scope, { host }): Promise<Failed<"name_differs">> => {
     if (String(typed).trim().toLowerCase() !== host) return { ok: false, error: "name_differs" };
     const gone = what === "account" ? await deleteOutsideAccount(scope.accountId) : await removeOutsideSite(scope);
-    return gone ? go("/start/new") : { ok: false, error: "not_found" };
+    return gone ? go("/start") : { ok: false, error: "not_found" };
   });
 }

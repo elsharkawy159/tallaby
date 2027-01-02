@@ -1,10 +1,10 @@
 import { nextPath, signInHref } from "./next-path.lib";
 
 /** Pages for people who aren't signed in. Everything else needs a session. */
-const SIGNED_OUT_PAGES = ["/", "/login", "/signup", "/forgot-password"];
+const SIGNED_OUT_PAGES = ["/login", "/signup", "/forgot-password"];
 
-/** The landing page: shown to everyone, never redirected. */
-const PUBLIC_PAGES = ["/start"];
+/** The landing page: shown to everyone, signed in or not. */
+const PUBLIC_PAGES = ["/"];
 
 /** Where a page sends someone it finds signed out. */
 export const SESSION_ENDED = "/login?notice=ended";
@@ -19,11 +19,11 @@ export function pageRedirect(path: string, signedIn: boolean, query: URLSearchPa
   if (PUBLIC_PAGES.includes(path)) return null;
   const signedOutPage = SIGNED_OUT_PAGES.includes(path);
   if (signedIn) {
-    if (!signedOutPage || (path !== "/" && query.get("notice") === "ended")) return null;
+    if (!signedOutPage || query.get("notice") === "ended") return null;
     return nextPath(query.get("next"));
   }
   if (signedOutPage) return null;
   // From the first page, with their store's link: most of them are new here.
   const next = nextPath(query.size ? `${path}?${query}` : path);
-  return signInHref(path === "/start/new" && query.has("site") ? "/signup" : "/login", next === "/start/new" || next === "/reset-password" ? null : next);
+  return signInHref(path === "/start" && query.has("site") ? "/signup" : "/login", next === "/start" || next === "/reset-password" ? null : next);
 }

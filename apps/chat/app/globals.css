@@ -318,3 +318,17 @@ html[lang="ar"] body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Reading a store: a bar that keeps moving while we work. */
+@keyframes setup-progress {
+  from { translate: -100% 0; }
+  to { translate: 300% 0; }
+}
+
+[dir="rtl"] .setup-progress {
+  animation-direction: reverse;
+}
+
+.setup-progress {
+  animation: setup-progress 1.6s ease-in-out infinite;
+}

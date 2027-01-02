@@ -23,7 +23,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/[locale]/pl
   const userId = await requireUser();
   const [t, tPlans, format, locale, sites, billing, { payment: asked }] = await Promise.all([getTranslations("plan"), getTranslations("landing.plans"), getFormatter(), getLocale(), listOwnSites(userId), readChatBilling(userId), searchParams]);
   const site = sites[0];
-  if (!site || !billing) return redirect({ href: "/start/new", locale });
+  if (!site || !billing) return redirect({ href: "/start", locale });
 
   const payment = typeof asked === "string" ? await readChatPayment(billing.accountId, asked) : null;
   const money = (piastres: number) => priceText(piastres / 100, "EGP", locale);

@@ -8,7 +8,7 @@ export async function StartLinkForm({ id, typed }: { id: string; typed?: string 
   const [t, locale] = await Promise.all([getTranslations("landing"), getLocale().then(resolveLocale)]);
   return (
     <div className="w-full">
-      <form action={localePath("/start/new", locale)} className="flex w-full flex-col gap-3">
+      <form action={localePath("/start", locale)} className="flex w-full flex-col gap-3">
         <Field label={t("link")} htmlFor={id} className="text-start">
           <TextInput id={id} name="site" defaultValue={typed} inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} dir="ltr" required maxLength={300} placeholder={t("placeholder")} className="h-[52px] text-base" />
         </Field>

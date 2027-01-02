@@ -60,7 +60,7 @@ export async function readAgain(siteId: string): Promise<{ ok: true } | Failed<"
 }
 
 export async function changeLink(siteId: string): Promise<Failed> {
-  return onOwnSite("changing the link", siteId, async (scope): Promise<Failed> => ((await removeOutsideSite(scope, true)) ? go("/start/new") : { ok: false, error: "not_found" }));
+  return onOwnSite("changing the link", siteId, async (scope): Promise<Failed> => ((await removeOutsideSite(scope, true)) ? go("/start") : { ok: false, error: "not_found" }));
 }
 
 export async function importFile(siteId: string, file: unknown): Promise<ImportResult | Failed> {

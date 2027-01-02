@@ -23,22 +23,32 @@ export function InstallCode({ siteId, code, verified }: { siteId: string; code: 
   };
   return (
     <div className="flex flex-col gap-3">
-      {/* Selected whole on a tap, for browsers that refuse the copy button. */}
-      <pre aria-label={t("code")} tabIndex={0} dir="ltr" className="overflow-x-auto rounded-xl bg-(--tallaby-teal-900) p-4 text-start text-[13px] leading-relaxed whitespace-pre-wrap break-all text-white select-all">
-        {code}
-      </pre>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Button onClick={copy}>
-          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          <span aria-live="polite">{t(copied ? "copied" : "copy")}</span>
-        </Button>
-        {!verified && (
-          <Button variant="outline" disabled={pending} aria-busy={pending} onClick={() => run(siteId)}>
+      <div className="overflow-hidden rounded-(--s-r-card) bg-(--tallaby-teal-900) text-white max-[600px]:rounded-[20px]">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+          <span className="text-[12.5px] font-semibold text-white/70">{t("code")}</span>
+          <Button size="sm" onClick={copy}>
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+            <span aria-live="polite">{t(copied ? "copied" : "copy")}</span>
+          </Button>
+        </div>
+        {/* Selected whole on a tap, for browsers that refuse the copy button. */}
+        <pre aria-label={t("code")} tabIndex={0} dir="ltr" className="p-4 text-start text-[13px] leading-relaxed break-all whitespace-pre-wrap select-all">
+          {code}
+        </pre>
+      </div>
+      {!verified && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {!result && (
+            <p className="flex items-center gap-2.5 text-[13px] text-(--s-muted)">
+              <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-accent" />
+              {t("waiting")}
+            </p>
+          )}
+          <Button variant="outline" className="ms-auto" disabled={pending} aria-busy={pending} onClick={() => run(siteId)}>
             {t("check")}
           </Button>
-        )}
-      </div>
-      {!verified && !result && <p className="text-[13px] text-(--s-muted)">{t("waiting")}</p>}
+        </div>
+      )}
       {result?.ok && result.found !== "verified" && (
         <Note role="alert" tone="amber" icon={TriangleAlert}>
           {tCheck(result.found)}
