@@ -21,6 +21,14 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 
 - **Rehearsed on 2027-01-02, on this computer only.** On a local copy with the tables production has (not its data: 3,000 made-up sellers, 801 commissions, 20 withdrawals), every box of steps 1 to 3, the last check before the push, and steps 9 and 10 gave the answers written here. Sums were equal to the piastre, writes of the old code in between were kept, and a second run of every file but `0242` changed no sum. Each step's own rehearsal on production is still needed.
 
+**The short way (2027-01-02):** one script does the database boxes of steps 1 to 3, in this order: it rehearses, runs and checks each group, and stops at the first problem. Running it again skips what is done. In Git Bash:
+
+```bash
+bash packages/db/scripts/release-0232-0266.sh
+```
+
+It ends with `ALL DONE`. Then go on with [Resend](#resend-for-the-invites-of-merchants) at the end of step 3. Prefer it to the boxes below: some of these files set `lock_timeout` for the whole connection, which Supabase's pooler can hand to the live apps, and the script keeps that inside each transaction.
+
 ## 1. Open a terminal, then run `0232` to `0240`
 
 Every database step is done in this one window, in Git Bash. Copy each grey box whole.

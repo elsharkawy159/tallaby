@@ -26,6 +26,13 @@ for (const locale of ["ar", "en"] as const) {
     orderFee: "2 جنيه",
   });
   extra[`WelcomeEmail ${locale}`] = createElement(emails.WelcomeEmail, { locale });
+  extra[`ChatAccountEmail ${locale}`] = createElement(emails.ChatAccountEmail, {
+    locale,
+    kind: "plan_ends",
+    trial: false,
+    day: "2027-01-31",
+    url: "https://chat.tallaby.com/plans",
+  });
   extra[`DigitalDeliveryEmail ${locale}`] = createElement(emails.DigitalDeliveryEmail, {
     locale,
     orderNumber: "ORD1",
