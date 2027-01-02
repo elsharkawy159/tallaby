@@ -89,7 +89,10 @@ export const sidebarSections: SidebarSection[] = [
         key: NOTIFICATIONS_KEY,
         title: "Notifications",
         icon: Bell,
-        pages: [{ href: "/notifications", title: "Notifications", keywords: "bell alerts activity sign-in login device push" }],
+        pages: [
+          { href: "/notifications", title: "Notifications", tab: "All", keywords: "bell alerts activity sign-in login" },
+          { href: "/notifications/settings", title: "Notification settings", tab: "Settings", keywords: "alerts device push turn on test mute" },
+        ],
       },
       {
         key: "todo",

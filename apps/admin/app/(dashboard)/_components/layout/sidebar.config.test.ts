@@ -154,6 +154,7 @@ describe("active link", () => {
 
 describe("shared tab bars", () => {
   const PAIRS = [
+    ["/notifications", "/notifications/settings"],
     ["/orders", "/pending-carts"],
     ["/categories", "/brands"],
     ["/referrals", "/affiliate"],
@@ -172,7 +173,7 @@ describe("shared tab bars", () => {
   });
 
   it("is not on detail pages or pages of their own", () => {
-    for (const href of ["/", "/orders/1", "/notifications", "/todo", "/account-deletions", "/fulfillment/abc", "/fulfillment/plans", "/affiliate/1", "/wallets/sellers/1", "/theme-requests/1", "/referrals/1"]) {
+    for (const href of ["/", "/orders/1", "/todo", "/account-deletions", "/fulfillment/abc", "/fulfillment/plans", "/affiliate/1", "/wallets/sellers/1", "/theme-requests/1", "/referrals/1"]) {
       expect(sectionTabs(href), href).toBeNull();
     }
   });

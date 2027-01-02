@@ -2319,6 +2319,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-215f · P2** Date and time on every record.
 - **F-215g · P1** Turn on alerts for a device from Home and the bell, like the seller dashboard; alerts sent every minute instead of once a day. Built, not deployed: needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the admin app (the dashboard's values).
 - **F-215h · P1** How many people have dashboard.tallaby.com open now, live in the top bar. Built, not deployed: needs `REDIS_CACHE_URL` on the admin and the dashboard.
+- **F-215i · P1** `/notifications/settings`, a tab of Notifications: turn alerts on for this device, send it a test, and choose its topics. Built, not deployed: needs the same keys as F-215g.
 
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
@@ -2667,6 +2668,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2027-01-02 | "tallaby pay is for Plus and Pro plans only, please make it disabled … and show a badge PLUS"; "for any page that available on pro or plus only, don't show it empty … but show the page normally with a pop-up", and someone who removes the pop-up and clicks goes to the home page | F-204 | **Built** 2027-01-02, live 2027-01-02 (§7) |
 | 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | **Built** 2027-01-02, on staging only (§4, §7) |
 | 2027-01-02 | "I need to make a section on tallaby.com to show our products in cards … Tallaby Store, Pay, Ship, Confirmation, Funnel, Domain, Souq, Careers, Chat, Partners", "it is Ecosystem, so make Ecosystem page too" | F-216 | **Built** 2027-01-02, live (§7) |
+| 2027-01-02 | "make notification settings on admin project so I can manage what notifications to receive and a button to activate the notifications on device and test it" | F-215i | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "give access to enable the tallaby admin project device notification like we did for dashboard.tallaby.com"; "show how many online on dashboard.tallaby.com using realtime" | F-215g, F-215h | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | Admin: "remap the pages and make the experience easier", badges with useful and daily counts, date/time for any record, "I need to get notified by anything happen", a realtime notification page with device alerts, a better partners page and profile, "make the blogs page on admin to show all stores blogs" | F-215 | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "remove the many repeated «بديل» from the footer, just make it the competitor name" | F-213 | **Built** 2027-01-02, not on production (§7) |
@@ -3833,6 +3835,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-217 Deploy, then the changelog entry
 - [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, pushed the same day; `0267` is on production, not on staging
 - [x] F-215g, F-215h Admin alerts from Home and the bell, people online — 2027-01-02, not deployed; the alert keys aren't on the admin server yet; not tried signed in
+- [x] F-215i Admin notification settings page — 2027-01-02, not deployed; turning alerts on and the test not tried signed in
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
 - [x] F-214d A price and stock for each value, and Active publishes — 2027-01-02, not deployed; screens not tried in a browser
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
@@ -3994,6 +3997,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Built:** the home page section and `/ecosystem`, in Arabic and English, linked from the footer, the sitemap and `llms.txt`.
 - **Arabic names:** «طلبي للشحن» and «طلبي للتأكيد», because «شحن طلبي» and «تأكيد طلبي» read as "ship my order" and "confirm my order".
 - **True today:** Domain says connect your own (we don't sell domains yet, F-133), and Careers is Tallaby's own jobs; freelancers are a separate link.
+
+### 2027-01-02 — F-215i Admin: notification settings (owner request; no migration; not deployed; no changelog: admin only)
+
+- **Page:** `/notifications/settings` replaces the alerts panel on the Notifications page. Turn on, turn off, send a test, and one switch per topic with what it covers.
+- **Test:** it now goes only to the device that asked, not to every device of the admin.
+- **Checked:** types, lint and unit tests; the layout at desktop and 360 px. Signed-in use, a real alert and saving a choice were not tried.
 
 ### 2027-01-02 — F-215g, F-215h Admin: alerts on a device, and who is online (owner request; no migration; not deployed; no changelog: admin only)
 

@@ -7,7 +7,6 @@ import { ACTIVITY_KEEP_DAYS, ACTIVITY_PAGE_SIZE, listAdminActivity } from "@work
 import { AdminPage, EmptyState, FilterBar, LoadError, PageSkeleton, Panel, PanelBody, PanelHeader, number } from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
-import { AdminPushToggle } from "../_components/layout/admin-push-toggle";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { ActivityList, MarkAllRead, ReloadOnNews } from "./notifications.client";
 
@@ -26,12 +25,6 @@ export default function NotificationsPage({ searchParams }: PageProps) {
       description={`Orders, sign-ups, sign-ins, money and requests from every Tallaby product. Orders and sign-ins stay here for ${ACTIVITY_KEEP_DAYS} days.`}
       actions={<MarkAllRead />}
     >
-      <Panel>
-        <PanelHeader title="Alerts on this device" />
-        <PanelBody>
-          <AdminPushToggle />
-        </PanelBody>
-      </Panel>
       <Suspense fallback={<PageSkeleton />}>
         <Activity searchParams={searchParams} />
       </Suspense>

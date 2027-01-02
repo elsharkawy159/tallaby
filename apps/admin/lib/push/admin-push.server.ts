@@ -116,8 +116,8 @@ export async function setMutedTopics(userId: string, endpoint: string, topics: A
 
 type AdminDevice = { id: string; endpoint: string; p256dh: string; auth: string; mutedTopics: string[] };
 
-/** Devices of users who are still verified, unsuspended admins (optionally one user). */
-async function loadAdminDevices(userId?: string): Promise<AdminDevice[]> {
+/** Devices of users who are still verified, unsuspended admins (optionally one user, or one of their devices). */
+async function loadAdminDevices(userId?: string, endpoint?: string): Promise<AdminDevice[]> {
   return db
     .select({
       id: adminPushSubscriptions.id,
@@ -135,6 +135,7 @@ async function loadAdminDevices(userId?: string): Promise<AdminDevice[]> {
         eq(users.isVerified, true),
         sql`coalesce(${users.isSuspended}, false) = false`,
         userId ? eq(adminPushSubscriptions.userId, userId) : undefined,
+        endpoint ? eq(adminPushSubscriptions.endpoint, endpoint) : undefined,
       ),
     );
 }
@@ -263,15 +264,15 @@ export async function dispatchAdminPushes(limit: number = PUSH_CLAIM_LIMIT): Pro
   return { enabled: true, expired, claimed: rows.length, deliveries: jobs.length, ...result };
 }
 
-/** A test alert to the admin's own devices. */
-export async function sendAdminTestPush(userId: string): Promise<{ sent: number; devices: number }> {
+/** A test alert to one of the admin's own devices; another admin's endpoint matches nothing. */
+export async function sendAdminTestPush(userId: string, endpoint: string): Promise<{ sent: number }> {
   const config = getVapidConfig();
-  if (!config) return { sent: 0, devices: 0 };
-  const devices = await loadAdminDevices(userId);
+  if (!config) return { sent: 0 };
+  const devices = await loadAdminDevices(userId, endpoint);
   const payload: PushPayload = {
     title: "Tallaby Admin alerts are on",
-    body: "You'll get an alert like this for what you chose on the notifications page.",
-    url: "/",
+    body: "You'll get an alert like this for what you chose in the notification settings.",
+    url: "/notifications/settings",
     tag: "tallaby-admin-test",
     lang: "en",
     dir: "ltr",
@@ -279,5 +280,5 @@ export async function sendAdminTestPush(userId: string): Promise<{ sent: number;
   const result = devices.length
     ? await sendAll(config, devices.map(({ id, endpoint, p256dh, auth }) => ({ id, endpoint, p256dh, auth, payload, urgent: false })))
     : { sent: 0 };
-  return { sent: result.sent, devices: devices.length };
+  return { sent: result.sent };
 }

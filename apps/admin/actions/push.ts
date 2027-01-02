@@ -8,7 +8,6 @@ import {
   deleteAdminPushSubscription,
   getMutedTopics,
   getVapidConfig,
-  getVapidPublicKey,
   saveAdminPushSubscription,
   sendAdminTestPush,
   setMutedTopics,
@@ -32,12 +31,6 @@ async function guarded(action: (userId: string) => Promise<AdminPushResult>): Pr
   }
 }
 
-/** The VAPID public key, or null when push is not configured (the toggle hides). */
-export async function getAdminPushPublicKey(): Promise<string | null> {
-  await getCurrentAdminUser();
-  return getVapidPublicKey();
-}
-
 /** Saves this browser (also re-saved on each visit so the owner stays current). */
 export async function saveAdminPushSubscriptionAction(input: unknown): Promise<AdminPushResult> {
   return guarded(async (userId) => {
@@ -57,9 +50,12 @@ export async function removeAdminPushSubscriptionAction(endpoint: unknown): Prom
   });
 }
 
-export async function sendAdminTestPushAction(): Promise<AdminPushResult> {
+/** A test alert to the device that asks, if it is the admin's own. */
+export async function sendAdminTestPushAction(endpoint: unknown): Promise<AdminPushResult> {
   return guarded(async (userId) => {
-    const { sent } = await sendAdminTestPush(userId);
+    const parsed = pushEndpointInputSchema.safeParse(endpoint);
+    if (!parsed.success) return { success: false, error: "Invalid device." };
+    const { sent } = await sendAdminTestPush(userId, parsed.data);
     return sent > 0
       ? { success: true }
       : { success: false, error: "The test alert couldn't be sent. Turn alerts off and on again." };
