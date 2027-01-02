@@ -2308,7 +2308,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-215 Admin: notifications of everything, a clearer menu, partners and store blogs — P1 · Owner request 2027-01-02
 
 **What:** a live Notifications page (orders of every store, new sellers and partners, sign-ins on every product, with the product's badge) with alerts per device; a regrouped menu with today's numbers; the partners list first, and a partner's visits, wallet and withdrawals on their page; the blog posts of all stores; the time beside every record's date.
-**Status:** Built 2027-01-02, not deployed. Migration `0267`, not on staging or production. No changelog: sellers don't see the admin.
+**Status:** [Live] 2027-01-02. Migration `0267` is on production (not on staging); no changelog: sellers don't see the admin.
 
 - **F-215a · P1** Events: order, partner and sign-in notifications (`0267`, `recordProductSignIn` after each product's login).
 - **F-215b · P1** `/notifications`: live through one Supabase channel per server, filters, alerts per device with topics.
@@ -3791,7 +3791,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
-- [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, not deployed; `0267` not on staging or production
+- [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, pushed the same day; `0267` is on production, not on staging
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
 - [x] F-214d A price and stock for each value, and Active publishes — 2027-01-02, not deployed; screens not tried in a browser
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
@@ -3895,14 +3895,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
-### 2027-01-02 — F-215 Admin: notifications of everything, menu, partners, store blogs (owner request; migration `0267`, not on staging or production; no changelog: admin only)
+### 2027-01-02 — F-215 Admin: notifications of everything, menu, partners, store blogs (owner request; migration `0267`, on production; no changelog: admin only)
 
 - **Notifications:** every real order, new partners and sign-ins on every product join the kinds that existed. A person counts once a day per product. Shoppers' sign-ins are listed under their own filter and don't ring a device until it is turned on there. Orders and sign-ins are deleted after 90 days.
 - **Live:** the server joins the private Supabase topic once and tells open tabs to read again. Hidden tabs close their connection. Without Supabase a tab asks once a minute.
 - **Login code:** one step after a successful sign-in, run after the answer is sent; it can't fail or slow a sign-in.
 - **Menu:** daily pages first; Partners has its own group with the sales team; Carts is a tab of Orders; store blogs a tab of Blogs. Addresses didn't change, and Partners now opens on the list.
 - **Partners:** wallet figures and withdrawals are read-only, and the account number is shown only to admins who may pay it.
-- **Before the deploy:** `0267` on staging, then production.
+- **Release:** `0267` went on production before the push, skipping staging (owner: "push to live directly").
 
 ### 2027-01-02 — F-202a Tallaby Partners opens to everyone (owner request; migration `0243` on production; changelog `tallaby-partners`)
 
