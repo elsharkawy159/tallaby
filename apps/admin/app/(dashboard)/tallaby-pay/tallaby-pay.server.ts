@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logServerError } from "@workspace/db/log";
-import { sendTallabyPayKycRejectedEmail, sendTallabyPayPayoutEmail } from "@workspace/lib/orders";
+import { sendTallabyPayPayoutEmail } from "@workspace/lib/orders";
 import {
   TALLABY_PAY_ADMIN_ERROR_MESSAGES,
   TALLABY_PAY_DECLINE_ERROR_MESSAGES,
@@ -15,12 +15,10 @@ import {
   markTallabyPayDuplicateRefunded,
   markTallabyPayPayoutPaid,
   refundTallabyPaySale,
-  rejectTallabyPayKyc,
   rejectTallabyPayPayout,
   reverseTallabyPayPayout,
   unfreezeTallabyPayWallet,
   updateTallabyPaySettings,
-  verifyTallabyPayKyc,
   type TallabyPayAdminError,
   type TallabyPayDeclineError,
   type TallabyPayRefundError,
@@ -89,19 +87,6 @@ export async function reverseTallabyPayPayoutAction(input: { payoutId: string; r
     "reverse payout",
     (adminId) => reverseTallabyPayPayout({ payoutId: String(input?.payoutId), adminId, reason: String(input?.reason ?? "") }),
     "Withdrawal reversed",
-  );
-}
-
-export async function verifyTallabyPayKycAction(input: { sellerId: string }) {
-  return act("verify kyc", (adminId) => verifyTallabyPayKyc({ sellerId: String(input?.sellerId), adminId }), "Identity verified");
-}
-
-export async function rejectTallabyPayKycAction(input: { sellerId: string; reason: string }) {
-  return act(
-    "reject kyc",
-    (adminId) => rejectTallabyPayKyc({ sellerId: String(input?.sellerId), adminId, reason: String(input?.reason ?? "") }),
-    "Identity rejected",
-    () => sendTallabyPayKycRejectedEmail(String(input.sellerId)),
   );
 }
 

@@ -331,7 +331,10 @@
     "codes_limit": "You asked for too many codes. Try again in an hour.",
     "wrong_code": "That code isn't right. Use the latest one we sent you.",
     "amount_changed": "The amounts changed. Check them above, then confirm again.",
-    "no_code": "The code has expired. Ask for a new one."
+    "no_code": "The code has expired. Ask for a new one.",
+    "upload_failed": "The photos didn't upload. Check your connection and try again.",
+    "photo_type": "We couldn't use this photo. Send a JPG, PNG or WebP.",
+    "photo_size": "The photo is larger than 10 MB. Choose a smaller one."
   },
   "errorPages": {
     "notFoundTitle": "This page doesn't exist",
@@ -565,7 +568,7 @@
     },
     "identity": {
       "title": "Confirm your ID",
-      "body": "We check it once, so your earnings never go to someone else. No photos needed.",
+      "body": "We check it once, so your earnings never go to someone else.",
       "refused": "We couldn't accept your last details.",
       "reason": "Reason: <reason></reason>",
       "legalName": "Full name",
@@ -573,14 +576,19 @@
       "type": "ID type",
       "national_id": "Egyptian national ID",
       "passport": "Passport",
-      "national_idNumber": "National ID number",
-      "passportNumber": "Passport number",
+      "front": "Front of the ID",
+      "back": "Back of the ID",
+      "passportPage": "Passport photo page",
+      "pick": "Add a photo",
+      "change": "Change",
+      "formats": "JPG, PNG or WebP, up to 10 MB",
       "submit": "Send for review",
+      "sending": "Sending your photos…",
       "sent": "Your details are with us for review. You'll see the result here.",
+      "privacy": "Only the Tallaby team can open these photos. We delete refused photos after 30 days.",
       "invalid": {
         "legalName": "Enter your name as on your ID.",
-        "national_id": "Enter the 14 digits of your national ID.",
-        "passport": "Enter a valid passport number."
+        "photo": "Add a clear photo."
       }
     },
     "withdraw": {

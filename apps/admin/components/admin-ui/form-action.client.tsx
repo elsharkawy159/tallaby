@@ -42,6 +42,7 @@ export function FormAction({
   title,
   description,
   fields = [],
+  above,
   children,
   blocked = false,
   onOpen,
@@ -51,12 +52,15 @@ export function FormAction({
   size = "sm",
   destructive = false,
   disabled = false,
+  wide = false,
   className,
 }: {
   label: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   fields?: FormActionField[];
+  /** What to look at before answering. */
+  above?: ReactNode;
   /** More to answer, below the fields. */
   children?: ReactNode;
   /** That isn't answered yet: the button waits. */
@@ -71,6 +75,8 @@ export function FormAction({
   /** The dialog's button is red. */
   destructive?: boolean;
   disabled?: boolean;
+  /** Room for pictures; a tall one scrolls. */
+  wide?: boolean;
   className?: string;
 }) {
   const router = useRouter();
@@ -109,7 +115,7 @@ export function FormAction({
           {label}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={wide ? "max-h-[90dvh] overflow-y-auto sm:max-w-xl" : "sm:max-w-md"}>
         <DialogHeader>
           <DialogTitle className="leading-snug">{title}</DialogTitle>
           {description && (
@@ -118,6 +124,7 @@ export function FormAction({
             </DialogDescription>
           )}
         </DialogHeader>
+        {above}
         {fields.length > 0 && (
           <div className="space-y-3">
             {fields.map((field) => {

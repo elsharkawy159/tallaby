@@ -16,7 +16,7 @@ import { chatAccounts, chatSites, storeChatClaims, storeChatConversations, store
 import { storefrontUiLanguages } from "./schema";
 import { storeStaff, sellerAuditLog, registeredDomains, domainOrders } from "./schema";
 import { storeShippingRules } from "./schema";
-import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
+import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc, identityChecks } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
 import { souqListedProducts, souqListedStores, souqProductExclusions, souqStoreExclusions } from "./schema";
@@ -2292,4 +2292,9 @@ export const storeChatPeriodsRelations = relations(storeChatPeriods, ({one}) => 
 
 export const storeChatClaimsRelations = relations(storeChatClaims, ({one}) => ({
 	site: one(chatSites, { fields: [storeChatClaims.siteId, storeChatClaims.accountId], references: [chatSites.id, chatSites.accountId] }),
+}));
+
+export const identityChecksRelations = relations(identityChecks, ({one}) => ({
+	user: one(users, { fields: [identityChecks.userId], references: [users.id], relationName: "identityChecks_userId_users_id" }),
+	reviewer: one(users, { fields: [identityChecks.reviewedBy], references: [users.id], relationName: "identityChecks_reviewedBy_users_id" }),
 }));

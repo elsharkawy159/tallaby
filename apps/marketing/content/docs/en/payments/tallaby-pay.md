@@ -7,6 +7,7 @@ keywords: [طلبي باي, سحب الفلوس, سحب الأموال, فلوس
 sources:
   - packages/lib/src/tallaby-pay/release.lib.ts
   - packages/lib/src/tallaby-pay/payouts.lib.ts
+  - packages/lib/src/identity/identity.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/earnings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
   - packages/lib/src/plans/index.ts
@@ -35,9 +36,14 @@ Under **Reports › Tallaby Pay earnings**, a separate balance for each store. M
 
 ## Withdraw your earnings
 
-1. Complete the **Identity check** once for all your stores.
+1. Complete the **Identity check** once for all your stores. Write your legal name and add clear photos:
+   - **National ID:** the front and the back.
+   - **Passport:** the photo page.
+   - **Commercial register:** the document.
 2. Choose InstaPay, a bank account or a mobile wallet in the same legal name.
 3. Enter the amount and press **Request withdrawal**.
+
+Only the Tallaby team can open your photos. If we refuse them, you see the reason and can send them again. If Tallaby Partners or Talent already confirmed your ID, you don't send it again here.
 
 The Tallaby team reviews the request and sends the money by hand. You can have one open request at a time.
 

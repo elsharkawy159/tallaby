@@ -6,7 +6,6 @@ import {
   maskTallabyPayDestination,
   resolveTallabyPayPayoutAmount,
   tallabyPayDestinationSchema,
-  tallabyPayKycSchema,
   tallabyPayPayoutRequestSchema,
   tallabyPayWithdrawBlock,
   tallabyPayWithdrawable,
@@ -123,26 +122,6 @@ describe("KYC", () => {
     expect(isEgyptianNationalId("29013011234567")).toBe(false); // month 13
     expect(isEgyptianNationalId("29001001234567")).toBe(false); // day 0
     expect(isEgyptianNationalId("2900101123456")).toBe(false); // 13 digits
-  });
-
-  it("normalizes the form", () => {
-    expect(tallabyPayKycSchema.parse({ legalName: " عمر   محمد ", idType: "national_id", idNumber: "٢٩٠٠١٠١ 1234567" })).toEqual({
-      legalName: "عمر محمد",
-      idType: "national_id",
-      idNumber: "29001011234567",
-    });
-    expect(tallabyPayKycSchema.parse({ legalName: "Acme LLC", idType: "commercial_register", idNumber: " 12345 / Cairo " })).toEqual({
-      legalName: "Acme LLC",
-      idType: "commercial_register",
-      idNumber: "12345 / Cairo",
-    });
-  });
-
-  it("rejects bad IDs, types and names", () => {
-    expect(tallabyPayKycSchema.safeParse({ legalName: "Omar", idType: "national_id", idNumber: "123" }).success).toBe(false);
-    expect(tallabyPayKycSchema.safeParse({ legalName: "Omar", idType: "passport", idNumber: "A123" }).success).toBe(false);
-    expect(tallabyPayKycSchema.safeParse({ legalName: "O", idType: "national_id", idNumber: "29001011234567" }).success).toBe(false);
-    expect(tallabyPayKycSchema.safeParse({ legalName: "Omar", idType: "commercial_register", idNumber: "<script>" }).success).toBe(false);
   });
 
   it("matches the holder to the legal name, ignoring case, spaces and Arabic letter variants", () => {

@@ -40,7 +40,6 @@ import {
 import {
   tallabyPayDestinationSchema,
   type TallabyPayDestination,
-  type TallabyPayKycIdType,
   type TallabyPayKycStatus,
   type TallabyPayPayoutMethod,
   type TallabyPayPayoutStatus,
@@ -167,7 +166,6 @@ export interface TallabyPayQueueCounts {
   openPayouts: number;
   /** Sales with a refund request plus "paid twice" payments waiting for a refund. */
   refunds: number;
-  kyc: number;
 }
 
 /** What waits on the team, by table. Shared by the counts here and Admin › To do. */
@@ -178,20 +176,17 @@ export const TALLABY_PAY_WAITING = {
   saleRefund: sql`status = 'pending' AND refund_state = 'requested'`,
   /** payments: an order paid twice */
   duplicateRefund: sql`status = 'pending' AND transaction_id LIKE 'tallaby_pay:%' AND payment_data->>'review' = 'paid_twice'`,
-  /** tallaby_pay_kyc */
-  kyc: sql`status = 'submitted'`,
 };
 
 /** The open work of the section (its tabs). */
 export async function getTallabyPayQueueCounts(q: Queryable = db): Promise<TallabyPayQueueCounts> {
-  const [row] = await q.execute<{ open_payouts: number; refunds: number; kyc: number }>(sql`
+  const [row] = await q.execute<{ open_payouts: number; refunds: number }>(sql`
     SELECT
       (SELECT count(*)::int FROM tallaby_pay_payouts WHERE ${TALLABY_PAY_WAITING.payout}) AS open_payouts,
       ((SELECT count(*) FROM tallaby_pay_sales WHERE ${TALLABY_PAY_WAITING.saleRefund})
-        + (SELECT count(*) FROM payments WHERE ${TALLABY_PAY_WAITING.duplicateRefund}))::int AS refunds,
-      (SELECT count(*)::int FROM tallaby_pay_kyc WHERE ${TALLABY_PAY_WAITING.kyc}) AS kyc
+        + (SELECT count(*) FROM payments WHERE ${TALLABY_PAY_WAITING.duplicateRefund}))::int AS refunds
   `);
-  return { openPayouts: Number(row?.open_payouts ?? 0), refunds: Number(row?.refunds ?? 0), kyc: Number(row?.kyc ?? 0) };
+  return { openPayouts: Number(row?.open_payouts ?? 0), refunds: Number(row?.refunds ?? 0) };
 }
 
 // ---------------------------------------------------------------------------
@@ -384,7 +379,13 @@ const PAYOUT_SELECT = sql`
     JOIN stores st ON st.id = p.store_id
     JOIN sellers se ON se.id = p.seller_id
     LEFT JOIN users u ON u.id = p.seller_id
-    LEFT JOIN tallaby_pay_kyc k ON k.seller_id = p.seller_id`;
+    -- As identityStateOf decides it; every checked name when there are two.
+    LEFT JOIN LATERAL (
+      SELECT c.status, string_agg(DISTINCT c.legal_name, ' · ') AS legal_name
+        FROM identity_checks c WHERE c.user_id = p.seller_id
+       GROUP BY c.status
+       ORDER BY array_position(ARRAY['verified', 'submitted', 'rejected'], c.status) LIMIT 1
+    ) k ON true`;
 
 function toPayoutRow(r: PayoutDbRow): TallabyPayAdminPayoutRow {
   const parsed = tallabyPayDestinationSchema.safeParse(r.destination);
@@ -559,66 +560,6 @@ export async function getTallabyPayRefundQueue(q: Queryable = db): Promise<Talla
       createdAt: r.created_at,
     })),
   };
-}
-
-// ---------------------------------------------------------------------------
-// KYC
-// ---------------------------------------------------------------------------
-
-export interface TallabyPayAdminKycRow {
-  sellerId: string;
-  sellerName: string;
-  sellerEmail: string | null;
-  legalName: string;
-  idType: TallabyPayKycIdType;
-  /** In full: the admin compares it with the documents. */
-  idNumber: string;
-  status: TallabyPayKycStatus;
-  submittedAt: string;
-  verifiedAt: string | null;
-  rejectionReason: string | null;
-  /** Payout requests waiting on this identity. */
-  openPayouts: number;
-}
-
-/** Waiting identities (oldest first), then the latest reviewed ones. */
-export async function listTallabyPayKyc(view: "submitted" | "reviewed", q: Queryable = db): Promise<TallabyPayAdminKycRow[]> {
-  const rows = await q.execute<{
-    seller_id: string;
-    seller_name: string;
-    seller_email: string | null;
-    legal_name: string;
-    id_type: TallabyPayKycIdType;
-    id_number: string;
-    status: TallabyPayKycStatus;
-    submitted_at: string;
-    verified_at: string | null;
-    rejection_reason: string | null;
-    open_payouts: number;
-  }>(sql`
-    SELECT k.seller_id, ${SELLER_NAME} AS seller_name, u.email AS seller_email, k.legal_name, k.id_type, k.id_number,
-           k.status, k.submitted_at::text, k.verified_at::text, k.rejection_reason,
-           (SELECT count(*)::int FROM tallaby_pay_payouts p WHERE p.seller_id = k.seller_id AND p.status = 'requested') AS open_payouts
-      FROM tallaby_pay_kyc k
-      JOIN sellers se ON se.id = k.seller_id
-      LEFT JOIN users u ON u.id = k.seller_id
-     WHERE ${view === "submitted" ? sql`k.status = 'submitted'` : sql`k.status <> 'submitted'`}
-     ORDER BY ${view === "submitted" ? sql`k.submitted_at ASC` : sql`k.updated_at DESC`}
-     LIMIT ${QUEUE_LIMIT}
-  `);
-  return rows.map((r) => ({
-    sellerId: r.seller_id,
-    sellerName: r.seller_name,
-    sellerEmail: r.seller_email,
-    legalName: r.legal_name,
-    idType: r.id_type,
-    idNumber: r.id_number,
-    status: r.status,
-    submittedAt: r.submitted_at,
-    verifiedAt: r.verified_at,
-    rejectionReason: r.rejection_reason,
-    openPayouts: Number(r.open_payouts ?? 0),
-  }));
 }
 
 // ---------------------------------------------------------------------------

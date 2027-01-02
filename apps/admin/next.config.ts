@@ -13,7 +13,12 @@ const standalone = process.env.NEXT_OUTPUT === "standalone";
 const REMOVED_PAGES = ["/templates", "/sections", "/external-orders", "/pricing-calculator"];
 
 const nextConfig: NextConfig = {
-  redirects: async () => REMOVED_PAGES.map((page) => ({ source: `${page}/:path*`, destination: "/", permanent: false })),
+  redirects: async () => [
+    ...REMOVED_PAGES.map((page) => ({ source: `${page}/:path*`, destination: "/", permanent: false })),
+    // One page checks every ID since F-217.
+    { source: "/tallaby-pay/kyc", destination: "/identity-checks", permanent: false },
+    { source: "/referrals", has: [{ type: "query", key: "view", value: "ids" }], destination: "/identity-checks", permanent: false },
+  ],
   ...(standalone ? { output: "standalone" as const, outputFileTracingRoot: path.join(__dirname, "../..") } : {}),
   // `eslint` was removed in Next.js 16 — builds no longer run ESLint, so the
   // key only produced an "Unrecognized key(s)" warning on every dev start.

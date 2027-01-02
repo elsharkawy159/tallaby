@@ -100,9 +100,9 @@ export const chatReportSchema = talentFields.text(CHAT_REPORT_MIN, CHAT_REPORT_M
 
 /* ── The bell ──────────────────────────────────────────────────────────── */
 
-export const TALENT_BELLS = ["proposal_received", "proposal_accepted", "proposal_rejected", "job_invitation", "job_allowed", "proposal_allowed", "text_refused", "job_removed", "request_received", "request_declined", "quote_received", "quote_accepted", "quote_declined", "project_started", "project_delivered", "project_revision", "project_completed", "project_cancelled", "review_received", "review_answered"] as const;
+export const TALENT_BELLS = ["proposal_received", "proposal_accepted", "proposal_rejected", "job_invitation", "job_allowed", "proposal_allowed", "text_refused", "job_removed", "request_received", "request_declined", "quote_received", "quote_accepted", "quote_declined", "project_started", "project_delivered", "project_revision", "project_completed", "project_cancelled", "review_received", "review_answered", "identity_verified", "identity_rejected"] as const;
 export type TalentBell = (typeof TALENT_BELLS)[number];
-/** `title` is the job's, service's or project's, `name` the other person's, `ref` what `talentBellHref` opens. */
+/** `title` is the job's, service's or project's (of a refused ID, the reason), `name` the other person's, `ref` what `talentBellHref` opens. */
 export type TalentBellData = { title: string; name?: string; ref?: string };
 
 /** The page a bell opens. */
@@ -133,6 +133,9 @@ export function talentBellHref(type: TalentBell, ref: string | undefined): strin
       return ref ? `/dashboard/projects/${ref}` : "/dashboard/projects";
     case "proposal_accepted":
       return ref ? `/dashboard/projects/${ref}` : "/dashboard/proposals";
+    case "identity_verified":
+    case "identity_rejected":
+      return "/dashboard/settings";
     default:
       return "/dashboard/proposals";
   }

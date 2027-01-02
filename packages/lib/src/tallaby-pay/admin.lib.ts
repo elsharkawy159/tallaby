@@ -136,9 +136,9 @@ export function likePattern(search: string): string {
   return `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-/** The sidebar badge: open withdrawals + refunds to make + identities to review. */
-export function tallabyPayQueueCount(c: { openPayouts: number; refunds: number; kyc: number }): number {
-  return [c.openPayouts, c.refunds, c.kyc].reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0), 0);
+/** The sidebar badge: open withdrawals + refunds to make. */
+export function tallabyPayQueueCount(c: { openPayouts: number; refunds: number }): number {
+  return [c.openPayouts, c.refunds].reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0), 0);
 }
 
 export type TallabyPayDeclineBlock = "not_requested" | "already_refunded" | "must_refund";

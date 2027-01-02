@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Bell, BriefcaseBusiness, CircleCheck, CircleX, FileText, Handshake, Inbox, MailOpen, MessageSquareReply, PackageCheck, Play, ReceiptText, RotateCcw, ShieldAlert, ShieldCheck, Star, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, BriefcaseBusiness, CircleCheck, CircleX, FileText, Handshake, Inbox, MailOpen, MessageSquareReply, PackageCheck, Play, ReceiptText, RotateCcw, ShieldAlert, ShieldCheck, Star, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { talentBellHref, type TalentBell } from "@workspace/lib/freelancers";
@@ -38,6 +38,8 @@ const LOOKS: Record<TalentBell, { icon: LucideIcon; tone: Tone }> = {
   project_cancelled: { icon: CircleX, tone: "neutral" },
   review_received: { icon: Star, tone: "accent" },
   review_answered: { icon: MessageSquareReply, tone: "primary" },
+  identity_verified: { icon: BadgeCheck, tone: "success" },
+  identity_rejected: { icon: ShieldAlert, tone: "danger" },
 };
 
 export default async function NotificationsPage() {

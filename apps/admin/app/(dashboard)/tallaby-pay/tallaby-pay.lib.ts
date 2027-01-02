@@ -11,7 +11,6 @@ import type { DataTableFilter } from "../_components/data-table/data-table.types
 export interface PayQueueCounts {
   openPayouts: number;
   refunds: number;
-  kyc: number;
 }
 
 const TABS: { href: string; label: string; count?: keyof PayQueueCounts }[] = [
@@ -19,7 +18,6 @@ const TABS: { href: string; label: string; count?: keyof PayQueueCounts }[] = [
   { href: "/tallaby-pay/sales", label: "Sales" },
   { href: "/tallaby-pay/payouts", label: "Withdrawals", count: "openPayouts" },
   { href: "/tallaby-pay/refunds", label: "Refunds", count: "refunds" },
-  { href: "/tallaby-pay/kyc", label: "Identity checks", count: "kyc" },
   { href: "/tallaby-pay/wallets", label: "Wallets" },
   { href: "/tallaby-pay/settings", label: "Settings" },
 ];

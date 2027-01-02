@@ -7,14 +7,12 @@ import {
   markReferralPayoutPaid,
   previewPartnerReopening,
   previewPartnerTerms,
-  rejectPartnerIdentity,
   rejectReferralPayout,
   relockReferrer,
   reverseReferralCommission,
   reverseReferralCommissions,
   setPartnerStatus,
   setPartnerTerms,
-  verifyPartnerIdentity,
   type BothRewarded,
   type ReferralAdminError,
   type TermsPreview,
@@ -61,14 +59,6 @@ export async function markReferralPayoutPaidAction(input: { payoutId: string; re
 
 export async function rejectReferralPayoutAction(input: { payoutId: string; reason: string }) {
   return act("reject payout", (actorId) => rejectReferralPayout(actorId, input), "Request rejected");
-}
-
-export async function verifyPartnerIdentityAction(input: { partnerId: string; submittedAt: string }) {
-  return act("verify ID", (actorId) => verifyPartnerIdentity(actorId, input), "ID verified");
-}
-
-export async function rejectPartnerIdentityAction(input: { partnerId: string; submittedAt: string; reason: string }) {
-  return act("reject ID", (actorId) => rejectPartnerIdentity(actorId, input), "ID rejected");
 }
 
 export async function setPartnerStatusAction(input: { partnerId: string; status: "active" | "suspended"; reason: string; rewardBoth?: string | null }) {

@@ -447,6 +447,18 @@
       "types": "./src/careers/server.ts",
       "default": "./src/careers/server.ts"
     },
+    "./identity": {
+      "types": "./src/identity/index.ts",
+      "default": "./src/identity/index.ts"
+    },
+    "./identity/client": {
+      "types": "./src/identity/upload.client.ts",
+      "default": "./src/identity/upload.client.ts"
+    },
+    "./identity/server": {
+      "types": "./src/identity/server.ts",
+      "default": "./src/identity/server.ts"
+    },
     "./partners": {
       "types": "./src/partners/index.ts",
       "default": "./src/partners/index.ts"

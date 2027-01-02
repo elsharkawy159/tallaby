@@ -3,12 +3,13 @@ import { createElement } from "react";
 import {
   and,
   db,
+  desc,
   eq,
+  identityChecks,
   isNull,
   sellers,
   sellerWalletTopUps,
   stores,
-  tallabyPayKyc,
   tallabyPayPayouts,
   tallabyPayWallets,
   themeRequests,
@@ -488,23 +489,25 @@ export function tallabyPayEventUuid(key: string): string {
 }
 
 /**
- * The seller's identity was not verified. Reads the KYC's CURRENT status:
+ * The seller's identity was not verified. Reads the CURRENT status of the last
+ * ID they sent from Tallaby Pay (0268):
  * only `rejected` sends, once per rejection (an identity sent again and
  * rejected again mails again).
  */
 export async function sendSellerTallabyPayKycRejected(sellerId: string): Promise<SendOnceResult> {
   const [kyc] = await db
     .select({
-      sellerId: tallabyPayKyc.sellerId,
-      status: tallabyPayKyc.status,
-      rejectionReason: tallabyPayKyc.rejectionReason,
-      updatedAt: tallabyPayKyc.updatedAt,
+      sellerId: identityChecks.userId,
+      status: identityChecks.status,
+      rejectionReason: identityChecks.rejectionReason,
+      reviewedAt: identityChecks.reviewedAt,
     })
-    .from(tallabyPayKyc)
-    .where(eq(tallabyPayKyc.sellerId, sellerId))
+    .from(identityChecks)
+    .where(and(eq(identityChecks.userId, sellerId), eq(identityChecks.source, "tallaby_pay")))
+    .orderBy(desc(identityChecks.submittedAt))
     .limit(1);
   if (!kyc) return { status: "skipped", reason: "not_found" };
-  if (kyc.status !== "rejected") return { status: "skipped", reason: "not_rejected" };
+  if (kyc.status !== "rejected" || !kyc.reviewedAt) return { status: "skipped", reason: "not_rejected" };
 
   // KYC is per account: the link opens the earnings of the seller's oldest live store with a wallet.
   const [wallet] = await db
@@ -522,7 +525,7 @@ export async function sendSellerTallabyPayKycRejected(sellerId: string): Promise
 
   return sendOnce({
     emailType: EMAIL_TYPES.tallabyPayKycRejected,
-    referenceId: tallabyPayEventUuid(`tallaby_pay_kyc_rejected:${kyc.sellerId}:${kyc.updatedAt}`),
+    referenceId: tallabyPayEventUuid(`tallaby_pay_kyc_rejected:${kyc.sellerId}:${kyc.reviewedAt}`),
     recipient: seller.email,
     subject: copy.subject,
     content: createElement(SellerTallabyPayEmail, {
@@ -531,7 +534,7 @@ export async function sendSellerTallabyPayKycRejected(sellerId: string): Promise
       settingsUrl: SETTINGS_URL,
       kind: "kycRejected",
       reason: kyc.rejectionReason,
-      date: formatDate(kyc.updatedAt, seller.locale),
+      date: formatDate(kyc.reviewedAt, seller.locale),
       links: { earnings: tallabyPayEarningsUrl(storeId) },
     }),
     metadata: { sellerId: kyc.sellerId },

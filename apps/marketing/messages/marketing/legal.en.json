@@ -191,9 +191,9 @@
           "Until your partner account closes. With an open withdrawal, until we decide on it"
         ],
         [
-          "A partner's ID: legal name, type of ID and its number",
-          "To check who you are before your first withdrawal, and that the payout account is in your name",
-          "Until your partner account closes"
+          "ID check: legal name, photos of your national ID, passport or commercial register, and the number on it",
+          "To check who you are before you withdraw Tallaby Pay earnings or partner commissions, or for the \"ID verified\" badge on Talent",
+          "Until you close your last account that uses it. We delete refused photos after 30 days"
         ],
         [
           "Phone and browser alert tokens",
@@ -281,7 +281,7 @@
             "We count the visits to these links each day, with nothing about the visitor in the count. To count each visitor once a day, we keep a hash of their network address for about a day.",
             "We may save the name, phone number, email address and web pages of a business that could benefit from Tallaby, from what it publishes, to contact it about opening a store. Email us to have them deleted.",
             "If you delete your account, your contact details are deleted from these records. Your store's name stays in the commission records.",
-            "If you are a partner, we ask for your legal name and your ID or passport number before your first withdrawal. Sellers and other partners never see it, and we delete it when your account closes."
+            "If you are a partner, we ask for your legal name and photos of your ID or passport before your first withdrawal. They are stored privately: only the Tallaby team can open them, and every opening is recorded. Sellers and other partners never see them."
           ]
         },
         {
@@ -502,7 +502,8 @@
             "The alert tokens of your phones and browsers.",
             "The keys of apps you connected, such as shipping, payment and WhatsApp settings.",
             "What you wrote to the AI tools.",
-            "Your Tallaby Partners account, if you have one: your ID details, phone and payout details. You lose earnings you haven't withdrawn, so withdraw them first."
+            "Your Tallaby Partners account, if you have one: your ID details, phone and payout details. You lose earnings you haven't withdrawn, so withdraw them first.",
+            "Your ID details and photos, once no Tallaby account of yours uses them."
           ]
         },
         {

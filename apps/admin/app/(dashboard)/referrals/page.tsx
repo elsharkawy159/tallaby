@@ -4,10 +4,8 @@ import { DEFAULT_PARTNER_TERMS } from "@workspace/lib/partners";
 import { firstParam } from "@workspace/lib/admin";
 import { REFERRAL_MIN_PAYOUT_PIASTRES } from "@workspace/lib/referrals";
 import {
-  listPartnerIdentitiesForAdmin,
   listPartnersForAdmin,
   listReferralPayoutsForAdmin,
-  type AdminIdentityRow,
   type AdminPartnerRow,
   type AdminPayoutRow,
 } from "@workspace/lib/admin/server";
@@ -37,14 +35,14 @@ import {
 import { checkAdminPermission, getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getTodoCounts } from "../todo/todo.server";
-import { OwnAccountNote, PartnerIdentityActions, ReferralPayoutActions } from "./referrals.client";
+import { OwnAccountNote, ReferralPayoutActions } from "./referrals.client";
 import { PayoutTable, destinationFacts } from "./payout-table";
 import { othersShort, shortTerms } from "./terms.lib";
 
 export const metadata = pageMetadata("/referrals");
 export const instant = true;
 
-const VIEWS = ["partners", "requests", "ids", "done"] as const;
+const VIEWS = ["partners", "requests", "done"] as const;
 type View = (typeof VIEWS)[number];
 
 interface PageProps {
@@ -52,8 +50,8 @@ interface PageProps {
 }
 
 /**
- * Tallaby Partners (F-37, F-202a): pay or reject withdrawal requests, check
- * IDs and look at who brings merchants. Never cached: money data.
+ * Tallaby Partners (F-37, F-202a): pay or reject withdrawal requests, and
+ * look at who brings merchants. Never cached: money data.
  */
 export default function PartnersPage({ searchParams }: PageProps) {
   return (
@@ -73,7 +71,7 @@ export default function PartnersPage({ searchParams }: PageProps) {
   );
 }
 
-/** URL params: `view` (requests | ids | done; the partners without it, also for the old `partners` and `referrers`) and, for the partners, `terms=own` and `q`. */
+/** URL params: `view` (requests | done; the partners without it, also for the old `partners` and `referrers`) and, for the partners, `terms=own` and `q`. */
 async function PartnersContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const ownTerms = params.terms === "own";
@@ -89,7 +87,6 @@ async function PartnersContent({ searchParams }: PageProps) {
         tabs={[
           { key: "partners", label: "Partners" },
           { key: "requests", label: "Withdrawal requests", count: counts.referral_payout ?? 0 },
-          { key: "ids", label: "ID checks", count: counts.partner_identity ?? 0 },
           { key: "done", label: "Paid & rejected" },
         ]}
       />
@@ -109,16 +106,13 @@ async function PartnersContent({ searchParams }: PageProps) {
 
 async function PartnersView({ view, ownTerms, search }: { view: View; ownTerms: boolean; search: string | null }) {
   const { id: adminId } = await getCurrentAdminUser();
-  // Full payout accounts and ID numbers: only for who may decide on them.
+  // Full payout accounts: only for who may decide on them.
   if (view !== "partners" && !(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let content: () => ReactNode;
   try {
     if (view === "partners") {
       const { rows, total } = await listPartnersForAdmin(undefined, undefined, ownTerms, search);
       content = () => <PartnersTable rows={rows} total={total} filtered={ownTerms || search !== null} />;
-    } else if (view === "ids") {
-      const rows = await listPartnerIdentitiesForAdmin();
-      content = () => <IdentityQueue rows={rows} adminId={adminId} />;
     } else {
       const rows = await listReferralPayoutsForAdmin(view === "requests" ? "open" : "done");
       content = () => (view === "requests" ? <PayoutQueue rows={rows} adminId={adminId} /> : <PayoutHistory rows={rows} />);
@@ -190,45 +184,6 @@ function PayoutHistory({ rows }: { rows: AdminPayoutRow[] }) {
         <PayoutTable rows={rows} emptyMessage="No paid or rejected requests yet." showPartner showDestination />
       </PanelBody>
     </Panel>
-  );
-}
-
-/* ── ID checks ─────────────────────────────────────────────────────────── */
-
-function IdentityQueue({ rows, adminId }: { rows: AdminIdentityRow[]; adminId: string }) {
-  if (rows.length === 0) {
-    return (
-      <Panel>
-        <EmptyState title="No ID is waiting for a check." />
-      </Panel>
-    );
-  }
-  return (
-    <ReviewGrid>
-      {rows.map((row) => (
-        <ReviewCard
-          // A new ID is a new card: an open "Verify" box never moves to it.
-          key={`${row.partnerId}:${row.submittedAt}`}
-          title={<NameLink href={`/referrals/${row.partnerId}`} name={row.partnerName} />}
-          subtitle={`Sent ${dateTime(row.submittedAt)}`}
-          facts={[
-            { label: "Legal name", value: <span className="font-medium">{row.legalName}</span> },
-            { label: row.idType === "national_id" ? "National ID" : "Passport", value: <span className="font-mono">{row.idNumber}</span> },
-          ]}
-          warning={
-            row.sameIdPartners > 0 &&
-            (row.sameIdPartners === 1 ? "Another partner uses this ID number." : `${number(row.sameIdPartners)} other partners use this ID number.`)
-          }
-          actions={
-            row.partnerId === adminId ? (
-              <OwnAccountNote />
-            ) : (
-              <PartnerIdentityActions partnerId={row.partnerId} submittedAt={row.submittedAt} legalName={row.legalName} />
-            )
-          }
-        />
-      ))}
-    </ReviewGrid>
   );
 }
 

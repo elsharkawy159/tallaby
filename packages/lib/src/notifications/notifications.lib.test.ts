@@ -49,7 +49,7 @@ describe("adminNotificationHref", () => {
     expect(adminNotificationHref({ type: "top_up_requested", sellerId: ID, storeId: null })).toBe("/store-top-ups");
     expect(adminNotificationHref({ type: "feature_request_created", sellerId: ID, storeId: null })).toBe("/roadmap");
     expect(adminNotificationHref({ type: "referral_payout_requested", sellerId: ID, storeId: null })).toBe("/referrals?view=requests");
-    expect(adminNotificationHref({ type: "partner_identity_submitted", sellerId: null, storeId: null })).toBe("/referrals?view=ids");
+    expect(adminNotificationHref({ type: "partner_identity_submitted", sellerId: null, storeId: null })).toBe("/identity-checks");
     expect(adminNotificationHref({ type: "app_requested", sellerId: ID, storeId: ID })).toBe("/app-requests");
     expect(adminNotificationHref({ type: "unknown", sellerId: null, storeId: null })).toBeNull();
   });
@@ -267,7 +267,7 @@ describe("Tallaby Pay bells (0176, F-100g)", () => {
   it("opens the matching Admin queue", () => {
     const base = { sellerId: null, storeId: null };
     expect(adminNotificationHref({ ...base, type: "tallaby_pay_payout_requested" })).toBe("/tallaby-pay/payouts");
-    expect(adminNotificationHref({ ...base, type: "tallaby_pay_kyc_submitted" })).toBe("/tallaby-pay/kyc");
+    expect(adminNotificationHref({ ...base, type: "tallaby_pay_kyc_submitted" })).toBe("/identity-checks");
     expect(adminNotificationHref({ ...base, type: "tallaby_pay_refund_requested" })).toBe("/tallaby-pay/refunds");
   });
 });

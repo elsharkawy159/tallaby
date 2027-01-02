@@ -12607,7 +12607,10 @@
       "readOnly": "This store is read-only.",
       "notFound": "Store not found.",
       "suspended": "Your account can't make changes right now.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "upload_failed": "The photos didn't upload. Check your connection and try again.",
+      "photo_type": "We couldn't use this photo. Send a JPG, PNG or WebP.",
+      "photo_size": "The photo is larger than 10 MB. Choose a smaller one."
     },
     "kyc": {
       "title": "Identity check",
@@ -12625,22 +12628,30 @@
       "fields": {
         "legalName": "Full legal name",
         "idType": "ID type",
-        "nationalId": "National ID number",
-        "commercialRegister": "Commercial register number"
+        "front": "Front of the ID",
+        "back": "Back of the ID",
+        "passport": "Passport photo page",
+        "commercialRegister": "Photo of the commercial register"
       },
-      "legalNameNote": "As written on your ID or commercial register.",
+      "legalNameNote": "As written on your ID, passport or commercial register.",
       "idTypes": {
         "national_id": "National ID",
+        "passport": "Passport",
         "commercial_register": "Commercial register"
       },
       "fieldErrors": {
         "legalName": "Enter your full legal name.",
-        "nationalId": "Enter the 14-digit national ID number.",
-        "commercialRegister": "Enter the commercial register number."
+        "photo": "Add a clear photo."
+      },
+      "photo": {
+        "pick": "Add a photo",
+        "change": "Change",
+        "formats": "JPG, PNG or WebP, up to 10 MB"
       },
       "submit": "Submit for review",
+      "sending": "Sending your photos…",
       "submitted": "Sent for review.",
-      "privacy": "Only the Tallaby team sees these details, to verify withdrawals."
+      "privacy": "Only the Tallaby team can open these photos. We delete refused photos after 30 days."
     }
   },
   "publishNeedsProduct": {

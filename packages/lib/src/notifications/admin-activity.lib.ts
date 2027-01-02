@@ -72,6 +72,7 @@ const TYPE_META: Record<PlainType, readonly [AdminTopic, AdminProduct]> = {
   registrar_notice: ["requests", "dashboard"],
   freelancer_service_submitted: ["requests", "talent"],
   freelancer_reported: ["requests", "talent"],
+  talent_identity_submitted: ["requests", "talent"],
   talent_review_requested: ["requests", "talent"],
   talent_sending_paused: ["requests", "talent"],
   talent_chat_reported: ["requests", "talent"],

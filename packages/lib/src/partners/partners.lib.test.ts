@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { REFERRAL_MIN_PAYOUT_PIASTRES } from "../referrals/referrals.lib";
 import {
   earningDaysLeft,
-  identitySchema,
   joinSchema,
   maskIdNumber,
   merchantStage,
@@ -125,7 +124,7 @@ describe("partnerWithdrawBlock", () => {
       hasOpenRequest: i.hasOpenRequest ?? false,
       identityRequired: i.identityRequired ?? true,
       paidBefore: i.paidBefore ?? false,
-      identity: { state: i.state ?? (i.verifiedAs ? "verified" : "missing"), legalName: i.verifiedAs ?? null },
+      identity: { state: i.state ?? (i.verifiedAs ? "verified" : "missing"), verifiedNames: i.verifiedAs ? [i.verifiedAs] : [] },
       holderName: i.holderName ?? null,
     });
 
@@ -178,49 +177,6 @@ describe("partnerPayoutSchema", () => {
   it("refuses what the withdrawal refuses", () => {
     for (const wrong of ["123", "", undefined, 123456789]) expect(bank(wrong).success).toBe(false);
     for (const wrong of [null, "bank", {}, { method: "cash" }]) expect(partnerPayoutSchema.safeParse(wrong).success).toBe(false);
-  });
-});
-
-describe("identitySchema", () => {
-  const parse = (idType: string, idNumber: string, legalName = "أحمد علي") =>
-    identitySchema.safeParse({ legalName, idType, idNumber });
-
-  it("saves Arabic and Persian digits as Latin ones", () => {
-    expect(parse("national_id", "٢٩٨٠١٠١٠١٢٣٤٥٦").data?.idNumber).toBe("29801010123456");
-    expect(parse("national_id", "۲۹۸۰۱۰۱ ۰۱۲۳-۴۵۶").data?.idNumber).toBe("29801010123456");
-  });
-
-  it("drops the invisible marks pasted with a number", () => {
-    expect(parse("national_id", "\u200F\u206629801010123456\u2069\u200F").data?.idNumber).toBe("29801010123456");
-    expect(parse("passport", "\u202Aa123\u200B4567\u061C").data?.idNumber).toBe("A1234567");
-  });
-
-  it("needs 14 digits for a national ID", () => {
-    expect(parse("national_id", "2980101012345").success).toBe(false);
-    expect(parse("national_id", "2980101012345A").success).toBe(false);
-  });
-
-  it("saves a passport in capitals, 6 to 20 letters and digits", () => {
-    expect(parse("passport", " a1234567 ").data?.idNumber).toBe("A1234567");
-    expect(parse("passport", "A1234").success).toBe(false);
-    expect(parse("passport", "A".repeat(21)).success).toBe(false);
-    expect(parse("passport", "A12345_7").success).toBe(false);
-  });
-
-  it("tidies the legal name", () => {
-    expect(parse("passport", "A1234567", "  Mona   Said ").data?.legalName).toBe("Mona Said");
-    expect(parse("passport", "A1234567", " M ").success).toBe(false);
-    expect(parse("passport", "A1234567", "M".repeat(201)).success).toBe(false);
-  });
-
-  it("drops invisible marks from the legal name, keeping the one inside Persian words", () => {
-    expect(parse("passport", "A1234567", "\u200FMona\u2069 Said\u200E").data?.legalName).toBe("Mona Said");
-    expect(parse("passport", "A1234567", "علی\u200Cرضا").data?.legalName).toBe("علی\u200Cرضا");
-    expect(parse("passport", "A1234567", "\u200E\u200E").success).toBe(false);
-  });
-
-  it("refuses an ID type it doesn't know", () => {
-    expect(parse("commercial_register", "123456").success).toBe(false);
   });
 });
 

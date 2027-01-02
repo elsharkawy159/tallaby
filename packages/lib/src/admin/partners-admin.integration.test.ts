@@ -118,13 +118,12 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
   const openPayout = async (partnerId: string) => (await lib.listReferralPayoutsForAdmin("open")).find((row) => row.partnerId === partnerId);
 
   const newIdNumber = () => `2${String(Math.floor(Math.random() * 1e13)).padStart(13, "0")}`;
-  async function sendIdentity(partnerId: string, idNumber = newIdNumber(), legalName = "Omar Ali") {
-    expect(await partners.submitIdentity(partnerId, { legalName, idType: "national_id", idNumber })).toEqual({ success: true });
-    return waitingIdentity(partnerId);
-  }
-  const waitingIdentity = async (partnerId: string) => (await lib.listPartnerIdentitiesForAdmin()).find((row) => row.partnerId === partnerId)!;
-  const identity = async (partnerId: string) =>
-    (await d.db.select().from(d.partnerIdentities).where(eq(d.partnerIdentities.partnerId, partnerId)))[0];
+  /** A checked ID: how it is sent and decided is in identity.integration.test.ts. */
+  const checkedId = (userId: string, { legalName = "Omar Ali", idNumber = newIdNumber(), idType = "national_id" } = {}) =>
+    d.db.insert(d.identityChecks).values({
+      userId, source: idType === "commercial_register" ? "tallaby_pay" : "partners", idType, legalName, idNumber,
+      frontPath: "a", backPath: idType === "national_id" ? "b" : null, status: "verified", reviewedAt: new Date().toISOString(),
+    });
 
   const audit = (partnerId: string) =>
     d.db
@@ -153,12 +152,9 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     const merchant = await makeMerchant(id);
     const commissionId = await earn(id, "100.00", merchant);
     const payoutId = await requestPayout(id);
-    const { submittedAt } = await sendIdentity(id);
     const writes = [
       (actor: string) => lib.markReferralPayoutPaid(actor, { payoutId, reference: "TRX-1" }),
       (actor: string) => lib.rejectReferralPayout(actor, { payoutId, reason: REASON }),
-      (actor: string) => lib.verifyPartnerIdentity(actor, { partnerId: id, submittedAt }),
-      (actor: string) => lib.rejectPartnerIdentity(actor, { partnerId: id, submittedAt, reason: REASON }),
       (actor: string) => lib.setPartnerStatus(actor, { partnerId: id, status: "suspended", reason: REASON }),
       (actor: string) => lib.reverseReferralCommissions(actor, { merchantAccountId: merchant.id, reason: REASON }),
       (actor: string) => lib.reverseReferralCommission(actor, { commissionId, reason: REASON }),
@@ -169,7 +165,6 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     expect(await audit(id)).toEqual([]);
     expect(await commission(commissionId)).toMatchObject({ status: "earned" });
     expect(await payout(payoutId)).toMatchObject({ status: "requested" });
-    expect(await identity(id)).toMatchObject({ status: "submitted" });
     expect(await partnerRow(id)).toMatchObject({ status: "active" });
   });
 
@@ -182,20 +177,16 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     await d.db.update(d.users).set({ role: "admin", isVerified: true }).where(eq(d.users.id, self));
     await earn(self, "600.00");
     const payoutId = await requestPayout(self);
-    const { submittedAt } = await sendIdentity(self);
     // The id as a browser could send it: the row's own id is what counts.
     const decisions = (partnerId: string) => ({
       pay: (actor: string) => lib.markReferralPayoutPaid(actor, { payoutId, reference: "TRX-1" }),
       refuse: (actor: string) => lib.rejectReferralPayout(actor, { payoutId, reason: REASON }),
-      verify: (actor: string) => lib.verifyPartnerIdentity(actor, { partnerId, submittedAt }),
-      reject: (actor: string) => lib.rejectPartnerIdentity(actor, { partnerId, submittedAt, reason: REASON }),
       suspend: (actor: string) => lib.setPartnerStatus(actor, { partnerId, status: "suspended", reason: REASON }),
       reopen: (actor: string) => lib.setPartnerStatus(actor, { partnerId, status: "active", reason: REASON }),
     });
     const state = async () => ({
       partner: await partnerRow(self),
       payout: await payout(payoutId),
-      identity: await identity(self),
       balance: await partners.getPartnerBalance(d.db, self),
       audit: await audit(self),
       bells: [await bells(self), await sellerBells(self)],
@@ -214,16 +205,13 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     }
     expect(await state()).toEqual(before);
 
-    const { pay, refuse, verify, reject, suspend, reopen } = decisions(self);
-    for (const decide of [reject, refuse, suspend, reopen]) expect(await decide(admin)).toMatchObject({ success: true });
+    const { pay, refuse, suspend, reopen } = decisions(self);
+    for (const decide of [refuse, suspend, reopen]) expect(await decide(admin)).toMatchObject({ success: true });
     const again = await requestPayout(self);
-    const sent = await sendIdentity(self);
-    expect(await lib.verifyPartnerIdentity(admin, { partnerId: self, submittedAt: sent.submittedAt })).toMatchObject({ success: true });
     expect(await lib.markReferralPayoutPaid(admin, { payoutId: again, reference: "TRX-2" })).toMatchObject({ success: true });
-    // Those of before are decided already.
+    // The one of before is decided already.
     expect(await pay(admin)).toEqual({ success: false, error: "already_reviewed" });
-    expect(await verify(admin)).toEqual({ success: false, error: "changed" });
-    expect(await audit(self)).toHaveLength(6);
+    expect(await audit(self)).toHaveLength(4);
   });
 
   it("an admin may cancel a commission of their own", async () => {
@@ -294,16 +282,14 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     it("shows the checked name beside the holder", async () => {
       const id = await makePartner();
       await requestPayout(id);
-      const { submittedAt } = await sendIdentity(id, undefined, "أحمد علي");
+      expect(await openPayout(id)).toMatchObject({ checkedName: null, nameMatches: null });
+      await checkedId(id, { legalName: "Acme", idType: "commercial_register" });
       expect(await openPayout(id)).toMatchObject({ checkedName: null });
-      await lib.verifyPartnerIdentity(admin, { partnerId: id, submittedAt });
+      await checkedId(id, { legalName: "أحمد علي" });
       expect(await openPayout(id)).toMatchObject({ checkedName: "أحمد علي", nameMatches: false });
-
-      const seller = await makePartner();
-      await openStore(seller);
-      await requestPayout(seller);
-      await d.db.insert(d.tallabyPayKyc).values({ sellerId: seller, legalName: "omar  ali", idType: "national_id", idNumber: newIdNumber(), status: "verified", verifiedAt: new Date().toISOString() });
-      expect(await openPayout(seller)).toMatchObject({ checkedName: "omar  ali", nameMatches: true });
+      // An ID checked before 0268 and a newer one: the holder may be either.
+      await checkedId(id, { legalName: "omar  ali", idType: "passport", idNumber: "A1234567" });
+      expect(await openPayout(id)).toMatchObject({ checkedName: "omar  ali", nameMatches: true });
     });
 
     it("a refusal gives the amount back and rings both bells of a seller", async () => {
@@ -404,92 +390,18 @@ describe.skipIf(!TEST_DATABASE_URL)("Admin partners (integration)", { timeout: 6
     });
   });
 
-  describe("ID checks", () => {
-    it("warns when two partners use one ID number", async () => {
-      const idNumber = newIdNumber();
-      const [first, second, alone] = [await makePartner(), await makePartner(), await makePartner()];
-      await sendIdentity(first, idNumber);
-      expect(await waitingIdentity(first)).toMatchObject({ sameIdPartners: 0 });
-      expect(await sendIdentity(second, idNumber)).toMatchObject({ idNumber, sameIdPartners: 1 });
-      expect(await waitingIdentity(first)).toMatchObject({ sameIdPartners: 1 });
-      expect(await sendIdentity(alone)).toMatchObject({ sameIdPartners: 0 });
-
-      const { rows } = await lib.listPartnersForAdmin();
-      expect(rows.find((row) => row.partnerId === first)).toMatchObject({ sameId: 1 });
-      expect(rows.find((row) => row.partnerId === alone)).toMatchObject({ sameId: 0 });
-      expect(await lib.getPartnerDetailForAdmin(second)).toMatchObject({ sameId: 1, identity: "submitted" });
-      // The full number belongs to the ID checks tab only.
-      expect(JSON.stringify([rows, await lib.getPartnerDetailForAdmin(second)])).not.toContain(idNumber);
-    });
-
-    it("counts an ID checked in Tallaby Pay too", async () => {
-      const idNumber = newIdNumber();
-      const seller = await makePartner();
-      await openStore(seller);
-      await d.db.insert(d.tallabyPayKyc).values({ sellerId: seller, legalName: "Omar Ali", idType: "national_id", idNumber });
-      expect(await sendIdentity(await makePartner(), idNumber)).toMatchObject({ sameIdPartners: 1 });
-    });
-
-    it("verify opens withdrawals, tells the partner and keeps the number out of the log", async () => {
-      const id = await makePartner();
-      const { submittedAt, idNumber } = await sendIdentity(id);
-      expect(submittedAt).toMatch(/\.\d{6}Z$/);
-      expect((await todo.listTodoForAdmin("partner_identity", 1000)).find((row) => row.id === id)).toMatchObject({ data: { partner: "Omar Ali" } });
-      expect(await lib.verifyPartnerIdentity(admin, { partnerId: id, submittedAt })).toEqual({ success: true, data: { partnerId: id } });
-      expect(await identity(id)).toMatchObject({ status: "verified", reviewedBy: admin, rejectionReason: null });
-      expect(await partners.getIdentityState(d.db, id)).toMatchObject({ state: "verified" });
-      expect(await bells(id)).toMatchObject([{ type: "identity_verified", data: {} }]);
-      const log = await audit(id);
-      expect(log).toMatchObject([{ action: "partner_identity_verified", actorId: admin, sellerId: null }]);
-      expect(JSON.stringify([log, await bells(id)])).not.toContain(idNumber);
-      expect(await waitingIdentity(id)).toBeUndefined();
-      expect((await todo.listTodoForAdmin("partner_identity", 1000)).map((row) => row.id)).not.toContain(id);
-      expect(await lib.rejectPartnerIdentity(admin, { partnerId: id, submittedAt, reason: REASON })).toEqual({ success: false, error: "changed" });
-    });
-
-    it("a refused partner reads the reason, sends again and gets a new bell each time", async () => {
-      const id = await makePartner();
-      for (const reason of ["The name is cut off", "The number is wrong"]) {
-        const { submittedAt } = await sendIdentity(id);
-        expect(await lib.rejectPartnerIdentity(admin, { partnerId: id, submittedAt, reason })).toMatchObject({ success: true });
-        expect(await partners.getIdentityState(d.db, id)).toMatchObject({ state: "rejected", reason });
-      }
-      expect((await bells(id)).map((bell) => bell.data)).toEqual([{ reason: "The number is wrong" }, { reason: "The name is cut off" }]);
-      expect((await audit(id)).map((row) => row.action)).toEqual(["partner_identity_rejected", "partner_identity_rejected"]);
-    });
-
-    it("refuses to decide on an ID the admin didn't see", async () => {
-      const id = await makePartner();
-      const old = await sendIdentity(id);
-      // Another admin refuses it, and the partner sends a new one while the old page is still open.
-      await lib.rejectPartnerIdentity(await makeAdmin(), { partnerId: id, submittedAt: old.submittedAt, reason: REASON });
-      const fresh = await sendIdentity(id);
-      expect(fresh.submittedAt).not.toBe(old.submittedAt);
-      expect(await lib.verifyPartnerIdentity(admin, { partnerId: id, submittedAt: old.submittedAt })).toEqual({ success: false, error: "changed" });
-      expect(await lib.rejectPartnerIdentity(admin, { partnerId: id, submittedAt: old.submittedAt, reason: REASON })).toEqual({ success: false, error: "changed" });
-      expect(await identity(id)).toMatchObject({ status: "submitted", idNumber: fresh.idNumber });
-      expect(await audit(id)).toHaveLength(1);
-
-      // One microsecond is a different ID.
-      await d.db.execute(sql`UPDATE partner_identities SET submitted_at = submitted_at + interval '1 microsecond' WHERE partner_id = ${id}`);
-      expect(await lib.verifyPartnerIdentity(admin, { partnerId: id, submittedAt: fresh.submittedAt })).toEqual({ success: false, error: "changed" });
-      expect(await lib.verifyPartnerIdentity(admin, { partnerId: id })).toEqual({ success: false, error: "invalid_input" });
-    });
-
-    it("two admins at once: one decides, the other is told", async () => {
-      const id = await makePartner();
-      const { submittedAt } = await sendIdentity(id);
-      const other = await makeAdmin();
-      const results = await atOnce<{ success: boolean }>(
-        id,
-        () => lib.verifyPartnerIdentity(admin, { partnerId: id, submittedAt }),
-        () => lib.rejectPartnerIdentity(other, { partnerId: id, submittedAt, reason: REASON }),
-      );
-      expect(results.filter((result) => result.success)).toHaveLength(1);
-      expect(results).toContainEqual({ success: false, error: "changed" });
-      expect(await audit(id)).toHaveLength(1);
-      expect(await bells(id)).toHaveLength(1);
-    });
+  it("warns when two partners use one ID number, also one checked elsewhere", async () => {
+    const idNumber = newIdNumber();
+    const [first, second, alone] = [await makePartner(), await makePartner(), await makePartner()];
+    await checkedId(first, { idNumber });
+    await checkedId(second, { idNumber });
+    await checkedId(alone);
+    const { rows } = await lib.listPartnersForAdmin();
+    expect(rows.find((row) => row.partnerId === first)).toMatchObject({ sameId: 1 });
+    expect(rows.find((row) => row.partnerId === alone)).toMatchObject({ sameId: 0 });
+    expect(await lib.getPartnerDetailForAdmin(second)).toMatchObject({ sameId: 1, identity: "verified" });
+    // The full number belongs to the Identity checks page only.
+    expect(JSON.stringify([rows, await lib.getPartnerDetailForAdmin(second)])).not.toContain(idNumber);
   });
 
   describe("status", () => {

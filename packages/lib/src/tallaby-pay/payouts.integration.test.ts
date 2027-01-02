@@ -9,8 +9,8 @@ import * as DB_SCHEMA from "@workspace/db/schema";
 import { piastresToAmount, splitTallabyPay } from "./fee.lib";
 
 /**
- * Tallaby Pay withdrawals and KYC (F-100e) against a Postgres with 0175
- * applied. Skipped when TEST_DATABASE_URL is unset. Creates and deletes its
+ * Tallaby Pay withdrawals (F-100e) against a Postgres with 0268 applied: the
+ * IDs here are old rows its triggers copy. Skipped when TEST_DATABASE_URL is unset. Creates and deletes its
  * own rows (deleting the test users cascades through sellers to the wallets).
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -302,27 +302,6 @@ describe.skipIf(!TEST_DATABASE_URL)("Tallaby Pay withdrawals (integration)", { t
       await payouts.markTallabyPayPayoutPaid({ payoutId: opened.data.payoutId, adminId: store.sellerId, reference: "IP-1" }),
     ).toMatchObject({ error: "own_account" });
     expect(await payoutStatus(opened.data.payoutId)).toBe("requested");
-  });
-
-  it("KYC: submit, verify once, then the seller can't change it; reject lets them resubmit", async () => {
-    const store = await makeStore(null);
-    const input = { legalName: "Omar Test", idType: "national_id", idNumber: "29001011234567" };
-    expect(await payouts.submitTallabyPayKyc({ sellerId: store.sellerId, input: { ...input, idNumber: "1" } })).toMatchObject({
-      error: "invalid_input",
-    });
-    expect(await payouts.submitTallabyPayKyc({ sellerId: store.sellerId, input })).toMatchObject({ success: true });
-    expect(await payouts.verifyTallabyPayKyc({ sellerId: store.sellerId, adminId })).toMatchObject({ success: true });
-    expect(await payouts.verifyTallabyPayKyc({ sellerId: store.sellerId, adminId })).toMatchObject({ error: "already_reviewed" });
-    expect(await payouts.submitTallabyPayKyc({ sellerId: store.sellerId, input })).toMatchObject({ error: "already_verified" });
-
-    expect(await payouts.rejectTallabyPayKyc({ sellerId: store.sellerId, adminId, reason: "ID unreadable" })).toMatchObject({
-      success: true,
-    });
-    const summary = await payouts.getTallabyPayWalletSummary(store.sellerId, store.storeId);
-    expect(summary!.kyc).toMatchObject({ status: "rejected", rejectionReason: "ID unreadable" });
-    expect(await payouts.submitTallabyPayKyc({ sellerId: store.sellerId, input })).toMatchObject({ success: true });
-    expect(await auditCount("tallaby_pay_kyc_verified", store.sellerId)).toBe(1);
-    expect(await auditCount("tallaby_pay_kyc_rejected", store.sellerId)).toBe(1);
   });
 
   it("lists the store's withdrawals newest first, paginated", async () => {

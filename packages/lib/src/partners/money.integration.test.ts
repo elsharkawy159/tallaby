@@ -607,29 +607,6 @@ describe.skipIf(!TEST_DATABASE_URL)("partner money (integration)", { timeout: 60
       await earn(id, "500.00");
       expect(await money.requestPartnerPayout(id, DESTINATION)).toEqual({ success: true, amount: "700.00" });
     });
-
-    it("reads the identity from the partner's own check first, then Tallaby Pay's", async () => {
-      const { getIdentityState } = await import("./identity.server");
-      const id = await makePartner();
-      const none = { legalName: null, idLast4: null, reason: null, from: null };
-      expect(await getIdentityState(d.db, id)).toEqual({ state: "missing", ...none });
-      await d.db.insert(d.partnerIdentities).values({
-        partnerId: id, legalName: "Omar Ali", idType: "passport", idNumber: "A1234567", status: "rejected", rejectionReason: "Blurry",
-      });
-      const rejected = { state: "rejected", legalName: "Omar Ali", idLast4: "4567", reason: "Blurry", from: "partner" };
-      expect(await getIdentityState(d.db, id)).toEqual(rejected);
-      await openStore(id);
-      await d.db.insert(d.tallabyPayKyc).values({
-        sellerId: id, legalName: "Omar A. Ali", idType: "national_id", idNumber: "29801011239999", status: "verified", verifiedAt: new Date().toISOString(),
-      });
-      expect(await getIdentityState(d.db, id)).toEqual({ state: "verified", legalName: "Omar A. Ali", idLast4: "9999", reason: null, from: "tallaby_pay" });
-      // Read live: a refusal there takes the pass away.
-      await d.db.update(d.tallabyPayKyc).set({ status: "rejected", rejectionReason: "Expired" }).where(eq(d.tallabyPayKyc.sellerId, id));
-      expect(await getIdentityState(d.db, id)).toEqual(rejected);
-      await d.db.update(d.tallabyPayKyc).set({ status: "verified", rejectionReason: null }).where(eq(d.tallabyPayKyc.sellerId, id));
-      await d.db.update(d.partnerIdentities).set({ status: "verified", rejectionReason: null }).where(eq(d.partnerIdentities.partnerId, id));
-      expect(await getIdentityState(d.db, id)).toEqual({ state: "verified", legalName: "Omar Ali", idLast4: "4567", reason: null, from: "partner" });
-    });
   });
 
   describe("closing at the same moment", () => {

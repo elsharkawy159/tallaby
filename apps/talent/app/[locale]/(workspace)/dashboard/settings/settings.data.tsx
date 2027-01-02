@@ -1,16 +1,18 @@
-import { BellRing, BriefcaseBusiness, CirclePause, Languages, LockKeyhole, MonitorSmartphone, Search, Trash2, UserRound } from "lucide-react";
+import { AlertCircle, BadgeCheck, BellRing, BriefcaseBusiness, CirclePause, Languages, LockKeyhole, MonitorSmartphone, Search, Trash2, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
 import { wantsMessageEmails } from "@workspace/lib/freelancers/server";
+import { getOwnIdentity } from "@workspace/lib/identity/server";
 import { stopHiring } from "@/actions/hiring";
 import { deleteProfile } from "@/actions/profile";
 import { PauseButton } from "@/components/shell/pause-button.client";
 import { SignOutButton } from "@/components/shell/sign-out.client";
-import { Button, Field, SectionCard, TextInput } from "@/components/ui";
+import { Button, Field, Note, SectionCard, TextInput } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireMember } from "@/lib/auth/session.server";
 import { ClientName } from "./client-name.client";
 import { ConfirmByWord } from "./confirm-by-word.client";
+import { IdentityForm } from "./identity-form.client";
 import { LookSettings } from "./look-settings.client";
 import { MessageEmails } from "./message-emails.client";
 import { PasswordForm } from "./password-form.client";
@@ -19,7 +21,7 @@ import { SignOutOthers } from "./sign-out-others.client";
 /** Everything that depends on who is signed in. */
 export async function SettingsData() {
   const { userId, email, freelancer, client } = await requireMember();
-  const [messageEmails, t, tNav, tPaused] = await Promise.all([wantsMessageEmails(userId), getTranslations("settings"), getTranslations("nav"), getTranslations("paused")]);
+  const [messageEmails, identity, t, tNav, tPaused] = await Promise.all([wantsMessageEmails(userId), freelancer ? getOwnIdentity(userId) : null, getTranslations("settings"), getTranslations("nav"), getTranslations("paused")]);
   const paused = freelancer?.status === "paused";
   const byAdmin = freelancer?.pausedBy === "admin";
   const missing = !client ? "hire" : !freelancer ? "work" : null;
@@ -43,6 +45,22 @@ export async function SettingsData() {
           <Button asChild variant="outline" className="self-start">
             <Link href={`/welcome?as=${missing}`}>{tNav(`add.${missing}`)}</Link>
           </Button>
+        </SectionCard>
+      )}
+
+      {identity && (
+        <SectionCard
+          icon={BadgeCheck}
+          tone={identity.state === "verified" ? "success" : undefined}
+          title={t("identity.title")}
+          description={identity.state === "verified" ? t("identity.verifiedDescription", { name: identity.legalName ?? "" }) : t(identity.state === "submitted" ? "identity.submittedDescription" : "identity.description")}
+        >
+          {identity.state === "rejected" && (
+            <Note tone="danger" icon={AlertCircle}>
+              {t("identity.refused")} {identity.reason && <span className="[overflow-wrap:anywhere]">{t("identity.reason", { reason: identity.reason })}</span>}
+            </Note>
+          )}
+          {(identity.state === "missing" || identity.state === "rejected") && <IdentityForm />}
         </SectionCard>
       )}
 

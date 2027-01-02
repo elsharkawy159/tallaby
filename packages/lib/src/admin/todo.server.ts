@@ -38,18 +38,18 @@ const SOURCES: Record<TodoType, SQL> = {
       jsonb_build_object('amount', p.amount::text, 'orderNumber', o.order_number, 'paidTwice', true)
     FROM (SELECT * FROM payments WHERE ${TALLABY_PAY_WAITING.duplicateRefund}) p
     LEFT JOIN orders o ON o.id = p.order_id`,
-  pay_kyc: sql`
-    SELECT seller_id::text AS id, seller_id, NULL::uuid AS store_id, submitted_at AS since, '{}'::jsonb AS data
-    FROM tallaby_pay_kyc WHERE ${TALLABY_PAY_WAITING.kyc}`,
   referral_payout: sql`
     SELECT id::text AS id, referrer_seller_id AS seller_id, NULL::uuid AS store_id, created_at AS since,
       jsonb_build_object('amount', amount::text, 'partner', (SELECT p.name FROM partners p WHERE p.id = referrer_seller_id)) AS data
     FROM referral_payouts WHERE status = 'requested'`,
   // Never the legal name or the number.
-  partner_identity: sql`
-    SELECT partner_id::text AS id, partner_id AS seller_id, NULL::uuid AS store_id, submitted_at AS since,
-      jsonb_build_object('partner', (SELECT p.name FROM partners p WHERE p.id = partner_id)) AS data
-    FROM partner_identities WHERE status = 'submitted'`,
+  identity_check: sql`
+    SELECT id::text AS id, CASE WHEN source <> 'talent' THEN user_id END AS seller_id, NULL::uuid AS store_id, submitted_at AS since,
+      jsonb_build_object('source', source, 'person', CASE source
+        WHEN 'partners' THEN (SELECT p.name FROM partners p WHERE p.id = user_id)
+        WHEN 'talent' THEN (SELECT f.display_name FROM freelancers f WHERE f.user_id = identity_checks.user_id)
+      END) AS data
+    FROM identity_checks WHERE status = 'submitted'`,
   // Only for admins with sales.manage.
   sales_case: sql`
     SELECT concat_ws(':', c.kind, c.subject_id, c.merchant_id) AS id, c.merchant_id AS seller_id, NULL::uuid AS store_id, c.since,

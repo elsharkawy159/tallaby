@@ -560,6 +560,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partners migrations beside live traffic (in
       await tx`DELETE FROM referral_commissions`;
       await beforeA(tx);
       await tx`DROP TRIGGER IF EXISTS users_close_partner ON users`;
+      // 0268's, which read partners.
+      await tx`DROP TRIGGER IF EXISTS sellers_forget_identity ON sellers`;
       await tx`DROP TABLE IF EXISTS partner_close_codes, partner_notifications, partner_identities, partners CASCADE`;
       await tx`ALTER TABLE referral_commissions DROP COLUMN IF EXISTS merchant_name, DROP COLUMN IF EXISTS merchant_account_id,
         ALTER COLUMN referred_seller_id SET NOT NULL, ALTER COLUMN top_up_id SET NOT NULL`;

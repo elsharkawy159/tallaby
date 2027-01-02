@@ -389,7 +389,11 @@
     "deal_changed": "This request or quote has changed. Refresh to see where it stands.",
     "project_changed": "The project has moved on. Refresh the page.",
     "rating_hidden": "Tallaby hid this review, so it can't be changed.",
-    "review_answered": "The freelancer answered your review, so it can't be changed."
+    "review_answered": "The freelancer answered your review, so it can't be changed.",
+    "id_pending": "Your ID is already under review.",
+    "id_verified": "We already confirmed your ID.",
+    "photo_type": "We couldn't use this photo. Send a JPG, PNG or WebP.",
+    "photo_size": "The photo is larger than 10 MB. Choose a smaller one."
   },
   "uploads": {
     "pick": "Pick a picture",
@@ -638,6 +642,33 @@
       "title": "Emails",
       "description": "We send one email when a message stays unread for 10 minutes, at most one an hour for each conversation.",
       "toggle": "Email me about new messages"
+    },
+    "identity": {
+      "title": "ID check",
+      "description": "Optional. Once we confirm your ID, your profile shows an \"ID verified\" badge.",
+      "submittedDescription": "We're reviewing your ID. You'll get a notification with the result.",
+      "verifiedDescription": "We confirmed your ID as {name}. The badge shows on your profile.",
+      "refused": "We couldn't accept your last photos.",
+      "reason": "Reason: {reason}",
+      "legalName": "Full name",
+      "legalNameNote": "As written on your ID. It doesn't show on your profile.",
+      "type": "ID type",
+      "national_id": "Egyptian national ID",
+      "passport": "Passport",
+      "submit": "Send for review",
+      "sent": "Your ID is with us for review.",
+      "front": "Front of the ID",
+      "back": "Back of the ID",
+      "passportPage": "Passport photo page",
+      "pick": "Add a photo",
+      "change": "Change",
+      "formats": "JPG, PNG or WebP, up to 10 MB",
+      "sending": "Sending your photos…",
+      "privacy": "Only the Tallaby team can open these photos. We delete refused photos after 30 days.",
+      "invalid": {
+        "legalName": "Enter your name as on your ID.",
+        "photo": "Add a clear photo."
+      }
     }
   },
   "errorPages": {
@@ -825,7 +856,8 @@
       "submit": "Send invitation",
       "invited": "Already invited",
       "done": "We sent the invitation to {name}."
-    }
+    },
+    "idVerified": "ID verified"
   },
   "hiring": {
     "search": "What do you need?",
@@ -1184,7 +1216,9 @@
       "project_completed": "{name} confirmed that \"{title}\" is done.",
       "project_cancelled": "{name} cancelled \"{title}\".",
       "review_received": "{name} rated your work on \"{title}\".",
-      "review_answered": "{name} answered your review of \"{title}\"."
+      "review_answered": "{name} answered your review of \"{title}\".",
+      "identity_verified": "We confirmed your ID. The badge now shows on your profile.",
+      "identity_rejected": "We couldn't confirm your ID. Reason: {title}"
     }
   },
   "deals": {

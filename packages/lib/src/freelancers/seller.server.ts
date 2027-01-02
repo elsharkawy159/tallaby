@@ -1,4 +1,5 @@
 import type { SQL, SQLWrapper } from "drizzle-orm";
+import { getIdentityChecks } from "../identity/identity.server";
 import {
   and,
   db,
@@ -302,6 +303,8 @@ export async function getFreelancerService(serviceId: string): Promise<Freelance
 
 /** What anyone may see of a freelancer. */
 export type PublicFreelancer = FreelancerSummary & {
+  /** An admin checked their ID: optional, for the badge. */
+  idVerified: boolean;
   bio: string;
   skills: string[];
   coverPath: string | null;
@@ -318,8 +321,9 @@ export async function loadLiveFreelancer(where: SQL): Promise<{ freelancer: Publ
   if (!row) return null;
   const services = await serviceCards(eq(freelancerServices.freelancerId, row.id), byTop, 50);
   if (services.length === 0) return null;
-  const [summary, ratings, works] = await Promise.all([
+  const [summary, identity, ratings, works] = await Promise.all([
     summaryOf(row),
+    getIdentityChecks(db, row.id, "personal"),
     shownRatings(eq(freelancerRatings.freelancerId, row.id), RATINGS_SHOWN),
     db
       .select({
@@ -334,7 +338,7 @@ export async function loadLiveFreelancer(where: SQL): Promise<{ freelancer: Publ
       .where(and(eq(freelancerPortfolioItems.freelancerId, row.id), isNull(freelancerPortfolioItems.hiddenAt)))
       .orderBy(freelancerPortfolioItems.position, freelancerPortfolioItems.createdAt),
   ]);
-  return { channels: channelsOf(row), freelancer: { ...summary, bio: row.bio, skills: row.skills, coverPath: row.coverPath, services, ratings, works } };
+  return { channels: channelsOf(row), freelancer: { ...summary, idVerified: identity.state === "verified", bio: row.bio, skills: row.skills, coverPath: row.coverPath, services, ratings, works } };
 }
 
 export async function getFreelancerProfile(freelancerId: string): Promise<FreelancerPublicProfile | null> {

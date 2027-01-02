@@ -382,7 +382,8 @@ describe.skipIf(!TEST_DATABASE_URL)("partner reports (integration)", { timeout: 
       await payout(a, "700.00", { status: "rejected", rejectionReason: "Wrong account", createdAt: ago(5).toISOString(), reviewedAt: ago(4).toISOString() });
       await payout(a, "500.00", { method: "vodafone_cash", destination: WALLET });
       await payout(b, "900.00", { status: "paid", reference: "REF-B", reviewedAt: ago(1).toISOString() });
-      await d.db.insert(d.partnerIdentities).values({ partnerId: a, legalName: "Omar Ali", idType: "national_id", idNumber: "29801010123456", status: "rejected", rejectionReason: "Not readable" });
+      await d.db.insert(d.users).values({ id: a, isGuest: false });
+      await d.db.insert(d.identityChecks).values({ userId: a, source: "partners", legalName: "Omar Ali", idType: "national_id", idNumber: "29801010123456", status: "rejected", rejectionReason: "Not readable" });
       await d.db.update(d.partners).set({ payoutDestination: BANK }).where(eq(d.partners.id, a));
 
       const seen = await r.getPartnerPayouts(a, "secret");

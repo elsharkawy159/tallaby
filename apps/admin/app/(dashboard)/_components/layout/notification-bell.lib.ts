@@ -217,6 +217,8 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         title: 'Partner ID to check',
         body: notificationText(n.data, 'partnerName') || 'A partner sent an ID to check.',
       }
+    case 'talent_identity_submitted':
+      return { title: 'Freelancer ID to check', body: 'A freelancer sent an ID for the badge on their profile.' }
     case 'tallaby_pay_payout_requested': {
       const amount = notificationText(n.data, 'amount')
       return {

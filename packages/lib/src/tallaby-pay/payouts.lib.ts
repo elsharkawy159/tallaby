@@ -21,8 +21,6 @@ export type TallabyPayWalletProvider = (typeof TALLABY_PAY_WALLET_PROVIDERS)[num
 export const TALLABY_PAY_PAYOUT_STATUSES = ["requested", "paid", "rejected", "cancelled", "reversed"] as const;
 export type TallabyPayPayoutStatus = (typeof TALLABY_PAY_PAYOUT_STATUSES)[number];
 
-export const TALLABY_PAY_KYC_ID_TYPES = ["national_id", "commercial_register"] as const;
-export type TallabyPayKycIdType = (typeof TALLABY_PAY_KYC_ID_TYPES)[number];
 export type TallabyPayKycStatus = "submitted" | "verified" | "rejected";
 
 const EG_MOBILE_RE = /^01[0125][0-9]{8}$/;
@@ -110,30 +108,6 @@ export function isEgyptianNationalId(id: string): boolean {
   const day = Number(id.slice(5, 7));
   return month >= 1 && month <= 12 && day >= 1 && day <= 31;
 }
-
-export const tallabyPayKycSchema = z
-  .object({
-    legalName: z.string().transform(collapse).pipe(z.string().min(2).max(200)),
-    idType: z.enum(TALLABY_PAY_KYC_ID_TYPES),
-    idNumber: z.string().max(80).transform((s) => asciiDigits(s).trim()),
-  })
-  .transform((v, ctx) => {
-    if (v.idType === "national_id") {
-      const id = v.idNumber.replace(/[\s-]+/g, "");
-      if (!isEgyptianNationalId(id)) {
-        ctx.addIssue({ code: "custom", path: ["idNumber"], message: "invalid national id" });
-        return z.NEVER;
-      }
-      return { ...v, idNumber: id };
-    }
-    const reg = collapse(v.idNumber);
-    if (!/^[A-Za-z0-9؀-ۿ][A-Za-z0-9؀-ۿ /-]{0,39}$/.test(reg)) {
-      ctx.addIssue({ code: "custom", path: ["idNumber"], message: "invalid commercial register" });
-      return z.NEVER;
-    }
-    return { ...v, idNumber: reg };
-  });
-export type TallabyPayKycInput = z.output<typeof tallabyPayKycSchema>;
 
 /**
  * A name for comparison: case, spaces, Arabic diacritics and tatweel ignored,

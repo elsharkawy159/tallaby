@@ -1,6 +1,6 @@
 import { cache } from "react";
 import Image from "next/image";
-import { ExternalLink } from "lucide-react";
+import { BadgeCheck, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -87,6 +87,12 @@ export default async function FreelancerPage({ params }: Props) {
               <span className={freelancer.isAvailable ? "rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success" : "rounded-full bg-(--s-fill) px-2.5 py-1 text-xs font-semibold text-(--s-muted)"}>
                 {t(freelancer.isAvailable ? "available" : "busy")}
               </span>
+              {freelancer.idVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
+                  <BadgeCheck aria-hidden className="size-3.5" />
+                  {t("idVerified")}
+                </span>
+              )}
             </div>
             <p className="text-base [overflow-wrap:anywhere] text-(--s-body)">
               <bdi>{freelancer.jobTitle}</bdi>

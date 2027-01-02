@@ -9,7 +9,6 @@ import {
   getTallabyPaySettings,
   listTallabyPayAdminSales,
   listTallabyPayAdminWallets,
-  listTallabyPayKyc,
   listTallabyPayPayoutHistory,
   listTallabyPayPayoutQueue,
 } from "@workspace/lib/tallaby-pay/server";
@@ -53,8 +52,6 @@ export const loadTallabyPayPayoutQueue = () => load("payout queue", () => listTa
 export const loadTallabyPayPayoutHistory = (page: number) => load("payout history", () => listTallabyPayPayoutHistory(page));
 
 export const loadTallabyPayRefunds = () => load("refunds", () => getTallabyPayRefundQueue());
-
-export const loadTallabyPayKyc = (view: "submitted" | "reviewed") => load("kyc", () => listTallabyPayKyc(view));
 
 export const loadTallabyPayWallets = (args: Parameters<typeof listTallabyPayAdminWallets>[0]) =>
   load("wallets", () => listTallabyPayAdminWallets(args));

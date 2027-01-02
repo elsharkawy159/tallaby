@@ -2641,6 +2641,14 @@ A free built-in app: up to five rules (order total, items, payment, product name
 - **`/ecosystem`:** the cards, one order followed through the products, and six more links.
 - **Tallaby Pay's card** shows only while its switch is on.
 
+### F-217 ID checks with photos — P1 · Owner request 2027-01-02
+
+**Status:** [Built] 2027-01-02, not deployed. Migration `0268` is on staging only. Plan: [`docs/plans/identity-checks.md`](docs/plans/identity-checks.md).
+
+- **Partners and Tallaby Pay** ask for the legal name and photos of the document before the first withdrawal. One approved ID counts in both, and in Talent.
+- **Talent:** optional, for an "ID verified" badge on the profile.
+- **Admin › ID checks:** one page for all three. The photos open for a minute, and each opening is logged.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2649,7 +2657,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2027-01-02 | "add docs.tallaby.com on the affiliate dashboard … at the bottom called Tallaby Guidance", "improve the search so when someone write الأسعار، الباقات، بكام", "make it can be read by AI well so it can be recommended … and for SEO" | F-123i | **Built** 2027-01-02, live (§7) |
 | 2027-01-02 | "tallaby pay is for Plus and Pro plans only, please make it disabled … and show a badge PLUS"; "for any page that available on pro or plus only, don't show it empty … but show the page normally with a pop-up", and someone who removes the pop-up and clicks goes to the home page | F-204 | **Built** 2027-01-02, live 2027-01-02 (§7) |
-| 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | Design waits for the owner's approval: needs a migration and touches the check before withdrawals |
+| 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | **Built** 2027-01-02, on staging only (§4, §7) |
 | 2027-01-02 | "I need to make a section on tallaby.com to show our products in cards … Tallaby Store, Pay, Ship, Confirmation, Funnel, Domain, Souq, Careers, Chat, Partners", "it is Ecosystem, so make Ecosystem page too" | F-216 | **Built** 2027-01-02, live (§7) |
 | 2027-01-02 | "give access to enable the tallaby admin project device notification like we did for dashboard.tallaby.com"; "show how many online on dashboard.tallaby.com using realtime" | F-215g, F-215h | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | Admin: "remap the pages and make the experience easier", badges with useful and daily counts, date/time for any record, "I need to get notified by anything happen", a realtime notification page with device alerts, a better partners page and profile, "make the blogs page on admin to show all stores blogs" | F-215 | **Built** 2027-01-02, not deployed (§7) |
@@ -3809,6 +3817,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
+- [x] F-217 ID checks with photos: Partners, Tallaby Pay, Talent badge, Admin page — 2027-01-02, staging only
+- [ ] F-217 `0268` on production, then deploy, then the changelog entry
 - [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, pushed the same day; `0267` is on production, not on staging
 - [x] F-215g, F-215h Admin alerts from Home and the bell, people online — 2027-01-02, not deployed; the alert keys aren't on the admin server yet; not tried signed in
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
@@ -3931,6 +3941,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Example numbers:** the reports and Affiliates show examples under the pop-up, and it says so. The store's own numbers are never read or sent, because anything under a pop-up can be read in the browser.
 - **Kept as before:** a store that already has keys, webhooks, a Sheets connection or affiliates sees them with the plan note, to stop, disconnect or pay them.
 - **Went live** the same day with the push of F-123i, earlier than planned; the owner chose to keep it. Checked on a local preview page only, not signed in on the live site.
+
+### 2027-01-02 — F-217 ID checks with photos (owner request; migration `0268`, on staging only; not deployed; changelog entry when live)
+
+- **Built:** one private bucket, one table and one service for Partners, Tallaby Pay and Talent, and one Admin page instead of two. People already approved stay approved.
+- **Kept:** the old tables, which triggers copy from until the new code is live. No ledger change.
+- **Checked:** uploads on the real staging bucket (no public or signed-in access, no overwriting, type and size limits, links that end), unit and database tests, and the forms in Arabic and English at 360 and 1440 px. Not tried: a signed-in run from upload to approval.
 
 ### 2027-01-02 — F-123i Docs search, docs for AI, and Tallaby Guidance for partners (owner request; no migration; live; changelog `docs-search-everyday-words`)
 

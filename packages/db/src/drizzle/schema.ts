@@ -4609,7 +4609,7 @@ export const adminNotifications = pgTable("admin_notifications", {
 			foreignColumns: [users.id],
 			name: "admin_notifications_read_by_fkey"
 		}).onDelete("set null"),
-	check("admin_notifications_type_check", sql`type IN ('seller_created', 'store_created', 'store_published', 'top_up_requested', 'feature_request_created', 'product_created', 'first_order_received', 'integration_connected', 'store_unpublished', 'store_deleted', 'referral_payout_requested', 'top_up_paid', 'referral_signup', 'partner_identity_submitted')`),
+	check("admin_notifications_type_check", sql`type IN ('seller_created', 'store_created', 'store_published', 'top_up_requested', 'feature_request_created', 'product_created', 'first_order_received', 'integration_connected', 'store_unpublished', 'store_deleted', 'referral_payout_requested', 'top_up_paid', 'referral_signup', 'partner_identity_submitted', 'talent_identity_submitted')`),
 ]);
 
 /**
@@ -5012,6 +5012,55 @@ export const partnerIdentities = pgTable("partner_identities", {
 	check("partner_identities_id_type_check", sql`id_type IN ('national_id', 'passport')`),
 	check("partner_identities_id_number_check", sql`(id_type = 'national_id' AND id_number ~ '^[0-9]{14}$') OR (id_type = 'passport' AND id_number ~ '^[A-Z0-9]{6,20}$')`),
 	check("partner_identities_status_check", sql`status IN ('submitted', 'verified', 'rejected')`),
+]);
+
+/**
+ * ID checks with photos (0268, ROADMAP.md F-217): one row per submission, for
+ * Partners, Tallaby Pay and Talent. Server-only: RLS on, no policies. Triggers
+ * also copy `partner_identities` and `tallaby_pay_kyc` into it (`legacy`), ring
+ * the admin bell and forget a person's checks with their last account.
+ */
+export const identityChecks = pgTable("identity_checks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	/** partners | tallaby_pay | talent: where it was sent */
+	source: text().notNull(),
+	/** national_id | passport | commercial_register */
+	idType: text("id_type").notNull(),
+	legalName: text("legal_name").notNull(),
+	/** Typed by the admin from the photo; a copied row has what the person typed. */
+	idNumber: text("id_number"),
+	/** In the private `identity-documents` bucket. */
+	frontPath: text("front_path"),
+	backPath: text("back_path"),
+	/** submitted | verified | rejected */
+	status: text().default('submitted').notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }),
+	reviewedBy: uuid("reviewed_by"),
+	rejectionReason: text("rejection_reason"),
+	/** partner | seller: copied from the old table, without photos */
+	legacy: text(),
+}, (table) => [
+	index("identity_checks_user_idx").using("btree", table.userId),
+	index("identity_checks_submitted_idx").using("btree", table.submittedAt).where(sql`status = 'submitted'`),
+	index("identity_checks_reviewed_idx").using("btree", table.reviewedAt.desc().nullsFirst()).where(sql`status <> 'submitted'`),
+	index("identity_checks_number_idx").using("btree", table.idNumber).where(sql`id_number IS NOT NULL`),
+	uniqueIndex("identity_checks_legacy_key").using("btree", table.userId, table.legacy).where(sql`legacy IS NOT NULL`),
+	uniqueIndex("identity_checks_waiting_key").using("btree", table.userId, sql`(id_type = 'commercial_register')`).where(sql`status = 'submitted' AND legacy IS NULL`),
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "identity_checks_user_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.reviewedBy], foreignColumns: [users.id], name: "identity_checks_reviewed_by_fkey" }).onDelete("set null"),
+	check("identity_checks_source_check", sql`source IN ('partners', 'tallaby_pay', 'talent')`),
+	check("identity_checks_id_type_check", sql`id_type IN ('national_id', 'passport', 'commercial_register')`),
+	check("identity_checks_business_check", sql`id_type <> 'commercial_register' OR source = 'tallaby_pay'`),
+	check("identity_checks_legal_name_check", sql`char_length(btrim(legal_name)) BETWEEN 2 AND 200`),
+	check("identity_checks_id_number_check", sql`CASE id_type WHEN 'national_id' THEN id_number ~ '^[0-9]{14}$' WHEN 'passport' THEN id_number ~ '^[A-Z0-9]{6,20}$' ELSE char_length(btrim(id_number)) BETWEEN 1 AND 40 END`),
+	check("identity_checks_paths_check", sql`char_length(front_path) <= 200 AND char_length(back_path) <= 200`),
+	check("identity_checks_photos_check", sql`legacy IS NOT NULL OR status = 'rejected' OR (front_path IS NOT NULL AND (id_type <> 'national_id' OR back_path IS NOT NULL))`),
+	check("identity_checks_status_check", sql`status IN ('submitted', 'verified', 'rejected')`),
+	check("identity_checks_verified_check", sql`status <> 'verified' OR id_number IS NOT NULL`),
+	check("identity_checks_rejected_check", sql`status <> 'rejected' OR rejection_reason IS NOT NULL`),
+	check("identity_checks_legacy_check", sql`legacy IN ('partner', 'seller')`),
 ]);
 
 /** The partner's bell (0242), one row per (partner_id, dedupe_key), and when it was emailed. */

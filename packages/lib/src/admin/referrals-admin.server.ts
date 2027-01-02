@@ -1,7 +1,7 @@
 /**
  * Admin › Partners (ROADMAP.md F-37 and F-202a, 0117 and 0242). Server-only.
  *
- * Admins check partners' IDs, pay or reject withdrawal requests (with the
+ * Admins pay or reject withdrawal requests (with the
  * transfer reference or a reason), suspend and reopen partners, set a partner's
  * own percentage and months (F-202d, 0264), and cancel the
  * commissions of a fake merchant or one of them (an older EGP 100 sign-up bonus
@@ -12,11 +12,11 @@
  * transaction with its admin_audit_log row. That row names the partner and no
  * seller: a row with a seller is deleted with that seller.
  */
-import { and, asc, db, desc, eq, inArray, or, partnerIdentities, partners, partnerTerms, referralCommissions, referralPayouts, sellers, sql, users } from "@workspace/db";
+import { and, asc, db, desc, eq, inArray, or, partners, partnerTerms, referralCommissions, referralPayouts, sellers, sql, users } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 import { ringPartner } from "../partners/bell.server";
-import { getIdentityState } from "../partners/identity.server";
+import { getIdentityChecks } from "../identity/identity.server";
 import { getPartnerBalance } from "../partners/money.server";
 import {
   DEFAULT_PARTNER_TERMS,
@@ -87,21 +87,12 @@ const reason = z.string().trim().max(ADMIN_REASON_MAX).refine(atLeast(ADMIN_REAS
 /** The last 10 digits of a phone, to compare numbers written in different ways. Null when there is none. */
 const phoneKey = (phone: SQL) => sql`nullif(right(regexp_replace(coalesce(${phone}, ''), '\\D', '', 'g'), 10), '')`;
 
-/**
- * Every ID number a partner gave us, here or for Tallaby Pay, whatever was
- * decided about it. Only for comparing: never select the number from it.
- */
-const PARTNER_IDS = sql`(
-  SELECT partner_id, id_type, id_number FROM partner_identities
-  UNION
-  SELECT k.seller_id, k.id_type, k.id_number FROM tallaby_pay_kyc k JOIN partners p ON p.id = k.seller_id WHERE k.id_type = 'national_id'
-)`;
-
-/** Other partners who gave the same ID number as partner `id`. */
+/** Other partners with the same checked ID number, whatever was decided about it. */
 const sameIdCount = (id: SQL) => sql<number>`(
-  SELECT count(DISTINCT other.partner_id)::int FROM ${PARTNER_IDS} mine
-  JOIN ${PARTNER_IDS} other ON other.id_type = mine.id_type AND other.id_number = mine.id_number AND other.partner_id <> mine.partner_id
-  WHERE mine.partner_id = ${id}
+  SELECT count(DISTINCT other.user_id)::int FROM identity_checks mine
+  JOIN identity_checks other ON other.id_type = mine.id_type AND other.id_number = mine.id_number AND other.user_id <> mine.user_id
+  JOIN partners other_partner ON other_partner.id = other.user_id
+  WHERE mine.user_id = ${id}
 )`;
 
 /** The merchants each partner brought, with a flag for a phone that is the partner's own or another merchant's. */
@@ -180,10 +171,11 @@ export async function listPartnersForAdmin(q: Queryable = db, limit = 500, ownTe
     ), visits AS (
       SELECT partner_id, sum(clicks)::int AS visits FROM partner_link_clicks GROUP BY partner_id
     ), shared_ids AS (
-      SELECT a.partner_id, count(DISTINCT b.partner_id)::int AS same_id
-      FROM ${PARTNER_IDS} a
-      JOIN ${PARTNER_IDS} b ON b.id_type = a.id_type AND b.id_number = a.id_number AND b.partner_id <> a.partner_id
-      GROUP BY a.partner_id
+      SELECT a.user_id AS partner_id, count(DISTINCT b.user_id)::int AS same_id
+      FROM identity_checks a
+      JOIN identity_checks b ON b.id_type = a.id_type AND b.id_number = a.id_number AND b.user_id <> a.user_id
+      JOIN partners other_partner ON other_partner.id = b.user_id
+      GROUP BY a.user_id
     ), others AS (
       SELECT partner_id, count(*)::int AS others FROM (${otherTermsMerchants(sql`true`)}) m WHERE earning GROUP BY partner_id
     )
@@ -263,11 +255,11 @@ export async function listReferralPayoutsForAdmin(
       partnerName: partners.name,
       partnerPhone: sql<string | null>`coalesce(${partners.phone}, ${sellers.supportPhone})`,
       partnerStatus: partners.status,
-      // As getIdentityState decides it, for all rows at once.
-      checkedName: sql<string | null>`coalesce(
-        (SELECT i.legal_name FROM partner_identities i WHERE i.partner_id = ${partners.id} AND i.status = 'verified'),
-        (SELECT k.legal_name FROM tallaby_pay_kyc k WHERE k.seller_id = ${partners.id} AND k.status = 'verified' AND k.id_type = 'national_id')
-      )`,
+      // A person's own IDs, as the withdrawal checks them: for all rows at once.
+      checkedNames: sql<string[]>`coalesce((
+        SELECT jsonb_agg(c.legal_name ORDER BY c.submitted_at DESC) FROM identity_checks c
+        WHERE c.user_id = ${partners.id} AND c.status = 'verified' AND c.id_type <> 'commercial_register'
+      ), '[]'::jsonb)`,
       // As getPartnerBalance counts it: an open request is already taken off.
       available: sql<string>`(
         coalesce((SELECT sum(c.amount) FROM referral_commissions c WHERE c.referrer_seller_id = ${partners.id} AND c.status = 'earned'), 0)
@@ -287,9 +279,11 @@ export async function listReferralPayoutsForAdmin(
     )
     .orderBy(view === "open" ? asc(referralPayouts.createdAt) : desc(view === "done" ? referralPayouts.reviewedAt : referralPayouts.createdAt))
     .limit(200);
-  return rows.map(({ payout, partnerName, partnerPhone, partnerStatus, checkedName, available }) => {
+  return rows.map(({ payout, partnerName, partnerPhone, partnerStatus, checkedNames, available }) => {
     const parsed = payoutRequestSchema.safeParse(payout.destination);
     const destination = parsed.success ? parsed.data : null;
+    const matchingName = destination && checkedNames.find((name) => holderMatchesLegalName(destination.holderName, name));
+    const checkedName = matchingName ?? checkedNames[0] ?? null;
     return {
       id: payout.id,
       partnerId: payout.referrerSellerId,
@@ -301,7 +295,7 @@ export async function listReferralPayoutsForAdmin(
       destination,
       destinationRemoved: Object.keys(payout.destination).length === 0,
       checkedName,
-      nameMatches: checkedName !== null && destination ? holderMatchesLegalName(destination.holderName, checkedName) : null,
+      nameMatches: checkedName !== null && destination ? Boolean(matchingName) : null,
       missing: payout.status === "requested" && toPiastres(available) < 0 ? fromPiastres(-toPiastres(available)) : null,
       status: payout.status,
       reference: payout.reference,
@@ -310,42 +304,6 @@ export async function listReferralPayoutsForAdmin(
       reviewedAt: payout.reviewedAt,
     };
   });
-}
-
-/** `submitted_at` to the microsecond: it names one submission, so an admin decides only on the ID they saw. */
-const submission = sql<string>`to_char(${partnerIdentities.submittedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
-
-export type AdminIdentityRow = {
-  partnerId: string;
-  partnerName: string;
-  legalName: string;
-  idType: "national_id" | "passport";
-  /** In full: only for the ID checks tab, behind `canManageUsers`. */
-  idNumber: string;
-  /** Hand it back with the decision. */
-  submittedAt: string;
-  /** Other partners who gave the same number. */
-  sameIdPartners: number;
-};
-
-/** IDs waiting for a check, oldest first. */
-export async function listPartnerIdentitiesForAdmin(q: Queryable = db): Promise<AdminIdentityRow[]> {
-  const rows = await q
-    .select({
-      partnerId: partnerIdentities.partnerId,
-      partnerName: partners.name,
-      legalName: partnerIdentities.legalName,
-      idType: partnerIdentities.idType,
-      idNumber: partnerIdentities.idNumber,
-      submittedAt: submission,
-      sameIdPartners: sameIdCount(sql`${partnerIdentities.partnerId}`),
-    })
-    .from(partnerIdentities)
-    .innerJoin(partners, eq(partners.id, partnerIdentities.partnerId))
-    .where(eq(partnerIdentities.status, "submitted"))
-    .orderBy(asc(partnerIdentities.submittedAt))
-    .limit(200);
-  return rows.map((row) => ({ ...row, idType: row.idType as AdminIdentityRow["idType"] }));
 }
 
 export type AdminMerchantRow = {
@@ -439,7 +397,7 @@ export async function getPartnerDetailForAdmin(partnerId: string, q: Queryable =
   const [counts, balance, identity, merchants, commissions, terms, termsHistory] = await Promise.all([
     getReferralCounts(q, partnerId),
     getPartnerBalance(q, partnerId),
-    getIdentityState(q, partnerId),
+    getIdentityChecks(q, partnerId, "personal"),
     q.execute<Record<string, string | number | boolean | null>>(sql`
       WITH earned AS (
         SELECT coalesce(merchant_account_id, referred_seller_id) AS merchant_id, max(merchant_name) AS merchant_name,
@@ -654,67 +612,6 @@ export async function rejectReferralPayout(actorId: string, input: unknown, q: Q
   const parsed = rejectSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
   return decidePayout(actorId, parsed.data.payoutId, { status: "rejected", reason: parsed.data.reason }, q);
-}
-
-// ID checks
-
-const decideIdentitySchema = z.object({ partnerId: z.uuid(), submittedAt: z.string().min(1).max(40) });
-const rejectIdentitySchema = decideIdentitySchema.extend({ reason });
-
-/** Decides on exactly the ID the admin saw: one already decided, or sent again since, changes nothing. */
-function decideIdentity(
-  actorId: string,
-  input: z.output<typeof decideIdentitySchema>,
-  decision: { status: "verified" } | { status: "rejected"; reason: string },
-  q: Queryable,
-) {
-  const { submittedAt } = input;
-  const rejection = decision.status === "rejected" ? decision.reason : null;
-  return run(() =>
-    q.transaction(async (tx) => {
-      await assertAdminActor(tx, actorId);
-      const partnerId = await decidablePartner(tx, actorId, input.partnerId);
-      // Before the ID row, as submitIdentity and a close do.
-      await lockPartner(tx, partnerId, "update");
-      const [row] = await tx
-        .update(partnerIdentities)
-        .set({ status: decision.status, rejectionReason: rejection, reviewedBy: actorId, reviewedAt: sql`now()` })
-        .where(and(eq(partnerIdentities.partnerId, partnerId), eq(partnerIdentities.status, "submitted"), sql`${submission} = ${submittedAt}`))
-        .returning({ idType: partnerIdentities.idType });
-      if (!row) throw new ReferralAdminFailure("changed");
-      // Never the name or the number: the log outlives them.
-      await auditPartner(tx, {
-        actorId,
-        partnerId,
-        action: `partner_identity_${decision.status}`,
-        before: { status: "submitted" },
-        after: { status: decision.status, idType: row.idType, submittedAt },
-        reason: rejection ?? "ID checked",
-      });
-      await ringPartner(tx, {
-        partnerId,
-        type: `identity_${decision.status}`,
-        data: rejection ? { reason: rejection } : {},
-        // A refused partner can send another one, which gets its own bell.
-        dedupeKey: `identity_${decision.status}:${submittedAt}`,
-      });
-      return { partnerId };
-    }),
-  );
-}
-
-/** The ID is right: the partner can withdraw. */
-export async function verifyPartnerIdentity(actorId: string, input: unknown, q: Queryable = db) {
-  const parsed = decideIdentitySchema.safeParse(input);
-  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
-  return decideIdentity(actorId, parsed.data, { status: "verified" }, q);
-}
-
-/** The partner reads the reason and can send another ID. */
-export async function rejectPartnerIdentity(actorId: string, input: unknown, q: Queryable = db) {
-  const parsed = rejectIdentitySchema.safeParse(input);
-  if (!parsed.success) return { success: false as const, error: "invalid_input" as const };
-  return decideIdentity(actorId, parsed.data, { status: "rejected", reason: parsed.data.reason }, q);
 }
 
 // Suspend and reopen

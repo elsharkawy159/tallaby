@@ -23,6 +23,8 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "referral_payout_requested",
   // A partner sent an ID to check (0242, F-202a; written by a trigger): `data` = { partnerId, partnerName }
   "partner_identity_submitted",
+  // A freelancer sent an ID for the badge (0268, F-217; written by a trigger): `data` = { freelancerId }
+  "talent_identity_submitted",
   // A seller asked for an app that isn't open yet (0143, F-62)
   "app_requested",
   // A seller asked for a theme from Website › Templates (0156, F-77)
@@ -213,7 +215,9 @@ export function adminNotificationHref(
     case "referral_payout_requested":
       return "/referrals?view=requests";
     case "partner_identity_submitted":
-      return "/referrals?view=ids";
+    case "tallaby_pay_kyc_submitted":
+    case "talent_identity_submitted":
+      return "/identity-checks";
     case "app_requested":
       return "/app-requests";
     case "theme_requested": {
@@ -233,8 +237,6 @@ export function adminNotificationHref(
       return "/freelancers?tab=ratings";
     case "tallaby_pay_payout_requested":
       return "/tallaby-pay/payouts";
-    case "tallaby_pay_kyc_submitted":
-      return "/tallaby-pay/kyc";
     case "tallaby_pay_refund_requested":
       return "/tallaby-pay/refunds";
     case "domain_order_stuck":

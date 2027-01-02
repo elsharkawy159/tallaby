@@ -7,6 +7,7 @@ keywords: [طلبي باي, سحب الفلوس, سحب الأموال, فلوس
 sources:
   - packages/lib/src/tallaby-pay/release.lib.ts
   - packages/lib/src/tallaby-pay/payouts.lib.ts
+  - packages/lib/src/identity/identity.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/earnings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
   - packages/lib/src/plans/index.ts
@@ -35,9 +36,14 @@ sources:
 
 ## اسحب أرباحك
 
-1. أكمل **التحقق من الهوية** مرة واحدة لكل متاجرك.
+1. أكمل **التحقق من الهوية** مرة واحدة لكل متاجرك. اكتب اسمك القانوني وأضف صورًا واضحة:
+   - **بطاقة الرقم القومي:** الوجه والظهر.
+   - **جواز السفر:** صفحة الصورة.
+   - **السجل التجاري:** المستند نفسه.
 2. اختر InstaPay أو حسابًا بنكيًا أو محفظة إلكترونية، باسمك القانوني نفسه.
 3. اكتب المبلغ واضغط **اطلب السحب**.
+
+لا يفتح صورك إلا فريق طلبي. وإذا رفضناها، فستجد السبب ويمكنك إرسالها من جديد. وإذا تحققنا من هويتك من قبل في شركاء طلبي أو منصة المستقلين، فلن ترسلها هنا مرة أخرى.
 
 يراجع فريق طلبي الطلب ويرسل المبلغ يدويًا. طلب سحب واحد في المرة.
 

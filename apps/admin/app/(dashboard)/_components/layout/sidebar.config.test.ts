@@ -43,18 +43,18 @@ const OLD_ADDRESSES = [
 ];
 
 describe("the menu", () => {
-  it("is the 33 links the owner agreed on (F-215), in their groups", () => {
+  it("is the links the owner agreed on (F-215) and ID checks (F-217), in their groups", () => {
     expect(sidebarSections.map((section) => [section.title, section.links.map((entry) => entry.title)])).toEqual([
       ["Overview", ["Home", "Notifications", "To do", "Analytics"]],
       ["Sellers", ["Sellers", "Stores", "Domains", "Messages"]],
       ["Orders and products", ["Orders", "Customers", "Products", "Categories", "Coupons"]],
       ["Partners and sales team", ["Partners", "People", "Leads", "Conflicts and requests", "Templates", "Access"]],
-      ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing"]],
+      ["Money", ["Wallets", "Tallaby Pay", "ID checks", "Payments", "Billing"]],
       ["Services", ["Shipping", "Apps", "WhatsApp", "Marketing"]],
       ["Tallaby", ["AI", "Blogs", "Roadmap"]],
       ["System", ["Audit log", "Health", "Settings"]],
     ]);
-    expect(links).toHaveLength(33);
+    expect(links).toHaveLength(34);
     expect(sidebarSections[0]!.key).toBe(PINNED_SECTION_KEY);
   });
 
@@ -63,7 +63,7 @@ describe("the menu", () => {
     const all = links.map((entry) => entry.key);
     expect(keys("admin")).toEqual(all);
     expect(keys("super_admin")).toEqual(all);
-    expect(keys("moderator")).toEqual(all.filter((key) => !key.startsWith("sales")));
+    expect(keys("moderator")).toEqual(all.filter((key) => !key.startsWith("sales") && key !== "identityChecks"));
     expect(keys("moderator")).toContain("referrals");
   });
 

@@ -46,8 +46,8 @@ describe("Admin › Tallaby Pay display helpers", () => {
     expect(payTab("/tallaby-pay")).toBe("/tallaby-pay");
     expect(payTab("/tallaby-pay/payouts")).toBe("/tallaby-pay/payouts");
     expect(payTab("/tallaby-pay/payouts/1")).toBe("/tallaby-pay/payouts");
-    const badges = payTabs({ openPayouts: 3, refunds: 2, kyc: 1 }).filter((tab) => tab.count);
-    expect(badges.map((tab) => [tab.label, tab.count])).toEqual([["Withdrawals", 3], ["Refunds", 2], ["Identity checks", 1]]);
+    const badges = payTabs({ openPayouts: 3, refunds: 2 }).filter((tab) => tab.count);
+    expect(badges.map((tab) => [tab.label, tab.count])).toEqual([["Withdrawals", 3], ["Refunds", 2]]);
     expect(payTabs(null).some((tab) => tab.count)).toBe(false);
   });
 

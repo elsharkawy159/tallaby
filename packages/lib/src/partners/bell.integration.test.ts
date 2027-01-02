@@ -5,7 +5,7 @@ import { createAuthUsers, createPartners } from "../../../db/src/testing/auth-us
 import type { PartnerBell } from "./bell.server";
 
 /**
- * A partner's ID check, their bells and the emails waiting to go (F-202a),
+ * A partner's bells and the emails waiting to go (F-202a),
  * against a Postgres with 0242 applied. Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -13,14 +13,11 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 type AppDb = typeof import("@workspace/db");
 type Tx = Parameters<Parameters<AppDb["db"]["transaction"]>[0]>[0];
 
-describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { timeout: 60_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("partner bells (integration)", { timeout: 60_000 }, () => {
   const tag = randomUUID().slice(0, 6);
-  const ID_NUMBER = "29801011234567";
-  const ID = { legalName: "Omar Ali", idType: "national_id", idNumber: ID_NUMBER };
   const people: string[] = [];
   let d: AppDb;
   let bell: typeof import("./bell.server");
-  let identity: typeof import("./identity.server");
   let money: typeof import("./money.server");
   let accounts: typeof import("./partners.server");
   let referrals: typeof import("../referrals/referrals.server");
@@ -30,7 +27,6 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     d = await import("@workspace/db");
     bell = await import("./bell.server");
-    identity = await import("./identity.server");
     money = await import("./money.server");
     accounts = await import("./partners.server");
     referrals = await import("../referrals/referrals.server");
@@ -95,21 +91,13 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
   const setPartner = (id: string, set: Partial<typeof d.partners.$inferInsert>) => d.db.update(d.partners).set(set).where(eq(d.partners.id, id));
   const rows = (id: string) =>
     d.db.select().from(d.partnerNotifications).where(eq(d.partnerNotifications.partnerId, id)).orderBy(d.partnerNotifications.type);
-  const identityRow = async (id: string) => (await d.db.select().from(d.partnerIdentities).where(eq(d.partnerIdentities.partnerId, id)))[0];
-  const setIdentity = (id: string, set: Partial<typeof d.partnerIdentities.$inferInsert>) =>
-    d.db.update(d.partnerIdentities).set(set).where(eq(d.partnerIdentities.partnerId, id));
-  const adminBells = (id: string) =>
-    d.db
-      .select()
-      .from(d.adminNotifications)
-      .where(and(eq(d.adminNotifications.type, "partner_identity_submitted"), sql`${d.adminNotifications.data}->>'partnerId' = ${id}`));
   const ring = (partnerId: string, type: PartnerBell, key = randomUUID(), data: Record<string, unknown> = {}) =>
     d.db.transaction((tx) => bell.ringPartner(tx, { partnerId, type, data, dedupeKey: `${type}:${key}` }));
 
   const taken = async (limit?: number) => (await bell.takePartnerMail(limit)).filter((mail) => people.includes(mail.partnerId));
 
   /** While it runs, the database refuses a write for one partner, with their data in its answer. */
-  async function whileRefused(table: "partner_notifications" | "partner_identities", partnerId: string, run: () => Promise<void>) {
+  async function whileRefused(table: "partner_notifications", partnerId: string, run: () => Promise<void>) {
     await d.db.execute(sql.raw(`
       CREATE FUNCTION qa_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'qa: refused %', to_jsonb(new); END $$;
       CREATE TRIGGER qa_refuse BEFORE INSERT OR UPDATE ON ${table} FOR EACH ROW WHEN (new.partner_id = '${partnerId}') EXECUTE FUNCTION qa_refuse();
@@ -120,107 +108,6 @@ describe.skipIf(!TEST_DATABASE_URL)("partner ID and bells (integration)", { time
       await d.db.execute(sql.raw(`DROP TRIGGER qa_refuse ON ${table}; DROP FUNCTION qa_refuse();`));
     }
   }
-
-  describe("the ID", () => {
-    async function withTallabyPay(kyc: Partial<typeof d.tallabyPayKyc.$inferInsert> = {}) {
-      const id = await makePartner();
-      await openStore(id);
-      await d.db.insert(d.tallabyPayKyc).values({
-        sellerId: id, legalName: "Omar Ali", idType: "national_id", idNumber: "29801011239999", status: "verified", verifiedAt: new Date().toISOString(), ...kyc,
-      });
-      return id;
-    }
-
-    it("a Tallaby Pay check with a national ID passes, a commercial register doesn't", async () => {
-      const passed = await withTallabyPay();
-      expect(await identity.submitIdentity(passed, ID)).toEqual({ success: false, error: "verified" });
-      expect(await identityRow(passed)).toBeUndefined();
-      const business = await withTallabyPay({ idType: "commercial_register" });
-      expect(await identity.submitIdentity(business, ID)).toEqual({ success: true });
-      expect(await identity.getIdentityState(d.db, business)).toMatchObject({ state: "submitted", from: "partner", idLast4: "4567" });
-    });
-
-    it("a later refusal in Tallaby Pay removes the pass", async () => {
-      const id = await withTallabyPay();
-      expect(await identity.submitIdentity(id, ID)).toEqual({ success: false, error: "verified" });
-      await d.db.update(d.tallabyPayKyc).set({ status: "rejected", rejectionReason: "Expired" }).where(eq(d.tallabyPayKyc.sellerId, id));
-      expect(await identity.submitIdentity(id, ID)).toEqual({ success: true });
-    });
-
-    it("can't send a new ID while one is waiting; can after a refusal", async () => {
-      const id = await makePartner();
-      expect(await identity.submitIdentity(id, { ...ID, legalName: "  Omar   Ali ", idNumber: "٢٩٨٠١٠١-١٢٣٤٥٦٧" })).toEqual({ success: true });
-      const first = (await identityRow(id))!;
-      expect(first).toMatchObject({ legalName: "Omar Ali", idType: "national_id", idNumber: ID_NUMBER, status: "submitted" });
-      expect(await identity.submitIdentity(id, { ...ID, legalName: "Mona Said" })).toEqual({ success: false, error: "pending" });
-      expect(await identityRow(id)).toEqual(first);
-
-      await setIdentity(id, { status: "rejected", rejectionReason: "Blurry", reviewedAt: new Date().toISOString(), reviewedBy: id });
-      expect(await identity.submitIdentity(id, { legalName: "Omar Ali", idType: "passport", idNumber: "a1234567" })).toEqual({ success: true });
-      expect(await identityRow(id)).toMatchObject({
-        idType: "passport", idNumber: "A1234567", status: "submitted", rejectionReason: null, reviewedAt: null, reviewedBy: null,
-      });
-      expect(await identity.getIdentityState(d.db, id)).toMatchObject({ state: "submitted", reason: null });
-
-      await setIdentity(id, { status: "verified" });
-      expect(await identity.submitIdentity(id, ID)).toEqual({ success: false, error: "verified" });
-    });
-
-    it("rings the Admin bell for each ID sent, without the ID", async () => {
-      const id = await makePartner();
-      await identity.submitIdentity(id, ID);
-      expect(await adminBells(id)).toHaveLength(1);
-      await setIdentity(id, { status: "rejected", rejectionReason: "Blurry" });
-      await identity.submitIdentity(id, ID);
-      const bells = await adminBells(id);
-      expect(bells).toHaveLength(2);
-      expect(new Set(bells.map((b) => b.dedupeKey)).size).toBe(2);
-      expect(JSON.stringify(bells)).not.toMatch(/Omar|29801011234567|4567"/);
-    });
-
-    it("several sent at once leave one waiting", async () => {
-      const id = await makePartner();
-      const names = ["Omar Ali", "Mona Said", "Sara Adel"];
-      let sending!: Promise<Awaited<ReturnType<typeof identity.submitIdentity>>[]>;
-      // Nobody can save until all of them had the time to look for a waiting one.
-      await d.db.transaction(async (tx: Tx) => {
-        await tx.execute(sql`LOCK TABLE partner_identities IN SHARE MODE`);
-        sending = Promise.all(names.map((legalName) => identity.submitIdentity(id, { ...ID, legalName })));
-        await new Promise((resolve) => setTimeout(resolve, 400));
-      });
-      const results = await sending;
-      expect(results.filter((r) => r.success)).toHaveLength(1);
-      expect(results.filter((r) => !r.success && r.error === "pending")).toHaveLength(2);
-      expect((await identityRow(id))!.legalName).toBe(names[results.findIndex((r) => r.success)]);
-      expect(await adminBells(id)).toHaveLength(1);
-    });
-
-    it("refuses bad details, a suspended or closed partner, and somebody who is no partner", async () => {
-      const refused = { success: false, error: "invalid_input" };
-      const id = await makePartner();
-      for (const input of [null, {}, { ...ID, idNumber: "123" }, { ...ID, legalName: " " }, { ...ID, idType: "commercial_register" }]) {
-        expect(await identity.submitIdentity(id, input)).toEqual(refused);
-      }
-      await setPartner(id, { status: "suspended" });
-      expect(await identity.submitIdentity(id, ID)).toEqual(refused);
-      await d.db.execute(sql`SELECT close_partner_account(${id})`);
-      expect(await identity.submitIdentity(id, ID)).toEqual(refused);
-      expect(await identityRow(id)).toBeUndefined();
-      expect(await identity.submitIdentity(await makePerson(), ID)).toEqual(refused);
-    });
-
-    it("an error never carries the ID or the name", async () => {
-      const logs = vi.spyOn(console, "error").mockImplementation(() => {});
-      const id = await makePartner();
-      await whileRefused("partner_identities", id, async () => {
-        const error = await identity.submitIdentity(id, ID).then(() => null, (e: Error) => e);
-        expect(error).toBeInstanceOf(Error);
-        const { inspect } = await import("node:util");
-        expect(inspect(error, { depth: 9, showHidden: true })).not.toMatch(/29801011234567|Omar/);
-        expect(inspect(logs.mock.calls, { depth: 9 })).not.toMatch(/29801011234567|Omar/);
-      });
-    });
-  });
 
   describe("the bells", () => {
     it("rings once for a sign-up and once for the first payment", async () => {

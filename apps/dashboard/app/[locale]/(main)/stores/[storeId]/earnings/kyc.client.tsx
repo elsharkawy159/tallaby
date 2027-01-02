@@ -6,17 +6,21 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { BadgeCheck, Clock, IdCard, Info, LoaderCircle, ShieldAlert } from "lucide-react";
 
-import {
-  TALLABY_PAY_KYC_ID_TYPES,
-  tallabyPayKycSchema,
-  type TallabyPayKycIdType,
-  type TallabyPayKycStatus,
-} from "@workspace/lib/tallaby-pay";
+import { ID_PHOTO_TYPES, idSides, idTypesFor, type IdSide, type IdType } from "@workspace/lib/identity";
+import { identityFormSchema, uploadIdPhotos, type IdPhotos } from "@workspace/lib/identity/client";
+import type { TallabyPayKycStatus } from "@workspace/lib/tallaby-pay";
+import { PhotoSlot } from "@workspace/ui/components/photo-slot";
 import { useRouter } from "@/i18n/navigation";
-import { Field, Note, OptionCard, OptionCards, SectionCard, SellerButton, Tag, TextInput } from "@/components/seller-ui";
-import { submitTallabyPayKycAction } from "./earnings.server";
+import { Field, FieldRow, Note, OptionCard, OptionCards, SectionCard, SellerButton, Tag, TextInput } from "@/components/seller-ui";
+import { signKycPhotos, submitKyc } from "./earnings.server";
 
-type FieldName = "legalName" | "idNumber";
+type FieldName = "legalName" | IdSide;
+
+const PHOTO_LABELS = {
+  national_id: { front: "front", back: "back" },
+  passport: { front: "passport", back: "back" },
+  commercial_register: { front: "commercialRegister", back: "back" },
+} as const satisfies Record<IdType, Record<IdSide, string>>;
 
 /**
  * The account's identity check before the first withdrawal (owner
@@ -33,7 +37,7 @@ export function KycCard({
   storeId: string;
   status: TallabyPayKycStatus | null;
   legalName: string | null;
-  idType: TallabyPayKycIdType | null;
+  idType: IdType | null;
   rejectionReason: string | null;
 }) {
   const t = useTranslations("tallabyPayEarnings.kyc");
@@ -41,8 +45,8 @@ export function KycCard({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState(legalName ?? "");
-  const [type, setType] = useState<TallabyPayKycIdType>(idType ?? "national_id");
-  const [idNumber, setIdNumber] = useState("");
+  const [type, setType] = useState<IdType>(idType ?? "national_id");
+  const [files, setFiles] = useState<IdPhotos>({});
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -81,28 +85,28 @@ export function KycCard({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const input = { legalName: name, idType: type, idNumber };
-    const parsed = tallabyPayKycSchema.safeParse(input);
+    const parsed = identityFormSchema(type).safeParse({ legalName: name, ...files });
     if (!parsed.success) {
       const next: Partial<Record<FieldName, string>> = {};
       for (const issue of parsed.error.issues) {
-        const field = issue.path[0];
-        if (field === "legalName") next.legalName = t("fieldErrors.legalName");
-        else next.idNumber = t(type === "national_id" ? "fieldErrors.nationalId" : "fieldErrors.commercialRegister");
+        const field = issue.path[0] as FieldName;
+        next[field] = t(field === "legalName" ? "fieldErrors.legalName" : "fieldErrors.photo");
       }
       setErrors(next);
       return;
     }
     setErrors({});
     startTransition(async () => {
-      const result = await submitTallabyPayKycAction(storeId, input);
-      if (result.success) {
-        setIdNumber("");
-        toast.success(t("submitted"));
-        router.refresh();
-      } else {
-        setFormError(tErrors(result.error, { minimum: "", max: "" }));
+      const uploaded = await uploadIdPhotos(type, files, (photos) => signKycPhotos(storeId, photos));
+      const { error } =
+        uploaded.error === null ? await submitKyc(storeId, { checkId: uploaded.checkId, legalName: name, idType: type, photos: uploaded.photos }) : uploaded;
+      if (error) {
+        setFormError(tErrors(error));
+        return;
       }
+      setFiles({});
+      toast.success(t("submitted"));
+      router.refresh();
     });
   };
 
@@ -139,7 +143,7 @@ export function KycCard({
             />
           </Field>
           <OptionCards role="radiogroup" aria-label={t("fields.idType")} className="grid-cols-1">
-            {TALLABY_PAY_KYC_ID_TYPES.map((value) => (
+            {idTypesFor("tallaby_pay").map((value) => (
               <OptionCard
                 key={value}
                 name="kyc-id-type"
@@ -147,31 +151,31 @@ export function KycCard({
                 checked={type === value}
                 onChange={() => {
                   setType(value);
+                  setFiles({});
                   setErrors({});
                 }}
                 title={t(`idTypes.${value}`)}
               />
             ))}
           </OptionCards>
-          <Field
-            label={t(type === "national_id" ? "fields.nationalId" : "fields.commercialRegister")}
-            htmlFor="kyc-id-number"
-            error={errors.idNumber}
-            required
-          >
-            <TextInput
-              id="kyc-id-number"
-              dir="ltr"
-              inputMode={type === "national_id" ? "numeric" : "text"}
-              value={idNumber}
-              onChange={(e) => setIdNumber(e.target.value)}
-              maxLength={80}
-              autoComplete="off"
-              aria-invalid={errors.idNumber ? true : undefined}
-              data-clarity-mask="true"
-              className="font-montserrat tabular-nums"
-            />
-          </Field>
+          <FieldRow>
+            {idSides(type).map((side) => (
+              <Field key={`${type}-${side}`} label={t(`fields.${PHOTO_LABELS[type][side]}`)} htmlFor={`kyc-${side}`} error={errors[side]} required>
+                <PhotoSlot
+                  id={`kyc-${side}`}
+                  name={side}
+                  accept={ID_PHOTO_TYPES.join(",")}
+                  file={files[side]}
+                  onPick={(file) => {
+                    setFiles((now) => ({ ...now, [side]: file }));
+                    setErrors((now) => ({ ...now, [side]: undefined }));
+                  }}
+                  labels={{ pick: t("photo.pick"), change: t("photo.change"), formats: t("photo.formats") }}
+                  aria-invalid={errors[side] ? true : undefined}
+                />
+              </Field>
+            ))}
+          </FieldRow>
           {formError && (
             <Note tone="danger" icon={Info}>
               <span role="alert">{formError}</span>
@@ -179,7 +183,7 @@ export function KycCard({
           )}
           <SellerButton type="submit" variant="solid" disabled={pending}>
             {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <IdCard aria-hidden />}
-            {t("submit")}
+            {t(pending ? "sending" : "submit")}
           </SellerButton>
           <p className="text-pretty text-xs leading-[1.7] text-(--s-subtle)">{t("privacy")}</p>
         </fieldset>

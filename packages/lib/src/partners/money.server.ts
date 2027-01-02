@@ -28,8 +28,8 @@ import { logServerError } from "@workspace/db/log";
 import { REFERRAL_PROGRAM, availablePiastres, fromPiastres, payoutRequestSchema, toPiastres, type PayoutDestination } from "../referrals/referrals.lib";
 import { paidInEarningTime, postReferralCommission } from "../referrals/referrals.server";
 import { topUpCommissionBase, topUpCredit } from "../store-wallet/top-up.lib";
+import { getIdentityChecks } from "../identity/identity.server";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { getIdentityState } from "./identity.server";
 import { partnerPayoutSchema, partnerWithdrawBlock, type PartnerWithdrawBlock } from "./partners.lib";
 import { lockPartner, pgCode } from "./partners.server";
 
@@ -102,7 +102,7 @@ export async function requestPartnerPayout(
         hasOpenRequest: balance.requested > 0,
         paidBefore: balance.paid > 0,
         identityRequired: await isSwitchOn("partners_open", tx),
-        identity: await getIdentityState(tx, partnerId),
+        identity: await getIdentityChecks(tx, partnerId, "personal"),
         holderName: parsed.data.holderName,
       });
       if (error) return { success: false as const, error };

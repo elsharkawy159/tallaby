@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { payoutRequestSchema, REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT } from "../referrals/referrals.lib";
+import { cleanName, type IdentityState as IdentityChecks } from "../identity/identity.lib";
 import { asciiDigits, holderMatchesLegalName, normalizeTallabyPayPhone } from "../tallaby-pay/payouts.lib";
 
 export const PARTNER_TERMS_VERSION = "2026-12-30";
@@ -111,21 +112,22 @@ export function partnerWithdrawBlock(i: {
   hasOpenRequest: boolean;
   identityRequired: boolean;
   paidBefore: boolean;
-  identity: { state: IdentityState; legalName: string | null };
+  identity: Pick<IdentityChecks, "state" | "verifiedNames">;
   holderName: string | null;
 }): PartnerWithdrawBlock | null {
   if (i.partnerStatus !== "active" || (i.sellerStatus !== null && i.sellerStatus !== "approved")) return "suspended";
   if (i.hasOpenRequest) return "open_request";
   if (i.available < REFERRAL_MIN_PAYOUT_PIASTRES) return "below_minimum";
 
-  const { state, legalName } = i.identity;
+  const { state, verifiedNames } = i.identity;
   if (i.identityRequired && !i.paidBefore) {
     if (state === "missing") return "id_required";
     if (state === "submitted") return "id_pending";
     if (state === "rejected") return "id_rejected";
   }
   // Once the check is on, a checked name binds every later account, paid before or not. Before that nobody is refused.
-  if (i.identityRequired && state === "verified" && i.holderName !== null && !holderMatchesLegalName(i.holderName, legalName ?? "")) {
+  const { holderName } = i;
+  if (i.identityRequired && state === "verified" && holderName !== null && !verifiedNames.some((name) => holderMatchesLegalName(holderName, name))) {
     return "name_mismatch";
   }
   return null;
@@ -139,28 +141,6 @@ export const partnerPayoutSchema = z.preprocess((input) => {
   const { accountNumber, phone } = input as Record<string, unknown>;
   return { ...input, accountNumber: typedNumber(accountNumber), phone: typedNumber(phone) };
 }, payoutRequestSchema);
-
-// Text pasted from WhatsApp carries invisible format characters. U+200C stays inside names: Persian words use it.
-const cleanName = (s: string) =>
-  s
-    .replace(/(?!\u200C)\p{Cf}/gu, "")
-    .replace(/^[\s\u200C]+|[\s\u200C]+$/g, "")
-    .replace(/\s+/g, " ");
-
-export const identitySchema = z
-  .object({
-    legalName: z.string().transform(cleanName).pipe(z.string().min(2).max(200)),
-    idType: z.enum(["national_id", "passport"]),
-    idNumber: z
-      .string()
-      .max(80)
-      .transform((s) => asciiDigits(s).replace(/[\s\p{Cf}-]+/gu, "").toUpperCase()),
-  })
-  .superRefine((v, ctx) => {
-    const format = v.idType === "national_id" ? /^[0-9]{14}$/ : /^[A-Z0-9]{6,20}$/;
-    if (!format.test(v.idNumber)) ctx.addIssue({ code: "custom", path: ["idNumber"], message: "invalid id number" });
-  });
-export type IdentityInput = z.output<typeof identitySchema>;
 
 export function maskIdNumber(value: string): string {
   return `••••${value.slice(-4)}`;

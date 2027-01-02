@@ -14,7 +14,7 @@
  * those only the database driver's own message is kept.
  */
 
-export type LogScope = "publish" | "fee" | "integration" | "wallet" | "admin" | "email" | "image" | "freelancers" | "affiliates" | "referrals" | "careers" | "sales" | "store-chat";
+export type LogScope = "publish" | "fee" | "integration" | "wallet" | "admin" | "email" | "image" | "freelancers" | "affiliates" | "referrals" | "careers" | "sales" | "store-chat" | "identity" | "storage";
 
 export type LogContext = Record<string, string | number | boolean | null | undefined>;
 

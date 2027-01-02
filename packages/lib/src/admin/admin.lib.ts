@@ -125,6 +125,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   "tallaby_pay_payout_reversed",
   "tallaby_pay_kyc_verified",
   "tallaby_pay_kyc_rejected",
+  // ID checks with photos (0268, F-217); the partner_identity_* and tallaby_pay_kyc_* ones are from before it
+  "identity_check_verified",
+  "identity_check_rejected",
+  "identity_photos_opened",
   // Tallaby Pay refund before delivery (F-100d)
   "tallaby_pay_sale_refunded",
   // Admin › Tallaby Pay (F-100g): wallets, a paid-twice refund and the settings

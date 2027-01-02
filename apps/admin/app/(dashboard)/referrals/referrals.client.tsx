@@ -7,12 +7,10 @@ import { FormAction, money } from "@/components/admin-ui";
 import {
   markReferralPayoutPaidAction,
   previewPartnerReopeningAction,
-  rejectPartnerIdentityAction,
   rejectReferralPayoutAction,
   reverseReferralCommissionAction,
   reverseReferralCommissionsAction,
   setPartnerStatusAction,
-  verifyPartnerIdentityAction,
 } from "./referrals.server";
 import { RewardBothTick } from "./reward-both.client";
 import { NO_ANSWER } from "./terms.lib";
@@ -72,37 +70,6 @@ export function ReferralPayoutActions({
         confirmLabel="Reject"
         destructive
         run={(values) => rejectReferralPayoutAction({ payoutId, reason: values.reason ?? "" })}
-      />
-    </>
-  );
-}
-
-/** Verify and Reject for one waiting ID. `submittedAt` names the ID on the card: a newer one is never decided by mistake. */
-export function PartnerIdentityActions({ partnerId, submittedAt, legalName }: { partnerId: string; submittedAt: string; legalName: string }) {
-  return (
-    <>
-      <FormAction
-        label="Verify"
-        variant="default"
-        className="flex-1"
-        title="Verify this ID?"
-        description={
-          <>
-            <Person>{legalName}</Person> can then withdraw, only to an account in this name. They are notified.
-          </>
-        }
-        confirmLabel="Verify"
-        run={() => verifyPartnerIdentityAction({ partnerId, submittedAt })}
-      />
-      <FormAction
-        label="Reject"
-        className="flex-1"
-        title="Reject this ID?"
-        description="They see the reason and can send the ID again."
-        fields={[{ name: "reason", label: "Reason", multiline: true, placeholder: "For example: the name doesn't match the ID" }]}
-        confirmLabel="Reject"
-        destructive
-        run={(values) => rejectPartnerIdentityAction({ partnerId, submittedAt, reason: values.reason ?? "" })}
       />
     </>
   );

@@ -3,6 +3,7 @@ import type { SQL } from "drizzle-orm";
 import { and, asc, db, eq, freelancers, inArray, isNotNull, isNull, notInArray, or, sql, talentClients, talentFiles, talentJobs } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { readStoredStart } from "../storage/read-start.server";
 import { TALENT_FILE_BUCKET, talentFileName, talentFilePath, talentFileProblem, talentFileTypeOf, TALENT_FILE_MAX_BYTES, type TalentFile, type TalentFileType } from "./chat.lib";
 import { isUuid } from "./freelancers.lib";
 import { visibleJob } from "./jobs.server";
@@ -52,7 +53,7 @@ export async function checkTalentFile(userId: string, id: string): Promise<FileR
   const mine = and(eq(talentFiles.id, id), eq(talentFiles.ownerId, userId), isNull(talentFiles.checkedAt));
   const [row] = await db.select().from(talentFiles).where(mine);
   if (!row) return failed("not_found");
-  const stored = await readStart(row.path);
+  const stored = await readStoredStart(TALENT_FILE_BUCKET, row.path);
   if (!stored) return failed("upload_failed");
   if (talentFileTypeOf(stored.head) !== row.type || stored.size < 1 || stored.size > TALENT_FILE_MAX_BYTES) {
     await db.delete(talentFiles).where(mine);
@@ -61,29 +62,6 @@ export async function checkTalentFile(userId: string, id: string): Promise<FileR
   }
   await db.update(talentFiles).set({ checkedAt: new Date().toISOString(), size: stored.size }).where(mine);
   return { success: true, file: { id, name: row.name, type: row.type as TalentFileType, size: stored.size } };
-}
-
-async function readStart(path: string): Promise<{ head: Uint8Array; size: number } | null> {
-  try {
-    const { data, error } = await bucket().createSignedUrl(path, 60);
-    if (error || !data) return null;
-    const response = await fetch(data.signedUrl, { headers: { Range: "bytes=0-15" }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
-    if (!response.ok || !response.body) return null;
-    // Only the first bytes, also when the whole file came back.
-    const reader = response.body.getReader();
-    const head: number[] = [];
-    while (head.length < 16) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      head.push(...value.subarray(0, 16 - head.length));
-    }
-    await reader.cancel();
-    const size = Number(/\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1] ?? response.headers.get("content-length") ?? 0);
-    return { head: Uint8Array.from(head), size };
-  } catch (error) {
-    logServerError("freelancers", "read file failed", {}, error);
-    return null;
-  }
 }
 
 /* ── Where a file belongs ──────────────────────────────────────────────── */

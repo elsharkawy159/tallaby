@@ -13,9 +13,8 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "top_up",
   "pay_payout",
   "pay_refund",
-  "pay_kyc",
   "referral_payout",
-  "partner_identity",
+  "identity_check",
   "theme_request",
   "theme_review",
   "app_request",
@@ -34,8 +33,9 @@ export const SALES_TYPES: ReadonlySet<TodoType> = new Set<TodoType>(["sales_case
 /** `?type=`, and the rows of Home's "Needs attention". Every type is in exactly one tab. */
 export const TODO_TABS = [
   { key: "top-ups", label: "Top-ups", types: ["top_up"] },
-  { key: "tallaby-pay", label: "Tallaby Pay", types: ["pay_payout", "pay_refund", "pay_kyc"] },
-  { key: "referrals", label: "Partners", types: ["referral_payout", "partner_identity"] },
+  { key: "tallaby-pay", label: "Tallaby Pay", types: ["pay_payout", "pay_refund"] },
+  { key: "referrals", label: "Partners", types: ["referral_payout"] },
+  { key: "identity", label: "ID checks", types: ["identity_check"] },
   { key: "sales-team", label: "Sales team", types: ["sales_case", "sales_cleanup"] },
   { key: "account-deletions", label: "Account deletions", types: ["account_deletion"] },
   { key: "domains", label: "Domains", types: ["domain"] },
@@ -56,9 +56,8 @@ export const TODO_LABELS: Record<TodoType, string> = {
   top_up: "Top-up",
   pay_payout: "Withdrawal",
   pay_refund: "Refund",
-  pay_kyc: "Identity check",
   referral_payout: "Partner withdrawal",
-  partner_identity: "Partner ID check",
+  identity_check: "ID check",
   sales_case: "Conflicts and requests",
   sales_cleanup: "Daily cleanup",
   account_deletion: "Account deletion",
@@ -83,6 +82,8 @@ export const SINCE_LABELS: Partial<Record<TodoType, string>> = { domain: "Last c
 
 const text = (value: unknown): string => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
 
+const ID_SOURCES: Record<string, string> = { partners: "Partners", tallaby_pay: "Tallaby Pay", talent: "Talent" };
+
 const SALES_CASES: Record<string, string> = {
   conflict: "Two claims on one merchant",
   phone_match: "A merchant has the phone of a lead",
@@ -102,9 +103,8 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
       return `${amount} to pay out`;
     case "pay_refund":
       return [amount, "to refund", order && `for ${order}`, data.paidTwice === true && "(paid twice)"].filter(Boolean).join(" ");
-    case "pay_kyc":
-    case "partner_identity":
-      return "Legal name and ID to check";
+    case "identity_check":
+      return [`Name and ID to check for ${ID_SOURCES[text(data.source)] ?? "Tallaby"}`, text(data.person)].filter(Boolean).join(": ");
     case "sales_case":
       return SALES_CASES[text(data.kind)] ?? "Decide who a merchant counts for";
     case "sales_cleanup":
@@ -151,12 +151,10 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return "/tallaby-pay/payouts";
     case "pay_refund":
       return "/tallaby-pay/refunds";
-    case "pay_kyc":
-      return "/tallaby-pay/kyc";
     case "referral_payout":
       return "/referrals?view=requests";
-    case "partner_identity":
-      return "/referrals?view=ids";
+    case "identity_check":
+      return "/identity-checks";
     case "sales_case":
       return buildHref("/sales/conflicts", { kind: text(data.kind) });
     case "sales_cleanup":

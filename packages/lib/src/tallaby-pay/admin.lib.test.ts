@@ -90,8 +90,8 @@ describe("filters", () => {
   });
 
   it("sums the queue, ignoring bad numbers", () => {
-    expect(tallabyPayQueueCount({ openPayouts: 2, refunds: 1, kyc: 3 })).toBe(6);
-    expect(tallabyPayQueueCount({ openPayouts: Number.NaN, refunds: -1, kyc: 1 })).toBe(1);
+    expect(tallabyPayQueueCount({ openPayouts: 2, refunds: 1 })).toBe(3);
+    expect(tallabyPayQueueCount({ openPayouts: Number.NaN, refunds: 1.5 })).toBe(1);
   });
 });
 

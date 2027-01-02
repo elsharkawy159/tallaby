@@ -1,5 +1,5 @@
 /**
- * Tallaby Pay withdrawals and KYC (ROADMAP.md F-100e; design §7, §10 and the
+ * Tallaby Pay withdrawals (ROADMAP.md F-100e; design §7, §10 and the
  * owner's answers in §14). Server-only.
  *
  * Invariants:
@@ -26,6 +26,8 @@ import { db, sql } from "@workspace/db";
 
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN } from "../admin/admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit } from "../admin/guard.server";
+import { type IdType } from "../identity/identity.lib";
+import { getIdentityChecks } from "../identity/identity.server";
 import { amountToPiastres, piastresToAmount } from "./fee.lib";
 import {
   TallabyPayBalanceError,
@@ -38,11 +40,9 @@ import {
   maskTallabyPayDestination,
   resolveTallabyPayPayoutAmount,
   tallabyPayDestinationSchema,
-  tallabyPayKycSchema,
   tallabyPayPayoutRequestSchema,
   tallabyPayWithdrawBlock,
   tallabyPayWithdrawable,
-  type TallabyPayKycIdType,
   type TallabyPayKycStatus,
   type TallabyPayPayoutMethod,
   type TallabyPayPayoutStatus,
@@ -91,15 +91,6 @@ async function lockWallet(q: Queryable, storeId: string, sellerId: string): Prom
   return row;
 }
 
-type KycRow = { status: TallabyPayKycStatus; legal_name: string };
-
-async function readKyc(q: Queryable, sellerId: string): Promise<KycRow | undefined> {
-  const [row] = await q.execute<KycRow>(sql`
-    SELECT status, legal_name FROM tallaby_pay_kyc WHERE seller_id = ${sellerId}
-  `);
-  return row;
-}
-
 async function hasOpenRequest(q: Queryable, storeId: string): Promise<boolean> {
   const rows = await q.execute<{ id: string }>(sql`
     SELECT id FROM tallaby_pay_payouts WHERE store_id = ${storeId} AND status = 'requested' LIMIT 1
@@ -126,8 +117,8 @@ export interface RequestTallabyPayPayoutInput {
 
 /**
  * Opens a withdrawal request and reserves its amount, in one transaction.
- * Refused unless the account's KYC is verified, the destination is in the
- * legal name, the wallet is active and the amount is between the minimum and
+ * Refused unless the account's ID was checked, the destination is in a
+ * checked name (the person's or their business's), the wallet is active and the amount is between the minimum and
  * available − reserved.
  */
 export async function requestTallabyPayPayout(
@@ -143,7 +134,7 @@ export async function requestTallabyPayPayout(
     return await q.transaction(async (tx) => {
       if (!(await ownedStore(tx, sellerId, storeId))) throw new Failure("not_found");
 
-      const kyc = await readKyc(tx, sellerId);
+      const identity = await getIdentityChecks(tx, sellerId, "any");
       // No wallet yet means nothing was ever earned: available is 0.
       const wallet = await lockWallet(tx, storeId, sellerId);
       const settings = await getTallabyPaySettings(tx);
@@ -151,13 +142,13 @@ export async function requestTallabyPayPayout(
         available: wallet ? amountToPiastres(wallet.available) : 0,
         reserved: wallet ? amountToPiastres(wallet.reserved) : 0,
         walletStatus: wallet?.status ?? "active",
-        kycStatus: kyc?.status ?? null,
+        kycStatus: identity.state === "missing" ? null : identity.state,
         hasOpenRequest: wallet ? await hasOpenRequest(tx, storeId) : false,
         minPayoutPiastres: settings.minPayoutPiastres,
       };
       const resolved = resolveTallabyPayPayoutAmount(state, parsed.data.amount);
       if (!resolved.ok) throw new Failure(resolved.error);
-      if (!holderMatchesLegalName(parsed.data.destination.holderName, kyc!.legal_name)) throw new Failure("name_mismatch");
+      if (!identity.verifiedNames.some((name) => holderMatchesLegalName(parsed.data.destination.holderName, name))) throw new Failure("name_mismatch");
 
       const amount = piastresToAmount(resolved.amount);
       const [payout] = await tx.execute<{ id: string }>(sql`
@@ -440,117 +431,6 @@ export async function reverseTallabyPayPayout(
 }
 
 // ---------------------------------------------------------------------------
-// KYC
-// ---------------------------------------------------------------------------
-
-export type SubmitTallabyPayKycError = "invalid_input" | "not_found" | "already_verified";
-
-/**
- * The seller submits (or, after a rejection, resubmits) the account's legal
- * name and ID. A verified identity can't be changed by the seller.
- */
-export async function submitTallabyPayKyc(
-  args: { sellerId: string; input: unknown },
-  q: typeof db = db,
-): Promise<TallabyPayResult<{ status: "submitted" }, SubmitTallabyPayKycError>> {
-  const parsed = tallabyPayKycSchema.safeParse(args.input);
-  if (!parsed.success) return { success: false, error: "invalid_input" };
-  const sellerId = String(args.sellerId).toLowerCase();
-  if (!isUuid(sellerId)) return { success: false, error: "not_found" };
-  const { legalName, idType, idNumber } = parsed.data;
-  try {
-    const rows = await q.execute<{ seller_id: string }>(sql`
-      INSERT INTO tallaby_pay_kyc (seller_id, legal_name, id_type, id_number, status, submitted_at, updated_at)
-      SELECT s.id, ${legalName}, ${idType}, ${idNumber}, 'submitted', now(), now() FROM sellers s WHERE s.id = ${sellerId}
-      ON CONFLICT (seller_id) DO UPDATE
-        SET legal_name = EXCLUDED.legal_name, id_type = EXCLUDED.id_type, id_number = EXCLUDED.id_number,
-            status = 'submitted', submitted_at = now(), updated_at = now(),
-            verified_at = NULL, verified_by = NULL, rejection_reason = NULL
-        WHERE tallaby_pay_kyc.status <> 'verified'
-      RETURNING seller_id
-    `);
-    if (rows.length) return { success: true, data: { status: "submitted" } };
-    const existing = await readKyc(q, sellerId);
-    return { success: false, error: existing ? "already_verified" : "not_found" };
-  } catch (error) {
-    // A CHECK the schema should have caught: treat as bad input.
-    if (pgCode(error) === "23514") return { success: false, error: "invalid_input" };
-    throw error;
-  }
-}
-
-/** Admin: the ID matches the legal name. Only a `submitted` KYC can be verified. */
-export async function verifyTallabyPayKyc(
-  args: { sellerId: string; adminId: string },
-  q: typeof db = db,
-): Promise<TallabyPayResult<{ sellerId: string }, TallabyPayAdminError>> {
-  if (!isUuid(args.sellerId)) return { success: false, error: "invalid_input" };
-  const sellerId = args.sellerId.toLowerCase();
-  return runAdmin(() =>
-    q.transaction(async (tx) => {
-      await assertAdminActor(tx, args.adminId);
-      if (sellerId === args.adminId.toLowerCase()) throw new Failure<TallabyPayAdminError>("own_account");
-      const [row] = await tx.execute<{ legal_name: string; id_type: string }>(sql`
-        UPDATE tallaby_pay_kyc
-           SET status = 'verified', verified_at = now(), verified_by = ${args.adminId}, rejection_reason = NULL, updated_at = now()
-         WHERE seller_id = ${sellerId} AND status = 'submitted'
-        RETURNING legal_name, id_type
-      `);
-      if (!row) throw new Failure<TallabyPayAdminError>((await readKyc(tx, sellerId)) ? "already_reviewed" : "not_found");
-      await writeAdminAudit(tx, {
-        actorId: args.adminId,
-        sellerId,
-        action: "tallaby_pay_kyc_verified",
-        before: { status: "submitted" },
-        after: { status: "verified", legalName: row.legal_name, idType: row.id_type },
-        reason: "KYC verified",
-      });
-      return { sellerId };
-    }),
-  );
-}
-
-/**
- * Admin: rejects a submitted KYC, or revokes a verified one (for example a
- * fraud finding), with a reason. The seller may resubmit. Open withdrawal
- * requests are not touched; reject them separately.
- */
-export async function rejectTallabyPayKyc(
-  args: { sellerId: string; adminId: string; reason: string },
-  q: typeof db = db,
-): Promise<TallabyPayResult<{ sellerId: string }, TallabyPayAdminError>> {
-  const reason = cleanText(args.reason, ADMIN_REASON_MIN, ADMIN_REASON_MAX);
-  if (!isUuid(args.sellerId) || !reason) return { success: false, error: "invalid_input" };
-  const sellerId = args.sellerId.toLowerCase();
-  return runAdmin(() =>
-    q.transaction(async (tx) => {
-      await assertAdminActor(tx, args.adminId);
-      if (sellerId === args.adminId.toLowerCase()) throw new Failure<TallabyPayAdminError>("own_account");
-      const [before] = await tx.execute<{ status: TallabyPayKycStatus }>(sql`
-        SELECT status FROM tallaby_pay_kyc WHERE seller_id = ${sellerId} FOR UPDATE
-      `);
-      if (!before) throw new Failure<TallabyPayAdminError>("not_found");
-      const [row] = await tx.execute<{ seller_id: string }>(sql`
-        UPDATE tallaby_pay_kyc
-           SET status = 'rejected', rejection_reason = ${reason}, verified_at = NULL, verified_by = NULL, updated_at = now()
-         WHERE seller_id = ${sellerId} AND status IN ('submitted', 'verified')
-        RETURNING seller_id
-      `);
-      if (!row) throw new Failure<TallabyPayAdminError>("already_reviewed");
-      await writeAdminAudit(tx, {
-        actorId: args.adminId,
-        sellerId,
-        action: "tallaby_pay_kyc_rejected",
-        before: { status: before.status },
-        after: { status: "rejected" },
-        reason,
-      });
-      return { sellerId };
-    }),
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Reads for the Earnings page (store-scoped, never cached)
 // ---------------------------------------------------------------------------
 
@@ -587,7 +467,7 @@ export interface TallabyPayWalletSummary {
   kyc: {
     status: TallabyPayKycStatus | null;
     legalName: string | null;
-    idType: TallabyPayKycIdType | null;
+    idType: IdType | null;
     rejectionReason: string | null;
   };
   /** Why a new withdrawal can't be requested now, or null. */
@@ -628,7 +508,7 @@ function toPayoutView(row: PayoutViewRow): TallabyPayPayoutView {
 }
 
 /**
- * The store's earnings balances, open request, KYC and minimum. Null when the
+ * The store's earnings balances, open request, ID check and minimum. Null when the
  * store is not a live store of this seller. A store with no sale yet shows
  * zeros (the wallet is created on the first sale).
  */
@@ -640,7 +520,7 @@ export async function getTallabyPayWalletSummary(
   const seller = String(sellerId).toLowerCase();
   if (!(await ownedStore(q, seller, storeId))) return null;
 
-  const [[wallet], [withdrawn], [open], kyc, settings] = await Promise.all([
+  const [[wallet], [withdrawn], [open], identity, settings] = await Promise.all([
     q.execute<{ status: string; frozen_reason: string | null; pending: string; available: string; reserved: string }>(sql`
       SELECT status, frozen_reason, pending::text, available::text, reserved::text
         FROM tallaby_pay_wallets WHERE store_id = ${storeId} AND seller_id = ${seller}
@@ -654,12 +534,10 @@ export async function getTallabyPayWalletSummary(
        WHERE store_id = ${storeId} AND seller_id = ${seller} AND status = 'requested'
        LIMIT 1
     `),
-    q.execute<{ status: TallabyPayKycStatus; legal_name: string; id_type: TallabyPayKycIdType; rejection_reason: string | null }>(sql`
-      SELECT status, legal_name, id_type, rejection_reason FROM tallaby_pay_kyc WHERE seller_id = ${seller}
-    `),
+    getIdentityChecks(q, seller, "any"),
     getTallabyPaySettings(q),
   ]);
-  const k = kyc[0];
+  const kycStatus = identity.state === "missing" ? null : identity.state;
   const available = wallet ? amountToPiastres(wallet.available) : 0;
   const reserved = wallet ? amountToPiastres(wallet.reserved) : 0;
   const walletStatus = wallet?.status === "frozen" ? "frozen" : "active";
@@ -676,16 +554,16 @@ export async function getTallabyPayWalletSummary(
     minPayout: piastresToAmount(settings.minPayoutPiastres),
     openPayout: open ? toPayoutView(open) : null,
     kyc: {
-      status: k?.status ?? null,
-      legalName: k?.legal_name ?? null,
-      idType: k?.id_type ?? null,
-      rejectionReason: k?.rejection_reason ?? null,
+      status: kycStatus,
+      legalName: identity.legalName,
+      idType: identity.idType,
+      rejectionReason: identity.reason,
     },
     withdrawBlock: tallabyPayWithdrawBlock({
       available,
       reserved,
       walletStatus,
-      kycStatus: k?.status ?? null,
+      kycStatus,
       hasOpenRequest: Boolean(open),
       minPayoutPiastres: settings.minPayoutPiastres,
     }),

@@ -47,7 +47,8 @@ describe("describeTodo", () => {
     expect(describeTodo(item("pay_refund", { amount: "99.50", orderNumber: "ORD1", paidTwice: true }))).toBe("99.50 EGP to refund for order ORD1 (paid twice)");
     expect(describeTodo(item("pay_refund", { amount: "10.00", orderNumber: null }))).toBe("10 EGP to refund");
     expect(describeTodo(item("referral_payout", { amount: "600.00", partner: "Mona" }))).toBe("600 EGP to pay out");
-    expect(describeTodo(item("partner_identity", { partner: "Mona" }))).toBe("Legal name and ID to check");
+    expect(describeTodo(item("identity_check", { source: "talent", person: "Mona" }))).toBe("Name and ID to check for Talent: Mona");
+    expect(describeTodo(item("identity_check", { source: "tallaby_pay", person: null }))).toBe("Name and ID to check for Tallaby Pay");
     expect(describeTodo(item("fulfillment", { services: 1 }))).toBe("1 service asked for");
     expect(describeTodo(item("freelancer_service", { title: "Meta ads", edit: false }))).toBe("New service: Meta ads");
     expect(describeTodo(item("freelancer_service", { title: "Meta ads", edit: true }))).toBe("Edited service: Meta ads");

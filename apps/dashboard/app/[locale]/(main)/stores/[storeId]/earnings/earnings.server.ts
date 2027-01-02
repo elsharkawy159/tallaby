@@ -1,14 +1,11 @@
 "use server";
 
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
-import {
-  cancelTallabyPayPayout,
-  requestTallabyPayPayout,
-  submitTallabyPayKyc,
-} from "@workspace/lib/tallaby-pay/server";
+import { signIdentityUploads, submitIdentityCheck } from "@workspace/lib/identity/server";
+import { cancelTallabyPayPayout, requestTallabyPayPayout } from "@workspace/lib/tallaby-pay/server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
-import type { CancelWithdrawalResult, RequestWithdrawalResult, SubmitKycResult } from "./earnings.dto";
+import type { CancelWithdrawalResult, KycError, RequestWithdrawalResult, SignKycPhotosResult, SubmitKycResult } from "./earnings.dto";
 
 /**
  * Store › Tallaby Pay earnings actions (ROADMAP.md F-100e; design §7, §10).
@@ -21,6 +18,7 @@ import type { CancelWithdrawalResult, RequestWithdrawalResult, SubmitKycResult }
 
 const withdrawLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 const kycLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+const kycPhotoLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 
 function accessError(error: unknown): { success: false; error: "readOnly" | "notFound" | "suspended" } | null {
   if (!isAccessError(error)) return null;
@@ -76,25 +74,49 @@ export async function cancelTallabyPayWithdrawal(storeId: string, payoutId: stri
   }
 }
 
+/** What the service answers, as a key of `tallabyPayEarnings.errors`. */
+const KYC_REFUSED = {
+  invalid_input: "invalid_input",
+  not_allowed: "notFound",
+  pending: "kyc_pending",
+  verified: "already_verified",
+  photo_missing: "upload_failed",
+  photo_invalid: "photo_type",
+} as const;
+
 /**
- * Submits the account's legal name and ID for KYC (owner 2026-11-18: needed
- * before the first withdrawal). KYC belongs to the seller account, not a
+ * The account's ID check (owner 2026-11-18: needed before the first
+ * withdrawal; photos since F-217). It belongs to the seller account, not a
  * store; `storeId` only picks the page to refresh and is checked like any other.
+ * Not `forWrite`: a read-only store doesn't stop the account's check.
  */
-export async function submitTallabyPayKycAction(storeId: string, input: unknown): Promise<SubmitKycResult> {
+async function runKyc<T>(storeId: string, limiter: typeof kycLimiter, work: (sellerId: string, storeId: string) => Promise<T>): Promise<T | { error: KycError }> {
   try {
-    // Not forWrite on the store: a read-only store doesn't stop the account's KYC.
     const { seller, store } = await requireStore(String(storeId), { verifiedSession: true });
-    if (!kycLimiter.check(`tallaby-pay-kyc:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
-    const result = await submitTallabyPayKyc({ sellerId: seller.sellerId, input });
-    if (!result.success) return { success: false, error: result.error };
-    revalidateDashboardPath(earningsPath(store.id));
-    return { success: true };
+    if (!limiter.check(`tallaby-pay-kyc:${seller.sellerId}`)) return { error: "rateLimited" };
+    return await work(seller.sellerId, store.id);
   } catch (error) {
     const denied = accessError(error);
-    if (denied) return denied;
-    // The name only: the input holds the ID number.
-    console.error("[earnings] kyc submit failed", (error as Error)?.name);
-    return { success: false, error: "generic" };
+    if (denied) return { error: denied.error };
+    // The name only: the input holds the person's name.
+    console.error("[earnings] ID check failed", (error as Error)?.name);
+    return { error: "generic" };
   }
+}
+
+/** Addresses the browser may send the photos of one ID to. */
+export async function signKycPhotos(storeId: string, input: unknown): Promise<SignKycPhotosResult> {
+  return runKyc<SignKycPhotosResult>(storeId, kycPhotoLimiter, async (sellerId) => {
+    const signed = await signIdentityUploads(sellerId, input);
+    return signed.success ? { error: null, checkId: signed.checkId, uploads: signed.uploads } : { error: signed.error };
+  });
+}
+
+export async function submitKyc(storeId: string, input: unknown): Promise<SubmitKycResult> {
+  return runKyc<SubmitKycResult>(storeId, kycLimiter, async (sellerId, ownStoreId) => {
+    const result = await submitIdentityCheck(sellerId, "tallaby_pay", input);
+    if (!result.success) return { error: KYC_REFUSED[result.error] };
+    revalidateDashboardPath(earningsPath(ownStoreId));
+    return { error: null };
+  });
 }

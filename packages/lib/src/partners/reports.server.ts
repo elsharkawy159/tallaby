@@ -10,11 +10,12 @@ import { z } from "zod";
 
 import { effectivePlanId } from "../billing/billing.lib";
 import { trialEndSql } from "../billing/order-lock.server";
+import type { IdentityState } from "../identity/identity.lib";
+import { getIdentityChecks } from "../identity/identity.server";
 import { cairoToday } from "../products/preorder.lib";
 import { fromPiastres, maskDestination, payoutRequestSchema, toPiastres, type PayoutMethod } from "../referrals/referrals.lib";
 import { merchantNameSql, toppedUpEgpSql } from "../referrals/referrals.server";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { getIdentityState, type PartnerIdentityState } from "./identity.server";
 import { closingAmounts, getPartnerBalance, savedAccountKey, type ClosingAmounts } from "./money.server";
 import { earningDaysLeft, merchantStage, needsFollowUp, partnerWithdrawBlock, type MerchantStage, type PartnerStatus, type PartnerWithdrawBlock } from "./partners.lib";
 import { merchantTermsSql } from "./terms.server";
@@ -374,7 +375,7 @@ export type PartnerPayouts = {
   requested: number;
   forfeited: number;
   block: PartnerWithdrawBlock | null;
-  identity: PartnerIdentityState;
+  identity: IdentityState;
   /** False for a partner who was paid before, and while the check is off. */
   identityNeeded: boolean;
   saved: SavedAccount | null;
@@ -396,7 +397,7 @@ export async function getSavedAccount(partnerId: string): Promise<SavedAccount |
 export async function getPartnerPayouts(partnerId: string, secret: string): Promise<PartnerPayouts> {
   const [balance, identity, checkOn, [row], payouts] = await Promise.all([
     getPartnerBalance(db, partnerId),
-    getIdentityState(db, partnerId),
+    getIdentityChecks(db, partnerId, "personal"),
     isSwitchOn("partners_open"),
     db
       .select({ status: partners.status, destination: partners.payoutDestination, sellerId: sellers.id, sellerStatus: sellers.status })

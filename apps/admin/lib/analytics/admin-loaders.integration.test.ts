@@ -212,8 +212,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
       })
       .returning({ id: d.payments.id });
     ids.pay_refund = [...refund, ...twice].map((row) => row.id);
-    await d.db.insert(d.tallabyPayKyc).values({ sellerId: seller, legalName: "Loader Seller", idType: "national_id", idNumber: "29001010100011" });
-    ids.pay_kyc = [seller];
     await createPartners(seller);
     await one(
       "referral_payout",
@@ -222,8 +220,10 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
         .values({ referrerSellerId: seller, amount: "500.00", method: "vodafone_cash", destination: { phone: "01000000000" } })
         .returning({ id: d.referralPayouts.id }),
     );
-    await d.db.insert(d.partnerIdentities).values({ partnerId: seller, legalName: "Loader Seller", idType: "passport", idNumber: "A1234567" });
-    ids.partner_identity = [seller];
+    await one(
+      "identity_check",
+      d.db.insert(d.identityChecks).values({ userId: seller, source: "partners", legalName: "Loader Seller", idType: "passport", frontPath: `${seller}/x/front.jpg` }).returning({ id: d.identityChecks.id }),
+    );
     // An employee of the sales team asks for a merchant.
     await d.db
       .insert(d.salesMembers)
@@ -433,8 +433,8 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
 
     it("agrees with the Tallaby Pay tabs", async () => {
       const queue = await pay.getTallabyPayQueueCounts();
-      const { pay_payout, pay_refund, pay_kyc } = after.now.counts;
-      expect({ openPayouts: pay_payout, refunds: pay_refund, kyc: pay_kyc }).toEqual(queue);
+      const { pay_payout, pay_refund } = after.now.counts;
+      expect({ openPayouts: pay_payout, refunds: pay_refund }).toEqual(queue);
     });
 
     it("lists everything oldest first, with who it is about and no payout details", async () => {

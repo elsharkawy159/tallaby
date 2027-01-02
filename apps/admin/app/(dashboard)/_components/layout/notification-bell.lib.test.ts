@@ -39,6 +39,7 @@ describe('describeAdminNotification (0173)', () => {
       body: 'Mona',
     })
     expect(describeAdminNotification({ type: 'partner_identity_submitted', data: {} }).body).toBe('A partner sent an ID to check.')
+    expect(describeAdminNotification({ type: 'talent_identity_submitted', data: {} }).title).toBe('Freelancer ID to check')
   })
 
   it('shows an unknown type as a plain notification', () => {
