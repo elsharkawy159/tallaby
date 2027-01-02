@@ -88,7 +88,7 @@
     "submit": "Start free",
     "note": "{days} days free with {replies} replies. No card.",
     "signIn": "Sign in",
-    "plansTitle": "After the trial",
+    "plansTitle": "Plans",
     "month": "a month",
     "replies": "{count} replies a month",
     "sites": "{count, plural, one {1 website} other {# websites}}",
@@ -97,6 +97,152 @@
       "start": "Start",
       "grow": "Grow",
       "scale": "Scale"
+    },
+    "metaTitle": "AI chatbot for your online store | Tallaby Chat",
+    "metaDescription": "An AI assistant for your store's website. It reads your products and policies and answers shoppers in Arabic and English. Free for 7 days, no card.",
+    "ogAlt": "Tallaby Chat: an AI assistant that answers your shoppers",
+    "preview": {
+      "label": "Example chat",
+      "name": "Store assistant",
+      "ai": "Automatic AI reply",
+      "ask": "Do you have a leather bag under 600 EGP?",
+      "answer": "Yes, this one is available now.",
+      "product": "Handmade leather bag",
+      "price": "549 EGP",
+      "stock": "In stock",
+      "view": "View product",
+      "ask2": "How much is delivery to Alexandria?",
+      "answer2": "60 EGP, arriving in 2 to 4 days.",
+      "handoff": "Talk to the store on WhatsApp"
+    },
+    "steps": {
+      "title": "Ready in four steps",
+      "lead": "No developer and no complex setup.",
+      "s1": {
+        "title": "Paste your store's link",
+        "body": "We read public pages only: products, prices, delivery and returns."
+      },
+      "s2": {
+        "title": "Check what we found",
+        "body": "If your website can't be read, upload an Excel or CSV product file."
+      },
+      "s3": {
+        "title": "Try it and style it",
+        "body": "Ask what your shoppers ask, then pick its name, color and icon."
+      },
+      "s4": {
+        "title": "Add one line",
+        "body": "Paste the line into your website and the chat button appears."
+      }
+    },
+    "shoppers": {
+      "title": "What shoppers get",
+      "lead": "An answer at any hour, from your store's own information.",
+      "products": {
+        "title": "Suggested products",
+        "body": "Cards with a photo and price that open the product on your website."
+      },
+      "policies": {
+        "title": "Delivery, returns and payment",
+        "body": "Answers come from your policy pages, your own answers and your documents."
+      },
+      "language": {
+        "title": "Arabic and English",
+        "body": "It replies in the shopper's language, Egyptian Arabic included."
+      },
+      "handoff": {
+        "title": "A way to reach you",
+        "body": "When it doesn't know, it sends the shopper to your WhatsApp."
+      },
+      "prices": {
+        "title": "Current prices",
+        "body": "It checks the price on the product's page. If it can't confirm it, it doesn't show it."
+      },
+      "safe": {
+        "title": "It never makes things up or orders",
+        "body": "It never sets a price or discount, never places an order, and says it is an AI."
+      }
+    },
+    "control": {
+      "title": "You stay in control",
+      "lead": "One dashboard for each website.",
+      "knowledge": {
+        "title": "Your questions and answers",
+        "body": "Add your own answers, and show up to 4 as buttons. Yours appear word for word."
+      },
+      "documents": {
+        "title": "Your documents",
+        "body": "PDF, Word, Excel, CSV or text, up to 10 MB."
+      },
+      "products": {
+        "title": "Products it shows",
+        "body": "Hide any product you don't want suggested."
+      },
+      "look": {
+        "title": "Design",
+        "body": "Name, welcome message, color, icon or your own image, light or dark."
+      },
+      "limits": {
+        "title": "Limits",
+        "body": "Pause it, cap daily replies and replies per shopper, and hide it on chosen pages."
+      },
+      "chats": {
+        "title": "Chats and numbers",
+        "body": "Read the chats, see what shoppers ask, and answer what it didn't know."
+      },
+      "fresh": {
+        "title": "Updated by itself",
+        "body": "We read your website again every day, and you can update it when you like."
+      },
+      "tone": {
+        "title": "Tone of voice",
+        "body": "Friendly or formal, whichever suits your store."
+      }
+    },
+    "plansLead": "Start with a free {days}-day trial and {replies} replies, then pick what fits.",
+    "answers": "{count} questions and answers",
+    "documents": "{count} documents",
+    "credit": "Can hide \"Powered by Tallaby\"",
+    "payment": "Pay online with Paymob. Nothing renews by itself.",
+    "packs": "Extra replies: {small} for {smallPrice}, or {large} for {largePrice}.",
+    "faq": {
+      "title": "Common questions",
+      "q1": {
+        "q": "What is Tallaby Chat?",
+        "a": "An AI assistant on your store's website that answers shoppers from your products and policies."
+      },
+      "q2": {
+        "q": "Do I need a store on Tallaby?",
+        "a": "No. It works with your store on any website. Stores on Tallaby find it under Apps in their dashboard."
+      },
+      "q3": {
+        "q": "What counts as a reply?",
+        "a": "An answer the AI writes for a shopper. Greetings, your own saved answers and handoffs to you don't count."
+      },
+      "q4": {
+        "q": "What happens after the free trial?",
+        "a": "It ends after {days} days or {replies} replies, whichever comes first, and the assistant stops until you pick a plan. Before the code is on your website, {unverified} replies are available."
+      },
+      "q5": {
+        "q": "What if my website can't be read?",
+        "a": "Upload an Excel or CSV file with names and prices. If your platform's site map is off, switch it on and read again."
+      },
+      "q6": {
+        "q": "Will it slow my website?",
+        "a": "No. Only a small button loads, and the chat opens when a shopper taps it."
+      },
+      "q7": {
+        "q": "Are chats saved?",
+        "a": "Yes, for 90 days, and you can read them. The assistant doesn't ask for private details."
+      }
+    },
+    "final": {
+      "title": "Try it on your store",
+      "body": "Add the link and watch it answer from your products."
+    },
+    "platforms": {
+      "title": "Works with your website",
+      "body": "Any website you can add one line of code to: WordPress, WooCommerce, store platforms and custom-built sites."
     }
   },
   "soon": {

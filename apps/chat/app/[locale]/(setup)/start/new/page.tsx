@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The first step, or back to where they left. `new`: one more website; the server holds the plan's limit. */
-export default async function StartPage({ searchParams }: PageProps<"/[locale]/start">) {
+export default async function StartPage({ searchParams }: PageProps<"/[locale]/start/new">) {
   const [site] = await listOwnSites(await requireUser());
   const { site: typed, new: another } = await searchParams;
   if (site && !another) return redirect({ href: stepOf(site), locale: await getLocale() });

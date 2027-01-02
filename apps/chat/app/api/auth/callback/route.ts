@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   const next = nextPath(params.get("next"));
   const reset = next === "/reset-password";
   // Signing in by hand still leads where the link was going. The first page needs no saying.
-  const signIn = (notice: "link" | "sign_in") => go(`/login?${new URLSearchParams({ notice, ...(next === "/start" || reset ? {} : { next }) })}`);
+  const signIn = (notice: "link" | "sign_in") => go(`/login?${new URLSearchParams({ notice, ...(next === "/start/new" || reset ? {} : { next }) })}`);
   const code = params.get("code");
   // A confirmation email that was sent again comes back without a code: the email is confirmed, they still sign in.
   if (!code) return signIn(params.has("error_code") ? "link" : "sign_in");

@@ -3051,6 +3051,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-31 | "Can we make them to be apps so in the future we can add more apps. Only Tallaby Pay is the built in" (shipping companies and payment gateways) | F-207 | **Built** 2026-12-31, not deployed; no migration (§7) |
 | 2027-01-01 | "for the external stores, I need to let them just insert the store link and automatically analyze the store and build the chatbot knowledge, with ability to upload documents, update knowledge, questions/answers … customize the chat: colors, UI, chat icon … a week free trial … with limits to the ai replies … no need for Credit card … external sellers (not tallaby users) can sign in and go to the Chat dashboard … subscribe using online payments only Paymob" | F-206f | Requirements written in the product plan; waits for an approved phase 4 plan |
 | 2027-01-02 | "create all apps we created like chat.tallaby.com, careers, partners, talent. Also, improve the partners landing page … as ours has only one section" | F-202, F-203, F-206, F-189 | Landing page **built** 2027-01-02 (§7). Careers, Talent and Partners are **live** on their own addresses since 2027-01-02 (Partners: only sellers can join for now; Talent: not in the seller menu yet). Chat is live as "soon": it opens after the owner types its `CHAT_VISITOR_SECRET`. What is left is at the top of each setup guide in `docs/ops/` |
+| 2027-01-02 | "for https://chat.tallaby.com/start I need to build a landing page and don't redirect on /start … good for SEO and showing everything about this product" | F-206f | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "make pre-built templates for jobs on careers.tallaby.com … ready template with ability to edit … all work default is Remote" | F-203 | **Built** 2027-01-02 as F-203i (§7), not deployed |
 
 ---
@@ -3940,6 +3941,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-218 Deploy: add the changelog entry
 
 ## 7. Log
+
+### 2027-01-02 — F-206f Landing page at `chat.tallaby.com/start` (owner request; no migration; not deployed; changelog with Tallaby Chat's own entry)
+
+`/start` is now the public landing page and redirects nobody (the platform switch still shows "soon" when off). The first setup step moved to `/start/new`; old confirmation-email links still lead there. `/` shows the same page, with `/start` as its canonical. SEO: titles and descriptions in both languages, share images, structured data (app, plans, questions), `robots.txt`, site map. Prices and limits come from the code. Checked on stage in Arabic and English at 360 and 1440 px, with the switch skipped on this machine only.
 
 ### 2027-01-02 — F-218 Partners page and a clearer home page (owner request; no migration; not deployed; changelog entry when live)
 

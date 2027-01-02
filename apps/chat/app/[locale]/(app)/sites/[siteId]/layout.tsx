@@ -23,7 +23,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
                 <bdi dir="ltr">{site.host}</bdi>
               </Link>
             ))}
-          <Link href="/start?new=1" className="flex min-h-11 items-center text-[13px] font-semibold text-(--s-link) hover:underline">
+          <Link href="/start/new?new=1" className="flex min-h-11 items-center text-[13px] font-semibold text-(--s-link) hover:underline">
             {t("add")}
           </Link>
         </div>
