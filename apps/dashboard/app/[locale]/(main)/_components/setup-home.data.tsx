@@ -47,7 +47,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
           const card = (
               <SellerCard
                 className={cn(
-                  "relative flex w-full flex-col gap-2 p-4",
+                  "relative flex w-full flex-col gap-1.5 p-3.5",
                   "transition-[border-color,box-shadow] duration-150 group-hover:border-(--s-outline) group-hover:shadow-(--s-shadow-hover)",
                   next && "border-accent shadow-(--s-shadow-hover)",
                   step.done && "border-dashed shadow-none",
@@ -55,11 +55,11 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   {image ? (
-                    <Image src={image} alt="" aria-hidden width={64} height={64} loading="eager" className="size-16 select-none" />
+                    <Image src={image} alt="" aria-hidden width={48} height={48} loading="eager" className="size-12 select-none" />
                   ) : (
                     <span
                       className={cn(
-                        "grid size-10 place-items-center rounded-(--s-r-field) bg-(--s-fill) text-(--s-ink) [&_svg]:size-5",
+                        "grid size-9 place-items-center rounded-(--s-r-field) bg-(--s-fill) text-(--s-ink) [&_svg]:size-5",
                         next && "bg-accent-soft text-accent-ink",
                         step.done && "bg-success-soft text-success",
                       )}
@@ -91,8 +91,8 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                   )}
                   {step.done && <span className="sr-only"> — {tSetup("done")}</span>}
                 </h3>
-                <p className="text-pretty text-[13px] leading-[1.6] text-(--s-muted)">{tSetup(copy.description)}</p>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1.5">
+                <p className="text-pretty text-[12.5px] leading-[1.55] text-(--s-muted)">{tSetup(copy.description)}</p>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
                   {step.done ? (
                     <>
                       <span className="inline-flex items-center gap-[5px] text-[13px] font-bold text-success">
