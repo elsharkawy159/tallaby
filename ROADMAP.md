@@ -3005,6 +3005,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-31 | "This is a new project: Tallaby Chat, an AI sales agent for stores"; "build our AI as one reusable internal platform, not as code for this chatbot only" (with an approved product plan) | F-206 | Phase 1 **built** 2026-12-31 and passed; phase 2 **built** 2027-01-01, not deployed (§7) |
 | 2026-12-31 | "Can we make them to be apps so in the future we can add more apps. Only Tallaby Pay is the built in" (shipping companies and payment gateways) | F-207 | **Built** 2026-12-31, not deployed; no migration (§7) |
 | 2027-01-01 | "for the external stores, I need to let them just insert the store link and automatically analyze the store and build the chatbot knowledge, with ability to upload documents, update knowledge, questions/answers … customize the chat: colors, UI, chat icon … a week free trial … with limits to the ai replies … no need for Credit card … external sellers (not tallaby users) can sign in and go to the Chat dashboard … subscribe using online payments only Paymob" | F-206f | Requirements written in the product plan; waits for an approved phase 4 plan |
+| 2027-01-02 | "create all apps we created like chat.tallaby.com, careers, partners, talent. Also, improve the partners landing page … as ours has only one section" | F-202, F-203, F-206, F-189 | Landing page **built** 2027-01-02 (§7). The four apps: `docs/ops/` setup guides |
 
 ---
 
@@ -3823,7 +3824,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-202a Tallaby Partners step 1: accounts and money, migrations 0242 and 0243 (2026-12-30; not deployed)
 - [ ] F-202a go live: `docs/ops/partners-setup.md`, with the owner
 - [ ] F-202b Invites and reports (built as F-202d phases 4 and 7)
-- [ ] F-202c Launch: landing page, partner kit, help pages, changelog (built as F-202d phase 8)
+- [ ] F-202c Launch: landing page (built 2027-01-02), partner kit, help pages, changelog (built as F-202d phase 8)
 - [x] F-202d phases 1 to 3: pay plans, Admin › Sales team, merchant origin, first payments, migrations 0247 to 0249 (2026-12-31; not deployed)
 - [ ] F-202d go live with F-202a: `docs/ops/partners-setup.md`, with the owner
 - [x] F-202d phase 4: invites and employee sign-in, migrations 0250 to 0254 (2027-01-01; not deployed)
@@ -3879,6 +3880,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 
 ## 7. Log
+
+### 2027-01-02 — F-202c Partner landing page (owner request; no migration; no changelog before opening day)
+
+- **Built:** the full page of partners.tallaby.com for people who aren't signed in: one merchant's year of payments drawn to scale, three steps, the earnings calculator, the dashboard with example numbers, who it suits, questions, and the last call to join. Every rate, price and limit comes from the program's rules and the plan prices.
+- **Reference:** the owner named another program's page. Only its order of sections was used, none of its words or design.
+- **Unchanged:** the Join button and search engines still wait for `partners_open`.
+- **Left for opening day:** partner kit, help pages, changelog.
 
 ### 2027-01-02 — F-214d Excel: a price and stock for each value, and Active publishes (customer request; no migration; not on production; no changelog yet)
 

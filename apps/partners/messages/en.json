@@ -67,10 +67,117 @@
     "join": "Join for free",
     "signIn": "Sign in",
     "soon": "Joining opens to everyone soon. Have a Tallaby store? Sign in and join now.",
-    "example": {
-      "paid": "Example: a merchant pays Tallaby",
-      "yours": "Your commission",
-      "note": "It repeats with every payment. Withdraw to your bank account or Vodafone Cash once your balance reaches {minimum}."
+    "menu": {
+      "label": "On this page",
+      "how": "How it works",
+      "calculator": "Calculator",
+      "dashboard": "Dashboard",
+      "faq": "Questions"
+    },
+    "year": {
+      "pays": "Example: one merchant on {plan} pays {price} every month",
+      "month": "Month {month}",
+      "share": "Your {rate} each month",
+      "total": "Your commission over {months, plural, one {# month} other {# months}}"
+    },
+    "how": {
+      "title": "Three steps from your link to your earnings",
+      "share": {
+        "title": "Share your link",
+        "body": "Every partner has their own. Send it to anyone who wants an online store."
+      },
+      "pays": {
+        "title": "The merchant signs up and pays",
+        "body": "You earn {rate} of every amount they pay, top-up or plan, for {months, plural, one {# month} other {# months}}."
+      },
+      "withdraw": {
+        "title": "Withdraw your earnings",
+        "body": "Once your balance reaches {minimum}, send it to your bank account or Vodafone Cash."
+      }
+    },
+    "calculator": {
+      "title": "How much could you earn?",
+      "lead": "Enter a number of merchants and pick their plan. It counts {rate} of the plan's price every month."
+    },
+    "dashboard": {
+      "title": "All your numbers in one dashboard",
+      "lead": "From the first visit to your link until the money arrives.",
+      "link": {
+        "title": "Your link and its results",
+        "body": "Visits, sign-ups, and how many went on to pay."
+      },
+      "merchants": {
+        "title": "Where each merchant stands",
+        "body": "On trial, active, or no longer paying."
+      },
+      "followUp": {
+        "title": "Who needs a follow-up",
+        "body": "Trials about to end show up here, so you can get in touch in time."
+      },
+      "money": {
+        "title": "Commissions and withdrawals",
+        "body": "Every commission and every request, with its status."
+      },
+      "example": "Example numbers and names.",
+      "names": {
+        "first": "Coffee Corner",
+        "second": "Linen House",
+        "third": "Roses and Gifts"
+      }
+    },
+    "people": {
+      "title": "For people who know merchants ready to sell online",
+      "agencies": {
+        "title": "Marketing agencies",
+        "body": "The store is part of your service. The commission is extra income from the same client."
+      },
+      "freelancers": {
+        "title": "Freelancers",
+        "body": "A client asks where to open their store? Send your link."
+      },
+      "mediaBuyers": {
+        "title": "Media buyers",
+        "body": "An ad needs a store that takes orders. Start there with every new client."
+      },
+      "developers": {
+        "title": "Designers and developers",
+        "body": "Send the link before the work starts, so the client signs up through you."
+      },
+      "creators": {
+        "title": "Content creators",
+        "body": "One video about selling online, with your link in the description."
+      }
+    },
+    "faq": {
+      "title": "Common questions",
+      "free": {
+        "q": "Is it free to join?",
+        "a": "Yes. There are no fees and no subscription."
+      },
+      "once": {
+        "q": "Do I earn on both top-ups and plans?",
+        "a": "Each amount counts once. When a merchant tops up and then pays for a plan from their wallet, you earn on the top-up only."
+      },
+      "stops": {
+        "q": "What if a merchant stops paying?",
+        "a": "No payment means no commission. If they come back within {months, plural, one {# month} other {# months}} of signing up, so does your commission."
+      },
+      "price": {
+        "q": "Does the merchant pay more because of me?",
+        "a": "No. Prices are the same for everyone, and Tallaby pays your commission."
+      },
+      "link": {
+        "q": "What if they sign up days after opening my link?",
+        "a": "Your link is remembered for {days, plural, one {# day} other {# days}}. If a merchant opens links from two partners, the first one counts."
+      },
+      "payout": {
+        "q": "How do I get paid?",
+        "a": "To a bank account or Vodafone Cash in your own name. We review each request, and may ask for your ID number once before the first withdrawal."
+      }
+    },
+    "start": {
+      "title": "Your first merchant may be someone you know",
+      "lead": "One link, and {rate} of every amount they pay."
     }
   },
   "auth": {
