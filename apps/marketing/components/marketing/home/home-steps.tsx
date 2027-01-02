@@ -51,7 +51,7 @@ function StepCard({ index, title, body, children }: { index: number; title: stri
         <h3 className="text-[18px] leading-snug font-bold text-ink-900">{title}</h3>
       </div>
       <p className="text-sm text-pretty text-ink-500">{body}</p>
-      <div className="relative mt-auto flex min-h-[230px] flex-col justify-center gap-3 overflow-hidden rounded-card-sm border border-line-soft bg-[linear-gradient(160deg,#f3f8f9_0%,#fff_70%)] dark:bg-[linear-gradient(160deg,var(--tint)_0%,var(--surface)_70%)] p-3.5">
+      <div data-loops className="relative mt-auto flex min-h-[230px] flex-col justify-center gap-3 overflow-hidden rounded-card-sm border border-line-soft bg-[linear-gradient(160deg,#f3f8f9_0%,#fff_70%)] dark:bg-[linear-gradient(160deg,var(--tint)_0%,var(--surface)_70%)] p-3.5">
         {children}
       </div>
     </Reveal>

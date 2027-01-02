@@ -13,6 +13,7 @@ import { HomeBuilder, HomeCustomers, HomeTallabyAi } from "@/components/marketin
 import { HomePartners } from "@/components/marketing/home/home-partners";
 import { HomeStats } from "@/components/marketing/home/home-stats";
 import { HomeSteps } from "@/components/marketing/home/home-steps";
+import { PauseOffscreen } from "@/components/marketing/home/pause-offscreen.client";
 import { StickyCta } from "@/components/marketing/home/sticky-cta.client";
 import { FaqJsonLd, ProductJsonLd } from "@/components/marketing/site/json-ld";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
@@ -53,6 +54,7 @@ export default function HomePage() {
       <HomeFaq />
       <FinalCta />
       <StickyCta />
+      <PauseOffscreen />
     </>
   );
 }

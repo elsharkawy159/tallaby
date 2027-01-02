@@ -57,6 +57,7 @@ export async function HomePartners() {
         </h2>
       </Container>
       <div
+        data-loops
         className="store-marquee logo-marquee overflow-hidden"
         dir="ltr"
         data-direction={rtl ? "rtl" : "ltr"}

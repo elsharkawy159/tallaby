@@ -2621,6 +2621,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2027-01-02 | "Pause them. Pause every off-screen animation in both languages; the look stays the same" (home page) | F-52 | **Built** 2027-01-02, not on production (§7) |
 | 2027-01-02 | "no I don't like the new homepage ui", then "return it back as it was, like tallaby.com and keep it Hero, Stats, What is Tallaby etc", then "but I like the hero section sort that when you moved the carousel items after the mockup" | F-52 | **Built** 2027-01-02: the live design is back, with the strip under the dashboard picture (§7) |
 | 2027-01-02 | "can you run the skill /unslop:unslop on homepage to see if we can improve it's design ?", then "Apply the polish. All the fixes in the table, Arabic and English; theme pictures stay English" | F-52 | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "8 H1 ??? Fix this now. Also, put the "What is tallaby" section to be the one that after hero section" | F-52 | **Built** 2027-01-02: section moved. The H1s needed no change (§7) |
@@ -3476,6 +3477,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-52d Homepage matched to the owner's new design (2026-12-26; taken out 2027-01-02, never on production)
 - [x] F-52e Homepage integrations orbit: logos moving on circles (2026-12-27; taken out 2027-01-02, never on production)
 - [x] F-52f Homepage design polish: plainer cards, fewer sizes, no glow, logos at rest (2027-01-02; taken out the same day, never on production)
+- [x] F-52g Homepage loops rest while off screen (2027-01-02; not on production)
 - [x] F-53a Public-site SEO audit (2026-11-03; `docs/seo-audit-tallaby-com.md`)
 - [x] F-53b Public-site SEO fixes (2026-11-03; `c17c3c53`; the main canonical host fix needs an owner setting)
 - [x] F-53c Industries hub `/industries` + 11 industry pages (2026-11-10; SEO_PLAN.md H2, N1–N11; no migration)
@@ -3869,6 +3871,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 
 ## 7. Log
+
+### 2027-01-02 — F-52g tallaby.com homepage: loops rest off screen (owner request; no migration; not on production; no changelog: nothing looks different)
+
+- **Why:** about 55 loops ran at once on a phone, which Search Console reports as slow taps (F-213). This closes the "Known" point of the entry below once deployed.
+- **How:** `PauseOffscreen` sets `data-offscreen` on each `[data-loops]` box out of view (100px early), and `marketing.css` pauses what is inside. Loops go on from where they stopped; without JavaScript they keep running. A test fails if a file with loops has no marked box.
+- **Measured** in the browser, scrolling the whole page: English at 390px runs 0 to 17 loops at a time, Arabic at 1440px 0 to 25; none ran off screen or stayed stuck on screen, also after going to Pricing and back.
+- **Left:** check the tap time (INP) in Search Console 28 days after the deploy.
 
 ### 2027-01-02 — F-52 tallaby.com homepage back to the live design (owner request; no migration; not on production; no changelog: only the strip moved)
 

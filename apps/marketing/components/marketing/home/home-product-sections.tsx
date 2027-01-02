@@ -103,7 +103,7 @@ export async function HomeTallabyPay() {
           </Reveal>
 
           {/* A checkout's payment step and the seller's earnings, coded; sample figures. */}
-          <div aria-hidden className="relative mx-auto flex w-full max-w-[420px] flex-col gap-3">
+          <div aria-hidden data-loops className="relative mx-auto flex w-full max-w-[420px] flex-col gap-3">
             <div className="flex flex-col gap-2 rounded-card bg-surface p-4 text-ink-700 shadow-stage">
               <span className="flex items-center justify-between text-[13px] font-bold text-ink-900">
                 {t("mock.checkout")}
@@ -188,7 +188,7 @@ export async function HomeBuilder() {
         </Reveal>
 
         {/* The editor, coded: section list (one being dragged), the page, and the AI prompt. */}
-        <div aria-hidden className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-stage">
+        <div aria-hidden data-loops className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-stage">
           <div className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5">
             <span className="flex gap-1">
               <span className="size-2.5 rounded-full bg-[#ff5f57]" />

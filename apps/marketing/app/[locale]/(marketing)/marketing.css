@@ -564,6 +564,13 @@
   }
 }
 
+/* Loops off screen rest where they are, and go on when they come back (pause-offscreen.client.tsx). */
+[data-loops][data-offscreen] *,
+[data-loops][data-offscreen] *::before,
+[data-loops][data-offscreen] *::after {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Mock-ups rest fully shown. */
   .mk-shimmer::after {

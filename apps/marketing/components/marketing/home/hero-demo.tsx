@@ -146,7 +146,7 @@ export async function HeroDemo() {
   return (
     // The bottom margin clears what hangs below the dashboard (the phone, the bag and the parcel), which used to be
     // the job of the "sample data" note under it (removed, owner 2026-12-01).
-    <div aria-hidden className="relative mx-auto mt-[68px] mb-[184px] w-full max-w-[1060px] text-start text-[13px] text-ink-700 min-[641px]:mt-20 min-[641px]:mb-[84px] min-[1081px]:mb-[124px]">
+    <div aria-hidden data-loops className="relative mx-auto mt-[68px] mb-[184px] w-full max-w-[1060px] text-start text-[13px] text-ink-700 min-[641px]:mt-20 min-[641px]:mb-[84px] min-[1081px]:mb-[124px]">
       {/* The phone covers only the dashboard's last 30 px (its padding): the end margin and the top bar's wider end padding keep the bell and the status pills clear of it. */}
       <div className={cn("flex overflow-hidden rounded-2xl border border-line bg-surface-muted shadow-soft min-[641px]:rounded-[20px]", hasPhone && "min-[641px]:me-[190px] min-[1081px]:me-[210px]")}>
         <DemoSidebar label={(key) => tm(`nav.${key}`)} storeName={tm("storeName")} storeUrl={tm("storeUrl")} />

@@ -146,6 +146,7 @@ export async function HomeHero() {
           The first copy is a real list (visible text for readers and search engines); the second only closes the loop.
           Arabic pages move right, English left (owner, F-73). 120s (was the 60s default) so each item is easy to read. */}
       <div
+        data-loops
         className="store-marquee mt-5 overflow-hidden"
         dir="ltr"
         data-direction={locale === "ar" ? "rtl" : "ltr"}

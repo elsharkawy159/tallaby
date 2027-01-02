@@ -51,6 +51,7 @@ function BentoBox({
     >
       <div
         aria-hidden
+        data-loops
         className={cn(
           "relative flex h-[168px] items-center justify-center overflow-hidden rounded-card-sm border border-line-soft bg-[linear-gradient(160deg,#f3f8f9_0%,#fff_70%)] dark:bg-[linear-gradient(160deg,var(--tint)_0%,var(--surface)_70%)] p-4",
           stageClassName,
