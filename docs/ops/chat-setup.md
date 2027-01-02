@@ -1,6 +1,6 @@
 # Put chat.tallaby.com live
 
-**Live as "soon" since 2027-01-02:** steps 1 to 3 and 5 are done (`tallaby-chat`, `dm35gq5k1awenh0k0ndmtpuo`), **except `CHAT_VISITOR_SECRET`**: type it in Coolify and redeploy before step 8, or no shopper can chat. Also left: step 4, step 6 (until then, press Redeploy after each `chat-image` build), step 7 number 3, and step 8. Cloudflare kept an old redirect of `/widget.js` from before the app existed; it ends by itself on 2027-01-03, so open that address once more before step 8.
+**Open since 2027-01-02** (`tallaby-chat`, `dm35gq5k1awenh0k0ndmtpuo`): steps 1 to 5 and 7 are done, `CHAT_VISITOR_SECRET` is set, `/widget.js` answers, and the uptime check watches it. Left: step 6 (until then, press Redeploy after each `chat-image` build) and **the owner's tests 1 to 5 of step 8**. Write the changelog entry once they pass.
 
 `apps/chat` (Tallaby Chat for websites outside Tallaby, ROADMAP.md F-206f) is an app of its own with its own image. Do this once, in this order. **Every step waits for the owner's word.**
 
