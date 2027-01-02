@@ -8,7 +8,7 @@ export const maxDuration = 60;
 /**
  * Admin push alerts dispatcher (ROADMAP.md F-06e, 0131). Called by:
  *   - a Supabase Database Webhook on INSERT into admin_notifications (POST);
- *   - the Vercel cron in vercel.json (GET), as a safety net.
+ *   - the worker every minute (GET, apps/backend/src/worker/schedules.ts).
  * Both send `Authorization: Bearer <CRON_SECRET>`. The request body is
  * ignored: each run claims the recent unpushed rows itself (pushed_at,
  * FOR UPDATE SKIP LOCKED), so repeated or parallel calls never double-send.
@@ -27,10 +27,10 @@ async function run(request: NextRequest) {
   }
 }
 
-/** The daily run also deletes orders and sign-ins older than 90 days from the list (F-215). */
+/** One run an hour also deletes orders and sign-ins older than 90 days from the list (F-215). */
 export async function GET(request: NextRequest) {
   const response = await run(request);
-  if (response.ok) {
+  if (response.ok && new Date().getUTCMinutes() === 0) {
     await cleanUpAdminActivity().catch((error: unknown) => logServerError("admin", "old activity was not deleted", {}, error));
   }
   return response;

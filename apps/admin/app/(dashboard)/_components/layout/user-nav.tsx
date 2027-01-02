@@ -23,6 +23,7 @@ import {
 import { Separator } from '@workspace/ui/components/separator'
 import { cn } from '@workspace/ui/lib/utils'
 import { logout } from '@/actions/auth'
+import { releaseDeviceBeforeLogout } from '@/lib/push/push-device.client'
 import type { AdminUser } from '@/lib/auth/middleware-types'
 
 const ROLE_LABELS: Record<string, string> = {
@@ -61,6 +62,7 @@ export function UserNav({ user }: { user: AdminUser }) {
     try {
       setIsLoggingOut(true)
       setOpen(false)
+      await releaseDeviceBeforeLogout()
       await logout()
     } catch (error) {
       console.error('Error logging out:', error)

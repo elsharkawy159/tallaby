@@ -2317,6 +2317,8 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-215d · P1** Partners: list first, search, link visits, wallet and withdrawals.
 - **F-215e · P2** `/store-blogs`.
 - **F-215f · P2** Date and time on every record.
+- **F-215g · P1** Turn on alerts for a device from Home and the bell, like the seller dashboard; alerts sent every minute instead of once a day. Built, not deployed: needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the admin app (the dashboard's values).
+- **F-215h · P1** How many people have dashboard.tallaby.com open now, live in the top bar. Built, not deployed: needs `REDIS_CACHE_URL` on the admin and the dashboard.
 
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
@@ -2649,6 +2651,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2027-01-02 | "tallaby pay is for Plus and Pro plans only, please make it disabled … and show a badge PLUS"; "for any page that available on pro or plus only, don't show it empty … but show the page normally with a pop-up", and someone who removes the pop-up and clicks goes to the home page | F-204 | **Built** 2027-01-02, live 2027-01-02 (§7) |
 | 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | Design waits for the owner's approval: needs a migration and touches the check before withdrawals |
 | 2027-01-02 | "I need to make a section on tallaby.com to show our products in cards … Tallaby Store, Pay, Ship, Confirmation, Funnel, Domain, Souq, Careers, Chat, Partners", "it is Ecosystem, so make Ecosystem page too" | F-216 | **Built** 2027-01-02, live (§7) |
+| 2027-01-02 | "give access to enable the tallaby admin project device notification like we did for dashboard.tallaby.com"; "show how many online on dashboard.tallaby.com using realtime" | F-215g, F-215h | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | Admin: "remap the pages and make the experience easier", badges with useful and daily counts, date/time for any record, "I need to get notified by anything happen", a realtime notification page with device alerts, a better partners page and profile, "make the blogs page on admin to show all stores blogs" | F-215 | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "remove the many repeated «بديل» from the footer, just make it the competitor name" | F-213 | **Built** 2027-01-02, not on production (§7) |
 | 2027-01-02 | "Pause them. Pause every off-screen animation in both languages; the look stays the same" (home page) | F-52 | **Built** 2027-01-02, not on production (§7) |
@@ -3807,6 +3810,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
 - [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, pushed the same day; `0267` is on production, not on staging
+- [x] F-215g, F-215h Admin alerts from Home and the bell, people online — 2027-01-02, not deployed; the alert keys aren't on the admin server yet; not tried signed in
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
 - [x] F-214d A price and stock for each value, and Active publishes — 2027-01-02, not deployed; screens not tried in a browser
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
@@ -3939,6 +3943,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Built:** the home page section and `/ecosystem`, in Arabic and English, linked from the footer, the sitemap and `llms.txt`.
 - **Arabic names:** «طلبي للشحن» and «طلبي للتأكيد», because «شحن طلبي» and «تأكيد طلبي» read as "ship my order" and "confirm my order".
 - **True today:** Domain says connect your own (we don't sell domains yet, F-133), and Careers is Tallaby's own jobs; freelancers are a separate link.
+
+### 2027-01-02 — F-215g, F-215h Admin: alerts on a device, and who is online (owner request; no migration; not deployed; no changelog: admin only)
+
+- **Found on production:** the notifications page says "Alerts aren't set up on this server yet": the admin app has no VAPID keys. The sender also ran once a day (04:50 UTC) while it drops alerts older than an hour, so most would never have arrived.
+- **Alerts:** the worker runs `admin-push` every minute; the clean-up of old rows runs once an hour. Home has a card and the bell a button to turn alerts on; an open device is saved again on each load; signing out turns its alerts off.
+- **Online:** an open, visible dashboard or editor tab posts to `/api/online` every 30 seconds. Redis keeps the user id for 75 seconds (`packages/redis/src/online.ts`), each person once. The admin's live connection sends the number on every change. Without Redis no number shows. Supabase Presence was not used: it needs a policy (a migration) that would let sellers see each other.
+- **To go live:** the three VAPID values on the admin app in Coolify, then deploy admin, dashboard and the worker.
 
 ### 2027-01-02 — F-215 Admin: notifications of everything, menu, partners, store blogs (owner request; migration `0267`, on production; no changelog: admin only)
 

@@ -28,6 +28,8 @@ interface LiveNotifications {
   feed: AdminFeed | null;
   /** Goes up with each read that found news: what a page watches to load itself again. */
   version: number;
+  /** People with dashboard.tallaby.com open now; null while the number isn't known. */
+  online: number | null;
   refresh: () => Promise<AdminFeed | null>;
   /** Marks these read, or everything without ids. */
   markRead: (ids?: string[]) => Promise<void>;
@@ -41,7 +43,7 @@ export function useLiveNotifications(): LiveNotifications {
   // The menu and the pages stream in and hydrate after the provider: the feed may be here
   // already, while their HTML was made without it. The first render has to match that HTML.
   const hydrated = useSyncExternalStore(neverChanges, () => true, () => false);
-  return hydrated ? value : { ...value, feed: null };
+  return hydrated ? value : { ...value, feed: null, online: null };
 }
 
 const neverChanges = () => () => {};
@@ -49,6 +51,7 @@ const neverChanges = () => () => {};
 export function NotificationsLiveProvider({ children }: { children: ReactNode }) {
   const [feed, setFeed] = useState<AdminFeed | null>(null);
   const [version, setVersion] = useState(0);
+  const [online, setOnline] = useState<number | null>(null);
   const readAt = useRef(0);
 
   const refresh = useCallback(async (): Promise<AdminFeed | null> => {
@@ -66,6 +69,7 @@ export function NotificationsLiveProvider({ children }: { children: ReactNode })
   useEffect(() => {
     let source: EventSource | null = null;
     let heardAt = 0;
+    let countedAt = 0;
     let waiting: ReturnType<typeof setTimeout> | null = null;
 
     const onNews = () => {
@@ -84,6 +88,12 @@ export function NotificationsLiveProvider({ children }: { children: ReactNode })
       source.addEventListener("beat", () => {
         heardAt = Date.now();
       });
+      source.addEventListener("online", (event) => {
+        const count = Number((event as MessageEvent<string>).data);
+        if (!Number.isInteger(count)) return;
+        countedAt = Date.now();
+        setOnline(count);
+      });
     };
     const disconnect = () => {
       source?.close();
@@ -100,6 +110,8 @@ export function NotificationsLiveProvider({ children }: { children: ReactNode })
     const timer = setInterval(() => {
       if (document.hidden) return;
       const now = Date.now();
+      // The server repeats the count with each beat: an old one is no longer true.
+      if (now - countedAt >= QUIET_MS) setOnline(null);
       const hears = now - heardAt < QUIET_MS;
       // A refused connection doesn't try again by itself.
       if (!hears) connect();
@@ -138,6 +150,6 @@ export function NotificationsLiveProvider({ children }: { children: ReactNode })
     [refresh],
   );
 
-  const value = useMemo(() => ({ feed, version, refresh, markRead }), [feed, version, refresh, markRead]);
+  const value = useMemo(() => ({ feed, version, online, refresh, markRead }), [feed, version, online, refresh, markRead]);
   return <Context value={value}>{children}</Context>;
 }

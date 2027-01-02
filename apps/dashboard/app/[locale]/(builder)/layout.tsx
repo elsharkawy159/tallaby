@@ -11,6 +11,8 @@ import { loadShellStaffOnly } from "@/components/layout/shell.server";
 import { ClarityIdentify } from "@/components/clarity.client";
 import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
 import { resolvePlanId } from "@workspace/lib/plans";
+import { ONLINE_BEAT_MS } from "@workspace/redis";
+import { OnlineBeat } from "@/components/layout/online-beat.client";
 
 // Kept blocking on purpose (docs/plans/dashboard-performance.md B2, B3 exceptions):
 // the builder and editor load the seller's drafts and the whole editor at once,
@@ -31,7 +33,14 @@ export default async function BuilderLayout({ children }: { children: React.Reac
 
   const access = await getSellerAccess(user.id);
   if (!access.allowed && access.reason === "no_seller") {
-    if (await loadShellStaffOnly()) return <div className="min-h-dvh bg-background">{children}</div>;
+    if (await loadShellStaffOnly()) {
+      return (
+        <div className="min-h-dvh bg-background">
+          {children}
+          <OnlineBeat everyMs={ONLINE_BEAT_MS} />
+        </div>
+      );
+    }
     redirect({ href: "/signup", locale: await getLocale() });
   }
   if (!access.allowed) return <SellerAccessBlocked access={access} />;
@@ -46,6 +55,7 @@ export default async function BuilderLayout({ children }: { children: React.Reac
       {children}
       <WelcomeGiftDialog initial={welcomeGift} />
       <AiPointsDialog />
+      <OnlineBeat everyMs={ONLINE_BEAT_MS} />
       {clarityPlan && <ClarityIdentify sellerId={user.id} plan={clarityPlan} />}
     </div>
   );

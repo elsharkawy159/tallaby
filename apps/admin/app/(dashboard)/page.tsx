@@ -12,7 +12,9 @@ import {
   TrendSection
 } from './dashboard.sections'
 import { OverviewKpisSkeleton, OverviewPanelSkeleton, OverviewSnapshotSkeleton } from './dashboard.skeleton'
+import { PushOfferCard } from './_components/layout/push-offer.client'
 import { pageMetadata } from './_components/layout/sidebar.config'
+import { getVapidPublicKey } from '@/lib/push/admin-push.server'
 
 export const metadata = pageMetadata('/')
 export const instant = true
@@ -87,9 +89,12 @@ function HomeSkeleton () {
 
 async function HomeSections ({ searchParams }: PageProps) {
   const { key, period } = await readPeriod(searchParams)
+  const pushPublicKey = getVapidPublicKey()
 
   return (
     <>
+      {pushPublicKey && <PushOfferCard publicKey={pushPublicKey} />}
+
       <Section fallback={<OverviewSnapshotSkeleton />} error="The numbers right now could not be loaded.">
         <SnapshotSection />
       </Section>

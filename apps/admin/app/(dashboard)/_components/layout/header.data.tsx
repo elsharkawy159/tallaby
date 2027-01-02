@@ -1,4 +1,5 @@
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
+import { getVapidPublicKey } from "@/lib/push/admin-push.server";
 import Header from "./header";
 
 /**
@@ -9,5 +10,5 @@ import Header from "./header";
  */
 export default async function HeaderData() {
   const user = await getCurrentAdminUser();
-  return <Header user={user} />;
+  return <Header user={user} pushPublicKey={getVapidPublicKey()} />;
 }

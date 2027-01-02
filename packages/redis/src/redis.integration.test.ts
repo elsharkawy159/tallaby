@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getCacheRedis, resetCacheRedis } from "./client";
 import { readJson, writeJson } from "./json-cache";
 import { hashIdentity, redisKey } from "./keys";
+import { createOnlineList } from "./online";
 import { createSharedRateLimiter } from "./rate-limit";
 
 /** Against a REAL Redis; skipped entirely when TEST_REDIS_URL is not set. Every key is random and expires. */
@@ -52,6 +53,24 @@ describe.skipIf(!TEST_REDIS_URL)("redis (integration)", () => {
     const other = createSharedRateLimiter({ name, limit: 5, windowMs: 5_000 });
     const results = await Promise.all(Array.from({ length: 20 }, (_, i) => (i % 2 ? limiter : other).consume("a")));
     expect(results.filter((result) => result.ok)).toHaveLength(5);
+  });
+
+  it("counts each person online once", async () => {
+    const name = `it-${randomUUID()}`;
+    const online = createOnlineList(name);
+    expect(await online.count()).toBe(0);
+    await online.touch("mona");
+    await online.touch("mona");
+    await online.touch("omar");
+    expect(await online.count()).toBe(2);
+    const redis = (await getCacheRedis())!;
+    const key = redisKey("online", name);
+    expect(await redis.pttl(key)).toBeGreaterThan(0);
+    // Long gone: not counted, and taken out by the next beat.
+    await redis.zadd(key, 1, "sara");
+    expect(await online.count()).toBe(2);
+    await online.touch("omar");
+    expect(await redis.zcard(key)).toBe(2);
   });
 
   it("stores JSON with an expiry", async () => {

@@ -41,6 +41,8 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "customer-uploads", app: "storefront", pattern: "40 4 * * *", ...cleanup },
 
   { name: "seller-push", app: "dashboard", pattern: "* * * * *", timeoutSeconds: 60, ...frequent },
+  // An admin alert older than an hour is dropped, so this can't be a daily job.
+  { name: "admin-push", app: "admin", pattern: "* * * * *", timeoutSeconds: 60, ...frequent },
   { name: "storefront-ui-languages", app: "dashboard", pattern: "*/10 * * * *", timeoutSeconds: 300, ...frequent },
   // Every 10 minutes, so a campaign leaves near its chosen time and one a deploy interrupted goes on.
   { name: "email-campaigns", app: "storefront", pattern: "*/10 * * * *", timeoutSeconds: 300, ...frequent },
@@ -55,7 +57,6 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "bosta-sync", app: "dashboard", pattern: "15 4 * * *", ...regular },
   // ShipBlu never repeats a lost message, and sends none for lost or damaged parcels (F-210).
   { name: "shipblu-sync", app: "dashboard", pattern: "40 */3 * * *", ...regular },
-  { name: "admin-push", app: "admin", pattern: "50 4 * * *", ...regular },
   { name: "fee-trial-reminders", app: "storefront", pattern: "0 7 * * *", ...regular },
   { name: "stock-alerts", app: "storefront", pattern: "0 9 * * *", ...regular },
   { name: "abandoned-carts", app: "storefront", pattern: "0 17 * * *", ...regular },

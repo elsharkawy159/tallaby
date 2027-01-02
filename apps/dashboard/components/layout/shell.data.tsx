@@ -19,10 +19,12 @@ import { planBadgeFor } from "@/components/dashboard/plan-lock.lib";
 import { loadAccountNav } from "@/components/dashboard/account-nav.server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { resolvePlanId } from "@workspace/lib/plans";
+import { ONLINE_BEAT_MS } from "@workspace/redis";
 import { loadAccountMenu } from "./account-menu.server";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
 import { PushEnablePrompt } from "./push-enable-prompt.client";
+import { OnlineBeat } from "./online-beat.client";
 import { LastPageTracker } from "./last-page-tracker.client";
 import { HeardAboutUsDialog } from "./heard-about-us-dialog.client";
 import { needsHeardAboutUs } from "./heard-about-us.data";
@@ -96,14 +98,17 @@ export async function HeaderData() {
     // Only shared stores (F-09c): the menu button and the account menu, nothing of a seller account (search, bell, push).
     if (!(await loadShellStaffOnly())) return null;
     return (
-      <DashboardHeader
-        staffOnly
-        accountMenu={await loadAccountMenu(user, { staffOnly: true })}
-        storeId={null}
-        userId={null}
-        pushPublicKey={null}
-        paletteFeatures={{ selfDelivery: false, tallabyPayEarnings: false, storeBuilder: false, talent: false, phoneAlerts: false }}
-      />
+      <>
+        <DashboardHeader
+          staffOnly
+          accountMenu={await loadAccountMenu(user, { staffOnly: true })}
+          storeId={null}
+          userId={null}
+          pushPublicKey={null}
+          paletteFeatures={{ selfDelivery: false, tallabyPayEarnings: false, storeBuilder: false, talent: false, phoneAlerts: false }}
+        />
+        <OnlineBeat everyMs={ONLINE_BEAT_MS} />
+      </>
     );
   }
   const storesRead = getSellerStores();
@@ -145,6 +150,7 @@ export async function HeaderData() {
       <PushEnablePrompt publicKey={pushPublicKey} />
       {/* The page a finished top-up goes back to (F-145g). */}
       <LastPageTracker />
+      <OnlineBeat everyMs={ONLINE_BEAT_MS} />
     </>
   );
 }

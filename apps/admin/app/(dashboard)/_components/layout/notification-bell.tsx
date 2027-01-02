@@ -18,9 +18,10 @@ import {
 import { ago, dateTime } from '@/components/admin-ui/format'
 import { describeAdminNotification } from './notification-bell.lib'
 import { ProductBadge } from './product-badge'
+import { PushOfferRow } from './push-offer.client'
 import { useLiveNotifications } from './notifications-live.client'
 
-export function NotificationBell() {
+export function NotificationBell({ pushPublicKey }: { pushPublicKey: string | null }) {
   const { feed, refresh, markRead } = useLiveNotifications()
   const [open, setOpen] = useState(false)
   // Ids that were unread when the panel opened: opening marks them read, but
@@ -91,6 +92,7 @@ export function NotificationBell() {
             </ul>
           )}
         </div>
+        {pushPublicKey && <PushOfferRow publicKey={pushPublicKey} />}
         <Link
           href="/notifications"
           onClick={() => setOpen(false)}
