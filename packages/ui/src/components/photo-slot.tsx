@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ImagePlus } from "lucide-react";
 
 import { cn } from "@workspace/ui/lib/utils";
@@ -28,20 +28,20 @@ export function PhotoSlot({
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }) {
-  const src = usePreview(file);
+  const image = usePreview(file);
   return (
     <div
       // Session recordings never show it.
       data-clarity-mask="true"
       className={cn(
         "relative grid aspect-[8/5] w-full place-items-center overflow-hidden rounded-(--s-r-card) border-[1.5px] border-dashed border-(--s-outline) bg-(--s-fill) text-(--s-subtle) transition-colors duration-150 hover:border-(--s-outline-hover) has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-focus) has-aria-invalid:border-destructive",
-        src && "border-solid",
+        file && "border-solid",
         className,
       )}
     >
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a file of this browser, which the image optimizer can't read
-        <img src={src} alt="" className="absolute inset-0 size-full object-contain" />
+      {file ? (
+        // A file of this browser, which the image optimizer can't read.
+        <img ref={image} alt="" className="absolute inset-0 size-full object-contain" />
       ) : (
         <span aria-hidden className="flex flex-col items-center gap-1 px-4 text-center">
           <ImagePlus className="mb-1 size-6" />
@@ -60,7 +60,7 @@ export function PhotoSlot({
         className="absolute inset-0 z-[1] size-full cursor-pointer text-[0] opacity-0 file:cursor-pointer disabled:cursor-default"
         {...input}
       />
-      {src && (
+      {file && (
         <span aria-hidden className="pointer-events-none absolute end-2 top-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white">
           {labels.change}
         </span>
@@ -69,16 +69,14 @@ export function PhotoSlot({
   );
 }
 
-function usePreview(file: File | undefined): string | null {
-  const [src, setSrc] = useState<string | null>(null);
+/** Shows the file in the image, and frees its address when the file changes. */
+function usePreview(file: File | undefined) {
+  const image = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    if (!file) {
-      setSrc(null);
-      return;
-    }
+    if (!file || !image.current) return;
     const url = URL.createObjectURL(file);
-    setSrc(url);
+    image.current.src = url;
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  return src;
+  return image;
 }
