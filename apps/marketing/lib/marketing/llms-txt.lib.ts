@@ -44,6 +44,7 @@ export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: nu
         { path: "/pricing", metaKey: "pricing" },
         { path: "/subscription", metaKey: "subscription" },
         { path: "/free-plan", metaKey: "freePlan" },
+        { path: "/ecosystem", metaKey: "ecosystem" },
         { path: "/features", metaKey: "features" },
         ...FEATURE_PAGES.map((page) => ({ path: `/features/${page.slug}`, metaKey: `feature-${page.slug}` })),
         ...PRODUCT_PAGES.map((page) => ({ path: `/features/${page.slug}`, metaKey: `feature-${page.slug}` })),

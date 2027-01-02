@@ -9,10 +9,11 @@ import type { MarketingSitemapEntry } from "./seo.lib";
  * deploy, so search engines can trust it.
  */
 export const STATIC_PAGE_LASTMOD: Record<string, string> = {
-  "/": "2026-12-10",
+  "/": "2027-01-02",
   "/pricing": "2026-12-29",
   "/subscription": "2026-12-27",
   "/free-plan": "2026-12-27",
+  "/ecosystem": "2027-01-02",
   "/affiliates": "2027-01-02",
   "/blog": "2026-11-06",
   "/about": "2026-11-04",

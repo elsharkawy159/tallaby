@@ -32,6 +32,7 @@ export function footerColumns(locale: string, now: number): FooterColumn[] {
     {
       id: "ecosystem",
       links: [
+        { href: "/ecosystem", key: "allProducts" },
         { href: "/themes", key: "themes" },
         { href: sisterSiteHome("apps", locale), key: "apps" },
         { href: "/integrations", key: "integrations" },

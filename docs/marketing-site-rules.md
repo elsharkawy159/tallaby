@@ -24,7 +24,7 @@ For anyone building a page in `apps/marketing/app/[locale]/(marketing)` (split o
 
 ## Messages
 
-- Strings go in `messages/marketing/<group>.ar.json` and `.en.json`, in your page's group: `site`, `home`, `pricing`, `plan-pages` (/subscription and /free-plan), `templates`, `blog`, `about`, `careers`, `contact`, `faq`, `legal`, `features`, `integrations`, `compare`, `tools`, `industries`, `keywords`, `followUs`, `invite`, `inviteStop`, `stores`. Edit only your own group. Both files always get the same keys.
+- Strings go in `messages/marketing/<group>.ar.json` and `.en.json`, in your page's group: `site`, `home`, `ecosystem` (/ecosystem and the home page's product cards), `pricing`, `plan-pages` (/subscription and /free-plan), `templates`, `blog`, `about`, `careers`, `contact`, `faq`, `legal`, `features`, `integrations`, `compare`, `tools`, `industries`, `keywords`, `followUs`, `invite`, `inviteStop`, `stores`. Edit only your own group. Both files always get the same keys.
 - They merge key by key over `messages/ar.json` and `en.json`, and a marketing key wins. Use them with `useTranslations` and `getTranslations` as usual, on server and client, under `(marketing)`.
 - Only `(marketing)` sends these to the browser, so a component also used in `(shop)` must keep its strings in the base files. Leave base strings in place: other pages may use them.
 

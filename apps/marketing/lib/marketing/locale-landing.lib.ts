@@ -27,6 +27,7 @@ export const MARKETING_SEGMENTS: ReadonlySet<string> = new Set([
   "compare",
   "contact",
   "delete-account",
+  "ecosystem",
   "faq",
   "features",
   "follow-us",

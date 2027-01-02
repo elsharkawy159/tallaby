@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "ecosystem": {
+      "title": "Ecosystem: every product for your online store",
+      "description": "Online store, payments, shipping, order confirmation, offers, domains, a marketplace and an AI assistant. See Tallaby's products and how they work together."
+    }
+  },
+  "ecosystem": {
+    "crumb": "Ecosystem",
+    "home": {
+      "kicker": "Tallaby ecosystem",
+      "title": "Everything you need to sell, <em>working together</em>",
+      "lead": "Your store, payments, shipping, order confirmation and offers, in one place.",
+      "more": "See the ecosystem"
+    },
+    "hero": {
+      "eyebrow": "Tallaby ecosystem",
+      "title": "From the first visit to <em>a delivered order</em>",
+      "lead": "Tallaby has a product for each step of selling online. Start with your store and add the rest when you need it."
+    },
+    "productsTitle": "Tallaby products",
+    "products": {
+      "store": {
+        "name": "Tallaby Store",
+        "body": "A store under your own brand, with ready themes and no code."
+      },
+      "pay": {
+        "name": "Tallaby Pay",
+        "body": "Cards and mobile wallets with no gateway account, on Plus and Pro."
+      },
+      "ship": {
+        "name": "Tallaby Ship",
+        "body": "Connect many shipping companies, or use your own riders."
+      },
+      "confirmation": {
+        "name": "Tallaby Confirmation",
+        "body": "Customers confirm or cancel an order with one tap on WhatsApp."
+      },
+      "funnel": {
+        "name": "Tallaby Funnel",
+        "body": "Bundles, cross-sells and a last offer before customers leave checkout."
+      },
+      "domain": {
+        "name": "Tallaby Domain",
+        "body": "Connect your own domain, or start with a free store link."
+      },
+      "souq": {
+        "name": "Tallaby Souq",
+        "body": "One marketplace for products from Egyptian stores on Tallaby."
+      },
+      "careers": {
+        "name": "Tallaby Careers",
+        "body": "Join the team that builds Tallaby."
+      },
+      "chat": {
+        "name": "Tallaby Chat",
+        "body": "An AI assistant that answers shoppers from your products and policies."
+      },
+      "partners": {
+        "name": "Tallaby Partners",
+        "body": "Earn {rate}% of what each seller you invite pays for a year."
+      }
+    },
+    "journey": {
+      "title": "Follow one order",
+      "lead": "How the products work together, from the moment a customer arrives until delivery.",
+      "steps": {
+        "find": {
+          "title": "A customer finds your product",
+          "body": "In your store on your own domain, or while browsing Tallaby Souq."
+        },
+        "order": {
+          "title": "They add an offer and order",
+          "body": "They see offers that fit, then choose cash on delivery or pay online."
+        },
+        "confirm": {
+          "title": "They confirm on WhatsApp",
+          "body": "They get a message with the order, and its status changes automatically when they confirm."
+        },
+        "deliver": {
+          "title": "They receive it",
+          "body": "You send it with the shipping company you connected, or with your own rider."
+        }
+      }
+    },
+    "more": {
+      "title": "More from Tallaby",
+      "lead": "Other sites that help you build and grow your store.",
+      "items": {
+        "themes": {
+          "title": "Theme Store",
+          "body": "Ready designs for each kind of store."
+        },
+        "apps": {
+          "title": "App Store",
+          "body": "Tools and services to add to your store."
+        },
+        "freelancers": {
+          "title": "Freelancers",
+          "body": "People who do ads, content and store setup."
+        },
+        "developers": {
+          "title": "Developers",
+          "body": "An API and webhooks to connect your systems."
+        },
+        "docs": {
+          "title": "Help docs",
+          "body": "Each dashboard page, explained step by step."
+        },
+        "changelog": {
+          "title": "Changelog",
+          "body": "Everything new on Tallaby."
+        }
+      }
+    },
+    "band": {
+      "title": "Start with your store today",
+      "body": "Pick a name and a theme, then add your products."
+    }
+  }
+}

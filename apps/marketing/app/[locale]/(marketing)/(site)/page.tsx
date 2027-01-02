@@ -10,6 +10,7 @@ import {
 import { HomeBento } from "@/components/marketing/home/home-bento";
 // HomeTallabyPay and HomeApps are hidden for now (owner, 2026-12-24); add them back here and in the page.
 import { HomeBuilder, HomeCustomers, HomeTallabyAi } from "@/components/marketing/home/home-product-sections";
+import { HomeEcosystem } from "@/components/marketing/home/home-ecosystem";
 import { HomePartners } from "@/components/marketing/home/home-partners";
 import { HomeStats } from "@/components/marketing/home/home-stats";
 import { HomeSteps } from "@/components/marketing/home/home-steps";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({ locale, page: "home", path: "/", absoluteTitle: true, values: await getMarketingPriceVars(locale, { isolate: false }), image: HOME_OG_IMAGE });
 }
 
-/** Section order: the owner's list (2026-11-25, kept 2027-01-02). */
+/** Section order: the owner's list (2026-11-25, kept 2027-01-02, when the product cards joined). */
 export default function HomePage() {
   return (
     <>
@@ -43,6 +44,7 @@ export default function HomePage() {
       {/* The store logos (TrustedStoresSection) are hidden for now (owner, 2026-11-25); add it back here and to the import. */}
       <HomeBento />
       <HomeSteps />
+      <HomeEcosystem />
       {/* <HomeTallabyPay /> hidden (owner, 2026-12-24) */}
       <HomeBuilder />
       <HomeCustomers />

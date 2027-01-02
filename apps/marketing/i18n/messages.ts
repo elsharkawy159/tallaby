@@ -10,6 +10,7 @@ import { deepMergeMessages, type Messages } from "./merge-messages.lib";
 const MARKETING_GROUPS = [
   "site",
   "home",
+  "ecosystem",
   "pricing",
   "plan-pages",
   "templates",
