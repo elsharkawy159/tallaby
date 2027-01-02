@@ -16,6 +16,14 @@ Before writing, read [`FACTS.md`](FACTS.md) in this folder. It holds the live pr
 - **Arabic first.** Write the Arabic, then the English. Arabic is the default locale (`CLAUDE.md` rule 13).
 - **Register: simple Modern Standard Arabic** on tallaby.com and in the dashboard. This is the owner's rule in `docs/marketing-site-rules.md` (Copy), and every `apps/marketing/messages/marketing/*.ar.json` and `apps/dashboard/messages/ar.json` string follows it. Simple means short words a seller uses every day, not newspaper Arabic. Egyptian dialect belongs to videos and social posts, which other skills cover.
 - **Owner word choices (2026-11-06):** use الهاتف، التاجر، جنيه، البريد الإلكتروني، النطاق، العلامة التجارية، يمكنك، هل يمكنني. Never use الجوال، موبايل، البائع، إيميل، دومين، براند، إزاي، عشان، مفيش، بتاع, even if a design file does. Currency is "350 جنيه", never ج.م. The editor is "Drag & Drop" in Arabic too, never السحب والإفلات (owner, 2026-11-25).
+- **Short names for buttons and links (owner, 2027-01-02).** Name the page, not the pitch: «الباقات», not «رقِّ باقتك الآن»; «المحفظة», not «اشحن محفظتك الآن». A label is one or two everyday words. Put the reason in the text beside it, not in the button.
+- **Owner word choices (2027-01-01, from the New Year video):**
+  - Something that happens by itself is **تلقائي** (تلقائيًا in Standard Arabic), never لوحده or لوحدها.
+  - How a store looks is its **تصميم**, not شكل. For picking a theme, write "اختار التصميم اللي يعجبك" (Standard Arabic: "اختر التصميم الذي يعجبك"), not "اختار ثيمك بضغطة". The same for anything a seller styles: «تصميم المساعد», and a page or tab named «التصميم», never «الشكل».
+  - Ask with **ماذا**, never عمَّ: «ماذا يسأل عملاؤك؟», not «عمَّ يسأل عملاؤك؟».
+  - Things we added are **تحديثات**, not حاجات.
+  - The new year is **السنة الجديدة**, not سنتك الجديدة.
+- **Don't always speak to the seller (owner, 2027-01-01).** Copy where every line says "you" or "your store" sounds repetitive. Mix it: let some lines state the feature or the result ("الدفع أونلاين بقى متاح"، "المتجر الناجح وراه فريق"), and keep direct address for the lines that need it, such as the CTA or one question. This applies to page copy, posts and video lines; dashboard instructions still address the user.
 - **English mirrors the meaning, not the words.** Natural English, sentence case, plain verbs, no em dashes in body copy, no emoji. If the Arabic needs two clauses and the English needs one, that is fine.
 - **Short sentences, one idea each.** Lead with the benefit to the seller, then the how. "Take orders from day one" beats "A powerful order management system".
 - **Concrete over clever.** A number, a named tool (InstaPay, Paymob; for shipping never Bosta alone, see `FACTS.md`) or a short example beats an adjective. No hype words: no "revolutionary", "powerful", "seamless", "best", "ultimate", "ثوري"، "الأقوى"، "الأفضل". Don't invent slogans.
@@ -73,6 +81,7 @@ When the owner points at a competitor (Shopify, EasyOrders, Zid, YouCan, …), s
 - [ ] Both locales changed, with identical key sets (no key in one file only).
 - [ ] Every claim is live today (see `FACTS.md`), with no invented numbers, sellers, testimonials, ratings or logos.
 - [ ] Owner word choices used; currency written as "جنيه"; no banned words.
+- [ ] Not every line addresses the seller; some simply state the feature or the result.
 - [ ] Headlines ≤ ~8 words, sublines ≤ ~20, lists ≤ ~5 items; one primary CTA on the page.
 - [ ] Placeholders and plural forms intact; code-owned numbers come in as placeholders.
 - [ ] Removed a section? Delete its keys from both JSON files and check nothing else uses them (`grep -rn "<key>" apps/`).

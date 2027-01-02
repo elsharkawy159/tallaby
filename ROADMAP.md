@@ -1842,6 +1842,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-126a · P0 · deps: F-84** 3-day trial: `orderGraceDays`, one SQL for the trial end (`trialEndSql`), tallaby.com, sign-up page, docs.
 - **F-126b · P0 · deps: F-113, F-94** The emails, one shared daily cap, and the batch run from the hourly job that is really scheduled.
 - **F-126c · P0 · deps: F-126a** Google Search Console needs an activated seller (server and page).
+- **F-126e · P0 · deps: F-126a** (owner, 2027-01-01) The trial is 7 days for every seller, new and older, instead of 3: the three `ORDER_GRACE_DAYS*` constants, tests, docs. Built 2027-01-01, not deployed.
 - **F-126d · P2** Next, if the owner wants: a bigger Resend plan and higher caps, send only between 10:00 and 21:00 Cairo, a WhatsApp message beside the "goes offline" email, a thank-you email after the first top-up.
 
 ### F-127 Order messages on by default, with paid status packs — P0 · Owner request 2026-12-03
@@ -2301,8 +2302,8 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-214a · P1** Options, both languages, weight, search texts and draft status in "Import Products"; rows with errors named; rows added in batches.
 - **F-214b · P1** The template (`lib/products/product-template.server.ts`), and the export with the same columns.
 - **F-214c · P1** "Add many products from a file" reads the template's options.
-
 - **F-214d · P1** A price, sale price and stock for each value or variant in one cell (`350, 400, 450`), an option written in several columns joined into one, and Active in the file publishes the product.
+
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
@@ -2629,8 +2630,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2027-01-02 | "8 H1 ??? Fix this now. Also, put the "What is tallaby" section to be the one that after hero section" | F-52 | **Built** 2027-01-02: section moved. The H1s needed no change (§7) |
 | 2027-01-01 | "for digital products, customer receive the file via email automatically once seller confirms that he received the order amount … if paid using payment gateway order should be confirmed then delivered and auto send the file via mail … checkout page should exclude the customer address data … and shipping cost isn't included"; "digital product order statuses shouldn't be included Out for delivery" | F-108 (F-108f) | **Built and live** 2027-01-01, no migration (§7). Tallaby Pay money is released when the file is sent (owner, option A). Open: the list of old paid digital orders still before "delivered" waits for the owner |
 | 2027-01-01 | "Write that page … in Arabic and English, and leave the other three for later" and "make the "Real stores built on tallaby" section to be like this, carousel max width of viewport and autoplay" | F-213 | **Built** 2027-01-01, not deployed (§7) |
-| 2027-01-01 | "make our footer links similar to this … create alternative pages for the competitor … simpler, so seller decide easily to go with Tallaby and show Real stores built on Tallaby section … and general comparing page … research for pages to build that improves our SEO … check google search console for tallaby.com" | F-213 | **Built** 2027-01-01, not deployed (§7) |
 | 2027-01-02 | A customer: one option over Option 1, 2 and 3 is refused; «الاسعار و الكميات ينفع يكون كذا واحدة … comma لكل سعر و كل كميه للمقاس الواحد»; «الملفات لما بتترفع لازم تكون فى ال draft … حتى لو محددة فى النشر نشط»; the owner: "also, make it flexible" | F-214 (F-214d) | **Built** 2027-01-02, not deployed; no migration (§7) |
+| 2027-01-01 | "make our footer links similar to this … create alternative pages for the competitor … simpler, so seller decide easily to go with Tallaby and show Real stores built on Tallaby section … and general comparing page … research for pages to build that improves our SEO … check google search console for tallaby.com" | F-213 | **Built** 2027-01-01, not deployed (§7) |
+| 2027-01-01 | "make merchants trial period to be 7 days instead of 3" | F-126 (F-126e) | **Built** 2027-01-01, not deployed; no migration (§7) |
 | 2026-12-31 | "Can you search and see what apps we can build? Build only the apps that doesn't require a personal contact from me to the company" (with lists of couriers, payment gateways and store apps) | F-208 to F-212 | Labels, five gateways, ShipBlu, SEO audit and Order rules **built** 2026-12-31, not deployed (§7) |
 | 2026-12-31 | A customer: "ممكن لو سمحت ملفات الاكسل بتاعت المنتجات يكون فيها option للمنتجات الى بيكون ليها variation"; "improve the excel template file to be professional and have full product data and one test product data"; "make each product in one row" | F-214 | **Live** 2026-12-31 (no migration) |
 | 2026-12-30 | "I need to improve our Affiliate program; make separate partners.tallaby.com dashboard so the partner can see all metrics, analytics, reports, etc … partners gets 20% for a year from seller's subscription or top-up every month … make our affiliate program similar [to partners.vondera.app] … also, add Invite merchant feature" | F-202 (grows F-37) | Design approved 2026-12-30; **step 1 built** 2026-12-30, not deployed (§7); steps 2 and 3 not started |
@@ -3080,6 +3082,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-126a 3-day trial for sellers from 2026-12-04 — 2026-12-03, not deployed
 - [x] F-126b Trial emails and the shared daily cap — 2026-12-03, not deployed
 - [x] F-126c Search Console after the first top-up — 2026-12-03, not deployed; not tried in a browser
+- [x] F-126e 7-day trial for every seller — 2027-01-01, not deployed
 - [ ] F-126d Bigger Resend plan, sending hours, WhatsApp, thank-you email (if wanted)
 - [x] F-127a Order messages on by default, paid status packs, stop one customer, SMS hidden — 2026-12-03, deployed with 0202; not tried in a browser
 - [ ] F-127b WhatsApp pack price outside Egypt (owner)
@@ -3774,10 +3777,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
+- [x] F-214d A price and stock for each value, and Active publishes — 2027-01-02, not deployed; screens not tried in a browser
 - [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
 - [x] F-147b Shared section style settings — 2026-12-16 (3607eeb8), not deployed; defaults byte-identical; Classic excluded (rule 12); size guards measure a section's own code, shared addition capped
 - [x] F-147c Simpler inspector — 2026-12-16 (9fecfa05), not deployed
-- [x] F-214d A price and stock for each value, and Active publishes — 2027-01-02, not deployed; screens not tried in a browser
 - [x] F-147d Add panel search and recommendations — 2026-12-16 (524bb563), not deployed; quick insert lists Liquid entries
 - [ ] F-147e Card pictures for every look — on hold (owner 2026-12-16: "disregard updating templates screenshots for now as I will do some ui improvements to templates")
 - [x] F-147f Version history — 2026-12-16 (fcdcafd5), not deployed; UI only, server restore already existed
@@ -3876,9 +3879,6 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
-### 2027-01-02 — F-213 Footer: the alternatives links show only the competitor's name (owner request; no migration; not on production)
-
-- Both languages; the column title («بدائل ومقارنات», "Compare") says what they are. The pages, their titles and addresses are unchanged.
 ### 2027-01-02 — F-214d Excel: a price and stock for each value, and Active publishes (customer request; no migration; not on production; no changelog yet)
 
 - **Several numbers in a cell:** price, sale price and stock take one number for every variant, one for each value of an option (the first option with that many values), or one for each variant. Separators: `,` with a space, `،`, `;`, `/`, `|` or a new line. `350,400` for two values could also be 350400, so the row is refused with the reason; a wrong count is refused too.
@@ -3886,6 +3886,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Drafts:** "Add many products from a file" hid a product marked Active when the code wasn't sure of its category, and dropped the photo paths that Export writes, which left it with no photo. Now Active publishes it in the closest category, with a note, and those photos are kept. Still a draft: no photo, no stock count, a name that needs checking, or an account that can't publish yet.
 - **Template and export:** the three columns are text, as Excel turns `350,400` into 350400. A file made from an older template refuses a list in those cells, so the customer needs the new one. Export writes a number for each variant when they differ.
 
+### 2027-01-02 — F-213 Footer: the alternatives links show only the competitor's name (owner request; no migration; not on production)
+
+- Both languages; the column title («بدائل ومقارنات», "Compare") says what they are. The pages, their titles and addresses are unchanged.
 
 ### 2027-01-02 — F-52g tallaby.com homepage: loops rest off screen (owner request; no migration; not on production; no changelog: nothing looks different)
 
@@ -3938,6 +3941,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Changed:** an alternatives page no longer waits for its comparison's `publish`. The comparisons with Salla, Zid, WooCommerce and ExpandCart stay hidden, so one page per platform competes in Google.
 - **Found:** the live home page answers a tap in 1,326 ms on phones (Search Console). The cause is about 50 animations that run off screen; the home page of F-52d, not deployed yet, has 4.
 - **Checks:** lint, types and the marketing tests; the pages in a browser in Arabic and English, 360 and 1440 px, light and dark.
+
+### 2027-01-01 — F-126e The trial is 7 days, it was 3 (owner request; no migration; not deployed; no changelog yet)
+
+- **Built:** `ORDER_GRACE_DAYS`, `ORDER_GRACE_DAYS_SHORT` and `ORDER_GRACE_DAYS_NEW` are 7. The storefront, the SQL of the trial's end, the emails, the WhatsApp message, AI, Admin, sign-up and tallaby.com all read them. Rules: `docs/seller-top-up-rules.md`.
+- **At deploy:** it covers sellers who already signed up. Anyone in their first 7 days whose stores went offline after day 3 comes back online. The trial emails go once, ever, so those who got one don't get it again. Deploy the backend with the storefront.
+- **Moved with it:** the 24-hour setup reminder can now go out until day 6, not day 2.
+- **Not changed:** the 3 days of grace when a paid plan or app can't renew, and the order-fee trial (off).
 
 ### 2027-01-01 — F-202d Sales platform, phase 5: leads (migrations `0258`, `0260` to `0263`; not deployed; no changelog yet)
 
