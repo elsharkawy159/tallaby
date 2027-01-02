@@ -2522,7 +2522,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 ### F-202 Tallaby Partners — P1 · Approved (owner, 2026-12-30)
 
-**Status:** step 1 (F-202a) [Built, not deployed] 2026-12-30. `0242` and `0243` wait for the owner. Until the `partners_open` switch is on, sellers keep today's affiliate page. No changelog and no help page before opening day.
+**Status:** step 1 (F-202a) and the landing page (F-202c) [Live] 2027-01-02, open to everyone (`partners_open`). `0242` and `0243` are on production. Invites of merchants by email wait for the `INVITE_…` values.
 
 partners.tallaby.com (`apps/partners`, rules in `packages/lib/src/partners`): anyone can join the affiliate program, with or without a store, see what they earn, and withdraw it. Design: [`docs/superpowers/specs/2026-12-30-partners-design.md`](docs/superpowers/specs/2026-12-30-partners-design.md). Going live: [`docs/ops/partners-setup.md`](docs/ops/partners-setup.md).
 
@@ -3821,7 +3821,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-188a Bottom popups close when pulled down (2026-12-28; not deployed)
 - [x] F-188b Seller edits an order (2026-12-28; not deployed)
 - [x] F-188c Seller edits the deposit (2026-12-28; not deployed)
-- [x] F-202a Tallaby Partners step 1: accounts and money, migrations 0242 and 0243 (2026-12-30; not deployed)
+- [x] F-202a Tallaby Partners step 1: accounts and money, migrations 0242 and 0243 (2026-12-30; live 2027-01-02)
 - [ ] F-202a go live: `docs/ops/partners-setup.md`, with the owner
 - [ ] F-202b Invites and reports (built as F-202d phases 4 and 7)
 - [ ] F-202c Launch: landing page (built 2027-01-02), partner kit, help pages, changelog (built as F-202d phase 8)
@@ -3880,6 +3880,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 
 ## 7. Log
+
+### 2027-01-02 — F-202a Tallaby Partners opens to everyone (owner request; migration `0243` on production; changelog `tallaby-partners`)
+
+- **Database:** `0243` rehearsed on production, then applied. Every partner's sums are equal before and after.
+- **Pages:** the affiliate page, the help pages (affiliate program, delete account, dashboard tour), privacy and delete-account say that anyone can join, that money goes only to an account in the partner's own name, that an ID is checked before the first withdrawal, and what a closed account loses.
+- **Left for the owner:** the real sign-up, Google and password checks, and the invited-merchant checks before the `INVITE_…` values are set.
 
 ### 2027-01-02 — F-202c Partner landing page (owner request; no migration; no changelog before opening day)
 

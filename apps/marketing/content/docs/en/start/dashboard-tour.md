@@ -2,7 +2,7 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
@@ -35,7 +35,7 @@ The top part is about your store:
 | **Apps** | Extra features you can add to your store |
 | **Store settings** | Your plan, payments, checkout, shipping and delivery and the rest of your store's settings. **Delete account** is in [your menu](#your-menu), under **Profile & account** |
 
-Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby**, **Help & Support** and **Suggest a feature**.
+Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby** (the [affiliate program](/settings/affiliate-program), which opens your partner dashboard), **Help & Support** and **Suggest a feature**.
 
 If you have more than one store, switch between them in [your menu](#your-menu). Pages show the selected store's data.
 

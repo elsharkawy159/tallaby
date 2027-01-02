@@ -186,9 +186,14 @@
           "5 years, for tax records"
         ],
         [
-          "Payout details",
-          "To pay the affiliate commissions you withdraw",
-          "While your account is open"
+          "Partner payout details",
+          "To transfer your commissions when you ask to withdraw them",
+          "Until your partner account closes. With an open withdrawal, until we decide on it"
+        ],
+        [
+          "A partner's ID: legal name, type of ID and its number",
+          "To check who you are before your first withdrawal, and that the payout account is in your name",
+          "Until your partner account closes"
         ],
         [
           "Phone and browser alert tokens",
@@ -270,7 +275,8 @@
             "A cookie remembers a partner's or an employee's link, and its name, for 60 days.",
             "We count the visits to these links each day, with nothing about the visitor in the count. To count each visitor once a day, we keep a hash of their network address for about a day.",
             "We may save the name, phone number, email address and web pages of a business that could benefit from Tallaby, from what it publishes, to contact it about opening a store. Email us to have them deleted.",
-            "If you delete your account, your contact details are deleted from these records. Your store's name stays in the commission records."
+            "If you delete your account, your contact details are deleted from these records. Your store's name stays in the commission records.",
+            "If you are a partner, we ask for your legal name and your ID or passport number before your first withdrawal. Sellers and other partners never see it, and we delete it when your account closes."
           ]
         },
         {
@@ -462,7 +468,8 @@
           "id": "app",
           "title": "Delete your account in the app",
           "paragraphs": [
-            "This page is for the Android app \"Tallaby - Online Store Builder\", made by Tallaby (طلبي). The app opens the seller dashboard, so the steps are the same in the app and on dashboard.tallaby.com."
+            "This page is for the Android app \"Tallaby - Online Store Builder\", made by Tallaby (طلبي). The app opens the seller dashboard, so the steps are the same in the app and on dashboard.tallaby.com.",
+            "A Tallaby partner with no store? Close your account in Settings on partners.tallaby.com, with the code we email you."
           ],
           "steps": [
             "Open the app or dashboard.tallaby.com and sign in.",
@@ -489,7 +496,8 @@
             "The customer lists and notes kept in your dashboard.",
             "The alert tokens of your phones and browsers.",
             "The keys of apps you connected, such as shipping, payment and WhatsApp settings.",
-            "What you wrote to the AI tools."
+            "What you wrote to the AI tools.",
+            "Your Tallaby Partners account, if you have one: your ID details, phone and payout details. You lose earnings you haven't withdrawn, so withdraw them first."
           ]
         },
         {
@@ -497,6 +505,7 @@
           "title": "What we keep, and for how long",
           "list": [
             "Order, invoice, wallet and fee records the law requires for tax and accounting: 5 years, then deleted.",
+            "Records of partner commissions and withdrawals, without the partner's name: 5 years, for accounting. An open withdrawal keeps its payout account until we decide on it.",
             "Records we need to stop fraud or settle a dispute: until it is settled.",
             "Usage data, only in a form that isn't linked to you: up to 13 months.",
             "Backups: replaced within 30 days."

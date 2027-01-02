@@ -10,5 +10,5 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /** How a seller deletes their Tallaby account and data (Google Play's account deletion page). */
 export default function DeleteAccountPage() {
-  return <LegalPage doc="deleteAccount" summaryIcons={[Settings, Mail, Clock]} updated="2026-12-09" minutes={3} />;
+  return <LegalPage doc="deleteAccount" summaryIcons={[Settings, Mail, Clock]} updated="2027-01-02" minutes={3} />;
 }

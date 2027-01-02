@@ -13,7 +13,7 @@ The order matters. Nobody new can join until the last step, the `partners_open` 
 
 **Done on production 2027-01-02:** steps 1 to 4. `0232` to `0266` without `0243` are applied (commission sums equal, 141 partners; 38 merchants paid before, none can be credited), all 1,283 new columns, checks, indexes, functions and triggers equal the tested copy, admin@tallaby.com has `sales.compensation`, `TOP_UP_TEST_ACCOUNTS` is on the four apps, and Supabase and Cloudflare are as step 5 asks. The `INVITE_…` values are not set yet, so invites of merchants wait.
 
-**Pushed 2027-01-02 (`c918106a4`):** step 5 is done, and storefront, marketing, dashboard, admin, backend and worker run it (step 8 for these six). **Step 6 is done the same day:** `tallaby-partners` (`suxkrhefo1uiwmitvwzbhmys`) is healthy at `https://partners.tallaby.com`; only sellers can join until step 13. Next: step 7 (until then, press Redeploy on it after each `partners-image` build), then steps 8 to 10.
+**Pushed 2027-01-02 (`c918106a4`):** step 5 is done, and storefront, marketing, dashboard, admin, backend and worker run it (step 8 for these six). **Step 6 is done the same day:** `tallaby-partners` (`suxkrhefo1uiwmitvwzbhmys`) is healthy at `https://partners.tallaby.com`; only sellers can join until step 13. **Steps 8 to 10 are done the same day:** `0243` is applied, 141 partners, sums equal, 3 links. Left: step 7 (until then, press Redeploy on it after each `partners-image` build), and the owner's checks of step 11. **Do "The page that an invited merchant opens" before setting the `INVITE_…` values:** until they are set no invite of a merchant is sent, so nobody opens that page.
 
 ## Before you start
 
@@ -599,7 +599,7 @@ Authentication › URL Configuration › Redirect URLs › add `https://partners
 - [ ] [`0249`](#then-first-payments), [`0250`](#then-invitations), [`0251`](#then-invites-of-merchants), [`0252`](#then-the-emails-of-those-invites), [`0253`](#then-what-an-employee-notes-about-a-merchant), [`0254`](#then-link-visits-and-the-permission-to-be-contacted)
 - [ ] [`0255` to `0257` and `0259`](#then-the-other-waiting-migrations), [`0258`, `0260` to `0263`, `0265` and `0266`](#then-the-leads-of-the-sales-team), [`0264`](#then-a-partners-own-commission)
 - [ ] [The login table answers quickly](#the-login-table)
-- [ ] `0243` is **not** run yet. It comes after the push (step 9)
+- [ ] `0243` comes after the push (step 9)
 
 **The settings, by app**
 

@@ -13,16 +13,16 @@ export const STATIC_PAGE_LASTMOD: Record<string, string> = {
   "/pricing": "2026-12-29",
   "/subscription": "2026-12-27",
   "/free-plan": "2026-12-27",
-  "/affiliates": "2026-12-29",
+  "/affiliates": "2027-01-02",
   "/blog": "2026-11-06",
   "/about": "2026-11-04",
   "/careers": "2026-11-04",
   "/contact": "2026-11-06",
   "/faq": "2026-12-10",
   "/terms": "2026-11-16",
-  "/privacy": "2026-12-09",
+  "/privacy": "2027-01-02",
   "/refund-policy": "2026-11-16",
-  "/delete-account": "2026-12-09",
+  "/delete-account": "2027-01-02",
 };
 
 /** The content pages (features, integrations, tools, industries, solutions, compare) unless one is listed in STATIC_PAGE_LASTMOD. */

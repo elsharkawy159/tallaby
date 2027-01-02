@@ -2,7 +2,7 @@
 title: Delete your account
 description: Delete your Tallaby account and all your stores from the dashboard, and cancel within 30 days if you change your mind.
 order: 100
-updated: 2026-12-30
+updated: 2027-01-02
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/partner-loss.tsx
@@ -30,11 +30,15 @@ We keep the order, invoice and fee records the law needs, for 5 years.
 
 ## Your earnings from inviting merchants
 
-If you earn from the [affiliate program](/settings/affiliate-program), withdraw your earnings before you delete your account. When it's deleted for good, you lose what you haven't withdrawn. The delete page shows the amount.
+When your account is deleted for good, your [Tallaby Partners](/settings/affiliate-program) account closes too, so withdraw your earnings before you delete it. When it's deleted for good, you lose what you haven't withdrawn. The delete page shows the amount.
 
 If you have an open withdrawal, we still review it. If we refuse it, you lose that amount too when your account is deleted for good.
 
 If you cancel within 30 days, you lose nothing.
+
+### A partner with no store?
+
+Close your account from **Settings** in the [partner dashboard](https://partners.tallaby.com/en), with the code we email you.
 
 ## Cancel the deletion
 

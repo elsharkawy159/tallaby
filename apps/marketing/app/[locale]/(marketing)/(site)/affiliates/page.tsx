@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Banknote, Check, Link2, Share2, UserCheck, Wallet } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { REFERRAL_RATE_PERCENT, commissionPiastres } from "@workspace/lib/referrals";
+import { partnersOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
@@ -9,15 +10,13 @@ import { Container, Num, Section, SectionHeading } from "@/components/marketing/
 import { PageHero } from "@/components/marketing/site/page-hero";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { richTags } from "@/components/marketing/site/rich-text";
-import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
-import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
 
 /**
  * The Tallaby affiliate program on tallaby.com (ROADMAP.md F-37g): how it
  * works and its terms (20 % for a year since 2026-12-29, F-37i), first approved in F-37a
- * (docs/superpowers/specs/2026-10-29-affiliate-program-design.md). Sellers
- * get their link on the dashboard's "Affiliate program" page (`/earn`).
+ * (docs/superpowers/specs/2026-10-29-affiliate-program-design.md). Anyone
+ * joins at partners.tallaby.com, where the link is (F-202).
  */
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -25,16 +24,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({ locale, page: "affiliates", path: "/affiliates" });
 }
 
-/** The dashboard page with the seller's link (sign-in first when signed out). */
-const EARN_URL = `${DASHBOARD_URL}earn`;
-
 /** The example on the page: what the referred seller pays, in EGP. The copy names the same amount. */
 const EXAMPLE_EGP = 1000;
 
 const STEP_ICONS = [Link2, Share2, UserCheck, Banknote];
 
 export default async function AffiliatesPage() {
-  const t = await getTranslations("affiliates");
+  const [t, locale] = await Promise.all([getTranslations("affiliates"), getLocale()]);
+  const partnersUrl = `${partnersOrigin()}${locale === "ar" ? "" : `/${locale}`}`;
 
   const steps = t.raw("how.steps") as { title: string; body: string }[];
   const terms = t.raw("terms.items") as string[];
@@ -52,9 +49,9 @@ export default async function AffiliatesPage() {
     mainEntity: faq.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
   };
 
-  const getLink = (tone: "amber" | "outline") => (
+  const getLink = (tone: "amber" | "dark") => (
     <CtaButton asChild tone={tone}>
-      <a href={EARN_URL}>
+      <a href={partnersUrl}>
         {t("hero.getLink")}
         <ArrowUpRight className="rtl:-scale-x-100" aria-hidden />
       </a>
@@ -174,12 +171,7 @@ export default async function AffiliatesPage() {
       <CtaBand
         title={t("band.title")}
         body={t("band.body")}
-        action={
-          <div className="flex flex-wrap gap-2.5">
-            <SignupTrigger tone="dark" />
-            {getLink("outline")}
-          </div>
-        }
+        action={getLink("dark")}
       />
     </>
   );
