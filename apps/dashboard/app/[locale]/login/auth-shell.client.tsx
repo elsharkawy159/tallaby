@@ -45,7 +45,7 @@ export function AuthShell({
       {/* relative z-10: above the brand panel, so its glow passes behind the card, not over it. */}
       <main className="relative z-10 my-1 ms-1 flex min-w-0 flex-col rounded-3xl border border-(--s-line) max-[980px]:m-1 px-[clamp(20px,5vw,64px)] py-6 [background:var(--s-wash),var(--background)] max-[480px]:px-[18px] max-[480px]:py-4">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/login" aria-label="Tallaby" className="flex h-10 items-center">
+          <Link href="/" aria-label="Tallaby" className="flex h-10 items-center">
             <Image
               src="/logo-word.png"
               alt="Tallaby"

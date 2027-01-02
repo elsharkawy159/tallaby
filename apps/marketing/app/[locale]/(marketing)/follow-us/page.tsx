@@ -32,8 +32,10 @@ export default async function FollowUsPage() {
   return (
     <div className="site-fog grid min-h-dvh place-items-start justify-center overflow-x-hidden px-4 py-10 text-ink-700 sm:place-items-center sm:px-5 sm:py-12">
       <main className="relative z-[1] flex w-full max-w-[440px] flex-col items-center text-center">
-        <Image src="/logo-primary.png" alt="Tallaby" width={180} height={46} priority className="mb-7 h-auto w-[150px] sm:mb-8 sm:w-[180px] dark:hidden" />
-        <Image src="/logo-white.png" alt="Tallaby" width={180} height={46} className="mb-7 h-auto w-[150px] sm:mb-8 sm:w-[180px] hidden dark:block" />
+        <Link href="/" className="mb-7 sm:mb-8">
+          <Image src="/logo-primary.png" alt="Tallaby" width={180} height={46} priority className="h-auto w-[150px] sm:w-[180px] dark:hidden" />
+          <Image src="/logo-white.png" alt="Tallaby" width={180} height={46} className="hidden h-auto w-[150px] sm:w-[180px] dark:block" />
+        </Link>
         <h1 className="text-2xl leading-[1.25] font-bold text-balance text-ink-900 sm:text-[28px] [&_em]:text-amber-700 [&_em]:not-italic">{t.rich("title", richTags)}</h1>
         <p className="mt-2.5 max-w-[340px] text-sm leading-[1.6] text-pretty text-ink-500 sm:mt-3 sm:text-[15px]">{t("sub")}</p>
 

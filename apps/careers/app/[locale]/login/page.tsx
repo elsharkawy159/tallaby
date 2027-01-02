@@ -32,9 +32,7 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <main className="flex min-h-dvh flex-col [background:var(--s-wash),var(--background)] px-4 py-5">
       <div className="mx-auto flex w-full max-w-[1100px] items-center justify-between gap-2">
-        <Link href="/">
-          <Logo alt={tCommon("brand")} />
-        </Link>
+        <Logo alt={tCommon("brand")} />
         <div className="flex items-center">
           <LanguageSwitch />
           <ThemeSwitch />

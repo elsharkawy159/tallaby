@@ -165,14 +165,9 @@ export function RoadmapPage({
               <span className="max-[600px]:hidden">{t("backToDashboard")}</span>
             </Link>
           )}
-          <Image
-            src="/logo-word.png"
-            alt="Tallaby"
-            width={112}
-            height={28}
-            priority
-            className={cn("h-7 w-auto object-contain dark:brightness-0 dark:invert", isSeller && "max-[420px]:hidden")}
-          />
+          <Link href="/" className={cn("inline-flex shrink-0 items-center", isSeller && "max-[420px]:hidden")}>
+            <Image src="/logo-word.png" alt="Tallaby" width={112} height={28} priority className="h-7 w-auto object-contain dark:brightness-0 dark:invert" />
+          </Link>
           <div className="ms-auto flex items-center gap-1 max-[1020px]:[&>button]:size-10">
             <LanguageToggle />
             <ThemeToggle />

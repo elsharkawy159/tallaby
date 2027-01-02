@@ -37,7 +37,9 @@ export async function SiteFooter() {
       <div className="bg-footer-top pt-14 pb-12">
         <Container className="grid gap-10 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,3.2fr)] min-[1081px]:gap-14">
           <div>
-            <Image src="/logo-white.png" alt="طلبي" width={118} height={30} className="mb-[18px] block h-[30px] w-auto" />
+            <PageLink href="/" className="mb-[18px] inline-block">
+              <Image src="/logo-white.png" alt="طلبي" width={118} height={30} className="block h-[30px] w-auto" />
+            </PageLink>
             <p className="max-w-[330px] leading-[1.85] text-[#d5e2e5]">{t("about")}</p>
             <ul className="mt-5 grid gap-3 max-[860px]:gap-0 [&_svg]:size-[17px] [&_svg]:flex-none [&_svg]:text-amber-600">
               <li className="flex items-center gap-2.5">

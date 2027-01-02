@@ -18,10 +18,12 @@ export async function SiteHeader() {
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-(--s-solid) focus:px-4 focus:py-2 focus:text-(--s-solid-fg)">
         {t("skip")}
       </a>
-      <Link href="/" className="flex shrink-0 items-center gap-2.5">
+      <div className="flex shrink-0 items-center gap-2.5">
         <Logo alt={tCommon("brand")} />
-        <span className="border-s border-(--s-field-strong) ps-2.5 text-sm font-bold text-(--s-ink)">{t("careers")}</span>
-      </Link>
+        <Link href="/" className="border-s border-(--s-field-strong) ps-2.5 text-sm font-bold text-(--s-ink)">
+          {t("careers")}
+        </Link>
+      </div>
       <nav aria-label={t("menu")} className="flex max-[640px]:order-last max-[640px]:-mx-2 max-[640px]:w-full min-[641px]:ms-5">
         <Link href="/jobs" className={NAV_LINK}>
           {t("jobs")}

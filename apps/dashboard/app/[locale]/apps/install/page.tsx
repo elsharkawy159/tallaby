@@ -137,7 +137,9 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="seller-shell flex min-h-dvh flex-col items-center bg-background! px-5 py-4 before:hidden!">
       <div className="flex w-full max-w-[480px] items-center justify-between gap-3">
-        <Image src="/logo-word.png" alt="Tallaby" width={104} height={26} priority className="h-[26px] w-auto dark:brightness-0 dark:invert" />
+        <Link href="/" className="inline-flex shrink-0 items-center">
+          <Image src="/logo-word.png" alt="Tallaby" width={104} height={26} priority className="h-[26px] w-auto dark:brightness-0 dark:invert" />
+        </Link>
         <LanguageSwitcher compact />
       </div>
       <main className="flex w-full max-w-[480px] flex-1 flex-col pt-6">{children}</main>

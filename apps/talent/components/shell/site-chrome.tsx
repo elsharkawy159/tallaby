@@ -41,9 +41,7 @@ export async function SiteHeader({ browse = false }: { browse?: boolean }) {
   const [t, tNav, tCommon] = await Promise.all([getTranslations("join"), getTranslations("public.nav"), getTranslations("common")]);
   return (
     <header className={cn(WRAP, "flex h-[72px] items-center gap-2", browse && "max-[720px]:h-auto max-[720px]:flex-wrap max-[720px]:gap-y-0 max-[720px]:pt-3")}>
-      <Link href="/" className="shrink-0">
-        <Logo alt={tCommon("brand")} />
-      </Link>
+      <Logo alt={tCommon("brand")} />
       {browse && (
         <nav aria-label={tNav("label")} className="ms-5 flex max-[720px]:order-last max-[720px]:-mx-3 max-[720px]:w-full">
           {NAV.map((key) => (

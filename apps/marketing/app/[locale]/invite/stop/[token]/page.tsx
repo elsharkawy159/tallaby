@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { StopInvites } from "@/components/marketing/invite/stop-invites.client";
 import { CONTACT } from "@/lib/marketing/site.lib";
@@ -18,8 +19,10 @@ export default async function StopInvitesPage() {
   return (
     <div className="site-fog grid min-h-dvh place-items-center overflow-x-hidden px-4 py-10 text-ink-700">
       <main className="relative z-[1] flex w-full max-w-[440px] flex-col items-center text-center">
-        <Image src="/logo-primary.png" alt="Tallaby" width={180} height={46} priority className="mb-8 h-auto w-[150px] dark:hidden" />
-        <Image src="/logo-white.png" alt="Tallaby" width={180} height={46} className="mb-8 hidden h-auto w-[150px] dark:block" />
+        <Link href={locale === "ar" ? "/" : `/${locale}`} className="mb-8">
+          <Image src="/logo-primary.png" alt="Tallaby" width={180} height={46} priority className="h-auto w-[150px] dark:hidden" />
+          <Image src="/logo-white.png" alt="Tallaby" width={180} height={46} className="hidden h-auto w-[150px] dark:block" />
+        </Link>
         <StopInvites
           copy={{
             title: t("title"),
