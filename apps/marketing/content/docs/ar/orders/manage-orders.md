@@ -4,6 +4,7 @@ description: من الطلب الجديد إلى التسليم في متجرك 
 order: 10
 group: الطلبات والعملاء
 updated: 2026-12-31
+keywords: [الطلبات, الأوردرات, orders, إلغاء الطلب]
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/order-flow.lib.ts
   - apps/dashboard/app/[locale]/(main)/orders/orders-page-frame.tsx

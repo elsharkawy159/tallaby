@@ -141,6 +141,7 @@ export function techArticleSchema({
   inLanguage,
   dateModified,
   section,
+  keywords,
 }: {
   url: string;
   headline: string;
@@ -148,6 +149,7 @@ export function techArticleSchema({
   inLanguage: string;
   dateModified: string;
   section: string;
+  keywords?: readonly string[];
 }) {
   return {
     "@context": "https://schema.org",
@@ -159,7 +161,22 @@ export function techArticleSchema({
     inLanguage,
     dateModified,
     articleSection: section,
+    ...(keywords && { keywords: [...keywords] }),
     author: organizationReference(),
+    publisher: organizationReference(),
+  };
+}
+
+/** docs.tallaby.com itself, on its home page: a site of the same organization, about Tallaby. */
+export function docsWebsiteSchema({ url, name, description, inLanguage }: { url: string; name: string; description: string; inLanguage: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name,
+    description,
+    url,
+    inLanguage,
+    about: organizationReference(),
     publisher: organizationReference(),
   };
 }

@@ -1820,6 +1820,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-123d · P1 · deps: F-123a** Connect section: AI assistants (MCP) and data in and out.
 - **F-123g · P1 · deps: F-123b** Full coverage: a docs page for every live dashboard page, settings page and app, and the list of links the dashboard will use (`packages/lib/src/docs/docs-links.ts`).
 - **F-123h · P2 · deps: F-123e, F-123g** "Learn more" links from the dashboard pages to their docs page (owner: "later we will use the docs links to the related section").
+- **F-123i · P1** Search in the words sellers type, docs that AI assistants read well, and "Tallaby Guidance" in the partners dashboard. [Built, not deployed] 2027-01-02 (§7).
 - **F-123e · P1 · deps: F-123a–d** Go live: deploy, Coolify domain, DNS, Search Console (owner approval).
 - **F-123f · P2 · deps: F-17** Public API reference.
 
@@ -2644,6 +2645,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2027-01-02 | "add docs.tallaby.com on the affiliate dashboard … at the bottom called Tallaby Guidance", "improve the search so when someone write الأسعار، الباقات، بكام", "make it can be read by AI well so it can be recommended … and for SEO" | F-123i | **Built** 2027-01-02, not deployed (§7) |
 | 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | Design waits for the owner's approval: needs a migration and touches the check before withdrawals |
 | 2027-01-02 | "I need to make a section on tallaby.com to show our products in cards … Tallaby Store, Pay, Ship, Confirmation, Funnel, Domain, Souq, Careers, Chat, Partners", "it is Ecosystem, so make Ecosystem page too" | F-216 | **Built** 2027-01-02, live (§7) |
 | 2027-01-02 | Admin: "remap the pages and make the experience easier", badges with useful and daily counts, date/time for any record, "I need to get notified by anything happen", a realtime notification page with device alerts, a better partners page and profile, "make the blogs page on admin to show all stores blogs" | F-215 | **Built** 2027-01-02, not deployed (§7) |
@@ -3769,6 +3771,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-123f Public API reference (2026-12-03)
 - [x] F-123g Full coverage and docs links list (2026-12-03; WhatsApp waits for Meta's template approval)
 - [ ] F-123h Links from the dashboard to the docs (later)
+- [x] F-123i Search words, docs for AI assistants, the partners sidebar link (2027-01-02)
+- [ ] F-123i Deploy: add the changelog entry
 - [x] F-143a Kit core and rule updates — 2026-12-13, not deployed
 - [x] F-143b Liquid header and footer — 2026-12-13, not deployed
 - [x] F-143c Home sections of the kit — 2026-12-13, not deployed
@@ -3906,6 +3910,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-216 Deployed, with the changelog entry (2027-01-02)
 
 ## 7. Log
+
+### 2027-01-02 — F-123i Docs search, docs for AI, and Tallaby Guidance for partners (owner request; no migration; not deployed)
+
+- **Search:** pages can list `keywords` in their front matter, the exact searches they come first for («بكام» opens the prices page). The search and Tallaby Mate now share one list of synonyms (`packages/lib/src/docs/docs-words.lib.ts`), and a search with no full match shows the closest pages. `docs-search-real.test.ts` checks real searches on the real pages.
+- **For AI and SEO:** a new page `/start/what-is-tallaby`, `/payments/plans` renamed "Tallaby pricing and plans" (same address), `/llms-ar.txt`, Markdown at a page's own address for a request that accepts `text/markdown`, and more structured data.
+- **Partners:** "Tallaby Guidance" / «دليل طلبي» at the bottom of the sidebar, for partners and the sales team; on phones it is in the account menu.
+- **On the deploy day:** add the changelog entry. Deploy marketing, partners and dashboard (Mate).
 
 ### 2027-01-02 — F-216 Ecosystem page and product cards (owner request; no migration; live; changelog `ecosystem-page`)
 

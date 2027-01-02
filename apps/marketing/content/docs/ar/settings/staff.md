@@ -3,6 +3,7 @@ title: أعضاء الفريق
 description: ادعُ أشخاصًا يساعدونك في إدارة متجرك على طلبي، واختر دور كل شخص وما يمكنه عرضه أو إضافته أو تعديله أو حذفه.
 order: 35
 updated: 2026-12-30
+keywords: [موظفين, صلاحيات, صلاحيات الموظفين, staff, permissions, employees]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/access-fields.client.tsx

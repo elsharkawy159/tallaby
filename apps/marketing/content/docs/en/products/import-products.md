@@ -3,6 +3,7 @@ title: Import products
 description: Add many products to your Tallaby store from an Excel, CSV or PDF file, or from another store.
 order: 20
 updated: 2027-01-02
+keywords: [استيراد منتجات, شوبيفاي, shopify, excel, إكسل, import products]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts

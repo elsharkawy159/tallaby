@@ -3,6 +3,7 @@ title: بوابات الدفع بالبطاقة
 description: اربط حسابك في بوابة الدفع، مثل Paymob أو Kashier أو PayTabs، بمتجرك على طلبي لتصل مدفوعات البطاقات إليك مباشرة.
 order: 30
 updated: 2026-12-31
+keywords: [فيزا, ماستركارد, بوابة دفع, visa, mastercard, credit card, payment gateway]
 sources:
   - packages/lib/src/payments/store-gateways.lib.ts
   - packages/lib/src/payments/hosted-gateways.lib.ts

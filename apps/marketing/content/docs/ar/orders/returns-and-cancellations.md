@@ -4,6 +4,7 @@ description: ماذا تفعل في طلبي إذا ألغى العميل أو �
 order: 30
 group: الطلبات والعملاء
 updated: 2026-12-31
+keywords: [المرتجعات, مرتجع, استرجاع, refund, returns, return]
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/order-flow.lib.ts
   - apps/dashboard/app/[locale]/(main)/orders/orders.server.ts

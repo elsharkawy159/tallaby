@@ -4,6 +4,7 @@ description: تواصل مع من كتب عنوانه أو ملأ سلته في 
 order: 40
 group: الطلبات والعملاء
 updated: 2026-12-28
+keywords: [السلات المتروكة, سلة متروكة, abandoned cart, abandoned carts]
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/missed/page.tsx
   - apps/dashboard/app/[locale]/(main)/orders/pending-carts/pending-carts.lib.ts

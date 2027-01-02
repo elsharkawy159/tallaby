@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ChevronDown, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowLeftRight, BookOpen, ChevronDown, Languages, LogOut, Moon, Sun } from "lucide-react";
 import { WhatsAppIcon } from "@workspace/ui/components/whatsapp-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { SIDE_COOKIE } from "@/lib/auth/next-path.lib";
 import { MENU, MENU_ITEM } from "./menu.lib";
 import type { Side } from "./nav.client";
+import { guideUrl } from "./nav.lib";
 import { useSwitchLocale } from "./switches.client";
 
 /** The way to their other side, for somebody who is a partner and an employee. Its words come from the server: nobody else gets them. */
@@ -21,7 +22,8 @@ export type OtherSide = { side: Side; href: string; label: string };
 export function AccountMenu({ name, groupUrl, other: otherSide }: { name: string; groupUrl?: string; other?: OtherSide | null }) {
   const t = useTranslations("account");
   const tCommon = useTranslations("common");
-  const other = useLocale() === "ar" ? "en" : "ar";
+  const locale = useLocale();
+  const other = locale === "ar" ? "en" : "ar";
   const { switchTo } = useSwitchLocale();
   const { resolvedTheme, setTheme } = useTheme();
   const [pending, start] = useTransition();
@@ -61,6 +63,13 @@ export function AccountMenu({ name, groupUrl, other: otherSide }: { name: string
             </a>
           </DropdownMenuItem>
         )}
+        {/* The sidebar has it on wide screens. */}
+        <DropdownMenuItem asChild className={`${MENU_ITEM} min-[1021px]:hidden`}>
+          <a href={guideUrl(locale)} target="_blank" rel="noopener">
+            <BookOpen aria-hidden />
+            {tCommon("guide")}
+          </a>
+        </DropdownMenuItem>
         <DropdownMenuItem lang={other} className={MENU_ITEM} onSelect={() => switchTo(other)}>
           <Languages aria-hidden />
           {other === "ar" ? "العربية" : "English"}

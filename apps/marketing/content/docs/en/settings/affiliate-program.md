@@ -3,6 +3,7 @@ title: Affiliate program
 description: Join Tallaby Partners, invite sellers with your link, earn 20% of everything they pay for a year, and see how to withdraw it.
 order: 80
 updated: 2027-01-02
+keywords: [شركاء, شركاء طلبي, برنامج الشركاء, اربح مع طلبي, partners, tallaby partners, affiliate program, referral]
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/partners-card.tsx
   - apps/partners/messages/en.json

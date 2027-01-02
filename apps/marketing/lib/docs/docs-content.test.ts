@@ -224,6 +224,12 @@ describe("sections that aren't live", () => {
     expect(text).toContain("Source: https://docs.tallaby.com/ar/orders/shipping\n");
   });
 
+  it("llms-ar.txt lists the Arabic pages", () => {
+    const text = docsLlmsTxt(readDocsPages("ar", { dir, includeDrafts: false }), (id) => `Section ${id}`, "ar");
+    expect(text).toMatch(/^# دليل طلبي\n/);
+    expect(text).toContain("- [Shipping](https://docs.tallaby.com/ar/orders/shipping.md): What it answers.");
+  });
+
   it("robots.txt lets every crawler in, the AI ones by name", () => {
     const text = docsRobots();
     for (const agent of ["*", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Google-Extended"]) {

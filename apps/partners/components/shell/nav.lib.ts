@@ -1,3 +1,4 @@
+import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { can, type SalesCapability, type SalesRole } from "@workspace/lib/sales";
 import { Banknote, ChartColumn, Contact, HandHelping, House, Mail, Percent, Settings, Store, UsersRound, type LucideIcon } from "lucide-react";
 
@@ -27,6 +28,9 @@ const TEAM_NAV: (NavItem<TeamNavKey> & { needs?: SalesCapability })[] = [
   { key: "settings", href: "/team/settings", icon: Settings },
 ];
 export const teamNav = (role: SalesRole): NavItem<TeamNavKey>[] => TEAM_NAV.filter(({ needs }) => !needs || can(role, needs));
+
+/** Tallaby's public guides, in the reader's language: English has no prefix on docs.tallaby.com. */
+export const guideUrl = (locale: string) => `${docsOrigin()}${locale === "ar" ? "/ar" : ""}`;
 
 const PLACES = 5;
 /** The bottom of a phone has room for five. With more pages than that, the last place opens the others. */

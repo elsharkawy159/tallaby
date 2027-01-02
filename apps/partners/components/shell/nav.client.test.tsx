@@ -12,7 +12,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => at.path,
 }));
 
-import { BottomNav } from "./nav.client";
+import { BottomNav, GuideLink } from "./nav.client";
 
 let root: Root;
 beforeAll(() => {
@@ -35,6 +35,14 @@ const draw = (path: string, role?: "specialist" | "manager") => {
 const more = () => document.querySelector<HTMLButtonElement>("nav button");
 const press = (key: string) => act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
 const current = () => [...document.querySelectorAll("[aria-current]")].map((one) => [one.textContent, one.getAttribute("aria-current")]);
+
+it.each([["en", ""], ["ar", "/ar"]])("the guide opens the docs in %s, in a new tab", async (locale, path) => {
+  vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
+  await act(async () => root.render(<NextIntlClientProvider locale={locale} timeZone="Africa/Cairo" messages={en as never}><GuideLink /></NextIntlClientProvider>));
+  const link = document.querySelector("a")!;
+  expect([link.textContent, link.getAttribute("href"), link.target]).toEqual(["Tallaby Guidance", `https://docs.tallaby.com${path}`, "_blank"]);
+  vi.unstubAllEnvs();
+});
 
 it("a partner has five places and no More", async () => {
   await draw("/merchants");

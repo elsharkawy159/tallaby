@@ -73,16 +73,23 @@ const INTRO: Record<string, string[]> = {
   ],
 };
 
-/** /llms.txt: every English page, as links to its Markdown. */
-export function docsLlmsTxt(pages: readonly DocsPage[], sectionTitle: DocsSectionTitle): string {
+const LLMS_NOTE: Record<string, () => string> = {
+  en: () =>
+    `Each page is also plain Markdown at its address plus \`.md\`. Everything in one file: ${docsOrigin()}/llms-full.txt (English) or ${docsOrigin()}/llms-full-ar.txt (Arabic). The same pages in Arabic are at the same path under /ar, and their index is ${docsOrigin()}/llms-ar.txt.`,
+  ar: () =>
+    `كل صفحة متاحة أيضًا بصيغة Markdown على عنوانها مع إضافة \`.md\`. كل الصفحات في ملف واحد: ${docsOrigin()}/llms-full-ar.txt. الفهرس بالإنجليزية: ${docsOrigin()}/llms.txt.`,
+};
+
+/** /llms.txt and /llms-ar.txt: every page of one language, as links to its Markdown. */
+export function docsLlmsTxt(pages: readonly DocsPage[], sectionTitle: DocsSectionTitle, locale = "en"): string {
   return [
-    ...INTRO.en!,
-    `Each page is also plain Markdown at its address plus \`.md\`. Everything in one file: ${docsOrigin()}/llms-full.txt (English) or ${docsOrigin()}/llms-full-ar.txt (Arabic). The same pages in Arabic are at the same path under /ar.`,
+    ...INTRO[locale]!,
+    LLMS_NOTE[locale]!(),
     "",
     ...DOCS_SECTIONS.flatMap(({ id }) => {
       const own = pages.filter((page) => page.section === id);
       if (!own.length) return [];
-      return [`## ${sectionTitle(id)}`, "", ...own.map((page) => pageLine(page, "en")), ""];
+      return [`## ${sectionTitle(id)}`, "", ...own.map((page) => pageLine(page, locale)), ""];
     }),
   ].join("\n");
 }
@@ -164,6 +171,7 @@ export function docsSearchIndex(pages: readonly DocsPage[], sectionTitle: DocsSe
       headings: page.headings.map((heading) => ({ id: heading.id, text: heading.text })),
       code: code.join(" ").slice(0, SEARCH_CODE_MAX),
       text: text.slice(0, SEARCH_TEXT_MAX),
+      ...(page.keywords && { keywords: page.keywords }),
     };
   });
 }

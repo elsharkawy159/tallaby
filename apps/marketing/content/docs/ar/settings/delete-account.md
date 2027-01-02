@@ -3,6 +3,7 @@ title: حذف حسابك
 description: احذف حسابك في طلبي وكل متاجرك من لوحة التحكم، ويمكنك إلغاء الحذف خلال 30 يومًا إذا غيّرت رأيك.
 order: 100
 updated: 2027-01-02
+keywords: [مسح الحساب, حذف الحساب, delete account]
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/partner-loss.tsx

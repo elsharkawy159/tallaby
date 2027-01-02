@@ -3,6 +3,7 @@ title: Create your store
 description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
 updated: 2027-01-02
+keywords: [إنشاء متجر, افتح متجر, متجر, التسجيل, create a store, open a store, sign up, register]
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx

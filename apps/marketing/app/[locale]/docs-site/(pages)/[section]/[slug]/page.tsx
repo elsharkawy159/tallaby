@@ -61,7 +61,7 @@ export default async function DocsArticlePage({ params }: Props) {
 
   return (
     <div className="min-w-0 xl:grid xl:grid-cols-[minmax(0,1fr)_208px] xl:gap-12">
-      <JsonLd data={techArticleSchema({ url, headline: page.title, description: page.description, inLanguage: locale, dateModified: page.updated, section: sectionTitle })} />
+      <JsonLd data={techArticleSchema({ url, headline: page.title, description: page.description, inLanguage: locale, dateModified: page.updated, section: sectionTitle, keywords: page.keywords })} />
       <JsonLd
         data={breadcrumbSchema([
           { name: tMeta("siteName"), url: docsUrl(locale, "/") },

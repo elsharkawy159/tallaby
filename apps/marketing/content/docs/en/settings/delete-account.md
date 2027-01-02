@@ -3,6 +3,7 @@ title: Delete your account
 description: Delete your Tallaby account and all your stores from the dashboard, and cancel within 30 days if you change your mind.
 order: 100
 updated: 2027-01-02
+keywords: [مسح الحساب, حذف الحساب, delete account]
 sources:
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/page.tsx
   - apps/dashboard/app/[locale]/(main)/settings/account/delete/partner-loss.tsx

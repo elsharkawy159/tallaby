@@ -4,6 +4,7 @@ description: Connect Meta, TikTok, Snapchat, Google Analytics and Google Tag Man
 order: 7
 group: Your data
 updated: 2026-12-29
+keywords: [بيكسل, بكسل, فيسبوك بيكسل, pixel, facebook pixel, meta pixel, google analytics]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tracking/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tracking/pixels.client.tsx

@@ -3,6 +3,7 @@ title: Brand & style
 description: Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.
 order: 20
 updated: 2026-12-15
+keywords: [لوجو, الشعار, تغيير اللون, الألوان, logo, colors, fonts, الخطوط]
 sources:
   - packages/store-sections/src/config/schema.ts
   - packages/store-sections/src/core/theme.ts

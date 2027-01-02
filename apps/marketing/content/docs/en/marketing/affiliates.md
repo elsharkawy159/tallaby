@@ -4,6 +4,7 @@ description: Give people who promote your store their own link, and see the visi
 order: 95
 group: Reaching customers
 updated: 2026-12-30
+keywords: [affiliates]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/affiliates/affiliates.data.tsx
   - packages/lib/src/store-affiliates/store-affiliates.lib.ts

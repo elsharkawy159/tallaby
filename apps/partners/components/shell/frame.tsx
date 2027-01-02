@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { SalesRole } from "@workspace/lib/sales";
 import { Logo } from "./logo";
-import { BottomNav, SidebarNav } from "./nav.client";
+import { BottomNav, GuideLink, SidebarNav } from "./nav.client";
 
 /** The frame around every signed-in page: the menu, the header, then the page. `role` is an employee's; without one it is a partner's. */
 export async function Frame({ role, header, banner, children }: { role?: SalesRole; header: React.ReactNode; banner?: React.ReactNode; children: React.ReactNode }) {
@@ -13,6 +13,7 @@ export async function Frame({ role, header, banner, children }: { role?: SalesRo
           <Logo alt={t("brand")} onDark />
         </div>
         <SidebarNav role={role} />
+        <GuideLink />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col min-[1021px]:ms-(--s-w-sidebar) print:ms-0!">

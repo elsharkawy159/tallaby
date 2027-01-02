@@ -4,6 +4,7 @@ description: اجعل Claude أو ChatGPT أو Cursor أو VS Code أو أداة
 order: 2
 group: مساعدو الذكاء الاصطناعي
 updated: 2026-12-30
+keywords: [شات جي بي تي, chatgpt, claude, mcp]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/ai-assistants.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/assistant-logos.lib.ts

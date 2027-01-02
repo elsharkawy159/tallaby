@@ -3,6 +3,7 @@ title: Connect your own domain
 description: Open your Tallaby store on a domain you own, such as yourstore.com: adding the DNS records, how long it takes and common fixes.
 order: 40
 updated: 2026-12-27
+keywords: [الدومين, دومين, النطاق, ربط الدومين, domain, dns]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts

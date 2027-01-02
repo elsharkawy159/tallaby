@@ -3,6 +3,7 @@ title: Choose a theme
 description: Choose a theme for your Tallaby store, preview it, and see what changes, what stays and how to undo it.
 order: 10
 updated: 2026-12-30
+keywords: [ثيم, قالب, قوالب, تصميم المتجر, theme, template, templates]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/theme-review.client.tsx

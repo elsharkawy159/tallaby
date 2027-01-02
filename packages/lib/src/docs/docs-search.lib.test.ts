@@ -43,7 +43,28 @@ describe("searchDocs", () => {
 
   it("needs every word, and finds field names", () => {
     expect(paths("product.price")).toEqual(["/code/product"]);
-    expect(paths("product nothing")).toEqual([]);
+    expect(paths("الشحن مناطق")).toEqual(["/sell/shipping"]);
+    expect(paths("nothing here")).toEqual([]);
+  });
+
+  it("falls back to the pages with most of the words when none has them all", () => {
+    expect(paths("product nothing")).toEqual(["/code/product"]);
+  });
+
+  it("puts the page with the search in its keywords first, also while typing", () => {
+    const pages = prepareDocsSearch([
+      entry({ path: "/apps/round", title: "تقريب الأسعار" }),
+      entry({ path: "/pay/plans", title: "Plans", keywords: ["الأسعار", "بكام", "what is tallaby"], headings: [{ id: "x", text: "الأسعار بعملتك" }] }),
+    ]);
+    for (const query of ["الأسعار", "الاسعار؟", "بكام", "طلبي بكام", "بكا", "What is Tallaby?"]) {
+      expect(searchDocs(pages, query)[0], query).toMatchObject({ path: "/pay/plans", heading: null });
+    }
+  });
+
+  it("finds a page by another word for the same thing, but not inside a longer word", () => {
+    const pages = prepareDocsSearch([entry({ path: "/a", title: "إشعارات الطلب" }), entry({ path: "/b", title: "الألوان والشعار" })]);
+    expect(searchDocs(pages, "لوجو").map(({ path }) => path)).toEqual(["/b"]);
+    expect(searchDocs(pages, "اوردر").map(({ path }) => path)).toEqual(["/a"]);
   });
 
   it("points at the heading that answers, unless the title does", () => {

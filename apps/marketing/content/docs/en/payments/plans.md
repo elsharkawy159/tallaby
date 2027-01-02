@@ -1,8 +1,9 @@
 ---
-title: Starter, Plus and Pro plans
-description: Compare Tallaby's three plans: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.
+title: Tallaby pricing and plans
+description: Compare Starter (free), Plus and Pro: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.
 order: 50
-updated: 2026-12-31
+updated: 2027-01-02
+keywords: [الأسعار, الباقات, بكام, السعر, سعر طلبي, أسعار الباقات, الاشتراك, اشتراك شهري, pricing, price, prices, cost, how much, how much is tallaby, plans, subscription, free plan, باقة مجانية]
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts

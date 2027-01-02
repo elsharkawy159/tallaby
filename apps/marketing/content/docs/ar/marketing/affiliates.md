@@ -4,6 +4,7 @@ description: أعطِ كل من يسوّق لمتجرك رابطًا خاصًا�
 order: 95
 group: الوصول إلى العملاء
 updated: 2026-12-30
+keywords: [affiliates]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/affiliates/affiliates.data.tsx
   - packages/lib/src/store-affiliates/store-affiliates.lib.ts

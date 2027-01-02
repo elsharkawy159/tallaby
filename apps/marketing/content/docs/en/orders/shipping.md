@@ -4,6 +4,7 @@ description: Set where your Tallaby store delivers and for how much, free delive
 order: 80
 group: Shipping and delivery
 updated: 2026-12-31
+keywords: [الشحن, التوصيل, أسعار الشحن, سعر التوصيل, بكام التوصيل, شركات الشحن, shipping, delivery]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/delivery/page.tsx
   - packages/lib/src/shipping/store-zones.ts

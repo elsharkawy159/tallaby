@@ -13,6 +13,7 @@ const FILES: Record<string, { type: string; build: (locale: string, title: DocsS
   robots: { type: TEXT, build: docsRobots },
   sitemap: { type: "application/xml", build: () => docsSitemap(getDocsPages("en")) },
   llms: { type: TEXT, build: (_, title) => docsLlmsTxt(getDocsPages("en"), title) },
+  "llms-ar": { type: TEXT, build: (_, title) => docsLlmsTxt(getDocsPages("ar"), title, "ar") },
   "llms-full": { type: TEXT, build: () => docsLlmsFullTxt(getDocsPages("en"), "en") },
   "llms-full-ar": { type: TEXT, build: () => docsLlmsFullTxt(getDocsPages("ar"), "ar") },
   search: { type: "application/json", build: (locale, title) => JSON.stringify(docsSearchIndex(getDocsPages(locale), title)) },
@@ -26,6 +27,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   const { locale, file } = await params;
   const entry = FILES[file];
   if (!entry) return new Response(null, { status: 404 });
-  const t = await getTranslations({ locale: file === "search" ? locale : "en", namespace: "docs.sections" });
+  const t = await getTranslations({ locale: file === "search" ? locale : file === "llms-ar" ? "ar" : "en", namespace: "docs.sections" });
   return new Response(entry.build(locale, (id) => t(`${id}.title`)), { headers: { "Content-Type": entry.type } });
 }

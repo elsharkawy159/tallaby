@@ -3,6 +3,7 @@ title: الهوية والألوان
 description: غيّر ألوان متجرك على طلبي وخطوطه واستدارته ومسافاته وحركته من مكان واحد، فتتغير كل الأقسام.
 order: 20
 updated: 2026-12-15
+keywords: [لوجو, الشعار, تغيير اللون, الألوان, logo, colors, fonts, الخطوط]
 sources:
   - packages/store-sections/src/config/schema.ts
   - packages/store-sections/src/core/theme.ts

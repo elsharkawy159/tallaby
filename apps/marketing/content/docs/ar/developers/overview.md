@@ -4,6 +4,7 @@ description: اقرأ متجرك على طلبي وعدّله من الكود ا
 order: 1
 group: ابدأ هنا
 updated: 2026-12-31
+keywords: [api, rest api]
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts

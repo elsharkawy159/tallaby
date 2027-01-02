@@ -3,6 +3,7 @@ title: Tallaby Pay
 description: Take online payments with no gateway account: turning on Tallaby Pay, the fee, when you get paid, withdrawals and refunds.
 order: 20
 updated: 2026-12-30
+keywords: [طلبي باي, سحب الفلوس, سحب الأموال, فلوسي, تقسيط, tallaby pay, withdraw, payout]
 sources:
   - packages/lib/src/tallaby-pay/release.lib.ts
   - packages/lib/src/tallaby-pay/payouts.lib.ts

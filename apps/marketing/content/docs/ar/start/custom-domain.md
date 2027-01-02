@@ -3,6 +3,7 @@ title: ربط نطاقك الخاص
 description: اجعل متجرك على طلبي يفتح على نطاق تملكه مثل yourstore.com: خطوات إضافة سجلات DNS والوقت المتوقع والمشكلات الشائعة.
 order: 40
 updated: 2026-12-27
+keywords: [الدومين, دومين, النطاق, ربط الدومين, domain, dns]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts

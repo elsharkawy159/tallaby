@@ -3,6 +3,7 @@ title: Wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
 updated: 2027-01-01
+keywords: [المحفظة, شحن المحفظة, الرصيد, wallet, top up, balance, ضريبة, vat, tax]
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx

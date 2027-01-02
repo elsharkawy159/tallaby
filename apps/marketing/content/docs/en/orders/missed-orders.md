@@ -4,6 +4,7 @@ description: Contact people who entered their address or filled a cart in your T
 order: 40
 group: Orders and customers
 updated: 2026-12-28
+keywords: [السلات المتروكة, سلة متروكة, abandoned cart, abandoned carts]
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/missed/page.tsx
   - apps/dashboard/app/[locale]/(main)/orders/pending-carts/pending-carts.lib.ts

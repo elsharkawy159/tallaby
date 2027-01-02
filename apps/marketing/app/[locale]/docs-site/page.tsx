@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { DocsSearchTrigger } from "@/components/docs/docs-search.client";
+import { JsonLd } from "@/components/marketing/site/json-ld";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { docsMetadata, getDocsMenu } from "@/lib/docs/docs-page-data.server";
-import { docsPath } from "@/lib/docs/docs-urls.lib";
+import { docsPath, docsUrl } from "@/lib/docs/docs-urls.lib";
+import { docsWebsiteSchema } from "@/lib/marketing/structured-data.lib";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -23,9 +25,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** The docs home: one line, the search, then the contents by area, the way a manual opens. */
 export default async function DocsHomePage({ params }: Props) {
   const { locale } = await params;
-  const [t, tSections, menu] = await Promise.all([getTranslations("docs.home"), getTranslations("docs.sections"), getDocsMenu(locale)]);
+  const [t, tSections, tMeta, menu] = await Promise.all([getTranslations("docs.home"), getTranslations("docs.sections"), getTranslations("docs.meta"), getDocsMenu(locale)]);
   return (
     <main id="main">
+      <JsonLd data={docsWebsiteSchema({ url: docsUrl(locale, "/"), name: tMeta("siteName"), description: tMeta("description"), inLanguage: locale })} />
       <Container className="max-w-[1120px] pt-10 pb-20 md:pt-16">
         <h1 className="text-[30px] leading-[1.35] font-bold text-ink-900 md:text-[38px]">{t("title")}</h1>
         <p className="mt-2 text-[17px] text-ink-600">{t("intro")}</p>

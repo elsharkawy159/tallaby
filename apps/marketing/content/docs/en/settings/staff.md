@@ -3,6 +3,7 @@ title: Team members
 description: Invite people to help run your Tallaby store, give each one a role, and choose what they can view, add, edit or delete.
 order: 35
 updated: 2026-12-30
+keywords: [موظفين, صلاحيات, صلاحيات الموظفين, staff, permissions, employees]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/access-fields.client.tsx

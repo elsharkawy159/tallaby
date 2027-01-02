@@ -21,10 +21,10 @@ export function docsUrl(locale: string, path: string): string {
 
 /**
  * The Markdown twin of a docs page. The home page's twin is the index at
- * /llms.txt, which exists only unprefixed: /ar/llms.txt is a 404.
+ * /llms.txt (Arabic: /llms-ar.txt), always unprefixed: /ar/llms.txt is a 404.
  */
 export function docsMarkdownUrl(locale: string, path: string): string {
-  if (path === "/") return `${docsOrigin()}/llms.txt`;
+  if (path === "/") return `${docsOrigin()}/${locale === DOCS_DEFAULT_LOCALE ? "llms" : `llms-${locale}`}.txt`;
   return `${docsUrl(locale, path)}.md`;
 }
 

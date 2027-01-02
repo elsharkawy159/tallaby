@@ -3,6 +3,7 @@ title: Card payment gateways
 description: Connect your own payment gateway account, such as Paymob, Kashier or PayTabs, so card payments go straight to you.
 order: 30
 updated: 2026-12-31
+keywords: [فيزا, ماستركارد, بوابة دفع, visa, mastercard, credit card, payment gateway]
 sources:
   - packages/lib/src/payments/store-gateways.lib.ts
   - packages/lib/src/payments/hosted-gateways.lib.ts

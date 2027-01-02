@@ -3,6 +3,7 @@ title: Payment methods
 description: Turn on cash on delivery, InstaPay, wallets and online payment in your Tallaby store, and see where the money goes.
 order: 10
 updated: 2026-12-31
+keywords: [الدفع, الدفع عند الاستلام, كاش, انستاباي, فودافون كاش, cash on delivery, cod, instapay, payment]
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx

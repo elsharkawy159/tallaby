@@ -13,6 +13,8 @@ export type DocsBundlePage = {
   section: string;
   title: string;
   description: string;
+  /** Searches the page answers best ("pricing", «بكام»), from its front matter. */
+  keywords?: string[];
   /** Ids are the English page's, so "/section/slug#id" works in both languages. */
   headings: { id: string; text: string }[];
   /** The Markdown without front matter or HTML comments. */

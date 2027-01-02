@@ -4,6 +4,7 @@ description: صدّر طلبات متجرك إلى جدول Google بضغطة، 
 order: 6
 group: بياناتك
 updated: 2026-12-31
+keywords: [جوجل شيت, شيت, google sheets, sheets]
 sources:
   - packages/lib/src/integrations/google-sheets.lib.ts
   - packages/lib/src/integrations/google-sheets.server.ts

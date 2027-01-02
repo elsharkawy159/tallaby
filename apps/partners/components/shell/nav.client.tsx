@@ -1,13 +1,13 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ArrowUpRight, BookOpen, Ellipsis } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import type { SalesRole } from "@workspace/lib/sales";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link, usePathname } from "@/i18n/navigation";
 import { MENU, MENU_ITEM } from "./menu.lib";
-import { bottomMenu, isActiveLink, NAV, teamNav, type NavItem } from "./nav.lib";
+import { bottomMenu, guideUrl, isActiveLink, NAV, teamNav, type NavItem } from "./nav.lib";
 
 export type Side = "partner" | "team";
 
@@ -42,6 +42,20 @@ export function SidebarNav(whose: Whose) {
         })}
       </ul>
     </nav>
+  );
+}
+
+/** At the foot of the sidebar, in a new tab. On phones it is in the account menu: the bottom bar has no room. */
+export function GuideLink() {
+  const t = useTranslations("common");
+  return (
+    <div className="shrink-0 border-t border-(--s-line) px-3 py-2">
+      <a href={guideUrl(useLocale())} target="_blank" rel="noopener" className={ROW}>
+        <BookOpen aria-hidden className="size-[17px] shrink-0" />
+        <span className="min-w-0 truncate">{t("guide")}</span>
+        <ArrowUpRight aria-hidden className="ms-auto size-3.5 shrink-0 text-(--s-subtle) rtl:-scale-x-100" />
+      </a>
+    </div>
   );
 }
 

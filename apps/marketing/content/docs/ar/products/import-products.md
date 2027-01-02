@@ -3,6 +3,7 @@ title: استيراد المنتجات
 description: أضف منتجات كثيرة إلى متجرك على طلبي من ملف Excel أو CSV أو PDF، أو انقلها من متجر آخر.
 order: 20
 updated: 2027-01-02
+keywords: [استيراد منتجات, شوبيفاي, shopify, excel, إكسل, import products]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts

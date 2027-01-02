@@ -3,6 +3,7 @@ title: الفئات
 description: رتّب منتجات متجرك على طلبي في فئات حتى خمسة مستويات، وأضف قائمة كاملة مرة واحدة، وحدد ترتيبها.
 order: 60
 updated: 2026-12-26
+keywords: [تصنيفات, أقسام المتجر, categories, collections]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree-list.client.tsx

@@ -40,6 +40,7 @@ describe("docs.tallaby.com routing (F-123)", () => {
     ["/robots.txt", "/en/docs-site/files/robots"],
     ["/sitemap.xml", "/en/docs-site/files/sitemap"],
     ["/llms.txt", "/en/docs-site/files/llms"],
+    ["/llms-ar.txt", "/en/docs-site/files/llms-ar"],
     ["/llms-full.txt", "/en/docs-site/files/llms-full"],
     ["/llms-full-ar.txt", "/en/docs-site/files/llms-full-ar"],
     ["/search.json", "/en/docs-site/files/search"],
@@ -66,6 +67,22 @@ describe("docs.tallaby.com routing (F-123)", () => {
     ["/marketing/media-buyers.md", "/marketing/freelancers.md"],
   ])("sends the renamed page %s to its new address for good", async (from, to) => {
     expect(await ask(`https://docs.tallaby.com${from}`)).toMatchObject({ status: 308, location: `https://docs.tallaby.com${to}` });
+  });
+
+  it.each([
+    ["/orders/shipping", "/en/docs-site/orders/shipping/md"],
+    ["/ar/orders", "/ar/docs-site/orders/md"],
+    ["/", "/en/docs-site/files/llms"],
+    ["/ar", "/ar/docs-site/files/llms-ar"],
+    ["/orders/shipping.md", "/en/docs-site/orders/shipping/md"],
+    ["/sitemap.xml", "/en/docs-site/files/sitemap"],
+    ["/nope", "/en/docs-site/_missing"],
+  ])("gives Markdown at %s to whoever asks for it", async (path, target) => {
+    expect((await ask(`https://docs.tallaby.com${path}`, { accept: "text/markdown, text/html;q=0.9, */*;q=0.8" })).rewrite).toBe(target);
+  });
+
+  it.each(["text/html,application/xhtml+xml,*/*;q=0.8", "*/*", "text/html, text/markdown;q=0"])("gives the page to %s", async (accept) => {
+    expect((await ask("https://docs.tallaby.com/orders/shipping", { accept })).rewrite).toBe("/en/docs-site/orders/shipping");
   });
 
   it("makes no session call and never guesses the language", async () => {
@@ -130,12 +147,12 @@ describe("the Markdown twin each docs page advertises", () => {
   it.each(["en", "ar"].flatMap((locale) => ["/", "/orders", "/orders/shipping"].map((path) => [locale, path])))("%s %s", async (locale, path) => {
     const result = await ask(docsMarkdownUrl(locale, path));
     expect(result.rewrite).not.toMatch(/_missing$/);
-    if (path === "/") expect(result.rewrite).toBe("/en/docs-site/files/llms");
+    if (path === "/") expect(result.rewrite).toBe(`/en/docs-site/files/${locale === "ar" ? "llms-ar" : "llms"}`);
   });
 
-  it("is llms.txt for both home pages", () => {
+  it("is the index of its language for the home pages", () => {
     expect(docsMarkdownUrl("en", "/")).toBe("https://docs.tallaby.com/llms.txt");
-    expect(docsMarkdownUrl("ar", "/")).toBe("https://docs.tallaby.com/llms.txt");
+    expect(docsMarkdownUrl("ar", "/")).toBe("https://docs.tallaby.com/llms-ar.txt");
     expect(docsMarkdownUrl("ar", "/orders/shipping")).toBe("https://docs.tallaby.com/ar/orders/shipping.md");
   });
 });

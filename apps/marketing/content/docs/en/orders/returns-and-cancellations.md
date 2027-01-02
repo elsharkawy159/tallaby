@@ -4,6 +4,7 @@ description: What to do in Tallaby when a customer cancels, doesn't receive or r
 order: 30
 group: Orders and customers
 updated: 2026-12-31
+keywords: [المرتجعات, مرتجع, استرجاع, refund, returns, return]
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/order-flow.lib.ts
   - apps/dashboard/app/[locale]/(main)/orders/orders.server.ts

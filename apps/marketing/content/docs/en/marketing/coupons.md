@@ -4,6 +4,7 @@ description: Create a discount code, choose its products, conditions and dates, 
 order: 20
 group: Offers and discounts
 updated: 2026-12-16
+keywords: [كوبون, كود خصم, coupon, discount code, promo code]
 sources:
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupon-editor.tsx
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupons.lib.ts

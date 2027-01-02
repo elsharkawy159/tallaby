@@ -1,8 +1,9 @@
 ---
-title: باقات Starter المجانية وPlus وPro
-description: قارن باقات طلبي الثلاث: السعر ورسم الطلب والمتاجر والحدود، ومدد الدفع، وكيف تجدد باقتك أو تغيّرها أو تلغيها.
+title: أسعار طلبي وباقاته
+description: قارن باقات طلبي: Starter المجانية وPlus وPro. السعر ورسم الطلب والحدود ومدد الدفع، وكيف تجدد باقتك أو تغيّرها أو تلغيها.
 order: 50
-updated: 2026-12-31
+updated: 2027-01-02
+keywords: [الأسعار, الباقات, بكام, السعر, سعر طلبي, أسعار الباقات, الاشتراك, اشتراك شهري, pricing, price, prices, cost, how much, how much is tallaby, plans, subscription, free plan, باقة مجانية]
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts

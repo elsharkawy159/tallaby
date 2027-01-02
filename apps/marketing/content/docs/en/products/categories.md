@@ -3,6 +3,7 @@ title: Categories
 description: Sort your Tallaby store's products into categories up to five levels deep, add many at once, and set their order.
 order: 60
 updated: 2026-12-26
+keywords: [تصنيفات, أقسام المتجر, categories, collections]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree-list.client.tsx

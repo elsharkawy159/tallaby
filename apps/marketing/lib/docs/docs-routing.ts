@@ -25,6 +25,7 @@ const HOST_FILES: Record<string, string> = {
   "/robots.txt": "robots",
   "/sitemap.xml": "sitemap",
   "/llms.txt": "llms",
+  "/llms-ar.txt": "llms-ar",
   "/llms-full.txt": "llms-full",
   "/llms-full-ar.txt": "llms-full-ar",
 };
@@ -79,7 +80,22 @@ export function routeDocsRequest(request: NextRequest): NextResponse {
   const decision = docsDecision(pathname);
   if (decision.action === "pass") return NextResponse.next();
   if (decision.action === "redirect") return NextResponse.redirect(`${docsOrigin()}${decision.path}${search}`, 308);
-  return NextResponse.rewrite(new URL(`${decision.path}${search}`, request.url));
+  // An AI assistant that asks for Markdown gets the page's twin at the page's own address.
+  const twin = wantsMarkdown(request.headers.get("accept")) ? docsMarkdownRewrite(decision.path) : null;
+  const response = NextResponse.rewrite(new URL(`${twin ?? decision.path}${search}`, request.url));
+  if (twin) response.headers.set("Vary", "Accept");
+  return response;
+}
+
+/** No browser or search engine names text/markdown, so they always get the page. */
+const wantsMarkdown = (accept: string | null) => /\btext\/markdown\b(?!\s*;\s*q=0(?:\.0*)?(?:\s*[,;]|$))/i.test(accept ?? "");
+
+/** "/en/docs-site/orders/shipping" → its Markdown, and the home → llms.txt. Null for files, twins and the 404. */
+function docsMarkdownRewrite(path: string): string | null {
+  const [, locale, page] = new RegExp(`^/([a-z]+)/${DOCS_SEGMENT}((?:/[a-z0-9-]+){0,2})$`).exec(path) ?? [];
+  if (page === undefined) return null;
+  if (!page) return `/${locale}/${DOCS_SEGMENT}/files/${locale === "ar" ? "llms-ar" : "llms"}`;
+  return !isDocsSectionId(page.split("/")[1]!) || page.endsWith("/md") ? null : `${path}/md`;
 }
 
 /** tallaby.com's `/docs[/...]`, `/en/docs[/...]` and `/ar/docs[/...]` → the same page on the docs host, or null for any other path. */

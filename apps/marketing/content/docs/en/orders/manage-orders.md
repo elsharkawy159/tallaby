@@ -4,6 +4,7 @@ description: From a new order to delivery in your Tallaby store: confirming, shi
 order: 10
 group: Orders and customers
 updated: 2026-12-31
+keywords: [الطلبات, الأوردرات, orders, إلغاء الطلب]
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/order-flow.lib.ts
   - apps/dashboard/app/[locale]/(main)/orders/orders-page-frame.tsx

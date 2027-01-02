@@ -3,6 +3,7 @@ title: طرق الدفع
 description: فعّل في متجرك على طلبي الدفع عند الاستلام وإنستاباي والمحافظ والدفع أونلاين، واعرف أين تصل الأموال في كل طريقة.
 order: 10
 updated: 2026-12-31
+keywords: [الدفع, الدفع عند الاستلام, كاش, انستاباي, فودافون كاش, cash on delivery, cod, instapay, payment]
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx

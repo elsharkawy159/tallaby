@@ -4,6 +4,7 @@ description: Export your store's orders to a Google spreadsheet in one click, wh
 order: 6
 group: Your data
 updated: 2026-12-31
+keywords: [جوجل شيت, شيت, google sheets, sheets]
 sources:
   - packages/lib/src/integrations/google-sheets.lib.ts
   - packages/lib/src/integrations/google-sheets.server.ts

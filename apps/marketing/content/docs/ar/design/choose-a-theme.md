@@ -3,6 +3,7 @@ title: اختيار الثيم
 description: اختر ثيمًا لمتجرك على طلبي وعاينه، واعرف ما يتغير في موقعك وما يبقى، وكيف تتراجع.
 order: 10
 updated: 2026-12-30
+keywords: [ثيم, قالب, قوالب, تصميم المتجر, theme, template, templates]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/theme-review.client.tsx

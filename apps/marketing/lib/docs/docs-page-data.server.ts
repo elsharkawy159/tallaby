@@ -32,7 +32,7 @@ export async function getDocsMenu(locale: string): Promise<DocsMenuArea[]> {
 /**
  * Title, description, canonical, hreflang, the Markdown twin and share data on
  * the docs origin. `updated` marks an article; the home page ("/") has its own
- * full title and llms.txt as its Markdown.
+ * full title and its language's llms.txt as its Markdown.
  */
 export async function docsMetadata({
   locale,

@@ -4,6 +4,7 @@ description: أنشئ كود خصم لعملائك، وحدد منتجاته و�
 order: 20
 group: العروض والخصومات
 updated: 2026-12-16
+keywords: [كوبون, كود خصم, coupon, discount code, promo code]
 sources:
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupon-editor.tsx
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupons.lib.ts

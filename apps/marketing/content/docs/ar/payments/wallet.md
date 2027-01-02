@@ -3,6 +3,7 @@ title: المحفظة
 description: اشحن محفظتك على طلبي، واعرف ما يُخصم منها، ومتى تحتاج إلى أول شحن، وأين ترى كل معاملة.
 order: 40
 updated: 2027-01-01
+keywords: [المحفظة, شحن المحفظة, الرصيد, wallet, top up, balance, ضريبة, vat, tax]
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx

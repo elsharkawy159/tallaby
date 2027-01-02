@@ -3,6 +3,7 @@ title: Store app
 description: Customers can install your Tallaby store as a phone app with its name and icon, with no app store.
 order: 50
 updated: 2026-12-13
+keywords: [تطبيق موبايل, تطبيق للمتجر, mobile app]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/app/page.tsx
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/store-app-install.client.tsx

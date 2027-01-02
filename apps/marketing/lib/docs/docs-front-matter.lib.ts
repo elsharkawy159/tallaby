@@ -16,6 +16,8 @@ export const docsFrontMatterSchema = z.strictObject({
   updated: z.iso.date(),
   /** Sidebar sub-heading. */
   group: z.string().min(1).optional(),
+  /** Searches this page should come first for, in the words people type, Arabic and English on both pages: "pricing", «بكام». */
+  keywords: z.array(z.string().min(2)).min(1).max(20).optional(),
   /** Repo paths the facts come from. Never shown. */
   sources: z.preprocess((value) => (typeof value === "string" ? [value] : value), z.array(z.string().min(1)).min(1)),
 });

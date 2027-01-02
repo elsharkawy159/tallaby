@@ -3,6 +3,7 @@ title: برنامج التسويق بالعمولة
 description: انضم إلى شركاء طلبي، وادعُ تجارًا برابطك، واربح 20% من كل مبلغ يدفعونه لمدة سنة، واعرف كيف تسحب أرباحك.
 order: 80
 updated: 2027-01-02
+keywords: [شركاء, شركاء طلبي, برنامج الشركاء, اربح مع طلبي, partners, tallaby partners, affiliate program, referral]
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/partners-card.tsx
   - apps/partners/messages/en.json

@@ -26,6 +26,7 @@ const pages = Object.fromEntries(
       section: page.section,
       title: page.title,
       description: page.description,
+      ...(page.keywords && { keywords: page.keywords }),
       headings: page.headings.map(({ id, text }) => ({ id, text })),
       body: docsBundleBody(page.body),
     })),

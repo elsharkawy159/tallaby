@@ -1,12 +1,66 @@
 {
- "version": "80fdc2155e09d90385309f4c419fac3b6d30f23802db378a38c2e12409bb8a38",
+ "version": "47e392fc385509c1837823b293394a528467e3394670bf5abd086348a0558782",
  "pages": {
   "ar": [
+   {
+    "path": "/start/what-is-tallaby",
+    "section": "start",
+    "title": "ما هو طلبي؟",
+    "description": "طلبي (Tallaby) منصة لإنشاء متجر إلكتروني بالعربية والإنجليزية دون برمجة. اعرف ما تقدمه ومن تناسب وكم تكلف.",
+    "keywords": [
+     "ما هو طلبي",
+     "ايه هو طلبي",
+     "يعني ايه طلبي",
+     "طلبي",
+     "منصة طلبي",
+     "عن طلبي",
+     "what is tallaby",
+     "tallaby",
+     "about tallaby"
+    ],
+    "headings": [
+     {
+      "id": "who-is-tallaby-for",
+      "text": "لمن يناسب طلبي؟"
+     },
+     {
+      "id": "what-do-you-get",
+      "text": "ماذا تجد في طلبي؟"
+     },
+     {
+      "id": "how-much-does-tallaby-cost",
+      "text": "كم يكلف طلبي؟"
+     },
+     {
+      "id": "does-tallaby-deliver-orders",
+      "text": "هل يوصل طلبي الطلبات؟"
+     },
+     {
+      "id": "who-receives-the-money-from-sales",
+      "text": "من يستلم أموال المبيعات؟"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "طلبي (Tallaby) منصة لإنشاء المتاجر الإلكترونية. تنشئ عليها متجرًا باسم علامتك التجارية دون برمجة، وتضيف منتجاتك، وتستقبل الطلبات والمدفوعات من لوحة تحكم واحدة. المتجر ولوحة التحكم بالعربية والإنجليزية.\n\n## لمن يناسب طلبي؟\n\n- من يبيع على إنستجرام أو فيسبوك أو واتساب ويريد متجرًا خاصًا به.\n- المتاجر والعلامات التجارية الصغيرة في مصر والعالم العربي.\n- من يبيع خارج بلده: يختار كل متجر عملته والدول التي يشحن إليها.\n\n## ماذا تجد في طلبي؟\n\n- **المتجر:** [ثيمات جاهزة](/design/choose-a-theme) تعدّلها بـ [Drag & Drop](/design/drag-and-drop)، ورابط مجاني، مع إمكانية [ربط نطاقك](/start/custom-domain).\n- **المنتجات والطلبات:** المخزون والألوان والمقاسات، و[متابعة الطلبات](/orders/manage-orders) من وصولها حتى تسليمها.\n- **الدفع:** الدفع عند الاستلام وإنستاباي والمحافظ الإلكترونية والبطاقات. راجع [طرق الدفع](/payments/payment-methods).\n- **التسويق:** [الكوبونات](/marketing/coupons) والعروض وحملات البريد الإلكتروني و[بكسل الإعلانات](/connect/tracking).\n- **الذكاء الاصطناعي:** كتابة نصوص المنتجات، و[إدارة المتجر من Claude أو ChatGPT](/connect/ai-assistants).\n\n## كم يكلف طلبي؟\n\n| الباقة | السعر في الشهر | رسم كل طلب |\n| --- | --- | --- |\n| Starter المجانية | بدون | جنيهان |\n| Plus | 499 جنيه | بدون |\n| Pro | 1,199 جنيه | بدون |\n\nلا تأخذ أي باقة نسبة من مبيعاتك. طلبي باي خدمة اختيارية ولها رسومها. التفاصيل في [الأسعار والباقات](/payments/plans).\n\nلا تحتاج إلى بطاقة بنكية للبدء. اشحن [محفظتك](/payments/wallet) خلال أول 7 أيام بـ 300 جنيه على الأقل، حتى يبقى متجرك متاحًا للزوار.\n\n## هل يوصل طلبي الطلبات؟\n\nلا. توصل الطلبات بنفسك أو مع [مندوبيك](/orders/riders)، أو تربط متجرك بشركات شحن كثيرة بحسابك لديها. راجع [مناطق التوصيل وأسعاره](/orders/shipping).\n\n## من يستلم أموال المبيعات؟\n\nأنت. الدفع عند الاستلام وإنستاباي والمحافظ تصل إليك مباشرة، والبطاقات تصل إلى حسابك في [بوابة الدفع](/payments/card-gateways). إذا شغّلت [طلبي باي](/payments/tallaby-pay)، يستلم طلبي المدفوعات، ثم تسحب أرباحك بعد تسليم الطلب.\n\n## الخطوة التالية\n\n- [أنشئ متجرك](/start/create-your-store)\n- [الأسعار والباقات](/payments/plans)"
+   },
    {
     "path": "/start/create-your-store",
     "section": "start",
     "title": "إنشاء متجرك",
     "description": "أنشئ متجرك على طلبي في دقائق: حساب بجوجل أو بالبريد الإلكتروني، ثم نموذج واحد قصير. لا تحتاج إلى بطاقة.",
+    "keywords": [
+     "إنشاء متجر",
+     "افتح متجر",
+     "متجر",
+     "التسجيل",
+     "create a store",
+     "open a store",
+     "sign up",
+     "register"
+    ],
     "headings": [
      {
       "id": "create-your-account",
@@ -102,6 +156,14 @@
     "section": "start",
     "title": "ربط نطاقك الخاص",
     "description": "اجعل متجرك على طلبي يفتح على نطاق تملكه مثل yourstore.com: خطوات إضافة سجلات DNS والوقت المتوقع والمشكلات الشائعة.",
+    "keywords": [
+     "الدومين",
+     "دومين",
+     "النطاق",
+     "ربط الدومين",
+     "domain",
+     "dns"
+    ],
     "headings": [
      {
       "id": "before-you-start",
@@ -213,6 +275,14 @@
     "section": "products",
     "title": "استيراد المنتجات",
     "description": "أضف منتجات كثيرة إلى متجرك على طلبي من ملف Excel أو CSV أو PDF، أو انقلها من متجر آخر.",
+    "keywords": [
+     "استيراد منتجات",
+     "شوبيفاي",
+     "shopify",
+     "excel",
+     "إكسل",
+     "import products"
+    ],
     "headings": [
      {
       "id": "upload-a-file",
@@ -341,6 +411,12 @@
     "section": "products",
     "title": "الفئات",
     "description": "رتّب منتجات متجرك على طلبي في فئات حتى خمسة مستويات، وأضف قائمة كاملة مرة واحدة، وحدد ترتيبها.",
+    "keywords": [
+     "تصنيفات",
+     "أقسام المتجر",
+     "categories",
+     "collections"
+    ],
     "headings": [
      {
       "id": "add-a-category",
@@ -602,6 +678,12 @@
     "section": "orders",
     "title": "إدارة الطلبات",
     "description": "من الطلب الجديد إلى التسليم في متجرك على طلبي: التأكيد والشحن، وتعديل طلبات كثيرة معًا، والطباعة والتصدير.",
+    "keywords": [
+     "الطلبات",
+     "الأوردرات",
+     "orders",
+     "إلغاء الطلب"
+    ],
     "headings": [
      {
       "id": "an-orders-steps",
@@ -664,6 +746,14 @@
     "section": "orders",
     "title": "الإلغاء والمرتجعات",
     "description": "ماذا تفعل في طلبي إذا ألغى العميل أو لم يستلم أو أعاد الطلب، ومن يرد المبلغ في كل طريقة دفع.",
+    "keywords": [
+     "المرتجعات",
+     "مرتجع",
+     "استرجاع",
+     "refund",
+     "returns",
+     "return"
+    ],
     "headings": [
      {
       "id": "what-do-you-record",
@@ -693,6 +783,12 @@
     "section": "orders",
     "title": "طلبات لم تكتمل",
     "description": "تواصل مع من كتب عنوانه أو ملأ سلته في متجرك على طلبي ولم يطلب، وساعده على إكمال الطلب.",
+    "keywords": [
+     "السلات المتروكة",
+     "سلة متروكة",
+     "abandoned cart",
+     "abandoned carts"
+    ],
     "headings": [
      {
       "id": "not-completed",
@@ -805,6 +901,16 @@
     "section": "orders",
     "title": "مناطق التوصيل وأسعاره",
     "description": "حدّد أين يوصّل متجرك على طلبي وبكم، والتوصيل المجاني ومدة التجهيز، وماذا يحدث خارج مناطقك.",
+    "keywords": [
+     "الشحن",
+     "التوصيل",
+     "أسعار الشحن",
+     "سعر التوصيل",
+     "بكام التوصيل",
+     "شركات الشحن",
+     "shipping",
+     "delivery"
+    ],
     "headings": [
      {
       "id": "add-a-delivery-area",
@@ -1020,6 +1126,17 @@
     "section": "payments",
     "title": "طرق الدفع",
     "description": "فعّل في متجرك على طلبي الدفع عند الاستلام وإنستاباي والمحافظ والدفع أونلاين، واعرف أين تصل الأموال في كل طريقة.",
+    "keywords": [
+     "الدفع",
+     "الدفع عند الاستلام",
+     "كاش",
+     "انستاباي",
+     "فودافون كاش",
+     "cash on delivery",
+     "cod",
+     "instapay",
+     "payment"
+    ],
     "headings": [
      {
       "id": "compare-the-methods",
@@ -1049,6 +1166,16 @@
     "section": "payments",
     "title": "طلبي باي",
     "description": "اقبل الدفع أونلاين في متجرك دون حساب بوابة: تشغيل طلبي باي، والرسوم، وموعد وصول المال، والسحب والاسترداد.",
+    "keywords": [
+     "طلبي باي",
+     "سحب الفلوس",
+     "سحب الأموال",
+     "فلوسي",
+     "تقسيط",
+     "tallaby pay",
+     "withdraw",
+     "payout"
+    ],
     "headings": [
      {
       "id": "turn-it-on",
@@ -1082,6 +1209,15 @@
     "section": "payments",
     "title": "بوابات الدفع بالبطاقة",
     "description": "اربط حسابك في بوابة الدفع، مثل Paymob أو Kashier أو PayTabs، بمتجرك على طلبي لتصل مدفوعات البطاقات إليك مباشرة.",
+    "keywords": [
+     "فيزا",
+     "ماستركارد",
+     "بوابة دفع",
+     "visa",
+     "mastercard",
+     "credit card",
+     "payment gateway"
+    ],
     "headings": [
      {
       "id": "connect-paymob-or-kashier",
@@ -1115,6 +1251,17 @@
     "section": "payments",
     "title": "المحفظة",
     "description": "اشحن محفظتك على طلبي، واعرف ما يُخصم منها، ومتى تحتاج إلى أول شحن، وأين ترى كل معاملة.",
+    "keywords": [
+     "المحفظة",
+     "شحن المحفظة",
+     "الرصيد",
+     "wallet",
+     "top up",
+     "balance",
+     "ضريبة",
+     "vat",
+     "tax"
+    ],
     "headings": [
      {
       "id": "top-up-the-wallet",
@@ -1146,8 +1293,28 @@
    {
     "path": "/payments/plans",
     "section": "payments",
-    "title": "باقات Starter المجانية وPlus وPro",
-    "description": "قارن باقات طلبي الثلاث: السعر ورسم الطلب والمتاجر والحدود، ومدد الدفع، وكيف تجدد باقتك أو تغيّرها أو تلغيها.",
+    "title": "أسعار طلبي وباقاته",
+    "description": "قارن باقات طلبي: Starter المجانية وPlus وPro. السعر ورسم الطلب والحدود ومدد الدفع، وكيف تجدد باقتك أو تغيّرها أو تلغيها.",
+    "keywords": [
+     "الأسعار",
+     "الباقات",
+     "بكام",
+     "السعر",
+     "سعر طلبي",
+     "أسعار الباقات",
+     "الاشتراك",
+     "اشتراك شهري",
+     "pricing",
+     "price",
+     "prices",
+     "cost",
+     "how much",
+     "how much is tallaby",
+     "plans",
+     "subscription",
+     "free plan",
+     "باقة مجانية"
+    ],
     "headings": [
      {
       "id": "compare-the-plans",
@@ -1226,6 +1393,15 @@
     "section": "design",
     "title": "اختيار الثيم",
     "description": "اختر ثيمًا لمتجرك على طلبي وعاينه، واعرف ما يتغير في موقعك وما يبقى، وكيف تتراجع.",
+    "keywords": [
+     "ثيم",
+     "قالب",
+     "قوالب",
+     "تصميم المتجر",
+     "theme",
+     "template",
+     "templates"
+    ],
     "headings": [
      {
       "id": "apply-a-theme",
@@ -1271,6 +1447,16 @@
     "section": "design",
     "title": "الهوية والألوان",
     "description": "غيّر ألوان متجرك على طلبي وخطوطه واستدارته ومسافاته وحركته من مكان واحد، فتتغير كل الأقسام.",
+    "keywords": [
+     "لوجو",
+     "الشعار",
+     "تغيير اللون",
+     "الألوان",
+     "logo",
+     "colors",
+     "fonts",
+     "الخطوط"
+    ],
     "headings": [
      {
       "id": "what-does-it-hold",
@@ -1791,6 +1977,10 @@
     "section": "content",
     "title": "إعدادات الظهور في البحث (SEO)",
     "description": "اكتب عنوان متجرك ووصفه وكلماته المفتاحية وصورة المشاركة، واضبط كل صفحة وحدها، يدويًا أو بالذكاء الاصطناعي.",
+    "keywords": [
+     "سيو",
+     "seo"
+    ],
     "headings": [
      {
       "id": "set-up-the-store",
@@ -1878,6 +2068,13 @@
     "section": "marketing",
     "title": "الكوبونات",
     "description": "أنشئ كود خصم لعملائك، وحدد منتجاته وشروطه ومدته، واعرضه في السلة أو كنافذة منبثقة.",
+    "keywords": [
+     "كوبون",
+     "كود خصم",
+     "coupon",
+     "discount code",
+     "promo code"
+    ],
     "headings": [
      {
       "id": "create-a-coupon",
@@ -2131,6 +2328,9 @@
     "section": "marketing",
     "title": "التسويق بالعمولة",
     "description": "أعطِ كل من يسوّق لمتجرك رابطًا خاصًا، واعرف الزيارات والطلبات والعمولة التي جاءت منه.",
+    "keywords": [
+     "affiliates"
+    ],
     "headings": [
      {
       "id": "add-an-affiliate",
@@ -2798,6 +2998,14 @@
     "section": "settings",
     "title": "أعضاء الفريق",
     "description": "ادعُ أشخاصًا يساعدونك في إدارة متجرك على طلبي، واختر دور كل شخص وما يمكنه عرضه أو إضافته أو تعديله أو حذفه.",
+    "keywords": [
+     "موظفين",
+     "صلاحيات",
+     "صلاحيات الموظفين",
+     "staff",
+     "permissions",
+     "employees"
+    ],
     "headings": [
      {
       "id": "add-a-person",
@@ -2884,6 +3092,11 @@
     "section": "settings",
     "title": "تطبيق المتجر",
     "description": "يثبّت عملاؤك متجرك على طلبي كتطبيق باسمه وأيقونته على الهاتف، دون متجر تطبيقات.",
+    "keywords": [
+     "تطبيق موبايل",
+     "تطبيق للمتجر",
+     "mobile app"
+    ],
     "headings": [
      {
       "id": "set-the-name-and-icon",
@@ -2967,6 +3180,16 @@
     "section": "settings",
     "title": "برنامج التسويق بالعمولة",
     "description": "انضم إلى شركاء طلبي، وادعُ تجارًا برابطك، واربح 20% من كل مبلغ يدفعونه لمدة سنة، واعرف كيف تسحب أرباحك.",
+    "keywords": [
+     "شركاء",
+     "شركاء طلبي",
+     "برنامج الشركاء",
+     "اربح مع طلبي",
+     "partners",
+     "tallaby partners",
+     "affiliate program",
+     "referral"
+    ],
     "headings": [
      {
       "id": "join-tallaby-partners",
@@ -3033,6 +3256,17 @@
     "section": "settings",
     "title": "المساعدة واقتراح الميزات",
     "description": "تواصل مع دعم طلبي على واتساب أو بالبريد، واقترح ميزة لمتجرك، وصوّت على أفكار التجار.",
+    "keywords": [
+     "خدمة العملاء",
+     "الدعم",
+     "تواصل معنا",
+     "رقم طلبي",
+     "support",
+     "contact",
+     "customer service",
+     "help",
+     "مساعدة"
+    ],
     "headings": [
      {
       "id": "contact-support",
@@ -3054,6 +3288,11 @@
     "section": "settings",
     "title": "حذف حسابك",
     "description": "احذف حسابك في طلبي وكل متاجرك من لوحة التحكم، ويمكنك إلغاء الحذف خلال 30 يومًا إذا غيّرت رأيك.",
+    "keywords": [
+     "مسح الحساب",
+     "حذف الحساب",
+     "delete account"
+    ],
     "headings": [
      {
       "id": "delete-your-account",
@@ -3108,6 +3347,12 @@
     "section": "connect",
     "title": "اربط Claude أو ChatGPT",
     "description": "اجعل Claude أو ChatGPT أو Cursor أو VS Code أو أداة أخرى تتابع طلباتك ومنتجاتك ومخزونك. رابط الربط والخطوات وما تطلبه.",
+    "keywords": [
+     "شات جي بي تي",
+     "chatgpt",
+     "claude",
+     "mcp"
+    ],
     "headings": [
      {
       "id": "the-connection-address",
@@ -3452,6 +3697,12 @@
     "section": "connect",
     "title": "Google Sheets",
     "description": "صدّر طلبات متجرك إلى جدول Google بضغطة، واعرف ما في كل عمود، وكيف تبني عليه تقاريرك.",
+    "keywords": [
+     "جوجل شيت",
+     "شيت",
+     "google sheets",
+     "sheets"
+    ],
     "headings": [
      {
       "id": "connect",
@@ -3477,6 +3728,15 @@
     "section": "connect",
     "title": "التتبع والبكسل",
     "description": "اربط ميتا وتيك توك وسناب شات وGoogle Analytics وGoogle Tag Manager بمتجرك، واعرف الأحداث التي تصل إلى كل منها.",
+    "keywords": [
+     "بيكسل",
+     "بكسل",
+     "فيسبوك بيكسل",
+     "pixel",
+     "facebook pixel",
+     "meta pixel",
+     "google analytics"
+    ],
     "headings": [
      {
       "id": "connect",
@@ -3539,6 +3799,10 @@
     "section": "developers",
     "title": "ابدأ استخدام API طلبي",
     "description": "اقرأ متجرك على طلبي وعدّله من الكود الخاص بك. أرسل أول طلب في دقيقتين، واعرف ما يفعله API وما لا يفعله.",
+    "keywords": [
+     "api",
+     "rest api"
+    ],
     "headings": [
      {
       "id": "send-your-first-request",
@@ -4549,10 +4813,64 @@
   ],
   "en": [
    {
+    "path": "/start/what-is-tallaby",
+    "section": "start",
+    "title": "What is Tallaby?",
+    "description": "Tallaby (طلبي) is an online store builder in Arabic and English, with no code. What it does, who it is for and what it costs.",
+    "keywords": [
+     "ما هو طلبي",
+     "ايه هو طلبي",
+     "يعني ايه طلبي",
+     "طلبي",
+     "منصة طلبي",
+     "عن طلبي",
+     "what is tallaby",
+     "tallaby",
+     "about tallaby"
+    ],
+    "headings": [
+     {
+      "id": "who-is-tallaby-for",
+      "text": "Who is Tallaby for?"
+     },
+     {
+      "id": "what-do-you-get",
+      "text": "What do you get?"
+     },
+     {
+      "id": "how-much-does-tallaby-cost",
+      "text": "How much does Tallaby cost?"
+     },
+     {
+      "id": "does-tallaby-deliver-orders",
+      "text": "Does Tallaby deliver orders?"
+     },
+     {
+      "id": "who-receives-the-money-from-sales",
+      "text": "Who receives the money from sales?"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "Tallaby (طلبي) is an online store builder. You open a store under your own brand with no code, add your products, and take orders and payments from one dashboard. The store and the dashboard work in Arabic and English.\n\n## Who is Tallaby for?\n\n- People who sell on Instagram, Facebook or WhatsApp and want a store of their own.\n- Small shops and brands in Egypt and the Arab world.\n- Sellers with customers abroad: each store chooses its currency and the countries it ships to.\n\n## What do you get?\n\n- **Website:** [ready themes](/design/choose-a-theme) you edit with [Drag & Drop](/design/drag-and-drop), and a free address. You can also [connect your own domain](/start/custom-domain).\n- **Products and orders:** stock, colors and sizes, and [order tracking](/orders/manage-orders) from arrival to delivery.\n- **Payments:** cash on delivery, InstaPay, mobile wallets and cards. See [payment methods](/payments/payment-methods).\n- **Marketing:** [coupons](/marketing/coupons), offers, email campaigns and [ad pixels](/connect/tracking).\n- **AI:** product texts written for you, and [running your store from Claude or ChatGPT](/connect/ai-assistants).\n\n## How much does Tallaby cost?\n\n| Plan | Price a month | Fee per order |\n| --- | --- | --- |\n| Starter (free) | None | EGP 2 |\n| Plus | EGP 499 | None |\n| Pro | EGP 1,199 | None |\n\nNo plan takes a percentage of your sales. Tallaby Pay is optional and has its own fee. See [pricing and plans](/payments/plans) for the details.\n\nYou don't need a bank card to start. Top up your [wallet](/payments/wallet) with at least EGP 300 in the first 7 days to keep your store online.\n\n## Does Tallaby deliver orders?\n\nNo. You deliver them yourself or with [your own riders](/orders/riders), or connect your store with many shipping companies, using your account with them. See [delivery areas and prices](/orders/shipping).\n\n## Who receives the money from sales?\n\nYou do. Cash on delivery, InstaPay and wallet payments come straight to you, and card payments go to your own [payment gateway](/payments/card-gateways) account. If you turn on [Tallaby Pay](/payments/tallaby-pay), Tallaby receives the payments and you withdraw your earnings after the order is delivered.\n\n## What next\n\n- [Create your store](/start/create-your-store)\n- [Pricing and plans](/payments/plans)"
+   },
+   {
     "path": "/start/create-your-store",
     "section": "start",
     "title": "Create your store",
     "description": "Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.",
+    "keywords": [
+     "إنشاء متجر",
+     "افتح متجر",
+     "متجر",
+     "التسجيل",
+     "create a store",
+     "open a store",
+     "sign up",
+     "register"
+    ],
     "headings": [
      {
       "id": "create-your-account",
@@ -4648,6 +4966,14 @@
     "section": "start",
     "title": "Connect your own domain",
     "description": "Open your Tallaby store on a domain you own, such as yourstore.com: adding the DNS records, how long it takes and common fixes.",
+    "keywords": [
+     "الدومين",
+     "دومين",
+     "النطاق",
+     "ربط الدومين",
+     "domain",
+     "dns"
+    ],
     "headings": [
      {
       "id": "before-you-start",
@@ -4759,6 +5085,14 @@
     "section": "products",
     "title": "Import products",
     "description": "Add many products to your Tallaby store from an Excel, CSV or PDF file, or from another store.",
+    "keywords": [
+     "استيراد منتجات",
+     "شوبيفاي",
+     "shopify",
+     "excel",
+     "إكسل",
+     "import products"
+    ],
     "headings": [
      {
       "id": "upload-a-file",
@@ -4887,6 +5221,12 @@
     "section": "products",
     "title": "Categories",
     "description": "Sort your Tallaby store's products into categories up to five levels deep, add many at once, and set their order.",
+    "keywords": [
+     "تصنيفات",
+     "أقسام المتجر",
+     "categories",
+     "collections"
+    ],
     "headings": [
      {
       "id": "add-a-category",
@@ -5148,6 +5488,12 @@
     "section": "orders",
     "title": "Manage orders",
     "description": "From a new order to delivery in your Tallaby store: confirming, shipping, updating many orders at once, printing and exporting.",
+    "keywords": [
+     "الطلبات",
+     "الأوردرات",
+     "orders",
+     "إلغاء الطلب"
+    ],
     "headings": [
      {
       "id": "an-orders-steps",
@@ -5210,6 +5556,14 @@
     "section": "orders",
     "title": "Cancellations and returns",
     "description": "What to do in Tallaby when a customer cancels, doesn't receive or returns an order, and who refunds each payment method.",
+    "keywords": [
+     "المرتجعات",
+     "مرتجع",
+     "استرجاع",
+     "refund",
+     "returns",
+     "return"
+    ],
     "headings": [
      {
       "id": "what-do-you-record",
@@ -5239,6 +5593,12 @@
     "section": "orders",
     "title": "Not completed and pending carts",
     "description": "Contact people who entered their address or filled a cart in your Tallaby store but didn't order, and help them finish.",
+    "keywords": [
+     "السلات المتروكة",
+     "سلة متروكة",
+     "abandoned cart",
+     "abandoned carts"
+    ],
     "headings": [
      {
       "id": "not-completed",
@@ -5351,6 +5711,16 @@
     "section": "orders",
     "title": "Delivery areas and prices",
     "description": "Set where your Tallaby store delivers and for how much, free delivery, preparation time, and what happens outside your areas.",
+    "keywords": [
+     "الشحن",
+     "التوصيل",
+     "أسعار الشحن",
+     "سعر التوصيل",
+     "بكام التوصيل",
+     "شركات الشحن",
+     "shipping",
+     "delivery"
+    ],
     "headings": [
      {
       "id": "add-a-delivery-area",
@@ -5566,6 +5936,17 @@
     "section": "payments",
     "title": "Payment methods",
     "description": "Turn on cash on delivery, InstaPay, wallets and online payment in your Tallaby store, and see where the money goes.",
+    "keywords": [
+     "الدفع",
+     "الدفع عند الاستلام",
+     "كاش",
+     "انستاباي",
+     "فودافون كاش",
+     "cash on delivery",
+     "cod",
+     "instapay",
+     "payment"
+    ],
     "headings": [
      {
       "id": "compare-the-methods",
@@ -5595,6 +5976,16 @@
     "section": "payments",
     "title": "Tallaby Pay",
     "description": "Take online payments with no gateway account: turning on Tallaby Pay, the fee, when you get paid, withdrawals and refunds.",
+    "keywords": [
+     "طلبي باي",
+     "سحب الفلوس",
+     "سحب الأموال",
+     "فلوسي",
+     "تقسيط",
+     "tallaby pay",
+     "withdraw",
+     "payout"
+    ],
     "headings": [
      {
       "id": "turn-it-on",
@@ -5628,6 +6019,15 @@
     "section": "payments",
     "title": "Card payment gateways",
     "description": "Connect your own payment gateway account, such as Paymob, Kashier or PayTabs, so card payments go straight to you.",
+    "keywords": [
+     "فيزا",
+     "ماستركارد",
+     "بوابة دفع",
+     "visa",
+     "mastercard",
+     "credit card",
+     "payment gateway"
+    ],
     "headings": [
      {
       "id": "connect-paymob-or-kashier",
@@ -5661,6 +6061,17 @@
     "section": "payments",
     "title": "Wallet",
     "description": "Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.",
+    "keywords": [
+     "المحفظة",
+     "شحن المحفظة",
+     "الرصيد",
+     "wallet",
+     "top up",
+     "balance",
+     "ضريبة",
+     "vat",
+     "tax"
+    ],
     "headings": [
      {
       "id": "top-up-the-wallet",
@@ -5692,8 +6103,28 @@
    {
     "path": "/payments/plans",
     "section": "payments",
-    "title": "Starter, Plus and Pro plans",
-    "description": "Compare Tallaby's three plans: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.",
+    "title": "Tallaby pricing and plans",
+    "description": "Compare Starter (free), Plus and Pro: price, order fee, stores and limits, how long you can pay for, and how to renew, change or cancel.",
+    "keywords": [
+     "الأسعار",
+     "الباقات",
+     "بكام",
+     "السعر",
+     "سعر طلبي",
+     "أسعار الباقات",
+     "الاشتراك",
+     "اشتراك شهري",
+     "pricing",
+     "price",
+     "prices",
+     "cost",
+     "how much",
+     "how much is tallaby",
+     "plans",
+     "subscription",
+     "free plan",
+     "باقة مجانية"
+    ],
     "headings": [
      {
       "id": "compare-the-plans",
@@ -5772,6 +6203,15 @@
     "section": "design",
     "title": "Choose a theme",
     "description": "Choose a theme for your Tallaby store, preview it, and see what changes, what stays and how to undo it.",
+    "keywords": [
+     "ثيم",
+     "قالب",
+     "قوالب",
+     "تصميم المتجر",
+     "theme",
+     "template",
+     "templates"
+    ],
     "headings": [
      {
       "id": "apply-a-theme",
@@ -5817,6 +6257,16 @@
     "section": "design",
     "title": "Brand & style",
     "description": "Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.",
+    "keywords": [
+     "لوجو",
+     "الشعار",
+     "تغيير اللون",
+     "الألوان",
+     "logo",
+     "colors",
+     "fonts",
+     "الخطوط"
+    ],
     "headings": [
      {
       "id": "what-does-it-hold",
@@ -6337,6 +6787,10 @@
     "section": "content",
     "title": "SEO settings",
     "description": "Write your store's search title, description, keywords and share image, and set each page on its own, by hand or with AI.",
+    "keywords": [
+     "سيو",
+     "seo"
+    ],
     "headings": [
      {
       "id": "set-up-the-store",
@@ -6424,6 +6878,13 @@
     "section": "marketing",
     "title": "Coupons",
     "description": "Create a discount code, choose its products, conditions and dates, and show it in the cart or as a pop-up.",
+    "keywords": [
+     "كوبون",
+     "كود خصم",
+     "coupon",
+     "discount code",
+     "promo code"
+    ],
     "headings": [
      {
       "id": "create-a-coupon",
@@ -6677,6 +7138,9 @@
     "section": "marketing",
     "title": "Affiliates",
     "description": "Give people who promote your store their own link, and see the visits, orders and commission each one brings.",
+    "keywords": [
+     "affiliates"
+    ],
     "headings": [
      {
       "id": "add-an-affiliate",
@@ -7344,6 +7808,14 @@
     "section": "settings",
     "title": "Team members",
     "description": "Invite people to help run your Tallaby store, give each one a role, and choose what they can view, add, edit or delete.",
+    "keywords": [
+     "موظفين",
+     "صلاحيات",
+     "صلاحيات الموظفين",
+     "staff",
+     "permissions",
+     "employees"
+    ],
     "headings": [
      {
       "id": "add-a-person",
@@ -7430,6 +7902,11 @@
     "section": "settings",
     "title": "Store app",
     "description": "Customers can install your Tallaby store as a phone app with its name and icon, with no app store.",
+    "keywords": [
+     "تطبيق موبايل",
+     "تطبيق للمتجر",
+     "mobile app"
+    ],
     "headings": [
      {
       "id": "set-the-name-and-icon",
@@ -7513,6 +7990,16 @@
     "section": "settings",
     "title": "Affiliate program",
     "description": "Join Tallaby Partners, invite sellers with your link, earn 20% of everything they pay for a year, and see how to withdraw it.",
+    "keywords": [
+     "شركاء",
+     "شركاء طلبي",
+     "برنامج الشركاء",
+     "اربح مع طلبي",
+     "partners",
+     "tallaby partners",
+     "affiliate program",
+     "referral"
+    ],
     "headings": [
      {
       "id": "join-tallaby-partners",
@@ -7579,6 +8066,17 @@
     "section": "settings",
     "title": "Help and feature ideas",
     "description": "Contact Tallaby support on WhatsApp or by email, suggest a feature for your store, and vote on other sellers' ideas.",
+    "keywords": [
+     "خدمة العملاء",
+     "الدعم",
+     "تواصل معنا",
+     "رقم طلبي",
+     "support",
+     "contact",
+     "customer service",
+     "help",
+     "مساعدة"
+    ],
     "headings": [
      {
       "id": "contact-support",
@@ -7600,6 +8098,11 @@
     "section": "settings",
     "title": "Delete your account",
     "description": "Delete your Tallaby account and all your stores from the dashboard, and cancel within 30 days if you change your mind.",
+    "keywords": [
+     "مسح الحساب",
+     "حذف الحساب",
+     "delete account"
+    ],
     "headings": [
      {
       "id": "delete-your-account",
@@ -7654,6 +8157,12 @@
     "section": "connect",
     "title": "Connect Claude or ChatGPT",
     "description": "Let Claude, ChatGPT, Cursor, VS Code and other AI tools look after your orders, products and stock. The address, the steps and what to ask.",
+    "keywords": [
+     "شات جي بي تي",
+     "chatgpt",
+     "claude",
+     "mcp"
+    ],
     "headings": [
      {
       "id": "the-connection-address",
@@ -7998,6 +8507,12 @@
     "section": "connect",
     "title": "Google Sheets",
     "description": "Export your store's orders to a Google spreadsheet in one click, what each column holds, and how to build reports on it.",
+    "keywords": [
+     "جوجل شيت",
+     "شيت",
+     "google sheets",
+     "sheets"
+    ],
     "headings": [
      {
       "id": "connect",
@@ -8023,6 +8538,15 @@
     "section": "connect",
     "title": "Tracking and pixels",
     "description": "Connect Meta, TikTok, Snapchat, Google Analytics and Google Tag Manager to your store, and see which events each one gets.",
+    "keywords": [
+     "بيكسل",
+     "بكسل",
+     "فيسبوك بيكسل",
+     "pixel",
+     "facebook pixel",
+     "meta pixel",
+     "google analytics"
+    ],
     "headings": [
      {
       "id": "connect",
@@ -8085,6 +8609,10 @@
     "section": "developers",
     "title": "Get started with the Tallaby API",
     "description": "Read and change your Tallaby store from your own code. Send your first request in two minutes, and see what the API can and can't do.",
+    "keywords": [
+     "api",
+     "rest api"
+    ],
     "headings": [
      {
       "id": "send-your-first-request",

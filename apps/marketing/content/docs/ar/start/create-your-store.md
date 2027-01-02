@@ -3,6 +3,7 @@ title: إنشاء متجرك
 description: أنشئ متجرك على طلبي في دقائق: حساب بجوجل أو بالبريد الإلكتروني، ثم نموذج واحد قصير. لا تحتاج إلى بطاقة.
 order: 10
 updated: 2027-01-02
+keywords: [إنشاء متجر, افتح متجر, متجر, التسجيل, create a store, open a store, sign up, register]
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx

@@ -26,6 +26,8 @@ describe("findDocsForQuestion", () => {
     ["How do I add a new product?", "en", "/products/add-products"],
     ["how to set up shipping zones", "en", "/orders/shipping"],
     ["payment methods", "en", "/payments/payment-methods"],
+    ["طلبي بكام؟", "ar", "/payments/plans"],
+    ["what is Tallaby?", "en", "/start/what-is-tallaby"],
   ] as const)("%s → %s", (question, locale, expected) => {
     expect(paths(question, locale)[0]).toBe(expected);
   });

@@ -4,6 +4,7 @@ description: Write your store's search title, description, keywords and share im
 order: 70
 group: Showing on Google
 updated: 2026-12-29
+keywords: [سيو, seo]
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/seo/seo-form.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/seo/pages-seo.client.tsx

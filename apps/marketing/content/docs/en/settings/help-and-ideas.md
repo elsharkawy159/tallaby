@@ -3,6 +3,7 @@ title: Help and feature ideas
 description: Contact Tallaby support on WhatsApp or by email, suggest a feature for your store, and vote on other sellers' ideas.
 order: 90
 updated: 2026-12-13
+keywords: [خدمة العملاء, الدعم, تواصل معنا, رقم طلبي, support, contact, customer service, help, مساعدة]
 sources:
   - apps/dashboard/app/[locale]/(main)/help/help.client.tsx
   - apps/dashboard/app/[locale]/roadmap/page.tsx

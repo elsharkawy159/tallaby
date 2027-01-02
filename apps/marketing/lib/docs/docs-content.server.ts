@@ -38,10 +38,10 @@ export function readDocsPages(locale: string, { dir = DOCS_CONTENT_DIR, includeD
         const slug = file.slice(0, -".md".length);
         try {
           const { meta, body } = parseDocsFile(readFileSync(path.join(folder, file), "utf8"));
-          const { title, description, order, updated, group } = meta;
+          const { title, description, order, updated, group, keywords } = meta;
           const named = locale === DOCS_ID_LOCALE ? null : path.join(dir, DOCS_ID_LOCALE, section, file);
           const headings = docsHeadings(parseDocsMarkdown(body), named && existsSync(named) ? headingIds(named) : []);
-          return { title, description, order, updated, group, section, slug, path: `/${section}/${slug}`, body, headings };
+          return { title, description, order, updated, group, keywords, section, slug, path: `/${section}/${slug}`, body, headings };
         } catch (error) {
           throw new Error(`content/docs/${locale}/${section}/${file}: ${error instanceof Error ? error.message : String(error)}`);
         }
