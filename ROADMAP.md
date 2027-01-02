@@ -2643,7 +2643,7 @@ A free built-in app: up to five rules (order total, items, payment, product name
 
 ### F-217 ID checks with photos — P1 · Owner request 2027-01-02
 
-**Status:** [Built] 2027-01-02, not deployed. Migration `0268` is on staging only. Plan: [`docs/plans/identity-checks.md`](docs/plans/identity-checks.md).
+**Status:** [Built] 2027-01-02, not deployed. Migration `0268` is on staging and production. Plan: [`docs/plans/identity-checks.md`](docs/plans/identity-checks.md).
 
 - **Partners and Tallaby Pay** ask for the legal name and photos of the document before the first withdrawal. One approved ID counts in both, and in Talent.
 - **Talent:** optional, for an "ID verified" badge on the profile.
@@ -3826,7 +3826,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
 - [x] F-217 ID checks with photos: Partners, Tallaby Pay, Talent badge, Admin page — 2027-01-02, staging only
-- [ ] F-217 `0268` on production, then deploy, then the changelog entry
+- [x] F-217 `0268` on production — 2027-01-02
+- [ ] F-217 Deploy, then the changelog entry
 - [x] F-215a–f Admin notifications, menu, partners, store blogs, dates — 2027-01-02, pushed the same day; `0267` is on production, not on staging
 - [x] F-215g, F-215h Admin alerts from Home and the bell, people online — 2027-01-02, not deployed; the alert keys aren't on the admin server yet; not tried signed in
 - [x] F-214a–c Products with options from Excel — 2026-12-31, live
@@ -3958,7 +3959,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Kept as before:** a store that already has keys, webhooks, a Sheets connection or affiliates sees them with the plan note, to stop, disconnect or pay them.
 - **Went live** the same day with the push of F-123i, earlier than planned; the owner chose to keep it. Checked on a local preview page only, not signed in on the live site.
 
-### 2027-01-02 — F-217 ID checks with photos (owner request; migration `0268`, on staging only; not deployed; changelog entry when live)
+### 2027-01-02 — F-217 ID checks with photos (owner request; migration `0268`, on staging and production; not deployed; changelog entry when live)
 
 - **Built:** one private bucket, one table and one service for Partners, Tallaby Pay and Talent, and one Admin page instead of two. People already approved stay approved.
 - **Kept:** the old tables, which triggers copy from until the new code is live. No ledger change.
