@@ -2,7 +2,7 @@
 title: Install and manage apps
 description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
 order: 10
-updated: 2026-12-31
+updated: 2027-01-02
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -28,7 +28,7 @@ You can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an
 | **Install** | It works once it's installed |
 | **Connect** | It needs your account with another company, such as a shipping company, a payment gateway or Google |
 | **Open settings** | Your store already has it |
-| **Request it** or **Coming soon** | It isn't available yet. Press **Request it** to tell us you want it |
+| **Request it** | Press it to tell us you want this app |
 
 The **Installed** tab shows what's running in your store.
 

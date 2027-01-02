@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Banknote, Bike, Check, ShoppingBag, Sparkles } from "lucide-react";
+import { Banknote, Bike, Check, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
@@ -11,7 +11,7 @@ import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { loop } from "./home-bento";
 
 /** Google's "G" mark, for the sign-in button look (it opens the real signup, which offers Google). */
-export function GoogleMark({ className }: { className?: string }) {
+function GoogleMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden className={cn("size-[18px]", className)}>
       <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -22,55 +22,52 @@ export function GoogleMark({ className }: { className?: string }) {
   );
 }
 
-/** A uniform logo tile: a real brand file, our own mark, or an icon for our own features. */
-export function LogoTile({ src, icon: Icon, label, highlight }: { src?: string; icon?: React.ComponentType<{ className?: string }>; label: string; highlight?: boolean }) {
+/** A service a store connects to: its logo, or an icon for our own options, with its name. */
+function ServiceChip({ src, icon: Icon, label }: { src?: string; icon?: React.ComponentType<{ className?: string }>; label: string }) {
   return (
-    <span
-      className={cn(
-        "flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-surface px-1.5 py-2 text-center shadow-soft",
-        highlight ? "border-amber-500 ring-2 ring-amber-100" : "border-line",
-      )}
-    >
+    <li className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface ps-1.5 pe-3.5 text-[13px] font-semibold whitespace-nowrap text-ink-700">
       {src ? (
-        <Image src={src} alt="" width={32} height={32} className="size-8 rounded-lg object-contain" />
+        <Image src={src} alt="" width={28} height={28} className="size-7 rounded-full object-contain" />
       ) : Icon ? (
-        <span className="grid size-8 place-items-center rounded-lg bg-tint text-ink-brand">
-          <Icon className="size-[18px]" />
+        <span className="grid size-7 place-items-center rounded-full bg-tint text-ink-brand">
+          <Icon className="size-4" />
         </span>
       ) : null}
-      <span className="line-clamp-2 w-full text-[10.5px] leading-tight font-semibold text-balance text-ink-700">{label}</span>
-    </span>
+      {label}
+    </li>
   );
 }
 
-function StepCard({ index, title, body, children }: { index: number; title: string; body: string; children: React.ReactNode }) {
+/** One step: what it looks like in a stage of one height for all three, then its number on the line that joins them, and its words. */
+function Step({ index, last, title, body, children }: { index: number; last?: boolean; title: string; body: string; children: React.ReactNode }) {
   return (
-    <Reveal as="li" className="flex min-w-0 flex-col gap-4 rounded-card-lg border border-line bg-surface p-4 shadow-soft min-[641px]:p-5">
-      <div className="flex items-center gap-3">
-        <Num className="grid size-10 flex-none place-items-center rounded-full bg-amber-500 text-[17px] font-bold text-amber-ink">{index}</Num>
-        <h3 className="text-[18px] leading-snug font-bold text-ink-900">{title}</h3>
-      </div>
-      <p className="text-sm text-pretty text-ink-500">{body}</p>
-      <div data-loops className="relative mt-auto flex min-h-[230px] flex-col justify-center gap-3 overflow-hidden rounded-card-sm border border-line-soft bg-[linear-gradient(160deg,#f3f8f9_0%,#fff_70%)] dark:bg-[linear-gradient(160deg,var(--tint)_0%,var(--surface)_70%)] p-3.5">
+    <Reveal as="li" className="flex min-w-0 flex-col">
+      <div data-loops className="relative flex flex-col justify-center overflow-hidden rounded-card-lg border border-line bg-tint p-5 min-[1081px]:h-[330px]">
         {children}
       </div>
+      <div className="relative mt-6 flex items-center" aria-hidden>
+        <Num className="grid size-10 flex-none place-items-center rounded-full bg-amber-500 text-[17px] font-bold text-amber-ink">{index}</Num>
+        {last ? null : <span className="ms-3 -me-3 hidden h-0.5 flex-1 rounded-full bg-line-strong min-[1081px]:block" />}
+      </div>
+      <h3 className="mt-4 text-[20px] leading-snug font-bold text-ink-900">{title}</h3>
+      <p className="mt-1.5 max-w-[420px] text-[15px] text-pretty text-ink-500">{body}</p>
     </Reveal>
   );
 }
 
+/** The themes in step 2, middle one picked: real screenshots from public/template-previews. */
+const STEP_THEMES = ["noura", "yasmin", "jouri"] as const;
+
 /**
- * "Create your store in 3 minutes" (2026-11-25): three numbered cards, each with
- * a small mock-up. Step 1 is the real signup (Google button look and the link
- * field both open the signup dialog). Payment logos list Tallaby Pay first, while its switch is on.
+ * "Create your store in 3 minutes" (2026-11-25; redrawn 2027-01-02): three steps
+ * joined by a line. Step 1 is the real signup (the Google button look and the
+ * link field both open the signup dialog). Payments list Tallaby Pay first,
+ * while its switch is on.
  */
 export async function HomeSteps() {
-  const [t, pay] = await Promise.all([getTranslations("home.steps"), getTallabyPayFacts("minute")]);
+  const [t, locale, pay] = await Promise.all([getTranslations("home.steps"), getLocale(), getTallabyPayFacts("minute")]);
   const payLive = Boolean(pay?.live);
-  const themes = [
-    { key: "a", top: "bg-teal-700", tile: "bg-amber-100" },
-    { key: "b", top: "bg-amber-500", tile: "bg-tint" },
-    { key: "c", top: "bg-ink-700", tile: "bg-[#f4e9e1]" },
-  ];
+  const shotLocale = locale === "ar" ? "ar" : "en";
 
   return (
     <Section id="how" aria-labelledby="how-title">
@@ -78,90 +75,95 @@ export async function HomeSteps() {
         <Reveal>
           <SectionHeading id="how-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} centered />
         </Reveal>
-        <ol className="m-0 grid list-none gap-4 p-0 min-[1081px]:grid-cols-3 min-[1081px]:gap-5">
-          <StepCard index={1} title={t("one.title")} body={t("one.body")}>
-            <SignupTrigger tone="outline" className="w-full gap-2.5 bg-surface">
-              <GoogleMark />
-              {t("one.google")}
-            </SignupTrigger>
-            <span className="flex items-center gap-2 text-[12px] text-ink-400">
-              <span className="h-px flex-1 bg-line" />
-              {t("one.or")}
-              <span className="h-px flex-1 bg-line" />
-            </span>
-            <SlugClaimForm flat className="border border-line" submitLabel={t("one.claim")} />
-          </StepCard>
+        <ol className="m-0 grid list-none gap-12 p-0 min-[1081px]:grid-cols-3 min-[1081px]:gap-6">
+          <Step index={1} title={t("one.title")} body={t("one.body")}>
+            <div className="rounded-card border border-line bg-surface p-4 shadow-raise min-[641px]:p-5">
+              <SignupTrigger tone="outline" className="w-full gap-2.5 bg-surface">
+                <GoogleMark />
+                {t("one.google")}
+              </SignupTrigger>
+              <span className="my-3.5 flex items-center gap-3 text-[13px] text-ink-500">
+                <span className="h-px flex-1 bg-line" />
+                {t("one.or")}
+                <span className="h-px flex-1 bg-line" />
+              </span>
+              <SlugClaimForm flat className="border border-line-strong sm:flex-col sm:items-stretch sm:gap-1.5 sm:rounded-[18px] [&_button]:w-full [&_button]:rounded-xl [&_label]:h-11 [&_label]:flex-none" submitLabel={t("one.claim")} />
+            </div>
+          </Step>
 
-          <StepCard index={2} title={t("two.title")} body={t("two.body")}>
-            <div aria-hidden className="grid grid-cols-3 gap-2">
-              {themes.map((theme, index) => (
-                <span key={theme.key} className={cn("relative flex flex-col gap-1 rounded-lg border bg-surface p-1.5", index === 0 ? "border-amber-500 ring-2 ring-amber-100" : "border-line")}>
-                  <span className={cn("h-2 rounded-sm", theme.top)} />
-                  <span className={cn("h-7 rounded-sm", theme.tile)} />
-                  <span className="grid grid-cols-2 gap-1">
-                    <span className="h-3 rounded-sm bg-tint" />
-                    <span className="h-3 rounded-sm bg-tint" />
-                  </span>
-                  {index === 0 ? (
-                    <span className="absolute -top-1.5 -end-1.5 grid size-4 place-items-center rounded-full bg-amber-500 text-amber-ink">
-                      <Check className="size-3" strokeWidth={3} />
+          <Step index={2} title={t("two.title")} body={t("two.body")}>
+            <div aria-hidden className="relative mx-auto h-[290px] w-full max-w-[400px]">
+              <div className="grid grid-cols-3 items-start gap-3">
+                {STEP_THEMES.map((theme, index) => (
+                  <span key={theme} className={cn("relative block", index !== 1 && "mt-6")}>
+                    <span className={cn("block overflow-hidden rounded-xl border-2 bg-surface", index === 1 ? "h-[206px] border-amber-500 shadow-raise" : "h-[170px] border-line")}>
+                      <Image src={`/template-previews/${theme}.${shotLocale}.mobile.webp`} alt="" width={600} height={1300} unoptimized loading="lazy" className="block h-auto w-full" />
                     </span>
-                  ) : null}
+                    {index === 1 ? (
+                      <span className="absolute -top-2.5 -end-2.5 grid size-7 place-items-center rounded-full bg-amber-500 text-amber-ink">
+                        <Check className="size-4" strokeWidth={3} />
+                      </span>
+                    ) : null}
+                  </span>
+                ))}
+              </div>
+              <div className="absolute inset-x-0 bottom-0 flex items-center gap-3.5 rounded-card-sm border border-line bg-surface p-3 shadow-raise">
+                <Image src="/marketing/home/step-bouquet.webp" alt="" width={64} height={64} unoptimized loading="lazy" className="size-16 flex-none rounded-xl object-cover" />
+                <span className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="truncate text-[14px] font-bold text-ink-900">{t("two.product")}</span>
+                    <span className="inline-flex items-center gap-1 text-[12px] font-bold text-ink-accent">
+                      <Sparkles className="size-3.5" />
+                      {t("two.ai")}
+                    </span>
+                  </span>
+                  <span style={loop(0)} className="mk-shimmer h-2 w-full rounded-full bg-tint-strong" />
+                  <span style={loop(0.3)} className="mk-shimmer h-2 w-3/4 rounded-full bg-tint-strong" />
                 </span>
-              ))}
+              </div>
             </div>
-            <div aria-hidden className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 shadow-soft">
-              <span className="grid size-12 flex-none place-items-center rounded-lg bg-[linear-gradient(135deg,var(--color-amber-100),var(--color-teal-50))] dark:bg-[linear-gradient(135deg,rgb(253_173_40/0.16),var(--tint))]">
-                <ShoppingBag className="size-5 text-ink-brand" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="truncate text-[12px] font-bold text-ink-900">{t("two.product")}</span>
-                <span style={loop(0)} className="mk-shimmer h-1.5 w-full rounded-full bg-tint-strong" />
-                <span style={loop(0.3)} className="mk-shimmer h-1.5 w-3/4 rounded-full bg-tint-strong" />
-              </span>
-            </div>
-            <span aria-hidden className="inline-flex items-center gap-1.5 self-start rounded-full bg-teal-900 px-3 py-1.5 text-[11.5px] font-bold text-white">
-              <Sparkles className="mk-pulse size-3.5 text-amber-300" />
-              {t("two.ai")}
-            </span>
-          </StepCard>
+          </Step>
 
-          <StepCard index={3} title={t("three.title")} body={t(payLive ? "three.body" : "three.bodyNoPay")}>
-            <span className="text-[11.5px] font-bold text-ink-500">{t("three.shipping")}</span>
-            <div className="grid grid-cols-3 gap-2">
-              <LogoTile src="/marketing/home/logos/bosta.png" label="Bosta" />
-              <LogoTile src="/marketing/home/logos/egypt-post.png" label={t("three.wassalha")} />
-              <LogoTile icon={Bike} label={t("three.riders")} />
+          <Step index={3} last title={t("three.title")} body={t(payLive ? "three.body" : "three.bodyNoPay")}>
+            <div className="flex flex-col gap-4">
+              <div>
+                <p className="mb-2 text-[13px] font-bold text-ink-700">{t("three.shipping")}</p>
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  <ServiceChip src="/marketing/home/logos/bosta.png" label="Bosta" />
+                  <ServiceChip src="/marketing/home/logos/egypt-post.png" label={t("three.wassalha")} />
+                  <ServiceChip icon={Bike} label={t("three.riders")} />
+                </ul>
+              </div>
+              <div>
+                <p className="mb-2 text-[13px] font-bold text-ink-700">{t("three.payments")}</p>
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {payLive ? <ServiceChip src="/logo-mark.png" label={t("three.tallabyPay")} /> : null}
+                  <ServiceChip src="/marketing/home/logos/paymob.png" label="Paymob" />
+                  <ServiceChip src="/marketing/home/logos/kashier.png" label="Kashier" />
+                  <ServiceChip icon={Banknote} label={t("three.cod")} />
+                </ul>
+              </div>
+              <div aria-hidden style={loop(0.6, 6)} className="mk-toast flex items-center gap-2.5 rounded-card-sm bg-teal-900 px-4 py-3 text-[14px] text-white shadow-raise">
+                <span className="grid size-6 place-items-center rounded-full bg-amber-500 text-amber-ink">
+                  <Check className="size-4" strokeWidth={3} />
+                </span>
+                <span className="font-bold">{t("three.toast")}</span>
+                <span className="ms-auto">
+                  <Num>1,340</Num> {t("three.currency")}
+                </span>
+              </div>
             </div>
-            <span className="text-[11.5px] font-bold text-ink-500">{t("three.payments")}</span>
-            <div className={cn("grid gap-2", payLive ? "grid-cols-4" : "grid-cols-3")}>
-              {payLive ? <LogoTile src="/logo-mark.png" label={t("three.tallabyPay")} highlight /> : null}
-              <LogoTile src="/marketing/home/logos/paymob.png" label="Paymob" />
-              <LogoTile src="/marketing/home/logos/kashier.png" label="Kashier" />
-              <LogoTile icon={Banknote} label={t("three.cod")} />
-            </div>
-            <span
-              aria-hidden
-              style={loop(0.6, 6)}
-              className="mk-toast mt-1 flex items-center gap-2 rounded-xl bg-teal-900 px-3 py-2 text-[12px] text-white shadow-raise"
-            >
-              <span className="size-2 rounded-full bg-[#4ade80]" />
-              <span className="font-bold">{t("three.toast")}</span>
-              <span className="ms-auto">
-                <Num>1,340</Num> {t("three.currency")}
-              </span>
-            </span>
-          </StepCard>
+          </Step>
         </ol>
-        <p className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-[14px] text-ink-500">
+        <p className="mt-12 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-[14px] text-ink-500">
           <span>{t("guides.label")}</span>
-          <Link href="/solutions/create-online-store" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+          <Link href="/solutions/create-online-store" className="font-bold text-ink-brand underline-offset-4 hover:underline">
             {t("guides.create")}
           </Link>
-          <Link href="/solutions/free-online-store" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+          <Link href="/solutions/free-online-store" className="font-bold text-ink-brand underline-offset-4 hover:underline">
             {t("guides.free")}
           </Link>
-          <Link href="/solutions/online-store-egypt" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+          <Link href="/solutions/online-store-egypt" className="font-bold text-ink-brand underline-offset-4 hover:underline">
             {t("guides.egypt")}
           </Link>
         </p>

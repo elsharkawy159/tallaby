@@ -135,8 +135,9 @@
       "listLabel": "Logos of stores on Tallaby"
     },
     "partners": {
-      "title": "Your store works with names you trust",
-      "listLabel": "Services your Tallaby store connects to"
+      "title": "Trusted by",
+      "listLabel": "Services your Tallaby store connects to",
+      "join": "Become a partner"
     },
     "topStores": {
       "visit": "Visit store",
@@ -147,7 +148,6 @@
       "body": "A look at stores our sellers built."
     },
     "common": {
-      "soon": "Soon",
       "new": "New"
     },
     "stats": {
@@ -238,10 +238,10 @@
         "claim": "Claim link"
       },
       "two": {
-        "title": "Pick a template, add products with AI",
+        "title": "Pick a theme and add products",
         "body": "Upload a photo and write a few words. Tallaby AI writes the title and description in Arabic and English.",
-        "product": "Brown leather bag",
-        "ai": "Write with AI"
+        "product": "Pink rose bouquet",
+        "ai": "AI is writing"
       },
       "three": {
         "title": "Connect shipping and payments",
@@ -303,9 +303,9 @@
         "sections": "Sections",
         "header": "Header",
         "hero": "Hero",
+        "categories": "Categories",
         "products": "Products",
-        "footer": "Footer",
-        "prompt": "A luxury oriental perfume store called Misk"
+        "prompt": "A flower and gift shop in soft colours"
       }
     },
     "customers": {
@@ -361,7 +361,7 @@
       "lead": "Tools that save you time adding products, designing your store and running it.",
       "assistant": {
         "title": "An AI assistant for your store",
-        "body": "Connect <claude>Claude</claude> or <chatgpt>ChatGPT</chatgpt> to your account once. Then ask it to add products or change prices, and it does it in your store."
+        "body": "Connect <claude>Claude</claude> or <chatgpt>ChatGPT</chatgpt> to your account once through MCP. Then ask it to add products or change prices, and it does it in your store."
       },
       "product": {
         "title": "Add products with AI",
@@ -371,22 +371,25 @@
         "title": "Design your store with AI",
         "body": "Describe your store and Tallaby AI builds a full store from a template that fits it."
       },
-      "review": {
-        "title": "Store review",
-        "body": "A report on what your store is missing and how to sell more."
+      "edit": {
+        "title": "Edit your site by writing",
+        "body": "Write what you want changed and watch it change. Visitors see it only after you publish."
       },
-      "blog": {
-        "title": "Write your blog posts",
-        "body": "Posts for your store's blog that help customers find you on Google."
+      "audit": {
+        "title": "SEO audit for your store",
+        "body": "A list of what your products miss to show up on Google: photos, titles and descriptions."
       },
       "mock": {
         "writing": "Tallaby AI is writing…",
         "prompt": "A store for cotton kids' clothes",
-        "blog": "New post",
-        "review": {
-          "speed": "Store speed",
+        "edit": {
+          "ask": "Make the title bigger and the background lighter",
+          "done": "Changed"
+        },
+        "audit": {
           "photos": "Product photos",
-          "seo": "SEO"
+          "titles": "Titles",
+          "descriptions": "Descriptions"
         }
       }
     },

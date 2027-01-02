@@ -1,4 +1,4 @@
-import { careersOrigin, chatOrigin, partnersOrigin, souqOrigin, talentOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { chatOrigin, souqOrigin, talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
 
@@ -16,7 +16,7 @@ export const ECOSYSTEM_PRODUCTS = [
   { id: "funnel", bg: "#f8ac98", ink: "#4a1508" },
   { id: "domain", bg: "#abdae8", ink: "#0d3743" },
   { id: "souq", bg: "#f5dc7c", ink: "#3d3000" },
-  { id: "careers", bg: "#cfc0f3", ink: "#2c1a5c" },
+  { id: "ai", bg: "#cfc0f3", ink: "#2c1a5c" },
   { id: "chat", bg: "#4b2f6b", ink: "#ffffff", dark: true },
   { id: "partners", bg: "#eee3cd", ink: "#45310f" },
 ] as const satisfies readonly { id: string; bg: string; ink: string; dark?: boolean }[];
@@ -49,12 +49,12 @@ export function ecosystemHref(id: EcosystemProductId, locale: string): string {
       return "/features/custom-domain";
     case "souq":
       return siteHome(souqOrigin(), locale);
-    case "careers":
-      return siteHome(careersOrigin(), locale);
+    case "ai":
+      return "/features/ai-online-store";
     case "chat":
       return siteHome(chatOrigin(), locale);
     case "partners":
-      return siteHome(partnersOrigin(), locale);
+      return "/partners";
   }
 }
 

@@ -38,7 +38,7 @@ function BentoBox({
   stage: React.ReactNode;
   className?: string;
   stageClassName?: string;
-  /** A small pill after the title, e.g. "Soon" for a feature that is not live. */
+  /** A small pill after the title, e.g. "New". */
   badge?: React.ReactNode;
 }) {
   return (

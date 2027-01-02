@@ -2649,12 +2649,20 @@ A free built-in app: up to five rules (order total, items, payment, product name
 - **Talent:** optional, for an "ID verified" badge on the profile.
 - **Admin › ID checks:** one page for all three. The photos open for a minute, and each opening is logged.
 
+### F-218 Partners page and a clearer home page (tallaby.com) — P1 · Owner request 2027-01-02
+
+**Status:** [Built] 2027-01-02, not deployed. No migration. Changelog entry when it is live.
+
+- **`/partners`** takes the place of `/affiliates`, which redirects to it for good (308). Every amount is computed from the plan prices and the partners' commission code.
+- **Home page:** "Trusted by" with a "Become a partner" button, Tallaby AI in the place of Careers in the ecosystem, a new store editor picture, a new "3 minutes" section, MCP named in Tallaby AI, and no "Soon" badges.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2027-01-02 | "I need to make a page for partners for better SEO", "Become a partner" under the logos with "Trusted by"; "remove Tallaby Careers … replace it with … maybe Tallaby AI"; improve "Store design" and "Create your store in 3 minutes"; "mention MCP"; "Remove Soon badges from homepage and tallaby.com docs"; remove "Made with Tallaby" from the home page | F-218 | **Built** 2027-01-02, not deployed (§4, §7) |
 | 2027-01-02 | "add docs.tallaby.com on the affiliate dashboard … at the bottom called Tallaby Guidance", "improve the search so when someone write الأسعار، الباقات، بكام", "make it can be read by AI well so it can be recommended … and for SEO" | F-123i | **Built** 2027-01-02, live (§7) |
 | 2027-01-02 | "tallaby pay is for Plus and Pro plans only, please make it disabled … and show a badge PLUS"; "for any page that available on pro or plus only, don't show it empty … but show the page normally with a pop-up", and someone who removes the pop-up and clicks goes to the home page | F-204 | **Built** 2027-01-02, live 2027-01-02 (§7) |
 | 2027-01-02 | "For any ID Check, make user upload its front and back images instead of the national id and handle it on supabase organized well, we can get identity confirmation from talent, partners, etc" | F-217 | **Built** 2027-01-02, on staging only (§4, §7) |
@@ -3925,8 +3933,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-213 Next pages: Shopify in Egypt, shipping prices, payment gateways (owner: later)
 - [x] F-216 Ecosystem page and product cards (2027-01-02)
 - [x] F-216 Deployed, with the changelog entry (2027-01-02)
+- [x] F-218 Partners page and home page changes (2027-01-02)
+- [ ] F-218 Deploy: add the changelog entry
 
 ## 7. Log
+
+### 2027-01-02 — F-218 Partners page and a clearer home page (owner request; no migration; not deployed; changelog entry when live)
+
+- **Partners page:** `/partners` in Arabic and English, in the sitemap, the footer and `llms.txt`, with FAQ data for search engines. The terms and answers moved from `/affiliates` word for word. No levels or bonuses, because the program has none.
+- **"Soon":** the two cards for tools that aren't built (store review, AI blog) became two that are live: editing the site by writing, and the SEO audit. The docs no longer list "Coming soon" among the app buttons.
+- **"Made with Tallaby"** is off the home page. Real stores still show on the compare and alternatives pages and in one blog article.
 
 ### 2027-01-02 — F-203 Tallaby admins do everything in Careers (no migration; not deployed; no changelog)
 

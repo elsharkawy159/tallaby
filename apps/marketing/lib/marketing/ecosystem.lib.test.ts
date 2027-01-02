@@ -5,6 +5,7 @@ import ar from "@/messages/marketing/ecosystem.ar.json";
 import en from "@/messages/marketing/ecosystem.en.json";
 import { contentPagePaths } from "./content-routes.lib";
 import { ECOSYSTEM_JOURNEY, ECOSYSTEM_PRODUCTS, ecosystemHref, ecosystemMore, ecosystemProducts } from "./ecosystem.lib";
+import { STATIC_PAGE_LASTMOD } from "./sitemap.lib";
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -31,7 +32,7 @@ describe("ecosystem products", () => {
   });
 
   it("links pages that exist, and other Tallaby sites in the visitor's language", () => {
-    const pages = new Set(contentPagePaths());
+    const pages = new Set([...Object.keys(STATIC_PAGE_LASTMOD), ...contentPagePaths()]);
     for (const { id } of ECOSYSTEM_PRODUCTS) {
       const href = ecosystemHref(id, "ar");
       if (href.startsWith("/")) expect(pages.has(href), href).toBe(true);

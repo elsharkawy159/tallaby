@@ -3,7 +3,6 @@ import { MarqueeFrame } from "@/components/marketing/site/marquee-frame.client";
 import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { STORE_INDUSTRY_NAMES } from "@/lib/marketing/recent-stores.lib";
 import type { DirectoryStore } from "@/lib/marketing/store-directory.lib";
-import type { TopStoresLabels } from "./top-stores-grid";
 
 /** Stores needed before they split into two rows, so a row never repeats the same few cards. */
 export const TWO_ROWS_FROM = 8;
@@ -18,7 +17,7 @@ const SECONDS_PER_CARD = 7;
  * pointer, on keyboard focus, off screen and with the button; with reduced
  * motion they are still rows to swipe. Only the first copy of a row is read out.
  */
-export function RealStoresCarousel({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: TopStoresLabels & { visit: string; pause: string; play: string }; locale: string }) {
+export function RealStoresCarousel({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: { kicker: string; title: string; body: string; visit: string; pause: string; play: string }; locale: string }) {
   if (stores.length === 0) return null;
   const rtl = locale === "ar";
   const rows = stores.length >= TWO_ROWS_FROM ? [stores.filter((_, i) => i % 2 === 0), stores.filter((_, i) => i % 2 === 1)] : [stores];

@@ -91,7 +91,7 @@ export function footerColumns(locale: string, now: number): FooterColumn[] {
       links: [
         { href: "/about", key: "about" },
         { href: "/careers", key: "careers" },
-        { href: "/affiliates", key: "affiliates" },
+        { href: "/partners", key: "partners" },
         { href: `${talentOrigin()}${locale === "ar" ? "" : `/${locale}`}/join`, key: "freelancers" },
         { href: "/contact", key: "contact" },
       ],

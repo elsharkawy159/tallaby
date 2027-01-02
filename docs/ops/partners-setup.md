@@ -828,8 +828,8 @@ If one of them goes another way, leave the switches off and tell Claude.
 Ask Claude to update these in Arabic and English, and deploy them before the switch:
 
 - **Help pages** (docs.tallaby.com): `settings/affiliate-program`, `settings/delete-account` and `dashboard-tour`. Then `pnpm --filter @workspace/lib docs:bundle`.
-- **tallaby.com/affiliates** and **tallaby.com/delete-account**. Today they say you need a seller account.
-- **The program's terms** (on `/affiliates`). Add:
+- **tallaby.com/partners** and **tallaby.com/delete-account**. Today they say you need a seller account.
+- **The program's terms** (on `/partners`). Add:
   - anyone can join, with no store
   - a merchant counts through the partner's link, code or invite
   - money goes only to an account in the partner's own name

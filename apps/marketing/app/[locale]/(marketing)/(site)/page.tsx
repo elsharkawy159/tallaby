@@ -5,7 +5,6 @@ import {
   HomeHero,
   PricingTeaser,
   TemplatesSection,
-  TopStoresSection,
 } from "@/components/marketing/home/home-sections";
 import { HomeBento } from "@/components/marketing/home/home-bento";
 // HomeTallabyPay and HomeApps are hidden for now (owner, 2026-12-24); add them back here and in the page.
@@ -31,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({ locale, page: "home", path: "/", absoluteTitle: true, values: await getMarketingPriceVars(locale, { isolate: false }), image: HOME_OG_IMAGE });
 }
 
-/** Section order: the owner's list (2026-11-25, kept 2027-01-02, when the product cards joined). */
+/** Section order: the owner's list (2026-11-25, kept 2027-01-02, when the product cards joined and the top stores left). */
 export default function HomePage() {
   return (
     <>
@@ -50,7 +49,6 @@ export default function HomePage() {
       <HomeCustomers />
       <HomeTallabyAi />
       <TemplatesSection />
-      <TopStoresSection />
       {/* <HomeApps /> hidden (owner, 2026-12-24) */}
       <PricingTeaser />
       <HomeFaq />

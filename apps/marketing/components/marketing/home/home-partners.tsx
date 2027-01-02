@@ -2,7 +2,10 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
+import { CtaButton } from "@/components/marketing/site/cta-button";
+import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container } from "@/components/marketing/site/layout-primitives";
+import { Link } from "@/i18n/navigation";
 import { ChatGptMark, ClaudeMark } from "./ai-brand-marks";
 import { HOME_PARTNERS, type PartnerMark } from "./home-partners.lib";
 
@@ -36,12 +39,12 @@ function Mark({ mark }: { mark: PartnerMark }) {
 }
 
 /**
- * "Works with the names you trust" (owner, 2026-12-24): the payment, shipping, AI and marketing
+ * "Trusted by" (owner's title, 2027-01-02): the payment, shipping, AI and marketing
  * services a Tallaby store connects to (home-partners.lib), in the same slow loop as the store logo
  * strip (`.store-marquee` in marketing.css: pauses on hover, one static wrapped row under reduced
  * motion). Logos only (owner, 2026-12-24): the names are for screen readers. The first copy is the
  * real list; the others only close the loop and are hidden from readers. The marks name integrations
- * only: no endorsement is implied.
+ * only. The button opens /partners, the partner program.
  */
 export async function HomePartners() {
   const [t, locale] = await Promise.all([getTranslations("home.partners"), getLocale()]);
@@ -86,6 +89,14 @@ export async function HomePartners() {
           ))}
         </div>
       </div>
+      <Container className="mt-8 flex justify-center">
+        <CtaButton asChild tone="outline">
+          <Link href="/partners">
+            {t("join")}
+            <ForwardArrow />
+          </Link>
+        </CtaButton>
+      </Container>
     </section>
   );
 }

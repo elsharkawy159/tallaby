@@ -1,13 +1,14 @@
 import * as React from "react";
 import {
+  ArrowUp,
   Bell,
   CircleCheck,
   CreditCard,
-  FileText,
   GripVertical,
   LayoutGrid,
   Mail,
   MessageCircle,
+  Monitor,
   MousePointerClick,
   QrCode,
   Ruler,
@@ -15,7 +16,6 @@ import {
   ShoppingBag,
   Smartphone,
   Sparkles,
-  Star,
   UserRound,
   Wallet,
   WandSparkles,
@@ -37,12 +37,6 @@ import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { ChatGptMark, ClaudeMark } from "./ai-brand-marks";
 import { BentoBox, MockChip, loop } from "./home-bento";
 import { McpChatDemo } from "./mcp-chat-demo";
-
-/** "Soon": a feature that isn't live yet. Never drop it from a box that isn't built. */
-async function SoonBadge() {
-  const t = await getTranslations("home.common");
-  return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-ink">{t("soon")}</span>;
-}
 
 async function NewBadge() {
   const t = await getTranslations("home.common");
@@ -148,99 +142,111 @@ export async function HomeTallabyPay() {
 
 /* ------------------------------------------------------------------ Builder */
 
+/** The theme in the editor drawing: its own screenshots (public/template-previews), and where its hero sits on the 1200x1700 one. */
+const EDITOR_THEME = { key: "yasmin", hero: { top: "4.9%", height: "30%" }, colors: ["#4f1b2e", "#c8b2a9", "#f0dfdb", "#fbf7f0"] } as const;
+const EDITOR_SECTIONS = ["header", "hero", "categories", "products"] as const;
+
+/** The editor with a real theme open: the section list (one being dragged), the picked hero, the AI prompt and the phone view. */
+async function EditorMock() {
+  const [t, locale] = await Promise.all([getTranslations("home.builder.mock"), getLocale()]);
+  const shot = `/template-previews/${EDITOR_THEME.key}.${locale === "ar" ? "ar" : "en"}`;
+
+  return (
+    <div aria-hidden data-loops className="relative pb-10 min-[641px]:pe-8">
+      <div className="overflow-hidden rounded-card-lg border border-line-strong bg-surface shadow-stage">
+        <div className="flex h-14 items-center gap-3 border-b border-line px-4">
+          <span className="text-[14px] font-bold text-ink-900">{t("editor")}</span>
+          <span className="ms-auto hidden items-center gap-1 rounded-full bg-tint p-1 text-ink-brand min-[641px]:flex">
+            <span className="grid h-7 w-9 place-items-center rounded-full bg-surface shadow-soft">
+              <Monitor className="size-4" />
+            </span>
+            <span className="grid h-7 w-9 place-items-center">
+              <Smartphone className="size-4" />
+            </span>
+          </span>
+          <span className="rounded-full bg-amber-500 px-4 py-1.5 text-[13px] font-bold text-amber-ink max-[640px]:ms-auto">{t("publish")}</span>
+        </div>
+        <div className="grid min-[641px]:grid-cols-[168px_minmax(0,1fr)]">
+          <div className="hidden flex-col gap-2 border-e border-line p-3 min-[641px]:flex">
+            <span className="px-1 pb-1 text-[12px] font-bold text-ink-500">{t("sections")}</span>
+            {EDITOR_SECTIONS.map((section) => (
+              <span
+                key={section}
+                style={section === "products" ? loop(0, 3.5) : undefined}
+                className={cn(
+                  "flex h-10 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold",
+                  section === "hero" ? "bg-tint text-ink-brand" : "text-ink-700",
+                  section === "products" && "mk-bob relative z-10 -me-6 border border-line bg-surface shadow-raise",
+                )}
+              >
+                <GripVertical className="size-4 flex-none text-ink-400" />
+                <span className="truncate">{t(section)}</span>
+              </span>
+            ))}
+            <span className="mt-auto flex gap-1.5 px-1 pt-3">
+              {EDITOR_THEME.colors.map((color) => (
+                <span key={color} style={{ backgroundColor: color }} className="size-7 rounded-full border border-line-strong" />
+              ))}
+            </span>
+          </div>
+          <div className="relative h-[330px] overflow-hidden min-[641px]:h-[440px]">
+            <div className="relative aspect-[1200/1700] w-full">
+              <Image src={`${shot}.lg.webp`} alt="" width={1200} height={1700} unoptimized loading="lazy" className="size-full" />
+              <span style={EDITOR_THEME.hero} className="absolute inset-x-1 border-2 border-amber-500">
+                <span className="absolute -top-0.5 -start-0.5 rounded-ee-lg bg-amber-500 px-2.5 py-0.5 text-[12px] font-bold text-amber-ink">{t("hero")}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="absolute bottom-3 flex items-center gap-2.5 rounded-full border border-line-strong bg-surface py-2 ps-4 pe-2 shadow-raise max-[640px]:py-3 max-[640px]:pe-4 start-3 end-[124px] min-[641px]:start-[188px] min-[641px]:end-[192px]">
+        <Sparkles className="size-[18px] flex-none text-amber-600" />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-700 min-[641px]:text-[14px]">{t("prompt")}</span>
+        <span className="grid size-8 flex-none place-items-center rounded-full bg-teal-900 text-white max-[640px]:hidden">
+          <ArrowUp className="size-4" />
+        </span>
+      </div>
+      <div className="absolute end-1 bottom-0 w-[108px] overflow-hidden rounded-[22px] border-[5px] border-teal-900 bg-teal-900 shadow-stage min-[641px]:end-0 min-[641px]:w-[168px] min-[641px]:rounded-[30px] min-[641px]:border-[7px]">
+        <Image src={`${shot}.mobile.webp`} alt="" width={600} height={1300} unoptimized loading="lazy" className="block h-auto w-full rounded-[17px] min-[641px]:rounded-[23px]" />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Design with AI and Drag & Drop. The AI Store Builder is on unless
  * STORE_BUILDER_AI_ENABLED=0 (owner, 2026-11-09; builder-access.server.ts in
- * the dashboard reads the same variable); off, its row shows "Soon".
+ * the dashboard reads the same variable); off, its row isn't shown.
  * The editor is packages/store-editor; the live site changes only on Publish.
  */
 export async function HomeBuilder() {
   const t = await getTranslations("home.builder");
-  const aiLive = storeBuilderEnabled();
-  const soon = aiLive ? null : await SoonBadge();
-  const sections = ["header", "hero", "products", "footer"] as const;
+  const rows = [
+    ...(storeBuilderEnabled() ? [{ key: "ai", icon: WandSparkles }] : []),
+    { key: "dnd", icon: MousePointerClick },
+    { key: "publish", icon: CircleCheck },
+  ];
 
   return (
     <Section id="design" aria-labelledby="design-title">
-      <Container className="grid items-center gap-10 min-[1081px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] min-[1081px]:gap-14">
+      <Container className="grid items-center gap-10 min-[1081px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] min-[1081px]:gap-14">
         <Reveal className="flex flex-col items-start">
-          <SectionHeading id="design-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} className="mb-6" />
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {[
-              { key: "ai", icon: WandSparkles, badge: soon },
-              { key: "dnd", icon: MousePointerClick, badge: null },
-              { key: "publish", icon: CircleCheck, badge: null },
-            ].map((row) => (
-              <li key={row.key} className="flex items-start gap-3 rounded-card-sm border border-line bg-surface p-3.5 shadow-soft">
-                <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-tint text-ink-brand">
-                  <row.icon className="size-5" aria-hidden />
+          <SectionHeading id="design-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} className="mb-7" />
+          <ul className="m-0 flex w-full list-none flex-col divide-y divide-line border-y border-line p-0">
+            {rows.map((row) => (
+              <li key={row.key} className="flex items-start gap-4 py-5">
+                <span className="grid size-11 flex-none place-items-center rounded-[14px] bg-tint text-ink-brand">
+                  <row.icon className="size-[22px]" aria-hidden />
                 </span>
-                <span className="flex flex-col gap-0.5">
-                  <span className="flex flex-wrap items-center gap-2 text-[15.5px] font-bold text-ink-900">
-                    {t(`rows.${row.key}.title`)}
-                    {row.badge}
-                  </span>
-                  <span className="text-sm text-pretty text-ink-500">{t(`rows.${row.key}.body`)}</span>
+                <span className="flex flex-col gap-1">
+                  <span className="text-[17px] leading-snug font-bold text-ink-900">{t(`rows.${row.key}.title`)}</span>
+                  <span className="text-[15px] text-pretty text-ink-500">{t(`rows.${row.key}.body`)}</span>
                 </span>
               </li>
             ))}
           </ul>
         </Reveal>
-
-        {/* The editor, coded: section list (one being dragged), the page, and the AI prompt. */}
-        <div aria-hidden data-loops className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-stage">
-          <div className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5">
-            <span className="flex gap-1">
-              <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="size-2.5 rounded-full bg-[#febc2e]" />
-              <span className="size-2.5 rounded-full bg-[#28c840]" />
-            </span>
-            <span className="text-[12px] font-bold text-ink-900">{t("mock.editor")}</span>
-            <span className="ms-auto rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-amber-ink">{t("mock.publish")}</span>
-          </div>
-          <div className="grid grid-cols-[120px_minmax(0,1fr)] min-[641px]:grid-cols-[160px_minmax(0,1fr)]">
-            <div className="flex flex-col gap-1.5 border-e border-line-soft bg-[#f8fbfb] dark:bg-surface-muted p-2.5">
-              <span className="px-1 text-[10.5px] font-bold text-ink-400">{t("mock.sections")}</span>
-              {sections.map((section, index) => (
-                <span
-                  key={section}
-                  style={index === 2 ? loop(0, 3.5) : undefined}
-                  className={cn(
-                    "flex items-center gap-1 rounded-lg border bg-surface px-1.5 py-1.5 text-[11px] font-semibold text-ink-700",
-                    index === 2 ? "mk-bob relative z-10 border-amber-500 shadow-raise" : "border-line",
-                  )}
-                >
-                  <GripVertical className="size-3.5 flex-none text-ink-400" />
-                  <span className="truncate">{t(`mock.${section}`)}</span>
-                </span>
-              ))}
-            </div>
-            <div className="flex flex-col gap-2 p-3">
-              <span className="h-3 w-1/3 rounded-full bg-tint-strong" />
-              <span className="relative grid h-24 place-items-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,var(--color-teal-700),var(--color-teal-900))] min-[641px]:h-28">
-                <span className="flex flex-col items-center gap-1.5">
-                  <span className="h-2.5 w-28 rounded-full bg-surface/80" />
-                  <span className="h-2 w-20 rounded-full bg-surface/40" />
-                  <span className="mt-1 h-4 w-16 rounded-full bg-amber-500" />
-                </span>
-                <span className="absolute inset-1 rounded-lg border-2 border-dashed border-amber-300/80" />
-              </span>
-              <span className="grid grid-cols-3 gap-2">
-                {[0, 1, 2].map((tile) => (
-                  <span key={tile} className="flex flex-col gap-1 rounded-lg border border-line p-1.5">
-                    <span className="h-9 rounded-md bg-tint min-[641px]:h-12" />
-                    <span className="h-1.5 w-3/4 rounded-full bg-tint-strong" />
-                  </span>
-                ))}
-              </span>
-              <span className="mt-1 flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-soft">
-                <Sparkles className="size-4 flex-none text-amber-600" />
-                <span className="truncate text-[11.5px] text-ink-600">{t("mock.prompt")}</span>
-                <span className="animate-blink h-3.5 w-px flex-none bg-teal-900" />
-              </span>
-            </div>
-          </div>
-        </div>
+        <EditorMock />
       </Container>
     </Section>
   );
@@ -392,12 +398,11 @@ export async function HomeCustomers() {
 /**
  * Tallaby AI. Live: the AI assistants connection (MCP, product tools only,
  * apps/backend/src/mcp/tools), product autofill (dashboard /api/ai/product-autofill)
- * and the AI Store Builder (flag above). Not built: store evaluation and
- * AI blog writing, so they carry "Soon". Keeps the old #ai anchor.
+ * the AI Store Builder (flag above; its box is hidden while it is off), Edit
+ * with AI and the SEO audit app. Only live features here. Keeps the old #ai anchor.
  */
 export async function HomeTallabyAi() {
   const t = await getTranslations("home.ai");
-  const soon = await SoonBadge();
   const newBadge = await NewBadge();
   const builderLive = storeBuilderEnabled();
 
@@ -455,58 +460,56 @@ export async function HomeTallabyAi() {
               </div>
             }
           />
+          {builderLive ? (
+            <BentoBox
+              title={t("design.title")}
+              body={t("design.body")}
+              stage={
+                <div className="flex w-full max-w-[250px] flex-col gap-2">
+                  <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-soft">
+                    <WandSparkles className="size-4 flex-none text-amber-600" />
+                    <span className="truncate text-[11px] text-ink-600">{t("mock.prompt")}</span>
+                  </span>
+                  <span className="grid grid-cols-3 gap-1.5">
+                    {[0, 1, 2].map((tile) => (
+                      <span key={tile} style={loop(tile * 0.45, 6)} className={cn("mk-seq flex flex-col gap-1 rounded-lg border bg-surface p-1.5", tile === 1 ? "border-amber-500" : "border-line")}>
+                        <span className={cn("h-2 rounded-sm", tile === 0 ? "bg-teal-700" : tile === 1 ? "bg-amber-500" : "bg-ink-700")} />
+                        <span className="h-8 rounded-sm bg-tint" />
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              }
+            />
+          ) : null}
           <BentoBox
-            title={t("design.title")}
-            badge={builderLive ? null : soon}
-            body={t("design.body")}
+            title={t("edit.title")}
+            body={t("edit.body")}
             stage={
-              <div className="flex w-full max-w-[250px] flex-col gap-2">
-                <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-soft">
-                  <WandSparkles className="size-4 flex-none text-amber-600" />
-                  <span className="truncate text-[11px] text-ink-600">{t("mock.prompt")}</span>
-                </span>
-                <span className="grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2].map((tile) => (
-                    <span key={tile} style={loop(tile * 0.45, 6)} className={cn("mk-seq flex flex-col gap-1 rounded-lg border bg-surface p-1.5", tile === 1 ? "border-amber-500" : "border-line")}>
-                      <span className={cn("h-2 rounded-sm", tile === 0 ? "bg-teal-700" : tile === 1 ? "bg-amber-500" : "bg-ink-700")} />
-                      <span className="h-8 rounded-sm bg-tint" />
-                    </span>
-                  ))}
+              <div className="flex w-full max-w-[250px] flex-col gap-2.5">
+                <span className="self-start rounded-2xl rounded-es-[4px] bg-teal-700 px-3.5 py-2.5 text-[12.5px] leading-[1.6] text-white">{t("mock.edit.ask")}</span>
+                <span style={loop(0.6, 6)} className="mk-toast inline-flex items-center gap-1.5 self-end rounded-2xl rounded-ee-[4px] border border-line bg-surface px-3.5 py-2 text-[12.5px] font-semibold text-ink-700 shadow-soft">
+                  <CircleCheck className="size-4 text-[#16a34a]" />
+                  {t("mock.edit.done")}
                 </span>
               </div>
             }
           />
           <BentoBox
-            title={t("review.title")}
-            badge={soon}
-            body={t("review.body")}
+            title={t("audit.title")}
+            body={t("audit.body")}
             stage={
-              <div className="flex w-full max-w-[230px] flex-col gap-2 opacity-80">
-                {(["speed", "photos", "seo"] as const).map((row, index) => (
-                  <span key={row} className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1.5 shadow-soft">
-                    <Star className={cn("size-3.5", index === 2 ? "text-ink-400" : "text-amber-600")} />
-                    <span className="text-[11px] font-semibold text-ink-700">{t(`mock.review.${row}`)}</span>
-                    <span className="ms-auto h-1.5 w-12 overflow-hidden rounded-full bg-tint">
-                      <span style={loop(index * 0.4, 5)} className="mk-fill block h-full rounded-full bg-teal-500" />
-                    </span>
+              <div className="flex w-full max-w-[250px] flex-col divide-y divide-line rounded-xl border border-line bg-surface px-3.5 shadow-soft">
+                {(["photos", "titles", "descriptions"] as const).map((row, index) => (
+                  <span key={row} className="flex items-center gap-2 py-2.5 text-[12.5px] font-semibold text-ink-700">
+                    {t(`mock.audit.${row}`)}
+                    {index === 2 ? (
+                      <Num className="ms-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-ink">4</Num>
+                    ) : (
+                      <CircleCheck className="ms-auto size-4 text-[#16a34a]" />
+                    )}
                   </span>
                 ))}
-              </div>
-            }
-          />
-          <BentoBox
-            title={t("blog.title")}
-            badge={soon}
-            body={t("blog.body")}
-            stage={
-              <div className="flex w-full max-w-[230px] flex-col gap-2 rounded-xl border border-line bg-surface p-3 opacity-80 shadow-soft">
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-900">
-                  <FileText className="size-4 text-ink-brand" />
-                  {t("mock.blog")}
-                </span>
-                <span style={loop(0)} className="mk-shimmer h-1.5 w-full rounded-full bg-tint-strong" />
-                <span style={loop(0.3)} className="mk-shimmer h-1.5 w-5/6 rounded-full bg-tint-strong" />
-                <span style={loop(0.6)} className="mk-shimmer h-1.5 w-2/3 rounded-full bg-tint-strong" />
               </div>
             }
           />

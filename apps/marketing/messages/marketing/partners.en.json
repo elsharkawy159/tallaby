@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "partners": {
+      "title": "Partner program: earn 20% for a year",
+      "description": "Share your link and earn 20% of what every seller who signs up through you pays for a year, in cash to your bank account or Vodafone Cash. Free to join."
+    }
+  },
+  "partners": {
+    "crumb": "Partner program",
+    "join": "Become a partner",
+    "hero": {
+      "eyebrow": "Tallaby Partners",
+      "title": "Earn <em>{rate}</em> from every store you bring to Tallaby",
+      "lead": "Share your link with anyone who wants to sell online. You get {rate} of everything they pay Tallaby in the year after they sign up.",
+      "how": "How it works",
+      "facts": [
+        "Free to join",
+        "No store needed",
+        "Withdraw from {minimum}"
+      ]
+    },
+    "card": {
+      "title": "Example: one seller on {plan}",
+      "pays": "They pay each month",
+      "share": "Your commission each month",
+      "months": "12 months of commission",
+      "total": "Over the year"
+    },
+    "people": {
+      "title": "For people who work with sellers",
+      "lead": "A client needs a store? Recommend Tallaby and earn from their plan.",
+      "items": {
+        "agencies": {
+          "title": "Marketing agencies",
+          "body": "The store is part of your service. The commission is extra income from the same client."
+        },
+        "freelancers": {
+          "title": "Freelancers",
+          "body": "One link for every client who asks where to open their store."
+        },
+        "mediaBuyers": {
+          "title": "Media buyers",
+          "body": "An ad needs a store that takes orders. Start there with every new client."
+        },
+        "developers": {
+          "title": "Designers and developers",
+          "body": "The client signs up through your link, then you design and set up their store."
+        },
+        "creators": {
+          "title": "Content creators",
+          "body": "One video about selling online, with your link in the description."
+        }
+      }
+    },
+    "how": {
+      "title": "Four steps from link to cash",
+      "steps": [
+        {
+          "title": "Join for free",
+          "body": "Sign up for Tallaby Partners, or sign in with your Tallaby account if you have a store. Your link and code are in the partner dashboard."
+        },
+        {
+          "title": "Share it",
+          "body": "Copy it or share it on WhatsApp and Facebook, or send only your code. Whoever opens your link and signs up within 60 days counts for you."
+        },
+        {
+          "title": "Earn 20% of every payment",
+          "body": "Each time the seller tops up or pays for a plan in their first year, 20% of the amount is credited to you right away."
+        },
+        {
+          "title": "Withdraw in cash",
+          "body": "When your available balance reaches EGP 500, request it to a bank account or Vodafone Cash in your name. We check your ID once, before your first withdrawal."
+        }
+      ]
+    },
+    "earnings": {
+      "title": "How much could you earn?",
+      "lead": "Your commission by number of sellers and their plan.",
+      "sellers": "Sellers",
+      "count": "{count, plural, one {{count} seller} other {{count} sellers}}",
+      "month": "a month",
+      "year": "{amount} a year",
+      "note": "An example, if every seller pays their monthly plan for the whole year. Your commission is counted on what is actually paid."
+    },
+    "dashboard": {
+      "title": "All your numbers in one dashboard",
+      "lead": "From the first visit to your link until the money arrives.",
+      "items": {
+        "link": {
+          "title": "Your link and its results",
+          "body": "Visits, sign-ups, and who went on to pay."
+        },
+        "sellers": {
+          "title": "Where each seller stands",
+          "body": "On trial, active, or no longer paying."
+        },
+        "followUp": {
+          "title": "Who needs a follow-up",
+          "body": "Trials about to end, so you can get in touch in time."
+        },
+        "money": {
+          "title": "Commissions and withdrawals",
+          "body": "Every commission and every request, with its status."
+        }
+      },
+      "mock": {
+        "title": "Partner dashboard",
+        "visits": "Visits",
+        "signups": "Signed up",
+        "paid": "Paid",
+        "example": "Example numbers and names.",
+        "stores": {
+          "first": "Coffee Corner",
+          "second": "Linen House",
+          "third": "Roses and Gifts"
+        },
+        "stages": {
+          "active": "Active",
+          "trial": "On trial"
+        }
+      }
+    },
+    "terms": {
+      "title": "The program's terms, plainly",
+      "items": [
+        "Joining is free and open to everyone. You need no store and no wallet top-up to join or to withdraw your earnings.",
+        "You earn 20% of everything a seller who signed up through your link or code pays Tallaby, top-ups or plans, for one year from their signup.",
+        "Commission is counted once, on the money actually paid: if a seller tops up and then pays for a plan from their wallet, you earn on the top-up only.",
+        "We pay your earnings in cash only to a bank account or Vodafone Cash in your own name, and refuse any other. They are never credit in your store wallet.",
+        "We check your ID before your first withdrawal. You can withdraw only after we confirm it.",
+        "You can withdraw once your balance reaches EGP 500, with no waiting period. Each request covers your whole balance, and you can have one open request at a time.",
+        "Your link is remembered for 60 days, and the first link a person opens is the one that counts. The referrer can't change after signup, and you can't refer yourself.",
+        "What you earned under the earlier program stays in your balance and can be withdrawn.",
+        "We cancel commissions from fake accounts and self-referrals, and take any you already withdrew out of your later earnings.",
+        "You can't withdraw while your account is suspended, and a closed account earns nothing.",
+        "When your account is closed, you lose any balance you haven't asked to withdraw, and any amount you have asked for if we refuse the request. Opening it again doesn't bring either back."
+      ]
+    },
+    "faq": {
+      "title": "Questions about the program",
+      "items": [
+        {
+          "q": "Who can join?",
+          "a": "Anyone, with or without a Tallaby store. Joining is free, and your link is in the partner dashboard."
+        },
+        {
+          "q": "Do I need to top up my wallet to join or withdraw?",
+          "a": "No. Joining and withdrawing need no top-up from you. You earn from what the sellers who signed up through you pay."
+        },
+        {
+          "q": "When do I earn the 20%?",
+          "a": "As soon as each of the seller's payments succeeds, or once the Tallaby team has reviewed their manual transfer. This goes on for one year from their signup."
+        },
+        {
+          "q": "Do I earn on both the top-up and the plan?",
+          "a": "You earn once on each amount the seller pays. Plans are taken from their wallet, so if you already earned on the top-up, the plan isn't counted again. If they pay for the plan directly, you earn 20% of that."
+        },
+        {
+          "q": "When can I withdraw?",
+          "a": "Whenever your available balance is EGP 500 or more, for example once the sellers you brought have paid EGP 2,500. We check your ID once, before your first withdrawal. There is no referral or store count to reach."
+        },
+        {
+          "q": "How do I get paid?",
+          "a": "Request a withdrawal in the partner dashboard and choose a bank account or Vodafone Cash in your own name. The Tallaby team transfers your whole available balance and lets you know when it's paid."
+        },
+        {
+          "q": "Do I see the details of the sellers I referred?",
+          "a": "You see the store's name, its plan and stage, what it paid Tallaby and your commission from it. You see the seller's phone number only if they allow it."
+        },
+        {
+          "q": "Does a seller I referred pay more?",
+          "a": "No. They pay Tallaby's usual prices like every seller; Tallaby pays your commission."
+        }
+      ]
+    },
+    "company": {
+      "title": "Have a service for sellers?",
+      "body": "A shipping company, a payment service or an app for stores? Contact us about connecting it to Tallaby stores.",
+      "action": "Contact us"
+    },
+    "band": {
+      "title": "Join and start sharing your link",
+      "body": "Joining is free and needs no store. Have a Tallaby store? Sign in with the same account."
+    }
+  }
+}

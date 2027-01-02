@@ -35,12 +35,14 @@ describe("old marketplace pages (redirects.mjs)", () => {
     }
   });
 
-  it("send /help and /affiliate to their replacement pages permanently (308), on tallaby.com only", () => {
+  it("send /help, /affiliate and /affiliates to their replacement pages permanently (308), on tallaby.com only", () => {
     for (const [source, destination] of [
       ["/help", "/faq"],
       ["/en/help", "/en/faq"],
-      ["/affiliate", "/affiliates"],
-      ["/en/affiliate", "/en/affiliates"],
+      ["/affiliate", "/partners"],
+      ["/en/affiliate", "/en/partners"],
+      ["/affiliates", "/partners"],
+      ["/en/affiliates", "/en/partners"],
     ] as const) {
       expect(row(source), source).toMatchObject({ destination, permanent: true });
       expect(row(source)?.has?.[0]?.type, source).toBe("host");

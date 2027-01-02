@@ -42,8 +42,11 @@ export const redirects = [
   // impressions in Sep–Nov 2026).
   { source: "/help", destination: "/faq", permanent: true, has: [PLATFORM_HOST] },
   { source: "/en/help", destination: "/en/faq", permanent: true, has: [PLATFORM_HOST] },
-  { source: "/affiliate", destination: "/affiliates", permanent: true, has: [PLATFORM_HOST] },
-  { source: "/en/affiliate", destination: "/en/affiliates", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/affiliate", destination: "/partners", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/en/affiliate", destination: "/en/partners", permanent: true, has: [PLATFORM_HOST] },
+  // The affiliate program page became the partners page (ROADMAP.md F-218).
+  { source: "/affiliates", destination: "/partners", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/en/affiliates", destination: "/en/partners", permanent: true, has: [PLATFORM_HOST] },
 
   // Media buyers became one kind of freelancer, on a site of its own (ROADMAP.md F-182).
   { source: "/media-buyers", destination: "https://talent.tallaby.com/join", permanent: true, has: [PLATFORM_HOST] },

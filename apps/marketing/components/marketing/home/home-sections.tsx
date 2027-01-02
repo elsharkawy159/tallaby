@@ -49,7 +49,6 @@ import { latestHomeTemplates } from "./home-templates.lib";
 import { LiveStoreLine } from "./live-store-line.client";
 import { StoreLogoStrip } from "./store-logo-strip";
 import { RealStoresCarousel } from "./real-stores-carousel";
-import { TopStoresGrid } from "./top-stores-grid";
 
 /** One icon per `home.hero.marquee` item, by position (same order in ar and en; keep in step with the JSON). */
 const MARQUEE_ICONS: readonly LucideIcon[] = [
@@ -186,21 +185,7 @@ export async function TrustedStoresSection() {
   return <StoreLogoStrip stores={stores} labels={{ title: t("title"), listLabel: t("listLabel") }} locale={locale} />;
 }
 
-/** The home page's top stores: hero photo cards with the store logo; hidden until enough stores qualify (selectTopStores). */
-export async function TopStoresSection() {
-  const stores = selectTopStores(await getDirectoryStores());
-  if (stores.length === 0) return null;
-  const [t, locale] = await Promise.all([getTranslations("home.topStores"), getLocale()]);
-  return (
-    <TopStoresGrid
-      stores={stores}
-      labels={{ kicker: t("kicker"), title: t("title"), body: t("body") }}
-      locale={locale}
-    />
-  );
-}
-
-/** The same stores as a full-width moving carousel, and more of them (alternatives pages, /compare, the platforms article). */
+/** Top stores as a full-width moving carousel; hidden until enough stores qualify (selectTopStores) (alternatives pages, /compare, the platforms article). */
 export async function RealStoresSection({ title }: { title: string }) {
   const stores = selectTopStores(await getDirectoryStores(), REAL_STORES_MAX);
   if (stores.length === 0) return null;
