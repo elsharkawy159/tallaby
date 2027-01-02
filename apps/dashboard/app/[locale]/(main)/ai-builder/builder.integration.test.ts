@@ -43,6 +43,8 @@ const autofill = {
 
 vi.mock("@workspace/ai", async (original) => ({
   ...(await original<typeof import("@workspace/ai")>()),
+  // The model is mocked, so no key is needed (GitHub has none).
+  aiConfigured: () => true,
   // Slots are filled with their own text, so the test sees that writing leaves the tree valid.
   generateStructured: vi.fn(async (options: { feature: string; content: { text: string }[] }) => {
     if (options.feature === "store_builder_site_copy") {

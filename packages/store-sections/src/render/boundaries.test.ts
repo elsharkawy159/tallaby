@@ -20,8 +20,8 @@ describe("package boundaries", () => {
     expect(offenders.map((o) => o.path)).toEqual([]);
   });
 
-  it("has no client hooks in sections or the renderer (server-renderable)", () => {
-    const offenders = sources.filter(({ path, code }) => /[\/](sections|render|elements)[\/]/.test(path) && /\buse(State|Effect|Ref|Context|Reducer)\(|"use client"/.test(code));
+  it("has client hooks only in *.client files: sections and the renderer draw on the server", () => {
+    const offenders = sources.filter(({ path, code }) => /[\\/](sections|render|elements)[\\/]/.test(path) && !/\.client\.tsx?$/.test(path) && /\buse(State|Effect|Ref|Context|Reducer)\(|"use client"/.test(code));
     expect(offenders.map((o) => o.path)).toEqual([]);
   });
 
