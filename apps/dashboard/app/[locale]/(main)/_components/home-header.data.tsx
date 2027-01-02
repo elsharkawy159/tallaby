@@ -38,6 +38,7 @@ export function HomeHeaderView({
       title={title}
       description={subtitle}
       actions={rangeControl}
+      help={false}
     />
   );
 }

@@ -47,7 +47,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
           const card = (
               <SellerCard
                 className={cn(
-                  "relative flex w-full flex-col gap-2.5 p-5 max-[600px]:p-4",
+                  "relative flex w-full flex-col gap-2 p-4",
                   "transition-[border-color,box-shadow] duration-150 group-hover:border-(--s-outline) group-hover:shadow-(--s-shadow-hover)",
                   next && "border-accent shadow-(--s-shadow-hover)",
                   step.done && "border-dashed shadow-none",
@@ -55,11 +55,11 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   {image ? (
-                    <Image src={image} alt="" aria-hidden width={88} height={88} loading="eager" className="size-[88px] select-none" />
+                    <Image src={image} alt="" aria-hidden width={64} height={64} loading="eager" className="size-16 select-none" />
                   ) : (
                     <span
                       className={cn(
-                        "grid size-11 place-items-center rounded-(--s-r-field) bg-(--s-fill) text-(--s-ink) [&_svg]:size-5",
+                        "grid size-10 place-items-center rounded-(--s-r-field) bg-(--s-fill) text-(--s-ink) [&_svg]:size-5",
                         next && "bg-accent-soft text-accent-ink",
                         step.done && "bg-success-soft text-success",
                       )}
